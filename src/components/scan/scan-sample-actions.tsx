@@ -30,13 +30,6 @@ import {
 import { t } from '#/copy'
 import { statusWord } from '#/lib/status-words'
 
-/**
- * What a person standing at the bench does after scanning a sample: withdraw
- * volume, move it, record a reading. Each opens in place and the scan stays on
- * screen with the sample's new quantity and place, so a run of scans is not a
- * run of page loads. Record reading leaves for the reading form and returns
- * here (`returnTo`) with the code still resolved.
- */
 export function ScanSampleActions({
   sampleId,
   returnTo,
@@ -44,10 +37,10 @@ export function ScanSampleActions({
   onChanged,
 }: {
   sampleId: string
-  /** The in-app path a detour comes back to (this scan, code included). */
+
   returnTo: string
   client?: DataClient
-  /** Called after a withdrawal or move, so the scan can refresh its result. */
+
   onChanged?: () => void
 }) {
   const queryClient = useQueryClient()

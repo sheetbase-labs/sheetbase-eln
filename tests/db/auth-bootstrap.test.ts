@@ -1,8 +1,3 @@
-/**
- * AUTH-002 integration proof: first-user bootstrap, repeat-callback
- * idempotency and partial-failure rollback, against a freshly migrated
- * sheetbase_test database.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
@@ -92,8 +87,6 @@ describe('workspace bootstrap', () => {
   })
 
   it('rolls the workspace back when the membership insert fails', async () => {
-    // No user row: the membership FK must fail, and the transaction must not
-    // leave an orphaned workspace behind.
     const slug = workspaceSlugForUser('bootstrap-ghost')
 
     await expect(

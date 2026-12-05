@@ -1,10 +1,3 @@
-/**
- * The record form and the Sheet check a typed value with validateModelFieldValue
- * before it is sent; internal.validate_model_fields is what decides when it
- * arrives. Each field type is given the same values both ways, and any value
- * the app accepts and the database refuses is a failure; values only the app
- * refuses are listed in APP_ONLY_REFUSES.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -91,12 +84,6 @@ const CASES: Case[] = [
   },
 ]
 
-/**
- * Values the app refuses and the database would take. The form sends
- * timestamps as full ISO text, so the app asks for the same; the database's
- * cast is looser. The other direction (app accepts, database refuses) is a
- * bug and is never listed.
- */
 const APP_ONLY_REFUSES = [
   'timestamp "2026-01-02 10:00"',
   'timestamp "2026-01-02"',

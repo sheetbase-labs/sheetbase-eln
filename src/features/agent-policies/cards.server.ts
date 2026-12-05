@@ -41,13 +41,7 @@ import {
 } from './cards'
 import type { AgentPolicyAction, AgentPolicyProposeToolName } from './cards'
 import { agentActionAlwaysAsk } from './feature'
-
-/**
- * Cards for agent permissions (see `cards.ts`). Each builder finds the
- * action, agent, policy or request the model named, under the signed-in
- * person's own access, and returns a card that says exactly what changes.
- * Nothing is written here; the button runs the ordinary RPC as the person.
- */
+import type { ToolArguments } from '../define.server'
 
 export type AgentPolicyOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -119,7 +113,6 @@ function card(
   }
 }
 
-/** An action agents can be given a setting for, by its key or what it does. */
 function findAction(text: string): Lookup<{ key: string; label: string }> {
   const wanted = text.trim().toLowerCase()
   const byKey = agentActionByKey(wanted.replace(/\s+/g, '_'))
@@ -237,8 +230,8 @@ async function findRequest(
 
 export async function buildAgentPolicyProposal(
   name: AgentPolicyProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<AgentPolicyOutcome> {
   const { client, workspaceId } = context

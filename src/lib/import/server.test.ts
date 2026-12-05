@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createHash } from 'node:crypto'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
@@ -7,29 +8,15 @@ import {
   handleImportFileRead,
   handleImportReview,
 } from './server'
+import type { ImportHandlerDeps } from './server'
 import { sniffImportFormat, zipStore } from '#/lib/import-parse'
 
-const { rpc, select, resolve, parserFailure } = vi.hoisted(() => ({
-  rpc: vi.fn(),
-  select: vi.fn(),
-  resolve: vi.fn(),
-  parserFailure: vi.fn(),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The handlers call this module's PostgREST transport directly rather than taking it as a parameter, and it needs a live PostgREST a unit test has no process for; the double answers those calls and decodes the same errors.
-vi.mock('#/lib/request-auth', () => ({
-  postgrestRpc: rpc,
-  postgrestSelect: select,
-  resolveSessionAuth: resolve,
-  realSessionAuthDeps: {},
-  requestErrorResponse: (status: number, code: string, message: string) =>
-    Response.json({ error: { code, message } }, { status }),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Recording a parser failure is a server-side database write the handler calls directly; the double records it so the test can prove it happened.
-vi.mock('./parser-governance.server', () => ({
-  recordParserFailure: parserFailure,
-}))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 const WORKSPACE = '11111111-1111-4111-8111-111111111111'
 const FILE_ID = '22222222-2222-4222-8222-222222222222'
@@ -38,9 +25,130 @@ const PARSER_ID = '44444444-4444-4444-8444-444444444444'
 const PARSER_VERSION_ID = '55555555-5555-4555-8555-555555555555'
 const CSV = 'sample\nS1\nS2\nS3\n'
 
+type Json = z.core.util.JSONType
+
+interface RpcAnswer {
+  status: number
+  body: Json
+}
+
+interface Transport {
+  parserVersions: Json[]
+  rpc: (name: string, args: Record<string, Json>) => Promise<RpcAnswer>
+}
+
+const transport: Transport = {
+  parserVersions: [],
+  rpc: async () => ({ status: 400, body: {} }),
+}
+
+const rpcCalls: Array<{ name: string; args: Record<string, Json> }> = []
+const parserFailures: Json[][] = []
+
+const deps: ImportHandlerDeps = {
+  getSession: async () => ({
+    user: { id: 'user-1' },
+    session: { id: 'session-1' },
+  }),
+  getWorkspaceForUser: async () => ({ id: WORKSPACE }),
+  mintToken: async () => 'scoped-token',
+  recordParserFailure: async (_context, fileId, versionId, code, message) => {
+    parserFailures.push([fileId, versionId, code, message])
+  },
+}
+
+function json(body: Json, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+async function fixtureFetch(input: RequestInfo | URL, init?: RequestInit) {
+  const url = new URL(
+    input instanceof Request ? input.url : String(input),
+    'http://localhost',
+  )
+
+  const sent = z.string().safeParse(init?.body ?? null)
+
+  if (url.pathname.startsWith('/rpc/')) {
+    const name = url.pathname.slice('/rpc/'.length)
+
+    const args = sent.success
+      ? z.record(z.string(), z.json()).parse(JSON.parse(sent.data))
+      : {}
+
+    rpcCalls.push({ name, args })
+
+    if (name === 'ensure_parser')
+      return json({ parserId: PARSER_ID, parserVersionId: PARSER_VERSION_ID })
+
+    const answer = await transport.rpc(name, args)
+
+    return json(answer.body, answer.status)
+  }
+
+  const resource = url.pathname.slice(1)
+
+  if (resource === 'parser_versions') return json(transport.parserVersions)
+
+  if (resource === 'dataset_import_files') return json([state.file])
+
+  if (resource === 'datasets')
+    return json([
+      {
+        id: DATASET_ID,
+        workspace_id: WORKSPACE,
+        schema_version_id: 'sv-1',
+        revision: 1,
+        lifecycle: 'active',
+      },
+    ])
+
+  return json([
+    {
+      field_id: 'f1',
+      label: 'Sample',
+      logical_type: 'text',
+      nullable: true,
+      quantity: null,
+    },
+  ])
+}
+
+vi.stubGlobal('fetch', fixtureFetch)
+
+interface FixtureState {
+  file: Json
+}
+
+const state: FixtureState = { file: {} }
+
+function previewAnswer(): RpcAnswer {
+  return {
+    status: 200,
+    body: {
+      summary: {
+        total: 3,
+        added: 3,
+        planned: 0,
+        new: 3,
+        flagged: 0,
+        skipped: 0,
+      },
+      rows: [
+        { index: 1, outcome: 'new', plannedKey: null, flags: [] },
+        { index: 2, outcome: 'new', plannedKey: null, flags: [] },
+        { index: 3, outcome: 'new', plannedKey: null, flags: [] },
+      ],
+    },
+  }
+}
+
 function fixture(
   csv: string | Uint8Array = CSV,
-  parserVersions: unknown[] = [],
+  parserVersions: Json[] = [],
   filename = 'cov.csv',
 ) {
   const bytes = csv instanceof Uint8Array ? csv : new TextEncoder().encode(csv)
@@ -61,91 +169,29 @@ function fixture(
     delete: vi.fn(),
   }
 
-  select.mockImplementation(async (resource: string) => {
-    if (resource === 'parser_versions')
-      return { status: 200, body: parserVersions }
+  state.file = {
+    id: FILE_ID,
+    workspace_id: WORKSPACE,
+    dataset_id: DATASET_ID,
+    filename,
+    media_type: 'text/csv',
+    byte_size: bytes.byteLength,
+    checksum,
+    storage_key: `${WORKSPACE}/x/y`,
+    format: sniffImportFormat(filename),
+    status: 'parsed',
+    parse_error: null,
+  }
 
-    if (resource === 'dataset_import_files')
-      return {
-        status: 200,
-        body: [
-          {
-            id: FILE_ID,
-            workspace_id: WORKSPACE,
-            dataset_id: DATASET_ID,
-            filename,
-            media_type: 'text/csv',
-            byte_size: bytes.byteLength,
-            checksum,
-            storage_key: `${WORKSPACE}/x/y`,
-            format: sniffImportFormat(filename),
-            status: 'parsed',
-            parse_error: null,
-          },
-        ],
-      }
-
-    if (resource === 'datasets')
-      return {
-        status: 200,
-        body: [
-          {
-            id: DATASET_ID,
-            workspace_id: WORKSPACE,
-            schema_version_id: 'sv-1',
-            revision: 1,
-            lifecycle: 'active',
-          },
-        ],
-      }
-
-    return {
-      status: 200,
-      body: [
-        {
-          field_id: 'f1',
-          label: 'Sample',
-          logical_type: 'text',
-          nullable: true,
-          quantity: null,
-        },
-      ],
-    }
-  })
-  rpc.mockImplementation(async (name: string) => {
-    if (name === 'ensure_parser')
-      return {
-        status: 200,
-        body: { parserId: PARSER_ID, parserVersionId: PARSER_VERSION_ID },
-      }
-
-    if (name === 'preview_dataset_import_rows')
-      return {
-        status: 200,
-        body: {
-          summary: {
-            total: 3,
-            added: 3,
-            planned: 0,
-            new: 3,
-            flagged: 0,
-            skipped: 0,
-          },
-          rows: [
-            { index: 1, outcome: 'new', plannedKey: null, flags: [] },
-            { index: 2, outcome: 'new', plannedKey: null, flags: [] },
-            { index: 3, outcome: 'new', plannedKey: null, flags: [] },
-          ],
-        },
-      }
-
-    return { status: 400, body: {} }
-  })
+  transport.parserVersions = parserVersions
+  transport.rpc = async (name) =>
+    name === 'preview_dataset_import_rows'
+      ? previewAnswer()
+      : { status: 400, body: {} }
 
   return storage
 }
 
-/** The commit body fields a test may replace. */
 interface CommitOverrides {
   fileId?: string
   datasetId?: string
@@ -153,7 +199,6 @@ interface CommitOverrides {
   sheetName?: string
 }
 
-/** The file-read response body this suite inspects. */
 const fileReadBodySchema = z.object({
   parser: z.unknown().nullable(),
   recognitionMessage: z.string(),
@@ -173,16 +218,10 @@ function request(overrides: CommitOverrides = {}) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
-  resolve.mockResolvedValue({
-    ok: true,
-    context: {
-      workspaceId: WORKSPACE,
-      userId: 'user-1',
-      sessionId: 'session-1',
-      token: 'scoped-token',
-    },
-  })
+  rpcCalls.length = 0
+  parserFailures.length = 0
+  transport.parserVersions = []
+  transport.rpc = async () => ({ status: 400, body: {} })
 })
 
 it('selects measurements after a workbook cover through resume, review and commit, without changing raw identity', async () => {
@@ -203,7 +242,7 @@ it('selects measurements after a workbook cover through resume, review and commi
     new Request(
       `http://app.invalid/api/import/files?fileId=${FILE_ID}&sheetName=Measurements`,
     ),
-    undefined,
+    deps,
     storage,
   )
 
@@ -218,7 +257,7 @@ it('selects measurements after a workbook cover through resume, review and commi
       sampleRows: [{ sample: 'MEASURED-17' }],
     },
   })
-  const missing = await handleImportReview(request(), undefined, storage)
+  const missing = await handleImportReview(request(), deps, storage)
   expect(missing.status).toBe(422)
   expect(await missing.json()).toMatchObject({
     error: { code: 'worksheet_required' },
@@ -226,7 +265,7 @@ it('selects measurements after a workbook cover through resume, review and commi
 
   const invalid = await handleImportCommit(
     request({ sheetName: 'Missing' }),
-    undefined,
+    deps,
     storage,
   )
 
@@ -234,7 +273,7 @@ it('selects measurements after a workbook cover through resume, review and commi
 
   const review = await handleImportReview(
     request({ sheetName: 'Measurements' }),
-    undefined,
+    deps,
     storage,
   )
 
@@ -246,13 +285,13 @@ it('selects measurements after a workbook cover through resume, review and commi
   })
   await handleImportCommit(
     request({ sheetName: 'Measurements' }),
-    undefined,
+    deps,
     storage,
   )
 
-  const args = rpc.mock.calls.find(
-    ([name]) => name === 'commit_dataset_import',
-  )?.[1]
+  const args = rpcCalls.find(
+    (call) => call.name === 'commit_dataset_import',
+  )?.args
 
   expect(args).toMatchObject({
     p_file_id: FILE_ID,
@@ -263,38 +302,17 @@ it('selects measurements after a workbook cover through resume, review and commi
 
 it('reports the cause the commit RPC raised, not a canned regulated sentence', async () => {
   const storage = fixture()
-  rpc.mockImplementation(async (name: string) => {
-    if (name === 'ensure_parser')
-      return {
-        status: 200,
-        body: { parserId: PARSER_ID, parserVersionId: PARSER_VERSION_ID },
-      }
-
-    if (name === 'preview_dataset_import_rows')
-      return {
-        status: 200,
-        body: {
-          summary: {
-            total: 3,
-            added: 3,
-            planned: 0,
-            new: 3,
-            flagged: 0,
-            skipped: 0,
+  transport.rpc = async (name) =>
+    name === 'preview_dataset_import_rows'
+      ? previewAnswer()
+      : {
+          status: 400,
+          body: {
+            code: '22023',
+            message: 'import key belongs to another request',
           },
-          rows: [{ index: 1, outcome: 'new', plannedKey: null, flags: [] }],
-        },
-      }
-
-    return {
-      status: 400,
-      body: {
-        code: '22023',
-        message: 'import key belongs to another request',
-      },
-    }
-  })
-  const response = await handleImportCommit(request(), undefined, storage)
+        }
+  const response = await handleImportCommit(request(), deps, storage)
   expect(await response.json()).toEqual({
     ok: false,
     committed: 0,
@@ -305,43 +323,22 @@ it('reports the cause the commit RPC raised, not a canned regulated sentence', a
       },
     ],
   })
-  expect(parserFailure).not.toHaveBeenCalled()
+  expect(parserFailures).toHaveLength(0)
 })
 
 it('records the parser receipt the SB107 message names, not always approval', async () => {
   const storage = fixture()
-  rpc.mockImplementation(async (name: string) => {
-    if (name === 'ensure_parser')
-      return {
-        status: 200,
-        body: { parserId: PARSER_ID, parserVersionId: PARSER_VERSION_ID },
-      }
-
-    if (name === 'preview_dataset_import_rows')
-      return {
-        status: 200,
-        body: {
-          summary: {
-            total: 3,
-            added: 3,
-            planned: 0,
-            new: 3,
-            flagged: 0,
-            skipped: 0,
+  transport.rpc = async (name) =>
+    name === 'preview_dataset_import_rows'
+      ? previewAnswer()
+      : {
+          status: 400,
+          body: {
+            code: 'SB107',
+            message: 'regulated Dataset requires an approved parser version',
           },
-          rows: [{ index: 1, outcome: 'new', plannedKey: null, flags: [] }],
-        },
-      }
-
-    return {
-      status: 400,
-      body: {
-        code: 'SB107',
-        message: 'regulated Dataset requires an approved parser version',
-      },
-    }
-  })
-  const response = await handleImportCommit(request(), undefined, storage)
+        }
+  const response = await handleImportCommit(request(), deps, storage)
   expect(await response.json()).toEqual({
     ok: false,
     committed: 0,
@@ -352,46 +349,24 @@ it('records the parser receipt the SB107 message names, not always approval', as
       },
     ],
   })
-  expect(parserFailure).toHaveBeenCalledWith(
-    expect.anything(),
-    FILE_ID,
-    PARSER_VERSION_ID,
-    'parser_not_approved',
-    expect.any(String),
-  )
+  expect(parserFailures).toEqual([
+    [FILE_ID, PARSER_VERSION_ID, 'parser_not_approved', expect.any(String)],
+  ])
 })
 
 it('describes structured row rejections instead of echoing the bare code', async () => {
   const storage = fixture()
-  rpc.mockImplementation(async (name: string) => {
-    if (name === 'ensure_parser')
-      return {
-        status: 200,
-        body: { parserId: PARSER_ID, parserVersionId: PARSER_VERSION_ID },
-      }
-
-    if (name === 'preview_dataset_import_rows')
-      return {
-        status: 200,
-        body: {
-          summary: {
-            total: 3,
-            added: 3,
-            planned: 0,
-            new: 3,
-            flagged: 0,
-            skipped: 0,
+  transport.rpc = async (name) =>
+    name === 'preview_dataset_import_rows'
+      ? previewAnswer()
+      : {
+          status: 200,
+          body: {
+            ok: false,
+            errors: [{ code: 'required_value', rowIndex: 1 }],
           },
-          rows: [{ index: 1, outcome: 'new', plannedKey: null, flags: [] }],
-        },
-      }
-
-    return {
-      status: 200,
-      body: { ok: false, errors: [{ code: 'required_value', rowIndex: 1 }] },
-    }
-  })
-  const response = await handleImportCommit(request(), undefined, storage)
+        }
+  const response = await handleImportCommit(request(), deps, storage)
   expect(await response.json()).toEqual({
     ok: false,
     committed: 0,
@@ -424,14 +399,14 @@ it('names the draft parser instead of repeating the found headers', async () => 
     },
   ])
 
-  rpc.mockImplementation(async () => ({
+  transport.rpc = async () => ({
     status: 200,
     body: { parserId: PARSER_ID, parserVersionId: PARSER_VERSION_ID },
-  }))
+  })
 
   const response = await handleImportFileRead(
     new Request(`http://app.invalid/api/import/files?fileId=${FILE_ID}`),
-    undefined,
+    deps,
     storage,
   )
 

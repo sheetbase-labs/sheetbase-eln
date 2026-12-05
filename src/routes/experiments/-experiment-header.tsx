@@ -11,11 +11,6 @@ import { ExperimentLifecycleActions } from './$expId/-lifecycle-actions'
 import type { ExperimentRecordRow } from './-experiment-data'
 import { t } from '#/copy'
 
-/**
- * The experiment page's header parts for the shared record page: the inline
- * title, the lifecycle and publish actions, and the one line about a review.
- * The facts and tabs are data, in `-experiment-facts.tsx`.
- */
 export function ExperimentTitle({
   experiment: e,
 }: {
@@ -33,7 +28,6 @@ export function ExperimentTitle({
   )
 }
 
-/** The person a fact names, with their face. */
 export function ExperimentPerson({
   name,
   userId,
@@ -41,13 +35,12 @@ export function ExperimentPerson({
 }: {
   name: string
   userId: string | null | undefined
-  /** The reader themself: the face stays theirs and the name reads "You". */
+
   you?: boolean
 }) {
   return <Person name={name} userId={userId} you={you} className="text-fg" />
 }
 
-/** The protocol the experiment runs on, by its identifier. */
 export function ExperimentProtocolLink({
   recordId,
   identifier,
@@ -66,10 +59,6 @@ export function ExperimentProtocolLink({
   )
 }
 
-/**
- * The next step (or the decision pair for a reviewer) with the lifecycle's
- * own ⋯ menu, then publishing and the assistant.
- */
 export function ExperimentActions({
   experiment,
   canWrite,
@@ -102,11 +91,6 @@ export function ExperimentActions({
   )
 }
 
-/**
- * While the experiment is in review, one line says so: to the reviewer, that
- * it waits for them; to the author, who it waits for. Once approved and
- * locked, the line says that instead, with the way to amend it.
- */
 export function ExperimentStateLine({
   reviewing,
   inReview,
@@ -120,12 +104,12 @@ export function ExperimentStateLine({
   reviewing: boolean
   inReview: boolean
   ownerName: string
-  /** Whether the reader wrote it: only the author reads "You submitted". */
+
   isAuthor: boolean
   submittedAt?: string
   revisionId?: string
   waitingNames: readonly string[]
-  /** The record's lock, when an approval locked it. */
+
   locked?: {
     recordId: string
     lockedAt: string

@@ -1,8 +1,3 @@
-/**
- * The registry grid's columns: the lot's identity, its storage facts, its
- * hazards and its status, plus whatever added fields the material model
- * carries.
- */
 import { useMemo } from 'react'
 
 import { ObjectLink } from '#/components/ui/object-link'
@@ -24,7 +19,6 @@ import {
 
 import { NARROW_HIDE } from './-materials-page-model'
 
-/** The lot columns the registry always states. */
 function baseMaterialColumns(
   safetyMap: Map<string, MaterialSafety> | undefined,
   owners: ReadonlyMap<string, string> | undefined,
@@ -114,7 +108,6 @@ function baseMaterialColumns(
   ]
 }
 
-/** Every column the grid shows: the lot's own, then the added fields. */
 export function useMaterialColumns(
   safetyMap: Map<string, MaterialSafety> | undefined,
 ): RegistryColumn<MaterialListRow>[] {

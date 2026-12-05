@@ -1,15 +1,3 @@
-/**
- * Builds the requirements-to-test trace for the validation pack.
- *
- * Test files name the requirements they exercise with a line near the top:
- *
- *     // @requirement VAL-SIG-01, VAL-SIG-03
- *
- * This reads those lines and writes src/lib/validation/trace.generated.json, so
- * an installed copy (which has no tests/ folder) can still say which automated
- * tests cover each requirement. `--check` fails when the committed file is out
- * of date, which CI runs.
- */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 

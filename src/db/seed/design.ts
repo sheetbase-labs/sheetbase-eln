@@ -1,11 +1,3 @@
-/**
- * UI system v3 design seed (DSYS-05). See docs/development/seeds.md.
- *
- * This incomplete fixture creates the people, workspaces and scientific data
- * for the original design screens. DESIGN_CLOCK is a display-data baseline,
- * not an override of native auth, signing, audit or worker clocks. Remaining
- * direct business-table writes are authority gaps, not accepted parity proof.
- */
 import { createHash, createHmac, randomUUID } from 'node:crypto'
 import type { Client } from 'pg'
 import { and, eq, isNull, sql } from 'drizzle-orm'
@@ -72,7 +64,6 @@ import {
 } from './identities'
 import { seedUrl } from './url'
 
-/** Fixed clock for the design seed: Friday 25 Sep 2026, 09:40 Europe/London. */
 export const DESIGN_CLOCK = new Date('2026-09-25T09:40:00+01:00')
 
 export const DESIGN_WORKSPACE_IDS = {
@@ -161,11 +152,6 @@ const DESIGN_WORKSPACES = [
 
 const PROCESS = DESIGN_WORKSPACE_IDS.processDevelopment
 
-/**
- * The people and workspaces the design shows. Memberships make the switcher
- * and the members/access screens real; per-screen project, record and dataset
- * data lands in later DSYS-05 steps.
- */
 export const designSteps: Array<SeedStep> = [
   {
     name: 'design people',
@@ -252,13 +238,10 @@ export const designSteps: Array<SeedStep> = [
           )
 
           if (!existing.rowCount) {
-            // The settings authority supplies Europe/London. Do not rewrite an
-            // existing workspace's timezone or signature policy on reseed.
             await client.query('select api.update_workspace_settings($1)', [
               PROCESS,
             ])
-            // The design workspace models a regulated lab: another admin
-            // verifies each signer and experiments finish through review.
+
             await client.query('select api.set_regulated_lab($1,true)', [
               PROCESS,
             ])
@@ -268,9 +251,6 @@ export const designSteps: Array<SeedStep> = [
     },
   },
   {
-    // Reseeding builds a fresh database, which empties the workspace's AI
-    // choice. When the deployment names a provider profile, select the first
-    // one again so the assistant works straight after a reseed.
     name: 'design ai settings',
     run: async (db) => {
       const profile = parseProviderProfiles(
@@ -303,8 +283,7 @@ export const designSteps: Array<SeedStep> = [
             workspaceId: project.workspaceId,
             key: project.key,
             title: project.title,
-            // The native project-owner trigger needs the actual declared lead
-            // at creation, not a late metadata update or a workspace bypass.
+
             leadUserId: details?.lead,
           })
           .onConflictDoUpdate({
@@ -319,8 +298,6 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design favourites',
     run: async (db) => {
-      // The pinned projects the design shows in the navigation, most recently
-      // favourited first (the read path orders by created_at desc).
       const pinned = [
         '00000000-0000-4000-8000-000000000320',
         '00000000-0000-4000-8000-000000000321',
@@ -425,9 +402,6 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design cell bank model',
     run: async (db) => {
-      // A workspace-defined model (ADR-0051): identity first, then its fields
-      // and options, then the records whose `custom_fields` those fields
-      // validate. The kind guard resolves `cell_bank` through `record_models`.
       await db
         .insert(schema.recordModels)
         .values({
@@ -520,10 +494,6 @@ export const designSteps: Array<SeedStep> = [
         }
       }
 
-      // MDL-02.3 — the model's published versions. `record_models` records the
-      // published version (v4), so the versions it claims must exist: the
-      // Versions tab lists them and a new draft continues from the last one.
-      // The `mycoplasma` field arrived in v4, so it is absent from v1–v3.
       const allVersionFields = await Promise.all(
         DESIGN_CELL_BANK_FIELDS.map(async (field) => ({
           id: field.id,
@@ -534,7 +504,7 @@ export const designSteps: Array<SeedStep> = [
           display_order: field.displayOrder,
           lifecycle: 'active',
           default_value: null,
-          // The unit is stored as `{ unit }`, the shape a field's unit is read in.
+
           unit: designFieldUnit(
             DESIGN_CELL_BANK_FIELD_META[field.fieldName]?.unit,
             field.unit,
@@ -547,8 +517,7 @@ export const designSteps: Array<SeedStep> = [
             ? 'release'
             : undefined,
           cardinality: 'one',
-          // Published snapshots own category interpretation. Preserve the real
-          // option identity, order and lifecycle, not just presentation labels.
+
           options: await db
             .select({
               id: schema.modelFieldOptions.id,
@@ -629,18 +598,10 @@ export const designSteps: Array<SeedStep> = [
             createdByUserId: DESIGN_USER_IDS.gareth,
             updatedByUserId: DESIGN_USER_IDS.gareth,
           })
-          // Published Record Model versions are immutable
-          // (`internal.guard_record_model_version_write` refuses any UPDATE of
-          // a published row), so an upsert here cannot converge on a reseed: it
-          // raises 'published Record Model versions are immutable' and aborts
-          // the whole seed. Insert-if-missing is the only idempotent write for
-          // these rows — a reseed keeps the version the database already holds.
+
           .onConflictDoNothing()
       }
 
-      // Each published version was approved by QA at publication. Direct rows:
-      // the approval RPCs sign as the caller and stamp the real time, and
-      // these decisions are history the seed cannot backdate through them.
       for (const version of versions) {
         const existing = await db
           .select({ id: schema.approvalRequests.id })
@@ -678,10 +639,6 @@ export const designSteps: Array<SeedStep> = [
         })
       }
 
-      // The ModelEdit board's open draft: v5 adds the thaw viability test,
-      // drops the CHO-K1 option and gives vials a minimum. Seeded as a draft
-      // row so "Edit fields" has something to continue and the diff has
-      // something to show; v4 stays the version records use.
       const v4Fields = versions.find((v) => v.version === 4)!
 
       const publishedVersion = (
@@ -767,8 +724,7 @@ export const designSteps: Array<SeedStep> = [
             status: record.status,
             customFields: record.customFields,
             // SAFETY: the model versions inserted above cover every version the
-            // records reference; a missing one fails the seed instead of writing
-            // a record with no version.
+
             modelVersionId: versionIds.get(record.modelVersion)!,
             createdAt: record.createdAt,
             createdByUserId: DESIGN_USER_IDS.gareth,
@@ -786,8 +742,6 @@ export const designSteps: Array<SeedStep> = [
           })
       }
 
-      // MDL-02 rules, shown inline by the MDL-04 generated form and enforced
-      // by the canonical write/submit paths.
       const rules = [
         {
           id: '00000000-0000-4000-8000-00000000060b',
@@ -833,8 +787,6 @@ export const designSteps: Array<SeedStep> = [
           })
       }
 
-      // Continue the CB- sequence after the seeded lots, so a new record is
-      // CB-0013+ rather than re-issuing an existing identifier.
       const lastNumber = Math.max(
         ...DESIGN_CELL_BANK_RECORDS.map((record) =>
           Number(record.identifier.split('-')[1]),
@@ -869,8 +821,7 @@ export const designSteps: Array<SeedStep> = [
             nullable: field.nullable,
             validation: {},
             lifecycle: 'active',
-            // The lot page records these through its own receive and release
-            // steps, so registering a lot does not ask for them.
+
             askOnCreate: false,
             createdByUserId: DESIGN_USER_IDS.gareth,
           })
@@ -924,9 +875,6 @@ export const designSteps: Array<SeedStep> = [
           })
       }
 
-      // The fixture set is the whole truth for this project: a material the design
-      // no longer lists is retired here, so a reseed cannot leave a stale lot
-      // behind (an upsert alone never removes one).
       await db.execute(sql`
         DELETE FROM api.records
          WHERE project_id = ${DESIGN_PROJECTS[0].id}
@@ -936,9 +884,6 @@ export const designSteps: Array<SeedStep> = [
            )})
       `)
 
-      // Continue the MAT- sequence after the seeded lots: the design's workspace
-      // settings show MAT-0421 as the next material, so a new lot is 0421 rather
-      // than re-issuing an existing identifier.
       const lastMaterial = Math.max(
         ...DESIGN_MATERIALS.map((material) =>
           Number(material.identifier.split('-')[1]),
@@ -997,8 +942,7 @@ export const designSteps: Array<SeedStep> = [
             kind: 'experiment',
             identifier: experiment.identifier,
             title: experiment.title,
-            // An approved notebook is closed to edits, so its blocks go in
-            // first and the final status is set after them.
+
             status:
               experiment.status === 'approved'
                 ? 'in_progress'
@@ -1051,9 +995,6 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design material usage',
     run: async (db) => {
-      // The registry inspector lists the experiments that cite a lot. The design's
-      // MAT-0420 panel shows EXP-0142 using one unit on 23 Sep, so the link carries
-      // the quantity and the date the usage happened.
       await db.execute(sql`
         INSERT INTO api.record_links
           (source_record_id, target_record_id, target_kind, target_identifier, link_type,
@@ -1067,14 +1008,8 @@ export const designSteps: Array<SeedStep> = [
         ON CONFLICT (source_record_id, target_identifier, link_type) DO NOTHING
       `)
 
-      // The ledger is the stock's history: each lot was received in full, and
-      // whatever has gone since is a use. MAT-0420's last use is the EXP-0142
-      // link above, so the ledger and the "Used in" list tell the same story.
       await seedDesignMaterialLedger(db)
 
-      // LAB-04.2: the lot's certificate of analysis is a file, not a text field.
-      // The file is a record of its own, created through the canonical upload RPC
-      // and linked to the lot, which is how the file surfaces anywhere else.
       await withDesignClaims(
         db,
         DESIGN_USER_IDS.gareth,
@@ -1090,11 +1025,6 @@ export const designSteps: Array<SeedStep> = [
             ['00000000-0000-4000-8000-000000000320', 'CoA_L-77310.pdf'],
           )
 
-          // create_file_upload returns a record composite, which the client sees as
-          // an opaque string; select its fields in the same statement instead.
-          // The upload RPC returns a record composite, which the client sees as an
-          // opaque string; look the file up by its file object id instead. An
-          // existing certificate is reused, so a reseed does not re-upload it.
           if ((existing.rowCount ?? 0) === 0) {
             await client.query(
               'select api.create_file_upload($1,$2,$3,$4,$5,$6,$7,$8)',
@@ -1144,13 +1074,10 @@ export const designSteps: Array<SeedStep> = [
     },
   },
   {
-    // After `design experiments` so the consume purpose (EXP-0139) exists.
     name: 'design sample custody',
     run: (db) => seedDesignSampleCustody(db),
   },
   {
-    // LAB-03: the harvest lot's custody ledger and the derived-sample lineage
-    // edges the sample detail, lineage and usage tabs read.
     name: 'design sample lineage',
     run: (db) => seedDesignSampleLineage(db),
   },
@@ -1265,10 +1192,6 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design instruments',
     run: async (db) => {
-      // The fixture's instrument ids and INS display ids are referenced by other
-      // design rows, so they are inserted with their fixed identity. ADR-0054: the
-      // trigger on api.instruments derives each instrument's calendar resource, so
-      // the seed authors no resource row.
       for (const instrument of DESIGN_INSTRUMENTS) {
         await db
           .insert(schema.instruments)
@@ -1291,13 +1214,6 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design instrument calibration and qualifications',
     run: async (db) => {
-      // The design reads "calibration valid" per instrument, and since ADR-0054
-      // booking an instrument always requires a current qualification
-      // (LAB-06.3). The fixture carries both, dated from the run so the demo
-      // stays bookable: a calibration performed a month ago and due in six, and
-      // a qualification for every design user so any of them can book. Both are
-      // idempotent — an existing current calibration is left alone, and the
-      // qualification upsert keys on instrument + user.
       const now = Date.now()
       const performedAt = new Date(now - 30 * 86_400_000)
       const dueAt = new Date(now + 180 * 86_400_000)
@@ -1382,8 +1298,7 @@ export const designSteps: Array<SeedStep> = [
     name: 'design notebooks',
     run: (db) => seedDesignNotebooks(db),
   },
-  // Before the lifecycle step, which gives every experiment still saying In
-  // review or Approved a plain review: these ones get a project's own people.
+
   {
     name: 'design notebook reviews',
     run: (db) => seedDesignNotebookReviews(db),
@@ -1450,21 +1365,14 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignStorage(db),
   },
   {
-    // Hazards and safety data sheets on the materials that carry them, and the
-    // protocols that use those materials.
     name: 'design chemical safety',
     run: (db) => seedDesignSafety(db),
   },
   {
-    // Registries and their linked entries (constructs, cell lines, antibodies,
-    // references, AAV vectors and their lots). Before the clock step, which
-    // pins every record's update date to the design day.
     name: 'design registries',
     run: (db) => seedDesignRegistries(db),
   },
   {
-    // Day-to-day lab operations: shipments, analysis requests, reagent orders,
-    // stocktakes and saved searches, each made through the RPC a page calls.
     name: 'design shipments',
     run: (db) => seedDesignShipments(db),
   },
@@ -1485,7 +1393,6 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignSavedSearches(db),
   },
   {
-    // After the experiments and their evidence: sections cite frozen blocks.
     name: 'design reports',
     run: (db) => seedDesignReports(db),
   },
@@ -1494,7 +1401,6 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignScheduledReports(db),
   },
   {
-    // Release limits, the incident log, legal holds and retention rules.
     name: 'design quality',
     run: (db) => seedDesignQuality(db),
   },
@@ -1503,7 +1409,6 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignSampleWorkflows(db),
   },
   {
-    // After orders and stock: the watchers run once and leave findings.
     name: 'design watchers',
     run: (db) => seedDesignWatchers(db),
   },
@@ -1516,8 +1421,6 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignCollaboration(db),
   },
   {
-    // The materials shelf, suppliers and a prepared reagent. Before the
-    // watchers would be ideal, but they only read stock, so order is free.
     name: 'design suppliers and materials',
     run: (db) => seedDesignSuppliersAndMaterials(db),
   },
@@ -1538,14 +1441,10 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignPeopleAndAssistant(db),
   },
   {
-    // Last: snapshotting a dataset stamps `updated_at`, so pin the design
-    // clock's dates once every dataset step has run.
     name: 'design clock',
     run: (db) => seedDesignClock(db),
   },
   {
-    // After the clock step, which clamps every record's date to the design
-    // clock: this one sets the dates, owners and protocols the list boards show.
     name: 'design list data',
     run: (db) => seedDesignListData(db),
   },
@@ -1558,9 +1457,6 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignSamplePositions(db),
   },
   {
-    // Seeded records carry fixed identifiers (EXP-0145, SMP-0310 ...) that
-    // never touched the counters, so the first new experiment came out as
-    // EXP-0001. Continue each counter after the highest seeded number.
     name: 'design identifier counters',
     run: async (db) => {
       await db.execute(sql`
@@ -1579,28 +1475,20 @@ export const designSteps: Array<SeedStep> = [
     },
   },
   {
-    // The files the design cites arrive as uploads that never finished; give
-    // each real content so it downloads and a backup has it.
     name: 'design demo file bytes',
     run: (db) => seedDemoFileBytes(db),
   },
   {
-    // Demo only: the integrations deliver to the app's own receiver.
     name: 'design demo webhooks',
     run: (db) => seedDemoWebhooks(db),
   },
   {
-    // Demo only (sign-in off): certify the demo's people and sign most approved
-    // records. After every step that edits records, since a signed one is locked.
     name: 'design demo signing',
     run: (db) => seedDemoSigning(db),
   },
   {
-    // Last of all: the whole design timeline moves forward by whole days so
-    // the demo reads as recent, and the audit chain is rebuilt over it.
     name: 'design clock sweep',
-    // A pinned SHEETBASE_NOW means the app clock is the design day (tests, PNG
-    // comparisons), so the data must stay on it.
+
     run: (db) =>
       process.env.SHEETBASE_NOW
         ? Promise.resolve()
@@ -1822,14 +1710,12 @@ const DESIGN_EXPERIMENTS: ReadonlyArray<{
   },
 ]
 
-/** A stable `manual:<uuid>` run identity derived from a seed key. */
 function manualOccurrence(seed: string): string {
   const hex = createHash('sha1').update(seed).digest('hex')
 
   return `manual:${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`
 }
 
-/** A text section of a seeded template; `n` keeps each placement id unique and its low nibble is the section's position (1-based). */
 function templateSection(n: number, title: string, text: string) {
   return {
     id: `00000000-0000-4000-8000-0000000009${n.toString(16).padStart(2, '0')}`,
@@ -1953,11 +1839,6 @@ const DESIGN_INSTRUMENTS: ReadonlyArray<{
   },
 ]
 
-/**
- * Writes each seeded lot's movement ledger: one receipt of the quantity
- * received, then the uses that account for what is left. A lot that already
- * has movements is left alone, so a reseed does not double the history.
- */
 async function seedDesignMaterialLedger(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -1972,8 +1853,6 @@ async function seedDesignMaterialLedger(
     const receivedAt = `${received}T09:30:00+01:00`
     const used = Math.max(0, initial - current)
 
-    // MAT-0420 is the design's worked example: earlier screening runs, then one
-    // unit for EXP-0142 on 23 Sep.
     const uses: Array<{ quantity: number; at: string; reason: string }> =
       material.identifier === 'MAT-0420'
         ? [
@@ -2056,7 +1935,7 @@ const DESIGN_MATERIALS: ReadonlyArray<{
     storage: string
     catalog_no?: string
   }
-  /** Model-declared lot detail, stored in custom_fields. */
+
   customFields?: {
     initial_quantity: number
     received: string
@@ -2281,11 +2160,6 @@ const DESIGN_PROTOCOLS: ReadonlyArray<{
   },
 ]
 
-/**
- * Reagent lot detail the registry inspector shows. Declared as model fields so
- * the record guard accepts the values in custom_fields; the legacy properties
- * allow-list is fixed and cannot carry them.
- */
 const DESIGN_REAGENT_FIELDS: ReadonlyArray<{
   id: string
   fieldName: string
@@ -2384,11 +2258,7 @@ const DESIGN_SAMPLES = [
       batch: 'HL-0934',
       concentration: 4.6e12,
     },
-    // DSET/LAB-02 hold data so the hold meter matches the design at the frozen
-    // design clock (25 Sep 2026): 5 of 14 days used, use by 04 Oct. Hold fields
-    // live in `properties` (guarded by model_base_fields), not custom_fields.
-    // LAB-03 adds the registry fields the design's detail shows: the cell
-    // harvest type, the 15,000 mL registered lot and its cold-room location.
+
     properties: {
       sampleType: 'Cell harvest',
       quantity: 4600,
@@ -2561,9 +2431,6 @@ const DESIGN_SAMPLES = [
     customFields: { construct: 'AAV9', batch: 'R1.0' },
   },
   {
-    // SampleConsumed: the design's fully-used viral harvest. The record carries
-    // its final state (0 mL, consumed); `seedDesignSampleCustody` writes the
-    // canonical register/consume ledger at the design clock's dates.
     id: '00000000-0000-4000-8000-00000000036c',
     identifier: 'SMP-2210',
     title: 'LVV harvest H-22',
@@ -2689,14 +2556,6 @@ const DESIGN_SAMPLES = [
   },
 ]
 
-/**
- * MDL-01/MDL-04 — the design "Cell bank" is a workspace-defined record model
- * (ADR-0051), not a built-in kind. `ModelRecords`/`RecordDetail`/`RecordNew`
- * render its records list, detail and generated form; seeding it here gives the
- * dev/design surface real data and lets the record-model routes be checked in
- * the browser. Fields are the canonical `record_field_definitions`; values live
- * in each record's `custom_fields`.
- */
 const DESIGN_CELL_BANK_MODEL = {
   id: '00000000-0000-4000-8000-000000000600',
   key: 'cell_bank',
@@ -2718,8 +2577,7 @@ const DESIGN_CELL_BANK_FIELDS: ReadonlyArray<{
   unit?: unknown
   validation?: { min?: number; max?: number }
   options?: ReadonlyArray<{ key: string; label: string }>
-  /** Later than the records below, so the detail "added in a later version"
-   * banner has a real example (mycoplasma arrived in model v4). */
+
   createdAt?: Date
 }> = [
   {
@@ -2826,12 +2684,6 @@ const DESIGN_CELL_BANK_FIELDS: ReadonlyArray<{
   },
 ]
 
-/**
- * What the ModelFields/ModelEdit boards show beyond a field's type: the
- * section it sits in, the first version that has it, who fills it in, and the
- * rule. These ride on the version snapshot (the definition keeps unknown
- * metadata), not on the live field definition.
- */
 function designFieldUnit<T>(
   named: string | undefined,
   fallback: T | null | undefined,
@@ -2841,24 +2693,25 @@ function designFieldUnit<T>(
   return fallback ?? null
 }
 
-const DESIGN_CELL_BANK_FIELD_META: Partial<
-  Record<
-    string,
-    {
-      section: 'Identity' | 'Storage' | 'Release tests'
-      since: 1 | 2 | 3 | 4
-      unit?: string
-      source: string
-      requiredFor?: 'release'
-      /** Validation by first version it applies to. */
-      validation?: ReadonlyArray<
-        readonly [1 | 2 | 3 | 4 | 5, { min?: number; max?: number }]
-      >
-    }
+interface DesignCellBankFieldMeta {
+  readonly section: 'Identity' | 'Storage' | 'Release tests'
+  readonly since: 1 | 2 | 3 | 4
+  readonly unit?: string
+  readonly source: string
+  readonly requiredFor?: 'release'
+  readonly validation?: ReadonlyArray<
+    readonly [
+      1 | 2 | 3 | 4 | 5,
+      { readonly min?: number; readonly max?: number },
+    ]
   >
-  // DB field names are dynamic, and fields without metadata have no entry.
-  // oxlint-disable-next-line anti-slop/no-known-value-widening
-> = {
+}
+
+interface DesignCellBankFieldMetaIndex {
+  readonly [fieldName: string]: DesignCellBankFieldMeta | undefined
+}
+
+const DESIGN_CELL_BANK_FIELD_META: DesignCellBankFieldMetaIndex = {
   cell_line: { section: 'Identity', since: 1, source: 'By hand' },
   passage: {
     section: 'Identity',
@@ -3061,10 +2914,6 @@ const DESIGN_CELL_BANK_RECORDS: ReadonlyArray<{
   },
 ]
 
-/**
- * The projects the design screens show, per workspace. Client, stage and lead
- * live in `custom_fields` until PROJ-01 gives them columns.
- */
 const DESIGN_PROJECTS: ReadonlyArray<{
   id: string
   workspaceId: string
@@ -3120,9 +2969,6 @@ const DESIGN_PROJECTS: ReadonlyArray<{
     title: 'Release testing, AAV9',
   },
   {
-    // Created here (before the design datasets) as well as in the project
-    // details step, because the AAV full/empty and LVV chromatography datasets
-    // link to them and the dataset insert checks the project's workspace.
     id: '00000000-0000-4000-8000-000000000328',
     workspaceId: DESIGN_WORKSPACE_IDS.processDevelopment,
     key: 'aav-full-empty-assay-qualification',
@@ -3136,12 +2982,6 @@ const DESIGN_PROJECTS: ReadonlyArray<{
   },
 ]
 
-/**
- * DSYS-05.2 — the datasets the design screens show. Datasets are created
- * through the canonical capability RPCs (`create_dataset_schema_definition`,
- * `publish_dataset_schema_version`, `commit_dataset_row_batch`,
- * `snapshot_dataset`) on a claims-bearing connection, exactly as the app does.
- */
 interface DesignDatasetField {
   key: string
   label: string
@@ -3157,11 +2997,11 @@ interface DesignDatasetField {
     | 'well'
     | 'person'
     | 'reference'
-  /** A `reference` column links to records of this record type (model key). */
+
   targetModelKey?: string
   unit?: string
   required?: boolean
-  /** Canonical field validation wire, e.g. soft `extensions.systemFlags`. */
+
   validation?: {
     extensions: { systemFlags: { out_of_range: { min: number; max: number } } }
   }
@@ -3180,7 +3020,7 @@ interface DesignDataset {
   fields: ReadonlyArray<DesignDatasetField>
   snapshotLabels: ReadonlyArray<string>
   rows: () => Array<Partial<Record<string, string | number | boolean | null>>>
-  /** Design-clock updated time; the list shows it as the dataset's "Updated". */
+
   updatedAt: Date
   createdAt?: Date
 }
@@ -3227,9 +3067,6 @@ const AMBR_FIELDS: ReadonlyArray<DesignDatasetField> = [
 ]
 
 const ELISA_FIELDS: ReadonlyArray<DesignDatasetField> = [
-  // A link to the sample record the well measured. Wells that hold a standard,
-  // a blank or an unregistered tube have no record, so their tag lives in
-  // `sample_label` and this column stays empty.
   {
     key: 'sample',
     label: 'Sample',
@@ -3250,9 +3087,7 @@ const ELISA_FIELDS: ReadonlyArray<DesignDatasetField> = [
     key: 'capsid_titre',
     label: 'Capsid titre',
     logicalType: 'decimal',
-    // A capsid ELISA counts capsid particles, and the design states the ELISA
-    // dataset's capsid titre as "8.6 x 10^11 cp/mL" (the bench-reading schema has
-    // its own field, so this unit only affects the ELISA datasets).
+
     unit: '×10¹¹ cp/mL',
   },
   {
@@ -3273,12 +3108,6 @@ const ELISA_FIELDS: ReadonlyArray<DesignDatasetField> = [
   { key: 'note', label: 'Note', logicalType: 'text' },
 ]
 
-/**
- * MOB-02 — fields for the bench-reading demonstration Dataset. `sample` is the
- * text sample binding the bench flow recognises, `dilution` and `note` are the
- * optional extras, and `capsid_titre` carries the soft out-of-range rule: an
- * above-max value is accepted and gets a `system` flag rather than failing.
- */
 const BENCH_READING_FIELDS: ReadonlyArray<DesignDatasetField> = [
   {
     key: 'sample',
@@ -3306,10 +3135,6 @@ const BENCH_READING_FIELDS: ReadonlyArray<DesignDatasetField> = [
   { key: 'note', label: 'Note', logicalType: 'text' },
 ]
 
-/**
- * DSET — the remaining datasets the design's Datasets list shows. Each carries
- * the exact row count from the design so the list's Rows column matches.
- */
 const CLARIFICATION_FIELDS: ReadonlyArray<DesignDatasetField> = [
   { key: 'train', label: 'Filter train', logicalType: 'text', required: true },
   {
@@ -3402,12 +3227,6 @@ const STANDARD_CURVE_FIELDS: ReadonlyArray<DesignDatasetField> = [
   { key: 'od450', label: 'OD450', logicalType: 'decimal', required: true },
 ]
 
-/**
- * A capsid ELISA plate: a duplicate seven-point standard curve (three-fold
- * dilutions from 200 ng/mL, a four-parameter logistic with its midpoint near
- * 22 ng/mL) and six unknowns, which have a reading but no concentration.
- * Deterministic, so every reseed produces the same plate.
- */
 function standardCurveRows(): ReturnType<DesignDataset['rows']> {
   const od = (x: number, wobble: number) =>
     Number((2.35 + (0.06 - 2.35) / (1 + (x / 22) ** 1.15) + wobble).toFixed(3))
@@ -3447,8 +3266,6 @@ function standardCurveRows(): ReturnType<DesignDataset['rows']> {
 
 const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
   {
-    // DatasetsList (app-3 order): the seven rows the design's list opens with,
-    // inserted in that order. Row counts match the design's Rows column.
     id: '00000000-0000-4000-8000-000000000381',
     workspaceId: DESIGN_WORKSPACE_IDS.processDevelopment,
     actorId: DESIGN_USER_IDS.gareth,
@@ -3539,8 +3356,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
   {
     id: '00000000-0000-4000-8000-0000000003f2',
     workspaceId: DESIGN_WORKSPACE_IDS.processDevelopment,
-    // No original creator is specified; Mei is this project's semantic lead.
-    // This affects fresh creation only, never existing dataset/audit identity.
+
     actorId: DESIGN_USER_IDS.mei,
     projectId: '00000000-0000-4000-8000-000000000324',
     displayId: 'DS-0305',
@@ -3621,7 +3437,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
   {
     id: '00000000-0000-4000-8000-0000000003f7',
     workspaceId: DESIGN_WORKSPACE_IDS.processDevelopment,
-    // No original creator is specified; use the actual analytical project lead.
+
     actorId: DESIGN_USER_IDS.mei,
     projectId: '00000000-0000-4000-8000-000000000328',
     displayId: 'DS-0290',
@@ -3653,7 +3469,6 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     rows: () => chromatographyRows(64),
   },
   {
-    // MOB-02's planned plate; kept last so it does not displace a design row.
     id: '00000000-0000-4000-8000-00000000038a',
     workspaceId: DESIGN_WORKSPACE_IDS.processDevelopment,
     actorId: DESIGN_USER_IDS.gareth,
@@ -3665,8 +3480,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     description: 'Planned wells a bench reading fills by key',
     fields: BENCH_READING_FIELDS,
     updatedAt: new Date('2026-09-25T09:40:00+01:00'),
-    // The planned rows are added by `seedDesignBenchReadingRows` after the
-    // Dataset exists, so there is nothing to snapshot here.
+
     snapshotLabels: [],
     rows: () => [],
   },
@@ -3761,8 +3575,6 @@ export function ambrRows(): ReturnType<DesignDataset['rows']> {
 }
 
 function elisaRows(): ReturnType<DesignDataset['rows']> {
-  // Immutable DatasetCompare's nine displayed readings. Nullable measurements
-  // mean "not recorded", not zero. Values use the schema's ×10¹⁰ scale.
   const comparedReadings = [
     {
       sample: 'SMP-2248',
@@ -3825,9 +3637,6 @@ function elisaRows(): ReturnType<DesignDataset['rows']> {
       const reading =
         rowNumber >= 88 ? comparedReadings[rowNumber - 88] : undefined
 
-      // The design's SampleDetail cites "DS-0311 rows 1-2" for SMP-2231's capsid
-      // titre, and the sample binding runs through the schema's sample text field,
-      // so the dataset's first two rows carry that sample identifier.
       const sample =
         reading?.sample ??
         (rowNumber <= 2
@@ -3839,14 +3648,11 @@ function elisaRows(): ReturnType<DesignDataset['rows']> {
       const capsidTitre = reading
         ? reading.capsid_titre
         : rowNumber <= 2
-          ? // The two rows the design's sample detail cites for SMP-2231.
-            8.6
+          ? 8.6
           : Number(
               (3.4 + ((plateIndex * 12 + wellIndex) % 17) * 0.18).toFixed(2),
             )
 
-      // DatasetCompare identifies these exact readings. They are measurement
-      // inputs to the real row-batch validation, not manufactured flag rows.
       const turbidity = reading
         ? reading.turbidity
         : Number((4.2 + ((plateIndex * 7 + wellIndex) % 9) * 0.9).toFixed(1))
@@ -3854,7 +3660,7 @@ function elisaRows(): ReturnType<DesignDataset['rows']> {
       const a260 = Number((0.52 + (wellIndex % 5) * 0.03).toFixed(3))
       const a280 = Number((0.31 + (wellIndex % 4) * 0.02).toFixed(3))
       const outOfRange = turbidity !== null && turbidity > 50
-      // Only registered samples (SMP-…) are records; the rest keep their tag.
+
       const isRecord = sample.startsWith('SMP-')
 
       rows.push({
@@ -3878,8 +3684,6 @@ function elisaRows(): ReturnType<DesignDataset['rows']> {
   return rows
 }
 
-/** EXP-0142's clarification screen: three filter trains at three loads. Train
- * C at 150 L/m² reads 61.5 NTU, outside the 0-50 range, so it is flagged. */
 function clarificationRows(): ReturnType<DesignDataset['rows']> {
   const runs: Array<[string, number, number, number, number]> = [
     ['A', 50, 86.0, 11.2, 0.62],
@@ -3902,7 +3706,6 @@ function clarificationRows(): ReturnType<DesignDataset['rows']> {
   }))
 }
 
-/** Deterministic rows for the datasets the design's list shows. */
 function filtrationRows(count: number): ReturnType<DesignDataset['rows']> {
   return Array.from({ length: count }, (_, i) => ({
     run: `R-${String(i + 1).padStart(2, '0')}`,
@@ -3987,9 +3790,6 @@ async function seedDesignDatasets(
 
         if ((existing.rowCount ?? 0) > 0) return
 
-        // Schema stewardship is workspace authority, not the dataset creator's
-        // project Edit rule. Gareth retains the native schema authoring role;
-        // the semantic project lead creates the scientific dataset below.
         const schemaVersionId = await withDesignClaims(
           db,
           DESIGN_USER_IDS.gareth,
@@ -4079,8 +3879,6 @@ async function seedDesignDatasets(
           ]),
         )
 
-        // A link column holds the record's id; the seed rows name it by its
-        // identifier (SMP-2231), so look each one up in this workspace.
         const linkTargets = new Map(
           dataset.fields
             .filter((field) => field.logicalType === 'reference')
@@ -4161,15 +3959,6 @@ async function seedDesignDatasets(
   }
 }
 
-/**
- * MOB-02 — the keyed planned rows the bench reading flow fills on seeded data.
- *
- * `seedDesignDatasets` only inserts a Dataset's rows while creating it, so a
- * separate step adds (and re-adds) the planned rows for the bench-reading
- * Dataset. It fills the canonical planned-row model through the same
- * `plan_dataset_row` RPC the product uses and is idempotent: a row whose key
- * already exists — planned or already recorded — is left untouched.
- */
 const BENCH_READING_PLANNED_KEYS: ReadonlyArray<string> = [
   'SMP-2231',
   'SMP-2232',
@@ -4208,10 +3997,6 @@ async function seedDesignBenchReadingRows(
   })
 }
 
-/**
- * DSYS-05.2 — the Inbox work items the design shows for Gareth P.: a review
- * assigned to him, the records he follows, and a failed pipeline run.
- */
 async function seedDesignWorkItems(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -4224,11 +4009,6 @@ async function seedDesignWorkItems(
     })
     .onConflictDoNothing()
 
-  // Reviews waiting on Gareth are created through the canonical submit RPC by
-  // `seedDesignReviewLifecycle`; the Inbox reads those rows.
-
-  // Follow older first, preserving the intended newest-first order with real
-  // server times. Existing follows are untouched, including their timestamps.
   await withDesignClaims(
     db,
     DESIGN_USER_IDS.gareth,
@@ -4255,7 +4035,6 @@ async function seedDesignWorkItems(
     },
   )
 
-  // A failed run of a pipeline Gareth owns (the Pipelines "1 failed" badge).
   await db
     .insert(schema.pipelineDefinitions)
     .values({
@@ -4274,7 +4053,7 @@ async function seedDesignWorkItems(
       definitionId: '00000000-0000-4000-8000-000000000402',
       workspaceId: PROCESS,
       version: 1,
-      // It has run, so the version it ran is published: a draft cannot run.
+
       lifecycle: 'published',
       publishedAt: new Date(DESIGN_CLOCK.getTime() - 14 * 86_400_000),
       configuration: {},
@@ -4317,14 +4096,6 @@ async function seedDesignWorkItems(
     .onConflictDoNothing()
 }
 
-/**
- * DSYS-05.2 — today's schedule the design shows on Home: the Ambr 250 vessel
- * sampling, the plate-reader export and the tech-transfer review.
- *
- * ADR-0054 — an instrument's calendar resource is derived from the registry, so
- * the seed authors no resource: it books by instrument id and the trigger on
- * api.instruments has already created each instrument's resource row.
- */
 async function seedDesignBookings(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -4389,12 +4160,6 @@ async function seedDesignBookings(
   }
 }
 
-/**
- * DSYS-05 / PROJ-01 — the Projects screen's clients and project details, and
- * the per-project experiment counts the list shows. Display ids and client
- * codes match the design verbatim; the extra experiments that reach the exact
- * counts are deterministic and never shown (the list shows the most recent).
- */
 interface DesignProjectDetail {
   id: string
   key: string
@@ -4720,7 +4485,6 @@ const DESIGN_CLIENTS = [
   { code: 'CL-022', name: 'T-Cell Engineering Co' },
 ]
 
-/** Experiments shown by the design's Experiments list, by project. */
 const DESIGN_EXPERIMENT_PROJECTS = {
   'EXP-0138': '00000000-0000-4000-8000-000000000320',
   'EXP-0142': '00000000-0000-4000-8000-000000000320',
@@ -4780,8 +4544,6 @@ async function seedDesignProjectDetails(
     for (const row of inserted) clientIds.set(row.code, row.id)
   }
 
-  // Continue the CL- sequence after the seeded codes, so a new client is not
-  // issued a code the seed already took.
   const lastClient = Math.max(
     ...DESIGN_CLIENTS.map((client) => Number(client.code.split('-')[1])),
   )
@@ -4890,7 +4652,6 @@ async function seedDesignProjectDetails(
     }
   }
 
-  // Archive last: records cannot be added to an archived project.
   for (const project of DESIGN_PROJECT_DETAILS) {
     if (!project.archived) continue
     await db
@@ -4930,13 +4691,10 @@ async function seedDesignProjectDetails(
       if (!current) throw new Error('AAV9 project details missing')
 
       if (
-        // Once set, the start date is left alone: the clock sweep moves it.
         current.started_on === null ||
         current.default_reviewer_user_id !== DESIGN_USER_IDS.mei ||
         current.agreement_reference !== 'MSA-017 · SOW-04'
       ) {
-        // This RPC replaces every nullable detail; preserve the complete current
-        // snapshot while setting the original board's domain inputs.
         await client.query(
           'select api.update_project_details($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
           [
@@ -4954,7 +4712,6 @@ async function seedDesignProjectDetails(
         )
       }
 
-      // A description is the lab's own text: written once, never overwritten.
       await client.query(
         `select api.set_project_description(id, $2)
            from api.projects where id=$1 and description is null`,
@@ -4963,18 +4720,10 @@ async function seedDesignProjectDetails(
           "Take the AAV9 purification from bench to the 200 L suite.\n\n- Lock the **upstream** and **harvest** steps\n- Qualify three consecutive runs\n- Hand the process to the plant team with the client's sign-off",
         ],
       )
-      // Member added_at values remain real server times, not "joined today" proof.
     },
   )
 }
 
-/** Project access matrix from the design's Settings Access board, established
- * before scoped scientific writes. Group membership follows the design's
- * Settings Members board and Edit/Review/View stay independent flags, never a
- * display label. The review canvases name Gareth as an independent reviewer on
- * LVV and HEK293 where he is not the project lead, so those carry a
- * design-attested explicit Review rule. HEK293 is visible to the whole
- * workspace, as the design states. */
 const DESIGN_ACCESS_GROUPS = {
   leads: 'Process Development leads',
   upstream: 'Upstream',
@@ -5010,7 +4759,6 @@ const TEAM_ACCESS: readonly DesignProjectRule[] = [
   { group: 'qa', view: true, edit: false, review: false },
 ]
 
-/** Projects Mei leads: she edits, and Gareth is the independent reviewer. */
 const MEI_LED_ACCESS: readonly DesignProjectRule[] = [
   { group: 'analytical', view: true, edit: true, review: false },
   { group: 'qa', view: true, edit: false, review: false },
@@ -5018,8 +4766,6 @@ const MEI_LED_ACCESS: readonly DesignProjectRule[] = [
 ]
 
 const DESIGN_PROJECT_ACCESS = {
-  // Edit: Process Development leads, Upstream, Downstream · Review: Analytical ·
-  // View: QA
   'aav9-process-transfer': [
     { group: 'leads', view: true, edit: true, review: false },
     { group: 'upstream', view: true, edit: true, review: false },
@@ -5027,42 +4773,39 @@ const DESIGN_PROJECT_ACCESS = {
     { group: 'analytical', view: true, edit: true, review: true },
     { group: 'qa', view: true, edit: false, review: false },
   ],
-  // Edit: Upstream · Review: Analytical · View: QA, Gareth P.
+
   'lvv-stability-2-8c': [
     { group: 'upstream', view: true, edit: true, review: false },
     { group: 'analytical', view: true, edit: true, review: true },
     { group: 'qa', view: true, edit: false, review: false },
     { user: DESIGN_USER_IDS.gareth, view: true, edit: false, review: true },
   ],
-  // Edit: Process Development leads, Upstream · Review: Analytical · View: QA
+
   'ambr-250-perfusion-scale-down': [
     { group: 'leads', view: true, edit: true, review: false },
     { group: 'upstream', view: true, edit: true, review: false },
     { group: 'analytical', view: true, edit: true, review: true },
     { group: 'qa', view: true, edit: false, review: false },
   ],
-  // Edit: Upstream · Review: Analytical · View: QA
+
   'car-t-expansion-media-screen': [
     { group: 'upstream', view: true, edit: true, review: false },
     { group: 'analytical', view: true, edit: true, review: true },
     { group: 'qa', view: true, edit: false, review: false },
     { user: DESIGN_USER_IDS.gareth, view: true, edit: false, review: false },
   ],
-  // Edit: Analytical · Review: Analytical · View: QA, all workspace
+
   'hek293-cell-bank-characterisation': [
     { group: 'analytical', view: true, edit: true, review: true },
     { group: 'qa', view: true, edit: false, review: false },
     { user: DESIGN_USER_IDS.gareth, view: true, edit: false, review: true },
   ],
-  // The Projects board lists these rows for the design user, who is neither the
-  // lead nor in the project's group, so each carries a design-attested explicit
-  // View rule (the same pattern as LVV and HEK293).
+
   'aav-full-empty-assay-qualification': [
     { user: DESIGN_USER_IDS.gareth, view: true, edit: false, review: false },
   ],
 } satisfies Record<string, readonly DesignProjectRule[]>
 
-/** Idempotently ensure one design access rule, written by the project's lead. */
 async function applyDesignProjectRule(
   client: Client,
   projectId: string,
@@ -5102,15 +4845,13 @@ async function applyDesignProjectRule(
     )
 }
 
-/** Rules for the projects created with the project details, written once they exist. */
 const DESIGN_DETAIL_PROJECT_ACCESS = {
   'aav-full-empty-assay-qualification': MEI_LED_ACCESS,
   'capsid-elisa-method-transfer': MEI_LED_ACCESS,
   'legacy-elisa-old': MEI_LED_ACCESS,
   'legacy-capsid-qc-old': MEI_LED_ACCESS,
   'legacy-hek293-expansion-old': MEI_LED_ACCESS,
-  // The remaining projects follow the same pattern as the main ones: the
-  // teams that run the work edit, Analytical reviews, QA reads.
+
   'lvv-transfection-optimisation': TEAM_ACCESS,
   'lvv-downstream-chromatography': TEAM_ACCESS,
   'aav8-tff-concentration': TEAM_ACCESS,
@@ -5127,14 +4868,6 @@ const DESIGN_DETAIL_PROJECT_ACCESS = {
   'legacy-car-t-old': TEAM_ACCESS,
 } satisfies Record<string, readonly DesignProjectRule[]>
 
-/**
- * The Projects board lists rows whose design user is neither the lead nor in
- * the project's group (LVV transfection optimisation, AAV8 TFF concentration,
- * capsid ELISA method transfer, T-cell activation reagent comparison, plasmid
- * lot release panel). Those projects are created after the access-matrix step,
- * so their design-attested explicit View rules are applied here, once every
- * declared project exists.
- */
 async function seedDesignProjectsBoardAccess(
   db: Parameters<SeedStep['run']>[0],
 ) {
@@ -5167,8 +4900,6 @@ async function seedDesignProjectsBoardAccess(
 
         if (!detail) throw new Error(`Design project ${key} is not declared`)
         await withDesignClaims(db, detail.lead, PROCESS, async (lead) => {
-          // Once a project has explicit rules its lead needs one to manage
-          // them, so the lead's own rule goes in first.
           await lead.query(
             'select api.set_project_access_rule($1,$2,null,true,true,true,false,true)',
             [detail.id, detail.lead],
@@ -5211,9 +4942,6 @@ async function seedDesignProjectsBoardAccess(
     })
   }
 
-  // The board reads "Sort: Updated" and lists its rows newest first, so the
-  // declared order is expressed in `updated_at` (an access-rule write above
-  // bumps it; the list would otherwise fall back to UUID order).
   const orderedRows = DESIGN_PROJECT_DETAILS.filter(
     (detail) => !detail.archived,
   ).sort((a, b) => b.displayId.localeCompare(a.displayId))
@@ -5235,15 +4963,10 @@ async function seedDesignProjectsBoardAccess(
 }
 
 async function seedDesignProjectAccess(db: Parameters<SeedStep['run']>[0]) {
-  // Project ids come from the seed's declared constants: a project the caller
-  // cannot yet see is not visible through the claimed project read, and access
-  // is exactly what this step is establishing.
   const byKey: Record<string, string> = {}
 
   for (const project of DESIGN_PROJECTS) byKey[project.key] = project.id
 
-  // HEK293's "all workspace" view covers the design's workspace staff, not the
-  // later auth-free development member or the client viewers.
   const allWorkspaceUsers = [
     DESIGN_USER_IDS.gareth,
     DESIGN_USER_IDS.priya,
@@ -5253,7 +4976,6 @@ async function seedDesignProjectAccess(db: Parameters<SeedStep['run']>[0]) {
     DESIGN_USER_IDS.anna,
   ]
 
-  // Groups are workspace-scoped and seeded by the workspace owner.
   const groupIds: Record<string, string> = {}
   await withDesignClaims(
     db,
@@ -5307,8 +5029,6 @@ async function seedDesignProjectAccess(db: Parameters<SeedStep['run']>[0]) {
     await applyDesignProjectRule(client, projectId, rule, groupIds)
   }
 
-  // Only a project's own lead may manage its access, so each project's matrix
-  // rules are written as its declared lead.
   for (const [key, rules] of Object.entries(DESIGN_PROJECT_ACCESS)) {
     const projectId = byKey[key]
 
@@ -5323,8 +5043,6 @@ async function seedDesignProjectAccess(db: Parameters<SeedStep['run']>[0]) {
     await withDesignClaims(db, lead, PROCESS, async (client) => {
       for (const rule of rules) await ensureRule(client, projectId, rule)
 
-      // HEK293 is visible to every workspace member. Never overwrite an
-      // existing lead or explicit reviewer rule for the same principal.
       if (key === 'hek293-cell-bank-characterisation') {
         for (const user_id of allWorkspaceUsers) {
           const existing = await client.query(
@@ -5343,14 +5061,7 @@ async function seedDesignProjectAccess(db: Parameters<SeedStep['run']>[0]) {
   }
 }
 
-/**
- * Disposable design fixture, not product credential enrollment or identity
- * acceptance. Better Auth owns the fixture password; the existing Fixture
- * Owner verifies Gareth through the same human-only RPC as an administrator.
- * Every password assertion and token is issued by the real signing handler.
- */
 async function designSigningFixture(db: Parameters<SeedStep['run']>[0]) {
-  // Load after the seed runner has loaded its environment.
   const { createAuth } = await import('#/lib/auth')
 
   const { handleSignatureStepUp } =
@@ -5363,8 +5074,7 @@ async function designSigningFixture(db: Parameters<SeedStep['run']>[0]) {
   const fixturePassword = 'design-fixture-only-signing-password'
   const verifierSession = 'design-session-fixture-owner-verification'
   await seedDesignSessions(db)
-  // This is the same fixture-owner membership the final dev-workspace step
-  // creates. Never promote another design member or replace an existing role.
+
   await db
     .insert(schema.workspaceMemberships)
     .values({
@@ -5512,8 +5222,6 @@ async function designSigningFixture(db: Parameters<SeedStep['run']>[0]) {
   return proof
 }
 
-/** Native fixture issuance, with the same session/member/owner gates as the
- * service and personal handlers. No credential material leaves this helper. */
 async function designCredential(
   db: Parameters<SeedStep['run']>[0],
   input: {
@@ -5562,8 +5270,6 @@ async function designCredential(
     )
       throw new Error('Only workspace owners can issue service credentials')
 
-    // Use the normal workspace-switch authority before resolving the selected
-    // context. In particular, Mei also belongs to Analytical Development.
     const preference = await tx.query.userPreferences.findFirst({
       where: eq(schema.userPreferences.userId, session.user.id),
     })
@@ -5626,12 +5332,6 @@ async function designCredential(
   })
 }
 
-/**
- * Design agents (RM-116/PIPE-01): an execution policy, so the Agents surface
- * shows one. It needs a service credential and a password-certified human
- * fixture, both ensured first. The workflows and proposals are
- * `design-agents.ts`.
- */
 async function seedDesignAgents(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -5674,10 +5374,6 @@ async function seedDesignAgents(
   })
 }
 
-/**
- * Design protocol training (RM-104): record who is trained on a design
- * protocol, so the protocol Training tab shows a real list.
- */
 async function seedDesignProtocolTraining(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -5697,7 +5393,6 @@ async function seedDesignProtocolTraining(
 
     if (!protocolId) throw new Error(`protocol ${protocol.identifier} missing`)
 
-    // A controlled document: the record's rich-text blocks.
     const hasDoc = await client.query(
       'select 1 from api.blocks where record_id = $1 limit 1',
       [protocolId],
@@ -5758,13 +5453,6 @@ async function seedDesignProtocolTraining(
       ])
     }
 
-    // LAB-07: read-and-acknowledge training is recorded against an exact frozen
-    // version, so a protocol with no version has nothing to acknowledge and the
-    // Training tab cannot be exercised. Freeze the document as v1 and put it in
-    // review — the lifecycle state that invites acknowledgement — from the
-    // record's current blocks. A version that already exists keeps its own
-    // lifecycle, so a reseed neither creates v2 nor walks an approved version
-    // backwards.
     const existing = await client.query<{ id: string; status: string }>(
       `select id, status from api.protocol_versions
         where protocol_record_id = $1 order by version desc limit 1`,
@@ -5791,9 +5479,6 @@ async function seedDesignProtocolTraining(
       ])
     }
 
-    // Training is one record: the acknowledgement of this exact version. Priya
-    // and Mei were trained in person (recorded by Gareth); Tom is on the
-    // roster with a due date and has not read it yet.
     for (const user of [DESIGN_USER_IDS.priya, DESIGN_USER_IDS.mei]) {
       await client.query('select api.record_protocol_trained($1,$2,$3)', [
         frozen.id,
@@ -5817,11 +5502,6 @@ async function seedDesignProtocolTraining(
   })
 }
 
-/**
- * Design experiment results (RM-118): record a decision on a design experiment
- * and cite one of the design analyses into it, so the Results tab shows a
- * figure and a decision instead of empty sections.
- */
 async function seedDesignResults(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -5873,21 +5553,12 @@ async function seedDesignResults(
   })
 }
 
-/**
- * SampleConsumed — the append-only custody ledger the design shows for
- * SMP-2210: 900 mL registered on 2 Sep, then fully used in EXP-0139 with a
- * final 420 mL withdrawal on 11 Sep. The samples step already leaves the record
- * in its final state (quantity 0, consumed); this step writes the
- * `sample_events` rows at the design clock's dates. The canonical
- * register/consume RPCs stamp `now()`, so the historical ledger is written
- * directly and only while the ledger is empty — a reseed converges.
- */
 async function seedDesignSampleCustody(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
   const workspaceId = DESIGN_WORKSPACE_IDS.processDevelopment
-  const sampleId = '00000000-0000-4000-8000-00000000036c' // SMP-2210
-  const experimentId = '00000000-0000-4000-8000-0000000003c1' // EXP-0139
+  const sampleId = '00000000-0000-4000-8000-00000000036c'
+  const experimentId = '00000000-0000-4000-8000-0000000003c1'
 
   const existing = await db
     .select({ id: schema.sampleEvents.id })
@@ -5959,23 +5630,14 @@ async function seedDesignSampleCustody(
   )
 }
 
-/**
- * LAB-03 — the harvest lot's custody ledger (SMP-2231) and the design's
- * derived-sample lineage edges. The ledger writes the 15,000 mL registration
- * and the two design withdrawals through `api.sample_events`; the edges are
- * canonical `api.record_links` rows (`link_type='sample'`) carrying their
- * relation in `link_metadata`, the same shape `api.withdraw_sample` and
- * `api.request_repeat` write. Both steps are idempotent and only run while the
- * ledger/edges are absent, so a reseed converges.
- */
 async function seedDesignSampleLineage(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
   const workspaceId = DESIGN_WORKSPACE_IDS.processDevelopment
-  const harvestId = '00000000-0000-4000-8000-000000000340' // SMP-2231
-  const experimentId = '00000000-0000-4000-8000-000000000351' // EXP-0142
-  const producedInId = '00000000-0000-4000-8000-0000000003bf' // EXP-0134
-  const feedRetainId = '00000000-0000-4000-8000-000000000366' // SMP-2250
+  const harvestId = '00000000-0000-4000-8000-000000000340'
+  const experimentId = '00000000-0000-4000-8000-000000000351'
+  const producedInId = '00000000-0000-4000-8000-0000000003bf'
+  const feedRetainId = '00000000-0000-4000-8000-000000000366'
 
   const existing = await db
     .select({ id: schema.sampleEvents.id })
@@ -6046,8 +5708,6 @@ async function seedDesignSampleLineage(
     )
   }
 
-  // Derived samples: the design's harvest filtrates, the dilution and the feed
-  // retain, plus the consumed LVV harvest's AEX fraction.
   const derived: ReadonlyArray<{
     source: string
     target: string
@@ -6055,14 +5715,14 @@ async function seedDesignSampleLineage(
     origin: string
   }> = [
     ...[
-      '00000000-0000-4000-8000-0000000003d4', // SMP-2240
-      '00000000-0000-4000-8000-0000000003d5', // SMP-2241
-      '00000000-0000-4000-8000-0000000003d6', // SMP-2242
-      '00000000-0000-4000-8000-0000000003d7', // SMP-2243
-      '00000000-0000-4000-8000-0000000003d8', // SMP-2244
-      '00000000-0000-4000-8000-0000000003d9', // SMP-2245
-      '00000000-0000-4000-8000-0000000003da', // SMP-2246
-      '00000000-0000-4000-8000-0000000003db', // SMP-2247
+      '00000000-0000-4000-8000-0000000003d4',
+      '00000000-0000-4000-8000-0000000003d5',
+      '00000000-0000-4000-8000-0000000003d6',
+      '00000000-0000-4000-8000-0000000003d7',
+      '00000000-0000-4000-8000-0000000003d8',
+      '00000000-0000-4000-8000-0000000003d9',
+      '00000000-0000-4000-8000-0000000003da',
+      '00000000-0000-4000-8000-0000000003db',
       '00000000-0000-4000-8000-000000000364', // SMP-2248
     ].map((target) => ({
       source: harvestId,
@@ -6077,27 +5737,26 @@ async function seedDesignSampleLineage(
       origin: 'withdraw_sample',
     },
     {
-      source: '00000000-0000-4000-8000-000000000364', // SMP-2248
-      target: '00000000-0000-4000-8000-000000000365', // SMP-2249
+      source: '00000000-0000-4000-8000-000000000364',
+      target: '00000000-0000-4000-8000-000000000365',
       relation: 'Diluted from SMP-2248',
       origin: 'request_repeat',
     },
     {
-      source: '00000000-0000-4000-8000-00000000036c', // SMP-2210
-      target: '00000000-0000-4000-8000-0000000003d2', // SMP-2211
+      source: '00000000-0000-4000-8000-00000000036c',
+      target: '00000000-0000-4000-8000-0000000003d2',
       relation: 'Fractionated in EXP-0139',
       origin: 'withdraw_sample',
     },
-    // The design's parent chain: the HEK293 cell bank expanded into the 20 L
-    // production culture that was harvested as this lot.
+
     {
-      source: '00000000-0000-4000-8000-0000000003d0', // SMP-1002
-      target: '00000000-0000-4000-8000-0000000003d3', // SMP-2226
+      source: '00000000-0000-4000-8000-0000000003d0',
+      target: '00000000-0000-4000-8000-0000000003d3',
       relation: 'Expanded in EXP-0134',
       origin: 'withdraw_sample',
     },
     {
-      source: '00000000-0000-4000-8000-0000000003d3', // SMP-2226
+      source: '00000000-0000-4000-8000-0000000003d3',
       target: harvestId,
       relation: 'This sample · harvested 20 Sep',
       origin: 'withdraw_sample',
@@ -6134,9 +5793,6 @@ async function seedDesignSampleLineage(
         )
       }
 
-      // The design's third usage row: a planned reservation of 3,000 mL for
-      // EXP-0145's confirmation run. Written through the canonical RPC so the
-      // free/reserved balance stays authoritative.
       const reserved = await client.query(
         `select 1 from api.sample_reservations
           where sample_record_id = $1 and experiment_record_id = $2 limit 1`,
@@ -6161,11 +5817,6 @@ async function seedDesignSampleLineage(
   )
 }
 
-/**
- * Design sample measurements (RM-112): a few recorded values on the design
- * samples, so the sample Measurements tab shows a table instead of an empty
- * state.
- */
 async function seedDesignMeasurements(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -6204,13 +5855,6 @@ async function seedDesignMeasurements(
   })
 }
 
-/**
- * The ProjectMilestones board: five phases, nine milestones with owners,
- * "done when" conditions, evidence, dependencies, client visibility and one
- * date change. Target dates and progress are planning inputs, not backdated
- * audit or release evidence. Conditions that name records the seed does not
- * have (EXP-0112, AN-0057, DS-0311 are not records) stay unlinked.
- */
 const DESIGN_PHASES = [
   'Upstream',
   'Clarification',
@@ -6230,7 +5874,7 @@ type DesignMilestone = {
   experiment: string | null
   clientVisible: boolean
   after: string | null
-  /** [condition, delivered, evidence record identifier] */
+
   conditions: ReadonlyArray<readonly [string, boolean, string | null]>
 }
 
@@ -6444,7 +6088,6 @@ async function seedDesignMilestones(
               `milestone experiment ${milestone.experiment} missing`,
             )
 
-          // Born with the due date it had before its one recorded change.
           const dueAt =
             milestone.title === 'Clarification train selected'
               ? '2026-09-22T00:00:00+01:00'
@@ -6552,8 +6195,6 @@ async function seedDesignMilestones(
         }
       }
 
-      // The one recorded date change: CL-017 asked for Train C, so the
-      // clarification decision moved from 22 to 29 Sep.
       const train = taskIds.get('Clarification train selected')!
 
       const changes = await client.query(
@@ -6577,7 +6218,6 @@ async function seedDesignMilestones(
     },
   )
 
-  // The change happened on 14 Sep, not when the seed ran.
   await ownerClient.query(
     `update api.study_task_due_changes set changed_at='2026-09-14T09:15:00+01:00'
      where workspace_id=$1 and reason like 'Train C%'`,
@@ -6585,12 +6225,6 @@ async function seedDesignMilestones(
   )
 }
 
-/**
- * Link design experiments to the datasets they produced, so the Datasets list's
- * Experiment column (and the experiment Datasets tab) has a source, and flag
- * exactly the values the design's Validation column shows: DS-0311 "1 out of
- * range", DS-0298 "2 columns missing units", every other row "Valid".
- */
 const DESIGN_DATASET_EXPERIMENTS = {
   'DS-0311': 'EXP-0142',
   'DS-0310': 'EXP-0142',
@@ -6604,7 +6238,6 @@ const DESIGN_DATASET_EXPERIMENTS = {
   'DS-0287': 'EXP-0139',
 } satisfies Record<string, string>
 
-/** Open issues per design dataset: field key + flag kind. */
 const DESIGN_DATASET_FLAGS = new Map([
   [
     'DS-0298',
@@ -6643,7 +6276,6 @@ async function seedDesignDatasetFlags(
     if (!experimentId) continue
 
     await withDesignClaims(db, dataset.actorId, workspaceId, async (client) => {
-      // Link the experiment that produced the dataset.
       const lockState = await client.query(
         'select locked_at from api.records where id = $1',
         [experimentId],
@@ -6721,11 +6353,6 @@ async function seedDesignDatasetFlags(
   }
 }
 
-/**
- * Design analyses: saved analysis views over the design datasets, so the
- * Analysis Studio shows charts to inspect instead of an empty list. The specs
- * are built from the datasets' real schema fields.
- */
 async function seedDesignAnalyses(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -6824,7 +6451,6 @@ async function seedDesignAnalyses(
       )
     }
 
-    // AN-0057: EXP-0142's Figure 1, step yield by load for each filter train.
     const clarification = DESIGN_DATASETS.find(
       (d) => d.schemaKey === 'clarification_step_yield',
     )
@@ -6909,8 +6535,7 @@ async function seedDesignAnalyses(
            on conflict (workspace_id, owner_user_id, name) do nothing`,
           [workspaceId, actorId, name, JSON.stringify([spec])],
         )
-        // The turbidity chart arrives as a second save, so the Versions tab
-        // has an earlier version to show. Re-runs change nothing.
+
         await client.query(
           `update api.analysis_views set charts = $3::jsonb
             where workspace_id = $1 and name = $2 and charts <> $3::jsonb`,
@@ -6919,8 +6544,6 @@ async function seedDesignAnalyses(
       }
     }
 
-    // A saved standard-curve analysis over the plate PR-01 standards: the
-    // Analysis list opens it with the fitted curve, EC50 and read-back unknowns.
     const curve = DESIGN_DATASETS.find(
       (d) => d.schemaKey === 'elisa_standard_curve',
     )
@@ -6971,11 +6594,6 @@ async function seedDesignAnalyses(
   })
 }
 
-/**
- * Design pipelines: real definitions with a published version and a short run
- * history, so the Pipelines area shows the design's pipelines (some succeeded,
- * one failed), not an empty board.
- */
 async function seedDesignPipelines(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -7215,10 +6833,7 @@ async function seedDesignPipelines(
 
           versionId = created.rows[0].id
 
-          // A draft-only pipeline is registered but never published.
           if (!('draftOnly' in p)) {
-            // Publishing needs an admin's approval: the owner asks, and as the
-            // workspace's only owner approves their own request.
             const request = await client.query(
               'select id from api.request_pipeline_publish($1,$2,$3)',
               [workspaceId, versionId, 'Seeded demo pipeline'],
@@ -7292,9 +6907,6 @@ async function seedDesignPipelines(
 
           const previous = latest.rows.at(0)
 
-          // Older design seeds manufactured this failure. Preserve that attempt
-          // and its pinned inputs, but make PR-01's latest state match the design
-          // through a linked retry. Other failures are not seed corrections.
           if (
             previous?.status === 'failed' &&
             previous.actor_user_id === actorId &&
@@ -7322,7 +6934,6 @@ async function seedDesignPipelines(
           }
         }
 
-        // A schedule for the first two pipelines.
         if (p.key === 'clarification_step_yield') {
           const hasSchedule = await client.query(
             'select 1 from api.pipeline_schedules where definition_id = $1 limit 1',
@@ -7348,9 +6959,6 @@ async function seedDesignPipelines(
 
   if (!seeded) return
 
-  // The design names its pipelines PL-0003 ... PL-0016. Ids are assigned in
-  // creation order and the claims role cannot write them, so the seed (the
-  // table owner) parks them out of the way first and then gives each its own.
   for (const [index, p] of seeded.entries()) {
     await db.execute(sql`
       update api.pipeline_definitions
@@ -7366,17 +6974,6 @@ async function seedDesignPipelines(
   }
 }
 
-// ---------------------------------------------------------------------------
-// DSYS-05.5+ — working sheets, review lifecycle, folders/files, integrations
-// and the client portal. All domain rows go through the canonical RPCs; the
-// claims connection carries a live session; signing also needs password proof.
-// ---------------------------------------------------------------------------
-
-/**
- * DSYS-05 — authentication sessions for the design actors. The review, sign,
- * submit and amendment RPCs require a live session in `internal.session`
- * just as a signed-in browser would. This alone cannot authorize a signature.
- */
 async function seedDesignSessions(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -7540,13 +7137,6 @@ function designSheetState(input: {
   }
 }
 
-/**
- * DSYS-05 — the design's working sheets. `create_sheet_instance` is the
- * canonical writer; the sequence is pinned so the two design ids (SHT-0019,
- * SHT-0020) are reproduced, which the coverage gate and the parity suite
- * assert. The Clarification sheet carries the design's nine rows as local
- * columns; the second is the empty "Untitled sheet".
- */
 async function seedDesignSheets(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -7561,7 +7151,6 @@ async function seedDesignSheets(
 
   if (existing.some((row) => row.name === 'Clarification working sheet')) return
 
-  // Pin the SHT sequence so the first design sheet is SHT-0019.
   await db.execute(
     sql`insert into internal.id_sequences (workspace_id, kind, last_number)
         values (${workspaceId}, 'display:sheet', 18)
@@ -7641,16 +7230,10 @@ interface DesignReviewTarget {
   outcome: 'approve-sign' | 'approve-only' | 'request-changes' | 'submit-only'
   signerName?: string
   note: string
-  /** Seeded only to back a status; failing leaves the record In progress. */
+
   optional?: boolean
 }
 
-/**
- * DSYS-05 — the review lifecycle the Review/NbSigned screens show, driven by
- * the canonical RPCs (preview → submit → run checks → approve/request changes
- * → password proof → sign). Reseeds preserve existing decisions and signed
- * evidence, completing only a missing signature after an interrupted approval.
- */
 async function seedDesignReviewLifecycle(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -7658,7 +7241,7 @@ async function seedDesignReviewLifecycle(
 
   const targets: DesignReviewTarget[] = [
     {
-      recordId: '00000000-0000-4000-8000-000000000350', // EXP-0138
+      recordId: '00000000-0000-4000-8000-000000000350',
       identifier: 'EXP-0138',
       submitActorId: DESIGN_USER_IDS.priya,
       submitSessionId: DESIGN_SESSION_IDS.priya,
@@ -7668,7 +7251,7 @@ async function seedDesignReviewLifecycle(
       note: 'Results meet acceptance criteria. Approved for release.',
     },
     {
-      recordId: '00000000-0000-4000-8000-000000000352', // EXP-0136
+      recordId: '00000000-0000-4000-8000-000000000352',
       identifier: 'EXP-0136',
       submitActorId: DESIGN_USER_IDS.priya,
       submitSessionId: DESIGN_SESSION_IDS.priya,
@@ -7678,7 +7261,7 @@ async function seedDesignReviewLifecycle(
       note: 'Approved; seeding density conclusion is supported.',
     },
     {
-      recordId: '00000000-0000-4000-8000-0000000003b9', // EXP-0127
+      recordId: '00000000-0000-4000-8000-0000000003b9',
       identifier: 'EXP-0127',
       submitActorId: DESIGN_USER_IDS.priya,
       submitSessionId: DESIGN_SESSION_IDS.priya,
@@ -7687,7 +7270,7 @@ async function seedDesignReviewLifecycle(
       note: 'Please clarify the statistical method used for the replicate analysis.',
     },
     {
-      recordId: '00000000-0000-4000-8000-0000000003bc', // EXP-0130
+      recordId: '00000000-0000-4000-8000-0000000003bc',
       identifier: 'EXP-0130',
       submitActorId: DESIGN_USER_IDS.mei,
       submitSessionId: DESIGN_SESSION_IDS.mei,
@@ -7697,9 +7280,6 @@ async function seedDesignReviewLifecycle(
     },
   ]
 
-  // Every other seeded experiment that says In review, Returned or Approved
-  // gets the review that status stands for, so no record claims a review that
-  // never happened and the reviewer's inbox matches the Experiments list.
   const handled = new Set(targets.map((target) => target.recordId))
 
   const orphans = await db.execute<{
@@ -7763,8 +7343,6 @@ async function seedDesignReviewLifecycle(
     try {
       const key = `design-review-${target.identifier.toLowerCase()}`
 
-      // Phase 1 — the author submits (or the idempotent retry resolves the
-      // existing submission).
       const submission = await withDesignClaims(
         db,
         target.submitActorId,
@@ -7829,8 +7407,6 @@ async function seedDesignReviewLifecycle(
         target.submitSessionId,
       )
 
-      // A submission waiting on its reviewer arrives with its checks already
-      // run, the way the submit dialog leaves a real one.
       if (
         target.outcome === 'submit-only' &&
         submission.state === 'submitted'
@@ -7849,9 +7425,6 @@ async function seedDesignReviewLifecycle(
         )
       }
 
-      // Phase 2 — the assigned reviewer runs checks, then decides and (for an
-      // approval) signs. Approval and signing are reviewer-only guards, so they
-      // must run as the reviewer, never as the author.
       if (
         target.outcome !== 'submit-only' &&
         submission.state === 'submitted'
@@ -7903,8 +7476,6 @@ async function seedDesignReviewLifecycle(
         )
       }
 
-      // An interrupted seed may have approved but not signed. Resume only that
-      // missing signature, never rewrite a historical signature or its evidence.
       if (
         target.outcome === 'approve-sign' &&
         submission.state === 'approved'
@@ -7952,8 +7523,6 @@ async function seedDesignReviewLifecycle(
         )
       }
 
-      // The frozen-vs-live amendment: EXP-0136 is signed (locked) above, so an
-      // amendment records the 'amend' revision and supersedes the locked one.
       if (target.identifier === 'EXP-0136') {
         await withDesignClaims(
           db,
@@ -7985,7 +7554,7 @@ async function seedDesignReviewLifecycle(
     } catch (error) {
       if (!target.optional) throw error
       skippedReviews.push(target.identifier)
-      // A review that cannot be recorded must not leave its status behind.
+
       await db.execute(sql`
         UPDATE api.records SET status = 'in_progress'
          WHERE id = ${target.recordId} AND locked_at IS NULL
@@ -8000,12 +7569,6 @@ async function seedDesignReviewLifecycle(
   }
 }
 
-/**
- * Isolated screen preparation, deliberately absent from the convergent seed.
- * Provision/migrate/seed the exact local scenario database before each screen.
- * Never run against a default database or reuse a prepared screen database.
- * All evidence dates are actual server dates, not historical canvas dates.
- */
 export async function prepareDesignScenario(
   db: Parameters<SeedStep['run']>[0],
   screen: 'ReviewSign' | 'SettingsSignature' | 'HomeFirstRun',
@@ -8311,7 +7874,7 @@ export async function prepareDesignScenario(
   const userId = 'design-scenario-first-run-editor'
   const sessionId = 'design-session-first-run-editor'
   const email = 'first-run-editor@design.sheetbase.dev'
-  // Explicit auth fixture bootstrap, not product enrolment/identity acceptance.
+
   await db
     .insert(schema.user)
     .values({ id: userId, name: 'New Editor', email, emailVerified: false })
@@ -8429,12 +7992,6 @@ const DESIGN_FOLDER_NAMES = {
   reports: 'Reports for CL-017',
 } as const
 
-/**
- * DSYS-05 — project folders and files (ProjectFolders/FolderMove/ProjectFiles),
- * plus the folder links that put the design's records in them. Folders and the
- * record moves go through `create_project_folder` / `move_records_to_folder`;
- * files go through `create_file_upload`.
- */
 async function seedDesignFoldersAndFiles(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -8598,12 +8155,6 @@ async function seedDesignFoldersAndFiles(
   )
 }
 
-/**
- * DSYS-05 — integrations and API tokens (SettingsIntegrations, IntegrationConnect,
- * TokenCreate/TokenExpired). Connectors use `register_connector`; personal
- * tokens use native server issuance after current session/member validation.
- * Historical expiry/refusal evidence remains unmet, not manufactured.
- */
 async function seedDesignConnectorsAndTokens(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -8701,20 +8252,11 @@ async function seedDesignConnectorsAndTokens(
     await designCredential(db, { ...token, kind: 'personal' })
   }
 
-  // Stability export's Sep24 expiry/refusal history cannot be issued at the
-  // native Oct clock. It remains an explicit unmet fixture, not a fake hash.
   console.warn(
     'seed unmet: Stability export historical expiry/refusals require operation-clock authority',
   )
 }
 
-/**
- * IntegrationDeliveries — the Document-management webhook and its failing
- * delivery history. The design shows five attempts against
- * https://dms.cdmo.example/api/ingest for `record.signed`: four still retrying
- * and one delivered. The existing direct writes below do not prove delivery:
- * canonical delivery-engine execution against a real receiver is still needed.
- */
 async function seedDesignWebhookDeliveries(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -8862,12 +8404,6 @@ async function seedDesignWebhookDeliveries(
   }
 }
 
-/**
- * DSYS-05.1 — pin the seeded datasets' timestamps to the design clock. A
- * dataset's `updated_at` is stamped by `snapshot_dataset`, so this runs after
- * every dataset step and keeps date-bearing list rows from drifting with
- * wall-clock time.
- */
 async function seedDesignClock(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -8879,13 +8415,6 @@ async function seedDesignClock(
        where id = ${dataset.id}`)
   }
 
-  // The seed's upserts stamp records with the real clock, so surfaces that read a
-  // record date (the client portal's max(updated_at), registry ordering, "last
-  // update" lines) drift from the design's frozen 25 Sep. Pinning needs the
-  // updated_at trigger out of the way, because internal.set_updated_at forces
-  // now() whenever any other column differs - a statement that changes only
-  // updated_at still differs on it - and signed records are refused outright by
-  // internal.prevent_locked_record_mutation, so those are left alone.
   await db.execute(sql`alter table api.records disable trigger set_updated_at`)
 
   try {
@@ -8906,12 +8435,6 @@ async function seedDesignClock(
   }
 }
 
-/**
- * DSYS-05 — the client portal (ClientPortal): approved records shared with the
- * CL-017 client, the report documents, the message thread and the client's
- * portal membership. Shares and messages go through `share_record_with_client`
- * and `post_client_portal_message`; reports through `create_report_definition`.
- */
 async function seedDesignClientPortal(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -8933,7 +8456,6 @@ async function seedDesignClientPortal(
 
   if (!clientRow) return
 
-  // The client users are portal viewers, not internal viewers.
   for (const userId of [DESIGN_USER_IDS.clientAna, DESIGN_USER_IDS.clientBen]) {
     await db
       .insert(schema.workspaceMemberships)
@@ -8961,7 +8483,6 @@ async function seedDesignClientPortal(
     actorId,
     workspaceId,
     async (client) => {
-      // Reports: create, populate a section, approve, then share the record.
       const reports: Array<{ title: string; section: string; body: string }> = [
         {
           title: 'Transfection ratio report',
@@ -9019,8 +8540,6 @@ async function seedDesignClientPortal(
           [workspaceId, reportId, null, null, 'approved'],
         )
 
-        // An approved report has been generated at least once, so its page
-        // does not read "Last generated: Never".
         const generated = await client.query(
           'select 1 from api.report_generations where report_id = $1 limit 1',
           [reportId],
@@ -9040,8 +8559,6 @@ async function seedDesignClientPortal(
         ])
       }
 
-      // A draft in progress, with text and a block of evidence frozen from an
-      // approved experiment, so the builder has something to show.
       const draftTitle = 'Harvest timing, draft'
 
       const draftExists = await client.query(
@@ -9124,9 +8641,8 @@ async function seedDesignClientPortal(
         }
       }
 
-      // The approved experiment records the design shares.
       for (const recordId of [
-        '00000000-0000-4000-8000-000000000350', // EXP-0138
+        '00000000-0000-4000-8000-000000000350',
         '00000000-0000-4000-8000-000000000353', // EXP-0133
       ]) {
         await client.query('select api.share_record_with_client($1,$2)', [
@@ -9157,9 +8673,6 @@ async function seedDesignClientPortal(
         ])
       }
 
-      // The design's portal is on. `client_portal_projects` only returns a
-      // project while its portal switch is on (PORTAL-01), so without this the
-      // CL-017 users saw "No shared projects yet" even though shares existed.
       await client.query(
         'select api.update_project_settings($1,null,null,true)',
         [projectId],
@@ -9168,10 +8681,6 @@ async function seedDesignClientPortal(
     DESIGN_SESSION_IDS.gareth,
   )
 
-  // Pin the design clock's dates; the report/share/message RPCs stamp now(),
-  // so every reseed would otherwise drift with wall-clock time. The share and
-  // message tables grant SELECT only to `authenticated`, so the owner
-  // connection writes the two timestamps after the RPCs have run.
   const sharedAtByIdentifier: Array<[string, Date]> = [
     ['RPT-2026-0001', new Date('2026-09-25T09:40:00+01:00')],
     ['RPT-2026-0002', new Date('2026-09-20T10:00:00+01:00')],

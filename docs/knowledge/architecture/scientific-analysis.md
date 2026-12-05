@@ -9,7 +9,7 @@ related:
 
 # Scientific Analysis and Visualisation
 
-SCI-04 completed the Roadmap 2 scientific visualisation maturity work. The canonical visualisation model is `ChartSpec`; Notebook chart blocks, Analysis Studio, freeze and export share it.
+The scientific visualisation work settled on one canonical model, `ChartSpec`; Notebook chart blocks, Analysis Studio, freeze and export share it.
 
 ## Product role
 
@@ -39,7 +39,7 @@ Frozen charts pin a Dataset Version. Frozen rendering rematerialises from versio
 
 ## Supported scientific depth
 
-The mature Roadmap 2 surface includes:
+The visualisation surface includes:
 
 - scatter, line and connected/scatter-line variants;
 - bar/grouped/stacked summaries;

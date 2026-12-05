@@ -16,7 +16,6 @@ import { TokenInput, TokenSelect } from './token'
 
 const h = words('how')
 
-/** The When line in words, as a pipeline that already starts that way says it. */
 function startsText(recipe: PipelineRecipe, datasetLabel: string): string {
   const { event, weekday } = recipe.when
 
@@ -30,12 +29,114 @@ function startsText(recipe: PipelineRecipe, datasetLabel: string): string {
   return h('startsSnapshot', { dataset: datasetLabel })
 }
 
-/**
- * How the pipeline starts and what a run does about the rest: batching and the
- * run-going rule live with Starts and runs; this says them in words and, for
- * the snapshot the recipe reads, can add the start that listens for it.
- */
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the starts, the run rule and the away choice are one card over one recipe.
+type AskAction = Extract<PipelineRecipe['actions'][number], { kind: 'ask' }>
+
+function StartsRow({
+  listening,
+  recipe,
+  datasetLabel,
+  canAdd,
+  adding,
+  onAdd,
+}: {
+  listening: boolean
+  recipe: PipelineRecipe
+  datasetLabel: string
+  canAdd: boolean
+  adding: boolean
+  onAdd: () => void
+}) {
+  if (listening)
+    return <dd className="m-0">{startsText(recipe, datasetLabel)}</dd>
+
+  return (
+    <dd className="m-0">
+      <span className="flex flex-wrap items-center gap-2">
+        {h('startsNone')}
+        {canAdd ? (
+          <Button size="sm" disabled={adding} onClick={onAdd}>
+            {adding ? h('addingStart') : h('addStart')}
+          </Button>
+        ) : null}
+      </span>
+    </dd>
+  )
+}
+
+function AwayRow({
+  ask,
+  recipe,
+  readOnly,
+  onChange,
+}: {
+  ask: AskAction
+  recipe: PipelineRecipe
+  readOnly?: boolean
+  onChange?: (recipe: PipelineRecipe) => void
+}) {
+  return (
+    <>
+      <dt className="text-fg-muted">{h('away')}</dt>
+      <dd className="m-0 flex flex-wrap items-center gap-1.5">
+        {readOnly || !onChange ? (
+          ask.noAnswer === 'reask' ? (
+            h('awayReask', { hours: ask.hours })
+          ) : (
+            h('awayFail', { hours: ask.hours })
+          )
+        ) : (
+          <>
+            <TokenSelect
+              label={h('awayChoice')}
+              value={ask.noAnswer}
+              placeholder=""
+              options={[
+                { value: 'reask', label: h('awayReaskShort') },
+                { value: 'fail', label: h('awayFailShort') },
+              ]}
+              onChange={(noAnswer) =>
+                onChange({
+                  ...recipe,
+                  actions: recipe.actions.map((action) =>
+                    action.kind === 'ask'
+                      ? // SAFETY: the select offers only these two choices.
+                        { ...action, noAnswer: noAnswer as 'reask' | 'fail' }
+                      : action,
+                  ),
+                })
+              }
+            />
+            <span>{h('awayAfter')}</span>
+            <TokenInput
+              label={h('awayHours')}
+              type="number"
+              value={String(ask.hours)}
+              suffix="h"
+              onChange={(value) =>
+                onChange({
+                  ...recipe,
+                  actions: recipe.actions.map((action) =>
+                    action.kind === 'ask'
+                      ? {
+                          ...action,
+                          hours: Math.min(
+                            168,
+                            Math.max(1, Math.round(Number(value) || 1)),
+                          ),
+                        }
+                      : action,
+                  ),
+                })
+              }
+            />
+            <span>{ask.noAnswer === 'reask' ? h('awayThenStop') : ''}</span>
+          </>
+        )}
+      </dd>
+    </>
+  )
+}
+
 export function HowItRuns({
   pipelineId,
   workspaceId,
@@ -49,7 +150,7 @@ export function HowItRuns({
   workspaceId: string
   recipe: PipelineRecipe
   datasetLabel: string
-  /** Where Starts and runs lives; Triggers until that tab lands. */
+
   pipelineLink: string
   onChange?: (recipe: PipelineRecipe) => void
   readOnly?: boolean
@@ -102,88 +203,23 @@ export function HowItRuns({
       </div>
       <dl className="m-0 grid grid-cols-[132px_1fr] gap-y-2 text-label max-md:grid-cols-1">
         <dt className="text-fg-muted">{h('starts')}</dt>
-        <dd className="m-0">
-          {listening ? (
-            startsText(recipe, datasetLabel)
-          ) : (
-            <span className="flex flex-wrap items-center gap-2">
-              {h('startsNone')}
-              {plan ? (
-                <Button
-                  size="sm"
-                  disabled={addStart.isPending}
-                  onClick={() => addStart.mutate()}
-                >
-                  {addStart.isPending ? h('addingStart') : h('addStart')}
-                </Button>
-              ) : null}
-            </span>
-          )}
-        </dd>
+        <StartsRow
+          listening={listening}
+          recipe={recipe}
+          datasetLabel={datasetLabel}
+          canAdd={Boolean(plan)}
+          adding={addStart.isPending}
+          onAdd={() => addStart.mutate()}
+        />
         <dt className="text-fg-muted">{h('runGoing')}</dt>
         <dd className="m-0">{h('runGoingText')}</dd>
         {ask ? (
-          <>
-            <dt className="text-fg-muted">{h('away')}</dt>
-            <dd className="m-0 flex flex-wrap items-center gap-1.5">
-              {readOnly || !onChange ? (
-                ask.noAnswer === 'reask' ? (
-                  h('awayReask', { hours: ask.hours })
-                ) : (
-                  h('awayFail', { hours: ask.hours })
-                )
-              ) : (
-                <>
-                  <TokenSelect
-                    label={h('awayChoice')}
-                    value={ask.noAnswer}
-                    placeholder=""
-                    options={[
-                      { value: 'reask', label: h('awayReaskShort') },
-                      { value: 'fail', label: h('awayFailShort') },
-                    ]}
-                    onChange={(noAnswer) =>
-                      onChange({
-                        ...recipe,
-                        actions: recipe.actions.map((a) =>
-                          a.kind === 'ask'
-                            ? // SAFETY: the select offers only these two choices.
-                              { ...a, noAnswer: noAnswer as 'reask' | 'fail' }
-                            : a,
-                        ),
-                      })
-                    }
-                  />
-                  <span>{h('awayAfter')}</span>
-                  <TokenInput
-                    label={h('awayHours')}
-                    type="number"
-                    value={String(ask.hours)}
-                    suffix="h"
-                    onChange={(value) =>
-                      onChange({
-                        ...recipe,
-                        actions: recipe.actions.map((a) =>
-                          a.kind === 'ask'
-                            ? {
-                                ...a,
-                                hours: Math.min(
-                                  168,
-                                  Math.max(1, Math.round(Number(value) || 1)),
-                                ),
-                              }
-                            : a,
-                        ),
-                      })
-                    }
-                  />
-                  <span>
-                    {ask.noAnswer === 'reask' ? h('awayThenStop') : ''}
-                  </span>
-                </>
-              )}
-            </dd>
-          </>
+          <AwayRow
+            ask={ask}
+            recipe={recipe}
+            readOnly={readOnly}
+            onChange={onChange}
+          />
         ) : null}
         <dt className="text-fg-muted">{h('every')}</dt>
         <dd className="m-0">{h('everyText')}</dd>

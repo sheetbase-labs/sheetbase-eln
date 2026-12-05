@@ -1,26 +1,15 @@
-/**
- * Making a solution from lots (migration 0064).
- *
- * A buffer, medium or any other prep uses up quantities of ingredient lots and
- * becomes a new lot of its own. `prepare_solution` does all of it in one step:
- * each ingredient is drawn down through its own ledger, the new lot is registered,
- * and the new lot is linked to what went into it. Its expiry defaults to the
- * earliest expiry among the ingredients.
- *
- * Reads go straight to `api.material_ingredients` under row-level security.
- */
-
 import { daysUntilDate } from '#/lib/calendar-days'
 import type { DataClient } from '#/lib/data-client'
 import { toReagentFromWire } from '#/lib/reagent-data'
 import type { Reagent } from '#/lib/reagent-data'
 import type { RecordWire } from '#/lib/notebook-data'
 import { now as appNow } from '#/lib/clock'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
+import { toJson } from '#/lib/json'
 
 export interface SolutionIngredient {
-  /** The ingredient lot. */
   recordId: string
-  /** In the unit the lot is stocked in. */
+
   quantity: number
 }
 
@@ -30,7 +19,7 @@ export interface PrepareSolutionInput {
   lot: string
   quantity: number
   unit?: string | null
-  /** ISO date YYYY-MM-DD. Leave out to use the earliest ingredient expiry. */
+
   expiry?: string | null
   storage?: string | null
   note?: string | null
@@ -58,14 +47,13 @@ export function prepareSolution(
     p_lot: input.lot,
     p_quantity: input.quantity,
     p_unit: input.unit ?? null,
-    p_ingredients: input.ingredients,
+    p_ingredients: pipelineJsonValueSchema.parse(toJson(input.ingredients)),
     p_expiry: input.expiry || null,
     p_storage: input.storage || null,
     p_note: input.note || null,
   })
 }
 
-/** The earliest of the given ISO dates, ignoring lots with no expiry. */
 export function earliestExpiry(
   expiries: ReadonlyArray<string | null | undefined>,
 ): string | null {
@@ -78,7 +66,6 @@ export function earliestExpiry(
   return earliest
 }
 
-/** A lot can go into a solution while it is in date, not held, and has stock. */
 export function isUsableIngredient(
   lot: Pick<Reagent, 'status' | 'quantity' | 'expiry' | 'archivedAt'>,
   now: Date = appNow(),
@@ -94,7 +81,6 @@ export function isUsableIngredient(
   return true
 }
 
-/** Lots that can go into a solution, matched on name, ID or lot number. */
 export async function searchIngredientLots(
   client: DataClient,
   text: string,
@@ -136,7 +122,7 @@ interface IngredientWire {
 
 export interface MadeFromIngredient {
   id: string
-  /** NULL once the ingredient lot has been deleted. */
+
   recordId: string | null
   identifier: string
   title: string
@@ -146,7 +132,6 @@ export interface MadeFromIngredient {
   unit: string | null
 }
 
-/** What a solution was made from, in the order it was added. */
 export async function fetchMadeFrom(
   client: DataClient,
   productRecordId: string,
@@ -187,7 +172,6 @@ export interface PreparedWithLot {
   createdAt: string
 }
 
-/** The solutions that used up part of this lot. */
 export async function fetchPreparedWith(
   client: DataClient,
   ingredientRecordId: string,

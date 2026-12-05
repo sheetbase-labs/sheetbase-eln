@@ -4,19 +4,6 @@ import type { IconName } from '#/components/icons'
 import { resolveSettingsAccess } from '#/lib/settings-access'
 import type { SettingsAccessMap, SettingsArea } from '#/lib/settings-access'
 
-/**
- * SHELL-01.2 — the Settings section navigation, split out of the route so the
- * access→section mapping is pure and unit-testable.
- *
- * Each workspace section belongs to a settings `area`, and a role sees it when
- * the workspace lets that role view or manage the area (Roles and permissions;
- * the defaults are in `#/lib/settings-access`). Everyone certifies their own
- * signature under My signature in the Account section; Electronic signatures
- * here is the workspace policy. API and SDK (personal tokens), Profile and
- * Notifications belong to every member.
- */
-/** The three places Settings is split into: the lab's day-to-day set-up, the
- * workspace's own administration, and each person's account. */
 export type SettingsPlace = 'lab' | 'workspace' | 'account'
 
 export const settingsPlaces: readonly { key: SettingsPlace; label: string }[] =
@@ -30,20 +17,18 @@ export type SettingsNavItem = {
   label: string
   link: LinkProps
   match: (path: string) => boolean
-  /** Which of the three settings places the section belongs to. */
+
   place: SettingsPlace
-  /** The small heading the section sits under in the side list. */
+
   cluster?: string
-  /** The settings area whose access decides whether the section shows. */
+
   area?: SettingsArea
-  /** Roles that see the section whatever their area access. */
+
   alwaysFor?: readonly string[]
-  /** The mark beside the section's name in the side list. */
+
   icon?: IconName
 }
 
-/** Roles that author records and so certify their own signature. A read-only
- * viewer or a client has nothing to sign. */
 const SIGNING_ROLES = [
   'owner',
   'admin',
@@ -54,7 +39,6 @@ const SIGNING_ROLES = [
   'reviewer',
 ] as const
 
-/** Whether a workspace role certifies its own signature. */
 export function isSigningRole(role: string): boolean {
   return SIGNING_ROLES.some((signingRole) => signingRole === role)
 }
@@ -63,13 +47,9 @@ const PEOPLE = 'People and access'
 const POLICY = 'Policy'
 const HEALTH = 'Health and data'
 
-/** Roles that may change models (`schema.edit`). */
 const MODEL_ROLES = ['owner', 'admin', 'steward'] as const
 
 export const settingsLabNav: SettingsNavItem[] = [
-  // Models are lab set-up rather than daily work, so they are listed here and
-  // not in the sidebar. The page keeps its own full-width layout at /models,
-  // since the model editor needs the room.
   {
     place: 'lab',
     label: 'Models',
@@ -225,7 +205,7 @@ export const settingsWorkspaceNav: SettingsNavItem[] = [
     icon: 'puzzle',
     link: { to: '/settings/workspace/plugins' },
     match: (p) => p.startsWith('/settings/workspace/plugins'),
-    // Administrators only: it follows General, which only they hold by default.
+
     area: 'general',
   },
   {
@@ -336,7 +316,6 @@ const ALL_ITEMS = [
   ...settingsAccountNav,
 ]
 
-/** Whether a role (with its resolved access) may open a nav section. */
 export function canOpenSettingsItem(
   item: SettingsNavItem,
   role: string | null | undefined,
@@ -349,18 +328,14 @@ export function canOpenSettingsItem(
   return item.area ? access[item.area] !== 'none' : false
 }
 
-/** The nav section a settings path belongs to, if any. */
 export function settingsItemForPath(path: string): SettingsNavItem | undefined {
   return ALL_ITEMS.find((i) => i.match(path))
 }
 
-/** Which of the three places a settings path is in. */
 export function settingsPlaceForPath(path: string): SettingsPlace | undefined {
   return settingsItemForPath(path)?.place
 }
 
-/** The Settings nav a role may open, given the workspace's access choices
- * (the role's defaults when none are passed), by place. */
 export function settingsNavForRole(
   role: string | null | undefined,
   access: SettingsAccessMap = resolveSettingsAccess(role),
@@ -375,16 +350,12 @@ export function settingsNavForRole(
   }
 }
 
-/** Where the Settings entry points open: the first section the role may open,
- * Workspace before Lab setup before Account, so an admin lands on General and
- * a member on their own profile. */
 export function settingsHomePath(
   role: string | null | undefined,
   access: SettingsAccessMap = resolveSettingsAccess(role),
 ): string {
   const nav = settingsNavForRole(role, access)
 
-  // Only a section inside Settings: Models opens its own page.
   const first = [...nav.workspace, ...nav.lab, ...nav.account].find((i) =>
     String(i.link.to).startsWith('/settings'),
   )

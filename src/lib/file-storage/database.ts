@@ -1,9 +1,3 @@
-/**
- * Database-backed `ObjectStorage`: the default. Bytes are kept in one-megabyte
- * pieces in `internal.file_blob_chunks`, so a deploy, a new container or a
- * restore never separates files from the records that point at them, and a
- * database backup covers both.
- */
 import { createHash } from 'node:crypto'
 import type { Pool } from 'pg'
 
@@ -32,8 +26,7 @@ export class DatabaseObjectStorage implements ObjectStorage {
 
     try {
       await client.query('BEGIN')
-      // The size and checksum are only known once the stream ends, so the
-      // header row is written first with placeholders and completed after.
+
       await client.query(
         `INSERT INTO internal.file_blobs (storage_key, byte_size, checksum)
          VALUES ($1, 0, repeat('0', 64))`,

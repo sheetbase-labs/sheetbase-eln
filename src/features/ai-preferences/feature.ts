@@ -1,13 +1,7 @@
-/**
- * AI preferences: short standing notes the assistant keeps about how the lab
- * (or one person) likes things done. A person confirms each one on a card, and
- * the assistant reads the saved ones before it plans.
- */
 import { defineFeature } from '../define'
 import { AI_PREFERENCE_LAB_TABLES } from './api-tables'
 import { AI_PREFERENCE_OPERATIONS } from './operations'
 
-/** Lists what the assistant remembers; answers in the reply. */
 export const AI_PREFERENCES_READ_TOOL = 'sheetbase.ai_preferences.list'
 
 export const feature = defineFeature({

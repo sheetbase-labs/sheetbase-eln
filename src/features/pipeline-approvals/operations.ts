@@ -1,10 +1,3 @@
-/**
- * Publishing a pipeline version needs an admin's approval. A person (or the
- * token that belongs to them) asks with `request_pipeline_publish`; deciding
- * is an owner's or admin's own act in the app, so approving and returning
- * are not offered to tokens, MCP, the assistant or pipelines. Withdrawing the
- * request is the generic `withdraw_approval_request`.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 
 export const PIPELINE_APPROVAL_OPERATIONS = defineOperations([

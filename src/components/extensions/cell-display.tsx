@@ -42,10 +42,6 @@ function Sparkline({
   )
 }
 
-/**
- * Draws a declared cell display. A display is data from a plugin's manifest; this
- * is the only code that runs in a cell.
- */
 export function CellDisplayView({
   spec,
   value,
@@ -76,28 +72,27 @@ export function CellDisplayView({
           {model.text}
         </span>
       )
-    case 'bar':
+    case 'bar': {
+      const percent = Math.round(model.fraction * 100)
+
       return (
-        /* react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- The bar paints its own track and fill in the plugin's tone colours and prints the label beside them; a native <meter> would replace both with the user agent's rendering. */
-        <span
-          role="meter"
-          aria-valuenow={Math.round(model.fraction * 100)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={model.label ?? undefined}
-          className="flex items-center gap-2"
-        >
-          <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-skeleton">
+        <span className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-skeleton"
+          >
             <span
               className={cn('block h-full rounded-full', TONE_FILL[model.tone])}
-              style={{ width: `${model.fraction * 100}%` }}
+              style={{ width: `${percent}%` }}
             />
           </span>
-          {model.label ? (
-            <span className="tabular-nums">{model.label}</span>
-          ) : null}
+          <span className={model.label ? 'tabular-nums' : 'sr-only'}>
+            {model.label ?? `${percent}%`}
+          </span>
         </span>
       )
+    }
+
     case 'sparkline':
       return <Sparkline values={model.values} tone={model.tone} />
     case 'svg': {

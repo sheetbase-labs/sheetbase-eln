@@ -8,7 +8,7 @@ export function SampleHoldMeter({
   now,
 }: {
   record: HoldMeterRecord
-  /** Clock override for deterministic rendering/tests. */
+
   now?: Date
 }) {
   const state = computeSampleHold(record, now)

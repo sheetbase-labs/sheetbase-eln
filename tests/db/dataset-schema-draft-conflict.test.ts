@@ -1,17 +1,3 @@
-/**
- * R5-CONFIG-03 — draft edits are revision-checked, approval-gated and the
- * published version stays immutable.
- *
- * Proves the server contract the model editor now relies on:
- *  - a save whose expected revision is stale is refused (SB001) and the other
- *    editor's fields are untouched, so a conflict never silently wins;
- *  - a save with the current revision succeeds and returns the new revision;
- *  - a canonical SQL caller that holds the row lock may still omit the
- *    expectation (the deliberate compatibility choice in migration 0430);
- *  - a submitted draft is locked (SB085), an edit after a return is accepted on
- *    the same version, and a returned/withdrawn request cannot publish (SB084);
- *  - a published version and its fields cannot be changed (SB072).
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -184,7 +170,7 @@ describe('R5-CONFIG-03 draft conflict handling', () => {
       ],
     )
     expect(await readFields()).toEqual(before)
-    // Publication is authoritative for quantities, categories and references.
+
     await editor.query(`select api.publish_dataset_schema_version($1)`, [
       versionId,
     ])

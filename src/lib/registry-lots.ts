@@ -1,7 +1,3 @@
-/**
- * Lots of a registry entry: batches made from the registry's lot model and
- * linked back to the entry they are a lot of.
- */
 import type { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -16,15 +12,14 @@ export interface RegistryLot {
   archived: boolean
 }
 
-/** Makes a lot of an entry; the registry's lot model says what kind of record it is. */
 export async function addRegistryLot<T>(
   client: DataClient,
   input: {
     entryId: string
     projectId?: string
     title?: string
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a caller's model-declared JSONB detail is unparsed by design; the RPC's record guard validates it against the lot model before writing.
-    customFields?: Record<string, unknown>
+
+    customFields?: Record<string, z.core.util.JSONType>
   },
 ): Promise<T> {
   return client.rpc<T>('add_compound_lot', {

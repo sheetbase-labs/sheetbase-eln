@@ -6,7 +6,6 @@ import { Tabs } from '#/components/ui/tabs'
 
 const views = ['Open', 'All', 'Mine', 'In progress', 'On hold']
 
-/** Pick a tab: the current-tab mark slides across to it. */
 function Demo({ variant }: { variant: 'strip' | 'segment' }) {
   const [value, setValue] = useState('open')
 

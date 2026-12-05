@@ -14,13 +14,17 @@ import { SettingsNotifications } from '#/components/settings/settings-notificati
 import { SettingsPasskeys } from '#/components/settings/settings-passkeys'
 import '#/styles.css'
 
-// Actual compiled components and transport, without application auth/bootstrap.
 const view = z
   .enum(['sessions', 'two-factor', 'notifications', 'passkeys'])
   .parse(new URLSearchParams(location.search).get('view'))
 
 const root = createRootRoute({
-  component: { sessions: SettingsSessions, 'two-factor': SettingsTwoFactor, notifications: SettingsNotifications, passkeys: SettingsPasskeys }[view],
+  component: {
+    sessions: SettingsSessions,
+    'two-factor': SettingsTwoFactor,
+    notifications: SettingsNotifications,
+    passkeys: SettingsPasskeys,
+  }[view],
 })
 
 const router = createRouter({ routeTree: root })

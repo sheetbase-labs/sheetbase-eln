@@ -6,7 +6,7 @@ import { pick } from '#/lib/assistant-upkeep.server'
 import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { DataClient } from '#/lib/data-client'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   proposeTemplateUpgradeSchema,
   proposeTemplateUseSchema,
@@ -68,8 +68,8 @@ async function latestPublished(
 
 export async function buildTemplateVersionsProposal(
   name: TemplateVersionsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

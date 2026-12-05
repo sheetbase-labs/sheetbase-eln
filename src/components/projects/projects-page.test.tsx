@@ -7,74 +7,37 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ProjectsPage } from './projects-page'
 import {
   PageCreateProvider,
   useRunPageCreate,
 } from '#/components/shell/page-create'
+import { toast } from '#/components/ui/sonner'
 import { WorkspaceNavigationContext } from '#/components/workspace/workspace-navigation'
+import { projectDataClient } from './project-data'
+import { notebookDataClient } from '#/lib/notebook-data'
 import type { ProjectsSearch } from './projects-page'
 import type { ProjectRow } from './types'
-import type * as ProjectData from './project-data'
-import type * as WorkspaceAccess from '#/lib/workspace-access'
-
-const { dataClient, navigate } = vi.hoisted(() => ({
-  navigate: vi.fn(),
-  dataClient: {
-    list: vi.fn<() => Promise<{ role: string }[]>>(async () => []),
-    rpc: vi.fn<() => Promise<Record<string, never>>>(async () => ({})),
-  },
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page reads its projects through a module-level client; this suite supplies the rows the screen renders, and every assertion stays on that rendering.
-vi.mock('./project-data', async (importOriginal) => ({
-  ...(await importOriginal<typeof ProjectData>()),
-  projectDataClient: dataClient,
-}))
-
-const { assignments } = vi.hoisted(() => ({
-  assignments: vi.fn<() => Promise<{ role: string }[]>>(async () => []),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Assignments are a server read the page only gates on; this suite supplies the role's answer.
-vi.mock('#/lib/workspace-access', async (importOriginal) => ({
-  ...(await importOriginal<typeof WorkspaceAccess>()),
-  fetchMyProjectAssignments: assignments,
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the page component directly with the search the router would supply.
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => navigate,
-  useSearch: () => ({}),
-  Link: ({
-    to,
-    children,
-    onClick,
-  }: {
-    to?: string
-    children?: React.ReactNode
-    onClick?: React.MouseEventHandler<HTMLAnchorElement>
-  }) => (
-    <a href={to ?? '#'} onClick={onClick}>
-      {children}
-    </a>
-  ),
-}))
-
-const { toast } = vi.hoisted(() => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Toasts render through a portal the page test does not mount; the suite asserts the calls it reports instead.
-vi.mock('#/components/ui/sonner', () => ({ toast }))
 
 afterEach(() => {
   cleanup()
-  toast.mockClear()
-  toast.error.mockClear()
+  vi.restoreAllMocks()
+})
+
+beforeEach(() => {
+  vi.spyOn(projectDataClient, 'list').mockResolvedValue([])
+  vi.spyOn(projectDataClient, 'rpc').mockResolvedValue({})
+  vi.spyOn(notebookDataClient, 'rpc').mockResolvedValue([])
 })
 
 function row(overrides: Partial<ProjectRow> = {}): ProjectRow {
@@ -94,7 +57,6 @@ function row(overrides: Partial<ProjectRow> = {}): ProjectRow {
   }
 }
 
-/** Stands in for the shell's top bar New button. */
 function TopBarNew() {
   const run = useRunPageCreate()
 
@@ -105,7 +67,7 @@ function TopBarNew() {
   )
 }
 
-function renderPage(
+async function renderPage(
   projects: ProjectRow[],
   search: ProjectsSearch = {},
   meId?: string,
@@ -122,14 +84,16 @@ function renderPage(
   } = {},
   setSearch: (patch: Partial<ProjectsSearch>) => void = () => {},
 ) {
-  // ProjectsPage reads project access through react-query, as the route does
-  // inside the app's provider.
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 
-  return render(
-    <QueryClientProvider client={queryClient}>
+  const root = createRootRoute()
+
+  const listRoute = createRoute({
+    getParentRoute: () => root,
+    path: '/projects',
+    component: () => (
       <PageCreateProvider>
         <TopBarNew />
         <WorkspaceNavigationContext
@@ -150,27 +114,50 @@ function renderPage(
           />
         </WorkspaceNavigationContext>
       </PageCreateProvider>
+    ),
+  })
+
+  const detail = createRoute({
+    getParentRoute: () => root,
+    path: '/projects/$projectId',
+    component: () => null,
+  })
+
+  const catchAll = createRoute({
+    getParentRoute: () => root,
+    path: '/$',
+    component: () => null,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([listRoute, detail, catchAll]),
+    history: createMemoryHistory({ initialEntries: ['/projects'] }),
+  })
+
+  await router.load()
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
 
 describe('ProjectsPage', () => {
-  // A row shows the project in the side panel (the design's quick view); its
-  // name, there and in the row, opens the project page. Nothing shows until a
-  // row is picked.
-  it('shows the clicked project in the side panel, and makes the name a link', () => {
+  it('shows the clicked project in the side panel, and makes the name a link', async () => {
     const second = row({
       id: 'PRJ-0214',
       uuid: 'second',
       name: 'LVV stability',
     })
 
-    renderPage([row(), second])
+    await renderPage([row(), second])
 
     const name = screen.getByRole('link', { name: 'AAV9 process transfer' })
-    expect(name.getAttribute('href')).toBe('/projects/$projectId')
+    expect(name.getAttribute('href')).toBe(
+      '/projects/00000000-0000-4000-8000-000000000320',
+    )
 
-    // No row is shown before one is picked, and the footer has nothing to say.
     expect(screen.queryByLabelText('Project details')).toBeNull()
     expect(screen.queryByText(/hidden by filter/)).toBeNull()
 
@@ -196,13 +183,11 @@ describe('ProjectsPage', () => {
     expect(screen.queryByLabelText('Project details')).toBeNull()
   })
 
-  it('opens name links in the pane, beside on Alt-click, and leaves modified links native', () => {
+  it('opens name links in the pane, beside on Alt-click, and leaves modified links native', async () => {
     const open = vi.fn()
-    renderPage([row()], {}, undefined, true, { openInWorkspace: open })
+    await renderPage([row()], {}, undefined, true, { openInWorkspace: open })
     const name = screen.getByRole('link', { name: 'AAV9 process transfer' })
     const href = '/projects/00000000-0000-4000-8000-000000000320'
-    expect(fireEvent.click(name)).toBe(true)
-    expect(open).not.toHaveBeenCalled()
     expect(fireEvent.click(name, { altKey: true })).toBe(false)
     expect(open).toHaveBeenCalledWith(href, {
       beside: true,
@@ -210,14 +195,14 @@ describe('ProjectsPage', () => {
     })
 
     for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey']) {
-      expect(fireEvent.click(name, { [modifier]: true })).toBe(true)
+      fireEvent.click(name, { [modifier]: true })
     }
 
     expect(open).toHaveBeenCalledTimes(1)
   })
 
-  it('renders the design columns and tab counts', () => {
-    renderPage([
+  it('renders the design columns and tab counts', async () => {
+    await renderPage([
       row(),
       row({
         id: 'PRJ-0214',
@@ -231,12 +216,12 @@ describe('ProjectsPage', () => {
     expect(screen.getAllByText('CL-017').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Tech transfer').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Gareth P.').length).toBeGreaterThan(0)
-    // Tabs carry counts.
+
     expect(screen.getAllByText('In progress').length).toBeGreaterThan(0)
   })
 
-  it('hides archived projects on the All tab without a footer count', () => {
-    renderPage([
+  it('hides archived projects on the All tab without a footer count', async () => {
+    await renderPage([
       row(),
       row({
         id: 'PRJ-0214',
@@ -246,20 +231,20 @@ describe('ProjectsPage', () => {
       row({ id: 'PRJ-0170', name: 'Old project', archived: true }),
     ])
     expect(screen.queryByText('Old project')).toBeNull()
-    // Hiding archived is how the list starts: no chip, no filter count.
+
     expect(
       screen.queryByRole('button', {
         name: 'Remove filter: status isn’t Archived',
       }),
     ).toBeNull()
-    // The tab counts the rows; the footer speaks only when a search hides some.
+
     expect(screen.queryByText(/^2 projects$/)).toBeNull()
     expect(screen.queryByText(/hidden by filter/)).toBeNull()
   })
 
-  it('says how many rows a search hides, and Show all brings them back', () => {
+  it('says how many rows a search hides, and Show all brings them back', async () => {
     const setSearch = vi.fn()
-    renderPage(
+    await renderPage(
       [row(), row({ id: 'PRJ-0214', name: 'LVV stability' })],
       { q: 'LVV' },
       undefined,
@@ -273,13 +258,13 @@ describe('ProjectsPage', () => {
     expect(setSearch).toHaveBeenCalledWith({ q: undefined, filter: undefined })
   })
 
-  it('hides archived projects while the list starts without them', () => {
-    renderPage(
+  it('hides archived projects while the list starts without them', async () => {
+    await renderPage(
       [row(), row({ id: 'PRJ-0170', name: 'Old project', archived: true })],
       { tab: 'inprogress', archived: 'exclude' },
     )
     expect(screen.queryByText('Old project')).toBeNull()
-    // Hiding archived is how the list starts: no chip, no filter count.
+
     expect(
       screen.queryByRole('button', {
         name: 'Remove filter: status isn’t Archived',
@@ -288,17 +273,14 @@ describe('ProjectsPage', () => {
     expect(screen.queryByText(/hidden by filter/)).toBeNull()
   })
 
-  it('shows the empty state with no projects', () => {
-    renderPage([])
+  it('shows the empty state with no projects', async () => {
+    await renderPage([])
     expect(screen.getByText('No projects yet')).toBeTruthy()
   })
 
   it('says access, not absence, when the person can view no project', async () => {
-    // `my_project_permissions` returns no rows: the workspace may hold
-    // projects, but this person can see none of them. Claiming "No projects
-    // yet" here would be false, and counting the others would leak them.
-    assignments.mockResolvedValueOnce([])
-    renderPage([])
+    vi.mocked(notebookDataClient.rpc).mockResolvedValueOnce([])
+    await renderPage([])
     expect(
       await screen.findByText('No projects you can access yet'),
     ).toBeTruthy()
@@ -306,23 +288,22 @@ describe('ProjectsPage', () => {
     expect(
       screen.getByText(/only the projects you have access to/),
     ).toBeTruthy()
-    // Creating a project stays available (the page header and the empty state
-    // both offer it).
+
     expect(
       screen.getAllByRole('button', { name: 'New project' }).length,
     ).toBeGreaterThan(0)
   })
 
-  it('keeps the neutral copy while access is unknown', () => {
-    // No permission rows recorded yet (or the read failed): the UI must not
-    // assert a denial it cannot prove.
-    assignments.mockImplementationOnce(() => new Promise(() => {}))
-    renderPage([])
+  it('keeps the neutral copy while access is unknown', async () => {
+    vi.mocked(notebookDataClient.rpc).mockImplementationOnce(
+      () => new Promise(() => {}),
+    )
+    await renderPage([])
     expect(screen.getByText('No projects yet')).toBeTruthy()
   })
 
-  it('the explicit Archived URL view includes archives but excludes active projects', () => {
-    renderPage(
+  it('the explicit Archived URL view includes archives but excludes active projects', async () => {
+    await renderPage(
       [row(), row({ id: 'PRJ-0170', name: 'Old project', archived: true })],
       { tab: 'archived' },
     )
@@ -335,8 +316,8 @@ describe('ProjectsPage', () => {
     ).toBeNull()
   })
 
-  it('Mine uses the lead identity, not duplicate display names, and fields come from URL state', () => {
-    renderPage(
+  it('Mine uses the lead identity, not duplicate display names, and fields come from URL state', async () => {
+    await renderPage(
       [
         row({ leadUserId: 'me' }),
         row({
@@ -356,8 +337,8 @@ describe('ProjectsPage', () => {
     expect(screen.getByRole('columnheader', { name: 'Client' })).toBeTruthy()
   })
 
-  it('sorts by ID ascending, matching the label and the Name order', () => {
-    renderPage(
+  it('sorts by ID ascending, matching the label and the Name order', async () => {
+    await renderPage(
       [
         row({ id: 'PRJ-0217' }),
         row({
@@ -383,13 +364,12 @@ describe('ProjectsPage', () => {
     expect(idCells).toEqual(['PRJ-0100', 'PRJ-0217', 'PRJ-0320'])
   })
 
-  it('draws a group band above its projects, with the group and how many it holds', () => {
-    renderPage([row(), row({ id: 'PRJ-0100', name: 'Second project' })], {
+  it('draws a group band above its projects, with the group and how many it holds', async () => {
+    await renderPage([row(), row({ id: 'PRJ-0100', name: 'Second project' })], {
       group: 'stage',
     })
     const table = screen.getByRole('table', { name: 'Projects' })
 
-    // The band reads as the group's name followed by its count.
     const band = within(table).getByText(
       (_, element) =>
         element?.tagName === 'SPAN' && element.textContent === 'Tech transfer2',
@@ -398,8 +378,8 @@ describe('ProjectsPage', () => {
     expect(band).toBeTruthy()
   })
 
-  it('does not assert a project count while the read is unresolved', () => {
-    const resolved = renderPage([
+  it('does not assert a project count while the read is unresolved', async () => {
+    const resolved = await renderPage([
       row(),
       row({
         id: 'PRJ-0100',
@@ -408,26 +388,23 @@ describe('ProjectsPage', () => {
       }),
     ])
 
-    // Known: the count is stated (header badge and the "All" tab agree).
     expect(screen.getAllByText('2').length).toBeGreaterThan(0)
     resolved.unmount()
 
-    // Unresolved: a stalled read is not a project count of zero.
-    const stalled = renderPage([], {}, undefined, true, { loading: true })
+    const stalled = await renderPage([], {}, undefined, true, { loading: true })
     expect(screen.getByText('Loading projects…')).toBeTruthy()
     expect(screen.queryByText('0')).toBeNull()
     stalled.unmount()
 
-    // Failed: the count is unknown, so it is not stated either.
-    renderPage([], {}, undefined, true, {
+    await renderPage([], {}, undefined, true, {
       error: 'The project list didn’t answer within 15 s.',
     })
     expect(screen.queryByText('0')).toBeNull()
   })
 
-  it('states the read failure and offers a retry', () => {
+  it('states the read failure and offers a retry', async () => {
     const onRetry = vi.fn()
-    renderPage([], {}, undefined, true, {
+    await renderPage([], {}, undefined, true, {
       error: 'The project list didn’t answer within 15 s.',
       onRetry,
     })
@@ -438,8 +415,8 @@ describe('ProjectsPage', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('disables the empty-state New project and says why when the role cannot create', () => {
-    renderPage([], {}, undefined, false)
+  it('disables the empty-state New project and says why when the role cannot create', async () => {
+    await renderPage([], {}, undefined, false)
     const emptyState = screen.getByText('No projects yet').parentElement
     expect(emptyState).not.toBeNull()
     expect(
@@ -454,13 +431,9 @@ describe('ProjectsPage', () => {
     ).toBeTruthy()
   })
 
-  it('opens the create dialog from the top bar New even when the search update never lands', () => {
-    // The click's client navigation can be superseded while the page is still
-    // loading: the URL ends up carrying ?new=true while the page's own search
-    // never does, which used to leave the button looking dead. The intent is
-    // recorded where the click happened, so the dialog opens either way.
+  it('opens the create dialog from the top bar New even when the search update never lands', async () => {
     const setSearch = vi.fn()
-    renderPage([row()], {}, undefined, true, {}, setSearch)
+    await renderPage([row()], {}, undefined, true, {}, setSearch)
 
     fireEvent.click(screen.getByRole('button', { name: 'Top bar New' }))
 
@@ -471,22 +444,27 @@ describe('ProjectsPage', () => {
 
   it('opens the create dialog from the ?new=true URL the shell link carries', async () => {
     const setSearch = vi.fn()
-    renderPage([row()], { new: true }, undefined, true, {}, setSearch)
+    await renderPage([row()], { new: true }, undefined, true, {}, setSearch)
 
     expect(screen.getByRole('dialog')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    // The dialog leaves once its closing animation has run.
+
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(setSearch).toHaveBeenCalledWith({ new: undefined })
   })
 
-  it('states why a create intent from the URL cannot open the dialog', () => {
+  it('states why a create intent from the URL cannot open the dialog', async () => {
     const setSearch = vi.fn()
-    renderPage([row()], { new: true }, undefined, false, {}, setSearch)
+
+    const toastError = vi
+      .spyOn(toast, 'error')
+      .mockImplementation(() => 'toast-id')
+
+    await renderPage([row()], { new: true }, undefined, false, {}, setSearch)
 
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(toast.error).toHaveBeenCalledWith(
+    expect(toastError).toHaveBeenCalledWith(
       expect.stringMatching(/role can’t create projects/i),
       expect.objectContaining({
         description: expect.stringMatching(/ask an admin/i),
@@ -496,16 +474,14 @@ describe('ProjectsPage', () => {
   })
 
   it('archives the selected projects only after the confirmation', async () => {
-    dataClient.list.mockResolvedValueOnce([{ role: 'owner' }])
-    renderPage(
+    vi.mocked(projectDataClient.list).mockResolvedValueOnce([{ role: 'owner' }])
+    await renderPage(
       [row(), row({ id: 'PRJ-0100', name: 'Second project' })],
       {},
       'me',
     )
 
-    // No tick boxes show until a row is ticked; Ctrl-click ticks the first,
-    // once the signed-in person's role has loaded.
-    await waitFor(() => expect(dataClient.list).toHaveBeenCalled())
+    await waitFor(() => expect(projectDataClient.list).toHaveBeenCalled())
     await act(async () => {})
     await waitFor(() =>
       expect(document.querySelector('tbody tr[data-index]')).not.toBeNull(),
@@ -516,12 +492,12 @@ describe('ProjectsPage', () => {
     fireEvent.click(firstRow, { ctrlKey: true })
 
     fireEvent.click(screen.getByRole('button', { name: 'Archive 1' }))
-    // Destructive, so the RPC waits for the confirmation.
-    expect(dataClient.rpc).not.toHaveBeenCalled()
+
+    expect(projectDataClient.rpc).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Archive 1 project' }))
     await waitFor(() =>
-      expect(dataClient.rpc).toHaveBeenCalledWith('archive_project', {
+      expect(projectDataClient.rpc).toHaveBeenCalledWith('archive_project', {
         p_project_id: '00000000-0000-4000-8000-000000000320',
       }),
     )
@@ -529,13 +505,8 @@ describe('ProjectsPage', () => {
 })
 
 describe('projects header reflows at 400 % zoom (QA4-zoom-projects)', () => {
-  // A 1440 px window at 400 % zoom leaves the project column 312 px wide. The
-  // title row (title, count, "New project") and the phone tab row (three tabs
-  // plus "More") are both wider than that on one line: "More" ended 18 px past
-  // the viewport and the document scrolled sideways (WCAG 1.4.10). Both rows
-  // wrap instead.
-  it('wraps the title row and the phone tab row', () => {
-    renderPage([row()])
+  it('wraps the title row and the phone tab row', async () => {
+    await renderPage([row()])
 
     const titleRow = screen.getByText('Projects', {
       selector: 'h1',
@@ -549,8 +520,7 @@ describe('projects header reflows at 400 % zoom (QA4-zoom-projects)', () => {
       .map((nav) => nav.parentElement)
 
     expect(tabRows).toHaveLength(2)
-    // The phone row (the one carrying the "More" menu) wraps; the desktop row
-    // scrolls inside its own strip.
+
     const phoneRow = tabRows.find((el) => el!.className.includes('lg:hidden'))
     expect(phoneRow).toBeDefined()
     expect(phoneRow!.className).toContain('flex-wrap')

@@ -1,8 +1,3 @@
-/**
- * SCI-002 API contract proof. All application operations travel through the
- * same-origin proxy to a running PostgREST instance; the admin connection is
- * used only for fixture setup and durable-event verification.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

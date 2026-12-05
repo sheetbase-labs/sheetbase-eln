@@ -1,12 +1,3 @@
-/**
- * Where the demo samples sit, and what releases them. Samples whose typed
- * place names one free position are filed by the same matcher the Storage page
- * offers; the rest are placed by hand the way a person would. A few keep typed
- * places on purpose (the cold-room shelves, the plate), so the fallback and the
- * "not in a box" count show. Harvest samples need a turbidity reading in range,
- * and SMP-2251 gets its reading from the TB-02 file, so its release check can
- * pass from real instrument data.
- */
 import { createHash } from 'node:crypto'
 
 import { sql } from 'drizzle-orm'
@@ -25,7 +16,6 @@ const PROJECT = '00000000-0000-4000-8000-000000000320'
 const TB02 = '00000000-0000-4000-8000-0000000003a7'
 const FILE_RECORD = '00000000-0000-4000-8000-000000000751'
 
-/** Sample → box code and position. */
 const PLACEMENTS = [
   ['SMP-1002', 'CB-1', 'A1'],
   ['SMP-2214', 'CB-1', 'A2'],
@@ -46,7 +36,6 @@ export async function seedDesignSamplePositions(db: Db): Promise<void> {
 
   if (!pending.rows.length) return
 
-  // The Storage page's own matcher files the samples that name one position.
   await db.execute(sql`
     select internal.match_sample_locations(${PROCESS}::uuid, ${GARETH}::text)`)
 
@@ -74,7 +63,6 @@ export async function seedDesignSamplePositions(db: Db): Promise<void> {
       )
     }
 
-    // Harvest samples are released on a turbidity reading that is in range.
     await client.query(
       `select api.set_sample_release_rules($1, 'Harvest', $2::jsonb)`,
       [
@@ -91,7 +79,6 @@ export async function seedDesignSamplePositions(db: Db): Promise<void> {
       ],
     )
 
-    // The TB-02 run that read the first file, with a result for each sample in it.
     const file = DEMO_FILES[0]
     const checksum = createHash('sha256').update(file.text).digest('hex')
 

@@ -30,31 +30,22 @@ import { t } from '#/copy'
 
 const PROTOCOL_MODEL = requireBuiltInModel('protocol_template')
 
-/**
- * Start a protocol: a draft `protocol_template` record in a project, opened on
- * its working document. Submitting that document for review freezes the first
- * version, which is what experiments pin when they start.
- */
 export function NewProtocolDialog({
   trigger = true,
   autoOpen = false,
   onAutoOpened,
 }: {
-  /** The list's header leaves the button to the top bar's New. */
   trigger?: boolean
   autoOpen?: boolean
   onAutoOpened?: () => void
 } = {}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(autoOpen)
   usePageCreate('protocol', () => setOpen(true))
-  // The shell's New menu arrives with `?new=true`: open once, then drop the flag.
+
   useEffect(() => {
-    if (!autoOpen) return
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `autoOpen` is the shell's one-shot `?new=true` command, not a mirrored prop: it opens this dialog once on arrival and `onAutoOpened` drops the flag, so a later change cannot reopen it.
-    setOpen(true)
-    onAutoOpened?.()
+    if (autoOpen) onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
   const [projectId, setProjectId] = useState('')
   const [title, setTitle] = useState('')

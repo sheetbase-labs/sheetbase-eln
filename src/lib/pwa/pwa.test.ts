@@ -54,16 +54,15 @@ describe('install offer', () => {
     const firstVisit = memory()
 
     noteInstallOfferShown(local, firstVisit, 1000)
-    // Snoozed from now on, but this visit keeps it up.
+
     expect(installSnoozed(local, 2000)).toBe(true)
     expect(installShowingThisVisit(firstVisit)).toBe(true)
-    // Seeing it again in the same visit changes nothing.
+
     noteInstallOfferShown(local, firstVisit, 5000)
     expect(local.getItem(INSTALL_SNOOZE_KEY)).toBe(
       String(1000 + INSTALL_SNOOZE_MS),
     )
 
-    // The next visit starts with a fresh session: the offer stays away.
     const nextVisit = memory()
     noteInstallOfferShown(local, nextVisit, 9000)
     expect(installShowingThisVisit(nextVisit)).toBe(false)
@@ -106,7 +105,7 @@ describe('edge swipe', () => {
     expect(classifySwipe({ x: 8, y: 300 }, { x: 120, y: 310 })).toBe('right')
     expect(classifySwipe({ x: 200, y: 300 }, { x: 80, y: 300 })).toBe('left')
     expect(classifySwipe({ x: 8, y: 300 }, { x: 30, y: 300 })).toBeNull()
-    // A scroll that drifts sideways is not a swipe.
+
     expect(classifySwipe({ x: 8, y: 300 }, { x: 80, y: 420 })).toBeNull()
   })
 
@@ -126,7 +125,7 @@ describe('edge swipe', () => {
     expect(touchOwnsHorizontalDrag(canvas)).toBe(true)
     expect(touchOwnsHorizontalDrag(dialog)).toBe(true)
     expect(touchOwnsHorizontalDrag(plain)).toBe(false)
-    // At its left end a scroller cannot move right, so the swipe is free.
+
     expect(touchOwnsHorizontalDrag(cell)).toBe(false)
     scroller.scrollLeft = 120
     expect(touchOwnsHorizontalDrag(cell)).toBe(true)

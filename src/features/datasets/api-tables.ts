@@ -1,15 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/**
- * Dataset data on the external API: rows and their typed values, the values
- * kept with each snapshot, value flags, bulk commits, import files, intake
- * problems and the export log. Read with `datasets:read` (intake problems,
- * raw instrument files and exports with `lab:read`). Spread into `LAB_TABLES`.
- *
- * Values are stored one row per cell, in the column that matches the field's
- * type (`text_value`, `numeric_value` …). `query_dataset_rows` returns them
- * already pivoted into one object per row, which is usually easier.
- */
 const VALUE_COLUMNS = [
   ['text_value', 'text', 0],
   ['integer_value', 'bigint', 0],

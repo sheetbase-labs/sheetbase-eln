@@ -71,27 +71,16 @@ import { t } from '#/copy'
 
 const experimentSearch = recordSearch(['Experiment'])
 
-/** A series write the tab runs through one mutation, so each reports the same way. */
 type Job = () => Promise<void>
 
-function errorText(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed series write is a caught throw, untyped by definition; an Error supplies its message and anything else falls back.
-  error: unknown,
-): string {
-  return error instanceof Error
-    ? error.message
+function errorText(cause: unknown): string {
+  return cause instanceof Error
+    ? cause.message
     : t('projects.series.tab.failed')
 }
 
-/**
- * The Series tab of an experiment that heads a series: its experiments in
- * order with when each runs, who owns it and where it has got to, and what the
- * series adds up to. Each experiment keeps its own page, owner, review and
- * signature; this tab only groups them.
- */
 const PHONE_QUERY = '(max-width: 767px)'
 
-/** Whether the screen is phone-sized, so the table can drop its minor columns. */
 function useIsPhone(): boolean {
   return useSyncExternalStore(
     (notify) => {
@@ -132,8 +121,6 @@ export function ExperimentSeries({
     ),
   )
 
-  // A series follows what is on its page: an approved or archived head is
-  // read-only, as the database also enforces.
   const newMemberSearch = {
     series: head?.id,
     project: head?.project_id ?? undefined,
@@ -157,7 +144,6 @@ export function ExperimentSeries({
     const positions = rows.map((row) => row.position)
     run.mutate(
       async () => {
-        // A move lands halfway between its new neighbours.
         await moveSeriesMember(
           notebookDataClient,
           rows[index].member_record_id,
@@ -197,8 +183,6 @@ export function ExperimentSeries({
     onRemove: setRemoving,
   })
 
-  // On a phone the ID and owner go under the title and the table is three
-  // columns, so it fits the screen and needs no sideways scroll.
   const phoneWidths = new Map<string, number>([
     ['experiment', 120],
     ['status', 84],
@@ -460,7 +444,6 @@ function PlanDayDialog({
   )
 }
 
-/** The series table's columns, including the row menu's actions. */
 function seriesColumns({
   rows,
   isPhone,
@@ -583,7 +566,6 @@ function seriesColumns({
           })
         }
 
-        // On a phone the cell is a short word and the detail is in a tooltip.
         const text = isPhone ? short : full
 
         const detail =
@@ -677,7 +659,6 @@ function seriesColumns({
   ]
 }
 
-/** The series' approval, sample and next-due counts. */
 function SeriesRollupCards({
   rollup,
   rowCount,
@@ -707,7 +688,6 @@ function SeriesRollupCards({
   )
 }
 
-/** The next scheduled member's day, or why there is none. */
 function NextDueValue({ next }: { next: SeriesRollup['next'] }) {
   if (!next) return t('projects.series.tab.rollup.allDone')
 
@@ -727,7 +707,6 @@ function NextDueValue({ next }: { next: SeriesRollup['next'] }) {
   )
 }
 
-/** Confirms taking one member out of the series. */
 function RemoveMemberDialog({
   removing,
   onClose,
@@ -773,7 +752,6 @@ function RemoveMemberDialog({
   )
 }
 
-/** The members table, or the empty state that can start a series. */
 function SeriesTable({
   rows,
   columns,

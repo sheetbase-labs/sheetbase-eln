@@ -27,12 +27,6 @@ import { usePaneScroll } from './use-pane-scroll'
 import { WorkspaceDropOverlay } from './workspace-host-overlays'
 import type { WorkspaceSession } from './workspace-session'
 
-/**
- * The stage: every workspace tab's panes laid out at their fractions, the
- * dividers a split puts between them, and the drop target a dragged record
- * link paints. A hidden tab keeps its panes mounted so their pages survive a
- * switch.
- */
 export function WorkspaceStage({ session }: { session: WorkspaceSession }) {
   return (
     <div className="mx-stage" ref={session.stage}>
@@ -78,7 +72,6 @@ function WorkspaceTabPanel({
   )
 }
 
-/** One pane: where it sits, what it calls itself, and what a drag does to it. */
 function WorkspacePane({
   session,
   tab,
@@ -159,7 +152,6 @@ function WorkspacePane({
   )
 }
 
-/** The pane's own header, wired to the session's actions. */
 function WorkspacePaneHeader({
   session,
   tab,
@@ -225,7 +217,6 @@ function WorkspacePaneHeader({
   )
 }
 
-/** The pane's page: a second copy of the application's router for its address. */
 function WorkspacePaneBody({
   session,
   tab,
@@ -278,7 +269,6 @@ function WorkspacePaneBody({
   )
 }
 
-/** The side of a pane a dropped record link opens beside. */
 function dropEdgeFor(
   session: WorkspaceSession,
   paneId: string,
@@ -288,7 +278,6 @@ function dropEdgeFor(
     : 'right'
 }
 
-/** The side the drop target paints, while a record link is over a pane. */
 function overlayEdgeFor(
   session: WorkspaceSession,
   paneId: string,
@@ -316,7 +305,6 @@ function WorkspaceDividers({
   )
 }
 
-/** Drag with the pointer, or arrow keys when focused. */
 function WorkspaceDivider({
   session,
   divider,

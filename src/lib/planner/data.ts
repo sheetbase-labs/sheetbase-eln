@@ -1,9 +1,6 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
-/**
- * The experiment planner's database calls: what the planner may choose from,
- * and creating the experiment a plan describes.
- */
 import type { DataClient } from '#/lib/data-client'
 
 import {
@@ -12,6 +9,7 @@ import {
   MAX_CONTEXT_SAMPLES,
 } from './plan'
 import type { ExperimentPlan, PlannerContext } from './plan'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 export interface PlannedExperiment {
   recordId: string
@@ -23,18 +21,13 @@ export interface PlannedExperiment {
   reservations: number
 }
 
-/**
- * Create the experiment a plan describes, with its parts, plate, worklist, the
- * samples set aside and, when asked, a request for a schedule. It is one
- * database call: everything is made, or nothing is.
- */
 export function createPlannedExperiment(
   client: DataClient,
   input: { projectId: string; plan: ExperimentPlan },
 ): Promise<PlannedExperiment> {
   return client.rpc<PlannedExperiment>('create_planned_experiment', {
     p_project_id: input.projectId,
-    p_plan: input.plan,
+    p_plan: pipelineJsonObjectSchema.parse(toJson(input.plan)),
   })
 }
 
@@ -45,7 +38,6 @@ interface RecordWire {
   properties: Record<string, z.core.util.JSONType> | null
 }
 
-/** What the planner may choose from: active protocols, live instruments and samples with stock. */
 export async function fetchPlannerContext(
   client: DataClient,
 ): Promise<PlannerContext> {

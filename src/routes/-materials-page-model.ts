@@ -1,10 +1,3 @@
-/**
- * The materials registry's vocabulary and its list derivation.
- *
- * The route module keeps the screen; this module owns the tab names, the date
- * and stock formatters and the pure filtering that turns reagent pages into the
- * lots a tab lists.
- */
 import { now as appNow } from '#/lib/clock'
 import { t } from '#/copy'
 import {
@@ -28,14 +21,10 @@ export const tabs = [
 
 export type MaterialTab = (typeof tabs)[number]
 
-/** A failed write's own message, or the screen's words when it has none. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A mutation failure is a caught throw, untyped by definition; Error supplies its message and anything else falls back.
-export function failureMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+export function failureMessage(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
-/** Today as a date input states it — the local calendar day, because that is
- * what a `type=date` field hands back. */
 export function todayISO(): string {
   const now = appNow()
   const month = `${now.getMonth() + 1}`.padStart(2, '0')
@@ -44,17 +33,14 @@ export function todayISO(): string {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-/** The inspector states dates in full, e.g. "4 Jun 2026". */
 export function dayLabel(iso: string | null): string {
   return formatDate(iso, { timeZone: 'UTC' })
 }
 
-/** Day and month, for the compact usage line ("23 Sep"). */
 export function shortDay(iso: string | null): string {
   return iso ? formatDay(iso, { timeZone: 'UTC' }) : ''
 }
 
-/** "2 of 6 units": what is left of what was received. */
 export function stockOfTotal(row: MaterialListRow): string {
   const unit = row.unit ? ` ${row.unit}` : ''
   const current = row.stock
@@ -68,15 +54,11 @@ export function stockOfTotal(row: MaterialListRow): string {
   return `${current.replace(unit, '')} of ${total}${unit}`
 }
 
-/** Hidden when the pane is narrow (see workspace.css), so the last column is never cut off. */
 export const NARROW_HIDE = {
   headerClassName: 'hide-in-narrow-pane',
   cellClassName: 'hide-in-narrow-pane',
 }
 
-/** The `expiring` tab is each lot's own expiry warning window (30 days by
- * default, overridable per lot in its reagent properties), so its label claims
- * no fixed window. */
 export const tabLabel: Record<MaterialTab, string> = {
   instock: t('library.materials.page.inStock'),
   expiring: t('library.materials.page.expiringSoon'),
@@ -87,7 +69,6 @@ export const tabLabel: Record<MaterialTab, string> = {
   spend: t('spend.spendReport.tab'),
 }
 
-/** Whether a lot belongs to a tab. */
 export function isMaterialInTab(
   row: MaterialListRow,
   tab: MaterialTab,
@@ -95,11 +76,6 @@ export function isMaterialInTab(
   return row.tabs.includes(tab)
 }
 
-/**
- * Soonest expiry first, so the lot that lapses next leads the list; a lot with
- * no expiry is not imminent and sorts after every dated one. A click on a
- * column header takes over from this order.
- */
 export function sortReagentsByExpiry(reagents: readonly Reagent[]): Reagent[] {
   const byExpiry = (a: Reagent, b: Reagent) => {
     if (a.expiry === b.expiry) return 0
@@ -114,8 +90,6 @@ export function sortReagentsByExpiry(reagents: readonly Reagent[]): Reagent[] {
   return [...reagents].sort(byExpiry)
 }
 
-/** The tab counts: each lot tab's own rows, the open orders, and a zero for
- * Spend, which is a report rather than a list of lots. */
 export function materialTabCounts({
   rows,
   orders,
@@ -142,7 +116,6 @@ export function materialTabCounts({
   )
 }
 
-/** The lots a tab lists, narrowed by the search box. */
 export function visibleMaterials({
   rows,
   tab,
@@ -165,12 +138,6 @@ export function visibleMaterials({
     )
 }
 
-/**
- * A link such as `?selected=<lot>` names a lot, not a tab. When that lot lives
- * on another tab (an expired or quarantined lot, say) this is the tab that
- * holds it, so the page can move there instead of selecting the first row of
- * the wrong list.
- */
 export function linkedMaterialTab({
   rows,
   selected,
@@ -189,8 +156,6 @@ export function linkedMaterialTab({
     : undefined
 }
 
-/** The tab the page shows: Spend needs the capability that reads prices, and
- * falls back to In stock without it. */
 export function materialsTab({
   requested,
   canPlaceOrders,
@@ -203,13 +168,10 @@ export function materialsTab({
     : (requested ?? 'instock')
 }
 
-/** Orders and Spend are panels of their own, not lists of lots. */
 export function isMaterialPanelTab(tab: MaterialTab): boolean {
   return tab === 'orders' || tab === 'spend'
 }
 
-/** What the empty state offers: no action, the way out of a search or tab, or
- * the way to register the first lot. */
 export type MaterialsEmptyAction = 'none' | 'clear' | 'back' | 'register'
 
 export interface MaterialsEmptyCopy {
@@ -219,7 +181,6 @@ export interface MaterialsEmptyCopy {
   action: MaterialsEmptyAction
 }
 
-/** The words the empty state states, and what it offers from there. */
 export function materialsEmptyState({
   tab,
   query,
@@ -227,7 +188,7 @@ export function materialsEmptyState({
   hasProjectAccess,
 }: {
   tab: MaterialTab
-  /** Whether a search narrowed the list, as the trimmed query the filter uses. */
+
   query: boolean
   searchTerm: string | undefined
   hasProjectAccess: boolean | undefined

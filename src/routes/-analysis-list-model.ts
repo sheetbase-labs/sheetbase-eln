@@ -3,16 +3,15 @@ import { z } from 'zod'
 import { t } from '#/copy'
 import type { AnalysisDefinitionWire } from '#/lib/analysis-definitions-data'
 
-/** One saved analysis, as the list shows it whichever save it came from. */
 export interface AnalysisRow {
   id: string
   kind: 'chart' | 'statistics'
-  /** The display id when the row has one, else the start of its id. */
+
   identifier: string
-  /** What a citation of this row names, for the Cited tab. */
+
   citeKey: string
   name: string
-  /** The chart type or statistic, e.g. `line` or `descriptive`. */
+
   detail: string
   ownerId: string
   version: number
@@ -20,7 +19,6 @@ export interface AnalysisRow {
   datasetId: string | undefined
 }
 
-/** What each kind of new analysis is called and how it is described. */
 export const ANALYSIS_MODES = [
   {
     mode: 'chart',
@@ -59,12 +57,6 @@ export function kindLabel(row: AnalysisRow): string {
   return `${KIND_LABEL[row.kind]} · ${row.detail}`
 }
 
-/**
- * Why the list is empty, so a tab filter that matches nothing does not read as
- * a workspace with no analyses: the header above reports "N saved analyses"
- * from the unfiltered rows.
- */
-/** The empty state's two lines of copy. */
 export interface AnalysisEmptyCopy {
   title: string
   body: string
@@ -105,19 +97,16 @@ export function emptyCopyFor(
   }
 }
 
-/** The part of a saved statistic's definition that names it. */
 const statisticSummarySchema = z.object({
   kind: z.string().optional(),
   datasets: z.array(z.object({ datasetId: z.string().optional() })).optional(),
 })
 
-/** What a saved statistic is, in words, and the dataset it reads. */
 export interface StatisticSummary {
   kindLabel: string
   datasetId: string | undefined
 }
 
-/** Name a saved statistic from its stored definition. */
 export function statisticSummary(
   saved: AnalysisDefinitionWire,
 ): StatisticSummary {

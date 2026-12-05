@@ -14,7 +14,6 @@ import { RecordUnavailable } from './record-unavailable'
 
 afterEach(cleanup)
 
-/** Render inside a real router so `Link` builds its href from real route state. */
 function renderInRouter(ui: React.ReactNode) {
   const router = createRouter({
     routeTree: createRootRoute({ component: () => ui }),

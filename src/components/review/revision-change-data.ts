@@ -9,11 +9,19 @@ export const areaLabel = (area: RevisionChange['area']) =>
 const textValue = z.string()
 
 const objectValue = z.custom<object>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native-object boundary: preserve arrays, nonplain objects, JSON getters/toJSON and native throws without reconstruction.
-  (value) => value !== null && typeof value === 'object',
+  (value) => Object(value) === value && !(value instanceof Function),
 )
 
-/** Present frozen values without replacing native JSON or String semantics. */
+const scalarValue = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+  z.boolean(),
+  z.bigint(),
+  z.symbol(),
+])
+
 export function exactText(value: RevisionChange['before']): string {
   const parsedText = textValue.safeParse(value)
 
@@ -23,9 +31,12 @@ export function exactText(value: RevisionChange['before']): string {
 
   if (value === undefined) return t('projects.diffReview.notPresent')
 
+  const scalar = scalarValue.safeParse(value)
+
+  if (scalar.success) return String(scalar.data)
+
   if (objectValue.safeParse(value).success)
     return JSON.stringify(value, null, 2)
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Approved native diff display: preserve String coercion of functions, symbols and bigint after the JSON object branch.
-  return String(value)
+  return z.coerce.string().parse(value)
 }

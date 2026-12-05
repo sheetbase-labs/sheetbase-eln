@@ -1,12 +1,3 @@
-/**
- * SET-01.3 — editing rules enforced server-side.
- *
- * The design's SettingsGeneral states "Ask for a reason when a saved value is
- * changed — The reason is written to History with the old and new value." The
- * rule is per workspace, set by an owner, and enforced by triggers on the saved
- * value tables, so it holds for RPC writes and direct writes alike. The reason
- * travels in the request header PostgREST exposes as `request.headers`.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -50,8 +41,7 @@ beforeAll(async () => {
     `insert into api.projects(id,workspace_id,key,title,lead_user_id) values($1,$2,'SET01','Editing rules',$3)`,
     [PROJECT, WS, OWNER],
   )
-  // The project-owner trigger already granted the lead, so only the member
-  // needs an explicit rule.
+
   await migrator.query(
     `insert into api.project_access(workspace_id,project_id,user_id,can_view,can_edit,granted_by_user_id)
      values($1,$2,$3,true,true,$4)`,
@@ -67,8 +57,7 @@ beforeAll(async () => {
      values($1,$2,'rich_text',$3::jsonb,1,$4)`,
     [BLOCK, RECORD, JSON.stringify({ text: 'Saved reading' }), OWNER],
   )
-  // Sheet Instances are created through their controlled RPC, with the state
-  // shape the Sheet Definition validator accepts.
+
   await setActorJwt(migrator, OWNER, WS)
   await migrator.query(
     `select api.create_sheet_instance($1,'Editing rules sheet',null,null,$2,null,$3::jsonb)`,
@@ -163,8 +152,6 @@ describe('SET-01.3 workspace editing rules', () => {
   })
 
   it('requires a reason for a sheet cell value once enabled', async () => {
-    // Sheet state is writable only through the controlled RPC, and the rule is
-    // enforced on the table that RPC writes.
     const instance = (
       await migrator.query<{ id: string; revision: string }>(
         `select id, revision from api.sheet_instances where name='Editing rules sheet'`,

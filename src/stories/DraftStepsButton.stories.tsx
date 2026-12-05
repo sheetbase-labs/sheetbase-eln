@@ -3,12 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { DraftStepsButton } from '#/components/assist/draft-steps'
 import { withPageAi } from './assist-fixtures'
 
-/**
- * "Draft steps" for a protocol being written. The draft is a list the person
- * edits before adding; nothing reaches the document until they choose to. It
- * renders nothing unless a real model is connected. A story has no model to
- * answer, so writing a draft shows the failed notice.
- */
 const meta = {
   title: 'Assistant/Draft steps',
   component: DraftStepsButton,

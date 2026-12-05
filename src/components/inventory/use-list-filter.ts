@@ -9,12 +9,8 @@ import { filterRows } from '#/lib/list-filter'
 import type { FilterRecord } from '#/lib/list-filter'
 import { decodeFilter, encodeFilter } from '#/lib/search-filter'
 import type { ListFilter } from './list-filter'
+import type { JSONType } from 'zod'
 
-/**
- * A list's filter, read from and written to the `filter` parameter of the page
- * it is on. The route lists it in `validateSearch` with `filterSearch`, so a
- * pane, a link and the back button keep it.
- */
 export function useListFilter(fields: readonly SheetbaseField[]): ListFilter {
   const navigate = useNavigate()
   const search = useSearch({ strict: false })
@@ -30,8 +26,8 @@ export function useListFilter(fields: readonly SheetbaseField[]): ListFilter {
       onChange: (next: GroupNode | undefined) => {
         void navigate({
           // SAFETY: The updater keeps every key of the page's own search and replaces `filter`, which every filtered route declares; `never` only skips a per-route search type.
-          // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The page's own search keys pass through unchanged; only `filter` changes.
-          search: ((prev: Record<string, unknown>) => ({
+
+          search: ((prev: Record<string, JSONType | undefined>) => ({
             ...prev,
             filter: encodeFilter(next),
           })) as never,
@@ -43,17 +39,11 @@ export function useListFilter(fields: readonly SheetbaseField[]): ListFilter {
   )
 }
 
-/** A list's filter, and the rows it leaves. */
 export interface ClientFilter<T> {
   filter: ListFilter
   rows: T[]
 }
 
-/**
- * A filter on rows the list already holds: the URL tree decides which of
- * `rows` show. `toRecord` names each row's value for every filter field id, and
- * must keep one identity (a module-level function).
- */
 export function useClientFilter<T>(
   fields: readonly SheetbaseField[],
   rows: readonly T[],

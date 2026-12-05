@@ -4,12 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { NotebookSheetBlock } from '#/components/notebook/notebook-sheet-block'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
 
-/**
- * The `sheet` notebook block. It renders frozen evidence when the revision
- * pinned some, states plainly when historical evidence is missing, and only
- * then embeds the live Sheet. The stories cover the first two paths fully and
- * the embed's opening state — the live grid needs a Sheet Instance read.
- */
 const block: NotebookBlock = {
   id: '0198d970-e266-4000-8000-0000000000b9',
   recordId: '0198d970-e266-4000-8000-0000000000a1',
@@ -69,21 +63,16 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A live block: the Sheet is read from its instance. */
 export const LiveEmbed: Story = {}
 
-/** A block whose payload carries no instance says so. */
 export const NoInstance: Story = { args: { block: { ...block, payload: {} } } }
 
-/** A locked record must not show live values: evidence or nothing. */
 export const LockedWithoutEvidence: Story = {
   args: { record: { ...record, lockedAt: '2026-07-30T09:00:00Z' } },
 }
 
-/** Historical evidence was expected but could not be read. */
 export const EvidenceUnavailable: Story = {
   args: { frozenEvidence: null },
 }
 
-/** Read-only: the live embed is editable only for writers. */
 export const ReadOnly: Story = { args: { readOnly: true } }

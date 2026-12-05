@@ -1,7 +1,3 @@
-/**
- * Automation: robots that run worklists, the lab scheduler and notebook code
- * cells.
- */
 export const automation = {
   robot: {
     title: 'Robot',

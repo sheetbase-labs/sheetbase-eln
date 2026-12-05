@@ -42,11 +42,6 @@ function messageOf(error: Error): string {
   return error instanceof Error ? error.message : t('people.passkeys.failed')
 }
 
-/**
- * Passkeys for the signed-in person: add one from this device, give it a name
- * they will recognise, rename it, and remove the ones they no longer use.
- * Signing in with a passkey needs no emailed link.
- */
 export function SettingsPasskeys() {
   const queryClient = useQueryClient()
   const supported = usePasskeysSupported()

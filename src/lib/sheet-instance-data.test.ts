@@ -8,10 +8,6 @@ import {
 import { validSheetInstanceState } from './sheet-instance.test'
 import type { DataClient } from './data-client'
 
-/**
- * A client carrying the one member a test exercises. These functions read only
- * the member the stub supplies, never the rest of the client.
- */
 function stubClient<T extends Partial<DataClient>>(client: T): DataClient {
   // SAFETY: every function under test reads only the member this stub supplies (rpc for renames, list for project sheets); no other client member is reached.
   return client as DataClient

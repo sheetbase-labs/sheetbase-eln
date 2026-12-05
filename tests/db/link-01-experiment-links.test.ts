@@ -1,8 +1,3 @@
-/**
- * LINK-01: consuming or withdrawing a sample for an experiment links the
- * experiment to the sample in `record_links`, which is what the experiment's
- * Samples tab reads. The event rows alone are not enough.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

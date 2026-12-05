@@ -59,19 +59,13 @@ function blankRule(kind: ReleaseRuleKind): ReleaseRule {
   }
 }
 
-/**
- * Release checks, per sample type. The table lists every type that has its own
- * checks and the one that covers the rest; picking one opens its checks beside
- * it. A type with none of its own uses "Every sample type", and that falls back
- * to the built-in check when nothing is set.
- */
 export function ReleaseRulesPanel({
   workspaceId,
   canManage,
   client = defaultClient,
 }: {
   workspaceId: string
-  /** Whether this person may change release checks (the release capability). */
+
   canManage: boolean
   client?: DataClient
 }) {
@@ -112,7 +106,6 @@ export function ReleaseRulesPanel({
 
   const byType = new Map(sets.data.map((set) => [set.sampleType, set]))
 
-  // The row for every type is always there, so the fallback is visible.
   const types = [
     ALL_TYPES,
     ...sets.data
@@ -233,7 +226,7 @@ export function ReleaseRulesPanel({
           onClose={() => setAdding(false)}
           onAdd={(type) => {
             setAdding(false)
-            // A new type starts from the built-in check, saved so it appears.
+
             void saveReleaseRules(client, workspaceId, type, BUILT_IN_RULES)
               .then(() => refresh())
               .then(() => setSelected(type))
@@ -254,7 +247,7 @@ function RuleEditor({
   onChanged,
 }: {
   sampleType: string
-  /** The checks stored for this type, or null when it uses the built-in one. */
+
   saved: ReleaseRule[] | null
   workspaceId: string
   canManage: boolean
@@ -272,8 +265,6 @@ function RuleEditor({
 
   const problem = rules.map(validateRule).find(Boolean) ?? null
 
-  // What was last stored: it moves the moment a save succeeds, so the form is
-  // settled without waiting for the page to re-read.
   const [stored, setStored] = useState<readonly ReleaseRule[]>(
     saved ?? BUILT_IN_RULES,
   )
@@ -292,8 +283,6 @@ function RuleEditor({
     onError: (error) => toast.error(errorMessage(error)),
   })
 
-  // A check half filled in is not saved; the message below says what is
-  // missing, and the list saves itself once every check is complete.
   const { pending } = useAutoSave({
     draft: rules,
     saved: stored,

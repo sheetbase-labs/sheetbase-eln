@@ -30,40 +30,23 @@ import { ArrangeMenus, SortMenu } from './list-arrange'
 import type { ListArrange } from './list-arrange'
 import type { RowData } from '@tanstack/react-table'
 import { t } from '#/copy'
+import type { JSONType } from 'zod'
 
 export { hiddenCount, nameSorts, sortByName } from './list-data'
 
 export type { NameSort } from './list-data'
 
-// Pieces shared by the registry lists (samples, materials, protocols, datasets): a header with the title and actions,
-// a toolbar with the `q` search box, and a footer that speaks only when a filter hides rows. The rules are in
-// `docs/development/lists.md`. The tab strip that used to live here is now
-// `#/components/ui/tabs` (`mode="url"`), the one tab component the app has.
-
-/** What a role that cannot add to a list sees in place of the add buttons, so
- * the missing control is explained rather than silently absent. */
 export function ReadOnlyNote({ children }: { children: React.ReactNode }) {
   return (
     <p className="m-0 max-w-[320px] text-label text-fg-muted">{children}</p>
   )
 }
 
-/**
- * Wraps a list's filter controls. On a desktop it is layout-neutral
- * (`display: contents`), so the controls flow in the toolbar as before. On a
- * phone they become one row that scrolls sideways, instead of wrapping into
- * two or three rows that push the results below the fold.
- */
 export const PHONE_SCROLL_ROW =
   'contents max-md:-mx-4 max-md:flex max-md:min-w-0 max-md:basis-[calc(100%+2rem)] max-md:items-center max-md:gap-1 max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0'
 
-/** A text button in a list header that is not the page's main action. On a
- * phone these move from the header row into its More menu. */
-/** A phone's width less the header's side padding (393 - 2 x 16), with room
- * to spare for wider type. */
 const PHONE_TABS_WIDTH = 345
 
-/** Hides a header's text buttons on a phone, where `MoreListActions` holds them. */
 export const PHONE_FOLD_ACTIONS =
   'max-md:flex-nowrap max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden'
 
@@ -76,17 +59,10 @@ export function ListHeader({
   actions,
   tabs,
 }: {
-  /** The page's h1. On a desktop pane the pane header already prints it, so
-   * it stays for screen readers and is not printed twice; on a phone, where
-   * the pane header is not shown, it is the visible title. */
   title: string
-  /** What this list is, beside its name. Hidden on phones, where the title is
-   * the whole reference header. */
+
   subtitle?: React.ReactNode
-  /** The page's buttons. On a phone the main one (primary, or marked
-   * `data-main` when its look changes with a selection) and any icon buttons
-   * stay beside the title; the other text buttons fold into a More
-   * menu, so the list starts right under the header. */
+
   actions?: React.ReactNode
   tabs?: React.ReactNode
 }) {
@@ -109,8 +85,7 @@ export function ListHeader({
             data-list-actions
             className={cn(
               'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap',
-              // A note in place of the buttons (a read-only role) is prose:
-              // it takes the row under the title rather than squeezing it.
+
               'max-md:has-[>p]:basis-full max-md:has-[>p]:shrink',
               'max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden',
             )}
@@ -133,17 +108,10 @@ export function ListHeader({
   )
 }
 
-/**
- * The phone's More menu for a list header: the same actions rendered again,
- * showing only the text buttons the header row hides. It stays mounted while
- * closed, so a dialog one of them opened keeps its state after the menu shuts.
- * The button appears only when there is something in it.
- */
 export function MoreListActions({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState(0)
-  // The menu's content mounts in a portal after the button, so it is watched
-  // from the moment it appears rather than from the first render.
+
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
 
   useLayoutEffect(() => {
@@ -161,8 +129,6 @@ export function MoreListActions({ children }: { children: React.ReactNode }) {
 
     watch.observe(root, { childList: true, subtree: true, attributes: true })
 
-    // Each action reads as a menu row, and picking one shuts the menu. Its
-    // own dialog stays open: it lives on in the mounted menu.
     const pick = (event: Event) => {
       if (
         event.target instanceof Element &&
@@ -215,15 +181,11 @@ export function MoreListActions({ children }: { children: React.ReactNode }) {
 }
 
 export type ViewOptions = {
-  /** The route owns ordering: it supplies the keys and the handler that
-   * applies one. Only then does the toolbar render a Sort menu — a menu that
-   * cannot change the query only relabels its own trigger. */
   sorts?: string[]
   sort?: string
   onSort?: (s: string) => void
   showSortValue?: boolean
-  /** Accepted from existing callers; the toolbar renders no Group menu while
-   * no route owns grouping. */
+
   groupLabel?: string | false
   filters?: string[]
   onFilter?: (filter: string) => void
@@ -232,9 +194,6 @@ export type ViewOptions = {
   onToggleField?: (field: string) => void
 }
 
-/** The toolbar's Sort/Filter/Fields menus exist only when the route supplies
- * the handler that applies the choice: a registry with no handler renders no
- * control rather than a menu that does nothing. */
 export function ViewControls({
   sorts,
   sort,
@@ -287,8 +246,6 @@ export function ViewControls({
   )
 }
 
-/** Column visibility for a table the route renders. The route owns the hidden
- * set and applies the toggle; the menu only reflects it. */
 export function FieldsButton({
   fields,
   hidden = [],
@@ -324,7 +281,6 @@ export function FieldsButton({
   )
 }
 
-/** The controls before the toolbar's right edge: Table | Board, Sort and Group, then the page's own. */
 function toolbarLead(
   layout: React.ReactNode,
   arranged: React.ReactNode,
@@ -353,11 +309,10 @@ export function ListToolbar<T extends RowData>({
   arrange,
   layout,
 }: {
-  /** Table | Board for a record list that can show its workflow as columns. */
   layout?: React.ReactNode
-  /** Sort and Group, from the table's own columns (`useListArrange`). */
+
   arrange?: ListArrange<T>
-  /** Column filters: adds the Filter button and the chips under the toolbar. */
+
   filter?: ListFilter
   q?: string
   onSearch: (q: string) => void
@@ -378,13 +333,6 @@ export function ListToolbar<T extends RowData>({
   const onToggleField = views?.onToggleField
   const trailing = Boolean((fields?.length && onToggleField) || filter || right)
 
-  // The box holds what was typed and reports a settled value up. Rendering it
-  // straight from the route's `q` lost characters: each keystroke navigated, and
-  // a re-render with the still-stale param wrote an older value back into the
-  // field before the router had caught up.
-  // The box holds what was typed and reports the settled value up; the
-  // two-nature rule it used to spell out here — adopt a value that changed
-  // somewhere else, drop anything still queued from typing — lives in the hook.
   const { value: query, setValue: search } = useSettledValue(
     q ?? '',
     SEARCH_SETTLE_MS,
@@ -419,12 +367,7 @@ export function ListToolbar<T extends RowData>({
             the first column, and the view controls gathered on the right
             beside Filter, so the toolbar has one rhythm from page to page. */}
         <span className="flex-1 max-md:hidden" />
-        {lead ? (
-          // On a phone the view controls are icons that share the search
-          // box's row, so the first record sits a row higher. Any the row
-          // cannot fit scroll sideways rather than wrapping under it.
-          <PhoneToolbarRow>{lead}</PhoneToolbarRow>
-        ) : null}
+        {lead ? <PhoneToolbarRow>{lead}</PhoneToolbarRow> : null}
         {lead && trailing ? (
           <span aria-hidden className="mx-1 h-4 w-px bg-border max-md:hidden" />
         ) : null}
@@ -443,9 +386,6 @@ export function ListToolbar<T extends RowData>({
   )
 }
 
-/** The toolbar's view controls: in the flow on a desktop; on a phone one
- * row beside the search box that scrolls sideways, its far edge faded only
- * while there is more to scroll to. */
 function PhoneToolbarRow({ children }: { children: React.ReactNode }) {
   const row = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
@@ -486,22 +426,15 @@ function PhoneToolbarRow({ children }: { children: React.ReactNode }) {
   )
 }
 
-/**
- * A list's footer. The active tab already counts the rows in view, so the
- * footer says nothing until a search or filter hides some of them; then it
- * says how many, with a way back to all of them. It is not shown at all
- * otherwise.
- */
 export function ListFooter({
   hidden = 0,
   onShowAll,
   children,
 }: {
-  /** Rows in the current tab that the search or filter leaves out. */
   hidden?: number
-  /** Brings them back. By default it clears the page's `q` and `filter`. */
+
   onShowAll?: () => void
-  /** Something else the footer must say, such as a bulk action's result. */
+
   children?: React.ReactNode
 }) {
   if (hidden <= 0 && !children) return null
@@ -517,7 +450,6 @@ export function ListFooter({
   )
 }
 
-/** "12 hidden by filter · Show all", or nothing when no rows are hidden. */
 export function HiddenByFilter({
   hidden,
   onShowAll,
@@ -543,8 +475,8 @@ function ShowAllButton({ onShowAll }: { onShowAll?: () => void }) {
     void navigate({
       to: '.',
       // SAFETY: Every list keeps its search in `q` and its filter in `filter`; the updater drops only those and keeps the page's other keys.
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The page's own search keys pass through unchanged.
-      search: ((prev: Record<string, unknown>) => ({
+
+      search: ((prev: Record<string, JSONType | undefined>) => ({
         ...prev,
         q: undefined,
         filter: undefined,
@@ -563,7 +495,6 @@ function ShowAllButton({ onShowAll }: { onShowAll?: () => void }) {
   )
 }
 
-/** Rows of skeleton for a list's pendingComponent. */
 export function ListSkeleton({
   title,
   cols = 6,
@@ -621,7 +552,6 @@ export function ListSkeleton({
   )
 }
 
-/** Textarea in the input's style. */
 export function Textarea({
   className,
   ...props
@@ -637,7 +567,6 @@ export function Textarea({
   )
 }
 
-/** Phone version of a registry table: stacked rows, each at least 56px, whole row tappable. Pair with `max-md:hidden` on the table. */
 export type MobileItem = {
   key: string
   title: React.ReactNode
@@ -715,7 +644,6 @@ export function MobileList({
   )
 }
 
-/** Classes for a sticky first column when a table scrolls sideways (tablet). */
 export const stickyHead =
   'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:shadow-[1px_0_0_var(--border-subtle)]'
 

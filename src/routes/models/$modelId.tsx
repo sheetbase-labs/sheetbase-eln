@@ -54,10 +54,6 @@ import { isUuid } from '#/lib/field-value-validation'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { rich, t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): the model detail frame. A dataset-schema model
- * (uuid) opens on Fields; a workspace-defined record model (ADR-0051, key)
- * opens on its Records list; a built-in model (Experiment, Sample…) opens on
- * the Fields a workspace adds to it. */
 export const Route = createFileRoute('/models/$modelId')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
@@ -79,8 +75,6 @@ function ModelLayout() {
     matchRoute({ to: '/models/$modelId/edit', fuzzy: true }),
   )
 
-  // A record's page carries its own header: the model's tabs would sit above
-  // a record they do not describe.
   const onRecord = Boolean(
     matchRoute({ to: '/models/$modelId/records/$recordId' }),
   )
@@ -99,8 +93,6 @@ function ModelLayout() {
       />
     )
 
-  // A dataset-schema model is addressed by uuid; a workspace record model by
-  // its stable key. The two registries never share an identifier.
   return isUuid(modelId) ? (
     <DatasetModelLayout modelId={modelId} role={context.workspace?.role} />
   ) : (
@@ -133,7 +125,6 @@ function DatasetModelLayout({
   const m = definition.data
 
   if (!m) {
-    // A failed read is not a missing model: say which happened.
     if (definition.isError) {
       return (
         <div className="flex min-w-0 flex-1 flex-col">
@@ -616,8 +607,6 @@ function RecordModelLayout({
     )
   }
 
-  // Neither registry returned a row; a failed read cannot be reported as a
-  // model that does not exist.
   if (model.isError || builtIn.isError) {
     return (
       <div className="flex min-w-0 flex-1 flex-col">

@@ -1,10 +1,3 @@
-/**
- * Add a section to a report from a plugin. The plugin's screen runs in its
- * sandboxed frame, inside this dialog, and hands back a title and some text
- * with `sheetbase.setSection({ title, text })`. The person reads what came back
- * and presses Add; it is then an ordinary text section of the report, frozen
- * as written, so a later change to the plugin does not rewrite a signed report.
- */
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -32,7 +25,6 @@ interface Section {
   text: string
 }
 
-/** What a plugin hands back for a section, bounded as the stored section is. */
 const sectionSchema = z
   .object({ title: z.string(), text: z.string().catch('') })
   .transform((value) => ({
@@ -41,7 +33,6 @@ const sectionSchema = z
   }))
   .refine((value) => value.title.length > 0)
 
-/** The frame's own message handler: the plugin's payload arrives as it sent it. */
 type EmitHandler = NonNullable<PluginFrameLinkOptions['onEmit']>
 
 export function AddPluginSectionDialog({

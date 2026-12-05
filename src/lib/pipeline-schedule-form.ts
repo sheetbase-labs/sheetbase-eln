@@ -1,13 +1,3 @@
-/**
- * The trigger form's model: what a person picks, turned into the spec the
- * database stores and back again. Pure, so the mapping is tested without a
- * browser; the dialog only renders it.
- *
- * The presets are sugar over four stored kinds: "every N" is `interval`,
- * "every day" is `daily`, and weekdays, weekly and monthly are written as
- * `cron` so one stored shape carries every calendar rule. Reading a stored
- * cron back recognises those shapes and falls back to "Custom".
- */
 import { z } from 'zod'
 
 import { eventLabel, triggerEventGroup } from './event-names'
@@ -58,7 +48,6 @@ const UNIT_MINUTES: Record<IntervalUnit, number> = {
   days: 1440,
 }
 
-/** How a pipeline input picks its Dataset Version in the form. */
 export type InputMode = 'latest' | 'incremental' | 'pinned' | 'event'
 
 export interface InputDraft {
@@ -71,7 +60,7 @@ export interface ScheduleDraft {
   repeat: Repeat
   intervalValue: string
   intervalUnit: IntervalUnit
-  /** HH:MM, for daily, weekdays, weekly and monthly. */
+
   time: string
   weekday: number
   monthDay: string
@@ -80,7 +69,7 @@ export interface ScheduleDraft {
   eventType: string
   datasetId: string
   instrumentId: string
-  /** The input that receives the version an event delivered. */
+
   inputName: string
   inputs: Record<string, InputDraft | undefined>
   parameters: Record<string, string>
@@ -109,7 +98,6 @@ export function emptyDraft(timeZone: string): ScheduleDraft {
 
 export { eventLabel }
 
-/** How a run was started, in words, for lists and headers. */
 export function triggerLabel(kind: string): string {
   switch (kind) {
     case 'manual':
@@ -125,7 +113,6 @@ export function triggerLabel(kind: string): string {
   }
 }
 
-/** Every event a trigger can listen for, under its area heading. */
 export function eventOptions(): Array<{
   id: string
   label: string
@@ -142,10 +129,6 @@ export function eventOptions(): Array<{
   }))
 }
 
-/**
- * A parameter value as the form and the labels show it: its own text for the
- * scalars a trigger passes, and its JSON for anything else the store holds.
- */
 function parameterText(value: z.core.util.JSONType): string {
   const text = z.string().safeParse(value).data
 
@@ -184,21 +167,14 @@ function cronFor(draft: ScheduleDraft): string {
   return draft.cron.trim()
 }
 
-/** A stored trigger spec, as a row or the RPC carries it: unparsed JSON. */
 export type ScheduleSpecWire = Record<string, z.core.util.JSONType>
 
-/** One input's binding, decoded where a stored spec is read. */
 const storedInputBinding = z.union([
   z.object({ mode: z.literal('pinned'), versionId: z.string() }),
   z.object({ mode: z.literal('latest'), datasetId: z.string() }),
   z.object({ mode: z.literal('incremental'), datasetId: z.string() }),
 ])
 
-/**
- * A stored trigger spec, decoded field by field at the read boundary. A field
- * the store holds in a shape this build does not know reads as absent, which
- * is what the form did when it checked each one before use.
- */
 const storedScheduleSpec = z.object({
   intervalMinutes: z.number().finite().optional().catch(undefined),
   dailyAt: z.string().optional().catch(undefined),
@@ -214,21 +190,17 @@ const storedScheduleSpec = z.object({
   inputVersions: z.record(z.string(), z.string()).optional().catch(undefined),
 })
 
-/** The spec fields a trigger reads and writes. */
 export type ScheduleSpecValues = z.infer<typeof storedScheduleSpec>
 
-/** Decode a stored spec; a row always carries an object, so this cannot fail. */
 function storedSpec(spec: ScheduleSpecWire): ScheduleSpecValues {
   return storedScheduleSpec.parse(spec)
 }
 
-/** What the draft would store, ready for the create or update RPC. */
 export interface ScheduleWrite {
   kind: PipelineScheduleKind
   spec: ScheduleSpecValues
 }
 
-/** What the draft would store, ready for the create or update RPC. */
 export function draftToSchedule(
   draft: ScheduleDraft,
   declaredInputs: string[],
@@ -289,7 +261,6 @@ export function draftToSchedule(
   return { kind, spec }
 }
 
-/** The first thing wrong with a draft, in words a person can act on. */
 export function draftError(
   draft: ScheduleDraft,
   declaredInputs: string[],
@@ -327,7 +298,6 @@ export function draftError(
   }
 
   if (draft.repeat !== 'event' && draft.repeat !== 'interval') {
-    // Zone is checked through the same validator the database mirrors.
     const { kind, spec } = draftToSchedule(draft, declaredInputs, {})
     const problem = validateScheduleSpec(kind, spec)
 
@@ -357,7 +327,6 @@ export function draftError(
   return null
 }
 
-/** The draft for a stored trigger, for editing it. */
 export function scheduleToDraft(
   schedule: { kind: PipelineScheduleKind; spec: ScheduleSpecWire },
   declaredInputs: string[],
@@ -385,7 +354,7 @@ export function scheduleToDraft(
   } else if (kind === 'daily') {
     draft.repeat = 'daily'
     draft.time = spec.dailyAt ?? draft.time
-    // A daily trigger stored before zones were explicit ran on UTC.
+
     draft.timeZone = spec.timeZone || 'UTC'
   } else if (kind === 'cron') {
     const cron = spec.cron ?? ''
@@ -452,7 +421,6 @@ export function scheduleToDraft(
   return draft
 }
 
-/** A stored trigger in plain words, or `—` when this build cannot read it. */
 export function describeSchedule(
   kind: PipelineScheduleKind,
   stored: ScheduleSpecWire,
@@ -502,10 +470,6 @@ export function describeSchedule(
   return `${eventLabel(eventType)} · ${datasetNames.get(datasetId) ?? 'Dataset no longer readable'}`
 }
 
-/**
- * What each input reads, one phrase per input: the line under a trigger that
- * says whether it follows the latest data or sits on a fixed version.
- */
 export function describeInputs(
   stored: ScheduleSpecWire,
   datasetNames: Map<string, string>,
@@ -531,7 +495,6 @@ export function describeInputs(
   return phrases
 }
 
-/** Parameter values a trigger passes, as `name=value` pairs. */
 export function describeParameters(stored: ScheduleSpecWire): string {
   const parameters = storedSpec(stored).parameters
 
@@ -542,7 +505,6 @@ export function describeParameters(stored: ScheduleSpecWire): string {
     .join(', ')
 }
 
-/** "in 3h", "2d ago": how far an instant is from now, for a quick read. */
 export function relativeTime(iso: string, now: Date = appNow()): string {
   if (Number.isNaN(Date.parse(iso))) return ''
 

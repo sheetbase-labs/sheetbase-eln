@@ -1,4 +1,3 @@
-/** Words on the template version cards, read as `t('features.templateVersions.…')`. */
 export const copy = {
   cards: {
     use: {

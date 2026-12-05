@@ -1,12 +1,3 @@
-/**
- * Work that repeats: weekly instrument bookings and experiments started from a
- * protocol on a schedule or at fixed time points.
- *
- * A schedule makes real bookings and experiments through the same RPCs a person
- * uses, so clashes and access rules still apply. An occurrence that cannot be
- * made is recorded with its reason, and running a schedule twice never doubles
- * anything up.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -271,11 +262,10 @@ describe('repeating experiments', () => {
       [WS, tomorrow, ZONE, templateId, PROJECT],
     )
     const made = rows[0]!.r
-    // Nothing is due before the first day.
+
     expect(made.result.created).toBe(0)
     expect(made.schedule.status).toBe('active')
 
-    // Time passes: the schedule started 40 days ago, so all three are due.
     await migrator.query(
       `update api.recurring_schedules set starts_on = starts_on - 40 where id = $1`,
       [made.schedule.id],

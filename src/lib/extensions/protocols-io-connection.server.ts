@@ -1,9 +1,3 @@
-/**
- * POST /api/plugins/protocols-io/test-connection: asks protocols.io whether the token the
- * plugin would use is accepted, for the Test connection button in Settings →
- * Plugins. The token is the one an administrator saved there (sealed, never sent
- * back). Owners and administrators only. Server-only.
- */
 import { createServerDataClient } from '../connectors/enterprise/execution.server'
 import type { DataClient } from '../data-client'
 import {
@@ -30,11 +24,10 @@ export interface ProtocolsIoRouteDeps {
   auth: SessionAuthDeps
   makeClient: (token: string) => DataClient
   store: SettingsStore
-  /** Asks protocols.io whether a token is accepted. */
+
   check: (token: string) => Promise<{ works: boolean; message: string | null }>
 }
 
-/** One small public search: enough to learn whether the token is accepted. */
 export async function checkProtocolsIoToken(
   token: string,
   fetchImpl: typeof fetch = fetch,
@@ -44,7 +37,7 @@ export async function checkProtocolsIoToken(
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
-        // protocols.io sits behind Cloudflare, which refuses clients with no name.
+
         'User-Agent': 'Sheetbase/1.0 (+https://sheetbase.co.uk)',
       },
       signal: AbortSignal.timeout(15_000),

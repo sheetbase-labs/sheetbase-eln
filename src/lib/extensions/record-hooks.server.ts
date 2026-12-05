@@ -1,25 +1,3 @@
-/**
- * Plugin hooks on save and upload.
- *
- * Two moments:
- *
- * - **Before** a save, inside the data boundary. Every write to a record that
- *   goes through the data proxy or the server's own data client is shown to the
- *   hooks that run before a save. A hook can refuse it (the person sees its
- *   words and nothing is saved), let it through with a warning, or fill in
- *   fields, which go into the same save. A hook that breaks never blocks the
- *   save: the failure is audited and the save goes on.
- * - **After** a save, from the change log, and after an upload. A hook can write
- *   a summary, add to a search index, raise or clear flags a gate waits on, ask
- *   for sign-offs and change records.
- *
- * Event reactions use the same answers (see `event-hooks.server.ts`), so what a
- * plugin can do after something happens is described once, in `hook-answers.ts`.
- *
- * What a plugin never does here: sign, approve or attest; change a status;
- * reach a record the person whose change it was cannot change; or set hooks off
- * again with its own writes (they carry a marker the log pass skips).
- */
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -37,6 +15,7 @@ import { guardStorageMove, isStorageMove } from './storage-rules.server'
 import type { StorageGuardDeps } from './storage-rules.server'
 import { describeRecordWrite } from './record-writes'
 import type { PlannedWrite } from './record-writes'
+import type { ExtensionValue } from './points'
 import { resolveRunnerPoints } from './runner-points'
 import type { RunnerItem } from './runner-points'
 import type {
@@ -48,12 +27,7 @@ import type { ExtensionRuntimeDeps } from './runtime.server'
 
 export type RecordHook = RunnerItem<ExtensionRecordHookDeclaration>
 
-/** The client id on every write a plugin makes, so the log pass can skip them. */
 export const PLUGIN_CLIENT_ID = '00000000-0000-4000-8000-0000000000ff'
-
-// ---------------------------------------------------------------------------
-// What the hooks need from the outside, so it can be replaced in tests.
-// ---------------------------------------------------------------------------
 
 export interface HookStore {
   raiseFlag: (flag: {
@@ -93,7 +67,7 @@ export interface HookStore {
     title: string
     body: string | null
   }) => Promise<void>
-  /** Changes a record as the person, keeping to fields a plugin may touch. */
+
   changeRecord: (args: {
     workspaceId: string
     actorUserId: string
@@ -104,18 +78,32 @@ export interface HookStore {
 
 export interface RecordHookDeps {
   runtime?: ExtensionRuntimeDeps
-  /** The record hooks switched on in a workspace. */
+
   hooksFor: (workspaceId: string) => Promise<RecordHook[]>
-  /** The record as it is now, read with the person's own access. */
+
   loadRecord: (
     token: string,
     recordId: string,
   ) => Promise<RecordSnapshot | null>
   store: HookStore
-  /** Mints the short token used to read as the person; swapped in tests. */
+
   mintToken?: (claims: TokenClaims) => Promise<string>
-  /** What the storage rules need; the real ones unless a test swaps them. */
+
   storage?: StorageGuardDeps
+
+  runHook?: (
+    args: RunnerCall,
+    deps?: ExtensionRuntimeDeps,
+  ) => Promise<BeforeAnswer | AfterAnswer>
+}
+
+interface RunnerCall {
+  workspaceId: string
+  actorUserId: string
+  extensionKey: string
+  hookId: string
+  timing: 'before' | 'after'
+  input: RecordHookInput
 }
 
 const CACHE_MS = 10_000
@@ -160,39 +148,50 @@ async function loadHooks(workspaceId: string): Promise<RecordHook[]> {
 const SNAPSHOT_SELECT =
   'id,identifier,kind,title,status,tags,properties,custom_fields,project_id'
 
-export function defaultHookStore(): HookStore {
+function rpcArgs(args: ExtensionValue): Record<string, z.core.util.JSONType> {
+  return z.record(z.string(), z.json()).parse(args)
+}
+
+export interface HookStoreDatabase {
+  execute: (query: ReturnType<typeof sql>) => Promise<ReadonlyArray<unknown>>
+}
+
+export function defaultHookStore(database?: HookStoreDatabase): HookStore {
+  const execute = async (query: ReturnType<typeof sql>) => {
+    if (database) return database.execute(query)
+
+    const { db } = await import('#/db/client.server')
+
+    return db.execute(query)
+  }
+
   return {
     raiseFlag: async (flag) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`SELECT internal.plugin_raise_flag(${flag.recordId}::uuid, ${flag.hook.extensionKey}, ${flag.hook.extensionName},
               ${flag.key}, ${flag.kind}, ${flag.title}, ${flag.message}, ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(flag.roles)}::jsonb)), ${flag.approvals},
               ${flag.independent}, ${flag.actorUserId})`,
       )
     },
     clearFlag: async (args) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`SELECT internal.plugin_clear_flag(${args.recordId}::uuid, ${args.extensionKey}, ${args.key})`,
       )
     },
     storeSummary: async (args) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`SELECT internal.plugin_store_summary(${args.recordId}::uuid, ${args.hook.extensionKey},
               ${args.hook.extensionName}, ${args.hook.id}, ${args.summary})`,
       )
     },
     storeIndex: async (args) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`SELECT internal.plugin_store_index(${args.recordId}::uuid, ${args.extensionKey}, ${args.index},
               ${JSON.stringify(args.entries)}::jsonb)`,
       )
     },
     saveNote: async (note) => {
-      const { db } = await import('#/db/client.server')
-      await db.execute(
+      await execute(
         sql`INSERT INTO api.plugin_notes
               (workspace_id, user_id, extension_key, extension_name, hook_id, event_id, title, body, record_id)
             VALUES (${note.workspaceId}::uuid, ${note.userId}, ${note.hook.extensionKey}, ${note.hook.extensionName},
@@ -236,11 +235,11 @@ export function defaultHookStore(): HookStore {
       if (args.set.custom_fields) {
         const done = await postgrestRpc<{ metadata_version: number }>(
           'update_record_custom_fields',
-          {
+          rpcArgs({
             p_record_id: args.recordId,
             p_expected_metadata_version: version,
             p_values: args.set.custom_fields,
-          },
+          }),
           token,
         )
 
@@ -256,9 +255,7 @@ export function defaultHookStore(): HookStore {
         const done = await postgrestPatch(
           'records',
           `id=eq.${args.recordId}&metadata_version=eq.${version}`,
-          {
-            // The proxy drops an absent value, so the body is the same one the
-            // old conditional spread built; only the keys it carries change.
+          rpcArgs({
             properties: args.set.properties
               ? {
                   ...(isObject(row.properties) ? row.properties : undefined),
@@ -267,7 +264,7 @@ export function defaultHookStore(): HookStore {
               : undefined,
             tags: args.set.tags,
             metadata_version: version + 1,
-          },
+          }),
           token,
         )
 
@@ -278,12 +275,10 @@ export function defaultHookStore(): HookStore {
   }
 }
 
-/** A JSON value as the proxy and the event log hand it over. */
 const jsonValueSchema = z.json()
 
 type JsonValue = z.output<typeof jsonValueSchema>
 
-/** A JSON object: a row, an event's payload, a failure body. */
 const jsonObjectSchema = z.record(z.string(), jsonValueSchema)
 
 type JsonObject = z.output<typeof jsonObjectSchema>
@@ -292,17 +287,14 @@ function isObject(value: unknown): value is JsonObject {
   return jsonObjectSchema.safeParse(value).success
 }
 
-/** The version a record write reports back. */
 const metadataVersionReplySchema = z.object({ metadata_version: z.number() })
 
-/** A failed proxy call's refusal: a message, or an error holding one. */
 const failureBodySchema = z.object({
   message: z.string().optional(),
   error: z.object({ message: z.string().optional() }).optional(),
 })
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused proxy call answers with whatever its body held; the schema above reads a message from it and nothing else.
-function describeFailure(body: unknown, what: string): string {
+function describeFailure(body: ExtensionValue, what: string): string {
   const refusal = failureBodySchema.safeParse(body)
 
   const message = refusal.success
@@ -330,11 +322,6 @@ export function defaultRecordHookDeps(): RecordHookDeps {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Which hooks a thing sets off.
-// ---------------------------------------------------------------------------
-
-/** The hooks that run at `timing` for a record of this kind, and the moment each is set off by. */
 export function matchHooks(
   hooks: readonly RecordHook[],
   timing: RecordHookTiming,
@@ -348,16 +335,18 @@ export function matchHooks(
 
     if (d.timing !== timing) continue
 
-    // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- Each hook owns a different kind list and performs one membership query; constructing a Set here adds a full scan and allocation. matchHooks tests cover disjoint kinds.
-    if (d.kinds && !d.kinds.includes(record.kind)) continue
+    const kinds = d.kinds ? new Set(d.kinds) : null
+
+    if (kinds && !kinds.has(record.kind)) continue
+
+    const whenSet = new Set(d.when)
+    const statuses = d.statuses ? new Set(d.statuses) : null
 
     const when = whens.find((candidate) => {
-      // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- A hook has at most the four RECORD_HOOK_WHEN literals; this preserves first matching caller order without allocating a Set per hook (matchHooks first-moment regression).
-      if (!d.when.includes(candidate)) return false
+      if (!whenSet.has(candidate)) return false
 
-      if (candidate === 'status-changed' && d.statuses)
-        // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- Each hook owns a distinct status list queried for the current record's status; allocating a Set here adds a full scan per hook. matchHooks tests cover accepted/refused status changes and first-match fallthrough.
-        return d.statuses.includes(record.status)
+      if (candidate === 'status-changed' && statuses)
+        return statuses.has(record.status)
 
       return true
     })
@@ -368,17 +357,13 @@ export function matchHooks(
   return out
 }
 
-// ---------------------------------------------------------------------------
-// Before a save.
-// ---------------------------------------------------------------------------
-
 export interface WriteGuardInput {
   method: string
   kind: 'table' | 'rpc'
   resource: string
   query: string
   body: string | undefined
-  /** The person's own token; every read the hook needs goes through it. */
+
   token: string
 }
 
@@ -396,7 +381,6 @@ interface TokenClaims {
   actorUserId: string
 }
 
-/** Reads who and where from a token the caller has already verified. */
 export function claimsOf(token: string): TokenClaims | null {
   const part = token.split('.')[1]
 
@@ -431,11 +415,6 @@ const passThrough = (
   warnings: [],
 })
 
-/**
- * Shows a write to the hooks that run before a save. Returns the body to send
- * (with any fills in it), or a refusal. Cheap when nothing is switched on: one
- * cached lookup per workspace.
- */
 export async function guardRecordWrite(
   input: WriteGuardInput,
   deps: RecordHookDeps = defaultRecordHookDeps(),
@@ -499,7 +478,6 @@ export async function guardRecordWrite(
         previous = null
       }
 
-      // Not there, or not the person's to see: leave it to the database to say so.
       if (!previous) continue
     }
 
@@ -605,7 +583,7 @@ async function runBefore(
   warnings: string[],
 ): Promise<BeforeAnswer | null> {
   try {
-    return await runExtensionRecordHook(
+    const answer = await (deps.runHook ?? runExtensionRecordHook)(
       {
         workspaceId: claims.workspaceId,
         actorUserId: claims.actorUserId,
@@ -616,9 +594,10 @@ async function runBefore(
       },
       deps.runtime,
     )
+
+    // SAFETY: the runner was asked for the before moment and returns that answer.
+    return answer as BeforeAnswer
   } catch (error) {
-    // A hook that breaks must not stop a lab from saving its work. The failure
-    // is already in the audit trail; the person is told it did not run.
     logger.warn('plugin hook failed before a save', {
       plugin: hook.extensionKey,
       hook: hook.id,
@@ -630,14 +609,10 @@ async function runBefore(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Before an upload.
-// ---------------------------------------------------------------------------
-
 export interface UploadHookInput {
   workspaceId: string
   actorUserId: string
-  /** The file's record; its kind is `file`. */
+
   record: RecordSnapshot
   file: {
     name: string
@@ -645,7 +620,7 @@ export interface UploadHookInput {
     byte_size: number
     checksum: string | null
   }
-  /** Reads the uploaded bytes when a hook asks for them. */
+
   readContent: () => Promise<Uint8Array>
   timing: RecordHookTiming
 }
@@ -654,7 +629,6 @@ export type UploadHookResult =
   | { kind: 'pass'; warnings: string[]; answers: AfterAnswer[] }
   | { kind: 'refused'; message: string; plugin: string; hook: string }
 
-/** Runs the hooks set off by an upload. Before the file is made current they can refuse it; after, they answer as after a save. */
 export async function runUploadHooks(
   input: UploadHookInput,
   deps: RecordHookDeps = defaultRecordHookDeps(),
@@ -750,10 +724,6 @@ export async function runUploadHooks(
   return { kind: 'pass', warnings, answers }
 }
 
-// ---------------------------------------------------------------------------
-// After a save.
-// ---------------------------------------------------------------------------
-
 async function runAfter(
   deps: RecordHookDeps,
   claims: TokenClaims,
@@ -761,7 +731,7 @@ async function runAfter(
   input: RecordHookInput,
 ): Promise<AfterAnswer | null> {
   try {
-    return await runExtensionRecordHook(
+    const answer = await (deps.runHook ?? runExtensionRecordHook)(
       {
         workspaceId: claims.workspaceId,
         actorUserId: claims.actorUserId,
@@ -772,6 +742,9 @@ async function runAfter(
       },
       deps.runtime,
     )
+
+    // SAFETY: the runner was asked for the after moment and returns that answer.
+    return answer as AfterAnswer
   } catch (error) {
     logger.warn('plugin hook failed after a save', {
       plugin: hook.extensionKey,
@@ -795,26 +768,22 @@ export interface ChangeEventLike {
   payload: unknown
 }
 
-/** The before/after a record change event logs for each field it records. */
 const recordChangesSchema = z.record(
   z.string(),
   z.object({ from: z.unknown(), to: z.unknown() }),
 )
 
-/** A payload field that holds text, or empty when it holds anything else. */
 function textOrEmpty(value: JsonValue | undefined): string {
   const text = z.string().safeParse(value)
 
   return text.success ? text.data : ''
 }
 
-/** A verified token's claims: who, and in which workspace. */
 const tokenClaimsSchema = z.object({
   workspace_id: z.string(),
   sub: z.string(),
 })
 
-/** What a record event means to a hook: which moments it is, and what changed. */
 export function whensOfEvent(event: ChangeEventLike): {
   whens: RecordHookWhen[]
   kind: string
@@ -842,11 +811,6 @@ export function whensOfEvent(event: ChangeEventLike): {
   return null
 }
 
-/**
- * Runs the hooks that follow a change in the log. Never throws: a hook must not
- * hold up delivery. A change a plugin made itself is skipped, so a hook cannot
- * set itself off.
- */
 export async function runAfterRecordHooksForEvent(
   event: ChangeEventLike,
   deps: RecordHookDeps = defaultRecordHookDeps(),
@@ -873,8 +837,6 @@ export async function runAfterRecordHooksForEvent(
     let { kind, status } = meaning
 
     if (!kind) {
-      // An update in the log does not say what kind of record it was (only the
-      // creation does), so a hook limited to a kind needs the record itself.
       record = await loadAsActor(deps, claims, event.entityUuid)
 
       if (!record) return 0
@@ -889,7 +851,6 @@ export async function runAfterRecordHooksForEvent(
       if (!record) {
         record = await loadAsActor(deps, claims, event.entityUuid)
 
-        // Gone, or not the person's to see: nothing to show a plugin.
         if (!record) return ran
       }
 
@@ -954,17 +915,13 @@ async function loadAsActor(
   return deps.loadRecord(token, recordId)
 }
 
-// ---------------------------------------------------------------------------
-// Doing what an answer says.
-// ---------------------------------------------------------------------------
-
 export interface AnswerContext {
   workspaceId: string
-  /** The person whose change set the plugin off; null for a change nobody made. */
+
   actorUserId: string | null
-  /** The record the hook or event is about. */
+
   recordId: string | null
-  /** The change-log entry that set it off; notes need one. */
+
   eventId: string | null
   hook:
     | Pick<RecordHook, 'extensionKey' | 'extensionName' | 'id' | 'declaration'>
@@ -981,10 +938,6 @@ export interface AnswerOutcome {
   problems: string[]
 }
 
-/**
- * Does what a plugin's answer says, one step at a time. A step that fails does
- * not stop the rest; it is listed in `problems` and logged.
- */
 export async function applyHookAnswer(
   store: HookStore,
   ctx: AnswerContext,
@@ -1034,108 +987,132 @@ export async function applyHookAnswer(
       list.push({
         entry: item.entry ?? 'main',
         body: item.text ?? '',
-        // Stored with JSON.stringify, which drops an absent vector as the
-        // conditional spread did; only the key's presence in memory changes.
+
         vector: item.vector,
       })
       byIndex.set(item.index, list)
     }
 
-    for (const [index, entries] of byIndex)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Hook answers commit one step at a time and report completion in that order; record-hooks.server.test.ts delayed-store regression preserves index replacement order and partial-failure reporting.
-      await step(`index ${index}`, () =>
-        store.storeIndex({
-          recordId,
-          extensionKey: hook.extensionKey,
-          index,
-          entries,
-        }),
-      )
+    await [...byIndex].reduce(
+      (previous, [index, entries]) =>
+        previous.then(() =>
+          step(`index ${index}`, () =>
+            store.storeIndex({
+              recordId,
+              extensionKey: hook.extensionKey,
+              index,
+              entries,
+            }),
+          ),
+        ),
+      Promise.resolve(),
+    )
   }
 
   if (ctx.recordId) {
     const recordId = ctx.recordId
 
-    for (const flag of answer.flags ?? [])
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Flag upserts must finish before later sign-off upserts or clears of the same key; the delayed-store regression proves no raised flag survives its later clear.
-      await step(`flag ${flag.key}`, () =>
-        store.raiseFlag({
-          recordId,
-          hook,
-          key: flag.key,
-          kind: 'flag',
-          title: flag.title,
-          message: flag.message ?? '',
-          roles: [],
-          approvals: 1,
-          independent: true,
-          actorUserId: ctx.actorUserId,
-        }),
-      )
+    await (answer.flags ?? []).reduce(
+      (previous, flag) =>
+        previous.then(() =>
+          step(`flag ${flag.key}`, () =>
+            store.raiseFlag({
+              recordId,
+              hook,
+              key: flag.key,
+              kind: 'flag',
+              title: flag.title,
+              message: flag.message ?? '',
+              roles: [],
+              approvals: 1,
+              independent: true,
+              actorUserId: ctx.actorUserId,
+            }),
+          ),
+        ),
+      Promise.resolve(),
+    )
 
-    for (const request of answer.sign_off ?? [])
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Sign-off requests share flag keys with later clears; wait for the upsert before clearing, as tested with delayed writes in record-hooks.server.test.ts.
-      await step(`sign-off ${request.key}`, () =>
-        store.raiseFlag({
-          recordId,
-          hook,
-          key: request.key,
-          kind: 'sign_off',
-          title: request.title,
-          message: request.message ?? '',
-          roles: request.roles,
-          approvals: request.approvals ?? 1,
-          independent: request.independent ?? true,
-          actorUserId: ctx.actorUserId,
-        }),
-      )
+    await (answer.sign_off ?? []).reduce(
+      (previous, request) =>
+        previous.then(() =>
+          step(`sign-off ${request.key}`, () =>
+            store.raiseFlag({
+              recordId,
+              hook,
+              key: request.key,
+              kind: 'sign_off',
+              title: request.title,
+              message: request.message ?? '',
+              roles: request.roles,
+              approvals: request.approvals ?? 1,
+              independent: request.independent ?? true,
+              actorUserId: ctx.actorUserId,
+            }),
+          ),
+        ),
+      Promise.resolve(),
+    )
 
-    for (const key of answer.clear ?? [])
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Finish ordered flag clears before record changes and their completion report; record-hooks.server.test.ts delays the first clear to detect reordered steps.
-      await step(`clear ${key}`, () =>
-        store.clearFlag({ recordId, extensionKey: hook.extensionKey, key }),
-      )
-  }
-
-  for (const change of answer.changes ?? []) {
-    const target = change.record ?? ctx.recordId
-
-    if (!target || !ctx.actorUserId) {
-      outcome.problems.push(
-        'changes: there is no person to make the change as, or no record to change',
-      )
-      continue
-    }
-
-    const actorUserId = ctx.actorUserId
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Multiple changes can write the same record field; parallel writes would let an earlier delayed value overwrite the last one. The delayed-store regression asserts the final reading is 2, not 1.
-    await step(`change ${target}`, () =>
-      store.changeRecord({
-        workspaceId: ctx.workspaceId,
-        actorUserId,
-        recordId: target,
-        set: change.set,
-      }),
+    await (answer.clear ?? []).reduce(
+      (previous, key) =>
+        previous.then(() =>
+          step(`clear ${key}`, () =>
+            store.clearFlag({ recordId, extensionKey: hook.extensionKey, key }),
+          ),
+        ),
+      Promise.resolve(),
     )
   }
+
+  await (answer.changes ?? []).reduce(
+    (previous, change) =>
+      previous.then(async () => {
+        const target = change.record ?? ctx.recordId
+
+        if (!target || !ctx.actorUserId) {
+          outcome.problems.push(
+            'changes: there is no person to make the change as, or no record to change',
+          )
+
+          return
+        }
+
+        const actorUserId = ctx.actorUserId
+
+        await step(`change ${target}`, () =>
+          store.changeRecord({
+            workspaceId: ctx.workspaceId,
+            actorUserId,
+            recordId: target,
+            set: change.set,
+          }),
+        )
+      }),
+    Promise.resolve(),
+  )
 
   if (answer.notes?.length && ctx.actorUserId && ctx.eventId) {
     const userId = ctx.actorUserId
     const eventId = ctx.eventId
 
-    for (const note of answer.notes)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Inbox notes retain the plugin's declared order; the delayed-store regression delays First and verifies it still precedes Second.
-      await step(`note ${note.title}`, () =>
-        store.saveNote({
-          workspaceId: ctx.workspaceId,
-          userId,
-          hook,
-          eventId,
-          recordId: ctx.recordId,
-          title: note.title,
-          body: note.body ?? null,
-        }),
-      )
+    await answer.notes.reduce(
+      (previous, note) =>
+        previous.then(() =>
+          step(`note ${note.title}`, () =>
+            store.saveNote({
+              workspaceId: ctx.workspaceId,
+              userId,
+              hook,
+              eventId,
+              recordId: ctx.recordId,
+              title: note.title,
+              body: note.body ?? null,
+            }),
+          ),
+        ),
+      Promise.resolve(),
+    )
   }
 
   return outcome

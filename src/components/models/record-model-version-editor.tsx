@@ -19,13 +19,6 @@ import { t } from '#/copy'
 
 type VersionField = RecordModelVersionDefinition['fields'][number]
 
-/**
- * MDL-02.3 — the field editor, at the design's contract. A field's definition
- * (type, unit, required, allowed range) is edited in place; the stable key is
- * locked once the field has been published, and the editor says why. Applying
- * the change needs a reason for change and the steward's migration scope, and
- * the impact of the change is shown before it is applied.
- */
 export function RecordModelVersionEditor({
   version,
   impact,
@@ -36,7 +29,7 @@ export function RecordModelVersionEditor({
 }: {
   version: RecordModelVersion
   impact: ModelFieldImpact
-  /** Keys already published: their identity is fixed, so the editor locks them. */
+
   publishedFieldNames?: string[]
   publishedVersion?: number | null
   busy: boolean
@@ -81,8 +74,6 @@ export function RecordModelVersionEditor({
     <form
       className="flex min-w-0 flex-col gap-5"
       onInvalidCapture={(event) => {
-        // Native validation must reveal an invalid field even when its row
-        // has been collapsed, so the browser can focus the actual control.
         if (event.target instanceof HTMLElement) {
           const details = event.target.closest('details')
 

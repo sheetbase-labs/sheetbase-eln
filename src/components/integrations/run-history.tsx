@@ -1,5 +1,3 @@
-/** INT-01 — execution history for one connector: runs, logs, errors, provenance.
- * UI port: app-3's v3 kit. */
 import { useState } from 'react'
 import { formatDate, formatTime } from '#/lib/format-date'
 import { useQuery } from '@tanstack/react-query'
@@ -34,17 +32,11 @@ import { t } from '#/copy'
 
 const dataClient = createDataClient()
 
-/** How one run's status is painted and named. */
 interface RunTone {
   tone: Tone
   label: string
 }
 
-/**
- * The parts of a connector run's result this history names. A connector's
- * result is its own JSON, so it is decoded once here rather than probed field by
- * field; anything the schema does not name is left to the technical payload.
- */
 const runResult = z.object({
   kind: z.string().optional(),
   rowCount: z.union([z.number(), z.string()]).optional(),
@@ -80,7 +72,6 @@ function runTone(status: ConnectorRunWire['status']): RunTone {
   }
 }
 
-/** Semantic one-line summary of a run result (INT-03 / INT-02 kinds). */
 function runSummary(result: ConnectorRunWire['result']): string {
   const decoded = runResult.safeParse(result)
 
@@ -199,10 +190,6 @@ function RunRowWithLogs({
   const status = runTone(run.status)
 
   return (
-    // The disclosure wraps the trigger row and its detail row, so the control
-    // carries aria-expanded and aria-controls. A row group is the only element
-    // that can contain both rows, so each run is its own <tbody> — which the
-    // table element allows and renders no differently.
     <Collapsible
       open={expanded}
       onOpenChange={(open) => {

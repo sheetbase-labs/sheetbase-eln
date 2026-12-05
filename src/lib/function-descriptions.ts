@@ -2,7 +2,6 @@ import { SCIENTIFIC_CORE_FUNCTIONS } from '#/lib/formula-profile'
 
 export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
   Object.freeze({
-    // Aggregation and core statistics
     SUM: 'Sum all numeric arguments',
     PRODUCT: 'Multiply all numeric arguments',
     SUMSQ: 'Sum the squares of numeric arguments',
@@ -17,7 +16,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     'VAR.S': 'Sample variance',
     'VAR.P': 'Population variance',
 
-    // Numeric and scientific
     ABS: 'Absolute value of a number',
     SIGN: 'Sign of a number',
     MOD: 'Remainder after division',
@@ -42,7 +40,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     DEGREES: 'Convert radians to degrees',
     RADIANS: 'Convert degrees to radians',
 
-    // Logical and error handling
     IF: 'Conditional branching',
     IFS: 'Return a result for the first true condition',
     AND: 'Test whether all conditions are true',
@@ -52,7 +49,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     IFNA: 'Return a fallback for an N/A error',
     NA: 'Return the N/A error value',
 
-    // Inspection and lookup
     ISBLANK: 'Test whether a value is blank',
     ISERROR: 'Test whether a value is an error',
     ISNA: 'Test whether a value is an N/A error',
@@ -62,7 +58,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     MATCH: 'Find a value’s position in a range',
     XLOOKUP: 'Look up a value and return a corresponding match',
 
-    // Date and time construction and parts
     DATE: 'Create a date from year, month, and day',
     TIME: 'Create a time from hour, minute, and second',
     YEAR: 'Extract the year from a date',
@@ -72,7 +67,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     MINUTE: 'Extract the minute from a time',
     SECOND: 'Extract the second from a time',
 
-    // Statistical analysis and distributions
     STDEV: 'Sample standard deviation (legacy)',
     STDEVA: 'Sample standard deviation including text and logic',
     STDEVP: 'Population standard deviation (legacy)',
@@ -122,7 +116,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     HARMEAN: 'Harmonic mean of positive values',
     RSQ: 'Square of the Pearson correlation coefficient',
 
-    // Mathematics and number systems
     MROUND: 'Round to the nearest multiple',
     CEILING: 'Round up to the nearest multiple',
     'CEILING.MATH': 'Round up to a multiple with sign control',
@@ -141,7 +134,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     ROMAN: 'Convert an Arabic number to Roman numerals',
     ARABIC: 'Convert Roman numerals to an Arabic number',
 
-    // Lookup and reference
     VLOOKUP: 'Look up a value in a table by column',
     HLOOKUP: 'Look up a value in a table by row',
     CHOOSE: 'Select a value by index',
@@ -152,7 +144,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     FILTER: 'Return rows or columns matching criteria',
     SEQUENCE: 'Generate a sequence of numbers',
 
-    // Text
     LEFT: 'Return characters from the start of text',
     RIGHT: 'Return characters from the end of text',
     MID: 'Return characters from within text',
@@ -172,7 +163,6 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     VALUE: 'Convert numeric text to a number',
     REPT: 'Repeat text a specified number of times',
 
-    // Date and time calculations
     DATEDIF: 'Difference between two dates in chosen units',
     DATEVALUE: 'Convert date text to a date serial number',
     TIMEVALUE: 'Convert time text to a time serial number',
@@ -184,13 +174,11 @@ export const FUNCTION_DESCRIPTIONS: Readonly<Record<string, string>> =
     WEEKNUM: 'Week number for a date',
     ISOWEEKNUM: 'ISO week number for a date',
 
-    // Additional logical functions
     TRUE: 'Logical true value',
     FALSE: 'Logical false value',
     XOR: 'Test whether an odd number of conditions are true',
     SWITCH: 'Match a value and return its corresponding result',
 
-    // Information and conversion
     ISLOGICAL: 'Test whether a value is logical',
     ISNONTEXT: 'Test whether a value is not text',
     ISODD: 'Test whether a number is odd',
@@ -235,11 +223,6 @@ export function getFunctionSuggestions(
     .map((id) => ({ id, description: FUNCTION_DESCRIPTIONS[id] }))
 }
 
-/**
- * Characters that may precede a function name in a formula expression.
- * After any of these (or at the start of the formula), typing alphabetic
- * characters begins a potential function name token.
- */
 const FUNCTION_NAME_TRIGGERS = new Set([
   '=',
   '(',
@@ -255,23 +238,12 @@ const FUNCTION_NAME_TRIGGERS = new Set([
   '%',
 ])
 
-/**
- * Extract the partial function-name prefix being typed at `cursor` in `text`.
- * Returns the uppercased prefix (≥ 1 character) if the cursor is immediately
- * after a run of identifier characters ([A-Za-z0-9_.]) that starts at a valid
- * trigger position, or `null` otherwise.
- *
- * This is shared by the formula bar and in-cell editor autocomplete. It
- * deliberately does NOT match when the identifier run is already followed by
- * `(` (a completed call) or when it could be a cell reference (starts with a
- * letter followed by digits without a dot).
- */
 export function extractFunctionPrefix(
   text: string,
   cursor: number,
 ): string | null {
   if (cursor < 0 || cursor > text.length) return null
-  // Walk backwards from the cursor collecting identifier characters.
+
   const end = cursor
   let start = end
 
@@ -289,24 +261,19 @@ export function extractFunctionPrefix(
 
   if (token.length < 1) return null
 
-  // Must start with a letter or underscore (not a digit).
   if (!/[A-Za-z_]/.test(token[0])) return null
 
-  // Must contain at least one letter — a pure-numeric or ".5" token is not a
-  // function name.
   if (!/[A-Za-z]/.test(token)) return null
-  // The character before the token must be a trigger or whitespace after one.
-  // Skip whitespace backwards to find the real preceding character.
+
   let p = start
 
   while (p > 0 && /\s/.test(text[p - 1])) p--
 
-  if (p === 0) return null // formula must start with '='
+  if (p === 0) return null
   const preceding = text[p - 1]
 
   if (!FUNCTION_NAME_TRIGGERS.has(preceding)) return null
 
-  // If the token is immediately followed by '(' it is already a complete call.
   if (cursor < text.length && text[cursor] === '(') return null
 
   return token.toUpperCase()

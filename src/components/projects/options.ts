@@ -1,4 +1,3 @@
-// Pick-lists for project forms. Real version: read from workspace settings.
 export const clients = [
   'Internal',
   'CL-009',

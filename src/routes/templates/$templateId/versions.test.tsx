@@ -1,22 +1,24 @@
-/**
- * R5-CONFIG-04 — the Versions tab: the per-version change set read from the
- * stored definitions, the signature list, the records-on-this-version split,
- * and the stale-publish refusal. `?state=denied` stays view-only. The four
- * acceptance states (populated, empty, denied, stale) are driven over the real
- * fetch/parse path with a mocked /api/db client.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import { Route } from './versions'
 import { DataClientError } from '#/lib/data-client'
+import * as notebookTemplateData from '#/lib/notebook-template-data'
+import { notebookTemplateDataClient } from '#/lib/notebook-template-data'
 import type { notebookTemplateVersionWireSchema } from '#/lib/notebook-template-data'
-import type * as NotebookTemplateData from '#/lib/notebook-template-data'
+import * as userNames from '#/lib/user-names'
 
-/** The URL search this suite drives: the state and the version to show. */
+import { Route } from './versions'
+
 interface VersionsSearch {
   state?: 'denied'
   v?: string
@@ -25,35 +27,11 @@ interface VersionsSearch {
 const router = vi.hoisted(() => {
   const search: VersionsSearch = {}
 
-  return { search, navigate: vi.fn() }
+  return { search }
 })
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and this suite renders the route module directly with the params and search the router would supply.
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (options: { component?: React.ComponentType }) => ({
-    options,
-    useParams: () => ({ templateId: 'tpl-1' }),
-    useSearch: () => router.search,
-    useNavigate: () => router.navigate,
-  }),
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-  useNavigate: () => router.navigate,
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- User names are resolved by a server function the client bundle cannot call under test; every case reads the id itself.
-vi.mock('#/lib/user-names', () => ({
-  useUserNames: () => ({ userLabel: (id: string) => id, names: {} }),
-}))
 
 const client = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
 const publish = vi.hoisted(() => vi.fn())
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- This module opens its data client when it loads; the recorded client and publish call below are what the cases read.
-vi.mock('#/lib/notebook-template-data', async (importOriginal) => ({
-  ...(await importOriginal<typeof NotebookTemplateData>()),
-  notebookTemplateDataClient: client,
-  publishNotebookTemplateVersion: publish,
-}))
 
 interface PlaceholderPlacement {
   id: string
@@ -173,8 +151,7 @@ function withData(versions: VersionWire[], records: RecordWire[] = []) {
   })
 }
 
-/** A React component: something that can be called. */
-const routeComponent = z.custom<React.ComponentType>(
+const routeComponent = z.custom<NonNullable<typeof Route.options.component>>(
   (value) => z.function().safeParse(value).success,
 )
 
@@ -185,12 +162,50 @@ function renderRoute() {
     defaultOptions: { queries: { retry: false } },
   })
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/templates/$templateId/versions',
+    validateSearch: Route.options.validateSearch,
+    component: Component,
+  })
+
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(router.search)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+
+  const suffix = params.size ? `?${params.toString()}` : ''
+
+  const instance = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [`/templates/${TPL}/versions${suffix}`],
+    }),
+    context: { context: { workspace: { id: 'ws-1', role: 'admin' } } },
+  })
+
   return render(
     <QueryClientProvider client={queryClient}>
-      <Component />
+      <RouterProvider router={instance} />
     </QueryClientProvider>,
   )
 }
+
+beforeEach(() => {
+  vi.spyOn(userNames, 'useUserNames').mockImplementation(() => ({
+    names: {},
+    userLabel: (id: string) => id,
+  }))
+  vi.spyOn(notebookTemplateDataClient, 'list').mockImplementation(client.list)
+  vi.spyOn(notebookTemplateDataClient, 'rpc').mockImplementation(client.rpc)
+  vi.spyOn(
+    notebookTemplateData,
+    'publishNotebookTemplateVersion',
+  ).mockImplementation(publish)
+})
 
 afterEach(() => {
   cleanup()
@@ -198,6 +213,7 @@ afterEach(() => {
   client.list.mockReset()
   client.rpc.mockReset()
   publish.mockReset()
+  vi.restoreAllMocks()
 })
 
 describe('Template versions', () => {
@@ -205,7 +221,6 @@ describe('Template versions', () => {
     withData([VERSION_2, VERSION_1], [recordWire()])
     renderRoute()
 
-    // Change set of the selected (current) version against the one before it.
     expect(await screen.findByText('Changes since v1')).toBeTruthy()
     const changes = screen.getByRole('list', { name: 'Changes in version 2' })
 
@@ -215,14 +230,12 @@ describe('Template versions', () => {
 
     expect(added?.textContent).toContain('Added')
 
-    // Signatures list names the publisher of the selected version.
     const signatures = screen.getByText('Signatures').closest('section')
 
     if (!signatures) throw new Error('Signature section required')
     expect(within(signatures).getByText(/user-9/)).toBeTruthy()
     expect(within(signatures).getByText(/No signature recorded/)).toBeTruthy()
 
-    // Records-on-this-version split.
     const total = screen.getByText('Total').parentElement
 
     if (!total) throw new Error('Record total required')

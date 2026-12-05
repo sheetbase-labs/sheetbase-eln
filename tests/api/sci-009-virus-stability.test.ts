@@ -1,14 +1,3 @@
-/**
- * SCI-009 end-to-end API acceptance: reproduce the Virus Stability notebook
- * through ordinary REST capabilities (the same /api/db PostgREST proxy and
- * RPCs the UI uses), then verify every block type renders, the overview
- * composes from the notebook record, search retrieves the experiment and its
- * permitted linked objects, every major visible object has a REST
- * representation, and workspace isolation still holds.
- *
- * This test creates its own workspace/user/project fixture (never the demo
- * seed) and builds the notebook entirely through handleProxyRequest + RPCs.
- */
 import { config } from 'dotenv'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -41,7 +30,6 @@ let admin: Client
 let storageDir: string
 let storage: LocalFileStorage
 
-// Shared notebook state, populated by beforeAll through ordinary RPCs.
 let sample: any
 let reagent: any
 let protocol: any
@@ -180,7 +168,6 @@ async function authorizeAndUpload(
   return { meta }
 }
 
-// Canonical rich-text v1 document with an H2 heading + paragraph.
 function richTextDoc(heading: string, paragraph: string) {
   return {
     doc: {
@@ -321,8 +308,6 @@ beforeAll(async () => {
       canManage: true,
     })
 
-  // --- Build the Virus Stability notebook through ordinary RPCs. ---
-
   for (const [key, type] of [
     ['construct', 'text'],
     ['batch', 'text'],
@@ -346,7 +331,6 @@ beforeAll(async () => {
     expect(definition.status, await definition.clone().text()).toBe(200)
   }
 
-  // Linked registry records.
   sample = await createRecord(
     USER_A,
     WS_A,
@@ -386,7 +370,7 @@ beforeAll(async () => {
       version: '1.2',
     },
   )
-  // Protocol procedure-step definition blocks.
+
   let pres = await insertBlock(USER_A, WS_A, protocol, 'procedure_step', {
     text: 'Prepare a serial dilution of the sample.',
     stepNumber: 1,
@@ -400,7 +384,6 @@ beforeAll(async () => {
   expect(pres.status).toBe(200)
   protocol.structure_version = (await pres.json()).structure_version
 
-  // Experiment record.
   experiment = await createRecord(
     USER_A,
     WS_A,
@@ -411,7 +394,6 @@ beforeAll(async () => {
     {},
   )
 
-  // 1. rich_text — objective
   let res = await insertBlock(
     USER_A,
     WS_A,
@@ -427,7 +409,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 2. materials
   res = await insertBlock(USER_A, WS_A, experiment, 'materials', {
     items: [
       {
@@ -457,15 +438,12 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 3. a static table block is retired: asking for one is refused, and the
-  // design table is an ad hoc sheet (block 12 below).
   res = await insertBlock(USER_A, WS_A, experiment, 'table', {
     columns: ['Timepoint', 'Replicate', 'Volume', 'Storage'],
     rows: [['Day 0', 1, '100 µL', '4 °C']],
   })
   expect(res.status).toBeGreaterThanOrEqual(400)
 
-  // 4. checklist — procedure progress / QC checks
   res = await insertBlock(USER_A, WS_A, experiment, 'checklist', {
     items: [
       { text: 'Data integrity verified', checked: true },
@@ -478,7 +456,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 5. callout
   res = await insertBlock(USER_A, WS_A, experiment, 'callout', {
     text: 'Include a no-template control (NTC) in every qPCR run.',
     variant: 'warning',
@@ -488,7 +465,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 6. metric
   res = await insertBlock(USER_A, WS_A, experiment, 'metric', {
     label: 'Titer at day 0',
     value: 2.31e7,
@@ -500,7 +476,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 7. protocol_reference — insert empty, then pin (copies procedure steps + links)
   res = await insertBlock(USER_A, WS_A, experiment, 'protocol_reference', {})
   expect(res.status).toBe(200)
   json = await res.json()
@@ -517,12 +492,11 @@ beforeAll(async () => {
   expect(pinRes.status).toBe(200)
   const pinned = await pinRes.json()
   experiment.structure_version = pinned.structure_version
-  // pin copies procedure_step blocks into the experiment
+
   for (const step of pinned.copied_steps) {
     allBlockIds.push(step.id)
   }
 
-  // 8. Canonical Dataset-backed Sheet with scientific quantity metadata.
   sheetCols = {
     x: { id: crypto.randomUUID() },
     y: { id: crypto.randomUUID() },
@@ -746,7 +720,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 9. chart — live chart referencing the scientific sheet
   res = await insertBlock(
     USER_A,
     WS_A,
@@ -760,7 +733,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 10. chart — frozen chart (freeze via RPC)
   res = await insertBlock(
     USER_A,
     WS_A,
@@ -779,7 +751,6 @@ beforeAll(async () => {
   expect(freezeRes.status).toBe(200)
   frozenChartBlock = await freezeRes.json()
 
-  // 11. file — upload through the ordinary two-phase upload flow + file block
   const csvBytes = new TextEncoder().encode(
     'timepoint,temperature,log_titer\n0,4,7.2\n7,4,7.0\n14,4,6.6\n28,4,5.9\n',
   )
@@ -801,7 +772,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 12. plate_map
   res = await insertBlock(
     USER_A,
     WS_A,
@@ -818,7 +788,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // 13. linked_record — in-notebook link render block
   res = await insertBlock(USER_A, WS_A, experiment, 'linked_record', {
     targetKind: 'sample',
     targetIdentifier: sample.identifier,
@@ -830,10 +799,6 @@ beforeAll(async () => {
   experiment.structure_version = json.structure_version
   allBlockIds.push(json.block.id)
 
-  // record_links — authoritative relation graph.
-  // The protocol link is already created by pin_protocol_reference above, and
-  // the materials block may create sample/reagent links; accept 409 (already
-  // exists) since the relation is the same either way.
   for (const [target, kind, linkType] of [
     [sample, 'sample', 'sample'],
     [reagent, 'material', 'material'],
@@ -847,7 +812,7 @@ beforeAll(async () => {
     })
     expect([200, 409]).toContain(linkRes.status)
   }
-  // link the file record
+
   const fileLinkRes = await rpc('create_record_link', USER_A, WS_A, {
     p_source_record_id: experiment.id,
     p_target_record_id: meta.fileRecordId,
@@ -876,7 +841,7 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(read.status).toBe(200)
     const rows = (await read.json()) as BlockWire[]
     const types = new Set(rows.map((r) => r.type))
-    // Every valid block type is represented.
+
     for (const type of [
       'rich_text',
       'checklist',
@@ -893,7 +858,7 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     ]) {
       expect(types.has(type), `block type ${type} missing`).toBe(true)
     }
-    // Two charts (live + frozen) and two procedure_step blocks (copied by pin).
+
     expect(rows.filter((r) => r.type === 'chart')).toHaveLength(2)
     expect(rows.filter((r) => r.type === 'procedure_step')).toHaveLength(2)
   })
@@ -1154,7 +1119,7 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     const retained = await proxy(valuesPath, USER_A, WS_A)
     expect(retained.status).toBe(200)
     expect(await retained.json()).toEqual(cells)
-    // Live chart remains unfrozen.
+
     const liveRead = await proxy(
       `blocks?id=eq.${liveChartBlock.id}`,
       USER_A,
@@ -1173,7 +1138,7 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     const rows = (await read.json()) as BlockWire[]
     const blocks = rows.map(toBlock)
     const sections = composeSections(blocks)
-    // Every section that should be populated is present.
+
     const sectionIds = new Set(sections.map((s) => s.id))
     for (const id of [
       'notes',
@@ -1190,11 +1155,11 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
         true,
       )
     }
-    // Visualizations contains both charts and the plate map.
+
     const viz = sections.find((s) => s.id === 'visualizations')!
     expect(viz.blocks.filter((b) => b.type === 'chart')).toHaveLength(2)
     expect(viz.blocks.filter((b) => b.type === 'plate_map')).toHaveLength(1)
-    // Procedures contains the pinned protocol_reference and copied steps.
+
     const proc = sections.find((s) => s.id === 'procedures')!
     expect(
       proc.blocks.filter((b) => b.type === 'protocol_reference'),
@@ -1232,7 +1197,7 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
       WS_A,
     )
     expect((await readBack.json())[0].properties).toEqual(properties)
-    // Restore empty config so later tests see the full overview.
+
     await proxy(
       `records?id=eq.${experiment.id}&select=id,properties`,
       USER_A,
@@ -1261,7 +1226,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(exp.deep_link).toBe(`/records/${experiment.id}`)
     expect(exp.result_type).toBe('record')
 
-    // Linked sample is findable by its scientific content.
     const sampleSearch = await rpc('search', USER_A, WS_A, {
       p_query: 'LVV-CAR-T drug substance',
     })
@@ -1271,7 +1235,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     ).find((r: any) => r.record_id === sample.id)
     expect(sampleHit).toBeDefined()
 
-    // Protocol is findable.
     const protoSearch = await rpc('search', USER_A, WS_A, {
       p_query: 'titration assay',
     })
@@ -1283,7 +1246,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
   })
 
   it('exposes a REST representation for every major visible object', async () => {
-    // Experiment record
     let r = await proxy(`records?id=eq.${experiment.id}`, USER_A, WS_A)
     expect(r.status).toBe(200)
     expect((await r.json())[0]).toMatchObject({
@@ -1291,7 +1253,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
       title: 'Virus Stability at 4°C',
     })
 
-    // Blocks ordered
     r = await proxy(
       `blocks?record_id=eq.${experiment.id}&order=order.asc`,
       USER_A,
@@ -1300,7 +1261,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(r.status).toBe(200)
     expect((await r.json()).length).toBeGreaterThanOrEqual(13)
 
-    // Record links
     r = await proxy(
       `record_links?source_record_id=eq.${experiment.id}&order=target_identifier.asc`,
       USER_A,
@@ -1310,7 +1270,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     const links = await r.json()
     expect(links.length).toBeGreaterThanOrEqual(4)
 
-    // Samples / reagents / protocols by kind
     r = await proxy(
       `records?kind=eq.sample&project_id=eq.${PROJECT_A}`,
       USER_A,
@@ -1333,7 +1292,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(r.status).toBe(200)
     expect((await r.json()).length).toBeGreaterThanOrEqual(1)
 
-    // File objects
     r = await proxy(
       `file_objects?record_id=eq.${fileMeta.fileRecordId}`,
       USER_A,
@@ -1345,7 +1303,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
       media_type: 'text/csv',
     })
 
-    // Canonical Sheet Instance and Dataset schema are ordinary REST objects.
     r = await proxy(`sheet_instances?id=eq.${sheetInstance.id}`, USER_A, WS_A)
     expect(r.status).toBe(200)
     expect(await r.json()).toHaveLength(1)
@@ -1357,7 +1314,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(r.status).toBe(200)
     expect(await r.json()).toHaveLength(3)
 
-    // Chart blocks
     r = await proxy(
       `blocks?type=eq.chart&record_id=eq.${experiment.id}`,
       USER_A,
@@ -1366,7 +1322,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(r.status).toBe(200)
     expect(await r.json()).toHaveLength(2)
 
-    // Plate map blocks
     r = await proxy(
       `blocks?type=eq.plate_map&record_id=eq.${experiment.id}`,
       USER_A,
@@ -1375,23 +1330,19 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(r.status).toBe(200)
     expect(await r.json()).toHaveLength(1)
 
-    // Search RPC
     r = await rpc('search', USER_A, WS_A, { p_query: 'virus stability' })
     expect(r.status).toBe(200)
   })
 
   it('enforces workspace isolation for every major object', async () => {
-    // Cross-workspace cannot read the experiment blocks.
     let r = await proxy(`blocks?record_id=eq.${experiment.id}`, USER_B, WS_B)
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual([])
 
-    // Cross-workspace cannot read the experiment record.
     r = await proxy(`records?id=eq.${experiment.id}`, USER_B, WS_B)
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual([])
 
-    // Cross-workspace cannot read record links.
     r = await proxy(
       `record_links?source_record_id=eq.${experiment.id}`,
       USER_B,
@@ -1400,7 +1351,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual([])
 
-    // Cross-workspace cannot read canonical Dataset rows or the Sheet Instance.
     r = await proxy(`dataset_rows?dataset_id=eq.${dataset.id}`, USER_B, WS_B)
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual([])
@@ -1408,7 +1358,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual([])
 
-    // Cross-workspace search does not return the experiment.
     r = await rpc('search', USER_B, WS_B, { p_query: 'virus stability' })
     const rows = await r.json()
     const hit = (Array.isArray(rows) ? rows : [rows]).find(
@@ -1416,7 +1365,6 @@ describe('SCI-009 Virus Stability end-to-end API acceptance', () => {
     )
     expect(hit).toBeUndefined()
 
-    // Cross-workspace cannot PATCH the experiment record.
     r = await proxy(`records?id=eq.${experiment.id}`, USER_B, WS_B, {
       method: 'PATCH',
       headers: {

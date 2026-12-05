@@ -33,11 +33,6 @@ const ROLE_WORDS = new Map<string, () => string>([
   ['viewer', () => t('settings.joinDomains.roleViewer').toLowerCase()],
 ])
 
-/**
- * Tells a colleague who got in through their email domain what happened and
- * who can change it. Shown on Home for people the lab's domain list covers;
- * owners and admins, who set the list up, never see it.
- */
 export function JoinedWelcome({
   workspaceId,
   workspaceName,

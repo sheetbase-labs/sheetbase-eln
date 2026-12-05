@@ -13,7 +13,6 @@ import type {
   SheetbaseGridWriteSource,
 } from './sheetbase-grid'
 
-/** A refusal applies to the entire operation; accepted inputs are coerced in place. */
 export function prepareCanonicalWorkspaceWrite({
   columns,
   changes,
@@ -23,7 +22,7 @@ export function prepareCanonicalWorkspaceWrite({
   columns: readonly CanonicalSheetGridColumn[]
   changes: SheetbaseGridCellChange[]
   source: SheetbaseGridWriteSource
-  /** Workspace members' names by user id; a person cell takes a name. */
+
   people?: ReadonlyMap<string, string>
 }):
   | { result: false; status: string }

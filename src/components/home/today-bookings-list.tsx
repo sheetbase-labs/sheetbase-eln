@@ -7,7 +7,6 @@ export type TodayBooking = Pick<
   'id' | 'title' | 'location' | 'startsAt'
 >
 
-/** Today's bookings, each stated the same way: when, what and where. */
 export function TodayBookingsList({
   bookings,
   timeZone,

@@ -1,8 +1,4 @@
-/**
- * The Inbox's rendered sections: the page header, the type chips and bulk
- * actions, the grouped rows, and the list body with its loading, empty and
- * failed states.
- */
+import { Fragment } from 'react'
 import { TableSkeleton } from '#/components/ui/page-skeleton'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 
@@ -36,13 +32,11 @@ import type { InboxEntry } from '#/lib/work-items/repeats'
 import type { InboxSection, InboxType } from './-inbox-model'
 import type { InboxRows } from './-inbox-page-model'
 
-/** What the reviews group says about each review beyond the work item itself. */
 export interface InboxQueue {
   facts: ReadonlyMap<string, ReviewQueueFact> | undefined
   userLabel: (id: string) => string
 }
 
-/** The page header: what the Inbox is, its mark-seen action and its tabs. */
 export function InboxHeader({
   hasNextPage,
   markableCount,
@@ -52,6 +46,7 @@ export function InboxHeader({
   onSelectTab,
   countsKnown,
   tabCount,
+  notificationSettingsLink,
 }: {
   hasNextPage: boolean
   markableCount: number
@@ -61,6 +56,7 @@ export function InboxHeader({
   onSelectTab: (tab: InboxTab) => void
   countsKnown: boolean
   tabCount: (name: InboxTab) => number
+  notificationSettingsLink?: React.ReactElement
 }): React.ReactElement {
   return (
     <ListHeader
@@ -69,7 +65,11 @@ export function InboxHeader({
         <>
           <Button
             nativeButton={false}
-            render={<Link to="/settings/account/notifications" />}
+            render={
+              notificationSettingsLink ?? (
+                <Link to="/settings/account/notifications" />
+              )
+            }
           >
             {t('projects.inbox.notificationSettings')}
           </Button>
@@ -103,7 +103,6 @@ export function InboxHeader({
   )
 }
 
-/** The type chips, the bulk actions and the sort hint above the list. */
 export function InboxToolbar({
   filterRef,
   type,
@@ -145,8 +144,7 @@ export function InboxToolbar({
           {t('projects.inbox.allTypes')}
         </Button>
         {types
-          // A type with nothing in it is no choice, unless it is the one
-          // already picked: the list must still say what it is showing.
+
           .filter(
             ([name]) => !countsKnown || typeCount(name) > 0 || type === name,
           )
@@ -192,7 +190,6 @@ export function InboxToolbar({
   )
 }
 
-/** The grouped rows: due-date sections on Needs action, one list elsewhere. */
 export function InboxSections({
   sections,
   tab,
@@ -221,16 +218,16 @@ export function InboxSections({
   queue: InboxQueue
 }): React.ReactElement {
   return (
-    // A group heading sits between the rows, which a `ul` does not allow, so the
-    // list is spelled out with roles: the headings are presentational and each
-    // row is an explicit list item.
-    // react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- A `ul` may hold only `li`, and the group headings between the rows are not list items, so the list is spelled out with roles.
-    <div role="list" aria-label={t('projects.inbox.items')}>
+    <ul
+      role="list"
+      aria-label={t('projects.inbox.items')}
+      className="m-0 list-none p-0"
+    >
       {sections.map(([g, rows, entries]) => {
         if (!rows.length) return null
 
         return (
-          <div key={g ?? 'all'}>
+          <Fragment key={g ?? 'all'}>
             <div
               role="presentation"
               className="flex h-8 items-center gap-2 border-b border-border-subtle bg-surface-muted px-4 text-label font-medium text-fg-muted md:px-6"
@@ -262,15 +259,9 @@ export function InboxSections({
                 </button>
               ) : null}
             </div>
-            {entries.map((entry, index) => (
-              // QA3-lists-inbox-1 — `rowKey` mirrors the boundary identity,
-              // but distinct work items can share it (many data issues carry
-              // one dataset's identifier), and duplicate keys leave removed
-              // rows on screen. The position disambiguates the rendered
-              // siblings; `key` still drives selection.
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Rows that share a boundary identity are told apart by their position here; `key` still drives selection.
+            {entries.map((entry) => (
               <InboxRow
-                key={`${rowKey(entry.item)}#${index}`}
+                key={`${rowKey(entry.item)}:${entry.group}:${entry.item.createdAt ?? ''}:${entry.item.state}`}
                 entry={entry}
                 selected={selected}
                 selection={selection}
@@ -282,14 +273,13 @@ export function InboxSections({
                 queue={g === 'reviews' ? queue : undefined}
               />
             ))}
-          </div>
+          </Fragment>
         )
       })}
-    </div>
+    </ul>
   )
 }
 
-/** How long the review has waited, or when it is due. */
 function queueWhen(item: WorkItem, queue: InboxQueue): string {
   if (item.dueAt) return dueLabel(item.dueAt)
 
@@ -300,10 +290,6 @@ function queueWhen(item: WorkItem, queue: InboxQueue): string {
   return since ? t('projects.reviewQueue.sent', { ago: formatAgo(since) }) : ''
 }
 
-/**
- * The second line of a waiting review: who sent it, which round, and whether
- * the checks passed. Until the facts arrive it says what the item itself says.
- */
 function QueueLine({
   item,
   queue,
@@ -313,8 +299,6 @@ function QueueLine({
 }): React.ReactElement {
   const fact = item.revisionId ? queue.facts?.get(item.revisionId) : undefined
 
-  // A review request needs no label in a group of reviews; a witness request
-  // or a signature to give says which it is.
   const kind =
     item.kind === 'review_requested' ? null : (
       <>
@@ -358,7 +342,6 @@ function QueueLine({
   )
 }
 
-/** The control that opens or folds a repeat group. */
 function RepeatToggle({
   entry,
   open,
@@ -397,7 +380,6 @@ function RepeatToggle({
   )
 }
 
-/** The row's first cell: the type chip, or the ID in the reviews group. */
 function RowLead({
   item,
   queued,
@@ -419,7 +401,6 @@ function RowLead({
   )
 }
 
-/** The row's last cell: when it is due, or how long a waiting review has been sent. */
 function RowWhen({
   item,
   queue,
@@ -439,10 +420,6 @@ function RowWhen({
   )
 }
 
-/**
- * One listed work item: the checkbox that folds it into a repeat group, the row
- * itself and, for a folded group, the control that opens it.
- */
 export function InboxRow({
   entry,
   selected,
@@ -462,13 +439,12 @@ export function InboxRow({
   onExpandedRepeatsChange: Dispatch<SetStateAction<Set<string>>>
   onOpenItem: (item: WorkItem, where?: 'beside' | 'below') => Promise<void>
   onSelectKey: (key: string | null) => void
-  /** Set on a row of the reviews group, which says more than other rows. */
+
   queue?: InboxQueue
 }): React.ReactElement {
   const i = entry.item
   const key = rowKey(i)
 
-  // The row standing for a folded group selects all of it.
   const keys =
     entry.count > 1 && !expandedRepeats.has(entry.group)
       ? entry.members.map(rowKey)
@@ -478,9 +454,7 @@ export function InboxRow({
   const open = expandedRepeats.has(entry.group)
 
   return (
-    // react-doctor-disable-next-line react-doctor/no-redundant-roles -- The list around the rows is a `div` with `role="list"`, so each `li` states its role where a bare `li` would not be read as an item of it.
     <li
-      role="listitem"
       className={cn(
         'flex items-center hover:bg-row-hover',
         (selected === i || selection.has(key)) &&
@@ -571,9 +545,6 @@ export function InboxRow({
   )
 }
 
-/** The list body: the failed and empty states, the grouped rows, the collapsed
- * Later bucket's count and the next page. */
-/** The failed read: what went wrong and the retry. */
 export function InboxLoadFailed({
   query,
 }: {
@@ -605,7 +576,6 @@ export function InboxLoadFailed({
   )
 }
 
-/** Nothing in this tab and type: what it would hold, and the way back out. */
 export function InboxNothingHere({
   pending,
   tab,
@@ -656,8 +626,6 @@ export function InboxNothingHere({
   )
 }
 
-/** The list body: the failed and empty states, the grouped rows, the collapsed
- * Later bucket's count and the next page. */
 export function InboxList({
   query,
   rows,

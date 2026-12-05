@@ -13,11 +13,6 @@ import {
 } from './-version-detail-sections'
 import type { ChangeGroup } from './-versions-data'
 
-/**
- * The Versions tab's inspector: the selected version's lifecycle, the publish
- * and retire actions, its change set, signatures, records on it, governance
- * and the comparison picker.
- */
 export function VersionInspector({
   templateId,
   selected,
@@ -37,9 +32,9 @@ export function VersionInspector({
 }: {
   templateId: string
   selected: NotebookTemplateVersion
-  /** The version new notebooks start from, if there is one. */
+
   currentId: string | undefined
-  /** Every version, for the comparison picker. */
+
   rows: NotebookTemplateVersion[]
   selectedCounts: {
     inProgress: number
@@ -113,10 +108,6 @@ function VersionHeading({ selected }: { selected: NotebookTemplateVersion }) {
   )
 }
 
-/**
- * Publish a draft, retire a published version that is no longer current, and
- * say why the current version cannot be retired.
- */
 function VersionActions({
   selected,
   currentId,

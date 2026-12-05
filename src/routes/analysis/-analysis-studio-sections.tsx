@@ -1,13 +1,3 @@
-/**
- * The Analysis Studio's screen, section by section: the data-source header and
- * the mode strip, the snapshot banner, the analyse and compare bodies, the
- * chart-settings inspector and the delete confirmation.
- *
- * Split out of `-analysis-studio-page.tsx` so the route keeps the composition
- * and each section reads on its own. Every section renders exactly the markup
- * the studio rendered before the split; the page owns the chart body, which
- * still needs the preview it defines.
- */
 import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 import { AnalysisFigureGuide } from '#/components/assist/analysis-figure-guide'
@@ -15,7 +5,7 @@ import { Icon } from '#/components/icons'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { datasetOption } from '#/components/record-picker/entity-options'
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -56,7 +46,7 @@ interface AnalysisStudioHeaderProps {
   error: unknown
   selectedDatasetId: string | null
   onSelect: (id: string) => void
-  /** The page that opened the studio, when it asked to be returned to. */
+
   returnTo?: string
 }
 
@@ -72,11 +62,6 @@ export function AnalysisStudioHeader({
 
   return (
     <header
-      // No `shrink-0`: the header is a flex item in the studio's toolbar, and
-      // refusing to shrink held it at its max-content width, so at 400 % zoom
-      // the data-source select was pushed past the column and clipped by the
-      // pane's `overflow-hidden` with nothing able to scroll to it. It shrinks
-      // and wraps instead (QA4-zoom-studio).
       className="flex flex-wrap items-center justify-between gap-3"
       aria-labelledby={`${id}-title`}
     >
@@ -85,14 +70,12 @@ export function AnalysisStudioHeader({
           {t('data.analysisStudio.analysisStudio')}
         </h1>
         {returnTo ? (
-          <Button
-            size="sm"
-            variant="quiet"
-            nativeButton={false}
-            render={<Link to={returnTo} />}
+          <Link
+            to={returnTo}
+            className={buttonVariants({ size: 'sm', variant: 'quiet' })}
           >
             {returnLabel(returnTo)}
-          </Button>
+          </Link>
         ) : null}
       </div>
       <div className="flex items-center gap-2">
@@ -132,8 +115,6 @@ export function AnalysisStudioHeader({
   )
 }
 
-/** Nothing to analyse yet: the loading skeleton, the read failure, or the
- * invitation to create a dataset first. */
 export function EmptyAnalysisState({
   loading,
   error,
@@ -181,7 +162,6 @@ export function EmptyAnalysisState({
   )
 }
 
-/** The unsaved-changes group: Discard beside Save, while the chart is dirty. */
 export function AnalysisStudioDirtyActions({
   saving,
   onDiscard,
@@ -223,7 +203,6 @@ export function AnalysisStudioDirtyActions({
   )
 }
 
-/** Show or hide the chart's encodings rail. */
 export function AnalysisStudioEncodingToggle({
   open,
   chartConfigId,
@@ -254,10 +233,6 @@ export function AnalysisStudioEncodingToggle({
   )
 }
 
-/**
- * The top bar: the data-source header, the mode strip, the chart-settings
- * trigger beside it, the unsaved-changes group and the encodings toggle.
- */
 export function AnalysisStudioToolbar({
   datasets,
   loading,
@@ -358,10 +333,6 @@ export function AnalysisStudioToolbar({
   )
 }
 
-/**
- * The pinned-snapshot notice: the chart is drawn from a frozen dataset
- * version, and one click puts it back on the live one.
- */
 export function AnalysisStudioSnapshotBanner({
   mode,
   spec,
@@ -386,7 +357,6 @@ export function AnalysisStudioSnapshotBanner({
   )
 }
 
-/** The Analyse mode: grouped statistics and regressions over the sources. */
 export function AnalysisModeSection({
   sources,
   workspaceId,
@@ -419,10 +389,6 @@ export function AnalysisModeSection({
   )
 }
 
-/**
- * The Compare mode: step-aware guidance, the live comparison over the same
- * rows, and the source-A-against-source-B comparison beneath it.
- */
 export function CompareModeSection({
   selectedSource,
   datasetQuery,
@@ -488,7 +454,6 @@ export function CompareModeSection({
       )}
       {selectedSource && datasetQuery.data ? (
         <SourceComparison
-          // A new source A starts a new comparison.
           key={`${selectedSource.datasetId}:${spec?.datasets[0]?.datasetVersionId ?? ''}`}
           sourceA={selectedSource}
           rowsA={datasetQuery.data.rows}
@@ -500,7 +465,6 @@ export function CompareModeSection({
   )
 }
 
-/** Deleting a saved view asks first, and names what goes with it. */
 export function DeleteAnalysisViewDialog({
   target,
   deleting,

@@ -44,7 +44,6 @@ beforeEach(() => {
 })
 
 function serveWorkbook(sheets: PreviewSheet[]) {
-  // Real XLSX bytes exercise loadPreview and its workbook decoder, not a module replacement.
   const files: Zippable = {
     'xl/workbook.xml': strToU8(
       `<workbook xmlns:r="r"><sheets>${sheets.map((sheet, i) => `<sheet name="${sheet.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
@@ -60,7 +59,6 @@ function serveWorkbook(sheets: PreviewSheet[]) {
     )
   }
 
-  // Even an empty workbook has a worksheet; it is a valid empty document.
   if (sheets.length === 0) {
     serveWorkbook([{ name: 'Empty', rows: [], totalRows: 0, totalColumns: 0 }])
 
@@ -72,8 +70,7 @@ function serveWorkbook(sheets: PreviewSheet[]) {
 
 afterEach(() => {
   cleanup()
-  // The full-size view stays open across remounts by design, so a case that
-  // opened it would otherwise leave it open for the next.
+
   closeExpandedFiles()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -217,7 +214,6 @@ describe('office file block', () => {
   })
 
   describe('with the browser editor running', () => {
-    // Its own file: whether a block is full size is remembered per file.
     const editorPayload = { ...payload, fileRecordId: 'file-2' }
 
     it('shows the real Office view in place of the built-in preview', async () => {
@@ -252,9 +248,7 @@ describe('office file block', () => {
       expect(new FormData(form).get('access_token')).toBe('token')
       expect(new FormData(form).get('access_token_ttl')).toBe('1')
       expect(form.action).not.toContain('access_token')
-      expect(frame.getAttribute('sandbox')).toBe(
-        'allow-scripts allow-same-origin allow-forms',
-      )
+      expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-forms')
       expect(frame.getAttribute('allow')).toBe(
         'clipboard-read https://office.example; clipboard-write https://office.example',
       )
@@ -404,9 +398,7 @@ describe('office file block', () => {
 
         if (!(form instanceof HTMLFormElement))
           throw new Error('Missing WOPI form')
-        expect(frame.getAttribute('sandbox')).toBe(
-          'allow-scripts allow-same-origin allow-forms',
-        )
+        expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-forms')
         expect(frame.getAttribute('allow')).toBe(
           'clipboard-read http://127.0.0.1:9980; clipboard-write http://127.0.0.1:9980',
         )

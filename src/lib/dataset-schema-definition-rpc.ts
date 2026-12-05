@@ -97,15 +97,6 @@ export async function createDatasetSchemaDefinition(
   })
 }
 
-/**
- * Replace a draft version's fields.
- *
- * `expectedRevision` is the revision the caller read with the fields. The
- * server refuses a save whose expectation is stale (SB001) so two editors
- * cannot silently overwrite each other, and returns the saved version so the
- * caller can keep the authoritative revision. Server-side canonical callers
- * that already hold the row lock may omit it.
- */
 export async function replaceDatasetSchemaVersionFields(
   client: DataClient,
   input: {
@@ -142,7 +133,6 @@ export async function createNextDatasetSchemaVersion(
   })
 }
 
-/** Discard a draft Dataset Schema Version (only a draft; SQL-gated). */
 export async function deleteDatasetSchemaVersion(
   client: DataClient,
   schemaVersionId: string,
@@ -173,7 +163,7 @@ export interface CanonicalDatasetSchemaDefinition {
   key: string
   name: string
   description: string | null
-  /** The measurement table this one is a subtype of. */
+
   parent_id?: string | null
   lifecycle: string
   display_id: string | null

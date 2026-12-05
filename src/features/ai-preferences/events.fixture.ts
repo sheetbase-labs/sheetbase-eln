@@ -1,4 +1,3 @@
-/** The changes the AI preference events are delivered from, pinned by the event catalogue test. */
 export const AI_PREFERENCE_EVENT_FIXTURES: ReadonlyArray<{
   name: string
   entityType: string

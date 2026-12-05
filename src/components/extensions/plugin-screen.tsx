@@ -1,12 +1,3 @@
-/**
- * One plugin screen, wherever it appears (a notebook block, a record panel).
- *
- * A screen declared in Python is run on the server (`kind: 'screen'`), drawn by
- * `PluginView`, and run again with the person's event whenever they press a
- * button or send a form; the state it returns is passed back each time and, for
- * a block, handed to `onState` so it is kept with the block. A screen declared
- * as a UI bundle is hosted in the sandboxed frame instead.
- */
 import * as React from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -16,6 +7,7 @@ import type { PluginFramePoint } from '#/lib/extensions/ui-points'
 import type { PluginScreenContext } from './plugin-frame-protocol'
 import type { HostEnvironment } from './plugin-host'
 import type { PluginHookAnswer } from '#/lib/extensions/run-client'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import type { ScreenNotice, ScreenResult } from '#/lib/extensions/screens'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
@@ -25,7 +17,6 @@ import { PluginView } from './plugin-view'
 import type { PluginValues } from './plugin-view'
 import { TONE_CLASSES } from './tone'
 
-/** The points a plugin screen appears at: a notebook block or a record panel. */
 type PluginScreenPoint = Extract<PluginFramePoint, 'blocks' | 'panels'>
 
 export interface PluginScreenProps {
@@ -34,15 +25,15 @@ export interface PluginScreenProps {
   point: PluginScreenPoint
   itemId: string
   title: string
-  /** `screen`: a Python function describes it. `ui`: a bundle runs in the sandboxed frame. */
+
   source: 'screen' | 'ui'
   context: PluginScreenContext
   state?: unknown
   onState?: PluginFrameLinkOptions['onState']
   operations: Record<string, 'read' | 'write'>
-  /** What the plugin declares it may reach; unlocks `sheetbase.host` in a UI bundle. */
+
   scopes?: readonly string[]
-  /** Put a block below this one (editable notebooks only). */
+
   insertBelow?: HostEnvironment['insertBelow']
   className?: string
 }
@@ -85,13 +76,11 @@ function PythonScreen({
   const kept = React.useRef<unknown>(state)
   const contextJson = JSON.stringify(context)
 
-  // The caller builds `context` afresh on each render; the screen reruns only when its JSON changes.
   const stableContext = React.useMemo<PluginScreenContext>(
     () => JSON.parse(contextJson),
     [contextJson],
   )
 
-  // The caller's handler changes as the block is saved; drawing must not start over each time.
   const keep = React.useRef(onState)
 
   React.useLayoutEffect(() => {
@@ -119,15 +108,15 @@ function PythonScreen({
         setResult(answer)
         setNotice(answer.notice ?? null)
 
-        // Drawing the screen for the first time is not a change; only what a
-        // person did is kept with the block.
+        const nextState = pipelineJsonValueSchema.safeParse(answer.state)
+
         if (
           event !== null &&
-          answer.state !== undefined &&
-          JSON.stringify(answer.state) !== JSON.stringify(kept.current)
+          nextState.success &&
+          JSON.stringify(nextState.data) !== JSON.stringify(kept.current)
         ) {
-          kept.current = answer.state
-          keep.current?.(answer.state)
+          kept.current = nextState.data
+          keep.current?.(nextState.data)
         }
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : String(caught))

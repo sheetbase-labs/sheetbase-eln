@@ -16,10 +16,9 @@ import { t } from '#/copy'
 
 import { useRecordActivity } from './use-record-activity'
 
-/** One of the record's other fields, as the side panel lists it. */
 export interface RecordProperty {
   label: string
-  /** Nothing, null or an empty string is an empty field. */
+
   value: React.ReactNode
   mono?: boolean
   wrap?: boolean
@@ -29,11 +28,6 @@ function isEmpty(value: React.ReactNode): boolean {
   return value === null || value === undefined || value === '' || value === '—'
 }
 
-/**
- * The record's other fields: everything the header does not already say.
- * Filled fields come first; empty ones fold under one line so a sparse record
- * does not read as a column of dashes. Tags end the section as chips.
- */
 export function RecordProperties({
   items,
   tags,
@@ -44,9 +38,9 @@ export function RecordProperties({
   items: readonly RecordProperty[]
   tags?: readonly string[]
   onAddTag?: () => void
-  /** An Edit link at the end of the heading. */
+
   action?: React.ReactNode
-  /** Fields a model adds, rendered after the page's own. */
+
   children?: React.ReactNode
 }) {
   const filled = items.filter((item) => !isEmpty(item.value))
@@ -108,10 +102,8 @@ export function RecordProperties({
   )
 }
 
-/** How many links the side panel shows before "Show all". */
 export const RECORD_LINKS_LIMIT = 5
 
-/** What links to the record and what it links to, less what the header says. */
 export function RecordLinks({
   kind = 'record',
   id,
@@ -132,10 +124,6 @@ export function RecordLinks({
   )
 }
 
-/**
- * Activity grouped by day: what happened, to what, by whom and when. Every
- * activity list on a record or project page reads through this one.
- */
 export function ActivityList({
   groups,
   loading,
@@ -179,19 +167,15 @@ export function ActivityList({
   )
 }
 
-/**
- * The record's last few events, grouped by day, with a way to the whole
- * history in the History tab.
- */
 export function RecordActivity({
   recordId,
   historyLink,
   onShowHistory,
 }: {
   recordId: string
-  /** The History tab's address, for a page whose tabs are addresses. */
+
   historyLink?: LinkProps
-  /** Opens the History tab, for a page whose tabs are in-page. */
+
   onShowHistory?: () => void
 }) {
   const { groups, total, loading } = useRecordActivity(recordId)
@@ -217,7 +201,6 @@ export function RecordActivity({
   )
 }
 
-/** The History tab: the record's whole timeline. */
 export function RecordHistoryTab({ recordId }: { recordId: string }) {
   const timeline = useRecordModelTimeline(recordId)
 

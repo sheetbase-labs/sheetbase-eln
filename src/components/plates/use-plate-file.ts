@@ -1,7 +1,3 @@
-/**
- * The file a person dropped: what was found in it and which plate they chose.
- * A file dropped before the dialog opened is read once, on mount.
- */
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { t } from '#/copy'
@@ -9,7 +5,6 @@ import { readPlateFile } from '#/lib/plate-file'
 import type { PlateFileRead } from '#/lib/plate-file'
 import { messageOf } from '#/lib/plate-runs'
 
-/** The file's name without its extension, as a first guess at the run's name. */
 export function nameFromFile(fileName: string): string {
   return fileName
     .replace(/\.[^.]+$/, '')
@@ -23,9 +18,9 @@ export function usePlateFile({
   onName,
 }: {
   initialFile: File | null
-  /** The text of the chosen plate. */
+
   onText: (text: string) => void
-  /** A first guess at the run's name: the plate's own title, else the file's. */
+
   onName: (name: string) => void
 }) {
   const [file, setFile] = useState<PlateFileRead | null>(null)

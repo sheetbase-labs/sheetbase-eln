@@ -27,17 +27,10 @@ import type {
   ResolvedProviderConfig,
 } from './types'
 
-/**
- * OpenAI-shaped chat completions. OpenRouter, self-hosted gateways and local
- * runtimes all speak this shape; the differences are the base URL, the auth
- * header and OpenRouter's optional cost accounting.
- */
-
 export type OpenAiContentPart =
   | { type: 'text'; text: string }
   | { type: 'image_url'; image_url: { url: string } }
 
-/** A system prompt marked so the provider can reuse it between steps and turns. */
 export type CacheableSystemContent = Array<{
   type: 'text'
   text: string
@@ -77,11 +70,6 @@ export interface OpenAiCompatibleRequest {
   usage?: { include: true }
 }
 
-/**
- * The context rides in the system message, so it stays pinned while the
- * conversation turns follow it. With no turns the context is the one user
- * message, as before.
- */
 export function conversationMessages(
   request: ProviderRequest,
   options: { cacheSystem?: boolean } = {},
@@ -186,8 +174,6 @@ export function buildOpenAiCompatibleRequest(
   const body: OpenAiCompatibleRequest = {
     model: profile.model,
     messages: conversationMessages(request, {
-      // Anthropic models behind OpenRouter reuse the tools and instructions
-      // already sent, billed at a fraction of the input price.
       cacheSystem:
         profile.kind === 'openrouter' && profile.model.startsWith('anthropic/'),
     }),
@@ -217,7 +203,6 @@ export function buildOpenAiCompatibleRequest(
 
 const contentSchema = z.union([z.string(), z.array(z.unknown())])
 
-/** A chat message's `content`: plain text, or the multi-part form. */
 type ReplyContent = z.infer<typeof contentSchema>
 
 const contentPart = z.object({
@@ -264,7 +249,6 @@ const replySchema = z.object({
   model: z.string().nullish(),
 })
 
-/** A `data:` frame from the SSE stream, before it is trusted. */
 function parseJsonFrame(
   frame: string,
 ): Parameters<typeof replySchema.safeParse>[0] {
@@ -292,10 +276,8 @@ const streamChunk = z.object({
   model: z.string().nullish(),
 })
 
-/** One chat-completions reply, decoded from the provider's JSON. */
 export type OpenAiCompatibleReply = z.infer<typeof replySchema>
 
-/** Decode a provider reply; a non-object answer decodes to "no choices". */
 export function decodeOpenAiCompatibleReply(
   body: Parameters<typeof replySchema.safeParse>[0],
 ): OpenAiCompatibleReply {
@@ -341,9 +323,6 @@ export function parseOpenAiCompatibleResponse(
   const completionTokens =
     usage?.completion_tokens ?? usage?.output_tokens ?? estimateTokens(text)
 
-  // OpenRouter reports authoritative USD cost when `usage.include` is set.
-  // Use it when present; otherwise price the reported tokens at the profile's
-  // published rates.
   const reportedUsd = usage?.cost ?? null
 
   const costMicrousd =
@@ -417,7 +396,6 @@ export class OpenAiCompatibleProvider implements ModelProvider {
     let produced = ''
     let reported: ProviderStreamChunk | null = null
 
-    // Tool calls arrive as fragments keyed by index; emit them whole at the end.
     const calls = new Map<
       number,
       { id: string; name: string; arguments: string }
@@ -438,7 +416,6 @@ export class OpenAiCompatibleProvider implements ModelProvider {
       const chunk = streamChunk.safeParse(parseJsonFrame(data))
 
       if (!chunk.success) {
-        // Keep-alive comments and partial frames are not answers.
         continue
       }
 

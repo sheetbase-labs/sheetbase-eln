@@ -12,7 +12,6 @@ import type {
 } from './plate-experiment'
 import { fetchPlateRun, publishPlateRunMeasurements } from './plate-runs'
 
-/** Runs the card's action as the person who pressed the button. */
 export async function runPlateExperimentAction(
   client: DataClient,
   action: PlateExperimentAction,

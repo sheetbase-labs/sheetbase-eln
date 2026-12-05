@@ -3,7 +3,6 @@ import type { SemanticHit, SemanticHitWire } from './ai-embeddings'
 import type { DataClient } from './data-client'
 import type { SearchResultType } from './search'
 
-/** Kinds of object that make sense next to an experiment or dataset. */
 export const SIMILAR_WORK_TYPES = [
   'record',
   'file',
@@ -13,11 +12,6 @@ export const SIMILAR_WORK_TYPES = [
   'analysis',
 ] as const satisfies readonly SearchResultType[]
 
-/**
- * Work that reads like an object, from its stored vectors; needs no model
- * call. Runs through the caller's own access, so only visible work appears.
- * The object's own comments are left out (they are part of it, not like it).
- */
 export async function fetchSimilarWork(
   client: DataClient,
   objectType: SearchResultType,

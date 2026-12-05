@@ -49,7 +49,6 @@ describe('SheetPasteData', () => {
     render(<SheetPasteData open onOpenChange={vi.fn()} onApply={vi.fn()} />)
     const content = 'Name,Amount\nSample A,2'
 
-    // jsdom's File lacks Blob.text(); keep a real File with that browser method.
     const file = Object.assign(
       new File([content], 'data.csv', { type: 'text/csv' }),
       { text: async () => content },

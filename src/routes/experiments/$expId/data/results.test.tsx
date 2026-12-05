@@ -1,25 +1,61 @@
-/**
- * The experiment Results tab: the result datasets are located at the data
- * boundary (one display-id filter on `dataset_list_summary`), not by fetching
- * the registry and filtering it in the browser, and each section is named for
- * what it lists.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, within } from '@testing-library/react'
-import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { dropSharedReads } from '#/lib/data-client'
 
 import { Route } from './results'
 
-/** The route options the file-route factory stores; this suite reads `component`. */
-interface FileRouteOptions {
-  component?: React.ComponentType
+interface FixtureState {
+  urls: string[]
+  links: unknown[]
+  datasets: unknown[]
 }
 
-const dataClient = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
+const fixture = vi.hoisted(() => {
+  const state: FixtureState = { urls: [], links: [], datasets: [] }
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
+  vi.stubGlobal(
+    'fetch',
+    async (input: RequestInfo | URL): Promise<Response> => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        'http://localhost',
+      )
+
+      state.urls.push(`${url.pathname}${url.search}`)
+
+      const rows = url.pathname.endsWith('/record_links')
+        ? state.links
+        : url.pathname.includes('dataset_list_summary')
+          ? state.datasets
+          : url.pathname.endsWith('/analysis_views')
+            ? [
+                {
+                  id: 'an-7',
+                  display_id: 'AN-0007',
+                  name: 'VCD by day',
+                  charts: [],
+                },
+              ]
+            : url.pathname.endsWith('/records')
+              ? [{ decision: null, decision_notes: null }]
+              : []
+
+      return Response.json(rows)
+    },
+  )
+
+  return state
+})
+
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
@@ -27,25 +63,6 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at import time; this suite renders the Results tab on its own with the route params the shell would supply.
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: FileRouteOptions) => ({
-    useParams: () => ({ expId: 'exp-1' }),
-    options: config,
-  }),
-  getRouteApi: () => ({}),
-  Link: ({ children }: { children?: React.ReactNode }) => (
-    <a href="#">{children}</a>
-  ),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route reads through the module-level notebook client, which has no injection point; the double answers every read the tab makes so the display-id filter it sends can be asserted.
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  notebookDataClient: dataClient,
-}))
-
-/** The experiment links out to two datasets, one analysis and a protocol. */
 const LINKS = [
   {
     id: 'l-1',
@@ -103,45 +120,41 @@ function renderResults() {
 
   if (!ResultsRoute) throw new Error('The results route declares a component.')
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/experiments/$expId/data/results',
+    component: ResultsRoute,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: ['/experiments/exp-1/data/results'],
+    }),
+  })
+
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 
   return render(
     <QueryClientProvider client={client}>
-      {React.createElement(ResultsRoute)}
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
 
 beforeEach(() => {
-  dataClient.list.mockImplementation(async (resource: string, query = '') => {
-    if (resource === 'record_links') return LINKS
-
-    if (resource === 'records')
-      return [{ decision: null, decision_notes: null }]
-
-    if (resource === 'analysis_views') {
-      return [
-        { id: 'an-7', display_id: 'AN-0007', name: 'VCD by day', charts: [] },
-      ]
-    }
-
-    if (resource === 'rpc/dataset_list_summary') {
-      const wanted = DATASET_ROWS.filter((row) =>
-        query.includes(row.display_id),
-      )
-
-      return wanted
-    }
-
-    return []
-  })
+  fixture.urls.length = 0
+  fixture.links = LINKS
+  fixture.datasets = DATASET_ROWS
 })
 
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
+  dropSharedReads()
 })
 
 describe('experiment results', () => {
@@ -151,15 +164,13 @@ describe('experiment results', () => {
     expect(await screen.findByText('Ambr 250 harvest')).toBeTruthy()
     expect(screen.getByText('Capillary isoelectric focusing')).toBeTruthy()
 
-    // The registry is never fetched whole and filtered in the browser.
-    const datasetReads = dataClient.list.mock.calls.filter(
-      ([resource]) => resource === 'rpc/dataset_list_summary',
+    const datasetReads = fixture.urls.filter((url) =>
+      url.includes('dataset_list_summary'),
     )
 
     expect(datasetReads).toHaveLength(1)
-    const query = String(datasetReads[0][1])
-    expect(query).toContain('display_id=in.(DS-0320,DS-0311)')
-    expect(query).toContain('select=')
+    expect(datasetReads[0]).toContain('display_id=in.(DS-0320,DS-0311)')
+    expect(datasetReads[0]).toContain('select=')
   })
 
   it('names each section for what it lists', async () => {

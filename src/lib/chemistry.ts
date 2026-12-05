@@ -1,16 +1,3 @@
-/**
- * Chemistry in a notebook: a drawn structure, and a reaction with its table.
- *
- * Two block types hold them. A `structure` block keeps one drawing as a molfile.
- * A `reaction` block keeps the drawn scheme and a table with a row
- * for every reactant, reagent, solvent and product. The drawing is the source of
- * truth for what the molecules are; the table is where the amounts go.
- *
- * Everything here is plain data and arithmetic so it can run on the server (to
- * validate and to build the text people search) and be tested without a browser.
- * Reading a drawing (formula, weight, SMILES, the picture) needs the chemistry
- * library and lives in `chemistry-draw.ts`, loaded only where a drawing is shown.
- */
 import { z } from 'zod'
 
 export const REACTION_ROLES = [
@@ -22,28 +9,24 @@ export const REACTION_ROLES = [
 
 export type ReactionRole = (typeof REACTION_ROLES)[number]
 
-/** A reaction table row. Amounts are in mg, mL and mmol. */
 export interface ReactionRow {
   id: string
   role: ReactionRole
   name: string
-  /** Molecular formula, from the drawing or typed. */
+
   formula?: string
-  /** Molecular weight in g/mol, from the drawing or typed. */
+
   mw?: number | null
-  /**
-   * Which drawn molecule this row is (its canonical code), so the row keeps its
-   * amounts when the drawing is edited. Absent for a row added by hand.
-   */
+
   structureCode?: string
-  /** Equivalents against the limiting reactant. For a product: its coefficient. */
+
   equiv?: number | null
-  /** Mass in mg. For a product: the mass actually isolated. */
+
   massMg?: number | null
   volumeMl?: number | null
-  /** g/mL, to turn a liquid's mass into a volume. */
+
   density?: number | null
-  /** mol/L, for a solution: the volume that holds the moles. */
+
   concentration?: number | null
   note?: string
 }
@@ -51,22 +34,22 @@ export interface ReactionRow {
 export interface ReactionPayload {
   title?: string
   caption?: string
-  /** The drawn scheme, in the drawing library's own text; empty before anything is drawn. */
+
   drawing: string
-  /** The scheme as reaction SMILES, worked out when it is saved, so search can use it. */
+
   smiles?: string
   rows: ReactionRow[]
-  /** The row the others are measured against; the first reactant when unset. */
+
   limitingId?: string | null
 }
 
 export interface StructurePayload {
   title?: string
   caption?: string
-  /** The drawing as a molfile; empty before anything is drawn. */
+
   molfile: string
   name?: string
-  /** Worked out from the drawing when it is saved, so search can use them. */
+
   formula?: string
   smiles?: string
   mw?: number | null
@@ -74,10 +57,6 @@ export interface StructurePayload {
 
 export const EMPTY_STRUCTURE_PAYLOAD: StructurePayload = { molfile: '' }
 export const EMPTY_REACTION_PAYLOAD: ReactionPayload = { drawing: '', rows: [] }
-
-// ---------------------------------------------------------------------------
-// Payload checks (called by the block validators).
-// ---------------------------------------------------------------------------
 
 export interface ChemistryIssue {
   field: string
@@ -87,29 +66,24 @@ export interface ChemistryIssue {
 const MAX_DRAWING_CHARS = 400_000
 export const MAX_REACTION_ROWS = 60
 
-/** A value a stored block payload holds: JSON, as the block wrote it. */
 type PayloadValue =
   string | number | boolean | null | PayloadValue[] | PayloadObject
 
-/** A block payload: named values, each one the block itself stored. */
 type PayloadObject = { [key: string]: PayloadValue | undefined }
 
-/** Named values of any kind; only the shape is checked, never the values. */
 const namedValues = z.record(z.string(), z.unknown())
 
 const storedObject = z.custom<PayloadObject>((value) => isObject(value))
 
-function isObject(value: unknown): value is PayloadObject {
+function isObject<Value>(value: Value): value is Value & PayloadObject {
   return namedValues.safeParse(value).success
 }
 
 const text = z.string()
 
-/** A number or nothing: NaN and Infinity are not amounts a payload may carry. */
 const amount = z.number().nullish()
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A block payload is stored JSON of no shape the caller can assume; this validator is the boundary that decides whether it is a structure payload.
-export function structureIssues(payload: unknown): ChemistryIssue[] {
+export function structureIssues<Value>(payload: Value): ChemistryIssue[] {
   if (!isObject(payload))
     return [{ field: '', message: 'payload must be an object' }]
   const issues: ChemistryIssue[] = []
@@ -137,8 +111,7 @@ export function structureIssues(payload: unknown): ChemistryIssue[] {
   return issues
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A block payload is stored JSON of no shape the caller can assume; this validator is the boundary that decides whether it is a reaction payload.
-export function reactionIssues(payload: unknown): ChemistryIssue[] {
+export function reactionIssues<Value>(payload: Value): ChemistryIssue[] {
   if (!isObject(payload))
     return [{ field: '', message: 'payload must be an object' }]
   const issues: ChemistryIssue[] = []
@@ -249,19 +222,14 @@ export function reactionIssues(payload: unknown): ChemistryIssue[] {
   return issues
 }
 
-// ---------------------------------------------------------------------------
-// The table's arithmetic.
-// ---------------------------------------------------------------------------
-
 export interface ComputedRow {
-  /** Moles in mmol. */
   mmol: number | null
   massMg: number | null
   volumeMl: number | null
   equiv: number | null
-  /** What the product would weigh if everything reacted, in mg. */
+
   theoreticalMg: number | null
-  /** Isolated over theoretical, as a percentage. */
+
   yieldPercent: number | null
 }
 
@@ -271,11 +239,6 @@ const positive = (v: number | null | undefined): v is number => {
   return parsed.success && parsed.data > 0
 }
 
-/**
- * The row the others are measured against: the one chosen, else the first
- * reactant that has an amount (it is the one that was measured out), else the
- * first reactant.
- */
 export function limitingRow(payload: ReactionPayload): ReactionRow | null {
   const reactants = payload.rows.filter((r) => r.role === 'reactant')
 
@@ -287,7 +250,6 @@ export function limitingRow(payload: ReactionPayload): ReactionRow | null {
   )
 }
 
-/** The moles a row stands for from what was typed for it alone, in mmol. */
 function ownMmol(row: ReactionRow): number | null {
   if (!positive(row.mw)) return null
 
@@ -304,13 +266,6 @@ function ownMmol(row: ReactionRow): number | null {
   return null
 }
 
-/**
- * Fills in what can be worked out. The limiting reactant is measured out
- * directly; every other reactant or reagent follows from its equivalents, or, if
- * only an amount was typed, its equivalents follow from that amount. Products
- * show what the limiting reactant could make and, once a mass is typed, the
- * yield. Anything that cannot be worked out is null, never a guess.
- */
 export function computeReactionTable(
   payload: ReactionPayload,
 ): Map<string, ComputedRow> {
@@ -410,11 +365,6 @@ function volumeFor(
 export type AmountField =
   'mw' | 'equiv' | 'massMg' | 'volumeMl' | 'density' | 'concentration'
 
-/**
- * What a typed amount means for the row. Amounts and equivalents pull against
- * each other on a reagent (typing one clears the other, so the table never holds
- * two answers); the limiting reactant and the products keep what was typed.
- */
 export function amountPatch(
   row: ReactionRow,
   field: AmountField,
@@ -435,11 +385,6 @@ export function amountPatch(
   return patch
 }
 
-// ---------------------------------------------------------------------------
-// Keeping the table in step with the drawing.
-// ---------------------------------------------------------------------------
-
-/** A molecule found in the drawing, as the table needs to know it. */
 export interface DrawnComponent {
   role: Exclude<ReactionRole, 'solvent'>
   structureCode: string
@@ -449,20 +394,12 @@ export interface DrawnComponent {
 
 let counter = 0
 
-/** A row id that is unique within a notebook block. */
 export function newRowId(): string {
   counter += 1
 
   return `r${Date.now().toString(36)}${counter.toString(36)}`
 }
 
-/**
- * Rebuilds the rows after the drawing changed. A row whose molecule is still
- * drawn keeps what was typed for it (a reagent that moves to the arrow keeps its
- * role only if it is still a reagent; its amounts stay either way). Molecules
- * that are new get a row; molecules that were taken away lose theirs. Rows added
- * by hand are left alone.
- */
 export function syncRowsWithDrawing(
   rows: readonly ReactionRow[],
   drawn: readonly DrawnComponent[],
@@ -513,11 +450,6 @@ export function syncRowsWithDrawing(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Display.
-// ---------------------------------------------------------------------------
-
-/** A number for the table: enough digits to be useful, no trailing noise. */
 export function formatAmount(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value))
     return '—'

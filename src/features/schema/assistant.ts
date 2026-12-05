@@ -1,4 +1,3 @@
-/** Record type, sheet definition and template cards in the browser: which actions are ours, how they run, their words. */
 import { isSchemaAction } from '#/lib/assistant-schema'
 import type {
   SchemaAction,
@@ -12,7 +11,6 @@ export const assistant = defineAssistant<SchemaAction, SchemaProposeToolName>()(
   {
     isAction: isSchemaAction,
     async run(client, action) {
-      // Schema jobs load only when a card's button is pressed.
       const { runSchemaAction } = await import('#/lib/assistant-schema-run')
 
       return runSchemaAction(client, action)

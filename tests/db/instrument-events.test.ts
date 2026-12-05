@@ -1,8 +1,3 @@
-/**
- * Instruments, connectors and parsers on the change feed: each change a
- * webhook, plugin or pipeline can subscribe to leaves a change event that the
- * catalogue maps to its name.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -27,7 +22,6 @@ async function actor(userId: string): Promise<Client> {
   return client
 }
 
-/** The wire names of the events an entity left, oldest first. */
 async function eventsFor(entityUuid: string, entityType?: string) {
   const { rows } = await migrator.query<{
     entity_type: string

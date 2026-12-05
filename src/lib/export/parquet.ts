@@ -1,12 +1,6 @@
-/**
- * DATA-02 Parquet serializer. Kept in its own module so the WASM engine and
- * Arrow column mapping stay isolated from the streaming serializers; the
- * dynamic imports are the documented runtime-selection exception (only this
- * format needs the engine).
- */
 import type * as arrowTypes from 'apache-arrow'
 
-import type { ExportField, ExportRow } from './serializers'
+import type { ExportCellValue, ExportField, ExportRow } from './delimited'
 
 export const PARQUET_MAX_ROWS = 200_000
 
@@ -53,7 +47,7 @@ export async function parquetDocument(
 function columnVector(
   arrow: typeof arrowTypes,
   logicalType: string,
-  raw: unknown[],
+  raw: ExportCellValue[],
 ): arrowTypes.Vector {
   switch (logicalType) {
     case 'integer': {
@@ -77,8 +71,6 @@ function columnVector(
       )
     default:
       return arrow.vectorFromArray(
-        // Preserve the serializer's JavaScript coercion for non-null values.
-        // oxlint-disable-next-line typescript/no-base-to-string
         raw.map((v) => (v === null || v === undefined ? null : String(v))),
         new arrow.Utf8(),
       )

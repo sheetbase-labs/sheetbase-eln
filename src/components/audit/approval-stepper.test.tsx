@@ -1,18 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { ApprovalStepper } from './approval-stepper'
 import type { ApprovalStepDef } from './approval-stepper'
 
 afterEach(() => cleanup())
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-})
 
 const steps: ApprovalStepDef[] = [
   { id: 'draft', title: 'Draft', role: 'Author' },
@@ -42,7 +34,7 @@ describe('ApprovalStepper', () => {
     expect(screen.getByText('Approved & locked')).toBeTruthy()
     expect(screen.getByText(/Completed/)).toBeTruthy()
     expect(screen.getByText(/In progress/)).toBeTruthy()
-    // Pending labels appear for unstate steps.
+
     expect(screen.getAllByText(/Pending/).length).toBeGreaterThanOrEqual(2)
   })
 

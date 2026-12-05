@@ -8,18 +8,10 @@ import { runPlan } from './plan'
 import type { PlanAction, PlanStep, PlanStepResult } from './plan'
 import { buildPlanStep } from './step'
 
-/**
- * Runs a plan's steps as the person. Each step is built when its turn comes
- * (so it finds what the steps before it made) and then runs the way a card of
- * its own would, through the ordinary RPCs.
- */
-
-/** How one built step is applied; the chat card supplies its own, with operations. */
 export type ApplyBuilt = (
   proposal: AssistantProposal,
 ) => Promise<PlanStepResult>
 
-/** The everyday-action path, used when the caller has nothing for operation proposals. */
 export function applyBuiltAction(client: DataClient): ApplyBuilt {
   return async (proposal) => {
     if (!proposal.action) {
@@ -39,7 +31,6 @@ export function applyBuiltAction(client: DataClient): ApplyBuilt {
   }
 }
 
-/** Builds one step, then applies it. */
 export async function runPlanStep(
   workspaceId: string,
   step: PlanStep,
@@ -56,7 +47,6 @@ export async function runPlanStep(
   return apply(built.proposal)
 }
 
-/** The whole plan without a card: every step in order, pausing nowhere. */
 export async function runPlanSteps(
   client: DataClient,
   action: PlanAction,

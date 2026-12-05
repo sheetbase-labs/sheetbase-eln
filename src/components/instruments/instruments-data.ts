@@ -9,11 +9,6 @@ import { listByIds } from '#/lib/chunk-ids'
 import { now as appNow } from '#/lib/clock'
 import { formatDate } from '#/lib/format-date'
 
-/**
- * UI port (roadmap-4/ui-app3): the Instruments area (LAB-06, folded from
- * DEC-03's /instrument-monitor). Reads the workspace instrument registry and its
- * run queue; writes stay with the existing RPCs.
- */
 export interface InstrumentRow {
   id: string
   displayId: string | null
@@ -25,16 +20,16 @@ export interface InstrumentRow {
   location: string | null
   ownerId: string | null
   retiredAt: string | null
-  /** When it was marked out of service; null while it is in service. */
+
   outOfServiceAt?: string | null
   outOfServiceReason?: string | null
   outOfServiceBy?: string | null
-  /** The day it is expected back, if whoever marked it down said. */
+
   expectedBackOn?: string | null
   qualifiedFor?: string | null
   createdAt?: string | null
   createdByUserId?: string | null
-  /** R5-CONFIG-02 — how this instrument's data arrives. */
+
   intakeMethod: string
   position: number
   updatedAt: string
@@ -62,16 +57,6 @@ interface InstrumentWire {
   position: number
   updated_at: string
 }
-
-// ---------------------------------------------------------------------------
-// R5-CONFIG-02 — how an instrument's data gets in.
-//
-// The method is instrument configuration, not an integration: it says who writes the data and
-// therefore what its provenance is. `filedrop` and `webhook` data can only arrive through a
-// parser the workspace validated, so while none is attached the honest state is "parser not
-// validated" and nothing has been imported; `manual` names the person entering the reading;
-// `none` is registration for booking and citing only.
-// ---------------------------------------------------------------------------
 
 export type IntakeMethod = 'filedrop' | 'webhook' | 'manual' | 'none'
 
@@ -110,7 +95,6 @@ export const INTAKE_METHODS: readonly {
   },
 ]
 
-/** The label for a stored method; an unknown value reads as "Not connected". */
 export function intakeMethodLabel(method: string): string {
   return (
     INTAKE_METHODS.find((m) => m.value === method)?.title ?? 'Not connected'
@@ -121,13 +105,11 @@ export function intakeMethodNeedsParser(method: string): boolean {
   return INTAKE_METHODS.find((m) => m.value === method)?.needsParser ?? false
 }
 
-/** How long since the last committed import before an automated method reads stale. */
 const INTAKE_STALE_DAYS = 30
 
 export interface InstrumentIntakeEvidence {
-  /** Whether a parser with a validated or approved version is attached. */
   parserReady?: boolean
-  /** The instrument's most recent import, whatever its status. */
+
   lastImport?: { status: string; createdAt: string } | null
 }
 
@@ -136,7 +118,6 @@ interface InstrumentStatus {
   label: string
 }
 
-/** Which delivery problem an `intakeHealth` label describes, if any. */
 export function intakeDeliveryProblem(
   label: string,
 ): 'failed' | 'stale' | 'waiting' | null {
@@ -149,7 +130,6 @@ export function intakeDeliveryProblem(
   return null
 }
 
-/** Whether the instrument has been marked out of service (and is not retired). */
 export function isOutOfService(
   instrument: Pick<InstrumentRow, 'outOfServiceAt' | 'retiredAt'>,
 ): boolean {
@@ -166,10 +146,6 @@ export const JOB_TONES: Record<RobotJobStatus, Tone> = {
   cancelled: 'draft',
 }
 
-/**
- * Per-method health. A method with no ingestion (manual, none) reports what it is rather than a
- * heartbeat, and an automated method never reports healthy without a committed import to prove it.
- */
 export function intakeHealth(
   method: string,
   evidence: InstrumentIntakeEvidence = {},
@@ -198,12 +174,6 @@ export function intakeHealth(
   return { tone: 'warn', label: `No data for ${Math.floor(ageDays)} days` }
 }
 
-/**
- * A calibration or qualification day, in the lab surfaces' shared style
- * ("9 Apr 2027", never "09 Apr 2027" or "Sept"). Both are recorded as UTC days
- * (`…T00:00:00.000Z`), so the parts are read in UTC: rendering them in the
- * reader's zone shows the day before to anyone west of Greenwich.
- */
 export function formatInstrumentDay(iso: string | null | undefined): string {
   if (!iso) return '—'
   const parsed = Date.parse(iso)
@@ -304,7 +274,6 @@ interface ImportWire {
 
 const IMPORT_FIELDS = 'instrument_id,status,created_at'
 
-/** The instrument's most recent import, whatever its status. */
 export function useInstrumentLastImport(
   instrumentId: string,
   client: DataClient = notebookDataClient,
@@ -327,7 +296,6 @@ export function useInstrumentLastImport(
   })
 }
 
-/** The latest import per instrument, for the registry list's health column. */
 export function useLastImportsByInstrument(
   client: DataClient = notebookDataClient,
 ) {
@@ -358,9 +326,9 @@ export function useLastImportsByInstrument(
 
 export interface InstrumentParserRow {
   name: string
-  /** A validated or approved version exists, so the parser may import GxP data. */
+
   validated: boolean
-  /** The newest draft version, which still has to be tested against a file. */
+
   draftVersionId?: string
 }
 
@@ -368,16 +336,10 @@ export type ParserFollowUpKind = 'missing' | 'draft'
 
 export interface ParserFollowUp {
   kind: ParserFollowUpKind
-  /** Search for `/settings/lab/instruments`, so the next step opens with its context. */
+
   search: { instrumentId: string; versionId?: string }
 }
 
-/**
- * What stands between an automated instrument and importing data: no parser at all, or a
- * draft nobody has tested yet. `null` when a parser may already import or the method
- * needs none. The caller says whether the parsers have loaded, so a pending query never
- * reads as "no parser".
- */
 export function parserFollowUp(
   instrumentId: string,
   method: string,
@@ -415,11 +377,6 @@ interface ParserVersionWire {
   status: string
 }
 
-/**
- * Which instruments have a parser that may import, accumulated from every attached
- * parser. This is the same evidence the inspector derives for one instrument, so the
- * registry list's health column can report the same state without a query per row.
- */
 export function parserReadinessByInstrument(
   parsers: Array<{ id: string; instrumentId: string }>,
   validatedParserIds: ReadonlySet<string>,
@@ -437,7 +394,6 @@ export function parserReadinessByInstrument(
   return ready
 }
 
-/** Parser readiness for every instrument, for the registry list's health column. */
 export function useParserReadinessByInstrument(
   client: DataClient = notebookDataClient,
 ) {
@@ -472,7 +428,6 @@ export function useParserReadinessByInstrument(
   })
 }
 
-/** The parsers attached to the instrument, with whether any version is validated. */
 export function useInstrumentParsers(
   instrumentId: string,
   client: DataClient = notebookDataClient,
@@ -519,13 +474,6 @@ export interface InstrumentNextBooking {
   startsAt: string
 }
 
-/**
- * The instrument's next booking. ADR-0054: a booking for an instrument is
- * stored with `resource_id` = the instrument id (the instrument's calendar
- * resource is derived from it), so this is a plain join on the booking and the
- * registry decides bookability — a retired instrument keeps its history but
- * takes no new booking.
- */
 export function useInstrumentNextBooking(
   instrumentId: string,
   client: DataClient = notebookDataClient,
@@ -583,11 +531,11 @@ export interface InstrumentRunRow {
   completedAt: string | null
   operator: string | null
   errorMessage: string | null
-  /** Samples the run measured. */
+
   sampleCount: number
-  /** The experiment the run's samples belong to, when it was linked to one. */
+
   experiment: { id: string; identifier: string } | null
-  /** The dataset the run's file became, when the file was read. */
+
   dataset: { id: string; displayId: string | null; name: string } | null
 }
 
@@ -637,7 +585,6 @@ interface RunDatasetWire {
   name: string
 }
 
-/** What each run produced and measured: its samples, experiment and dataset. */
 async function runOutcomes(
   client: DataClient,
   instrumentId: string,
@@ -755,10 +702,6 @@ export function useInstrumentRuns(
   })
 }
 
-// ---------------------------------------------------------------------------
-// LAB-06 — calibration
-// ---------------------------------------------------------------------------
-
 export interface InstrumentCalibrationRow {
   id: string
   instrumentId: string
@@ -794,14 +737,8 @@ function toCalibration(row: CalibrationWire): InstrumentCalibrationRow {
   }
 }
 
-/**
- * How far ahead a calibration counts as due soon. One window for every surface —
- * the record page, the registry list's due column, its filter and ITS tab — so an
- * instrument is never "due" on one screen and "valid" on another.
- */
 export const CALIBRATION_DUE_SOON_DAYS = 30
 
-/** Current standing of the latest calibration: overdue, due soon or valid. */
 export function calibrationStatus(
   dueAt: string | null,
   now: Date = appNow(),
@@ -866,7 +803,7 @@ export interface NewInstrumentInput {
   workspaceId: string
   name: string
   instrumentType: string
-  /** R5-CONFIG-02 — how the instrument's data will arrive. */
+
   intakeMethod: IntakeMethod
   model?: string | null
   serialNumber?: string | null
@@ -875,7 +812,6 @@ export interface NewInstrumentInput {
   ownerId?: string | null
 }
 
-/** Register an instrument through the canonical RPC (writer-gated in SQL). */
 export async function createInstrument(
   input: NewInstrumentInput,
   client: DataClient = notebookDataClient,
@@ -895,10 +831,6 @@ export async function createInstrument(
   return toInstrument(row)
 }
 
-/**
- * Declare how the instrument's data now arrives. Configuration for future data: imports already
- * committed keep the parser and source provenance they arrived with, so this rewrites no history.
- */
 export async function setInstrumentIntakeMethod(
   instrumentId: string,
   intakeMethod: IntakeMethod,
@@ -912,7 +844,6 @@ export async function setInstrumentIntakeMethod(
   return toInstrument(row)
 }
 
-/** Retire or reinstate an instrument through the canonical RPC. */
 export async function setInstrumentRetired(
   instrumentId: string,
   retired: boolean,
@@ -926,10 +857,6 @@ export async function setInstrumentRetired(
   return toInstrument(row)
 }
 
-/**
- * Mark an instrument out of service, or back in service. Going down needs a reason; coming
- * back can record the repair that was done. Everyone with a booking still ahead is told.
- */
 export async function setInstrumentOutOfService(
   input: {
     instrumentId: string
@@ -1004,7 +931,6 @@ function toServiceLog(row: ServiceLogWire): ServiceLogRow {
 const SERVICE_LOG_FIELDS =
   'id,instrument_id,kind,visited_on,summary,details,performed_by,logged_by,created_at'
 
-/** The instrument's repairs and service visits, newest first. */
 export function useInstrumentServiceLog(
   instrumentId: string,
   client: DataClient = notebookDataClient,
@@ -1046,11 +972,6 @@ export async function logInstrumentService(
   return toServiceLog(row)
 }
 
-/**
- * The calibration that states an instrument's standing: the one performed most
- * recently, not the one with the furthest due date. A recalibration with a nearer
- * due date must not be masked by an older certificate that expires later.
- */
 export function latestCalibrationByInstrument(
   rows: InstrumentCalibrationRow[],
 ): Map<string, InstrumentCalibrationRow> {
@@ -1071,7 +992,6 @@ export function latestCalibrationByInstrument(
   return latest
 }
 
-/** Latest calibration per instrument, for the registry list's due column. */
 export function useLatestCalibrationsByInstrument(
   client: DataClient = notebookDataClient,
 ) {
@@ -1088,12 +1008,11 @@ export function useLatestCalibrationsByInstrument(
   })
 }
 
-/** One change to what an instrument is called, where it sits or what it is qualified for. */
 export interface InstrumentChange {
   id: string
   at: string
   actorUserId: string | null
-  /** "Created from the registry" for the first entry, else the changed fields. */
+
   changes: { label: string; from: string | null; to: string | null }[]
 }
 
@@ -1110,7 +1029,6 @@ interface ChangeEventWire {
   }
 }
 
-/** The identity history the instrument trigger records, newest first. */
 export function useInstrumentHistory(
   instrumentId: string,
   client: DataClient = notebookDataClient,
@@ -1143,7 +1061,7 @@ export function useInstrumentHistory(
 export interface InstrumentUsedBy {
   key: string
   kind: 'dataset' | 'parser'
-  /** The dataset's own ID (`DS-0298`); a parser has none. */
+
   identifier: string | null
   label: string
   how: string
@@ -1151,7 +1069,6 @@ export interface InstrumentUsedBy {
   link: { to: '/datasets/$datasetId'; id: string } | null
 }
 
-/** What leans on the instrument: datasets imported from it and the parsers for its exports. */
 export function useInstrumentUsedBy(
   instrumentId: string,
   client: DataClient = notebookDataClient,
@@ -1219,7 +1136,6 @@ export function useInstrumentUsedBy(
   })
 }
 
-/** Bookings on the instrument in the next seven days, soonest first. */
 export function useInstrumentWeek(
   instrumentId: string,
   client: DataClient = notebookDataClient,

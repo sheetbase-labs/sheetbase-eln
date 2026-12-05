@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   AUTOMATION_PROPOSE_TOOL_NAMES,
   ROBOT_SEND_TOOL,
@@ -22,13 +24,6 @@ import type { ProviderToolDef } from './ai-providers/types'
 import { worklistReference } from './plate-runs'
 import { proposalReference } from './scheduler'
 import type { ScheduleProposalWire } from './scheduler'
-
-/**
- * Cards for robots and the scheduler (see `assistant-automation.ts`). Each
- * builder finds what the person named under their own access, checks what it
- * can and returns a card saying exactly what will change. Nothing is written
- * here.
- */
 
 export type AutomationOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -148,8 +143,8 @@ async function partCount(
 
 export async function buildAutomationProposal(
   name: AutomationProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The assistant's tool call arrives as unparsed JSON; the proposal schema for `name` parses it here and a refusal names the bad field.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<AutomationOutcome> {
   switch (name) {

@@ -1,18 +1,3 @@
-/**
- * SQL against the lakehouse: a pipeline step that reads open tables.
- *
- * The open tables are the workspace's data as Parquet files with a table
- * catalogue (src/lib/lake). A lakehouse step names the tables it reads, and its
- * SQL sees each as a table of that name, as it stands in the table's current
- * snapshot. The files are read here and loaded as temporary tables on the run's
- * connection, then copied into the sandbox like any input, so the step runs
- * under the same limits and the same login as every other SQL step: the
- * sandbox has no way to reach the files, the catalogue or anything else.
- *
- * What it reads is the database's call, not this file's: internal
- * .pipeline_lake_table answers only for a person with data access, and only
- * while the open tables and the steward's switch for pipelines are both on.
- */
 import type { QueryResultRow } from 'pg'
 import { z } from 'zod'
 
@@ -51,9 +36,7 @@ const TYPES = new Set<LakeType>(Object.keys(LAKE_SQL_TYPES) as LakeType[])
 
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`
 
-/** The words for a refusal the database gave. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught error is unknown; its code and message are decoded here.
-function refusal(error: unknown, table: string): string {
+function refusal<Cause>(error: Cause, table: string): string {
   const coded = z.object({ code: z.string() }).safeParse(error)
   const code = coded.success ? coded.data.code : ''
 
@@ -74,7 +57,6 @@ function refusal(error: unknown, table: string): string {
   return `The open table ${table} could not be read.`
 }
 
-/** Load the named open tables as temporary tables on `conn`. */
 export async function loadLakeTables(args: {
   conn: LakeQueryable
   workspaceId: string

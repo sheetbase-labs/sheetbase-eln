@@ -1,19 +1,6 @@
 import { z } from 'zod'
 import type { ModelFieldRecordValues } from './model-fields'
 
-/**
- * Everyday bench jobs from the assistant: order a reagent, log samples, use,
- * move or split a sample, report an incident, send a request to the lab, move
- * a sample to its next stage, take an instrument out of service.
- *
- * The model names things the way people do; the server finds them and sends
- * back a card. Nothing happens until the person presses the card's button,
- * which calls the same RPC the page calls, as the signed-in person, so
- * permissions, versions and the audit trail are the page's own. Signing,
- * approving, deciding requests and releasing samples are not here: those stay
- * with people on the page.
- */
-
 export const REAGENT_ORDER_TOOL = 'sheetbase.reagent.order'
 export const REAGENT_RECEIVE_TOOL = 'sheetbase.reagent.receive'
 export const REAGENT_PLACE_TOOL = 'sheetbase.reagent.mark_ordered'
@@ -362,10 +349,6 @@ export const proposeStorageReadingSchema = z.strictObject({
     .describe('The unit, such as "°C". Leave out to use the one already kept.'),
 })
 
-/**
- * What a bench card does when its button is pressed. Plain data, built and
- * checked on the server, run in the browser as the person.
- */
 export type BenchAction =
   | {
       kind: 'reagent.order'
@@ -407,9 +390,9 @@ export type BenchAction =
         quantityUnit?: string
         storageLocation?: string
       }>
-      /** One free position per sample, in order; empty when not filed in a box. */
+
       positionIds: string[]
-      /** An experiment each new sample is linked to. */
+
       experimentId?: string
     }
   | {
@@ -480,7 +463,6 @@ export type BenchAction =
 
 export type BenchActionKind = BenchAction['kind']
 
-/** Plain words for a database error a person should never see raw. */
 export function plainDatabaseError(message: string): string {
   if (/duplicate key|unique constraint|already exists/i.test(message)) {
     return 'Something with that name or key already exists.'
@@ -501,11 +483,9 @@ export function plainDatabaseError(message: string): string {
   return message
 }
 
-/** Plain words for why an action failed. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused action rejects with whatever the transport threw; an Error supplies its message and anything else falls back to the retry line.
-export function describeActionError(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return plainDatabaseError(error.message)
+export function describeActionError(cause: unknown): string {
+  if (cause instanceof Error && cause.message) {
+    return plainDatabaseError(cause.message)
   }
 
   return 'Something went wrong. Try again.'

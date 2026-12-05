@@ -5,11 +5,6 @@ import { SidebarPagesPanel } from '#/components/settings/sidebar-pages-panel'
 import { sidebarPagesQueryKey } from '#/lib/sidebar-pages'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Settings > Lab setup > Sidebar: the pages the lab lists in everyone's
- * sidebar. Projects and Experiments are always shown. Every read is seeded,
- * so nothing is fetched.
- */
 const meta = {
   title: 'Settings/Lab setup/Sidebar',
   parameters: {
@@ -36,7 +31,6 @@ const hiddenClient = screenQueryClient({
   ],
 })
 
-/** A small lab that does not ship samples, log incidents or run pipelines. */
 export const SomePagesHidden: Story = {
   render: () => (
     <QueryClientProvider client={hiddenClient}>
@@ -51,7 +45,6 @@ const viewClient = screenQueryClient({
   data: [{ key: sidebarPagesQueryKey('ws-1'), value: [] }],
 })
 
-/** Someone who can see Lab setup but not change the lab's sidebar. */
 export const ViewOnly: Story = {
   render: () => (
     <QueryClientProvider client={viewClient}>

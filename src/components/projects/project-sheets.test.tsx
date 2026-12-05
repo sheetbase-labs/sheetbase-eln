@@ -30,10 +30,8 @@ interface SheetFixtures {
   calls: { name: string; args: z.infer<ReturnType<typeof z.json>> }[]
 }
 
-/** The stored sheet rows, and every RPC the tab sends. */
 const fixtures: SheetFixtures = { sheets: [], calls: [] }
 
-/** Keep the compiled DataClient real; fixture only the HTTP it sends. */
 const fixtureFetch: typeof fetch = async (input, init) => {
   const request = new Request(
     new URL(input instanceof Request ? input.url : input, 'http://localhost'),
@@ -228,5 +226,4 @@ describe('ProjectSheets', () => {
   })
 })
 
-// The singleton instance client is the one `ProjectSheets` uses by default.
 void client

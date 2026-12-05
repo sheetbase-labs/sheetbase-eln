@@ -11,10 +11,8 @@ import {
 
 const UUID = '4c0e6d8a-1f2b-4a3c-9d4e-5f60718293a4'
 
-/** The options a TanStack Router redirect carries its target in. */
 const redirectOptions = z.object({ href: z.string() })
 
-/** Read the href off a TanStack Router redirect without an unchecked cast. */
 function redirectHref<Thrown>(thrown: Thrown): string | undefined {
   if (!(thrown instanceof Response) || !('options' in thrown)) return undefined
 

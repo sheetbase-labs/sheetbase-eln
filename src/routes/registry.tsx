@@ -4,10 +4,6 @@ import { RegistryList } from '#/components/registry/registry-list'
 import { hasCapability } from '#/lib/capability'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/**
- * Registries: record models ticked as a registry, each entry with a number that
- * never changes, a duplicate check and lineage (migration 0070).
- */
 export const Route = createFileRoute('/registry')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth

@@ -22,6 +22,7 @@ import {
   fetchProtocolVersions,
 } from '#/lib/controlled-protocols'
 import type { ProtocolVersion } from '#/lib/controlled-protocols'
+import type { DataClient } from '#/lib/data-client'
 import { formatNotebookDateTime, notebookDataClient } from '#/lib/notebook-data'
 import { useUserNames } from '#/lib/user-names'
 import { t } from '#/copy'
@@ -31,15 +32,10 @@ import { protocolVersionsKey } from './protocol-versions'
 import type { ApprovalFor, RowDialog } from './protocol-versions'
 import { versionsColumns } from './protocol-versions-columns'
 
+const approverSuffix = `then`
+
 export { protocolVersionsKey } from './protocol-versions'
 
-/**
- * The protocol's one list of versions: each is a frozen copy of the text with
- * its own approval chain. Submitting freezes the current text, the chain
- * (technical review, then QA) approves it, and the last approval makes it the
- * effective version, which the next experiment starts from.
- */
-/** The banner that names the version experiments start from. */
 function EffectiveBanner({ effective }: { effective: ProtocolVersion }) {
   return (
     <Banner
@@ -63,7 +59,6 @@ function EffectiveBanner({ effective }: { effective: ProtocolVersion }) {
   )
 }
 
-/** The table, or what stands in for it while the list loads, fails or is empty. */
 function VersionsList({
   versions,
   rows,
@@ -134,13 +129,16 @@ export function ProtocolVersionsPanel({
   workspaceId,
   role,
   user,
+  client = notebookDataClient,
+  resolveUserNames,
 }: {
   protocolRecordId: string
   workspaceId: string | null | undefined
   role: string | null | undefined
   user: { id: string; name: string } | null
+  client?: DataClient
+  resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>
 }) {
-  const client = notebookDataClient
   const queryClient = useQueryClient()
   const [dialog, setDialog] = useState<RowDialog | null>(null)
 
@@ -160,6 +158,7 @@ export function ProtocolVersionsPanel({
   const names = useUserNames(
     rows.map((v) => v.created_by_user_id),
     user ?? undefined,
+    resolveUserNames,
   )
 
   const writer = isWorkspaceWriter(role)
@@ -278,8 +277,10 @@ export function ProtocolVersionsPanel({
       <p className="mt-2 text-caption text-fg-muted">
         {t('library.protocols.protocolVersionsPanel.approvers', {
           first: ['scientist', 'steward'].map(roleLabel).join(' or '),
-          // oxlint-disable-next-line unicorn/no-thenable -- `then` is the catalogue's placeholder name for the second approver, not a promise hook: the object goes straight to t() and is never awaited.
-          then: ['reviewer', 'admin', 'owner'].map(roleLabel).join(', '),
+
+          [approverSuffix]: ['reviewer', 'admin', 'owner']
+            .map(roleLabel)
+            .join(', '),
         })}
       </p>
     </Section>

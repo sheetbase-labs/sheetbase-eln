@@ -2,7 +2,7 @@ import { t } from '#/copy'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   PageHeader,
@@ -49,10 +49,8 @@ type EvidenceRevision = NonNullable<
   Awaited<ReturnType<typeof fetchRevisionRow>>
 >
 
-/** One block of a frozen revision, as the grid shows it. */
 type FrozenBlock = EvidenceRevision['block_snapshot'][number]
 
-/** One line of a block's content: its text, or the keys it holds. */
 function textSummary(payload: FrozenBlock['payload']): string {
   const text = payload.text ?? payload.title ?? payload.value
   const decoded = z.string().safeParse(text)
@@ -90,7 +88,6 @@ const frozenBlockColumns: RegistryColumn<FrozenBlock>[] = [
   },
 ]
 
-/** What this revision is, how it stands, and what can be done with it. */
 function EvidenceHeader({
   identifier,
   title,
@@ -192,7 +189,6 @@ function EvidenceHeader({
   )
 }
 
-/** The frozen blocks, as the desktop table and the phone list. */
 function FrozenRevisionContent({
   blocks,
   signed,
@@ -277,7 +273,6 @@ function FrozenRevisionContent({
   )
 }
 
-/** The integrity, signature and amendment facts folded into the inspector. */
 function EvidenceInspectorPanel({
   recordId,
   revisionId,
@@ -340,7 +335,6 @@ function EvidenceInspectorPanel({
   )
 }
 
-/** The amendment dialog: a reason, then the new draft opens. */
 function AmendmentDialog({
   open,
   onOpenChange,
@@ -412,8 +406,6 @@ export function EvidencePage() {
 
   const record = recordQuery.data
 
-  // Whether anyone has signed this revision decides what the page may call
-  // it: submitted evidence is frozen, but only a signature makes it signed.
   const signatureRows = useQuery({
     queryKey: signatureQueryKeys.forRecord(recordId),
     queryFn: () => fetchSignaturesForRecord(notebookDataClient, recordId),
@@ -425,11 +417,11 @@ export function EvidencePage() {
     (signatureRows.data ?? []).some((row) => row.revision_id === revisionId)
 
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [amendOpen, setAmendOpen] = useState(false)
   const [note, setNote] = useState('')
   const [exporting, setExporting] = useState(false)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- An amendment opens a new draft on another route; this page unmounts and the destination reads its own queries.
   const amend = useMutation({
     mutationFn: () =>
       createAmendment(sign002DataClient, {
@@ -437,6 +429,12 @@ export function EvidencePage() {
         note: note.trim() || undefined,
       }),
     onSuccess: (result) => {
+      void queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'evidence', revisionId],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: signatureQueryKeys.forRecord(recordId),
+      })
       setAmendOpen(false)
       setNote('')
       toast(t('notebook.evidencePage.amendmentStarted'), {
@@ -447,12 +445,12 @@ export function EvidencePage() {
         params: { recordId: result.recordId },
       })
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused amendment is a caught throw, so it reaches this callback untyped; Error supplies its message.
-    onError: (error: unknown) => {
+
+    onError: (cause: unknown) => {
       toast.error(t('notebook.evidencePage.couldNotAmend'), {
         description:
-          error instanceof Error
-            ? error.message
+          cause instanceof Error
+            ? cause.message
             : t('notebook.evidencePage.theDatabaseRefusedItDescription'),
       })
     },
@@ -522,9 +520,6 @@ export function EvidencePage() {
   const blocks = [...revision.block_snapshot].sort((a, b) => a.order - b.order)
   const digest = revision.integrity_digest ?? '—'
 
-  // The package endpoint answers 404 for a revision the caller cannot read and
-  // 500 for a build failure. Fetch it here so a refusal is a message beside the
-  // button instead of a raw error page replacing the evidence.
   async function exportFile(path: string, fallbackName: string) {
     setExporting(true)
 

@@ -1,7 +1,3 @@
-/**
- * The annotate dialog for a notebook image: draw arrows, drop labels and name
- * gel lanes. Saves only the marks; the uploaded image is never rewritten.
- */
 import * as React from 'react'
 
 import { t } from '#/copy'
@@ -109,7 +105,6 @@ export function ImageAnnotator({
       setPending(null)
       setError(null)
     }
-    // An open editing session keeps its draft when initial data refreshes.
   }
 
   const full = draft.length >= MAX_ANNOTATIONS

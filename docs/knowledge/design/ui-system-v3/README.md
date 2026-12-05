@@ -1,6 +1,6 @@
 ---
 title: Sheetbase UI system v3 — design reference snapshot
-status: reference; adoption proposed by Roadmap 4
+status: reference; adopted design language
 last_reviewed: 2026-09-27
 ---
 
@@ -8,14 +8,14 @@ last_reviewed: 2026-09-27
 
 A verbatim snapshot of the Sheetbase ELN design: 126 screens on a design
 canvas, and the Sheetbase design system they are built from. It is the
-visual and behavioural target for [Roadmap 4](../../roadmap-4/README.md).
+visual and behavioural target now implemented by the production components.
 
 **This folder is reference material, not product code.** Nothing here is
 imported by the application. `design-system/components/bundle.js` and
 `bundle.css` only run inside the design canvas (they expect `window.React` and
-the canvas runtime). Roadmap 4 re-implements the tokens and components in
+the canvas runtime). The ELN re-implements the tokens and components in
 `src/` and in `sheetbase-components`; see
-[`../../roadmap-4/DESIGN_ADOPTION.md`](../../roadmap-4/DESIGN_ADOPTION.md).
+the production components and [DESIGN.md](../../DESIGN.md).
 
 ## Source
 
@@ -58,7 +58,7 @@ screen's `support.js` with `runtime/dc-runtime.js`, answers Google Fonts
 requests from the `@fontsource-variable` packages the app ships, and writes
 `tests/visual/design-reference/<Screen>-<theme>.png` at each board's size from
 `canvas.json`. It needs no network, and repeated renders are byte-identical.
-These images are the expected images for the Roadmap 4 visual parity suite
+These images are the expected images for the visual parity suite
 (DSYS-06). Set `CHROMIUM_PATH` to use a preinstalled Chromium.
 
 ## Updating the snapshot
@@ -73,7 +73,7 @@ Prettier so files stay byte-identical to the source.
 Open the `.dc.html` for structure, component usage (`Sheetbase.*` mounts) and
 states; open the matching `screen-text/*.txt` for copy. The sample data (EXP-0142,
 DS-0311, SMP-2231 and so on) is one consistent scenario across all screens and is
-reproduced exactly by the Roadmap 4 design seed (DSYS-05). Screens are 1440 px wide unless listed otherwise;
+reproduced exactly by the design seed. Screens are 1440 px wide unless listed otherwise;
 phone screens are 390×844.
 
 ## Screen index

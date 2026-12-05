@@ -15,10 +15,6 @@ import { t } from '#/copy'
 import { words } from '#/lib/pipelines/simple/words'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 
-/**
- * Every version of a pipeline in the mode it was written in, as a section of
- * the Activity tab: open one read-only or duplicate it as a new pipeline.
- */
 export function HistorySection({
   pipelineId,
   workspaceId,

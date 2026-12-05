@@ -1,32 +1,4 @@
-/**
- * ASSIST-02 — Drafting & Transformation Assistance.
- *
- * Deterministic local proposal builders, grounded in canonical state, with
- * preview-before-commit. Every proposal is inspectable, clearly marked as
- * generated (PRODUCT.md:91 — distinguishable, reviewable, attributable),
- * and accepted only through the ordinary canonical operation:
- *
- * - `notebook_text` drafts become ordinary `rich_text` blocks via the
- *   canonical `insertBlock` path (normal permissions, validation,
- *   provenance) — and only on explicit Accept. No new block types:
- *   `ai_summary` does not exist and is not added here.
- * - `import_mapping` suggestions extend the existing exact-match suggester
- *   (`suggestImportMappings`) with confidence + reason + preview; Accept
- *   applies the mapping through the ordinary `mapImportSheet` /
- *   `validateAndCommitImport` path the import wizard already commits
- *   through.
- * - `chart_config` proposals target the chart configurator: a valid
- *   `ChartSpec` per the existing `validateChartSpec` validators, previewed
- *   in the renderer, loaded via the configurator's `onSpecChange` on
- *   Accept.
- * Discard leaves zero state: builders are pure, the panel never mutates,
- * and the accept helpers are the only mutation seam (called by the host,
- * never by the proposal itself).
- *
- * Facts-primary pattern (as in ASSIST-01): deterministic local builders
- * are the facts; the gateway stub phrasing (`stubPhraseDraft`) is marked
- * assistance-only and rendered beside — never instead of — the proposal.
- */
+import { z } from 'zod'
 
 import { AI_CONTEXT_VERSION } from './ai-context'
 import type { AiContextEnvelope } from './ai-context'
@@ -51,37 +23,31 @@ import type { ImportColumnMapping, ImportTargetField } from './import-mapping'
 import { insertBlock } from './notebook-mutations'
 import type { InsertBlockResult } from './notebook-mutations'
 
-/**
- * Badge rendered beside every proposal preview. Assistance is
- * distinguishable from canonical state: grounded proposal first, model
- * phrasing clearly marked, never authoritative.
- */
 export const GENERATED_DRAFT_BADGE =
   'Generated draft — review before accepting.' as const
 
 export interface AssistDraftMarking {
   badge: typeof GENERATED_DRAFT_BADGE
-  /** Always true: proposals are assistance, accepted only by human review. */
+
   assistance: true
 }
 
 interface AssistDraftBase {
   title: string
-  /** Deterministic summary of what the draft proposes, in workspace terms. */
+
   summary: string
-  /** Every cited source, in claim order. */
+
   citations: AssistCitation[]
-  /** Which canonical state the proposal was assembled from. */
+
   groundedFrom: string
   marking: AssistDraftMarking
 }
 
-/** A notebook text draft: ordinary `rich_text` content on Accept. */
 export interface AssistTextDraftProposal extends AssistDraftBase {
   kind: 'notebook_text'
-  /** Plain-text draft, assembled deterministically from cited sources. */
+
   draftText: string
-  /** Canonical block insert args applied only on explicit Accept. */
+
   block: { type: 'rich_text'; payload: RichTextPayload }
 }
 
@@ -91,11 +57,10 @@ export interface ImportMappingSuggestion {
   source: string
   mapping: ImportColumnMapping
   confidence: ImportMappingConfidence
-  /** Why this target was suggested (or why the column is left ignored). */
+
   reason: string
 }
 
-/** Structured field-mapping suggestions for an import, with preview. */
 export interface AssistMappingProposal extends AssistDraftBase {
   kind: 'import_mapping'
   headers: string[]
@@ -104,11 +69,10 @@ export interface AssistMappingProposal extends AssistDraftBase {
   ignoredCount: number
 }
 
-/** A chart-configuration proposal targeting the configurator. */
 export interface AssistChartProposal extends AssistDraftBase {
   kind: 'chart_config'
   spec: ChartSpec
-  /** One deterministic rationale line per choice (type, x, y). */
+
   rationale: string[]
 }
 
@@ -120,12 +84,6 @@ const MARKING: AssistDraftMarking = {
   assistance: true,
 }
 
-/**
- * Minimal context a draft can ground in: envelope version + objects.
- * A full `AiContextEnvelope` satisfies this, as does a local summary of
- * rows already visible to the actor (no new reads — see
- * `summariseNotebookBlocks`). Only `objects` and `version` are read.
- */
 export type AssistDraftContext = Pick<AiContextEnvelope, 'version' | 'objects'>
 
 function envelopeCitations(
@@ -164,10 +122,6 @@ function envelopeCitations(
   return out
 }
 
-// ---------------------------------------------------------------------------
-// (a) Notebook text / summary drafts grounded in record context.
-// ---------------------------------------------------------------------------
-
 function textNode(text: string): RichTextTextNode {
   return { type: 'text', text }
 }
@@ -184,22 +138,14 @@ function draftPayload(paragraphs: string[]): RichTextPayload {
   }
 }
 
-/**
- * Build a notebook text draft grounded in the cited record context.
- * Deterministic template over envelope sections + retrieval citations —
- * no model call. `keyPoints` are caller-supplied verbatim excerpts of
- * already-cited content, listed in the draft under their own heading.
- * Returns null when there are no sources: a draft with no cited context
- * would be ungrounded, so no proposal is offered.
- */
 export function buildTextDraftProposal(input: {
   recordTitle: string
   focus?: string
   envelope?: AssistDraftContext | AiContextEnvelope | null
   citations?: AiCitation[] | null
-  /** Verbatim excerpts of cited content; rendered under their own heading. */
+
   keyPoints?: string[]
-  /** Override for callers whose sources are not AI-01/AI-02 assembled. */
+
   groundedFrom?: string
 }): AssistTextDraftProposal | null {
   const cited = envelopeCitations(input.envelope, input.citations)
@@ -256,12 +202,6 @@ export function buildTextDraftProposal(input: {
   }
 }
 
-/**
- * Accept a text draft through the ordinary canonical operation: validate
- * at the boundary, then `insertBlock` with the caller's actor/permissions.
- * The inserted block is ordinary `rich_text` content — the generated
- * marking lives in the proposal UI, not in a new block type.
- */
 export async function acceptTextDraft(
   client: DataClient,
   args: {
@@ -273,7 +213,7 @@ export async function acceptTextDraft(
 ): Promise<InsertBlockResult> {
   const validation = validateBlock({
     type: args.proposal.block.type,
-    payload: args.proposal.block.payload,
+    payload: z.record(z.string(), z.json()).parse(args.proposal.block.payload),
   })
 
   if (!validation.ok) {
@@ -285,33 +225,22 @@ export async function acceptTextDraft(
   return insertBlock(client, {
     recordId: args.recordId,
     type: args.proposal.block.type,
-    payload: args.proposal.block.payload,
+    payload: z.record(z.string(), z.json()).parse(args.proposal.block.payload),
     afterBlockId: args.afterBlockId,
     expectedStructureVersion: args.expectedStructureVersion,
   })
 }
 
-/** Max blocks summarised into one draft context; beyond this a truncation section is added. */
 export const MAX_DRAFT_SOURCE_BLOCKS = 20 as const
 
-/** Max chars kept per block body; longer bodies are cut with an ellipsis marker. */
 export const MAX_DRAFT_CHARS_PER_BLOCK = 500 as const
 
-/** What the notebook blocks visible to the actor summarise to. */
 export interface NotebookBlocksSummary {
   context: AssistDraftContext
   keyPoints: string[]
   groundedFrom: string
 }
 
-/**
- * Summarise the notebook blocks already visible to the actor into draft
- * context + verbatim key points. Pure and local: performs no reads, so it
- * grants no access beyond what the caller already holds — the caller passes
- * the blocks it has rendered. Each block becomes one quoted body;
- * rich_text resolves to its plain text (cut with a marker past the char
- * cap); other types contribute a type line with no invented content.
- */
 export function summariseNotebookBlocks(input: {
   recordId: string
   title: string
@@ -373,10 +302,6 @@ export function summariseNotebookBlocks(input: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// (b) Structured transformation / field-mapping suggestions for imports.
-// ---------------------------------------------------------------------------
-
 function normalise(value: string): string {
   return value.trim().toLowerCase()
 }
@@ -421,9 +346,6 @@ function closeTarget(
     }
   }
 
-  // Token containment for renamed-but-recognisable headers (e.g.
-  // "sample_id" vs "Sample"). Tokens shorter than 3 chars never match so
-  // single-letter columns do not fuzzy-bind to unrelated fields.
   for (const field of fields) {
     const labelTokens = normalise(String(field.label))
       .split(/[^a-z0-9]+/g)
@@ -454,15 +376,6 @@ function closeTarget(
   return null
 }
 
-/**
- * Suggest field mappings for import headers. Extends the existing
- * exact-match suggester: exact matches keep confidence `exact`; headers
- * differing only by separators/case or sharing a recognisable token are
- * offered as `close` with a reason; everything else is `ignore` with
- * confidence `none`. Deterministic and local — no model call. The caller
- * commits through the ordinary import path (`mapImportSheet` +
- * `validateAndCommitImport`); this function never writes.
- */
 export function suggestMappingProposal(
   headers: string[],
   fields: ImportTargetField[],
@@ -526,16 +439,11 @@ export function suggestMappingProposal(
   }
 }
 
-/** Project a mapping proposal back to the ordinary mapping the import path commits. */
 export function applyMappingProposal(
   proposal: AssistMappingProposal,
 ): ImportColumnMapping[] {
   return proposal.suggestions.map((suggestion) => suggestion.mapping)
 }
-
-// ---------------------------------------------------------------------------
-// (c) Chart / analysis configuration proposals targeting the configurator.
-// ---------------------------------------------------------------------------
 
 export interface AssistChartField {
   fieldId: string
@@ -555,28 +463,13 @@ function isNumericType(logicalType: string): boolean {
   )
 }
 
-/**
- * Propose a valid `ChartSpec` for the given dataset fields. Deterministic
- * rules over canonical schema metadata — no model call:
- *
- * - one usable field → `histogram` of that field (x is null per validator);
- * - categorical/datetime x + numeric y → `bar`;
- * - two numerics → `scatter`;
- * - otherwise → `summary` of the first field.
- *
- * The returned spec always passes `validateChartSpec`; null is returned
- * when no valid spec can be grounded (bad dataset id, no fields).
- * Accept loads the spec through the configurator's `onSpecChange` and the
- * renderer previews it — no new mutation path.
- */
 export function proposeChartSpec(input: {
   datasetId: string
   fields: AssistChartField[]
   preferredType?: ChartType
 }): AssistChartProposal | null {
   if (!isUuid(input.datasetId)) return null
-  // Field bindings resolve by stable UUID (validateChartSpec rejects
-  // anything else), so only UUID fields can ground a valid proposal.
+
   const fields = input.fields.filter((field) => isUuid(field.fieldId))
 
   if (fields.length === 0) return null
@@ -586,8 +479,6 @@ export function proposeChartSpec(input: {
   const y = numerics[0] ?? first
   const x = categories.find((field) => field.fieldId !== y.fieldId) ?? null
 
-  // Explicit requests bind by the validator's x rules: null-x types drop
-  // x, x-requiring types fail closed without a categorical field.
   if (input.preferredType !== undefined) {
     const type = input.preferredType
     const needsX = CHART_TYPES_REQUIRING_X.includes(type)
@@ -613,10 +504,6 @@ export function proposeChartSpec(input: {
     )
   }
 
-  // Automatic rules, most-structured plot first: a categorical x against a
-  // numeric y plots as bars; two numerics plot pairwise; a lone measured
-  // field summarises as a distribution; otherwise the first field is
-  // summarised.
   if (x && isNumericType(y.logicalType)) {
     return buildChartProposal(
       input.datasetId,
@@ -674,11 +561,6 @@ export function proposeChartSpec(input: {
   )
 }
 
-/**
- * A chart proposal for a type and fields chosen elsewhere (the model's pick).
- * Bound through the same builder and validator as the rule-based proposal, so
- * a choice the validator refuses comes back null and the caller falls back.
- */
 export function proposeChartSpecFromChoice(input: {
   datasetId: string
   fields: AssistChartField[]
@@ -780,15 +662,6 @@ function buildChartProposal(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Model phrasing (AI-03). Marked assistance, never the proposal.
-// ---------------------------------------------------------------------------
-
-/**
- * Ask the workspace's model to put a proposal in plain words. Returns null
- * when no real model answered. The result MUST be rendered with the
- * generated-draft banner beside the grounded proposal, never instead of it.
- */
 export async function phraseDraft(
   proposal: AssistDraftProposal,
   run: PageAiRunner,

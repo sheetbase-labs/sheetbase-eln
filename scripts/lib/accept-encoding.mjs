@@ -1,8 +1,3 @@
-/**
- * Whether an Accept-Encoding header allows `token` (for example "br"). Each
- * entry is `name` or `name;q=weight`; a weight of 0 refuses it, and `*`
- * stands for any encoding not named. Missing or empty means identity only.
- */
 export function acceptsEncoding(header, token) {
   if (!header) return false
   let wildcard = null

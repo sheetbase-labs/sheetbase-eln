@@ -7,12 +7,8 @@ import { invalid, likeValue, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { DataClient } from '#/lib/data-client'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
-/**
- * `sheetbase.measurement_table.query`: the rows of one kind of result across
- * every dataset the person can open, with the dataset and snapshot of each row,
- * through the same call as the app and as the signed-in person.
- */
 export const measurementResultsReadSchema = z.strictObject({
   table: z
     .string()
@@ -86,7 +82,6 @@ interface DatasetMatch {
   display_id: string | null
 }
 
-/** The one measurement table a person means, or a message saying which. */
 export async function findMeasurementTable(
   client: DataClient,
   text: string,
@@ -121,7 +116,6 @@ export async function findMeasurementTable(
   }
 }
 
-/** Dataset ids for names or display ids, or a message when one is not found. */
 async function findDatasets(
   client: DataClient,
   texts: readonly string[],
@@ -131,7 +125,6 @@ async function findDatasets(
   for (const text of texts) {
     const like = likeValue(text)
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A name that matches nothing stops the lookup with its own message.
     const rows = await client.list<DatasetMatch>(
       'datasets',
       `?or=(name.ilike.${like},display_id.ilike.${like})&select=id,name,display_id&limit=6`,
@@ -189,7 +182,6 @@ async function findRecordId(
   }
 }
 
-/** The query a tool call asks for, with names turned into ids. */
 export async function resultQueryFor(
   client: DataClient,
   input: Pick<
@@ -233,8 +225,8 @@ export async function resultQueryFor(
 
 export async function runMeasurementResultsReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is immediately checked by measurementResultsReadSchema before use.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = measurementResultsReadSchema.safeParse(args)

@@ -17,13 +17,6 @@ import { relatedWorkQueryKeys } from '#/lib/related-work'
 import type { TimelineEventWire } from '#/lib/sign-002'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The record page every kind uses (`src/components/record-page`): the header
- * names the record and says its ID and status once with up to four facts, one
- * main action with the rest under ⋯, one state line, tabs that end on History,
- * and a side panel of properties, links and recent activity. Outside a pane the
- * Follow bell has no pane header to go to, so it sits in the ⋯ menu on a phone.
- */
 const RECORD = '0198d970-e266-4000-8000-00000000b001'
 
 const now = Date.now()
@@ -75,7 +68,7 @@ function Lot({
   locked = false,
 }: {
   state?: boolean
-  /** An approved record: one line says it is locked, with Amend. */
+
   locked?: boolean
 }) {
   return (
@@ -179,7 +172,6 @@ export const InGoodStanding: Story = { args: { state: false } }
 
 export const Locked: Story = { args: { locked: true } }
 
-/** The slot lends its children to the pane header, or shows the fallback. */
 export const SlotOutsideAPane: Story = {
   render: () => (
     <PaneHeaderSlot

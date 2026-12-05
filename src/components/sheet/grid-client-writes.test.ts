@@ -2,11 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { gridWrites } from './grid-client-writes'
 import type { GridClientLayout } from './grid-client-layout'
-import type { SheetbaseGridProps } from './sheetbase-grid'
+import type { SheetbaseGridColumn, SheetbaseGridProps } from './sheetbase-grid'
 
 type Mutation = Parameters<ReturnType<typeof gridWrites>['onMutation']>[0]
 
-/** A one-cell edit, as the grid reports it, optionally the undo of that edit. */
 function mutation(direction?: 'backward'): Mutation {
   return {
     label: 'Edit A1',
@@ -20,16 +19,25 @@ function mutation(direction?: 'backward'): Mutation {
 function setup() {
   const onCellsChange = vi.fn()
 
-  // SAFETY: the write adapter reads only the column and row ids of the layout.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- test fixture.
-  const layout = {
-    columns: [{ id: 'name' }],
-    rows: [{ id: 'row-1' }],
-  } as unknown as GridClientLayout
+  const column: SheetbaseGridColumn = {
+    id: 'name',
+    label: 'Name',
+    source: 'bound',
+    type: 'text',
+  }
 
-  // SAFETY: the write adapter reads only `onCellsChange` from the props here.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- test fixture.
-  const props = { onCellsChange } as unknown as SheetbaseGridProps
+  const layout: GridClientLayout = {
+    columns: [column],
+    rows: [{ id: 'row-1', cells: [''] }],
+    columnIndex: new Map([['name', 0]]),
+    rowIndex: new Map<string | undefined, number>([['row-1', 0]]),
+  }
+
+  const props: SheetbaseGridProps = {
+    columns: layout.columns,
+    rows: layout.rows,
+    onCellsChange,
+  }
 
   return { onCellsChange, onMutation: gridWrites(props, layout).onMutation }
 }

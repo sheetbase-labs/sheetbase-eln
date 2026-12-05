@@ -1,7 +1,3 @@
-/**
- * Subscribe to the Schedule in a calendar app. Makes a private link (the secret
- * is shown once), lists the person's links and lets them revoke any.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -40,7 +36,6 @@ import type { ScheduleInstrument } from './schedule-data'
 
 const client = notebookDataClient
 
-/** The scopes a subscription can cover, in the order they are offered. */
 const FEED_SCOPES = [
   'mine',
   'instrument',
@@ -263,8 +258,13 @@ export function SubscribeDialog({
                   <Button
                     size="sm"
                     nativeButton={false}
-                    // react-doctor-disable-next-line react-doctor/anchor-has-content -- Button forwards its visible open-in-calendar children to this anchor through Base UI's render prop.
-                    render={<a href={webcalUrl(link)} />}
+
+                    render={
+                      <a
+                        href={webcalUrl(link)}
+                        aria-label={t('calendarFeed.open')}
+                      />
+                    }
                   >
                     {t('calendarFeed.open')}
                   </Button>

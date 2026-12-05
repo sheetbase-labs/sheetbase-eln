@@ -13,10 +13,6 @@ import { auditVerificationKeys } from '#/lib/audit-verification-status'
 
 import { holdRead, screenQueryClient } from './screen-stories'
 
-/**
- * The review inspector's evidence sections: who signed the revision, and what
- * has moved since. Both are single reads, which a story seeds.
- */
 const RECORD_ID = 'record-1'
 const REVISION_ID = 'revision-1'
 
@@ -105,8 +101,6 @@ const meta = {
   args: { recordId: RECORD_ID, revisionId: REVISION_ID },
   decorators: [
     (Story, context) => {
-      // Storybook keeps `parameters` as an open bag; every story in this file
-      // supplies the client it seeded, built by `screenQueryClient`.
       const client: QueryClient = context.parameters.client
 
       return (
@@ -124,25 +118,20 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The signatures that attest this revision. */
 export const Signatures: Story = { parameters: { client: signed } }
 
-/** Signatures still loading. */
 export const SignaturesLoading: Story = { parameters: { client: loading } }
 
-/** Nothing has moved since signing. */
 export const NoDrift: Story = {
   parameters: { client: signed },
   render: (args) => <EvidenceDrift revisionId={args.revisionId} />,
 }
 
-/** A rename, a newer dataset version and later comments, in words. */
 export const Drifted: Story = {
   parameters: { client: moved },
   render: (args) => <EvidenceDrift revisionId={args.revisionId} />,
 }
 
-/** Measured from submission rather than signing. */
 export const DriftUnsigned: Story = {
   parameters: { client: moved },
   render: (args) => (
@@ -150,7 +139,6 @@ export const DriftUnsigned: Story = {
   ),
 }
 
-/** The drift read is still loading. */
 export const DriftLoading: Story = {
   parameters: { client: loading },
   render: (args) => <EvidenceDrift revisionId={args.revisionId} />,

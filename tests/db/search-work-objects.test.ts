@@ -1,8 +1,3 @@
-/**
- * SEARCH-02 — projects, pipelines and analyses are indexed by api.search, so
- * they rank, page and count with everything else, match the start of a name,
- * honour the archived scope and stay inside the caller's workspace.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -131,7 +126,7 @@ describe('SEARCH-02 projects, pipelines and analyses in api.search', () => {
     expect(byType.analysis?.map((r) => r.record_id).sort()).toEqual(
       [VIEW, DEFINITION].sort(),
     )
-    // A project leads with its display id, the id a person quotes, not its key.
+
     expect(byType.project?.find((r) => r.record_id === PROJECT)).toMatchObject({
       identifier: expect.stringMatching(/^PRJ-\d+$/),
       deep_link: `/projects/${PROJECT}`,
@@ -140,7 +135,7 @@ describe('SEARCH-02 projects, pipelines and analyses in api.search', () => {
       deep_link: `/pipelines/${PIPELINE}`,
     })
     expect(byType.analysis?.[0]!.deep_link).toMatch(/^\/analysis\//)
-    // They count with the rest: one total for the whole result.
+
     expect(new Set(rows.map((r) => r.total_count)).size).toBe(1)
     expect(Number(rows[0]!.total_count)).toBe(rows.length)
   })
@@ -155,8 +150,7 @@ describe('SEARCH-02 projects, pipelines and analyses in api.search', () => {
 
     const byKey = await search(member, 'zebr', { resultType: 'project' })
     expect(byKey.map((r) => r.record_id)).toContain(PROJECT)
-    // The key is a full-text hit; the other project matches only as a
-    // substring of its title, so the key's match ranks first.
+
     const exactKey = await search(member, 'ZEBRA', { resultType: 'project' })
     expect(exactKey[0]).toMatchObject({ record_id: PROJECT })
   })

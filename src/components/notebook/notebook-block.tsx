@@ -13,22 +13,6 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { Icon } from '#/components/icons'
 
-/**
- * NotebookBlock — a composable visual frame for one block in a notebook
- * (structured prose, table, chart, plate map, …). It is presentational
- * only; notebook persistence (order, content, saving) lives in the route,
- * not here (UI-006).
- *
- * States: default, selected, editing, dragging, invalid, locked, loading
- * and read-only. Drag handle and action menu are focusable buttons so
- * keyboard users can reach them; they become visible on hover/focus rather
- * than being mouse-only.
- *
- * The drag handle (six-dots grip icon) also serves as a click target for
- * the block actions menu — a Notion-style pattern where clicking the handle
- * opens Delete / Duplicate / Move up / Move down.
- */
-
 export type NotebookBlockState =
   | 'default'
   | 'selected'
@@ -40,79 +24,44 @@ export type NotebookBlockState =
   | 'read-only'
 
 export interface NotebookBlockProps {
-  /** Block type tag, e.g. "Text", "Table", "Chart". */
   label: string
-  /** Visible, user-editable title for the block. When empty/undefined,
-   * no heading is rendered and no space is consumed. */
+
   title?: string
-  /** Called when the user edits the title (blur/Enter). When provided,
-   * the title renders as an editable input in editing state. */
+
   onTitleChange?: (title: string) => void
   children: React.ReactNode
   state?: NotebookBlockState
-  /** Drag handle affordance. Focusable; aria-label customisable. */
+
   draggable?: boolean
-  /**
-   * The gutter handle itself, for a caller that owns how a row is picked up.
-   * The notebook passes `NotebookBlockHandle`, which is the sortable item's
-   * own handle and carries its drag listeners; when this is given, `draggable`
-   * and the built-in button are not used.
-   */
+
   handle?: React.ReactNode
-  /**
-   * Native drag event forwarded from the handle so the owning document can
-   * set dataTransfer and a drag image (ELN-006). Older `() => void` callers
-   * still work — the event is an extra argument they can ignore.
-   */
+
   onDragStart?: (event: React.DragEvent<HTMLButtonElement>) => void
-  /** Fired when the OS drag ends (including cancelled drops) so the owner
-   * can clear drag/drop-target state. */
+
   onDragEnd?: (event: React.DragEvent<HTMLButtonElement>) => void
-  /** Action buttons rendered in the header (e.g. "Edit", "Insert below"). */
+
   actions?: React.ReactNode
-  /** Overflow menu items (rendered as a DropdownMenu). */
+
   menuItems?: {
     id: string
     label: string
     onSelect?: () => void
     disabled?: boolean
     separatorAfter?: boolean
-    /** The action selects another block (an insert or a copy), so closing the
-     * menu must not hand focus, and with it the selection, back to this one. */
+
     movesSelection?: boolean
   }[]
-  /** Extra menu nodes (for example an Insert below submenu). */
+
   menuExtra?: React.ReactNode
   className?: string
-  /** Accessible label for the block region. */
+
   ariaLabel?: string
-  /**
-   * This block is a member of a multi-row prose run. The frame is removed so
-   * the run reads as one column: no state ring, no vertical padding and no
-   * title row. The hover gutter handle and the overflow menu stay, because
-   * they are how the row is reordered, duplicated and commented.
-   */
+
   continuous?: boolean
-  /**
-   * Put the row's tools in the left gutter under the grip, for a block that
-   * has its own toolbar along its top edge (a sheet card).
-   */
+
   toolbarInGutter?: boolean
 }
 
-/**
- * The row's state treatment.
- *
- * A selected or edited block does **not** change colour. Notion's convention,
- * and the one that keeps work dominant over chrome: while you are writing in a
- * callout, the callout is still a callout — the field you are in, the caret and
- * the hover-revealed handle already say which block is active. A tinted ring
- * around it puts a blue box around the work instead.
- *
- * The states that do paint are the ones with something to say: dragging,
- * invalid and locked. Keyboard focus is separate, and stays visible through
- * `focus-visible` on the row.
- */
 const stateRing: Record<NotebookBlockState, string> = {
   default: 'bg-transparent',
   selected: 'bg-transparent',
@@ -124,10 +73,6 @@ const stateRing: Record<NotebookBlockState, string> = {
   'read-only': 'bg-transparent',
 }
 
-/** A block's vertical padding. A prose run member has none, because the run
- * is one column. A read-only document has no insert gap between blocks, so the
- * padding is the whole gap: wide enough that a result and its conclusion read
- * as two things, not one crowded one. */
 function blockPadding(continuous: boolean, readOnly: boolean): string {
   if (continuous) return 'py-0'
 
@@ -166,9 +111,7 @@ export function NotebookBlock({
     <div
       className={cn(
         'group relative',
-        // A prose run member contributes no frame of its own: the run is one
-        // column, so a ring or a vertical gap here would re-create the seams
-        // the run exists to hide.
+
         blockPadding(continuous, readOnly),
         !continuous && stateRing[state],
         className,
@@ -281,27 +224,35 @@ function BlockGrip({
 }) {
   if (!handle && !draggable) return null
 
+  const grip = React.isValidElement<{
+    onClick?: React.MouseEventHandler
+  }>(handle) ? (
+    React.cloneElement(handle, {
+      onClick: (event: React.MouseEvent) => {
+        handle.props.onClick?.(event)
+        onClick()
+      },
+    })
+  ) : (
+    <button
+      type="button"
+      aria-label={t('notebook.notebookBlock.ariaLabel')}
+      draggable
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      onClick={onClick}
+      className="cursor-grab rounded p-0.5 text-fg-muted opacity-0 outline-none transition-[opacity,background-color,color,scale] duration-150 ease-out hover:bg-surface-hover hover:text-fg focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 active:cursor-grabbing"
+    >
+      <Icon name="move" size={14} />
+    </button>
+  )
+
   return (
-    // Only delegates clicks from the native grip button. Space/Enter belong
-    // to drag sensing; the separate Block actions button owns keyboard menus.
-    // react-doctor-disable-next-line react-doctor/click-events-have-key-events, react-doctor/no-static-element-interactions
     <div
       data-print-hide
-      onClick={onClick}
       className="absolute -left-6 top-2 flex w-5 items-center justify-center"
     >
-      {handle ?? (
-        <button
-          type="button"
-          aria-label={t('notebook.notebookBlock.ariaLabel')}
-          draggable
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          className="cursor-grab rounded p-0.5 text-fg-muted opacity-0 outline-none transition-[opacity,background-color,color,scale] duration-150 ease-out hover:bg-surface-hover hover:text-fg focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 active:cursor-grabbing"
-        >
-          <Icon name="move" size={14} />
-        </button>
-      )}
+      {grip}
     </div>
   )
 }
@@ -317,8 +268,6 @@ function BlockActionsMenu({
   onOpenChange: (open: boolean) => void
   readOnly: boolean
 }) {
-  // Read when the close animation ends, which can be after the inserted block
-  // has already been selected.
   const selectionMovedRef = React.useRef(false)
 
   return (
@@ -363,7 +312,6 @@ function BlockActionsMenu({
   )
 }
 
-/** Title editing keeps its draft separate from the block's scientific payload. */
 function NotebookBlockTitle({
   title,
   editing,

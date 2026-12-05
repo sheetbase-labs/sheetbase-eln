@@ -15,12 +15,11 @@ export interface RecordLinkWire {
   target_identifier: string
   target_record_id: string | null
   link_type: string
-  /** The part of the experiment it was made in; none for an experiment without parts. */
+
   part_id?: string | null
   created_at: string
 }
 
-/** The experiment row the page header reads, as the endpoint returns it. */
 export interface ExperimentRecordRow {
   id: string
   workspace_id: string
@@ -77,10 +76,6 @@ export function experimentStatusFor(status: string): {
   return experimentStatus(status)
 }
 
-/**
- * "Day 3 of 10" while an experiment with parts is running: how far along the
- * calendar it is, out of the day of its last part.
- */
 export function experimentRunningDay({
   status,
   startedAt,
@@ -109,11 +104,6 @@ export function experimentRunningDay({
   })
 }
 
-/**
- * Why the pane header calls the notebook read-only: the reviewer reads the
- * submitted version, an approved record is locked, and any other lock is
- * read-only too.
- */
 export function experimentFrozenReason({
   reviewing,
   status,
@@ -132,7 +122,6 @@ export function experimentFrozenReason({
     : true
 }
 
-/** How many plate runs the experiment holds; they are data too and share their list with the Plates tab. */
 export function useExperimentPlateRunCount(recordId: string) {
   const runs = useQuery({
     queryKey: plateRunKeys.forRecord(recordId),

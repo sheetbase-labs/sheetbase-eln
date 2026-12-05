@@ -11,23 +11,6 @@ import {
 import type { DesignState, DesignStateSpec } from './design-states'
 import { signInAsDesignUser } from './sign-in'
 
-/**
- * DSYS-06 — drive the parity browser into a design screen's state.
- *
- * The reference renderer (`scripts/design-reference.mts`) opens a static
- * snapshot with the design's own clock, theme and frame size. The application
- * is live, so this driver reproduces the same conditions — the seeded user's
- * session, the design clock, the theme, the viewport — and then applies the
- * state. A state the app cannot be driven into throws
- * `UnsupportedDesignStateError` instead of silently comparing the wrong page.
- *
- * Routes in `DESIGN_STATES` use the design's display identifiers
- * (PRJ-/EXP-/SMP-/DS-/SHT-/INS-/CB-/PL-). The app resolves them in the route
- * beforeLoad and redirects to the canonical UUID, so navigating the raw design
- * route exercises that routing rather than a test-side rewrite.
- */
-
-/** Thrown when a declared state has no driver, or cannot be reached. */
 export class UnsupportedDesignStateError extends Error {
   constructor(state: string, detail: string) {
     super(`Cannot drive design state "${state}": ${detail}`)
@@ -35,7 +18,6 @@ export class UnsupportedDesignStateError extends Error {
   }
 }
 
-/** Validate activation before any browser request to a scenario database. */
 function scenarioFixture(state: DesignState) {
   const screen = z
     .enum(['ReviewSign', 'SettingsSignature', 'HomeFirstRun'])
@@ -121,13 +103,6 @@ function scenarioFixture(state: DesignState) {
   return { ...fixture, route: new URL(fixture.route, origin).href }
 }
 
-/**
- * Display-identifier routing lives in the app (route beforeLoad resolves the
- * design ID to the canonical UUID and redirects), so parity navigates the raw
- * design route and no longer rewrites it here.
- */
-
-/** Wait for SSR chrome and client queries to settle. */
 async function settle(page: Page): Promise<void> {
   await page
     .waitForFunction(
@@ -145,12 +120,6 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(400)
 }
 
-/**
- * Make the screen's data requests behave like the state. The app reads all
- * data through the `/api/db` proxy, so one interception covers list and detail
- * screens: `empty` returns no rows, `error` returns a 500, `loading` never
- * resolves.
- */
 async function interceptData(
   page: Page,
   kind: 'empty' | 'error' | 'loading',
@@ -221,10 +190,8 @@ async function applyState(page: Page, spec: DesignStateSpec): Promise<void> {
     case 'empty':
     case 'error':
     case 'loading':
-      return // applied before navigation
+      return
     case 'offline':
-      // The document is served by the app's server, so go offline only after
-      // the page has loaded; the client data stream then fails.
       await page.context().setOffline(true)
       await page.waitForTimeout(500)
       return
@@ -288,10 +255,6 @@ async function applyState(page: Page, spec: DesignStateSpec): Promise<void> {
   }
 }
 
-/**
- * Put `page` into the exact conditions the design reference was rendered with,
- * drive `state`, and leave the page ready for `toHaveScreenshot`.
- */
 export async function visitDesignState(
   page: Page,
   state: DesignState,
@@ -312,9 +275,7 @@ export async function visitDesignState(
 
   await page.setViewportSize(size)
   await page.emulateMedia({ colorScheme: state.theme, reducedMotion: 'reduce' })
-  // The unchanged boards show Mac keyboard glyphs. Emulate the browser's
-  // platform through Chromium, leaving the product's formatter and handlers
-  // untouched; changing rendered labels would conceal a product mismatch.
+
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setUserAgentOverride', {
     userAgent: (await page.evaluate(() => navigator.userAgent)).replace(
@@ -323,14 +284,11 @@ export async function visitDesignState(
     ),
     platform: 'MacIntel',
   })
-  // Native scenarios use current operation dates. Do not disguise the
-  // unresolved historical-clock mismatch with a browser-only override.
+
   if (spec.kind !== 'scenario' && spec.kind !== 'signed-out') {
     await page.clock.install({ time: DESIGN_CLOCK })
   }
-  // R5-SHELL-02: the appearance setting lives in the `sb-theme` cookie (so the
-  // server renders it first paint). Force the screen's theme so the comparison
-  // is not decided by the seeded user's preference.
+
   await page.addInitScript((theme) => {
     try {
       document.cookie = `sb-theme=${theme}; path=/`
@@ -348,11 +306,7 @@ export async function visitDesignState(
   }
 
   await signInAsDesignUser(page, userId)
-  // Raw design route: the app's beforeLoad resolves the display ID to the
-  // canonical UUID and redirects, so this exercises the real routing.
-  // Two stable SSR screenshots can precede hydration and its real queries.
-  // Wait for browser data activity, not global network-idle (the live-event
-  // stream remains open). Loading states deliberately keep those reads open.
+
   const pending = new Set<Request>()
   const onRequest = (request: Request) => {
     if (new URL(request.url()).pathname.startsWith('/api/db/')) {

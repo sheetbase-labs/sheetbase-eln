@@ -1,8 +1,3 @@
-/**
- * Changing an email address: the link goes to the new address, the address only
- * changes when the link is opened, a link works once and for an hour, and the
- * old sign-ins end.
- */
 import { Pool } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

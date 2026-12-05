@@ -4,6 +4,7 @@ import {
   Workbook,
 } from '@sheetbase-labs/sheetbase-table'
 import type { CellBinding, Worksheet } from '@sheetbase-labs/sheetbase-table'
+import { z } from 'zod'
 
 import {
   calculationSheetName,
@@ -37,7 +38,7 @@ export interface WorkbookColumn {
 
 export interface WorkbookCell {
   literal?: unknown
-  /** Untrusted persisted JSON; validated recursively before engine use. */
+
   formula?: unknown
 }
 
@@ -60,7 +61,6 @@ export interface WorkbookCellAddress {
   columnId: string
 }
 
-/** A cell the engine recalculated as a side effect of a write. */
 export interface WorkbookChange {
   address: WorkbookCellAddress
 }
@@ -85,9 +85,7 @@ export function scientificSheetName(tableId: string) {
   return calculationSheetName(tableId)
 }
 
-/** Engine error strings mapped to the codes persisted in `formula_result_cache`. */
-// oxlint-disable-next-line anti-slop/no-known-value-widening -- Exposed engine resolvers can throw arbitrary native messages; preserve the existing open lookup, including inherited-name behavior, rather than silently changing persisted error classification to an own-key or enum lookup.
-const ERROR_CODES: Partial<Record<string, string>> = {
+const ERROR_CODES = {
   '#DIV/0!': 'DIV_BY_ZERO',
   '#REF!': 'REF',
   '#NAME?': 'NAME',
@@ -96,16 +94,15 @@ const ERROR_CODES: Partial<Record<string, string>> = {
   '#N/A': 'NA',
   '#SPILL!': 'SPILL',
   '#CALC!': 'ERROR',
+} as const
+
+function errorCodeFor(message: string): string {
+  const match = Object.entries(ERROR_CODES).find(([text]) => text === message)
+
+  return match ? match[1] : 'ERROR'
 }
 
-/**
- * The server's calculation workbook, on the `sheetbase-table` engine
- * (ADR-0048 option (b)). It preserves the previous workbook's contract exactly:
- * stable-identity addressing, persisted artifacts, typed results and error
- * codes. Only the evaluator changed.
- */
 export class ScientificWorkbook {
-  /** The underlying package workbook; exposed for diagnostics. */
   readonly engine: Workbook
   private readonly tables = new Map<string, WorkbookTable>()
   private readonly sheetNames = new Map<string, string>()
@@ -114,7 +111,7 @@ export class ScientificWorkbook {
     string,
     PersistedFormulaArtifact | FormulaArtifact
   >()
-  /** `${tableId}/${A1}` -> stable identity, so writes and changes never re-derive it. */
+
   private readonly addresses = new Map<string, WorkbookCellAddress>()
 
   constructor(tables: readonly WorkbookTable[]) {
@@ -135,8 +132,6 @@ export class ScientificWorkbook {
       columns: stable(table.columns),
     }))
 
-    // Register every engine sheet before installing any formula so a valid
-    // reference never depends on notebook block render/registration order.
     for (const table of normalized) {
       if (table.rows.length > 10_000 || table.columns.length > 256)
         throw new Error(
@@ -183,8 +178,6 @@ export class ScientificWorkbook {
     try {
       this.engine.set(sheetName, a1, { kind: 'formula', expression })
     } catch {
-      // A rejected expression stays bound on the sheet so `get` surfaces the
-      // engine's typed error for that cell instead of failing the workbook.
       this.engine.sheet(sheetName).set(a1, { kind: 'formula', expression })
     }
   }
@@ -202,8 +195,6 @@ export class ScientificWorkbook {
           const formula = validatePersistedFormulaArtifact(cell.formula)
           this.formulas.set(this.key(identity), formula)
 
-          // Unsupported artifacts remain durable and visible to callers, but
-          // must never be interpreted by a calculation engine on reload.
           if (formula.status === 'supported') {
             this.installFormula(sheetName, a1, emitFormula(formula, maps))
             continue
@@ -246,17 +237,17 @@ export class ScientificWorkbook {
       status: 'error',
       source,
       engineFormula,
-      // Cyclic evaluation surfaces as a thrown message, not an error code.
+
       error: message.startsWith('Circular reference')
         ? 'CYCLE'
-        : (ERROR_CODES[message] ?? 'ERROR'),
+        : errorCodeFor(message),
       message,
     }
   }
   hasTable(tableId: string) {
     return this.tables.has(tableId)
   }
-  /** Registered engine sheet names, in registration order. */
+
   engineSheetNames(): readonly string[] {
     return [...this.sheetNames.values()]
   }
@@ -285,9 +276,11 @@ export class ScientificWorkbook {
 
     const value = normalizeEngineScalar(raw)
 
-    // A spilled matrix is not a scalar cell value for this profile.
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The codec passes non-Date objects through unchanged; retain the existing non-scalar engine-output refusal even though Worksheet.value declares Scalar.
-    if (value !== null && typeof value === 'object')
+    const structured = z
+      .union([z.record(z.string(), z.unknown()), z.array(z.unknown())])
+      .safeParse(value)
+
+    if (structured.success)
       return this.errorResult(formula?.source, engineFormula, '#VALUE!')
 
     return {
@@ -302,10 +295,7 @@ export class ScientificWorkbook {
       ),
     }
   }
-  /**
-   * The written cell and every cell the engine must recompute because of it,
-   * within the sheet and across cross-sheet references.
-   */
+
   private affected(tableId: string, a1: string): WorkbookChange[] {
     const changes: WorkbookChange[] = []
     const seen = new Set<string>()
@@ -354,10 +344,10 @@ export class ScientificWorkbook {
 
     return a1
   }
-  setLiteral(
+  setLiteral<Value>(
     address: WorkbookCellAddress,
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw cell writes are decoded by encodeScientificLiteral after stable identity lookup and formula removal, preserving native coercion and first-failure order.
-    value: unknown,
+
+    value: Value,
   ): WorkbookChange[] {
     const location = this.locate(address)
     this.formulas.delete(this.key(address))
@@ -396,7 +386,6 @@ export class ScientificWorkbook {
       }
     const artifact = parsed.artifact
 
-    // Real-target normalization is a compatibility check, not persisted meaning.
     try {
       compileFormula(artifact.engineExpression)
     } catch {
@@ -421,7 +410,6 @@ export class ScientificWorkbook {
       try {
         return [{ address: change.address, result: this.get(change.address) }]
       } catch {
-        // A change may name a row or column retired by the same write.
         return []
       }
     })

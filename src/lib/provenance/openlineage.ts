@@ -1,10 +1,4 @@
-/**
- * OpenLineage RunEvents for the things a lab runs: pipeline runs, imports,
- * instrument runs, plate runs and worklists. Pure: the sweep reads the rows and
- * this shapes them. Dataset versions are the inputs and outputs; where a
- * pipeline's output columns match input columns by name, a column lineage facet
- * says so.
- */
+import type { z } from 'zod'
 
 import type { ChangeEventInput } from '#/lib/webhook-events'
 
@@ -17,7 +11,7 @@ export interface LineageDatasetRef {
   datasetId: string
   name: string
   versionId?: string | null
-  /** Column names, for the schema facet and column lineage. */
+
   columns?: string[]
 }
 
@@ -40,10 +34,10 @@ export interface OpenLineageDataset {
     schema?: ReturnType<typeof facetBase> & { fields: { name: string }[] }
     columnLineage?: NonNullable<ReturnType<typeof columnLineageFor>>
   }
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- OpenLineage extension facets are transported unchanged; this owner does not interpret or restrict custom facet payloads.
-  inputFacets?: Record<string, unknown>
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- OpenLineage extension facets are transported unchanged; this owner does not interpret or restrict custom facet payloads.
-  outputFacets?: Record<string, unknown>
+
+  inputFacets?: Record<string, z.core.util.JSONType>
+
+  outputFacets?: Record<string, z.core.util.JSONType>
 }
 
 export interface OpenLineageRunEvent {
@@ -107,7 +101,6 @@ function datasetOf(
   return { namespace, name: `datasets/${ref.datasetId}`, facets }
 }
 
-/** Output columns that exist by the same name in an input, as column lineage. */
 export function columnLineageFor(
   namespace: string,
   inputs: LineageDatasetRef[],
@@ -123,18 +116,21 @@ export function columnLineageFor(
   > = {}
 
   for (const column of output.columns ?? []) {
-    // oxlint-disable-next-line anti-slop/no-array-filter-map -- Finish every input-column predicate before reading matched dataset IDs; interleaving those getter reads changes native mutation and throw behavior.
-    const sources = inputs
-      .filter((input) =>
+    const matching: typeof inputs = []
+
+    for (const input of inputs)
+      if (
         (input.columns ?? []).some(
           (c) => c.toLowerCase() === column.toLowerCase(),
-        ),
+        )
       )
-      .map((input) => ({
-        namespace,
-        name: `datasets/${input.datasetId}`,
-        field: column,
-      }))
+        matching.push(input)
+
+    const sources = matching.map((input) => ({
+      namespace,
+      name: `datasets/${input.datasetId}`,
+      field: column,
+    }))
 
     if (sources.length > 0) {
       fields[column] = {
@@ -197,7 +193,6 @@ export function buildRunEvent(
   }
 }
 
-/** A change event's meaning for lineage, before the rows behind it are read. */
 export interface LineageChange {
   entityType: string
   operation: string
@@ -206,11 +201,10 @@ export interface LineageChange {
 
 export interface LineageIntent {
   kind: LineageActivity['jobType']
-  /** What to read to finish the activity. */
+
   eventType: LineageEventType | 'FROM_STATUS'
 }
 
-/** Which change events matter to lineage, and as what. Null for the rest. */
 export function lineageIntent(change: LineageChange): LineageIntent | null {
   const status = change.payload.status
 
@@ -261,7 +255,6 @@ function payloadSaysCompleted(payload: ChangeEventInput['payload']): boolean {
   return payload.status === 'completed' || payload.action === 'completed'
 }
 
-/** The lineage event type for a pipeline run's status; null while it is not over. */
 export function eventTypeForRunStatus(status: string): LineageEventType | null {
   if (status === 'succeeded') return 'COMPLETE'
 

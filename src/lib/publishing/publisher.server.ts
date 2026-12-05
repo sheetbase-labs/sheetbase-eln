@@ -1,21 +1,14 @@
-/**
- * Publishing to a repository, off the request path.
- *
- * `api.request_publication` queues an experiment or a dataset version. This
- * sweep builds its RO-Crate package as the person who asked (so the package
- * holds only what they can see), sends it to the repository as a draft and
- * reserves the DOI. Making the draft public is a second, deliberate step
- * (`api.publish_publication`); the sweep does it when it is asked for and not
- * before. Nothing is sent anywhere until an admin has added a repository and
- * its token in Settings > Integrations.
- */
 import type { QueryResultRow } from 'pg'
 
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { openSecret, secretKey } from '../connector-secrets.server'
 import { buildElnArchive } from '../eln/eln-archive'
-import { collectExperiment, RECORD_SELECT } from '../eln/routes'
+import {
+  collectExperiment,
+  RECORD_SELECT,
+  realElnRoutesIo,
+} from '../eln/routes'
 import type { RecordWire } from '../eln/routes'
 import { getObjectStorage } from '../file-storage'
 import { loadDatasetFields, pagedRows } from '../export/routes'
@@ -32,7 +25,6 @@ import type { RepoFetch, RepositoryTarget } from './repositories'
 export const PUBLISH_SWEEP_INTERVAL_MS = 30_000
 const BATCH = 5
 
-/** The one place a package is held in memory. */
 const PACKAGE_FILE_BYTES = 256 * 1024 * 1024
 
 export interface PublisherConnection {
@@ -46,12 +38,12 @@ export interface PublisherConnection {
 export interface PublisherDeps {
   connect: () => Promise<PublisherConnection>
   fetch?: RepoFetch
-  /** A short-lived PostgREST token that reads as the person who asked. */
+
   tokenFor: (userId: string, workspaceId: string) => Promise<string>
-  /** Opens the token sealed for a repository. */
+
   openToken: (sealed: string) => string
   now?: () => Date
-  /** Replaces the package builders; tests use it to skip the HTTP reads. */
+
   buildPackage?: (
     row: PublicationJob,
     token: string,
@@ -126,6 +118,7 @@ async function buildExperimentPackage(
     },
     getObjectStorage(),
     { remainingFileBytes: PACKAGE_FILE_BYTES },
+    realElnRoutesIo,
   )
 
   const license = licenseById(row.license)
@@ -204,7 +197,6 @@ async function buildDatasetPackage(
       throw new Error('This dataset version is too big to package.')
   }
 
-  // Ontology terms on the columns.
   const terms: Record<string, CrateOntologyTerm[]> = {}
 
   if (fields.length > 0) {
@@ -237,7 +229,6 @@ async function buildDatasetPackage(
     }
   }
 
-  // The pipeline run that produced this version, if one did.
   let run: CrateRun | null = null
 
   const output = (

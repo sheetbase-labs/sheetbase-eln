@@ -1,9 +1,3 @@
-/**
- * Webhook event names and approvals on the change feed (migration 0036).
- *
- * A subscription may only list names the catalogue emits, and an approval
- * request announces itself and each decision.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -56,7 +50,6 @@ async function actor(userId: string): Promise<Client> {
   return client
 }
 
-/** A pending approval the reviewer role is asked to decide. */
 async function requestApproval(key: string): Promise<string> {
   const submitter = await actor(SUBMITTER)
   const { rows } = await submitter.query<{

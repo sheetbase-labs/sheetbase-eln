@@ -5,7 +5,6 @@ import type { AgentOperationProposal } from '#/lib/agent-operations'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
-/** Number in a proposal's PR-0412 name, so the newest sorts first. */
 function ordinal(proposal: AgentOperationProposal): number {
   return Number(/\d+/.exec(proposal.display_id ?? '')?.[0] ?? 0)
 }
@@ -69,7 +68,6 @@ export function proposalBoardGroups(
   ].filter((group) => group.items.length > 0)
 }
 
-/** Most recently run first, paused workflows last (runs arrive newest first). */
 export function workflowOrder(
   definitions: readonly AgentDefinition[],
   runs: readonly AgentRun[],

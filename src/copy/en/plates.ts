@@ -1,4 +1,3 @@
-/** Plates: plate reads analysed against their own controls, potency and worklists. */
 export const plates = {
   title: 'Plates',
   paneLabel: 'Plates',

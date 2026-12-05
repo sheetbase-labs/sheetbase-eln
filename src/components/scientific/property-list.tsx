@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { z } from 'zod'
 
 import { cn } from '#/lib/utils'
 
@@ -10,19 +11,20 @@ export interface PropertyListProps {
 export interface PropertyProps {
   label: string
   children: React.ReactNode
-  /** Render the value in the mono/scientific font (identifiers, numbers). */
+
   mono?: boolean
-  /** Preserve long meaningful values by placing the value beneath its label. */
+
   stacked?: boolean
-  /** Let a long value wrap beside its label instead of ending in an ellipsis. */
+
   wrap?: boolean
 }
 
 function CodeValue({ children }: { children: React.ReactNode }) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- `React.ReactNode` is a closed union with no discriminator of its own, so `typeof` is the only runtime test for a text child; every other node (element, number, null) passes through untouched.
-  if (typeof children !== 'string') return children
+  const text = z.string().safeParse(children)
 
-  return children.split(/([,;/:=])/).map((part, index) => (
+  if (!text.success) return children
+
+  return text.data.split(/([,;/:=])/).map((part, index) => (
     <React.Fragment key={`${part}-${index}`}>
       {part}
       {/^[,;/:=]$/.test(part) ? <wbr /> : null}
@@ -42,9 +44,6 @@ function Property({
   wrap = false,
 }: PropertyProps) {
   return (
-    // Labels share one column and values start on one edge beside them, so
-    // the eye runs down a single line of values instead of zigzagging from a
-    // label on the left to a value pushed to the far right.
     <div
       className={cn(
         'grid gap-x-3 gap-y-1',

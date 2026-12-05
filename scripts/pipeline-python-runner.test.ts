@@ -1,10 +1,3 @@
-/**
- * PIPE-04.1 — collecting the files a Python step wrote.
- *
- * The runner copies the declared output directory out of the stopped container and reports
- * each file with its size. The container is only readable until it is removed, which is why
- * this happens between the run finishing and the cleanup.
- */
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -30,7 +23,6 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true })
 })
 
-/** A fake docker CLI whose `cp` writes the files the step "produced". */
 function dockerWriting(files: Record<string, string>) {
   return vi.fn(async (args: string[]) => {
     if (args[0] === 'cp') {
@@ -62,7 +54,6 @@ describe('collectOutputFiles', () => {
 
   it('reports nothing when the step wrote nothing', async () => {
     const command = vi.fn(async (args: string[]) => {
-      // `docker cp` on a container with no output directory fails; that is not an error.
       if (args[0] === 'cp')
         return { code: 1, stdout: '', stderr: 'no such file' }
 
@@ -120,7 +111,6 @@ describe('PIPE-04.2 artefact lifecycle', () => {
     await collectOutputFiles(command, 'container-1', 'run-kept')
     expect(await releaseArtefacts('run-kept', true)).toEqual({ kept: true })
 
-    // Even with an age far past the window, a kept directory survives.
     const result = await pruneArtefacts(
       0,
       Date.now() + 365 * 24 * 60 * 60 * 1000,
@@ -138,7 +128,7 @@ describe('PIPE-04.2 artefact lifecycle', () => {
   it('prunes an abandoned run once it is past the window', async () => {
     const command = dockerWriting({ 'figure.png': 'bytes' })
     await collectOutputFiles(command, 'container-1', 'run-abandoned')
-    // Never released: the run died before it could.
+
     const result = await pruneArtefacts(0, Date.now() + 1000)
     expect(result.removed).toBeGreaterThanOrEqual(1)
     await expect(

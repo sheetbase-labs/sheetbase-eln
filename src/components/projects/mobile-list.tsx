@@ -5,8 +5,6 @@ import type { Tone } from '#/components/ui/status'
 import { Icon } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-// Phone version of a primary list: stacked rows (≥56px), title + one muted line + status, whole row tappable.
-// Render next to the table: <MobileList className="md:hidden" …/> and give the table `max-md:hidden`.
 export type MobileRow = {
   key: string
   title: React.ReactNode
@@ -84,11 +82,9 @@ export function MobileList({
   )
 }
 
-/** Sticky first column for tables that scroll sideways below desktop width. */
 export const stickyCol =
   'max-xl:sticky max-xl:left-0 max-xl:z-[1] max-xl:bg-surface max-xl:shadow-[1px_0_0_var(--border-subtle)]'
 
-/** Same, applied to whichever cell is first in its row (for header/cell helpers). */
 export const stickyFirstCell =
   'max-xl:first:sticky max-xl:first:left-0 max-xl:first:z-[1] max-xl:first:bg-surface max-xl:first:shadow-[1px_0_0_var(--border-subtle)]'
 

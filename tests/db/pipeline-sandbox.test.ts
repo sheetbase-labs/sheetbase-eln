@@ -1,13 +1,3 @@
-/**
- * Pipeline SQL sandbox boundary.
- *
- * Transform SQL runs on its own connection that logs in as `pipeline_sandbox`.
- * These tests drive that connection with payloads that get past the static
- * statement filter's intent (role resets, XML table readers, forged claims)
- * and prove the role, not the filter, is what holds: the session user is an
- * unprivileged login with no memberships, so resetting the role lands on the
- * same login and every read of a governed table is refused by PostgreSQL.
- */
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -32,7 +22,7 @@ async function sandbox(): Promise<SandboxConnection> {
 beforeAll(async () => {
   const prepared = await prepareTestDatabase()
   admin = prepared.migrator
-  // A governed row the sandbox must never be able to read.
+
   await admin.query(
     `insert into api.workspaces(id, slug, name)
      values ('0e010000-0000-4000-8000-0000000005b1', 'sandbox-ws', 'Sandbox WS')`,
@@ -73,8 +63,6 @@ describe('pipeline_sandbox login', () => {
       `select set_config('role', 'migrator', false)`,
       `select set_config('session_authorization', 'sheetbase', false)`,
     ]) {
-      // The reset itself may be refused (not a member) or silently no-op; what
-      // matters is that the identity afterwards is still the sandbox login.
       await conn.query(reset).catch(() => undefined)
       const after = await conn.query<{
         current_user: string
@@ -124,8 +112,6 @@ describe('pipeline_sandbox login', () => {
       `select database_to_xml(true, false, '')`,
       `select set_config('role', 'none', false), query_to_xml('select * from api.workspaces', true, false, '')`,
     ]) {
-      // The schema/database readers filter by privilege instead of raising, so
-      // the proof is that nothing readable comes back either way.
       const outcome = await conn.query(payload).then(
         (result) => JSON.stringify(result.rows),
         (error: Error) => error.message,

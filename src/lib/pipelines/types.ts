@@ -1,10 +1,6 @@
 import { z } from 'zod'
 import type { ResultPreview } from './result-preview'
 import type { DiffExample } from './reproduce-diff'
-/**
- * AUTO-01/02/03 — Pipeline wire types. PostgREST snake_case shapes; see
- * docs/subsystems/pipelines.md for the contract.
- */
 
 import type { PipelineScheduleKind } from '../pipeline-schedule'
 
@@ -19,8 +15,6 @@ function isRawJsonObject(
   return rawJsonObjectSchema.safeParse(value).success
 }
 
-// Preserve scientific column keys while validating every original JSON value.
-// Zod's record clones omit an own __proto__ key before checking its value.
 export const pipelineJsonObjectSchema = z.custom<
   z.infer<typeof jsonRecordSchema>
 >(
@@ -56,7 +50,7 @@ export interface PipelineDefinitionWire {
   id: string
   workspace_id: string
   key: string
-  /** Stable per-workspace id, e.g. PL-0007. */
+
   display_id?: string | null
   name: string
   description: string | null
@@ -84,7 +78,7 @@ export interface PipelineDefinitionVersionWire {
   published_by_user_id: string | null
   retired_at: string | null
   retired_by_user_id: string | null
-  /** The last push of the version file into this draft: when, who, and the commit. */
+
   pushed_at?: string | null
   pushed_by_user_id?: string | null
   push_commit?: string | null
@@ -115,14 +109,12 @@ export interface PipelineRunWire {
 
 export type PipelineReproductionStatus = 'matches' | 'differs' | 'failed'
 
-/** What a reproduction found, in numbers. Row detail is in `changes`. */
 export interface PipelineReproductionSummary {
-  /** The reproduced rows hash to exactly what the run recorded. */
   identical: boolean
-  /** Digest of the run's recorded result and of the reproduced one. */
+
   originalDigest: string | null
   reproducedDigest: string | null
-  /** Each pinned input, and whether its rows still read the same as when the run used them. */
+
   inputs: Array<{
     name: string
     datasetVersionId: string
@@ -139,11 +131,11 @@ export interface PipelineReproductionSummary {
   columnsRemoved: string[]
   changedColumns: Record<string, number>
   largestDelta: Record<string, number>
-  /** More changes than `changes` holds. */
+
   truncated: boolean
-  /** Set when only part of the result could be compared. */
+
   note?: string
-  /** Each further output of the version, compared by digest. */
+
   furtherOutputs?: Array<{
     from: string | null
     originalDigest: string | null
@@ -191,8 +183,6 @@ export interface PipelineRunOutputWire {
   created_at: string
 }
 
-/** One paused `confirm` step of a run: the typed form, the people asked, and
- * the answer once given. See former migration 0396. */
 export interface PipelineRunPromptWire {
   id: string
   workspace_id: string
@@ -218,32 +208,30 @@ export interface PipelineScheduleWire {
   next_run_at: string | null
   last_evaluated_at: string | null
   last_evaluated_sequence: number | string | null
-  /** `incremental` inputs: the Dataset Version last started on, by input. */
+
   input_watermarks: Record<string, string>
   created_at: string
   updated_at: string
   created_by_user_id: string | null
 }
 
-/** One line of what a trial of a draft did; nothing of it is stored. */
 export interface PipelineTrialLogEntry {
   level: 'info' | 'warning' | 'error'
   stage: string
   message: string
-  /** For a step's line: its name, the rows it gave and their column names. */
+
   detail?: { name?: string; rowCount?: number; columns?: string[] }
 }
 
-/** The answer to "Try draft": a preview of the result, or why there is none. */
 export type PipelineTrialWire =
   | {
       ok: true
-      /** Set when the draft stopped at a step that waits for a person. */
+
       stoppedAt?: { step: string; reason: 'confirm' }
       preview: ResultPreview
       logs: PipelineTrialLogEntry[]
       durationMs: number
-      /** What a real run would do with the result; a trial does none of it. */
+
       wouldWrite: 'create' | 'append' | 'none'
     }
   | {
@@ -264,16 +252,15 @@ export type PipelineScheduleActivityKind =
   | 'input_unresolved'
   | 'start_failed'
 
-/** What a trigger did instead of starting a run. */
 export interface PipelineScheduleActivityWire {
   id: string
-  /** Empty for a webhook call, which has no schedule. */
+
   schedule_id: string | null
   definition_id: string
   source: 'event' | 'schedule' | 'webhook' | null
-  /** What it heard, for the log: `DS-0311 S-15`. */
+
   label: string | null
-  /** The run it began. */
+
   run_id: string | null
   kind: PipelineScheduleActivityKind
   occurrence_id: string | null
@@ -282,7 +269,6 @@ export interface PipelineScheduleActivityWire {
   occurred_at: string
 }
 
-/** Decode same-origin execution responses before their values reach the UI. */
 export const pipelineRunSchema = z.object({
   id: z.string(),
   workspace_id: z.string(),
@@ -411,7 +397,6 @@ export const pipelineReproductionSchema = z.object({
   created_at: z.string(),
 }) satisfies z.ZodType<PipelineReproductionWire>
 
-/** The types a pipeline parameter can have; the config schema and the run list read them without the config module. */
 export const PARAMETER_TYPES = [
   'text',
   'integer',

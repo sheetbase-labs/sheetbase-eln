@@ -61,14 +61,6 @@ import { t } from '#/copy'
 import { addedFieldGroups, addedFieldListQueryKey } from './added-field-values'
 import { addedFieldColumns } from './added-field-columns'
 
-/**
- * The fields a workspace added to a built-in model, shown on one record's
- * page under the headings the model gives them, with an Edit action. An
- * object with a subtype also shows its type and every field its type chain
- * adds, and can change type until it is signed. Renders nothing while the
- * model has no added fields and no subtypes, so a workspace that never
- * extends a model sees its pages unchanged.
- */
 function useAddedFieldsSource(modelKey: string, objectId: string) {
   const model = builtInModel(modelKey)
   const values = useAddedFieldValues(model, objectId)
@@ -98,15 +90,11 @@ function useAddedFieldsRecord({
 }: {
   modelKey: string
   objectId: string
-  /** `inspector` for a side panel, `section` for the page body. */
-  /**
-   * `bare` lays the fields out with no heading of their own, for a caller
-   * that already has a section they belong in.
-   */
+
   variant?: 'inspector' | 'section' | 'bare'
   labelWidth?: number
   editable?: boolean
-  /** Field keys the page already shows in its own layout. */
+
   exclude?: readonly string[]
 }) {
   const { model, values, family, pinned, builtInFields, typeFields } =
@@ -200,7 +188,6 @@ export function AddedFields(props: Parameters<typeof useAddedFieldsRecord>[0]) {
         },
       ]
 
-  // The type reads best beside its own fields, under the subtype's heading.
   const typeRow = Math.max(
     0,
     shown.findIndex((group) => group.heading === typeName),
@@ -367,11 +354,6 @@ function AddedFieldsDescription({
   )
 }
 
-/**
- * Pick another type for an object. What the new type keeps carries over, the
- * values it would drop are named before saving, and its fields can be filled
- * in straight away. The object takes the new type's ID.
- */
 function ChangeTypeDialog({
   model,
   objectId,
@@ -434,7 +416,6 @@ function ChangeTypeDialog({
         modelFieldValuesFromInput(fields, merged, true),
       ),
     onSuccess: ({ identifier }) => {
-      // The object's ID changes with its type, so every view of it refreshes.
       void queryClient.invalidateQueries()
       toast(
         identifier
@@ -638,7 +619,6 @@ function AddedFieldsEditDialog({
   )
 }
 
-/** Inputs for a set of added fields, labelled the way form fields are. */
 export function AddedFieldInputs({
   fields,
   values,
@@ -652,7 +632,7 @@ export function AddedFieldInputs({
   errors: Record<string, string>
   showErrors: boolean
   onChange: (fieldName: string, value: string | boolean) => void
-  /** Where a File field's upload is filed; without one, only existing files can be picked. */
+
   projectId?: string | null
 }) {
   return (
@@ -706,11 +686,6 @@ export function AddedFieldInputs({
   )
 }
 
-/**
- * State for a create form's added fields: the type picked (when the model has
- * subtypes), the fields that type asks for on create, what has been typed,
- * what is wrong with it, and the values to save once the new object exists.
- */
 export function useAddedFieldDraft(modelKey: string) {
   const builtInFields = useBuiltInModelFields(modelKey)
   const family = usePickableTypes(modelKey)
@@ -747,7 +722,7 @@ export function useAddedFieldDraft(modelKey: string) {
     typeOptions: family.options,
     modelName:
       builtInModel(modelKey)?.name ?? t('library.models.addedFields.standard'),
-    /** The picked type's own name, or the model's. */
+
     typeName:
       family.options.find((option) => option.type.key === typeKey)?.type.name ??
       null,
@@ -757,10 +732,9 @@ export function useAddedFieldDraft(modelKey: string) {
     setType: (key: string | null) => setTypeKey(key),
     setValue: (name: string, value: string | boolean) =>
       setValues((current) => ({ ...current, [name]: value })),
-    /** What to write onto the new object; blanks are left to defaults. */
+
     payload: () => modelFieldValuesFromInput(asked, values, true),
-    /** Only the built-in model's own fields, for a form that writes them as
-     * it creates the object (the type and its fields follow). */
+
     rootPayload: () =>
       modelFieldValuesFromInput(
         asked.filter((field) => rootKeys.has(field.fieldName)),
@@ -770,8 +744,6 @@ export function useAddedFieldDraft(modelKey: string) {
   }
 }
 
-/** The create-form block for a model's type and added fields; nothing when it
- * has neither. */
 export function AddedFieldsFormSection({
   draft,
   showErrors,
@@ -779,7 +751,7 @@ export function AddedFieldsFormSection({
 }: {
   draft: ReturnType<typeof useAddedFieldDraft>
   showErrors: boolean
-  /** The project the new object goes in, for File field uploads. */
+
   projectId?: string | null
 }) {
   if (draft.fields.length === 0 && draft.typeOptions.length === 0) return null
@@ -821,15 +793,9 @@ const LIST_HOST: Record<BuiltInModel['host'], string> = {
   instrument: 'instruments',
 }
 
-/**
- * List columns for a built-in model's added fields marked "show as a column",
- * led by a Type column once the model has subtypes, with their values read in
- * one request beside the list's own query. Nothing is read while there is
- * neither a listed field nor a subtype.
- */
 export function useAddedFieldListColumns<T extends object>(
   modelKey: string,
-  /** The row property holding the object's id. */
+
   idField: keyof T,
   client: DataClient = notebookDataClient,
 ): RegistryColumn<T>[] {
@@ -898,7 +864,6 @@ export function useAddedFieldListColumns<T extends object>(
   }, [listed, byId, idField, typed, model, types])
 }
 
-/** The name of an object's type: its subtype when it has one, else `fallback`. */
 export function ObjectTypeName({
   modelKey,
   objectId,

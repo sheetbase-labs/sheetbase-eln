@@ -19,8 +19,7 @@ const sourceTableId = '10000000-0000-4000-8000-000000000006'
 const sourceRowId = '10000000-0000-4000-8000-000000000007'
 const sourceColumnId = '10000000-0000-4000-8000-000000000008'
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The request body under test is raw JSON by definition, including the malformed shapes this route must reject.
-function request(body: unknown) {
+function request<Value>(body: Value) {
   return new Request('http://sheetbase.test/api/formulas', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

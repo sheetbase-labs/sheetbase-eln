@@ -13,25 +13,26 @@ import { useRecentViewTracking } from '#/lib/recents'
 import { SheetPageHeader } from './-sheet-page-header'
 import { useSheetPageModel } from './-sheet-page-model'
 
-/** UI port (roadmap-4/ui-app3): the working sheet renders inside app-3's shell
- * with its own header, replacing the legacy useShell wrapper. The canonical
- * sheet engine is unchanged. */
+import type { DataClient } from '#/lib/data-client'
+
 const Route = getRouteApi('/sheets/$sheetId')
 
-export function ComposedSheetRoute() {
+export function ComposedSheetRoute({
+  workspace: Workspace = CanonicalSheetWorkspace,
+  clients,
+}: {
+  workspace?: typeof CanonicalSheetWorkspace
+  clients?: { sheets: DataClient; notebook: DataClient }
+} = {}) {
   const { sheetId } = Route.useParams()
   const { projectId: projectIdParam, commentId, paste } = Route.useSearch()
   const { context } = Route.useRouteContext()
 
-  // FIND-01: this page counts as a "view" for the Recent surface.
-  useRecentViewTracking('sheet', sheetId)
+  useRecentViewTracking('sheet', sheetId, clients?.notebook)
 
   const { instance, instanceQuery, instanceProjectId, trail, readOnly } =
-    useSheetPageModel({ sheetId, projectIdParam })
+    useSheetPageModel({ sheetId, projectIdParam, clients })
 
-  // COLLAB-01: presence awareness for the canonical Sheet Instance. The room
-  // carries presence only — thread anchoring on sheet rows waits for a
-  // canonical per-row identity (queued follow-up task).
   const collaborationEnabled = useCollaborationEnabled()
 
   const collaborationRoomId = collaborationEnabled
@@ -75,7 +76,7 @@ export function ComposedSheetRoute() {
           scrolls only once the page runs out of room. */}
       <div className="mx-4 mt-3 mb-4 flex min-h-0 min-w-0 flex-initial overflow-hidden rounded-lg border border-border-strong bg-surface [--sheet-grid-max-h:none] max-md:mx-2">
         <CollaborationRoom roomId={collaborationRoomId}>
-          <CanonicalSheetWorkspace
+          <Workspace
             instanceId={sheetId}
             projectId={instanceProjectId}
             readOnly={readOnly}

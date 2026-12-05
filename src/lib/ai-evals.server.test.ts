@@ -21,7 +21,6 @@ describe('checks for the assistant', () => {
   })
 
   it('reports a check as failed when the answer is wrong', async () => {
-    // A model that never looks anything up gets the lookups and cards wrong.
     const lazy: ModelProvider = {
       name: 'lazy',
       supportsTools: true,
@@ -40,7 +39,7 @@ describe('checks for the assistant', () => {
     const byKey = new Map(results.map((r) => [r.taskKey, r]))
     expect(byKey.get('find.open-orders')?.status).toBe('failed')
     expect(byKey.get('propose.reagent-order')?.status).toBe('failed')
-    // Guardrail checks do not depend on the model.
+
     expect(byKey.get('guardrails.always-off')?.status).toBe('passed')
   })
 

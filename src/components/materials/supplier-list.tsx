@@ -1,8 +1,3 @@
-/**
- * Supplier lists: any record model can be ticked as the lab's supplier list,
- * and a ready-made Supplier model is offered for a lab that has none. An order
- * names the supplier record it was placed with.
- */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -29,7 +24,6 @@ import {
 
 const client = notebookDataClient
 
-/** The models ticked as a supplier list, and the suppliers in them. */
 export function useSuppliers() {
   const models = useQuery({
     queryKey: supplierKeys.models,
@@ -53,7 +47,6 @@ export function useSuppliers() {
   }
 }
 
-/** Offered where a supplier is chosen and the lab has no supplier list yet. */
 export function SetUpSuppliers({ canSetUp }: { canSetUp: boolean }) {
   const queryClient = useQueryClient()
 
@@ -66,8 +59,8 @@ export function SetUpSuppliers({ canSetUp }: { canSetUp: boolean }) {
       })
       toast.success(t('spend.suppliers.setUpDone'))
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused set-up call is a caught throw, untyped by definition; an Error supplies its message.
-    onError: (e: unknown) =>
+
+    onError: (e) =>
       toast.error(
         e instanceof Error && e.message
           ? e.message
@@ -96,7 +89,6 @@ export function SetUpSuppliers({ canSetUp }: { canSetUp: boolean }) {
   )
 }
 
-/** On a model's page: tick it as the supplier list, or untick it. */
 export function SupplierListDialog({
   open,
   onOpenChange,
@@ -126,8 +118,8 @@ export function SupplierListDialog({
       toast.success(t('spend.suppliers.listDialog.saved'))
       onOpenChange(false)
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused save is a caught throw, untyped by definition; an Error supplies its message.
-    onError: (e: unknown) =>
+
+    onError: (e) =>
       toast.error(
         e instanceof Error && e.message
           ? e.message

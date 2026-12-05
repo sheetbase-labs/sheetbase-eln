@@ -1,24 +1,3 @@
-/**
- * DSYS-05.4 — design-seed coverage gate.
- *
- * For each screen-text extract, find values that look like data (IDs such as
- * EXP-0138, DS-0298, SMP-2248) and report the ones that do not appear in the
- * seeded database or in the fixed UI copy allowlist. The unmatched count
- * reaches zero at the end of Roadmap 4.
- *
- * Unlike the original report-only version this is a gate: it exits non-zero
- * when a required id family is absent from the database, or when a required
- * design value cannot be found. Add `--require=PFX[,PFX]` to declare extra
- * required families and `--expect=ID[,ID]` to declare extra required values
- * (used by the deliberate-miss test). Pass `--report-only` to restore the old
- * always-zero behaviour.
- *
- * Every identifier family counts, including families without an authority
- * yet. Missing capabilities are unmet exits, not coverage exclusions.
- * This checks identifiers only, not all visible scientific values or states.
- *
- * Run: pnpm design:coverage
- */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -36,19 +15,10 @@ const SCREEN_TEXT_DIR = join(
   'screen-text',
 )
 
-/** Include snapshot labels (S-1) and single-letter sample condition keys. */
 export const ID_PATTERN = /\b[A-Z]{1,6}(?:-\d{1,5})+\b/g
 
-/** Fixed UI copy that is not backed by seeded data. */
-export const ALLOWLIST = new Set<string>([
-  // A digest name, not a data identifier.
-  'SHA-256',
-])
+export const ALLOWLIST = new Set<string>(['SHA-256'])
 
-/**
- * Identifier families with a stored authority scanned below. Other families
- * are reported as authority gaps and still count as coverage misses.
- */
 export const STORED_PREFIXES = new Set([
   'EXP',
   'SMP',
@@ -66,19 +36,10 @@ export const STORED_PREFIXES = new Set([
   'MDL',
 ])
 
-/**
- * Families that MUST have at least one seeded value. A family here is a data
- * contract: if the design seed stops producing it, the check fails.
- */
 export const REQUIRED_FAMILIES: ReadonlyArray<string> = [
   ...STORED_PREFIXES,
 ].sort()
 
-/**
- * Specific design values that MUST appear in the database. These are the
- * anchors the parity suite routes read (the working sheet, the review
- * experiment, the datasets the sheet and screens cite).
- */
 export const REQUIRED_VALUES: ReadonlyArray<string> = [
   'EXP-0138',
   'DS-0298',
@@ -98,17 +59,16 @@ export interface ScreenText {
 }
 
 export interface CoverageSummary {
-  /** Data identifiers considered, counting each screen occurrence. */
   total: number
-  /** Data identifiers absent from the database. */
+
   unmatched: number
-  /** Per-screen unmatched identifiers. */
+
   unmatchedByScreen: Array<{ screen: string; tokens: string[] }>
-  /** ID prefixes without a scanned authority (also counted as misses). */
+
   displayFamilies: string[]
-  /** Required families with zero seeded values. */
+
   missingFamilies: string[]
-  /** Required values absent from the database. */
+
   missingValues: string[]
 }
 

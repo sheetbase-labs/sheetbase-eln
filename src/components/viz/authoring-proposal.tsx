@@ -16,7 +16,6 @@ import {
 } from '#/lib/ai-explain-data'
 import type { ChartConfiguratorProps } from './chart-configurator'
 
-/** A proposal remains separate from the controlled spec until acceptance. */
 export function AuthoringProposal({
   source,
   onSpecChange,

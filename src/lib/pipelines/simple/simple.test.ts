@@ -233,7 +233,6 @@ describe('recipes that start without a snapshot', () => {
 })
 
 describe('templates', () => {
-  // These two name no dataset, column or person of the lab's: they go to whoever the event is about.
   const ABOUT_THE_EVENT = ['review-decided', 'run-failed']
 
   it('start unfinished while a choice is the lab’s to make', () => {

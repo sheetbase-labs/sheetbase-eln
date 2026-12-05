@@ -9,12 +9,6 @@ import { fetchSampleReleaseCheckStatus, sampleQueryKeys } from '#/lib/samples'
 import type { SampleReleaseCheckStatus } from '#/lib/samples'
 import { rich, t } from '#/copy'
 
-/**
- * The release checks a quarantined sample has to pass, read live from the same
- * rule set and measurement read model the server enforces on Release. It says
- * which checks pass, which do not and why, and where to add the missing value,
- * so the person is not left to attempt a release to find out.
- */
 export function ReleaseChecksSummary({
   status,
   sampleId,
@@ -22,7 +16,7 @@ export function ReleaseChecksSummary({
 }: {
   status: SampleReleaseCheckStatus
   sampleId: string
-  /** How many measurements the sample has, when the caller knows. */
+
   measurementCount?: number
 }) {
   if (status.checks.length === 0) {
@@ -34,7 +28,7 @@ export function ReleaseChecksSummary({
   }
 
   const passing = status.checks.filter((check) => check.passed).length
-  // Checks over no data pass by default; that is not the same as being checked.
+
   const unchecked = status.passed && measurementCount === 0
 
   return (
@@ -137,7 +131,7 @@ export function ReleaseChecksPanel({
   const query = useQuery({
     queryKey: sampleQueryKeys.releaseChecks(sampleId),
     queryFn: () => fetchSampleReleaseCheckStatus(client, sampleId),
-    // A reading recorded on another page should show when the person returns.
+
     refetchOnWindowFocus: true,
     staleTime: 0,
   })

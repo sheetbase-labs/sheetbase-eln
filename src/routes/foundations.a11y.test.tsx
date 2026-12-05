@@ -1,6 +1,12 @@
 import { cleanup, render } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import axe from 'axe-core'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { AuditTrail, ApprovalStepper } from '#/components/audit'
 import { NotebookBlock } from '#/components/notebook'
@@ -14,50 +20,22 @@ import type { StatusDomain } from '#/components/scientific'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 
-/** The props the catalogue's components hand a `Link`. */
-interface AnchorLikeProps {
-  to: string
-  children?: React.ReactNode
-  className?: string
-  search?: unknown
-  params?: unknown
+function renderInRouter(ui: React.ReactNode) {
+  const root = createRootRoute({ component: () => <>{ui}</> })
+
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  return render(<RouterProvider router={router} />)
 }
 
-// Stub the router Link as a plain anchor so no route tree is required.
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The real `Link` reads a router context and matches the generated route tree, and this catalogue render stands alone with neither; the stub is the anchor a followed link would be.
-vi.mock('@tanstack/react-router', () => ({
-  useSearch: () => ({}),
-  Link: ({ to, children, ...props }: AnchorLikeProps) => (
-    <a href={to} {...props}>
-      {children}
-    </a>
-  ),
-}))
-
-/**
- * Catalogue accessibility checks (UI-008). These run axe-core against the
- * same production components the /foundations catalogue renders, in the
- * states a scientist can meet: default, loading, empty, error, disabled,
- * locked, permission-restricted and long histories. They are not a full
- * catalogue render (the route needs router/theme context) but they cover
- * the highest-value compositions for WCAG 2.2 AA.
- */
-
 afterEach(() => cleanup())
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-})
 
 async function expectNoViolations(container: HTMLElement) {
   const results = await axe.run(container, {
     rules: {
-      // jsdom does not lay out colour; the catalogue has a dedicated
-      // contrast grid section for visual contrast review.
       'color-contrast': { enabled: false },
     },
   })
@@ -116,7 +94,7 @@ const domains: StatusDomain[] = ['experiment', 'review', 'sample', 'dataset']
 
 describe('catalogue accessibility (UI-008)', () => {
   it('AuditTrail states have no axe violations', async () => {
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         <AuditTrail
           events={auditEvents}
@@ -132,7 +110,7 @@ describe('catalogue accessibility (UI-008)', () => {
   })
 
   it('ApprovalStepper states have no axe violations', async () => {
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         <ApprovalStepper
           steps={approvalSteps}
@@ -165,7 +143,7 @@ describe('catalogue accessibility (UI-008)', () => {
   })
 
   it('StatusBadge and RecordLink states have no axe violations', async () => {
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         {domains.map((domain) =>
           Object.entries(statusVocabularies[domain]).map(([key]) => (
@@ -213,7 +191,7 @@ describe('catalogue accessibility (UI-008)', () => {
       value: ((i * 7 + (i % 5)) % 10) / 10,
     }))
 
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         <NotebookBlock label="H2" title="Methods" state="selected">
           <p className="text-sm">
@@ -246,7 +224,7 @@ describe('catalogue accessibility (UI-008)', () => {
   })
 
   it('disabled, error and form states have no axe violations', async () => {
-    const { container } = render(
+    const { container } = renderInRouter(
       <div>
         <Button disabled>Run assay</Button>
         <Input placeholder="Search samples" disabled />

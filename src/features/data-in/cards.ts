@@ -3,13 +3,6 @@ import { z } from 'zod'
 import { DATA_IN_OPERATIONS } from './operations'
 import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
-/**
- * Put a dataset in a sheet, from the assistant. The model names the dataset
- * (and the experiment) the way the lab does, the server finds them and sends
- * back a card, and nothing happens until the person presses the button, which
- * calls the ordinary RPC as them.
- */
-
 export const SHEET_OPEN_DATASET_TOOL = 'sheetbase.sheet.open_dataset'
 
 export const DATA_IN_PROPOSE_TOOL_NAMES: readonly string[] = assistantToolsFrom(

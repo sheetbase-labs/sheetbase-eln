@@ -9,10 +9,6 @@ import { projectPath } from '#/lib/navigation'
 
 import type { ProjectRow } from './types'
 
-/**
- * How a project opens from the list: a browser-modified click is left to the
- * browser, Alt opens it beside, and a plain open goes to the route (or here).
- */
 export function useOpenProject(onOpenProject?: (p: ProjectRow) => void) {
   const workspace = useWorkspaceNavigation()
   const navigate = useNavigate()

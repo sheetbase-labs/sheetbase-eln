@@ -1,8 +1,3 @@
-/**
- * NOTE-01 browser acceptance. Exercises the real Notebook route, PostgREST
- * block RPCs, focus movement, structure concurrency, autosave, and conflict
- * resolution in Chromium rather than reproducing those contracts in a mock.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
@@ -62,10 +57,6 @@ async function clean() {
   await admin.query(`DELETE FROM api.projects WHERE id=$1`, [PROJECT])
 }
 
-// The fixture user's *active* workspace is shared state: the design seed and other
-// specs move it, and the app reads this spec's records through it — a record in a
-// workspace that is not active renders "Notebook unavailable". Own it for the run and
-// put it back afterwards.
 let previousActiveWorkspace: string | null = null
 
 async function claimActiveWorkspace() {
@@ -176,8 +167,6 @@ test.describe('NOTE-01 Notebook authoring', () => {
       .poll(() => savedBlockText(secondBlockId), { timeout: 5_000 })
       .toContain('Method: quantify vector genomes by qPCR at day 0 and day 28.')
 
-    // Navigation is independent of structure. Move focus to the first block,
-    // then reorder it through the same outer block keyboard contract.
     await secondEditor.press('Control+ArrowUp')
     await expect(
       blocks.first().getByRole('textbox', { name: 'Text content' }),
@@ -193,8 +182,6 @@ test.describe('NOTE-01 Notebook authoring', () => {
       blocks.nth(1).getByRole('textbox', { name: 'Text content' }),
     ).toBeFocused()
 
-    // Enter at the end creates a focused empty text block. Backspace removes
-    // it and restores focus to the preceding scientific content.
     await page.keyboard.press('End')
     await page.keyboard.press('Enter')
     await expect(blocks).toHaveCount(3)

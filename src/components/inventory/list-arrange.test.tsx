@@ -1,8 +1,3 @@
-/**
- * Every list's Sort and Group menus come from its own columns and rows: a
- * column with a value sorts, a column whose values repeat groups, and nothing
- * is listed per page.
- */
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 

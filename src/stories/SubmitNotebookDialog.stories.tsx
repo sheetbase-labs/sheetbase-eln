@@ -5,11 +5,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SubmitNotebookDialog } from '#/components/notebook/submit-notebook-dialog'
 import type { NotebookRecord } from '#/lib/notebook-data'
 
-/**
- * NOTE-04 submission dialog. Opening it reads the available review workflows
- * and the workspace members, and it binds the submission to a snapshot of the
- * live record, so the stories supply both the record facts and the clients.
- */
 const RECORD_ID = '0198d970-e266-4000-8000-0000000000a1'
 const WORKSPACE_ID = '0198d970-e266-4000-8000-00000000ffff'
 
@@ -97,25 +92,20 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Closed: nothing is rendered until the writer submits. */
 export const Default: Story = { render: () => <Harness /> }
 
-/** Open: the reviewer, workflow and submission reason. */
 export const Open: Story = { render: () => <Harness initiallyOpen /> }
 
-/** Unsaved work blocks a clean snapshot, and the dialog says so. */
 export const WithUnsavedWork: Story = {
   args: { hasUnsavedWork: true },
   render: () => <Harness initiallyOpen />,
 }
 
-/** An archived record cannot be submitted. */
 export const Archived: Story = {
   args: { archivedAt: '2026-08-01T09:00:00Z' },
   render: () => <Harness initiallyOpen />,
 }
 
-/** A record already under review says so instead of offering a second one. */
 export const AlreadyInReview: Story = {
   args: { activeReview: true },
   render: () => <Harness initiallyOpen />,

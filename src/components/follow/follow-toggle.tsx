@@ -8,11 +8,6 @@ import type { FollowKind } from '#/lib/follows'
 import type { DataClient } from '#/lib/data-client'
 import { t } from '#/copy'
 
-/**
- * Follow or unfollow a record or project. A followed record or project is in
- * your Inbox's Following tab, and a followed record tells you about new
- * comments. The label says what you are doing now; a tooltip says what it does.
- */
 export function FollowToggle({
   kind,
   objectId,
@@ -20,13 +15,10 @@ export function FollowToggle({
   appearance = 'button',
 }: {
   kind: FollowKind
-  /** Null while the page has no object yet; renders nothing. */
+
   objectId: string | null | undefined
   client?: DataClient
-  /**
-   * `pane` is the bell alone, drawn like the pane header's own buttons, for a
-   * record page that lends it to the header of the pane it sits in.
-   */
+
   appearance?: 'button' | 'pane'
 }) {
   const { following, ready, pending, setFollowing } = useFollowState(

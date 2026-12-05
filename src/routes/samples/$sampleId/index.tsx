@@ -38,15 +38,6 @@ import {
 } from './-sample-property-items'
 import { WithdrawalsSection } from './-sample-withdrawals'
 
-/** UI port (LAB-03): the sample Details tab.
- *
- * Released samples show the design's two-column Properties / Storage and
- * release block, the withdrawal ledger and the samples derived from this lot.
- * A consumed sample shows the design's compact summary instead. Every value is
- * read from canonical data — the volume facts and withdrawals from
- * `api.sample_events`, the derived samples from the sample-typed lineage edges
- * — and an unmodelled value renders as an em dash rather than a guess.
- */
 export const Route = createFileRoute('/samples/$sampleId/')({
   component: SampleDetails,
 })
@@ -64,7 +55,6 @@ function SampleDetails() {
   )
 }
 
-/** The design's full detail for a released/available sample. */
 function ReleasedDetails({ sample }: { sample: SampleRecord }) {
   const labelChoice = useLabelTemplateChoice()
 
@@ -78,9 +68,6 @@ function ReleasedDetails({ sample }: { sample: SampleRecord }) {
     queryFn: () => fetchSampleDerivedSamples(notebookDataClient, sample.id),
   })
 
-  // The design states the capsid titre with the dataset row that produced it
-  // ("8.6 x 10^11 cp/mL - DS-0311 rows 1-2"). That value is a dataset reading
-  // aggregated by api.sample_measurement_provenance, not a field on the sample.
   const measurements = useQuery({
     queryKey: sampleMeasurementsQueryKey(sample.id),
     queryFn: () => fetchSampleMeasurements(notebookDataClient, sample.id),

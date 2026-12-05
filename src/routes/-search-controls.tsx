@@ -12,7 +12,6 @@ import type { useSearchFields } from '#/components/search/use-search-fields'
 import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 import type { UseQueryResult } from '@tanstack/react-query'
 
-/** The state the page holds for the controls it renders. */
 export interface SearchControlsModel {
   draft: string
   setDraft: (value: string) => void
@@ -28,14 +27,10 @@ export interface SearchControlsModel {
   closeBuilder: () => void
   openBuilder: () => void
   toggleBuilder: () => void
-  /** The saved searches menu, beside Add filter. */
+
   saved?: React.ReactNode
 }
 
-/**
- * The search controls: the words box, the sort and facet menus, the
- * by-meaning switch, the assistant, the filter chips and the rule builder.
- */
 export function SearchControls({
   search,
   setSearch,

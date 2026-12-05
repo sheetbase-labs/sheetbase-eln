@@ -1,9 +1,3 @@
-/**
- * Models, sheets and templates on the change feed and in steward SQL: rules
- * and link rules write events however they are changed, field choices and
- * published versions carry the payload their webhook names pick on, and the
- * steward views exist for a workspace.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

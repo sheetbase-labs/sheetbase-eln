@@ -9,7 +9,6 @@ import { waitForHydration } from './journeys/helpers'
 
 config({ path: ['.env.local', '.env'] })
 
-/** The design's workspace owner, who leads and manages the seeded projects. */
 const DESIGN_USER = '00000000-0000-4000-8000-000000000310'
 
 const FIRST =
@@ -35,7 +34,6 @@ async function stored(projectId: string): Promise<string | null> {
   }
 }
 
-/** Waits for the description write the page makes, and returns what it sent. */
 function descriptionWrite(page: Page) {
   return page.waitForResponse(
     (result) =>
@@ -52,7 +50,6 @@ test('a project is described from creation, written in the notebook editor with 
   let projectId: string | undefined
 
   try {
-    // 1. Written in the create form: the project starts with it.
     await page.goto('/projects')
     await waitForHydration(page)
     await page.getByRole('button', { name: 'New project', exact: true }).click()
@@ -75,8 +72,6 @@ test('a project is described from creation, written in the notebook editor with 
     expect((await described).ok()).toBe(true)
     expect(await stored(projectId!)).toBe(FIRST)
 
-    // 2. It is on the Overview, in the notebook's own editor: no Edit link,
-    //    the text is simply there to click into.
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}`))
     const box = page.getByTestId('project-description')
     const editor = box.getByRole('textbox')
@@ -86,7 +81,6 @@ test('a project is described from creation, written in the notebook editor with 
       page.getByRole('button', { name: /edit description/i }),
     ).toHaveCount(0)
 
-    // 3. Typing over it and leaving the field saves, with nothing to press.
     await editor.click()
     await page.keyboard.press('ControlOrMeta+A')
     await page.keyboard.type(SECOND)
@@ -97,7 +91,6 @@ test('a project is described from creation, written in the notebook editor with 
     await expect(editor).toHaveText(SECOND)
     expect(await stored(projectId!)).toBe(SECOND)
 
-    // 4. Undo puts the first text back, on screen and in the database.
     const undone = descriptionWrite(page)
 
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
@@ -105,7 +98,6 @@ test('a project is described from creation, written in the notebook editor with 
     await expect(editor.locator('strong')).toHaveText('AAV9')
     expect(await stored(projectId!)).toBe(FIRST)
 
-    // 5. Emptying it clears it, and the empty editor invites a new one.
     await editor.click()
     await page.keyboard.press('ControlOrMeta+A')
     await page.keyboard.press('Delete')
@@ -116,8 +108,6 @@ test('a project is described from creation, written in the notebook editor with 
     expect(await stored(projectId!)).toBeNull()
     await expect(box.locator('[data-placeholder]')).toBeVisible()
 
-    // 6. Typed again and left alone, it saves as it rests; it survives a
-    //    reload and reads back through the API.
     await editor.click()
 
     const rested = descriptionWrite(page)

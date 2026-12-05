@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { useMemo } from 'react'
 import type * as React from 'react'
 
@@ -31,11 +32,6 @@ import {
 import { t } from '#/copy'
 import { formatTime } from '#/lib/format-date'
 
-/**
- * What the template inspector reads about a version: the version before it,
- * what changed since, which older versions experiments still use, and what
- * the template is built on.
- */
 export function useTemplateVersionFacts(
   version: NotebookTemplateVersion,
   versions: NotebookTemplateVersion[],
@@ -91,13 +87,14 @@ export function useTemplateVersionFacts(
     (p) => p.kind === 'narrative' && p.blockType === 'protocol_reference',
   )
 
-  const protocolLabel =
-    protocolEntry?.kind === 'narrative' &&
-    // eslint-disable-next-line anti-slop/no-runtime-typeof -- Permissive narrative payloads retain the original native first-read discriminator; it does not validate the second getter read.
-    typeof protocolEntry.payload.protocol === 'string'
-      ? // eslint-disable-next-line typescript/no-base-to-string -- Preserve the permissive native version value's String coercion after the second protocol getter read.
-        `${protocolEntry.payload.protocol} v${String(protocolEntry.payload.version ?? '')}`.trim()
-      : null
+  const protocolPayload =
+    protocolEntry?.kind === 'narrative' ? protocolEntry.payload : undefined
+
+  const protocolName = z.string().safeParse(protocolPayload?.protocol).data
+
+  const protocolLabel = protocolName
+    ? `${protocolName} v${z.string().safeParse(protocolPayload?.version).data ?? ''}`.trim()
+    : null
 
   const referencedModels = useMemo(() => {
     const labels = new Set<string>()
@@ -136,12 +133,6 @@ export function useTemplateVersionFacts(
   }
 }
 
-/**
- * The version's side of the template page: which version is shown, what
- * changed since the one before, what publishing does to notebooks already
- * made, and what the template is built on. The page adds its own sections
- * underneath.
- */
 export function TemplateVersionInspector({
   version,
   versions,
@@ -356,7 +347,6 @@ const SOURCE_ICONS = {
   local: 'edit',
 } as const
 
-/** Where a sheet column's values come from: a small mark and the source's name. */
 function SourceChip({ row }: { row: SheetColumnRowData }) {
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap text-caption text-fg-muted">
@@ -368,7 +358,6 @@ function SourceChip({ row }: { row: SheetColumnRowData }) {
 
 type SheetColumnRowData = ReturnType<typeof sheetColumnRows>[number]
 
-/** The columns a sheet section fills in, with a v-badge on any a newer version added. */
 function SheetColumnsTable({
   name,
   rows,
@@ -462,11 +451,6 @@ function SheetColumnsTable({
   )
 }
 
-/**
- * A sheet the template places, drawn where it sits in the notebook: its
- * title, the columns each experiment fills in, and the note it starts with.
- * A draft version can take another column.
- */
 export function TemplateSheetBlock({
   placement,
   sheets,
@@ -474,7 +458,7 @@ export function TemplateSheetBlock({
 }: {
   placement: Extract<NotebookTemplatePlacement, { kind: 'sheet' }>
   sheets: ReturnType<typeof useSheetDefinitions>
-  /** The template version shown when it is a saved draft, which a column can be added to. */
+
   draftVersion: NotebookTemplateVersion | null
 }) {
   const sheet = sheets.versionsById.get(placement.definitionVersionId)
@@ -533,7 +517,6 @@ export function TemplateSheetBlock({
   )
 }
 
-/** An empty section each experiment fills in, drawn as its heading and a dashed space. */
 export function TemplateSectionBlock({ label }: { label: string }) {
   return (
     <div className="flex flex-col gap-1.5">

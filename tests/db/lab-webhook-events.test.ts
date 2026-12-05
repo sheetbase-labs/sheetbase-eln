@@ -1,10 +1,3 @@
-/**
- * Webhook events for the lab features (migration 0099).
- *
- * Each state change lands on the change feed with the payload the catalogue
- * expects, and `mapEventType` turns it into the wire name a webhook receives.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -39,7 +32,6 @@ interface FeedRow {
   payload: Record<string, unknown>
 }
 
-/** The wire names delivered for every change event of one entity type. */
 async function wire(entityType: string, since: bigint): Promise<string[]> {
   const { rows } = await migrator.query<FeedRow>(
     `select entity_type, operation, entity_uuid, record_id, payload
@@ -74,7 +66,6 @@ async function lastPayload(
   return rows[0]!.payload
 }
 
-/** Run SQL as the owner, so triggers on raw table writes see an actor. */
 async function asOwner(sql: string, params: unknown[] = []) {
   return migrator.query(sql, params)
 }
@@ -114,7 +105,7 @@ beforeAll(async () => {
   await owner.query(
     `select api.create_starter_model('incident','Incident','INC',null,'[]'::jsonb)`,
   )
-  // Raw table writes by the migrator carry the owner's identity too.
+
   await migrator.query(`select set_config('request.jwt.claims',$1,false)`, [
     JSON.stringify({ sub: OWNER, workspace_id: WS, role: 'authenticated' }),
   ])

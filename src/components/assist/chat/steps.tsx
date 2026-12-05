@@ -19,6 +19,19 @@ import type { StepCall, StepItem, StepState } from '#/lib/assistant-steps'
 
 type StepText = (props: { text: string }) => ReactNode
 
+const callKey = (call: StepCall) => `${call.toolName}:${callLine(call)}`
+
+function uniqueKeys(values: readonly string[]): string[] {
+  const seen = new Map<string, number>()
+
+  return values.map((value) => {
+    const count = seen.get(value) ?? 0
+    seen.set(value, count + 1)
+
+    return count === 0 ? value : `${value}#${count}`
+  })
+}
+
 function StateIcon({ state }: { state: StepState }) {
   return state === 'running' ? (
     <Spinner size={12} />
@@ -29,7 +42,6 @@ function StateIcon({ state }: { state: StepState }) {
   )
 }
 
-/** The records a finished lookup named, each a link with peek. */
 function Found({ call, Text }: { call: StepCall; Text: StepText }) {
   const line =
     call.state === 'done' && stepWords(call).lists
@@ -63,6 +75,8 @@ function StepRow({ call, Text }: { call: StepCall; Text: StepText }) {
 }
 
 function StepGroup({ item, Text }: { item: StepItem; Text: StepText }) {
+  const keys = uniqueKeys(item.calls.map(callKey))
+
   return (
     <Collapsible>
       <div
@@ -89,8 +103,7 @@ function StepGroup({ item, Text }: { item: StepItem; Text: StepText }) {
           data-testid="assistant-lookup-each"
         >
           {item.calls.map((call, index) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- The calls of one group are fixed once finished and carry no id of their own here.
-            <StepRow key={index} call={call} Text={Text} />
+            <StepRow key={keys[index]} call={call} Text={Text} />
           ))}
         </div>
       </CollapsiblePanel>
@@ -98,25 +111,25 @@ function StepGroup({ item, Text }: { item: StepItem; Text: StepText }) {
   )
 }
 
-/** A run of the assistant's lookups, with alike ones said as one line. */
 export function StepList({
   calls,
   Text = LinkedText,
 }: {
   calls: readonly StepCall[]
-  /** How a line is written out; identifiers become links by default. */
+
   Text?: StepText
 }) {
+  const items = groupSteps(calls)
+  const keys = uniqueKeys(items.map((item) => callKey(item.calls[0])))
+
   return (
     <div className="flex flex-col gap-1">
-      {groupSteps(calls).map((item, index) =>
+      {items.map((item, index) =>
         item.calls.length > 1 ? (
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Items are rebuilt from an append-only list of calls, so an item keeps its position.
-          <StepGroup key={index} item={item} Text={Text} />
-        ) : item.calls[0] ? (
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- As above.
-          <StepRow key={index} call={item.calls[0]} Text={Text} />
-        ) : null,
+          <StepGroup key={keys[index]} item={item} Text={Text} />
+        ) : (
+          <StepRow key={keys[index]} call={item.calls[0]} Text={Text} />
+        ),
       )}
     </div>
   )

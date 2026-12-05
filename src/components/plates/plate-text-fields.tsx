@@ -1,7 +1,3 @@
-/**
- * The pasted text of a plate run, its layout, and the two choices that follow
- * saving: analyse it now, and show it in the experiment's notebook.
- */
 import { Textarea } from '#/components/inventory/list'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field } from '#/components/ui/input'

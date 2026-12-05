@@ -1,9 +1,3 @@
-/**
- * A template read as a notebook: each placement becomes the block an
- * experiment made from it would hold, so the template page can draw and edit
- * it with the notebook's own components. Edits come back as a new
- * configuration; nothing here writes.
- */
 import { z } from 'zod'
 
 import { isRichTextPayload } from '#/lib/blocks'
@@ -16,10 +10,8 @@ import type {
   TemplateNarrativeBlockType,
 } from '#/lib/notebook-template'
 
-/** A sheet the template places: drawn by the template page, not the notebook. */
 export const TEMPLATE_SHEET_BLOCK = 'template_sheet'
 
-/** An empty section each notebook fills in: drawn by the template page. */
 export const TEMPLATE_SECTION_BLOCK = 'template_section'
 
 type Payload = NotebookBlock['payload']
@@ -28,26 +20,22 @@ const narrativeTypes: ReadonlySet<string> = new Set(
   TEMPLATE_NARRATIVE_BLOCK_TYPES,
 )
 
-/** Whether a block of this type can be kept in a template as it is. */
 export function isTemplateBlockType(
   type: string,
 ): type is TemplateNarrativeBlockType {
   return narrativeTypes.has(type)
 }
 
-const payloadSchema = z.record(z.string(), z.unknown())
+const payloadSchema = z.record(z.string(), z.json())
 const nonEmptyText = z.string().trim().min(1)
-const listSchema = z.array(z.unknown())
+const listSchema = z.array(z.json())
 
-/** A JSON object read as a block payload, or null when it is not one. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored placement's payload and its nested nodes are JSONB; this is where they are parsed.
-function asPayload(value: unknown): Payload | null {
+function asPayload<Value>(value: Value): Payload | null {
   const parsed = payloadSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-/** A block as a notebook holds it: its type and its payload. */
 export interface TemplateBlock {
   type: string
   payload: Payload
@@ -57,15 +45,9 @@ function textNode(text: string) {
   return { type: 'text', text }
 }
 
-/**
- * The block a narrative placement becomes in a new experiment. Mirrors
- * `internal.template_block` in the database: a title beside the text turns
- * into a heading, a materials list keeps only its items, and a metric that
- * only names its fields becomes a short list to fill in.
- */
 export function templateBlockOf(placement: {
   blockType: string
-  payload: Payload
+  payload: unknown
 }): TemplateBlock {
   const payload: Payload = asPayload(placement.payload) ?? {}
   const type = placement.blockType
@@ -149,14 +131,12 @@ export function templateBlockOf(placement: {
   return { type, payload }
 }
 
-/** The placements in the order a notebook shows them. */
 export function orderedPlacements(
   placements: readonly NotebookTemplatePlacement[],
 ): NotebookTemplatePlacement[] {
   return [...placements].sort((a, b) => a.order - b.order)
 }
 
-/** A placement's part, if it can have one. */
 export function placementPartId(
   placement: NotebookTemplatePlacement,
 ): string | null {
@@ -165,10 +145,6 @@ export function placementPartId(
     : (placement.partId ?? null)
 }
 
-/**
- * The template's placements as notebook blocks, in order. `versions` counts
- * the edits to each block so the notebook knows a payload changed.
- */
 export function templateNotebookBlocks(
   templateId: string,
   placements: readonly NotebookTemplatePlacement[],
@@ -208,7 +184,6 @@ function withOrders(
   }))
 }
 
-/** Keep a narrative block's new content; the placement takes the block's type. */
 export function setPlacementBlock(
   config: NotebookTemplateConfiguration,
   id: string,
@@ -228,7 +203,6 @@ export function setPlacementBlock(
   }
 }
 
-/** Where a block goes: after one block, before another, or at an end. */
 export interface BlockDestination {
   afterBlockId: string | null
   beforeBlockId: string | null
@@ -259,10 +233,6 @@ function placeAt(
     : [...rest, placement]
 }
 
-/**
- * Add a block to the template. It lands after `afterBlockId`, or at the end
- * of the part it is added to.
- */
 export function insertTemplateBlock(
   config: NotebookTemplateConfiguration,
   input: {
@@ -287,7 +257,6 @@ export function insertTemplateBlock(
 
   if (partId) placement.partId = partId
 
-  // With nothing to follow, a block goes after the last one of its part.
   const lastOfPart = partId
     ? ordered.filter((item) => placementPartId(item) === partId).at(-1)
     : ordered.at(-1)
@@ -305,7 +274,6 @@ export function insertTemplateBlock(
   }
 }
 
-/** Remove a block from the template. */
 export function removeTemplateBlock(
   config: NotebookTemplateConfiguration,
   id: string,
@@ -318,7 +286,6 @@ export function removeTemplateBlock(
   }
 }
 
-/** Move a block between two others. */
 export function moveTemplateBlock(
   config: NotebookTemplateConfiguration,
   id: string,
@@ -335,7 +302,6 @@ export function moveTemplateBlock(
   }
 }
 
-/** Copy a narrative block to just after itself. */
 export function duplicateTemplateBlock(
   config: NotebookTemplateConfiguration,
   id: string,
@@ -348,7 +314,7 @@ export function duplicateTemplateBlock(
   return insertTemplateBlock(config, {
     id: newId,
     type: placement.blockType,
-    payload: structuredClone(placement.payload),
+    payload: asPayload(structuredClone(placement.payload)) ?? {},
     afterBlockId: id,
   })
 }

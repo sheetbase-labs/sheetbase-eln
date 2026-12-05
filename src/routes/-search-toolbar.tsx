@@ -29,10 +29,6 @@ const SORT_LABELS = {
 
 type PageAi = ReturnType<typeof usePageAi>
 
-/**
- * The search toolbar: the words, sort, the quick filters, the by-meaning
- * switch and the rule builder.
- */
 export function SearchToolbar({
   search,
   setSearch,
@@ -157,7 +153,6 @@ export function SearchToolbar({
   )
 }
 
-/** The words box: a typed query becomes filters on submit. */
 function SearchForm({
   draft,
   onDraftChange,
@@ -171,49 +166,49 @@ function SearchForm({
   filterFields: ReturnType<typeof useSearchFields>
   setSearch: (patch: Partial<SearchPageSearch>) => void
 }) {
-  return (
-    // react-doctor-disable-next-line react-doctor/no-prevent-default -- The typed search runs in place: the form has no action to post to, and a native submit would reload the page.
-    <form
-      role="search"
-      className="relative order-first min-w-0 flex-1 max-lg:basis-full lg:order-none lg:w-[320px] lg:flex-none"
-      onSubmit={async (event) => {
-        event.preventDefault()
+  const submit = async () => {
+    try {
+      const typed = await parseTypedSearch(draft, filterFields)
+      const merged = andFilters(treeFilter, typed.filter)
+      setSearch({
+        q: typed.q || undefined,
+        filter: encodeFilter(merged),
+      })
+    } catch {
+      // The typed query stays as it is; the person can correct it and submit again.
+    }
+  }
 
-        // `type:sample -project:"AAV8 TFF"` becomes filters; the rest stays text.
-        try {
-          const typed = await parseTypedSearch(draft, filterFields)
-          const merged = andFilters(treeFilter, typed.filter)
-          setSearch({
-            q: typed.q || undefined,
-            filter: encodeFilter(merged),
-          })
-        } catch {
-          // The typed query stays as it is; the person can correct it and submit again.
-        }
-      }}
-    >
-      <label htmlFor="search-page-q" className="sr-only">
-        {t('projects.searchPalette.title')}
-      </label>
-      <Icon
-        name="search"
-        size={14}
-        className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-lg:top-[11px]"
-      />
-      <Input
-        id="search-page-q"
-        type="search"
-        value={draft}
-        className="h-7 pl-7 max-lg:h-9"
-        onChange={(e) => onDraftChange(e.target.value)}
-        placeholder={t('projects.searchPage.placeholder')}
-        title={t('projects.searchFilter.syntaxHint')}
-      />
-    </form>
+  return (
+    <search className="relative order-first min-w-0 flex-1 max-lg:basis-full lg:order-none lg:w-[320px] lg:flex-none">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void submit()
+        }}
+      >
+        <label htmlFor="search-page-q" className="sr-only">
+          {t('projects.searchPalette.title')}
+        </label>
+        <Icon
+          name="search"
+          size={14}
+          className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-lg:top-[11px]"
+        />
+        <Input
+          id="search-page-q"
+          type="search"
+          value={draft}
+          className="h-7 pl-7 max-lg:h-9"
+          onChange={(e) => onDraftChange(e.target.value)}
+          placeholder={t('projects.searchPage.placeholder')}
+          title={t('projects.searchFilter.syntaxHint')}
+        />
+      </form>
+    </search>
   )
 }
 
-/** Sort, project, updated, owner and the archived switch — the narrowing facets. */
 function SearchFacetMenus({
   search,
   setSearch,
@@ -289,7 +284,6 @@ function SearchFacetMenus({
   )
 }
 
-/** The sort order, named by what it sorts on. */
 function SearchSortMenu({
   sort,
   setSearch,
@@ -325,7 +319,6 @@ function SearchSortMenu({
   )
 }
 
-/** What the assistant's last filter run said, or nothing while it is idle. */
 export function SearchAiNote({
   phase,
   count,

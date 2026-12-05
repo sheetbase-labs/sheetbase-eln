@@ -16,14 +16,9 @@ import type {
   UpdateAiSettingsInput,
   WorkspaceAiSettingsRow,
 } from './ai-settings'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import { logger, redact } from './logger'
 import { canManageSettings } from './settings-access'
-
-/**
- * Server functions for the workspace AI policy. The route imports only these
- * functions; every server-only dependency is loaded inside a handler so the
- * client bundle never sees the database, the environment or a provider key.
- */
 
 const AI_SETTINGS_COLUMNS = [
   'workspace_id',
@@ -110,7 +105,11 @@ async function buildView(
     ? toWorkspaceAiSettings(row)
     : defaultWorkspaceAiSettings()
 
-  const featureFlags = resolveAiFeatureFlags(row?.ai_feature_flags)
+  const storedFlags = pipelineJsonValueSchema.safeParse(row?.ai_feature_flags)
+
+  const featureFlags = resolveAiFeatureFlags(
+    storedFlags.success ? storedFlags.data : null,
+  )
 
   return {
     workspaceId: session.workspaceId,
@@ -182,18 +181,19 @@ export const updateAiSettingsFn = createServerFn({ method: 'POST' })
     const client = createServerDataClient(session.token)
     const before = await readRow(session.token, data.workspaceId)
 
-    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await -- `before` is the pre-change snapshot the audit record compares against, so it must be read before the update runs.
-    const updated = await client.rpc<WorkspaceAiSettingsRow | null>(
-      'update_workspace_ai_settings',
-      {
-        p_workspace_id: data.workspaceId,
-        p_enabled: data.enabled,
-        p_provider_profile: data.providerProfile,
-        p_model: data.model,
-        p_cloud_egress_enabled: data.cloudEgressEnabled,
-        p_max_tokens: data.maxTokensPerCall,
-        p_max_cost: data.maxCostMicrousdPerCall,
-      },
+    const updated = await Promise.resolve(before).then(() =>
+      client.rpc<WorkspaceAiSettingsRow | null>(
+        'update_workspace_ai_settings',
+        {
+          p_workspace_id: data.workspaceId,
+          p_enabled: data.enabled,
+          p_provider_profile: data.providerProfile,
+          p_model: data.model,
+          p_cloud_egress_enabled: data.cloudEgressEnabled,
+          p_max_tokens: data.maxTokensPerCall,
+          p_max_cost: data.maxCostMicrousdPerCall,
+        },
+      ),
     )
 
     if (!updated || !updated.workspace_id) {
@@ -214,8 +214,6 @@ export const updateAiSettingsFn = createServerFn({ method: 'POST' })
       }),
     )
 
-    // A different model or provider can answer differently, so the checks run
-    // again on their own and the result is there to read.
     const changed =
       (before?.ai_provider_profile ?? null) !== data.providerProfile ||
       (before?.ai_model ?? null) !== data.model

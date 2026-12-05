@@ -21,7 +21,6 @@ import type { RecordWire } from '#/lib/notebook-data'
 
 import { ScanSampleActions } from './scan-sample-actions'
 
-/** Which sample the fixture answers with; `null` is a sample that is gone. */
 let sampleRow: RecordWire | null = null
 
 const rpcCalls: { name: string; args: z.infer<ReturnType<typeof z.json>> }[] =
@@ -29,7 +28,6 @@ const rpcCalls: { name: string; args: z.infer<ReturnType<typeof z.json>> }[] =
 
 const rpcArgs = z.record(z.string(), z.json())
 
-/** Keep the compiled DataClient real; fixture only the HTTP it sends. */
 const fixtureFetch: typeof fetch = async (input, init) => {
   const request = new Request(
     new URL(input instanceof Request ? input.url : input, 'http://localhost'),
@@ -71,7 +69,6 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     return Response.json(sampleRow ? [sampleRow] : [])
   }
 
-  // Every storage-location table and position read starts empty.
   if (resource.startsWith('/api/db/')) return Response.json([])
 
   throw new Error(`Unexpected request: ${request.method} ${request.url}`)

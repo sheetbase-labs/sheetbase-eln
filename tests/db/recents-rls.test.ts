@@ -1,12 +1,3 @@
-/**
- * FIND-01 RLS proof: api.recently_viewed SELECT requires BOTH row ownership
- * AND continued workspace membership. A user removed from (or suspended in)
- * a workspace must stop seeing their stale view-tracking rows for that
- * workspace, while rows in workspaces they still belong to stay readable.
- *
- * NOTE: requires a real PostgreSQL database (pnpm services:up). Run via
- * `pnpm test:db`; it is skipped by the plain `pnpm test` src sweep.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -68,8 +59,7 @@ describe('recently_viewed RLS', () => {
     const { rows } = await client.query(
       'SELECT object_id FROM api.recently_viewed ORDER BY object_id',
     )
-    // USER_A owns both seeded rows; USER_B's rows (none seeded here) and
-    // everyone else's stay invisible.
+
     expect(rows.map((r) => r.object_id)).toEqual([
       '00000000-0000-4000-8000-00000000052a',
       '00000000-0000-4000-8000-00000000052b',
@@ -85,7 +75,7 @@ describe('recently_viewed RLS', () => {
     const { rows } = await client.query(
       'SELECT object_id FROM api.recently_viewed ORDER BY object_id',
     )
-    // The WS_A row is gone from view; the WS_B row survives.
+
     expect(rows.map((r) => r.object_id)).toEqual([
       '00000000-0000-4000-8000-00000000052b',
     ])

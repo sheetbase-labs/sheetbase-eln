@@ -1,12 +1,15 @@
-/**
- * QA4-Shell-Badge — the shell's counts, and what they state when a read fails.
- * An Inbox count that could not be read is *unknown* (`null`), which is not
- * zero: the badge renders no number for it, while the counts that did read
- * still render.
- */
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getShellCounts } from './shell-counts.server'
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
+  process.env.FORMULA_DATABASE_URL =
+    'postgresql://test:test@localhost:5432/test'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-thirty-two-characters'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
+})
 
 const { connect, release, connectionQuery, query } = vi.hoisted(() => {
   const releaseMock = vi.fn()
@@ -24,13 +27,11 @@ const { connect, release, connectionQuery, query } = vi.hoisted(() => {
   }
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- getShellCounts reads the shared pool directly and takes no client or reader parameter, so the pool is the only seam this unit test can stand in at; the double dispatches on the same SQL the real reads issue.
-vi.mock('#/db/client.server', () => ({ db: { $client: { connect, query } } }))
+const client = { connect, query }
 
 const WORKSPACE = '00000000-0000-4000-8000-000000004a0a'
 const USER = 'shell-count-user'
 
-/** The two read-model counts the shell reads beside the Inbox count. */
 function answerCounts(flags: number, failed: number) {
   query.mockImplementation(async (sql: string) =>
     sql.includes('dataset_value_flags')
@@ -39,7 +40,6 @@ function answerCounts(flags: number, failed: number) {
   )
 }
 
-/** What the Inbox read answers: a count, or the error that stands in for a failed read. */
 function answerInbox(total: number | Error) {
   connectionQuery.mockImplementation(async (sql: string) => {
     if (!sql.includes('inbox_needs_action_counts')) return { rows: [] }
@@ -58,7 +58,7 @@ beforeEach(() => {
 
 describe('getShellCounts', () => {
   it('states every count that read', async () => {
-    expect(await getShellCounts(WORKSPACE, USER)).toEqual({
+    expect(await getShellCounts(WORKSPACE, USER, client)).toEqual({
       inbox: '253',
       datasets: '2 errors',
       pipelines: '1 failed',
@@ -68,20 +68,20 @@ describe('getShellCounts', () => {
 
   it('states a failed inbox read as unknown, and still states the counts that read', async () => {
     answerInbox(new Error('down'))
-    const counts = await getShellCounts(WORKSPACE, USER)
+    const counts = await getShellCounts(WORKSPACE, USER, client)
     expect(counts).toEqual({
       inbox: null,
       datasets: '2 errors',
       pipelines: '1 failed',
     })
-    // A zero is a number the badge would state; unknown is not.
+
     expect(counts.inbox).not.toBe('0')
     expect(release).toHaveBeenCalledOnce()
   })
 
   it('keeps a successful zero an absent count, as the badge always had', async () => {
     answerInbox(0)
-    const counts = await getShellCounts(WORKSPACE, USER)
+    const counts = await getShellCounts(WORKSPACE, USER, client)
     expect('inbox' in counts).toBe(false)
     expect(counts).toEqual({ datasets: '2 errors', pipelines: '1 failed' })
   })
@@ -95,7 +95,7 @@ describe('getShellCounts', () => {
 
       return { query: connectionQuery, release }
     })
-    const pending = getShellCounts(WORKSPACE, USER)
+    const pending = getShellCounts(WORKSPACE, USER, client)
     await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(2))
     releaseInbox()
     expect(await pending).toEqual({

@@ -1,28 +1,27 @@
-/**
- * The Pipelines list tells a failed read from an empty workspace, offers the way
- * to register the first pipeline, and counts a run waiting for a person as
- * needing attention (the Inbox sends people here for exactly that).
- */
 import { createElement } from 'react'
-import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import { Route } from './pipelines'
-import type * as notebookDataModule from '#/lib/notebook-data'
-import type * as pipelinesDataModule from '#/components/pipelines/pipelines-data'
+import * as pipelinesData from '#/components/pipelines/pipelines-data'
 import type { PipelineListRow } from '#/components/pipelines/pipelines-data'
 
-/** A React component: something that can be called. */
-const routeComponent = z.custom<React.ComponentType>(
+import { Route } from './pipelines'
+
+const routeComponent = z.custom<NonNullable<typeof Route.options.component>>(
   (value) => z.function().safeParse(value).success,
 )
 
 const List = routeComponent.parse(Route.options.component)
 
-/** The rows and read state these cases hand the list's query hook. */
 interface ListState {
   rows: PipelineListRow[]
   isError: boolean
@@ -48,46 +47,18 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite renders the route's own component with the search and context the shell would supply.
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute:
-    () =>
-    <TOptions,>(options: TOptions) => ({
-      fullPath: '/pipelines',
-      useSearch: () => ({ tab: state.tab }),
-      useRouteContext: () => ({
-        context: {
-          user: { id: 'u-1' },
-          workspace: { id: 'ws-1', role: 'admin' },
-        },
-      }),
-      options,
-    }),
-  redirect: vi.fn(),
-  Outlet: () => null,
-  useRouterState: () => true,
-  useSearch: () => ({}),
-  useNavigate: () => vi.fn(),
-  Link: ({ children }: { children?: ReactNode }) => <a href="#">{children}</a>,
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The page's reads run through the module-level notebook client with no injection point; this suite answers them with empty lists.
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal<typeof notebookDataModule>()),
-  notebookDataClient: { list: async () => [] },
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The pipeline rows come from a query hook over the shared client; this suite fixes the rows and error state the screen renders.
-vi.mock('#/components/pipelines/pipelines-data', async (importOriginal) => ({
-  ...(await importOriginal<typeof pipelinesDataModule>()),
-  usePipelineRows: () => ({
+const listQuery = () =>
+  z.custom<ReturnType<typeof pipelinesData.usePipelineRows>>().parse({
     data: state.isError ? undefined : state.rows,
     isLoading: false,
     isError: state.isError,
     error: state.isError ? new Error('network') : null,
     refetch: state.refetch,
-  }),
-}))
+  })
+
+beforeEach(() => {
+  vi.spyOn(pipelinesData, 'usePipelineRows').mockImplementation(listQuery)
+})
 
 afterEach(() => {
   cleanup()
@@ -95,14 +66,45 @@ afterEach(() => {
   state.isError = false
   state.tab = undefined
   state.refetch.mockReset()
+  vi.restoreAllMocks()
 })
 
-function renderList() {
+async function renderList() {
+  const root = createRootRoute()
+
+  const auth = {
+    user: { id: 'u-1', name: 'Scientist', email: 'scientist@example.test' },
+    workspace: { id: 'ws-1', slug: 'lab', name: 'Lab', role: 'admin' },
+    workspaces: [],
+    timeZone: 'UTC',
+    collaborationEnabled: false,
+  }
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/pipelines',
+    validateSearch: Route.options.validateSearch,
+    beforeLoad: () => ({ context: auth }),
+    component: List,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [
+        state.tab ? `/pipelines?tab=${state.tab}` : '/pipelines',
+      ],
+    }),
+    context: { auth },
+  })
+
+  await router.load()
+
   render(
     createElement(
       QueryClientProvider,
       { client: new QueryClient() },
-      createElement(List),
+      createElement(RouterProvider, { router }),
     ),
   )
 }
@@ -151,26 +153,26 @@ function row(status: 'failed' | 'waiting' | 'succeeded'): PipelineListRow {
 }
 
 describe('Pipelines list states', () => {
-  it('shows a failed read with a retry, not an empty workspace', () => {
+  it('shows a failed read with a retry, not an empty workspace', async () => {
     state.isError = true
-    renderList()
+    await renderList()
     expect(screen.getByText('Couldn’t load pipelines.')).toBeTruthy()
     expect(screen.queryByText(/No pipelines (in|yet)/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(state.refetch).toHaveBeenCalled()
   })
 
-  it('offers New pipeline from the empty workspace', () => {
-    renderList()
+  it('offers New pipeline from the empty workspace', async () => {
+    await renderList()
     expect(screen.getByText(/No pipelines yet/)).toBeTruthy()
-    // The top bar's New makes the first; the blank state offers its own.
+
     expect(screen.getAllByRole('button', { name: /New pipeline/ }).length).toBe(
       1,
     )
   })
 
   it('suggests the key from the name until the key is typed by hand', async () => {
-    renderList()
+    await renderList()
     fireEvent.click(screen.getAllByRole('button', { name: /New pipeline/ })[0])
     const name = await screen.findByLabelText(/^Name/)
     const key = screen.getByLabelText<HTMLInputElement>(/^Key/)
@@ -181,21 +183,21 @@ describe('Pipelines list states', () => {
     expect(key.value).toBe('my_key')
   })
 
-  it('counts a waiting run under Needs attention', () => {
+  it('counts a waiting run under Needs attention', async () => {
     state.rows = [row('waiting')]
     state.tab = 'needsattention'
-    renderList()
-    // The tab counts it; the footer says nothing while no filter hides rows.
+    await renderList()
+
     expect(
       screen.getByRole('link', { name: /Needs attention\s*1/ }),
     ).toBeTruthy()
     expect(screen.queryByText(/hidden by filter/)).toBeNull()
   })
 
-  it('does not count a succeeded run under Needs attention', () => {
+  it('does not count a succeeded run under Needs attention', async () => {
     state.rows = [row('succeeded')]
     state.tab = 'needsattention'
-    renderList()
+    await renderList()
     expect(
       screen.getByRole('link', { name: /Needs attention\s*0/ }),
     ).toBeTruthy()

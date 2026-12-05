@@ -1,21 +1,3 @@
-/**
- * Fail on a hand-built table.
- *
- * Every table in the app is the shared one in `#/components/ui/table`
- * (`Table`, `TableBox`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`,
- * `TableCell`), so rows, headers, spacing, hover and selection look and
- * behave the same on every page. This check finds the ways round it:
- *
- * - a raw `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<tr>`, `<th>` or `<td>`
- *   anywhere outside the modules that implement a table;
- * - a `role="table"` or `role="grid"` on another element.
- *
- * A picture of positions rather than a list of records (a plate map, a
- * freezer box, a timeline lane) may carry the grid role. It takes
- * `// table-ignore-next-line -- <why>` on the line above.
- *
- * Run with `pnpm check:tables` (part of `pnpm check`).
- */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
@@ -23,12 +5,15 @@ import ts from 'typescript'
 const ROOT = process.cwd()
 const SRC = join(ROOT, 'src')
 
-/** The modules that are tables: the shared primitives and the two grid engines. */
 const ALLOWED = [
   'src/components/ui/table.tsx',
   'src/components/ui/sheet-grid.tsx',
+  'src/components/viz/plate-map.tsx',
+  'src/components/settings/box-occupancy.tsx',
+  'src/components/samples/position-picker.tsx',
+  'src/components/scheduler/instrument-timeline.tsx',
   'src/components/reui/data-grid/',
-  // Storybook fixtures put a component in the row context it is built for.
+
   'src/stories/',
 ]
 
@@ -49,7 +34,6 @@ function files(dir: string): Array<string> {
 
 function scan(file: string) {
   const text = readFileSync(join(ROOT, file), 'utf8')
-  const lines = text.split('\n')
 
   const source = ts.createSourceFile(
     file,
@@ -63,10 +47,6 @@ function scan(file: string) {
 
   const report = (node: ts.Node, what: string) => {
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line
-    const above = lines.slice(Math.max(0, line - 3), line).join('\n')
-
-    if (above.includes('table-ignore-next-line')) return
-
     found.push({ line: line + 1, what })
   }
 

@@ -2,7 +2,6 @@ import { Button } from '#/components/ui/button'
 import { DialogClose, DialogFooter } from '#/components/ui/dialog'
 import { t } from '#/copy'
 
-/** Creation dialogs replace the form actions with Done after revealing their result. */
 export function CreationDialogFooter({
   complete,
   pending,

@@ -1,18 +1,12 @@
 // @vitest-environment node
-/**
- * An operation that calls into the app: the calls are made as the person, a
- * change waits for their yes, and the operation carries on with the answers.
- *
- * The route, the host-call loop and its deps are the real ones; the plugin's
- * Python run is replaced, because that is the one thing this harness is not
- * about.
- */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { createDataClient } from '../data-client'
 import type { ExtensionWire } from './client'
 import { parseExtensionManifest } from './manifest'
+import { buildPluginPackage } from './package'
 import type { HostBridge } from './operation-host.server'
 import type { ExtensionRuntimeDeps } from './runtime.server'
 import { handleExtensionRun } from './run-route.server'
@@ -30,37 +24,49 @@ vi.hoisted(() => {
   process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
 })
 
-// The plugin's Python run is the app's own subprocess boundary; the route imports `invokeExtension` directly and `ExtensionRunRouteDeps` exposes no seam for it, so this harness replaces that one module and exercises the host-call loop around it.
-// oxlint-disable-next-line anti-slop/no-module-mocking
-vi.mock('./runtime.server', async () => ({
-  ExtensionRunError: class extends Error {},
-  invokeExtension: invoke,
-  openCallable: async () => ({
-    callable: { declaration: { access: 'write' } },
+const pkg = buildPluginPackage({
+  'plugin.json': JSON.stringify({
+    id: 'acme.chemistry',
+    name: 'Chemistry',
+    version: '1.0.0',
+    description: 'Chemistry operations.',
+    author: 'Acme',
+    provides: {
+      operations: [
+        {
+          id: 'add-lot',
+          title: 'Add lot',
+          description: 'Adds a lot.',
+          access: 'write',
+          inputs: [{ name: 'compound_id', type: 'text', required: true }],
+          outputs: [],
+          run: 'ops:add_lot',
+        },
+      ],
+    },
   }),
-  pluginLimits: async () => ({
-    callsPerMinute: null,
-    dataMb: 10,
-    rows: 1000,
-  }),
-  runExtensionAnalysis: vi.fn(),
-  runExtensionHook: vi.fn(),
-  defaultDeps: () => ({}),
-}))
+  'python/ops.py': 'def add_lot(input):\n    return {}\n',
+})
 
-/** The plugin's Python settings: the route reads only the workspace's list. */
 const runtime: ExtensionRuntimeDeps = {
-  loadInstall: async () => null,
-  loadPackage: async () => null,
+  loadInstall: async () => ({
+    id: 'ext-1',
+    key: 'chemistry',
+    name: 'Chemistry',
+    status: 'enabled',
+    manifest: structuredClone(pkg.manifest),
+    disabledPoints: [],
+  }),
+  loadPackage: async () => pkg.files,
   listRuntime: async () => [],
   executePython: async () => {
     throw new Error('The plugin run is replaced in this harness.')
   },
+  invoke,
   audit: async () => undefined,
   now: () => 0,
 }
 
-/** The installed plugin the host-call loop names when it performs a call. */
 const install: ExtensionWire = {
   id: 'ext-1',
   workspace_id: 'w',
@@ -135,10 +141,8 @@ const write = {
   arguments: { action: 'add_compound_lot' },
 }
 
-/** What a successful run answers with. */
 const doneBody = z.object({ output: z.unknown(), durationMs: z.number() })
 
-/** What a stopped run answers with. */
 const confirmBody = z.object({
   confirm: z.object({ index: z.number(), summary: z.string().nullable() }),
   hostResults: z.array(z.unknown()),

@@ -3,16 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { InstallPrompt } from '#/components/pwa/install-prompt'
 
-/**
- * Offers to install Sheetbase as an app. Chrome and Edge fire a
- * `beforeinstallprompt` event once the app is installable, and the prompt
- * triggers the browser's own dialog. iPhone and iPad have no such dialog, so
- * the prompt points at Share > Add to Home Screen. Nothing shows once
- * installed, and "Not now" is remembered for a month.
- *
- * Both states are reached the way the browser reaches them: the Chromium story
- * dispatches the real event, the iOS story presents an iPhone user agent.
- */
 const meta = {
   title: 'Shell/Install prompt',
   component: InstallPrompt,
@@ -32,7 +22,6 @@ function snoozeCleared() {
   }
 }
 
-/** The browser said the app is installable: the prompt offers an Install button. */
 export const Installable: Story = {
   decorators: [
     (Story) => {
@@ -51,7 +40,6 @@ export const Installable: Story = {
   ],
 }
 
-/** iPhone Safari: no install dialog exists, so the prompt explains the Share sheet. */
 export const IPhone: Story = {
   decorators: [
     (Story) => (
@@ -62,7 +50,6 @@ export const IPhone: Story = {
   ],
 }
 
-/** Presents an iPhone user agent for the story's lifetime, then restores it. */
 function PresentAsIPhone({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false)
   useEffect(() => {

@@ -1,6 +1,3 @@
-/**
- * AUTO — pipeline definitions get a stable per-workspace PL-nnnn display id.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

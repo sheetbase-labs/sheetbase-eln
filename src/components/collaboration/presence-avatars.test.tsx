@@ -87,7 +87,7 @@ describe('PresenceStack', () => {
     const { container } = renderInRoom(<PresenceStack />)
     expect(screen.getByLabelText('Ada Lovelace')).toBeTruthy()
     expect(screen.getByLabelText('Grace Hopper')).toBeTruthy()
-    // Initials fallback renders inside each avatar.
+
     expect(container.textContent).toContain('AL')
     expect(container.textContent).toContain('GH')
   })
@@ -101,7 +101,7 @@ describe('PresenceStack', () => {
   it('collapses beyond max into a +N overflow badge', () => {
     room.addPeers([ada, grace, alan, edsger, barbara])
     renderInRoom(<PresenceStack />)
-    // Only the first four get avatars; Barbara is folded into +1.
+
     expect(screen.queryByLabelText('Barbara Liskov')).toBeNull()
     expect(screen.getByText('+1')).toBeTruthy()
   })
@@ -109,9 +109,7 @@ describe('PresenceStack', () => {
   it('exposes the peer name as a native tooltip on each avatar', () => {
     room.addPeers([ada, grace])
     renderInRoom(<PresenceStack />)
-    // Radix Tooltip carries the styled hover UI; the native title mirrors
-    // the name for plain HTML consumers and is asserted here because radix
-    // portal content does not open under jsdom's synthetic events.
+
     expect(screen.getByLabelText('Ada Lovelace').getAttribute('title')).toBe(
       'Ada Lovelace',
     )
@@ -346,7 +344,6 @@ describe('useSetPresence', () => {
       <HookProbe fields={{ activeBlockId: 'block-1', mode: 'editing' }} />,
     )
 
-    // Same semantics via a fresh literal: no extra report.
     rerender(
       <HookProbe fields={{ activeBlockId: 'block-1', mode: 'editing' }} />,
     )

@@ -1,7 +1,3 @@
-/**
- * Home's two tables: submissions awaiting this reader's review and the person's
- * own recently viewed work.
- */
 import { Link } from '@tanstack/react-router'
 
 import { Person } from '#/components/ui/person'
@@ -15,11 +11,8 @@ import { homeDueLabel } from '#/lib/home-data'
 import { now as appNow } from '#/lib/clock'
 import { t } from '#/copy'
 
-/** The registry's click rule for a row (see `useOpenRow`). */
 export type OpenRow<T> = (row: T, event?: React.MouseEvent) => void
 
-/** A submission awaiting this reader's review, as `fetchHomeReviews` returns
- * it. */
 export interface HomeReviewRow {
   id: string
   revisionId: string
@@ -31,17 +24,11 @@ export interface HomeReviewRow {
   dueAt: string | null
 }
 
-/**
- * A phone has room for the record and the way into it, not for every column:
- * the rest stay in the table from tablet width up.
- */
 const PHONE_HIDDEN = {
   headerClassName: 'max-md:hidden',
   cellClassName: 'max-md:hidden',
 }
 
-/** What the person last did to a recent item and when, in one phrase:
- * "Viewed 7h ago", "Edited 2d ago". */
 export function homeRecentChange(
   item: Pick<RecentItem, 'signal' | 'lastActivityAt'>,
 ): string {
@@ -56,8 +43,6 @@ export function homeRecentChange(
   return t('projects.home.recentChange.viewed', { when })
 }
 
-/** Awaiting your review, which names the record, its project, who submitted it
- * and its due date. The whole row opens the review. */
 export function homeReviewColumns(
   timeZone: string,
   open: OpenRow<HomeReviewRow>,
@@ -120,8 +105,6 @@ export function homeReviewColumns(
   ]
 }
 
-/** The person's own recent work, which names the record, its status and what
- * they last did to it. */
 export const homeRecentColumns = (
   open: OpenRow<RecentItem>,
 ): RegistryColumn<RecentItem>[] => [

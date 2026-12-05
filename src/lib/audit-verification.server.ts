@@ -1,13 +1,3 @@
-/**
- * REV-05.2 — the server's own audit check. Without it the trail was only ever
- * verified when someone ran `pnpm audit:verify` by hand, so a deployment with no
- * cron entry never said whether its records were intact.
- *
- * Every hour the server looks for workspaces whose last check is more than a day
- * old (or that never had one) and verifies them. Several replicas are harmless:
- * the second finds a fresh result and skips. Guarded like the other schedulers and
- * never started under test runners unless explicitly enabled.
- */
 import { Client } from 'pg'
 
 import { env } from '#/env.server'
@@ -28,7 +18,6 @@ export interface AuditVerificationDeps {
   connect: () => Promise<AuditVerificationConnection>
 }
 
-/** One pass: returns how many workspaces were checked and how many failed. */
 export async function sweepAuditVerification(
   deps: AuditVerificationDeps,
   maxAgeMs: number = VERIFICATION_MAX_AGE_MS,
@@ -82,16 +71,13 @@ let verificationTimer: ReturnType<typeof setInterval> | null = null
 let verificationBootTimer: ReturnType<typeof setTimeout> | null = null
 const startedGlobalKey = '__sheetbaseAuditVerificationSchedulerStarted'
 
-/** The one process-global flag this module owns. */
 interface VerificationGuard {
   [startedGlobalKey]?: boolean
 }
 
-/** The process global object, seen as the module's own guard. */
 function verificationGuard(): VerificationGuard {
   // SAFETY: `globalThis` is the process global object, and this module alone
-  // reads and writes its `__sheetbaseAuditVerificationSchedulerStarted`
-  // property, which it sets to `true`; nothing else defines it.
+
   return globalThis as VerificationGuard
 }
 
@@ -124,8 +110,6 @@ export function startAuditVerificationScheduler(
     options.deps ?? { connect: defaultConnect },
   )
 
-  // First pass shortly after boot, so a fresh or reseeded deployment shows a
-  // result straight away, then hourly.
   verificationBootTimer = setTimeout(() => void tick(), 20_000)
   verificationBootTimer.unref()
   verificationTimer = setInterval(
@@ -150,11 +134,6 @@ export function stopAuditVerificationScheduler(): void {
   delete g[startedGlobalKey]
 }
 
-/**
- * The function only accepts its owner when no user is signed in, which is the
- * role migrations run as; deployments that keep it separate set
- * MIGRATION_DATABASE_URL, otherwise the app's own connection is used.
- */
 async function defaultConnect(): Promise<AuditVerificationConnection> {
   const client = new Client({
     connectionString: process.env.MIGRATION_DATABASE_URL ?? env.DATABASE_URL,

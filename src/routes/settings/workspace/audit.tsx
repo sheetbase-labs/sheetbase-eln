@@ -44,12 +44,6 @@ import { useScrollLoad } from '#/lib/use-scroll-load'
 import { useSettledValue } from '#/lib/settled-value'
 import { t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): the audit log reads the append-only change
- * events for the workspace through the permission-aware `api.audit_events`
- * read model. Entries cannot be edited or deleted. The grid pages the
- * descending sequence cursor so scrolling reaches the whole history, and the
- * search filters on the server — the loaded window is never the filter's
- * universe. The export walks the same selection to its end, and says so. */
 export const Route = createFileRoute('/settings/workspace/audit')({
   validateSearch: (search): AuditSearch => ({
     record: z.string().min(1).optional().catch(undefined).parse(search.record),
@@ -61,17 +55,12 @@ export const Route = createFileRoute('/settings/workspace/audit')({
 
 const dataClient = createDataClient()
 
-/** Entries read per cursor page. The RPC clamps any larger request. */
 const PAGE_SIZE = 50
 
-/** How still the search box is before it becomes a server read, so one read
- * covers a burst of keystrokes. A server read waits longer than the 200 ms a
- * route navigation takes. */
 const SEARCH_SETTLE_MS = 250
 
 type AuditFilter = Parameters<typeof fetchAuditEvents>[1]
 
-/** The log read a cursor page at a time, and the rows loaded so far. */
 function useAuditEvents(filter: AuditFilter, workspaceId: string) {
   const activity = useInfiniteQuery({
     queryKey: auditHistoryQueryKeys.events(filter),
@@ -96,7 +85,6 @@ function useAuditEvents(filter: AuditFilter, workspaceId: string) {
   return { activity, rows }
 }
 
-/** The whole selection as a CSV, with a toast for how it went. */
 function useAuditExport(filter: AuditFilter) {
   const [exporting, setExporting] = useState(false)
 
@@ -112,8 +100,6 @@ function useAuditExport(filter: AuditFilter) {
         }),
       })
     } catch (error) {
-      // A hand-off the browser refuses, or a read that failed mid-walk, is
-      // otherwise silent.
       toast.error(t('settings.audit.couldExportAuditToast'), {
         description:
           error instanceof Error
@@ -130,7 +116,6 @@ function useAuditExport(filter: AuditFilter) {
 
 type AuditActivity = ReturnType<typeof useAuditEvents>['activity']
 
-/** The buttons along the top of the audit log. */
 function AuditActions({
   workspaceId,
   canManage,
@@ -168,7 +153,6 @@ function AuditActions({
   )
 }
 
-/** The log's grid, its load-more tail and the notice for a failed read. */
 function AuditLogPane({
   activity,
   rows,
@@ -255,7 +239,6 @@ function Audit() {
   const [timestampsOpen, setTimestampsOpen] = useState(false)
   const canManage = canManageSettings(context.workspace, 'audit')
 
-  // The box holds the typed term and the grid reads the settled one.
   const {
     value: q,
     setValue: setQ,
@@ -277,11 +260,6 @@ function Audit() {
 
   const { recordLabel, projectLabel } = useAuditNames(rows, urlSearch.record)
 
-  // The filter lists the operation vocabulary the log can hold — the same set
-  // the database's change_events CHECK constrains and the history renders via
-  // ACTION_LABELS — unioned with anything an event carries that the catalogue
-  // does not name yet. Building it from the loaded page alone would leave an
-  // operation that has not happened recently unfilterable.
   const operations = useMemo(
     () =>
       [
@@ -407,7 +385,6 @@ function AuditFilters({
       search: (s) => ({ ...s, ...patch }),
     })
 
-  // Filter choices cover the workspace, not only the loaded event window.
   const members = useQuery({
     queryKey: adminQueryKeys.members(workspaceId),
     queryFn: () => fetchWorkspaceMembers(dataClient, workspaceId),
@@ -530,8 +507,6 @@ function AuditFilters({
   )
 }
 
-// Resolve only the loaded window and selected record. Chunking preserves the
-// proxy's bounded query length without fetching the whole record catalogue.
 function useAuditNames(rows: AuditEventWire[], record: string | undefined) {
   const recordIds = useMemo(
     () => [
@@ -603,7 +578,6 @@ function useAuditNames(rows: AuditEventWire[], record: string | undefined) {
   }
 }
 
-/** The log's columns: when, who, what, and where it happened. */
 function auditColumns({
   search,
   recordLabel,
@@ -726,8 +700,6 @@ function auditColumns({
   ]
 }
 
-/** The actor as the read model names them, with the same fallbacks the history
- * timeline uses: a credential-authored event, then the raw id, then system. */
 function actorLabel(event: AuditEventWire): string {
   if (event.actorCredentialId) return t('settings.audit.apiCredential')
 
@@ -738,7 +710,6 @@ function actorLabel(event: AuditEventWire): string {
   return 'System'
 }
 
-/** The whole selection as CSV, in the columns the grid shows. */
 function buildAuditCsv(events: AuditEventWire[]): string {
   const header = [
     'when',
@@ -767,7 +738,6 @@ function buildAuditCsv(events: AuditEventWire[]): string {
   return [header.join(','), ...lines].join('\n')
 }
 
-/** The first field-level change in an event payload, with its count. */
 function describeChange(payload: AuditEventWire['payload']): string {
   const parsed = z
     .object({ changes: z.record(z.string(), z.unknown()) })
@@ -798,7 +768,6 @@ function describeChange(payload: AuditEventWire['payload']): string {
   return `${field}: ${from} → ${to}${extra}`
 }
 
-/** The reason recorded on an event, when the operation needs one. */
 function reasonOf(payload: AuditEventWire['payload']): string {
   const parsed = z.object({ reason: z.string() }).safeParse(payload)
 

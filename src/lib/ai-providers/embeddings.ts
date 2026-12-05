@@ -1,37 +1,22 @@
 import { z } from 'zod'
 
 import { joinUrl, postProviderJson } from './http'
+import type { ProviderJson } from './http'
 import { AiProviderError } from './types'
 import type { ProviderDeps, ProviderProfile } from './types'
 
-/**
- * Text vectors from an OpenAI-shaped `/embeddings` endpoint (OpenAI,
- * OpenRouter, self-hosted gateways, Ollama, vLLM, LM Studio). Same rules as
- * the chat providers: no retry, no body in errors, the key never logged.
- */
-
-/** Every stored vector is exactly this wide (see api.search_embeddings). */
 export const EMBEDDING_DIMENSIONS = 1024
 
-/** Texts per request. Small enough for local models, big enough to be cheap. */
 export const EMBEDDING_BATCH = 32
 
 export interface EmbeddingResult {
-  /** One vector per input text, padded to `EMBEDDING_DIMENSIONS`. */
   vectors: number[][]
-  /** The provider's token count, or an estimate when it omits one. */
+
   tokens: number
-  /** The concrete model, which names the vector space. */
+
   model: string
 }
 
-/**
- * Shrink a wider vector to the stored width with a fixed random projection
- * (every output value is a signed sum of a few inputs, the same way every
- * time). Random projection keeps the angles between vectors close to what they
- * were, so cosine ranking holds for any model, not only ones trained to be cut
- * short.
- */
 function projectVector(vector: readonly number[]) {
   const out = Array.from<number>({ length: EMBEDDING_DIMENSIONS }).fill(0)
   let state = 0x9e3779b9
@@ -54,13 +39,6 @@ function projectVector(vector: readonly number[]) {
   return out
 }
 
-/**
- * Fit a vector to the stored width and scale it to unit length. A narrower
- * vector is padded with zeros, which leaves cosine similarity unchanged, so a
- * 768-wide local model and a 1024-wide one share the same column. A wider one
- * is projected down. The column is a fixed width because the index needs one;
- * that is the only reason it is fixed.
- */
 export function fitVector(vector: readonly number[], providerId: string) {
   if (vector.length === 0) {
     throw new AiProviderError(
@@ -102,7 +80,6 @@ export function fitVector(vector: readonly number[], providerId: string) {
   return fitted.map((value) => value * scale)
 }
 
-/** The OpenAI-shaped envelope, decoded once; anything else is refused. */
 const embeddingEnvelopeSchema = z.object({
   data: z.array(z.unknown()),
   usage: z
@@ -115,13 +92,11 @@ const embeddingEnvelopeSchema = z.object({
   model: z.string().optional().catch(undefined),
 })
 
-/** One provider entry: its position hint and the vector it labels. */
 const embeddingEntrySchema = z.object({
   index: z.number().optional().catch(undefined),
   embedding: z.unknown(),
 })
 
-/** A vector is numbers all the way down; NaN reaches `fitVector`'s own refusal. */
 const vectorSchema = z.array(z.union([z.number(), z.nan()]))
 
 export function buildEmbeddingRequest(
@@ -134,8 +109,6 @@ export function buildEmbeddingRequest(
     encoding_format: 'float',
   }
 
-  // Models that can be shortened (OpenAI text-embedding-3, many local ones)
-  // are asked for the stored width; the rest ignore it or are padded.
   return profile.kind === 'openai-compatible' || profile.kind === 'openrouter'
     ? { ...request, dimensions: EMBEDDING_DIMENSIONS }
     : request
@@ -144,8 +117,8 @@ export function buildEmbeddingRequest(
 export function parseEmbeddingResponse(
   profile: ProviderProfile,
   texts: readonly string[],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the provider's HTTP body arrives unparsed; the schema below is the decoder for it.
-  json: unknown,
+
+  json: ProviderJson,
 ): EmbeddingResult {
   const payload = embeddingEnvelopeSchema.safeParse(json)
 
@@ -197,7 +170,6 @@ export function parseEmbeddingResponse(
   }
 }
 
-/** Embed texts with a profile. Batches are the caller's job (`EMBEDDING_BATCH`). */
 export async function embedTexts(
   profile: ProviderProfile,
   apiKey: string | undefined,

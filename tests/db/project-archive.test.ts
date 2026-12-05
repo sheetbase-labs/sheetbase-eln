@@ -1,7 +1,3 @@
-/**
- * PROJ-03.3 — project archival is admin-only, reversible, audited, and makes
- * the project's records read-only while they stay readable.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -70,25 +66,22 @@ describe('api.archive_project', () => {
     const { rows } = await admin.query<{ status: string; archived_at: string }>(
       `SELECT * FROM api.archive_project('${PROJECT}')`,
     )
-    // Status is preserved: archived is a filter, not a lifecycle status.
+
     expect(rows[0]?.status).toBe('active')
     expect(rows[0]?.archived_at).not.toBeNull()
 
-    // Records stay readable.
     const read = await admin.query(
       `SELECT title FROM api.records WHERE id = $1`,
       [RECORD],
     )
     expect(read.rows[0]?.title).toBe('Readable record')
 
-    // But existing records cannot be edited…
     await expect(
       admin.query(`UPDATE api.records SET title = 'edited' WHERE id = $1`, [
         RECORD,
       ]),
     ).rejects.toMatchObject({ code: 'SB004' })
 
-    // …and no new record can be created in the project.
     await expect(
       admin.query(
         `INSERT INTO api.records (workspace_id, project_id, kind, identifier, title, created_by_user_id)

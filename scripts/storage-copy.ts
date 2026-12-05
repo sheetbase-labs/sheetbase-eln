@@ -1,19 +1,3 @@
-/**
- * Move files between storage backends.
- *
- * Switching FILE_STORAGE_BACKEND only changes where new files go; files
- * uploaded earlier stay readable where they are. Run this once after a switch
- * to copy them across, then check the summary:
- *
- *   pnpm storage:copy --from database --to s3
- *   pnpm storage:copy --from database --to s3 --dry-run
- *   pnpm storage:copy --from database --to s3 --delete-source
- *
- * Backends are `database`, `local` and `s3` (set the FILE_STORAGE_S3_* values
- * first). Every copy is checked against the checksum recorded at upload. The
- * source is only emptied with --delete-source, after its copy is verified.
- * Exits non-zero if any file could not be copied.
- */
 import { getPool } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { createObjectStorage } from '#/lib/file-storage'

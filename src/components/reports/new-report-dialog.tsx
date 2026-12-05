@@ -22,10 +22,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { createReport, reportKeys } from '#/lib/reports'
 import { t } from '#/copy'
 
-/**
- * Start a report: a draft in a project that opens on its builder. The report
- * is made of sections, so there is nothing to write before it exists.
- */
 export function NewReportDialog({
   workspaceId,
   autoOpen = false,
@@ -36,21 +32,21 @@ export function NewReportDialog({
   workspaceId: string
   autoOpen?: boolean
   onAutoOpened?: () => void
-  /** Start from a project page: the project is already chosen. */
+
   projectId?: string
   trigger?: boolean
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
-  // A page that starts from a project has its own New; the report list's is the top bar's.
+
   usePageCreate('report', () => setOpen(true), !fixedProjectId)
   useEffect(() => {
     if (!autoOpen) return
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `autoOpen` is a one-shot command from the screen that asks for a new report, not a mirrored prop: it opens the dialog once on arrival and the caller drops it again.
-    setOpen(true)
+
     onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
+  const shown = open || autoOpen
   const [projectId, setProjectId] = useState(fixedProjectId ?? '')
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')
@@ -95,7 +91,7 @@ export function NewReportDialog({
 
   return (
     <Dialog
-      open={open}
+      open={shown}
       onOpenChange={(next) => {
         setOpen(next)
 

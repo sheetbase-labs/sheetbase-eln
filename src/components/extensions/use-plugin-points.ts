@@ -1,9 +1,3 @@
-/**
- * The plugin points available to the signed-in person right now: blocks,
- * panels, table cell displays, columns, row actions and field types, from every
- * enabled plugin whose point is switched on. Resolved by the same function the
- * server uses, so what is offered here is what the server will run.
- */
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -32,7 +26,7 @@ const EMPTY: ResolvedRunnerPoints = {
 
 export function usePluginPoints(): ResolvedRunnerPoints & {
   isLoading: boolean
-  /** Installed plugins by key, to label a block that outlived its plugin. */
+
   installed: ReadonlyMap<
     string,
     { name: string; enabled: boolean; scopes: readonly string[] }
@@ -64,7 +58,6 @@ export function usePluginPoints(): ResolvedRunnerPoints & {
   }, [installs.data, installs.isLoading])
 }
 
-/** What a frame needs to know to confirm a write: each operation's access. */
 export function operationAccess(
   points: ResolvedRunnerPoints,
   extensionKey: string,

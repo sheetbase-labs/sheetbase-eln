@@ -3,16 +3,8 @@ import type { Page } from 'playwright/test'
 
 import { open, signIn, withAdminDb } from './journeys/helpers'
 
-/**
- * Open every page the app has, as a person would, and fail when any of them
- * throws, logs a console error, fails a data request, lands on the error
- * screen or never finishes loading. The sibling `navigation-smoothness` test
- * clicks links; this one reaches the pages nothing links to from a list.
- */
 test.setTimeout(90_000)
 
-// Each test signs in afresh and only opens a page, so they spread across
-// workers (and CI shards) instead of queueing behind each other in one.
 test.describe.configure({ mode: 'parallel' })
 
 const STATIC_ROUTES = [
@@ -63,7 +55,6 @@ const STATIC_ROUTES = [
   '/settings/workspace/validation',
 ]
 
-/** Pages that take an id: the first seeded row of each kind. */
 const DETAIL_ROUTES: { sql: string; paths: string[] }[] = [
   {
     sql: `select id from api.records where kind = 'experiment' and deleted_at is null order by created_at limit 1`,
@@ -173,7 +164,6 @@ const DETAIL_ROUTES: { sql: string; paths: string[] }[] = [
   },
 ]
 
-/** Requests and messages that are the test environment, not the app. */
 const IGNORED = [
   /favicon/,
   /\.map(\?|$)/,
@@ -182,11 +172,6 @@ const IGNORED = [
   /service-worker|sw\.js/,
 ]
 
-/**
- * The dev server tells every open page about any request that failed on it,
- * so a request another worker's page dropped mid-flight (its connection
- * aborted or reset as that page moved on) arrives here as a console error.
- */
 const DEV_SERVER_NOISE =
   /^\[vite\] Internal Server Error\s+(aborted|read ECONNRESET)\b/
 
@@ -214,7 +199,7 @@ async function expectHealthy(page: Page, path: string) {
   const problems = watch(page)
 
   await open(page, path)
-  // Give data a fair time to arrive, then insist nothing is still loading.
+
   await expect(page.getByText(/^Loading…?$/).first()).toBeHidden({
     timeout: 15_000,
   })

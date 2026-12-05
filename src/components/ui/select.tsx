@@ -1,26 +1,6 @@
 import { Icon } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-/**
- * Sheetbase select: the **native** control, styled like `Input`.
- *
- * Native is a decision, not a shortcut. `<select>` keeps keyboard handling,
- * typeahead, `<optgroup>` grouping, disabled options, form participation and
- * the platform picker (including the OS list on mobile) without a line of
- * script; a JS listbox trades those for styling we do not need. The comparison
- * with the registry's listbox is recorded in
- * `docs/knowledge/design/component-comparison-record.md`.
- *
- * A list that can grow (projects, people, instruments, event types) is not for
- * this: use `SearchableSelect` (`#/components/record-picker/searchable-select`),
- * which keeps the same `<option>` children and opens the shared picker.
- *
- * Wrap in `<Field>` (a `<label>`) or a `<label>` so it gets its name. `md` is
- * the form/field size and `sm` the compact toolbar size; both grow on narrow
- * screens the way `Button` does, so a touch target never collapses to 26px.
- * `invalid` is sugar for `aria-invalid`; the attribute itself also passes
- * through.
- */
 const sizes = {
   md: {
     wrapper: 'h-[30px] max-md:h-10 text-body',
@@ -43,13 +23,10 @@ export function Select({
   children,
   ...props
 }: Omit<React.ComponentProps<'select'>, 'size'> & {
-  /** Control size; `className` still wins on a height you pass yourself. */
   size?: SelectSize
   invalid?: boolean
 }) {
   return (
-    // The wrapper carries the height and the type: `className` merges here, so
-    // a caller's `h-8` or `w-[240px]` sizes the control without a second prop.
     <span className={cn('relative block', sizes[size].wrapper, className)}>
       <select
         data-slot="select"

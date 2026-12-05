@@ -1,9 +1,3 @@
-/**
- * Unit conversion on the API, the SDKs, MCP (`sheetbase.lab.act`), the
- * assistant and pipeline actions. Writes need nothing of their own: a value
- * typed as "2 g" or `{ "value": 2, "unit": "g" }` is converted wherever a
- * number is written to a field with a unit.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

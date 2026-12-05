@@ -55,11 +55,6 @@ import {
 } from './sheet-lifecycle-helpers'
 import type { DataClient } from '#/lib/data-client'
 
-/**
- * The server's refusal in the language of the page. A sheet made by pasting or
- * typing has local columns only, which a definition-backed write (materialise,
- * extract) cannot use, so those refusals point at the way that does work.
- */
 function errorText(error: Error | null) {
   if (error instanceof Error) return lifecycleErrorText(error.message)
 
@@ -127,8 +122,6 @@ function useCanonicalSheetLifecycle({
   const [extractName, setExtractName] = useState('')
   const [materializeName, setMaterializeName] = useState('')
 
-  // Adoption, upgrade, extract-and-publish and materialise all change governed
-  // objects, so each one asks before it runs.
   const [confirming, setConfirming] = useState<
     'adopt' | 'upgrade' | 'extract-publish' | 'materialize' | null
   >(null)
@@ -163,9 +156,6 @@ function useCanonicalSheetLifecycle({
     (item) => item.lifecycle === 'published',
   )
 
-  // REUSE-03: governed pin vs published lineage. Badge-only: never
-  // auto-applies, never an error style, silent unless a newer published
-  // version exists.
   const pinnedVersion = useQuery({
     queryKey: ['sheet-definition-version', instance.sourceDefinitionVersionId],
     enabled: Boolean(instance.sourceDefinitionVersionId),

@@ -1,8 +1,3 @@
-/**
- * Settings → Workflows: which kinds of record follow which workflow, and the
- * editor for the one picked. Only roles with the Workflows area reach it (the
- * settings shell hides it from the rest, and the database refuses them too).
- */
 import { useQuery } from '@tanstack/react-query'
 
 import { SettingsBody } from '#/components/settings/settings-page'
@@ -43,7 +38,7 @@ export function RecordWorkflowsPanel({
 }: {
   workspaceId: string
   role: string | null | undefined
-  /** A record kind, or `default` for the workspace default. */
+
   selected: string
   onSelect: (kind: string) => void
 }) {
@@ -229,7 +224,6 @@ function SelectedWorkflow({
 
   return (
     <WorkflowEditor
-      // A fresh editor when the workflow behind it changes owner.
       key={`${kind ?? OVERVIEW_ALL}:${workflow?.source ?? 'none'}`}
       kind={kind}
       kindLabel={kindLabel}

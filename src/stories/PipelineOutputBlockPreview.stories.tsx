@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { PipelineOutputBlockPreview } from '#/components/notebook/pipeline-output-block-preview'
 
-/**
- * The pipeline-output block preview. When the payload pins a proposal the
- * preview reads it, so the stories seed that read (or leave it pending) with
- * a static client; the run links resolve through the Storybook router.
- */
 const RUN_ID = '0198d970-e266-4000-8000-000000000148'
 
 function client() {
@@ -48,16 +43,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** An attached run, its pinned Dataset Version and its destinations. */
 export const AttachedRun: Story = {}
 
-/** A block with no run attached states what to do next. */
 export const NoRun: Story = {
   args: { payload: { label: 'Plate read summary' } },
 }
 
-/** Without a pinned Dataset Version the version line is omitted, not
- * invented. */
 export const WithoutDatasetVersion: Story = {
   args: {
     payload: {
@@ -68,7 +59,6 @@ export const WithoutDatasetVersion: Story = {
   },
 }
 
-/** No label: the preview names the run by its id alone. */
 export const UnlabelledRun: Story = {
   args: { payload: { runId: RUN_ID } },
 }

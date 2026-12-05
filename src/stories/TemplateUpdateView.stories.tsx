@@ -7,16 +7,6 @@ import type {
   NotebookUpgradePreview,
 } from '#/lib/notebook-template-upgrade'
 
-/**
- * SHEET-04.4 — the per-notebook template update view
- * (`src/components/templates/template-update-view.tsx`).
- *
- * The parent owns the preview read and the apply RPC, so these stories pass
- * the preview the parent would render and a stub `onApply`: the view's own
- * states (still checking, no preview, automatic changes, an unresolved
- * conflict, the nested per-sheet conflict, a rejected apply and the applied
- * confirmation) are all reachable from props. Nothing here reads.
- */
 const uuid = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
@@ -143,25 +133,18 @@ function View({
   )
 }
 
-/** The preview read has not answered yet. */
 export const Loading: Story = {
   render: () => <View preview={undefined} isLoading />,
 }
 
-/** The read settled without a preview: the view says so rather than pretending. */
 export const NoPreview: Story = {
   render: () => <View preview={undefined} isLoading={false} />,
 }
 
-/** The whole preview: automatic changes and both conflicts with their outcomes. */
 export const Preview: Story = {
   render: () => <View preview={preview} />,
 }
 
-/**
- * Taking the new definition expands the nested per-sheet conflict and its
- * target-column mapping.
- */
 export const RetargetSelected: Story = {
   render: () => <View preview={preview} />,
   play: async () => {
@@ -170,7 +153,6 @@ export const RetargetSelected: Story = {
   },
 }
 
-/** A rejected apply is surfaced as the server's reason, never as success. */
 export const ApplyFailed: Story = {
   render: () => (
     <View
@@ -188,7 +170,6 @@ export const ApplyFailed: Story = {
   },
 }
 
-/** The applied state: a confirmation and the record's own link onward. */
 export const Applied: Story = {
   render: () => <View preview={preview} />,
   play: async () => {

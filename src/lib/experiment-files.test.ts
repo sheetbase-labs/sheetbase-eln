@@ -14,10 +14,6 @@ describe('previewLines', () => {
   })
 })
 
-/**
- * The RPC boundary the upload reaches: a real data client over a recorded
- * fetch, so the link call is checked as the request it actually makes.
- */
 function linkClient() {
   const rpcCalls: Array<{ name: string; args: unknown }> = []
 

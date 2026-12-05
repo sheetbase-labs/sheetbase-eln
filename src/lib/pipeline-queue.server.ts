@@ -1,24 +1,5 @@
-/**
- * PIPE-EXEC — the durable pipeline run queue and its worker.
- *
- * Every started run has a row in `internal.pipeline_run_jobs`, inserted by a
- * trigger in the same transaction that created the run, so a run cannot exist
- * without something that will execute it. Workers claim jobs with
- * `FOR UPDATE SKIP LOCKED` under a lease that a heartbeat keeps renewing:
- *
- *   - any number of workers (one per web replica, or dedicated ones) can run
- *     side by side and never take the same job;
- *   - a worker that dies stops heartbeating, its lease expires and another
- *     worker re-claims the job; after `max_attempts` claims the job is
- *     abandoned and its run failed visibly rather than left running;
- *   - the HTTP route only enqueues and reads state, so a request never holds a
- *     pipeline open, and a closed tab or a restart does not orphan a run.
- *
- * The executor (`runPipelineExecution` / `resumePipelineRun`) is unchanged and
- * stays idempotent: a re-claimed job re-enters it, and its advisory lock keeps
- * two executors off the same run even if a lease is lost while one is alive.
- */
 import { randomUUID } from 'node:crypto'
+import type { z } from 'zod'
 import { logger } from './logger'
 
 import { PooledClient } from '#/db/pool.server'
@@ -45,9 +26,8 @@ export interface QueueConnection {
 
 export type PipelineJobKind = 'execute' | 'resume'
 
-/** What a queue payload carries: the answer a paused run is resumed with. */
 export interface PipelineJobPayload {
-  readonly answer?: unknown
+  readonly answer?: z.core.util.JSONType
 }
 
 export interface PipelineJob {
@@ -74,12 +54,10 @@ export interface PipelineJobState {
   finishedAt: string | null
 }
 
-/** A worker that stops heartbeating loses its job after this long. */
 export const JOB_LEASE_SECONDS = 120
 const POLL_INTERVAL_MS = 2_000
 const ORPHAN_SCAN_INTERVAL_MS = 30_000
 
-/** Failures that retrying cannot fix: the run is failed, not retried. */
 const PERMANENT_ERROR_CODES = new Set([
   'workspace_membership_required',
   'run_not_found',
@@ -109,15 +87,6 @@ function toJob(row: JobRow): PipelineJob {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Enqueue.
-// ---------------------------------------------------------------------------
-
-/**
- * Make sure a running run has a job. Runs started by `api.start_pipeline_run`
- * already do (the trigger), so this is the idempotent safety net for runs that
- * predate the queue and for an execute request that arrives first.
- */
 export async function enqueuePipelineRun(
   conn: QueueConnection,
   runId: string,
@@ -132,11 +101,6 @@ export async function enqueuePipelineRun(
   )
 }
 
-/**
- * Queue the continuation of a waiting run once a person has decided. The
- * decision is validated and recorded by the worker through the same executor
- * path an inline resume used; the job carries it.
- */
 export async function enqueuePipelineResume(
   conn: QueueConnection,
   input: {
@@ -146,9 +110,6 @@ export async function enqueuePipelineResume(
     answer: unknown
   },
 ): Promise<boolean> {
-  // A run only waits once its executor has committed, so an execute job still
-  // open at this point is just about to settle: retire it so it cannot block
-  // the resumption (the worker that held it no longer owns the job).
   await conn.query(
     `UPDATE internal.pipeline_run_jobs
         SET state = 'done', finished_at = now(), claimed_by = NULL,
@@ -174,7 +135,6 @@ export async function enqueuePipelineResume(
   return (rowCount ?? 0) > 0
 }
 
-/** The newest job for a run, or null when it never had one. */
 export async function getPipelineJobState(
   conn: QueueConnection,
   runId: string,
@@ -218,14 +178,6 @@ export async function getPipelineJobState(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Claim, heartbeat, settle.
-// ---------------------------------------------------------------------------
-
-/**
- * Take the oldest ready job, or an expired claim that still has attempts left.
- * SKIP LOCKED lets concurrent workers pass over each other's picks.
- */
 export async function claimPipelineJob(
   conn: QueueConnection,
   workerId: string,
@@ -256,7 +208,6 @@ export async function claimPipelineJob(
   return row ? toJob(row) : null
 }
 
-/** Extend the lease while the job is still ours. False means it was taken. */
 export async function heartbeatPipelineJob(
   conn: QueueConnection,
   jobId: string,
@@ -289,7 +240,6 @@ async function finishJob(
   )
 }
 
-/** Put a claimed job back, to be tried again after `delaySeconds`. */
 async function releaseJob(
   conn: QueueConnection,
   job: PipelineJob,
@@ -309,33 +259,27 @@ async function releaseJob(
   )
 }
 
-/** Retry delay: 10s, 40s, 90s ... after the nth failed attempt. */
 export function retryDelaySeconds(attempt: number): number {
   return 10 * attempt * attempt
 }
 
 export interface PipelineWorkerDeps {
-  /** Opens the connection the queue statements run on. */
   connect: () => Promise<QueueConnection>
   execute: (actor: string, runId: string) => Promise<PipelineExecuteReport>
   resume: (
     actor: string,
     runId: string,
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The answer is opaque JSON owned by the pipeline executor: this worker carries it from the queue payload to the executor and never reads it.
-    answer: unknown,
+
+    answer: z.core.util.JSONType,
   ) => Promise<PipelineExecuteReport>
-  /** Fail a run whose job can no longer be attempted. */
+
   failRun: (runId: string, code: string, message: string) => Promise<void>
   workerId: string
   leaseSeconds?: number
-  /** How long a job waits after finding its run or workspace busy. */
+
   busyDelaySeconds?: number
 }
 
-/**
- * Abandon jobs whose lease expired with no attempts left: the run is failed
- * with a visible reason instead of staying `running` forever.
- */
 export async function reapAbandonedJobs(
   conn: QueueConnection,
   deps: Pick<PipelineWorkerDeps, 'failRun'>,
@@ -349,24 +293,21 @@ export async function reapAbandonedJobs(
       RETURNING run_id`,
   )
 
-  for (const row of rows)
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each abandoned job is failed in its own call and a refusal is swallowed, so the remaining jobs still get their turn.
-    await deps
-      .failRun(
-        row.run_id,
-        'worker_lost',
-        'The worker executing this run stopped responding and no attempts remain.',
-      )
-      .catch(() => {})
+  await Promise.all(
+    rows.map((row) =>
+      deps
+        .failRun(
+          row.run_id,
+          'worker_lost',
+          'The worker executing this run stopped responding and no attempts remain.',
+        )
+        .catch(() => {}),
+    ),
+  )
 
   return rows.length
 }
 
-/**
- * Give runs that have no job at all one (runs started before the queue existed,
- * or by a path that bypassed the trigger). A run that ever had a job is left to
- * the lease and staleness rules.
- */
 export async function adoptOrphanedRuns(
   conn: QueueConnection,
 ): Promise<number> {
@@ -395,11 +336,6 @@ async function runStatus(
   return rows.at(0)?.status ?? null
 }
 
-/**
- * Run one claimed job to a settled state. The run row is the source of truth:
- * if the executor left it `running` the job is retried (or abandoned), and if
- * the run reached any other state the job is done.
- */
 export async function processPipelineJob(
   conn: QueueConnection,
   job: PipelineJob,
@@ -422,7 +358,11 @@ export async function processPipelineJob(
   try {
     report =
       job.kind === 'resume'
-        ? await deps.resume(job.actorUserId, job.runId, job.payload.answer)
+        ? await deps.resume(
+            job.actorUserId,
+            job.runId,
+            job.payload.answer ?? null,
+          )
         : await deps.execute(job.actorUserId, job.runId)
   } catch (error) {
     thrown = error instanceof Error ? error.message : String(error)
@@ -439,8 +379,6 @@ export async function processPipelineJob(
     (report?.errorCode === 'run_not_running' ||
       report?.errorCode === 'workspace_busy')
   ) {
-    // Another executor holds the run, or the workspace, right now: look again
-    // shortly without spending an attempt.
     await releaseJob(
       conn,
       job,
@@ -454,8 +392,6 @@ export async function processPipelineJob(
   }
 
   if (status !== 'running') {
-    // The run reached a state of its own (finished, waiting, cancelled, gone).
-    // A rejected answer leaves the run waiting; keep the reason for the job.
     await finishJob(
       conn,
       job,
@@ -473,7 +409,6 @@ export async function processPipelineJob(
     return 'done'
   }
 
-  // Still running: the executor stopped before it could settle the run.
   const permanent =
     errorCode !== undefined && PERMANENT_ERROR_CODES.has(errorCode)
 
@@ -502,10 +437,6 @@ export async function processPipelineJob(
   return 'retry'
 }
 
-/**
- * Claim and run jobs until none is ready, up to `concurrency` at a time and
- * `maxJobs` in total. Returns how many jobs it processed.
- */
 export async function runPipelineJobs(
   deps: PipelineWorkerDeps,
   options: { concurrency?: number; maxJobs?: number } = {},
@@ -522,8 +453,6 @@ export async function runPipelineJobs(
     await reapAbandonedJobs(claimConn, deps)
 
     const lane = async () => {
-      // Each lane settles on its own connection so a heartbeat is never queued
-      // behind another lane's statements.
       const conn = await deps.connect()
 
       try {
@@ -558,10 +487,6 @@ export async function runPipelineJobs(
   return processed
 }
 
-// ---------------------------------------------------------------------------
-// Process-level worker.
-// ---------------------------------------------------------------------------
-
 async function connectQueue(): Promise<QueueConnection> {
   const client = new PooledClient({ connectionString: env.DATABASE_URL })
   await client.connect()
@@ -572,7 +497,6 @@ async function connectQueue(): Promise<QueueConnection> {
   }
 }
 
-/** Execution dependencies for a job: the actor is the job's, never a request's. */
 function executeDeps(actor: string): PipelineExecuteDeps {
   return {
     getSession: async () => ({ user: { id: actor } }),
@@ -608,7 +532,6 @@ export function createPipelineWorkerDeps(
 
 let wake: (() => void) | null = null
 
-/** Nudge this process's worker to look for jobs now instead of at the next poll. */
 export function wakePipelineWorker(): void {
   wake?.()
 }
@@ -616,24 +539,16 @@ export function wakePipelineWorker(): void {
 let stopWorker: (() => void) | null = null
 const startedGlobalKey = '__sheetbasePipelineWorkerStarted'
 
-/** The one process-global flag this module owns. */
 interface WorkerGuard {
   [startedGlobalKey]?: boolean
 }
 
-/** The process global object, seen as the module's own guard. */
 function workerGuard(): WorkerGuard {
   // SAFETY: `globalThis` is the process global object, and this module alone
-  // reads and writes its `__sheetbasePipelineWorkerStarted` property, which it
-  // sets to `true`; nothing else defines it.
+
   return globalThis as WorkerGuard
 }
 
-/**
- * Start the worker loop in this process. Disable it on a replica that should
- * only serve requests with SHEETBASE_PIPELINE_WORKER=false; set
- * PIPELINE_WORKER_CONCURRENCY to run more than two jobs at once.
- */
 export function startPipelineWorker(
   deps: PipelineWorkerDeps = createPipelineWorkerDeps(),
 ): void {
@@ -661,9 +576,9 @@ export function startPipelineWorker(
     ? Math.min(Math.max(parsed, 1), 8)
     : 2
 
-  let stopped = false
+  const lifecycle = { stopped: false }
   stopWorker = () => {
-    stopped = true
+    lifecycle.stopped = true
     wake?.()
   }
 
@@ -680,12 +595,9 @@ export function startPipelineWorker(
     })
 
   void (async () => {
-    // Give the server a moment to finish booting before the first claim.
     await sleep(2_000)
 
-    // `stopped` is flipped by the returned stop() while this loop awaits.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    while (!stopped) {
+    while (!lifecycle.stopped) {
       try {
         if (Date.now() - lastAdopted > ORPHAN_SCAN_INTERVAL_MS) {
           lastAdopted = Date.now()

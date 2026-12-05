@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -29,7 +29,6 @@ import {
 import type { MadeSheet, OfficeSheet } from '#/lib/office-sheet'
 import { sheetDescription } from '#/lib/office-sheet-create'
 
-/** What the page needs to put the sheet in the notebook. */
 export interface MakeSheetRequest {
   name: string
   description: string
@@ -61,10 +60,6 @@ async function fetchWorkbook(
   )
 }
 
-/**
- * "Make a sheet" on an Excel or LibreOffice file block: pick a worksheet, see
- * what it will become, and put it in the notebook as a sheet next to the file.
- */
 export function MakeSheetFromFile({
   fileRecordId,
   fileVersion,
@@ -104,9 +99,8 @@ export function MakeSheetFromFile({
     }
   }, [sheet])
 
-  // The route's handleMakeSheet refreshes embed pickers and this project's active sheets
-  // immediately after creation, even when its subsequent block insertion refuses.
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
+  const queryClient = useQueryClient()
+
   const make = useMutation({
     mutationFn: async () => {
       if (!sheet || !built?.made) return
@@ -129,7 +123,13 @@ export function MakeSheetFromFile({
         made: built.made,
       })
     },
-    onSuccess: () => setOpen(false),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'project-sheets'],
+        exact: true,
+      })
+      setOpen(false)
+    },
   })
 
   const made = built?.made ?? null
@@ -191,7 +191,6 @@ export function MakeSheetFromFile({
   )
 }
 
-/** Loading/refusal and the worksheet selection, without owning the open draft. */
 function WorkbookPreview({
   workbook,
   picked,

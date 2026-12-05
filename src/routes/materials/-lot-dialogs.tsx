@@ -1,8 +1,3 @@
-/**
- * The lot page's three dialogs: registering the lot that replaces this one,
- * taking stock from it, and quarantining it. Each one holds only the form; the
- * page keeps the mutation and closes the dialog when it answers.
- */
 import {
   ConfirmDialog,
   ConfirmDialogAction,

@@ -19,7 +19,6 @@ const base = { title: 'T', summary: 'S' }
 const urlOf = (input: Parameters<typeof fetch>[0]): URL =>
   input instanceof Request ? new URL(input.url) : new URL(input, 'http://x')
 
-/** Answers each table by name; anything not listed is empty. */
 function context(tables: Record<string, core.util.JSONType[]>): LabToolContext {
   const fetchFixture: typeof fetch = async (input) =>
     Response.json(tables[urlOf(input).pathname.split('/').at(-1) ?? ''] ?? [])
@@ -121,7 +120,6 @@ describe('the instrument set-up cards', () => {
       context({}),
     )
 
-    // The gate mode names no instrument, so it always builds.
     expect(result.ok).toBe(true)
 
     const missing = await buildInstrumentSetupProposal(

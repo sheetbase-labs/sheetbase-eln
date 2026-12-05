@@ -58,10 +58,8 @@ import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 import { hasCapability } from '#/lib/capability'
 
-/** A protocol's status as the list words it. */
 const protocolStatusLabel = (status: string) => protocolStatus(status).label
 
-/** Protocol statuses read by name in the filter's picker. */
 const PROTOCOL_FILTER: RowFilterOptions = {
   valueLabels: { status: protocolStatusLabel },
 }
@@ -70,10 +68,8 @@ const tabs = ['effective', 'mine', 'inreview', 'reviewdue', 'archived'] as const
 
 type ProtocolTab = (typeof tabs)[number]
 
-/** A search value from the URL, present only when the URL carried text. */
 const protocolSearchText = z.string()
 
-/** The protocol list's search, as the URL carries it. */
 interface ProtocolsSearch {
   filter?: FilterParam
   q?: string
@@ -82,10 +78,8 @@ interface ProtocolsSearch {
   new?: true
 }
 
-/** A count per protocol list, as the tab strip and the footer read them. */
 const protocolTabCounts = z.record(z.enum(tabs), z.number())
 
-/** A tab name from the URL, present only when the screen offers that list. */
 const protocolTabParam = z
   .string()
   .transform((value) => tabs.find((tab) => tab === value))
@@ -98,17 +92,10 @@ const tabLabel: Record<ProtocolTab, string> = {
   archived: t('library.protocols.list.archived'),
 }
 
-/** Newest-updated first until the person sorts by a column header. */
 const DEFAULT_SORT: SortingState = [{ id: 'updatedAt', desc: true }]
 
-/** UI port (roadmap-4/ui-app3): the Protocols list on protocol-template
- * records. Controlled versions, training and approval chains are later
- * capabilities; this list shows the records that exist today. */
 export const Route = createFileRoute('/protocols')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; every value is decoded below before use.
-    search: Record<string, unknown>,
-  ): ProtocolsSearch => ({
+  validateSearch: (search): ProtocolsSearch => ({
     ...filterSearch(search.filter),
     new: search.new === true || search.new === 'true' ? true : undefined,
     q: protocolSearchText.safeParse(search.q).data,
@@ -162,7 +149,6 @@ function inTab(
   return r.status === 'archived'
 }
 
-/** The tab inputs, one per row, in row order. */
 function tabInputsOf(rows: readonly NotebookRecord[]): ProtocolTabInput[] {
   return rows.map((r) => ({
     status: r.status,
@@ -172,7 +158,6 @@ function tabInputsOf(rows: readonly NotebookRecord[]): ProtocolTabInput[] {
   }))
 }
 
-/** How many protocols each list holds for this person. */
 function tabCountsOf(
   inputs: readonly ProtocolTabInput[],
   currentUserId: string,
@@ -187,7 +172,6 @@ function tabCountsOf(
   )
 }
 
-/** The rows the tab and the search leave, in the order the table gave them. */
 function visibleProtocols(
   rows: readonly NotebookRecord[],
   inputs: readonly ProtocolTabInput[],
@@ -225,8 +209,6 @@ function ProtocolsList() {
     })
   }, [navigate])
 
-  // The person's own sorting (a header click, or the Sort menu) is remembered;
-  // with none, the newest-updated protocols lead.
   const view = useListView('protocols')
 
   const sorting = view.sorting.length ? view.sorting : DEFAULT_SORT
@@ -277,12 +259,9 @@ function ProtocolsList() {
 
   const q = (search.q ?? '').trim().toLowerCase()
 
-  // The table orders the rows; the tab and the search decide which ones.
   const tabRows = visibleProtocols(rows, tabInput, tab, currentUserId, q)
   const { filter, rows: visible } = useRowFilter(tabRows, rows, PROTOCOL_FILTER)
 
-  // One row drives the inspector: the checkbox selects it, or the URL names
-  // it. With neither, no inspector opens: nothing has been picked.
   const sel =
     visible.find((r) => r.id === selectedId) ??
     visible.find((r) => r.id === search.selected)
@@ -435,7 +414,6 @@ function ProtocolsList() {
   )
 }
 
-/** The registry's empty state: why the list is empty, and what to do next. */
 function ProtocolsEmpty({
   isLoading,
   hasRows,
@@ -487,7 +465,6 @@ function ProtocolsEmpty({
   )
 }
 
-/** The selected protocol's summary, or nothing when no row is selected. */
 function ProtocolSummary({
   protocol,
   userLabel,

@@ -1,20 +1,9 @@
-/**
- * Robots: sending a worklist to an instrument that does the pipetting, and
- * reading back what it did (migration automation_robots_scheduler_code_cells).
- *
- * A robot is an instrument with robot settings. A job takes a worklist to it:
- * the folder agent on the lab computer puts the run on the robot, a person
- * presses Start, and the robot's log comes back as the worklist's completed
- * transfers. This module is the shared part: the kinds of robot, the wire
- * shapes, the file a robot is given, and the calls the screens make.
- */
 import { t } from '#/copy'
 import type { DataClient } from '#/lib/data-client'
 import type { Transfer, WorklistFormat, WriteOptions } from './plate-worklist'
 import { WORKLIST_FILE_EXTENSION, writeWorklist } from './plate-worklist'
 import type { PlateFormat } from './plate-map'
 
-/** How Sheetbase reaches a robot. Each is a driver in the folder agent. */
 export const ROBOT_DRIVERS = [
   {
     key: 'opentrons',
@@ -38,7 +27,6 @@ export function isRobotDriver(value: string): value is RobotDriver {
   return ROBOT_DRIVERS.some((driver) => driver.key === value)
 }
 
-/** The worklist formats a file robot can be given. */
 export const FILE_ROBOT_FORMATS: readonly WorklistFormat[] = [
   'csv',
   'echo',
@@ -66,7 +54,6 @@ export function isOpenJob(status: string): boolean {
   return OPEN_JOB_STATUSES.some((openStatus) => openStatus === status)
 }
 
-/** The labware a robot's worklist file names. Same keys as the worklist writers. */
 export type RobotLabware = Pick<
   WriteOptions,
   | 'opentronsSourceLabware'
@@ -86,7 +73,7 @@ export interface RobotSettingsWire {
   driver: RobotDriver
   worklist_format: WorklistFormat
   labware: RobotLabware
-  /** The smallest and largest volume (µl) the robot moves in one transfer. */
+
   min_transfer_ul: number | null
   max_transfer_ul: number | null
   updated_at: string
@@ -126,16 +113,14 @@ export interface InstrumentJobWire {
   finished_at: string | null
   created_at: string
   updated_at: string
-  /** The worklist's name, when the list asked for it. */
+
   plate_worklists?: { name: string; number: number } | null
 }
 
-/** "IJ-0007". */
 export function jobReference(number: number): string {
   return `IJ-${String(number).padStart(4, '0')}`
 }
 
-/** An agent that asked for work this recently counts as connected. */
 export const ROBOT_AGENT_SEEN_MINUTES = 3
 
 export function agentIsConnected(
@@ -187,7 +172,6 @@ export function fetchInstrumentJobs(
   )
 }
 
-/** A robot's volume limits in words ("0.5 to 200 µL"), or null when it has none. */
 export function transferLimitsText(
   robot: Pick<RobotSettingsWire, 'min_transfer_ul' | 'max_transfer_ul'>,
 ): string | null {
@@ -263,13 +247,11 @@ export function cancelJob(
   })
 }
 
-/** What the agent is given for one job: the file the robot reads. */
 export interface RobotFile {
   name: string
   content: string
 }
 
-/** Slug for a file name: letters, digits, dashes. */
 function fileSlug(text: string): string {
   const slug = text
     .normalize('NFKD')
@@ -296,7 +278,6 @@ export interface JobWorklist {
   destPlate?: string
 }
 
-/** The worklist file for a job, in the format its robot reads. */
 export function robotFileFor(job: {
   number: number
   format: WorklistFormat
@@ -328,14 +309,12 @@ export function robotFileFor(job: {
   }
 }
 
-/** Robot settings of every robot, keyed by instrument. */
 export function robotsById(
   settings: readonly RobotSettingsWire[],
 ): Map<string, RobotSettingsWire> {
   return new Map(settings.map((row) => [row.instrument_id, row]))
 }
 
-/** Which labware fields a robot's setup asks for, given its driver and file format. */
 export function labwareFieldsFor(
   driver: RobotDriver,
   format: WorklistFormat,

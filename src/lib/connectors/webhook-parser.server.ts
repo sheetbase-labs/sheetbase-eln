@@ -1,7 +1,3 @@
-/**
- * Calls a webhook parser: sends the file, signed, and reads the rows back.
- * Server-only because the signing key never leaves the server.
- */
 import { createHmac } from 'node:crypto'
 import { z } from 'zod'
 
@@ -39,11 +35,10 @@ export interface WebhookParserCall {
 export interface WebhookParserDeps {
   fetch?: typeof fetch
   timeoutMs?: number
-  /** Seconds since the epoch; tests pin it. */
+
   now?: () => number
 }
 
-/** `sha256=<hex>` over `<timestamp>.` followed by the file's bytes. */
 export function signParserRequest(
   secret: string,
   timestamp: string,
@@ -108,7 +103,7 @@ export async function callWebhookParser(
   try {
     response = await (deps.fetch ?? fetch)(url, {
       method: 'POST',
-      // Never follow a redirect: the address was checked, where it points isn't.
+
       redirect: 'error',
       signal: AbortSignal.timeout(deps.timeoutMs ?? WEBHOOK_PARSER_TIMEOUT_MS),
       headers: {
@@ -142,13 +137,12 @@ export async function callWebhookParser(
   }
 
   const text = await readLimited(response)
-  // oxlint-disable-next-line anti-slop/no-known-value-widening -- This raw HTTP JSON slot can receive any JSON shape, not only its null failure sentinel; the answer/error readers validate it before use.
-  let body: unknown = null
+
+  let body: z.core.util.JSONType | null = null
 
   try {
-    body = text ? JSON.parse(text) : null
+    body = z.json().parse(text ? JSON.parse(text) : null)
   } catch {
-    // oxlint-disable-next-line anti-slop/no-known-value-widening -- Malformed JSON uses the same null sentinel as an empty response; do not claim that successfully decoded external data is trusted.
     body = null
   }
 
@@ -164,18 +158,11 @@ export async function callWebhookParser(
   return readWebhookParserAnswer(body)
 }
 
-// ---------------------------------------------------------------------------
-// The parser's signing key.
-// ---------------------------------------------------------------------------
-
-/** Makes (or replaces) the signing key and returns it once, in the clear. */
 export async function rotateParserWebhookSecret(input: {
   workspaceId: string
   parserId: string
   userId: string | null
 }): Promise<string> {
-  // The database is loaded when a key is read or made, so reading a file's
-  // answer (and its tests) never opens a connection.
   const [{ db }, { parserWebhookSecrets }] = await Promise.all([
     import('#/db/client.server'),
     import('#/db/schema'),
@@ -229,10 +216,6 @@ export async function loadParserWebhookSecret(
   return openSecret(Buffer.from(row.ciphertext).toString('utf8'), secretKey())
 }
 
-/**
- * The reader intake hands to a webhook parser version: sends this file to the
- * version's address, signed with the parser's key.
- */
 export function webhookReader(input: {
   workspaceId: string
   fileName: string

@@ -1,15 +1,7 @@
-/**
- * Ontology terms from the EBI Ontology Lookup Service (OLS4), so a field or a
- * vocabulary term can say which OBI, ChEBI, CL, UBERON, NCBITaxon or UO term it
- * means. Looking terms up is the only thing that leaves the install, and only
- * after an admin turns it on (Settings > Open data): the words typed in the
- * picker go to www.ebi.ac.uk, nothing else does.
- */
 import { z } from 'zod'
 
 export const OLS_SEARCH_URL = 'https://www.ebi.ac.uk/ols4/api/search'
 
-/** The ontologies the picker offers when the workspace has not chosen. */
 export const DEFAULT_ONTOLOGIES = [
   'obi',
   'chebi',
@@ -37,20 +29,18 @@ export const ONTOLOGY_NAMES = {
 export interface OntologyTerm {
   iri: string
   label: string
-  /** Lowercase ontology id, e.g. `chebi`. */
+
   ontology: string
-  /** Short id such as `CHEBI_15377`. */
+
   shortForm: string | null
   description: string | null
 }
 
-/** How the service spells a term's description: one string, or a list of them. */
 const olsDescription = z
   .union([z.string(), z.array(z.unknown())])
   .nullish()
   .catch(null)
 
-/** One search hit, decoded at the service boundary. */
 const olsDoc = z.object({
   iri: z.string().regex(/^https?:\/\//),
   label: z.string(),
@@ -59,12 +49,10 @@ const olsDoc = z.object({
   description: olsDescription,
 })
 
-/** The envelope the OLS search API answers with. */
 const olsResponse = z.object({
   response: z.object({ docs: z.array(z.unknown()) }).nullish(),
 })
 
-/** The body the service answers with, before `parseOlsResponse` decodes it. */
 export type OlsResponseBody = z.input<typeof olsResponse>
 
 export type OlsFetch = (
@@ -76,7 +64,6 @@ export type OlsFetch = (
   json: () => Promise<OlsResponseBody>
 }>
 
-/** The first description the service gave for a term, cut to a card's length. */
 function descriptionOf(
   description: z.infer<typeof olsDescription>,
 ): string | null {
@@ -99,7 +86,7 @@ export function olsSearchUrl(
   const params = new URLSearchParams({
     q: query,
     rows: String(Math.min(Math.max(rows, 1), 30)),
-    // Obsolete terms are not worth linking to.
+
     obsoletes: 'false',
     fieldList: 'iri,label,ontology_name,short_form,description',
   })
@@ -109,10 +96,7 @@ export function olsSearchUrl(
   return `${OLS_SEARCH_URL}?${params.toString()}`
 }
 
-export function parseOlsResponse(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The ontology service's JSON is untyped; this is the decoder that reads it into OntologyTerm rows.
-  body: unknown,
-): OntologyTerm[] {
+export function parseOlsResponse<Body>(body: Body): OntologyTerm[] {
   const envelope = olsResponse.safeParse(body)
 
   if (!envelope.success) return []

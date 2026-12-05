@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { runLabReadTool } from './assistant-lab-tools.server'
 import type { DataClient } from './data-client'
 
-/** A client whose named reads answer this suite's fixture rows. */
 function context(rows: Record<string, unknown[]>) {
   const refuse = () =>
     Promise.reject(new Error('This test answers no other client call.'))

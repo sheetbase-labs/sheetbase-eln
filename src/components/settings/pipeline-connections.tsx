@@ -43,6 +43,7 @@ import {
   REMOTE_SECRET_RE,
 } from '#/lib/pipelines/remote/settings'
 import type { HpcSettings } from '#/lib/pipelines/remote/client'
+import type { JsonObject } from '#/lib/workspace-admin'
 import { t } from '#/copy'
 
 const client = createDataClient()
@@ -55,7 +56,7 @@ interface Connection {
   base_url: string
   status: string
   secret_names: string[]
-  /** `web`: an https address a web call reaches. `hpc`: a cluster a remote job runs on. */
+
   kind: 'web' | 'hpc'
   settings: unknown
 }
@@ -76,6 +77,27 @@ const hpcSettings = z.object({
 const WEB_ADDRESS = /^https:\/\/[^\s/@?#]+(\/[^\s?#]*)?$/
 const HPC_ADDRESS = /^https?:\/\/[^\s/@?#]+(\/[^\s?#]*)?$/
 
+function hpcSettingsWire(settings: HpcSettings): JsonObject {
+  const queues = settings.queues.map((queue) => {
+    const wire: JsonObject = { name: queue.name }
+
+    if (queue.maxMinutes !== undefined) wire.maxMinutes = queue.maxMinutes
+
+    return wire
+  })
+
+  const wire: JsonObject = {
+    scheduler: settings.scheduler,
+    user: settings.user,
+    queues,
+  }
+
+  if (settings.callbackUrl !== undefined)
+    wire.callbackUrl = settings.callbackUrl
+
+  return wire
+}
+
 const KEY = ['pipeline-connections'] as const
 
 const slug = (name: string) =>
@@ -88,11 +110,6 @@ const slug = (name: string) =>
 const message = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause)
 
-/**
- * Settings → Integrations → Pipeline connections: the https addresses pipeline
- * web call steps may reach, and the names of the secrets each signs with. A
- * secret's value is typed here once and sealed; nobody can read it back.
- */
 export function PipelineConnections({
   workspaceId,
   canManage,
@@ -172,7 +189,6 @@ export function PipelineConnections({
     },
   ]
 
-  // The open dialog reads the live row, so a secret set inside it shows at once.
   const live =
     editing && editing !== 'new'
       ? (rows.find((row) => row.id === editing.id) ?? editing)
@@ -237,7 +253,7 @@ function useConnectionActions({
     address: string
     description: string
     kind: 'web' | 'hpc'
-    /** Cluster connections only. */
+
     settings: HpcSettings | null
   }
   onClose: () => void
@@ -255,7 +271,7 @@ function useConnectionActions({
           p_name: form.name,
           p_base_url: form.address,
           p_description: form.description,
-          p_settings: form.settings ?? undefined,
+          p_settings: form.settings ? hpcSettingsWire(form.settings) : null,
         })
       else
         await client.rpc('create_pipeline_connection', {
@@ -265,7 +281,7 @@ function useConnectionActions({
           p_base_url: form.address,
           p_description: form.description || null,
           p_kind: form.kind,
-          p_settings: form.settings ?? undefined,
+          p_settings: form.settings ? hpcSettingsWire(form.settings) : null,
         })
     },
     onSuccess: async () => {
@@ -276,22 +292,28 @@ function useConnectionActions({
   })
 
   const toggle = useMutation({
-    mutationFn: () =>
-      client.rpc('update_pipeline_connection', {
+    mutationFn: () => {
+      if (!connection) throw new Error('No pipeline connection selected.')
+
+      return client.rpc('update_pipeline_connection', {
         p_workspace_id: workspaceId,
-        p_connection_id: connection?.id,
-        p_status: connection?.status === 'active' ? 'off' : 'active',
-      }),
+        p_connection_id: connection.id,
+        p_status: connection.status === 'active' ? 'off' : 'active',
+      })
+    },
     onSuccess: refresh,
     onError: (cause) => onError(message(cause)),
   })
 
   const remove = useMutation({
-    mutationFn: () =>
-      client.rpc('delete_pipeline_connection', {
+    mutationFn: () => {
+      if (!connection) throw new Error('No pipeline connection selected.')
+
+      return client.rpc('delete_pipeline_connection', {
         p_workspace_id: workspaceId,
-        p_connection_id: connection?.id,
-      }),
+        p_connection_id: connection.id,
+      })
+    },
     onSuccess: async () => {
       await refresh()
       onClose()
@@ -456,7 +478,7 @@ function ConnectionDialog({
 }) {
   const [name, setName] = useState(connection?.name ?? '')
   const [key, setKey] = useState(connection?.key ?? '')
-  // The key follows the name until a person types their own.
+
   const keyEdited = useRef(false)
   const [address, setAddress] = useState(connection?.base_url ?? '')
   const [description, setDescription] = useState(connection?.description ?? '')
@@ -675,7 +697,6 @@ function RemoveConfirm({
   )
 }
 
-/** The names of a connection's secrets, with a way to set, rotate or delete one. A value is never shown. */
 function SecretsEditor({
   workspaceId,
   connection,

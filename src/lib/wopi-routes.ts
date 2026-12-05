@@ -1,14 +1,3 @@
-/**
- * WOPI host for the optional browser editor (Collabora Online). Collabora, not
- * the person's browser, calls these endpoints, so they authenticate with the
- * short-lived access token the app issued for one user and one file instead of
- * a session cookie. Every call turns that token back into the same PostgREST
- * identity the person would have, so row-level security, work permissions,
- * change events and audit attribution apply exactly as for an upload.
- *
- * Saving is `storeFileVersion`: each save becomes a new file version and its
- * text is re-extracted, so search follows the edit. Nothing is overwritten.
- */
 import type { z } from 'zod'
 
 import type { ObjectStorage } from '#/lib/file-storage'
@@ -20,14 +9,16 @@ import { mintPostgrestToken } from '#/lib/postgrest-token'
 import { postgrestSelect } from '#/lib/request-auth'
 
 export interface WopiDeps {
-  /** PGRST_JWT_SECRET: the key access tokens are derived from. */
   secret: string
-  /** Origin of this app, allowed to receive messages from the editor frame. */
+
   appOrigin: string
   storage?: ObjectStorage
   locks?: WopiLocks
-  /** Mints the PostgREST token for a verified WOPI identity. */
+
   mintToken?: (claims: WopiTokenClaims) => Promise<string>
+
+  select?: typeof postgrestSelect
+  store?: typeof storeFileVersion
 }
 
 interface FileRow {
@@ -50,7 +41,6 @@ function json<Body extends z.core.util.JSONType>(
   body: Body,
   headers: HeadersInit = {},
 ) {
-  // The caller's headers win over the JSON default, as the object spread did.
   const responseHeaders = new Headers({ 'content-type': 'application/json' })
 
   new Headers(headers).forEach((value, key) => responseHeaders.set(key, value))
@@ -101,7 +91,9 @@ async function resolve(
         sessionId: claims.sessionId,
       }))
 
-  const res = await postgrestSelect<FileRow[]>(
+  const select = deps.select ?? postgrestSelect
+
+  const res = await select<FileRow[]>(
     'file_objects',
     `record_id=eq.${encodeURIComponent(fileRecordId)}&select=${FILE_SELECT}&order=version.desc&limit=1`,
     pgToken,
@@ -118,18 +110,14 @@ async function resolve(
   return { claims, pgToken, file }
 }
 
-/**
- * Whether the record the file was opened from still accepts edits. A token is
- * issued for an editable record, but the record can be signed or archived
- * while the editor stays open; a save then has to be refused.
- */
 async function hostStillEditable(
   claims: WopiTokenClaims,
   pgToken: string,
+  select: typeof postgrestSelect,
 ): Promise<boolean> {
   if (!claims.hostRecordId) return true
 
-  const res = await postgrestSelect<
+  const res = await select<
     { locked_at: string | null; archived_at: string | null }[]
   >(
     'records',
@@ -142,7 +130,6 @@ async function hostStillEditable(
   return Boolean(row && !row.locked_at && !row.archived_at)
 }
 
-/** `GET /api/wopi/files/{id}` — CheckFileInfo. */
 export async function handleCheckFileInfo(
   request: Request,
   fileRecordId: string,
@@ -152,7 +139,10 @@ export async function handleCheckFileInfo(
 
   if (resolved instanceof Response) return resolved
   const { claims, file, pgToken } = resolved
-  const canWrite = claims.canWrite && (await hostStillEditable(claims, pgToken))
+
+  const canWrite =
+    claims.canWrite &&
+    (await hostStillEditable(claims, pgToken, deps.select ?? postgrestSelect))
 
   return json(200, {
     BaseFileName: file.display_name,
@@ -174,7 +164,6 @@ export async function handleCheckFileInfo(
   })
 }
 
-/** `GET /api/wopi/files/{id}/contents` — GetFile. */
 export async function handleGetFile(
   request: Request,
   fileRecordId: string,
@@ -201,7 +190,6 @@ export async function handleGetFile(
   })
 }
 
-/** `POST /api/wopi/files/{id}/contents` — PutFile. */
 export async function handlePutFile(
   request: Request,
   fileRecordId: string,
@@ -213,7 +201,10 @@ export async function handlePutFile(
   const { claims, file, pgToken } = resolved
   const locks = deps.locks ?? wopiLocks
 
-  if (!claims.canWrite || !(await hostStillEditable(claims, pgToken))) {
+  if (
+    !claims.canWrite ||
+    !(await hostStillEditable(claims, pgToken, deps.select ?? postgrestSelect))
+  ) {
     return json(401, { error: 'this document cannot be edited' })
   }
 
@@ -223,7 +214,7 @@ export async function handlePutFile(
     return plain(409, { 'x-wopi-lock': locks.current(file.id) ?? '' })
   }
 
-  const saved = await storeFileVersion({
+  const saved = await (deps.store ?? storeFileVersion)({
     context: { workspaceId: claims.workspaceId, token: pgToken },
     current: file,
     displayName: file.display_name,
@@ -246,7 +237,6 @@ export async function handlePutFile(
   )
 }
 
-/** `POST /api/wopi/files/{id}` — LOCK, GET_LOCK, REFRESH_LOCK, UNLOCK. */
 export async function handleLockOperation(
   request: Request,
   fileRecordId: string,

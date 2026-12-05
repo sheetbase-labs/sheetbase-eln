@@ -1,8 +1,3 @@
-/**
- * Project status (migration 0100): where each project stands, for the weekly
- * status email. Experiments are counted by state; "late" is an experiment still
- * open past its planned end; "finished" and "started" count the period.
- */
 import { csvEscape } from '#/lib/export/delimited'
 
 export interface ProjectStatusWire {
@@ -52,7 +47,6 @@ export function toProjectStatus(row: ProjectStatusWire): ProjectStatusRow {
   }
 }
 
-/** The project's state as the lab reads it. */
 export function projectStateLabel(status: string): string {
   return status.replaceAll('_', ' ')
 }

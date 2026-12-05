@@ -1,8 +1,3 @@
-/**
- * What plugins added to a record: their summaries, the holds they raised and
- * the sign-off steps they asked for. Silent when there is nothing to show.
- * A sign-off is pressed by a person; the database checks their role.
- */
 import { Fragment } from 'react'
 
 import { InspectorSection } from '#/components/record'
@@ -16,7 +11,6 @@ import {
 } from '#/lib/plugin-record-data'
 import type { PluginFlag, PluginRecordState } from '#/lib/plugin-record-data'
 
-/** Pure render of the state: the unit under the component test. */
 export function PluginRecordList({
   state,
   myUserId,

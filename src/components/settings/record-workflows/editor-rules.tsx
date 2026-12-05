@@ -1,7 +1,3 @@
-/**
- * The two rule sections of a workflow: what a record needs before it is done,
- * and how it is moved.
- */
 import { CheckRow } from '#/components/settings/settings-page'
 import { Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'

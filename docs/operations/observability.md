@@ -192,7 +192,7 @@ id rather than introducing a second correlation id.
 
 ## SLO measurement plan
 
-The roadmap sets SLOs **after usage data exists**. The metrics above already
+SLOs are set **after usage data exists**. The metrics above already
 make the future SLIs measurable:
 
 | Future SLI                 | Measured by                                             | Data to collect                        |

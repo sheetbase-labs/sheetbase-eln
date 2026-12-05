@@ -1,7 +1,3 @@
-/**
- * The lists after the UI audit: one journey per list, each asserting what a
- * person sees and what state it leaves behind, not only that a control exists.
- */
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
@@ -15,7 +11,6 @@ test.beforeEach(async ({ page }) => {
   await signIn(page)
 })
 
-/** The names of a list's view tabs, in the order they are drawn. */
 async function viewNames(nav: Locator): Promise<string[]> {
   const links = await nav.getByRole('link').allInnerTexts()
 
@@ -45,8 +40,6 @@ test('Projects: the default tab is Current, Lead has no doubled dash, and there 
     0,
   )
 
-  // Archived is its own view: it lists the archived projects the Current
-  // view leaves out, and its count is the number of rows.
   await expect(page.getByRole('cell', { name: 'PRJ-0159' })).toHaveCount(0)
   const archived = nav.getByRole('link', { name: /^Archived/ })
   const archivedCount = Number((await archived.innerText()).replace(/\D/g, ''))
@@ -55,7 +48,6 @@ test('Projects: the default tab is Current, Lead has no doubled dash, and there 
   await expect(page.getByRole('cell', { name: 'PRJ-0159' })).toBeVisible()
   await expect(page.getByRole('row')).toHaveCount(archivedCount + 1)
 
-  // A project nobody leads reads as one dash, never "— —".
   await open(page, '/projects')
   await expect(headers(page).first()).toBeVisible()
   await expect(page.getByText('— —')).toHaveCount(0)
@@ -69,27 +61,21 @@ test('Experiments: four view tabs, no Open issues column, no Status column under
   await expect(nav).toBeVisible()
   expect(await viewNames(nav)).toEqual(['Open', 'Mine', 'All', 'Archived'])
 
-  // The open list is grouped by status, so the bands say it and the column
-  // does not repeat it. There is no Open issues column at all.
   await expect(
     page.getByText('In progress').locator('visible=true').first(),
   ).toBeVisible()
   await expect(headers(page).filter({ hasText: /^Status$/ })).toHaveCount(0)
   await expect(headers(page).filter({ hasText: 'Open issues' })).toHaveCount(0)
 
-  // Next step shows only what is the viewer's to do.
   await expect(page.getByText('Waiting for review')).toHaveCount(0)
   await expect(page.getByText('Review it').first()).toBeVisible()
 
-  // A row with an issue says so under its title.
   await expect(page.getByText(/\d+ open issues?/).first()).toBeVisible()
 
-  // Ungrouped, the Status column comes back.
   await page.getByRole('button', { name: /^Group/ }).click()
   await page.getByRole('menuitem', { name: /None|No grouping/i }).click()
   await expect(headers(page).filter({ hasText: /^Status$/ })).toHaveCount(1)
 
-  // Mine narrows the list to the viewer's own experiments.
   await nav.getByRole('link', { name: /^Mine/ }).click()
   await expect(page).toHaveURL(/tab=mine/)
   await expect(nav.getByRole('link', { name: /^Mine/ })).toHaveAttribute(
@@ -97,7 +83,6 @@ test('Experiments: four view tabs, no Open issues column, no Status column under
     'page',
   )
 
-  // An older link that names a status tab still works and shows that tab.
   await open(page, '/experiments?tab=inreview')
   const old = page.getByRole('navigation', { name: 'Experiment views' })
   expect(await viewNames(old)).toEqual([
@@ -118,11 +103,9 @@ test('Requests: one kind of request hides the Form column, and your own requests
 }) => {
   await open(page, '/requests')
   await expect(headers(page).first()).toBeVisible()
-  // The seeded workspace has one kind of request, so a Form column would read
-  // the same on every row.
+
   await expect(headers(page).filter({ hasText: /^Form$/ })).toHaveCount(0)
 
-  // Someone who handles requests sees Handle on the ones waiting for them.
   await page.getByRole('tab', { name: /^To handle/ }).click()
   await expect(page.getByRole('tab', { name: /^To handle/ })).toHaveAttribute(
     'aria-selected',
@@ -132,7 +115,6 @@ test('Requests: one kind of request hides the Form column, and your own requests
     page.getByRole('button', { name: 'Handle' }).first(),
   ).toBeVisible()
 
-  // Your own requests are not yours to handle.
   await page.getByRole('tab', { name: /^My requests/ }).click()
   await expect(page.getByRole('tab', { name: /^My requests/ })).toHaveAttribute(
     'aria-selected',
@@ -175,7 +157,6 @@ test('Pipelines: the top bar New offers templates, and a template carries into t
     .map((name) => name.trim())
     .filter(Boolean)
 
-  // The top bar's New makes the pipeline: the list header carries no button of its own.
   expect(names).not.toContain('New pipeline')
   expect(names).not.toContain('Start from a template')
 
@@ -184,7 +165,6 @@ test('Pipelines: the top bar New offers templates, and a template carries into t
   const start = dialog.getByLabel('Start from')
   await expect(start).toHaveValue('')
 
-  // Picking a template names the pipeline for it.
   await start.selectOption({ index: 1 })
   const name = await dialog.getByLabel(/^name/i).inputValue()
   expect(name.length).toBeGreaterThan(0)
@@ -193,7 +173,6 @@ test('Pipelines: the top bar New offers templates, and a template carries into t
   await dialog.getByLabel(/^key/i).fill(`journey_${Date.now().toString(36)}`)
   await dialog.getByRole('button', { name: 'Create pipeline' }).click()
 
-  // It lands on the new pipeline's steps, which now exists.
   await expect(page).toHaveURL(/\/pipelines\/[0-9a-f-]{36}\/steps/)
   const id = new URL(page.url()).pathname.split('/')[2] ?? ''
 
@@ -226,12 +205,10 @@ test('Templates: two tabs, and a template with no published version is a draft',
   await expect(nav).toBeVisible()
   expect(await viewNames(nav)).toEqual(['Active', 'Retired'])
 
-  // No row says "v1 draft" beside an Active status.
   const rows = page.getByRole('row')
 
   await expect(rows.nth(1)).toBeVisible()
-  // Read every row in one go: the list re-renders as it loads, and a row
-  // counted a moment ago may be gone by the time it is read one by one.
+
   for (const text of await rows.allInnerTexts()) {
     if (/v\d+ draft/.test(text)) expect(text).not.toMatch(/\bActive\b/)
   }

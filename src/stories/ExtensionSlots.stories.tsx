@@ -7,16 +7,6 @@ import {
 import { Command, CommandInput, CommandList } from '#/components/ui/command'
 import type { ResolvedExtensionContribution } from '#/lib/extensions/registry'
 
-/**
- * EXT-02 — the contributed-UI slots extensions render through. Extensions
- * supply only id/title, never markup, so these components are the whole
- * surface: ghost buttons in a record's action row, and an "Extensions" group
- * in the ⌘K palette. Both are absent while empty — the silence is the contract
- * and the empty stories name it. `toExtensionPanelTabs` is the third slot; it
- * maps resolved panels onto inspector tabs through a host-owned renderer and
- * returns `InspectorTab` data rather than rendered UI, so it has no story of
- * its own (its behaviour is covered by the component tests).
- */
 function contribution(
   overrides: Partial<ResolvedExtensionContribution> = {},
 ): ResolvedExtensionContribution {
@@ -71,15 +61,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** One quiet button per resolved action, in the record's action row rhythm. */
 export const Default: Story = {}
 
-/** Nothing declared: the slot renders nothing rather than an empty row. */
 export const NoActions: Story = {
   args: { actions: [] },
 }
 
-/** The palette group, mounted as the palette mounts it. */
 export const PaletteGroup: Story = {
   render: () => (
     <Command label="Commands" className="w-96 rounded-lg border border-border">

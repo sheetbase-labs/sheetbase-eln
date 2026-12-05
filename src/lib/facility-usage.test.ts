@@ -141,7 +141,7 @@ describe('exports', () => {
     expect(rows).toHaveLength(4)
     expect(rows[1]).toContain('Ada Lovelace')
     expect(rows[1]).toContain('30.00')
-    // No rate, no charge.
+
     expect(rows[3]).toMatch(/,4,,,$/)
   })
 

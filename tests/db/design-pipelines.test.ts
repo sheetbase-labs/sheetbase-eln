@@ -158,8 +158,7 @@ describe('design pipeline latest-run state', () => {
         expect(
           (await latestRuns()).filter((run) => run.status === 'failed'),
         ).toHaveLength(2)
-        // A newer input exists by reseed time; the retry must still pin the
-        // original snapshot, not whichever input the seeder now selects.
+
         const newerDataset = await actor.query(
           `insert into api.datasets(workspace_id, schema_version_id, name, created_by_user_id)
            select workspace_id, schema_version_id, 'Newer input', created_by_user_id

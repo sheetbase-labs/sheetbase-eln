@@ -5,7 +5,6 @@ import { z } from 'zod'
 import { sweepRecurringWork } from './recurring-work.server'
 import type { RecurringConnection } from './recurring-work.server'
 
-/** What `api.materialise_recurring_schedule` answers for one schedule. */
 interface MaterialisedCounts {
   created: number
   skipped: number
@@ -27,19 +26,19 @@ function connection(
 
       if (text.includes('FROM api.recurring_schedules')) {
         // SAFETY: the sweep asks for DueSchedule rows on this read, and the
-        // fixture schedules carry exactly those three fields.
+
         return { rows: schedules as Row[] }
       }
 
       if (text.includes('materialise_recurring_schedule')) {
         // SAFETY: the sweep asks for the materialise answer, which is the
-        // counts object this fixture returns for the schedule id it is given.
+
         const counts: QueryResultRow = {
           r: materialise(z.string().parse(values?.[0])),
         }
 
         // SAFETY: the sweep asks for one answer row, and this fixture answers
-        // with the single counts object it just built.
+
         return { rows: [counts] as Row[] }
       }
 

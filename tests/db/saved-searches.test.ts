@@ -1,8 +1,3 @@
-/**
- * Saved searches belong to the person: they are stored per person and
- * workspace, readable only by their owner, capped at 20, and removable only by
- * the person who saved them.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

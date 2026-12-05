@@ -1,42 +1,26 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { toast } from '#/components/ui/sonner'
 import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { describeSampleError, recordSampleLabelPrint } from '#/lib/samples'
+import {
+  describeSampleError,
+  recordSampleLabelPrint,
+  sampleQueryKeys,
+} from '#/lib/samples'
 
 import { t } from '#/copy'
 import { SampleLabelCard } from './sample-label-card'
 import type { LabelLook, SampleLabelRecord } from './sample-label-card'
 
-/**
- * LAB-05.2 — browser print of a sample label (DEC-10).
- *
- * The lab has no specific printers, so there is no gateway to hand a job to and
- * nothing to confirm one against: `SampleLabelPrint` renders the label as a
- * print document in the page and `Window.print()` sends that document to
- * whatever printer the person chooses in the browser dialog.
- *
- * The document is the LAB-05.1 label — the DEC-10 code, the identifier, the lot
- * and the storage condition with its use-by — rendered by the same
- * `SampleLabelCard` the inspector previews, so what prints cannot drift from
- * what the person sees. `SampleLabelPrintStyles` prints that document alone.
- *
- * The print is recorded on the sample through the existing sample-event path
- * (see `recordSampleLabelPrint`); the toast reports the print without naming a
- * printer that does not exist.
- */
-
-/** The facts the print action needs to record the print on the sample. */
 export interface SamplePrintTarget {
   id: string
   identifier: string
   metadataVersion: number
 }
 
-/** The print document: the label template, hidden on screen, printed alone. */
 export function SampleLabelPrint({
   record,
   host,
@@ -47,9 +31,9 @@ export function SampleLabelPrint({
   record: SampleLabelRecord
   source?: ComponentProps<typeof SampleLabelCard>['source']
   hazards?: ComponentProps<typeof SampleLabelCard>['hazards']
-  /** The host a scanned code resolves against; defaults to the current origin. */
+
   host?: string
-  /** The label template chosen to print with; its size becomes the page. */
+
   template?: LabelLook
 }) {
   return (
@@ -77,8 +61,6 @@ export function SampleLabelPrintStyles({
   widthMm?: number
   heightMm?: number
 } = {}) {
-  // A chosen template prints on a page of its own size; without one the label
-  // sits on the default sheet.
   const page =
     widthMm && heightMm
       ? `size: ${widthMm}mm ${heightMm}mm;\n    margin: 0;`
@@ -112,12 +94,6 @@ export function SampleLabelPrintStyles({
   )
 }
 
-/**
- * The design's "Print label" action. It asks the browser to print the label
- * document and records the print on the sample through the existing
- * sample-event path, so the History tab shows it. A refusal from that path is
- * surfaced as a toast rather than an unhandled error.
- */
 export function PrintLabelButton({
   record,
   client = notebookDataClient,
@@ -125,13 +101,14 @@ export function PrintLabelButton({
   className,
 }: {
   record: SamplePrintTarget
-  /** Overridable for tests; the page uses the shared notebook data client. */
+
   client?: DataClient
-  /** Called after the print is recorded, so the caller can refresh the sample. */
+
   onPrinted?: () => void
   className?: string
 }) {
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- This RPC appends/emits a print event with writer/version checks, not metadata changes. The sample route's onPrinted={invalidate} refreshes sampleEventsQueryKey; WRITING_RPC does not cover this RPC.
+  const queryClient = useQueryClient()
+
   const recordPrint = useMutation({
     mutationFn: () =>
       recordSampleLabelPrint(client, {
@@ -139,7 +116,15 @@ export function PrintLabelButton({
         expectedMetadataVersion: record.metadataVersion,
         identifier: record.identifier,
       }),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: sampleQueryKeys.detail(record.id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: sampleQueryKeys.events(record.id),
+        }),
+      ])
       onPrinted?.()
       toast(t('library.samples.sampleLabelPrint.labelSentToPrint'))
     },
@@ -153,8 +138,6 @@ export function PrintLabelButton({
       disabled={recordPrint.isPending}
       data-print-hide
       onClick={() => {
-        // Fire the recording first: the browser dialog blocks the thread, and
-        // DEC-10 has no gateway to confirm the job afterwards.
         recordPrint.mutate()
         window.print()
       }}

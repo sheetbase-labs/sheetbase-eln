@@ -13,7 +13,6 @@ export interface DatasetLinkTarget {
   created_by_user_id: string
 }
 
-/** Resolve links through Dataset RLS, never by creating a companion Record. */
 export async function fetchDatasetLinkTargets(
   client: DataClient,
   references: readonly string[],

@@ -140,14 +140,14 @@ describe('ValueActions', () => {
     expect(screen.getByText(systemFlag.reason)).toBeTruthy()
     expect(screen.getByText('Rule: turbidity range')).toBeTruthy()
     expect(screen.getByText('System rule')).toBeTruthy()
-    // Provenance, not just the fact that a rule fired.
+
     expect(screen.getByText(/Evaluated 61.5/)).toBeTruthy()
     expect(screen.getByText(/expected 0–50/)).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: 'Clear flag' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toBeTruthy()
-    // The reason is required: the submit stays disabled until one is entered.
+
     const submit = within(dialog).getByRole('button', { name: 'Clear flag' })
     expect(submit.hasAttribute('disabled')).toBe(true)
     await user.type(
@@ -326,7 +326,7 @@ describe('ValueActions', () => {
       await screen.findByText('Couldn’t mark the value out of range'),
     ).toBeTruthy()
     expect(screen.getByText('flag not found in active workspace')).toBeTruthy()
-    // The dialog stays mounted rather than taking down the page.
+
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 

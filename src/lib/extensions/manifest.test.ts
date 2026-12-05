@@ -1,8 +1,3 @@
-/**
- * EXT-01 contract tests: manifest validation (fail-closed declarations),
- * capability mapping and audit identity. SQL parity lives in
- * tests/db/ext-01-extensions.test.ts.
- */
 import { describe, expect, it } from 'vitest'
 
 import {

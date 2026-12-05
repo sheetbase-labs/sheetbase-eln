@@ -56,16 +56,15 @@ describe('bindingMatches', () => {
   })
 
   it('matches a bare key with or without Shift', () => {
-    // The design's `?` is Shift+/ on most layouts.
     expect(bindingMatches(key({ key: '?', shiftKey: true }), '?', 'mac')).toBe(
       true,
     )
     expect(bindingMatches(key({ key: 'c', shiftKey: true }), 'c', 'mac')).toBe(
       true,
     )
-    // `space` is the alias for the space bar, never a sequence separator.
+
     expect(bindingMatches(key({ key: ' ' }), 'space', 'mac')).toBe(true)
-    // A declared modifier still pins the Shift state exactly.
+
     expect(
       bindingMatches(
         key({ key: 'Enter', metaKey: true, shiftKey: true }),

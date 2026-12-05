@@ -36,7 +36,6 @@ import { formatDate } from '#/lib/workspace-admin'
 import { rich, t } from '#/copy'
 import { dateTimeFormat } from '#/lib/intl-cache'
 
-/** Date-only for the table: the time is available in the cell's title. */
 function formatCredentialDate(timestamp: string | null | undefined): string {
   if (!timestamp) return t('settings.credentials.never')
   const date = new Date(timestamp)
@@ -51,7 +50,6 @@ function formatCredentialDate(timestamp: string | null | undefined): string {
   }).format(date)
 }
 
-/** Long scope lists stay scannable: two codes inline, more behind a disclosure. */
 function ScopeSummary({ scopes }: { scopes: readonly Scope[] }) {
   if (scopes.length <= 2) {
     return (
@@ -81,15 +79,6 @@ function ScopeSummary({ scopes }: { scopes: readonly Scope[] }) {
   )
 }
 
-/**
- * UI port (roadmap-4/ui-app3): the credential panel. Personal API tokens and
- * workspace service credentials are one panel — the same table, create form,
- * reveal-once secret and revoke/rotate confirmation — so it takes the screen's
- * copy and its rows as props. Consolidated from the two identical files
- * `settings-api-tokens.tsx` and `settings-service-credentials.tsx`.
- */
-
-/** The row fields the panel renders; both credential wire shapes satisfy it. */
 export interface CredentialRow {
   id: string
   name: string
@@ -101,7 +90,6 @@ export interface CredentialRow {
   expiresAt: string | null
 }
 
-/** The one-time secret, shown once after a create or a rotate. */
 export interface RevealedCredential {
   secret: string
   displayPrefix: string
@@ -109,13 +97,11 @@ export interface RevealedCredential {
   scopes: Scope[]
 }
 
-/** Every word the panel renders; the two screens differ only here. */
 export interface CredentialPanelCopy {
-  /** Section heading, e.g. "Personal tokens". */
   title: string
-  /** Line under the heading: what the credential is and how it behaves. */
+
   intro: React.ReactNode
-  /** Reveal notice, naming the credential being shown. */
+
   revealNotice: (name: string) => string
   secret: {
     copyLabel: string
@@ -123,7 +109,6 @@ export interface CredentialPanelCopy {
     failedMessage: string
   }
   create: {
-    /** The section-level action that opens the create dialog. */
     open: string
     title: string
     namePlaceholder: string
@@ -170,8 +155,6 @@ export function SettingsCredentials({
   const [createOpen, setCreateOpen] = useState(false)
   const [showInactive, setShowInactive] = useState(false)
 
-  // Revoking is permanent and rotating invalidates the live secret, so both ask
-  // first: the row buttons only pick the action.
   const [confirming, setConfirming] = useState<{
     kind: 'revoke' | 'rotate'
     row: CredentialRow

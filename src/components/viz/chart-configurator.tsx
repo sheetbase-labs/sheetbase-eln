@@ -32,11 +32,10 @@ export interface ChartConfiguratorProps {
   spec: ChartSpec
   onSpecChange: (spec: ChartSpec) => void
   idPrefix?: string
-  /** `rail` is a narrow stacked encoding column; `wrap` is the horizontal toolbar. */
+
   layout?: 'wrap' | 'rail'
 }
 
-/** Controlled chart authoring controls shared by every full-size chart surface. */
 export function ChartConfigurator({
   source,
   spec,
@@ -172,8 +171,6 @@ function AuthoringBindings({
     heatmap: <Icon name="grid" className="size-3.5" aria-hidden />,
   }
 
-  /** Switching types keeps the spec coherent: fields that carry no meaning
-   * for the new type are cleared and stale type-specific params dropped. */
   function setType(next: ChartSpec['type']) {
     onSpecChange(changeAuthoringType(spec, numericColumns, next))
   }
@@ -185,8 +182,6 @@ function AuthoringBindings({
     onSpecChange(changeAuthoringField(spec, columns, key, fieldId))
   }
 
-  // Histograms and box plots measure fields.y directly (no x mapping);
-  // heatmaps use x/y as grid dimensions and never group by series.
   const showXField = spec.type !== 'histogram' && spec.type !== 'box'
   const showSeriesField = spec.type !== 'heatmap'
 
@@ -315,7 +310,6 @@ function AuthoringBindings({
   )
 }
 
-/** Error columns are shared by the explicit interval and statistics controls. */
 function authoringErrorColumns(
   source: CanonicalDatasetSource,
   spec: ChartSpec,
@@ -562,10 +556,6 @@ function AuthoringOverlays({
                 })
 
               if (value === 'field') {
-                // Explicit field: keep the column already named, otherwise
-                // take the first column that reads as an error interval, so
-                // choosing the option lands on a real column instead of
-                // snapping back to the previous choice.
                 const fieldId =
                   spec.overlays.errorBars?.fieldId ?? errorColumns[0]?.id
 
@@ -882,14 +872,46 @@ function AuthoringTypeParams({
   )
 }
 
+let annotationSequence = 0
+
+function newAnnotationId(): string {
+  annotationSequence += 1
+
+  return `annotation-${annotationSequence}`
+}
+
+function withAnnotationIds(annotations: ChartAnnotation[]): ChartAnnotation[] {
+  return annotations.map((annotation) =>
+    annotation.id ? annotation : { ...annotation, id: newAnnotationId() },
+  )
+}
+
 function AuthoringAnnotations({
   spec,
   onSpecChange,
   idPrefix,
 }: Pick<ChartConfiguratorProps, 'spec' | 'onSpecChange' | 'idPrefix'>) {
   function setAnnotations(annotations: ChartAnnotation[]) {
-    onSpecChange({ ...spec, display: { ...spec.display, annotations } })
+    onSpecChange({
+      ...spec,
+      display: { ...spec.display, annotations: withAnnotationIds(annotations) },
+    })
   }
+
+  const seen = new Map<string, number>()
+
+  const annotations = (spec.display.annotations ?? []).map((annotation) => {
+    const base =
+      annotation.id ?? `${annotation.label}:${annotation.x}:${annotation.y}`
+
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+
+    return {
+      annotation,
+      key: annotation.id ?? (count === 0 ? base : `${base}#${count}`),
+    }
+  })
 
   return CARTESIAN_CHART_TYPES.includes(spec.type) ? (
     <div className="space-y-2 pt-2.5">
@@ -909,6 +931,7 @@ function AuthoringAnnotations({
             setAnnotations([
               ...(spec.display.annotations ?? []),
               {
+                id: newAnnotationId(),
                 x: 0,
                 y: 0,
                 label: t('data.chartConfigurator.newAnnotation'),
@@ -919,9 +942,8 @@ function AuthoringAnnotations({
           <Icon name="plus" /> {t('data.chartConfigurator.addAnnotation')}
         </Button>
       </div>
-      {(spec.display.annotations ?? []).map((annotation, i) => (
-        // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Approved positional ChartAnnotation contract: duplicate values are valid and controlled callers can replace the whole array. DOM tests cover editing, removal and caller replacement; persistent row IDs require an owner contract change.
-        <div key={i} className="flex items-end gap-2">
+      {annotations.map(({ annotation, key }, i) => (
+        <div key={key} className="flex items-end gap-2">
           <div className="w-20">
             <label
               className="text-label text-fg-muted"

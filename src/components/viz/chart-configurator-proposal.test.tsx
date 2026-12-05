@@ -1,9 +1,3 @@
-/**
- * ChartConfigurator Propose-chart tests (ASSIST-02). The entry point builds
- * a chart_config proposal from the current dataset/fields, previews it
- * marked-generated, and loads the spec through the ordinary onSpecChange
- * on Accept; Discard leaves zero state.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -61,7 +55,7 @@ describe('ChartConfigurator Propose chart', () => {
     )
     expect(onSpecChange).toHaveBeenCalledTimes(1)
     expect(onSpecChange.mock.calls[0]?.[0]).toMatchObject({ type: 'bar' })
-    // Accept clears the proposal.
+
     expect(screen.queryByRole('note', { name: 'Generated draft' })).toBeNull()
   })
 
@@ -135,8 +129,6 @@ describe('ChartConfigurator error-bar interval', () => {
       target: { value: 'field' },
     })
 
-    // Choosing the option used to return without touching the spec, so the
-    // select snapped back to the previous interval.
     expect(onSpecChange).toHaveBeenCalledTimes(1)
     expect(onSpecChange.mock.calls[0]?.[0]?.overlays.errorBars).toMatchObject({
       fieldId: SD_ID,
@@ -187,9 +179,6 @@ describe('ChartConfigurator chart-type switching', () => {
   )
 
   it('restores an X dimension when a heatmap follows a box plot', () => {
-    // Box plots clear the X mapping (they reject one). Selecting heatmap next
-    // used to leave the grid without a dimension, which threw inside the
-    // materialiser and replaced the whole studio with the error surface.
     const onSpecChange = vi.fn<(next: ChartSpec) => void>()
     const datasetSource = errorSource(false)
 
@@ -211,7 +200,7 @@ describe('ChartConfigurator chart-type switching', () => {
 
     const next = onSpecChange.mock.calls[0][0]
     expect(next.type).toBe('heatmap')
-    // The first measured field becomes the grid's X dimension.
+
     expect(next.fields.x).toEqual({ fieldId: Y_ID })
     expect(next.fields.series).toBeNull()
   })

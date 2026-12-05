@@ -1,10 +1,3 @@
-/**
- * SCI-008 API contract proof: the search RPC is reachable through the
- * same-origin /api/db proxy, respects authentication, workspace isolation,
- * filters, pagination, archived-result behaviour, and does not leak
- * restricted fields (no storage keys, checksums, full block payloads or
- * property values).
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -273,7 +266,6 @@ describe('SCI-008 search RPC contract', () => {
   })
 
   it('does not leak restricted fields (no storage_key, checksum, payload, properties values)', async () => {
-    // Create a file record with file_objects metadata.
     const {
       rows: [fileRec],
     } = await admin.query(
@@ -293,13 +285,13 @@ describe('SCI-008 search RPC contract', () => {
     const rows = Array.isArray(body) ? body : [body]
     const hit = rows.find((r: any) => r.record_id === fileRec.id)
     expect(hit).toBeDefined()
-    // Result columns are metadata + matched context only.
+
     expect(hit).not.toHaveProperty('storage_key')
     expect(hit).not.toHaveProperty('checksum')
     expect(hit).not.toHaveProperty('payload')
     expect(hit).not.toHaveProperty('properties')
     expect(hit).not.toHaveProperty('byte_size')
-    // The matched context is a short snippet, not full content.
+
     expect(hit.matched_context.length).toBeLessThan(500)
   })
 
@@ -315,7 +307,6 @@ describe('SCI-008 search RPC contract', () => {
   })
 
   it('rejects unauthenticated requests', async () => {
-    // No session → proxy returns 401 before reaching PostgREST.
     const res = await handleProxyRequest(
       new Request('http://sheetbase.test/api/db/rpc/search', {
         method: 'POST',

@@ -1,8 +1,3 @@
-/**
- * Live readings on an instrument's page: what it is measuring right now, as a
- * table of measurements with a chart of the one you pick. Values arrive from the
- * agent beside the instrument and the page asks again every few seconds.
- */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -73,7 +68,6 @@ import { formatTime } from '#/lib/format-date'
 
 const NOW_TICK_MS = 1000
 
-/** The time, ticking each second, so "5 s ago" and "Live" stay honest between fetches. */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -103,7 +97,6 @@ export function FeedState({ feed, now }: { feed: FeedRow; now: number }) {
 
 const CHART = { width: 720, height: 200 }
 
-/** A line for the average, a band for the spread, dashed lines for limits. */
 export function LiveChart({
   feed,
   windowId,
@@ -378,7 +371,6 @@ export function LimitsDialog({
   )
 }
 
-/** Choose where readings come from and download the agent that carries them. */
 export function LiveSetupDialog({
   instrument,
   open,
@@ -620,11 +612,11 @@ export function LiveReadingsSection({
   embedded = false,
 }: {
   instrument: InstrumentRow
-  /** Sits inside another section instead of heading its own. */
+
   embedded?: boolean
-  /** Can download the agent (manages Integrations). */
+
   canSetUp: boolean
-  /** Can set limits and stop keeping a measurement (runs the instrument). */
+
   canSetLimits: boolean
 }) {
   const feeds = useInstrumentFeeds(instrument.id)
@@ -636,13 +628,13 @@ export function LiveReadingsSection({
       <ReadingsSection
         ownerId={instrument.id}
         fileLabel={instrument.displayId ?? 'instrument'}
-        // The record page spaces its sections; no rule above this one.
+
         className=""
         embedded={embedded}
         feeds={rows}
         loaded={feeds.isSuccess}
         canSetLimits={canSetLimits}
-        // Nothing has come in and this person can't set it up: nothing to show.
+
         hideWhenEmpty={!canSetUp}
         title={t('library.instruments.live.title')}
         empty={t('library.instruments.live.empty')}
@@ -668,11 +660,6 @@ export function LiveReadingsSection({
   )
 }
 
-/**
- * The measurements kept for one place or instrument: a table of them with a
- * chart of the one picked, limits, a CSV and removal. Shared by instruments and
- * by freezers and rooms.
- */
 export function ReadingsSection({
   ownerId,
   fileLabel,
@@ -696,10 +683,10 @@ export function ReadingsSection({
   title: string
   empty: string
   action?: ReactNode
-  /** How far back the chart starts out. */
+
   defaultWindow?: LiveWindowId
   className?: string
-  /** Sits inside another section: the title is a line, not a heading. */
+
   embedded?: boolean
 }) {
   const queryClient = useQueryClient()

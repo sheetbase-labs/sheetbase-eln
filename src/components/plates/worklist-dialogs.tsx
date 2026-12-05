@@ -1,7 +1,3 @@
-/**
- * Liquid handler worklists: making a transfer file from a plate run, and
- * reading the robot's log back to complete it and record what was used.
- */
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -89,14 +85,12 @@ const worklistFormatSchema = z.enum(WORKLIST_FORMATS).catch('csv')
 const plateFormatSchema = z.enum(PLATE_FORMATS).catch('96_well')
 const volumeUnitSchema = z.enum(['ul', 'nl', 'ml']).catch('ul')
 
-/** A robot log's reason for skipping a transfer, as the worklist screen shows it. */
 const SKIP_REASON_LABELS = new Map([
   ['not_found', t('plates.worklists.result.reasons.not_found')],
   ['not_a_volume', t('plates.worklists.result.reasons.not_a_volume')],
   ['refused', t('plates.worklists.result.reasons.refused')],
 ])
 
-/** A stored reconciled transfer, as the completing screen reads it back. */
 const reconciledTransferSchema = z.object({
   sourcePlate: z.string(),
   sourceWell: z.string(),
@@ -117,7 +111,6 @@ function positive(text: string): number | undefined {
   return text.trim() !== '' && Number.isFinite(n) && n > 0 ? n : undefined
 }
 
-/** What a new worklist moves: the called hits, or the plate's wells. */
 type WorklistSource = 'hits' | WorklistMode
 
 const WORKLIST_SOURCES = ['hits', ...WORKLIST_MODES] as const
@@ -134,8 +127,6 @@ export function WorklistBuilderDialog({
 }) {
   const reference = plateRunReference(run.number)
 
-  // The form starts fresh for each opening and each run it is opened for; a
-  // new key remounts it with the starting values instead of an effect.
   const formKey = open ? `${reference}:${run.name}:${run.format}` : 'closed'
 
   return (
@@ -150,7 +141,6 @@ export function WorklistBuilderDialog({
   )
 }
 
-/** The robot picker: the lab's robots choose the file format, none just a file. */
 function RobotField({
   value,
   onChange,
@@ -195,7 +185,6 @@ function RobotField({
   )
 }
 
-/** What the worklist will do: the count, any problems and its first transfers. */
 function PlanSummary({
   plan,
   fromHits,
@@ -253,7 +242,6 @@ function PlanSummary({
   )
 }
 
-/** The settings few people change: plate names and sizes, and volume limits. */
 function MoreSettings({
   fromHits,
   sourcePlate,
@@ -365,7 +353,6 @@ function MoreSettings({
   )
 }
 
-/** Everything a new worklist is made of: the choices, the plan they give and saving it. */
 function useWorklistDraft(
   run: PlateRunRow,
   reference: string,
@@ -410,8 +397,6 @@ function useWorklistDraft(
   const effectiveName =
     name ?? (fromHits ? `${reference} hits` : `${reference} ${run.name}`)
 
-  // Picking hits moves them out of the plate that was read; the other kinds
-  // fill the plate that was read from a source plate.
   const effectiveSource = sourcePlate?.trim() || (fromHits ? reference : 'SRC1')
 
   const effectiveDest =
@@ -500,8 +485,6 @@ function useWorklistDraft(
         options: worklistOptions,
       })
 
-      // A robot was chosen: the worklist goes to it, to wait for a person to
-      // press Start there. Otherwise the file is downloaded for the lab to load.
       if (robot) {
         await queueJob(client, { instrumentId: robot, worklistId: worklist.id })
 
@@ -699,7 +682,7 @@ function WorklistBuilderForm({
 
                   if (settings) {
                     setFormat(settings.worklist_format)
-                    // The robot's own limits go in the boxes; no robot clears them.
+
                     setMinVolume(settings.min_transfer_ul?.toString() ?? '')
                     setMaxVolume(settings.max_transfer_ul?.toString() ?? '')
                   }
@@ -787,8 +770,6 @@ function WorklistBuilderForm({
   )
 }
 
-/** A worklist opened: its transfers, and completing or cancelling it. */
-/** What completing a worklist needs: the robot log, its unit, and the purpose. */
 function CompleteWorklistFields({
   unit,
   onUnitChange,
@@ -882,7 +863,6 @@ function CompleteWorklistFields({
   )
 }
 
-/** What a worklist says about itself: its plates, state and what was withdrawn. */
 function WorklistSummary({
   worklist,
   isPlanned,
@@ -934,14 +914,12 @@ function WorklistSummary({
   )
 }
 
-/** A transfer as the table shows it; the status is there once a log is read. */
 type TransferRow = Pick<
   Transfer,
   'sourceWell' | 'destWell' | 'volumeUl' | 'label'
 > &
   Partial<Pick<ReconciledTransfer, 'status'>>
 
-/** The transfers a worklist asks the liquid handler to make. */
 function WorklistTransfersTable({
   rows,
   showStatus,
@@ -1018,8 +996,6 @@ export function WorklistDialog({
 }) {
   if (!worklist) return null
 
-  // One worklist's screen starts fresh when another worklist is opened, so the
-  // body is keyed by it rather than reset from an effect.
   return (
     <WorklistBody
       key={worklist.id}
@@ -1030,7 +1006,6 @@ export function WorklistDialog({
   )
 }
 
-/** What is stored against a worklist as done, or the plan while it is planned. */
 function transfersToShow(
   worklist: PlateWorklistRow,
   reconciled: ReconciledTransfer[],
@@ -1049,7 +1024,6 @@ function transfersToShow(
   }))
 }
 
-/** The buttons under a worklist: complete, cancel, download or send to a robot. */
 function WorklistFooter({
   completing,
   canWrite,

@@ -1,14 +1,3 @@
-/**
- * Plugin hooks on an upload, called from the file routes.
- *
- * Before the new bytes become the file's current version, the hooks that run
- * before a save can refuse the upload (the bytes are thrown away) or let it
- * through with a word. After it, the hooks that run after a save answer as for
- * any other record. Both are cheap when nothing is switched on: the hooks of a
- * workspace are looked up once every few seconds.
- *
- * A hook that cannot run never blocks an upload.
- */
 import type { ObjectStorage } from '#/lib/file-storage'
 import { logger } from '#/lib/logger'
 import { postgrestSelect } from '#/lib/request-auth'
@@ -21,16 +10,15 @@ import {
 import type { RecordHookDeps } from './record-hooks.server'
 
 export interface UploadHookArgs {
-  /** The person's own token. */
   token: string
-  /** The file's record. Give this or `fileObjectId`. */
+
   fileRecordId?: string
   fileObjectId?: string
   displayName: string
   mediaType: string
   byteSize: number
   checksum: string | null
-  /** Where the new bytes are, before they are made current. */
+
   storage: ObjectStorage
   storageKey: string
 }
@@ -85,7 +73,7 @@ async function run(
 
   if (!claims) return null
   const hookDeps = deps ?? defaultRecordHookDeps()
-  // Nothing switched on for uploads: no further reads at all.
+
   const hooks = await hookDeps.hooksFor(claims.workspaceId)
 
   if (
@@ -131,7 +119,6 @@ async function run(
   )
 }
 
-/** Returns the words to refuse an upload with, or null to let it go on. */
 export async function refuseUploadIfAsked(
   args: UploadHookArgs,
   deps?: RecordHookDeps,
@@ -150,7 +137,6 @@ export async function refuseUploadIfAsked(
   return null
 }
 
-/** Runs the hooks that follow an upload. Never throws and is not waited for by the caller's response. */
 export async function afterUpload(
   args: UploadHookArgs,
   deps?: RecordHookDeps,

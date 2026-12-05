@@ -1,9 +1,3 @@
-/**
- * The lab scheduler: planning the parts of an experiment onto instruments and
- * people (migration automation_robots_scheduler_code_cells). A person asks for
- * a plan, the server proposes bookings, and nothing is booked until the
- * proposal is accepted.
- */
 import type { DataClient } from '#/lib/data-client'
 import type { PlanItem } from './scheduler/plan'
 
@@ -63,7 +57,6 @@ export interface AcceptResult {
   skipped: Array<{ partId?: string; resourceName?: string; reason?: string }>
 }
 
-/** "SP-0003". */
 export function proposalReference(number: number): string {
   return `SP-${String(number).padStart(4, '0')}`
 }
@@ -201,7 +194,6 @@ export function slipPart(
   })
 }
 
-/** Minutes after midnight as "09:00". */
 export function minuteToTime(minute: number): string {
   const h = Math.floor(minute / 60)
   const m = minute % 60
@@ -209,7 +201,6 @@ export function minuteToTime(minute: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
-/** "09:00" as minutes after midnight, or null. */
 export function timeToMinute(text: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(text.trim())
 

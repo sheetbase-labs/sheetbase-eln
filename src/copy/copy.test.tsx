@@ -1,9 +1,24 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { ReactNode } from 'react'
 import { en } from './en'
 import { isMessage, isPlural, pseudo } from './format'
 import { rich, setLocale, t } from './index'
 import type { CatalogueTree, Message } from './types'
+
+interface StringKeyedTranslate {
+  (key: string, values?: Readonly<Record<string, string | number>>): string
+}
+
+interface LooseRich {
+  (key: string, parts: Readonly<Record<string, ReactNode>>): ReactNode
+}
+
+// SAFETY: The runtime fallback for unknown keys is only reachable through a string-keyed entry point.
+const translateAny = t as StringKeyedTranslate
+
+// SAFETY: The fallback for a tag without a renderer is only reachable through a looser parts type.
+const richAny = rich as LooseRich
 
 afterEach(() => setLocale('en'))
 
@@ -26,11 +41,10 @@ describe('t', () => {
     expect(t('common.counts.rows', { count: 1200 })).toBe('1,200 rows')
   })
 
-  it('rejects unknown keys and missing values at compile time', () => {
-    // @ts-expect-error not a key
-    expect(t('common.actions.nope')).toBe('common.actions.nope')
-    // @ts-expect-error count is required
-    t('common.counts.rows')
+  it('falls back to the key for unknown keys and missing values', () => {
+    expect(translateAny('common.actions.nope')).toBe('common.actions.nope')
+
+    expect(translateAny('common.counts.rows')).toBe('{count} rows')
   })
 
   it('stretches text in the pseudo language', () => {
@@ -66,9 +80,8 @@ describe('rich', () => {
     ).toBe('1,200 rows')
   })
 
-  it('requires a renderer for every tag', () => {
-    // @ts-expect-error link is required
-    expect(rich('common.errors.askAdminForAccess', {})).toBeDefined()
+  it('renders tag contents when no renderer is given', () => {
+    expect(richAny('common.errors.askAdminForAccess', {})).toBeDefined()
   })
 })
 

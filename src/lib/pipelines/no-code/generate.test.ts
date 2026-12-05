@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { describe, expect, it } from 'vitest'
+import { toJson } from '#/lib/json'
 
 import type { NoCodeForm } from './forms'
 import { noCodeStatement } from './generate'
@@ -15,10 +16,8 @@ const filter = {
   ],
 }
 
-/** A fixture as the JSON a stored step holds. */
 function json(value: NoCodeForm): z.core.util.JSONType {
-  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone -- the fixture must be plain JSON, as a stored step is.
-  return z.json().parse(JSON.parse(JSON.stringify(value)))
+  return z.json().parse(toJson(value))
 }
 
 describe('no-code step SQL', () => {

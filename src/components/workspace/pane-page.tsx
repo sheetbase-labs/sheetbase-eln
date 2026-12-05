@@ -26,17 +26,17 @@ interface PanePageProps {
   href: string
   active: boolean
   context: RouterContext
-  /** Not the primary pane: the page must not offer to change anything. */
+
   readOnly?: boolean
   onNewer?: (revision: string | undefined) => void
   onSelect?: (rowId: string | undefined) => void
   onFrozen?: (frozen: FrozenState) => void
   onMissing?: (missing: boolean) => void
-  /** Make this pane the one that edits. */
+
   onMakePrimary?: () => void
-  /** The pane that edits instead, when this one is a read-only copy. */
+
   editingPane?: { identifier?: string; sameRecord: boolean }
-  /** The row selected in the pane this one follows (link groups). */
+
   followedSelection?: string
   onLocationChange: (href: string) => void
   onReady: (handle: PanePageHandle | null) => void
@@ -44,7 +44,6 @@ interface PanePageProps {
 
 const noGlobalShortcuts: ShortcutDefinition[] = []
 
-/** The key also protects callers that reuse a React position for a new pane. */
 export function PanePage(props: PanePageProps) {
   return <PanePageInstance key={props.id} {...props} />
 }
@@ -135,8 +134,6 @@ function PanePageInstance({
     const pending = new Set<() => void>()
     const register = router.history.block
 
-    // Keep the actual useBlocker functions, including their resolvers, so
-    // approval can happen before navigation creates a router commit promise.
     router.history.block = (blocker) => {
       const guarded: Blocker = {
         ...blocker,
@@ -171,9 +168,6 @@ function PanePageInstance({
     }
 
     async function canLeaveEditors() {
-      // Existing spreadsheet/notebook guards are window-scoped. Until they
-      // expose pane ownership, conservatively refuse if ANY of them is dirty.
-      // Pages that register their unsaved edits answer through the prompt.
       if (!runLeaveCheck()) {
         toast.error(t('projects.panePage.unsaved'))
 
@@ -189,8 +183,6 @@ function PanePageInstance({
       })
     }
 
-    // Studio also uses raw history pushes. They must retain both native
-    // spreadsheet leave protection and the registered router blockers.
     for (const method of ['push', 'replace'] as const) {
       const commit = router.history[method]
       router.history[method] = (path, state, options) => {

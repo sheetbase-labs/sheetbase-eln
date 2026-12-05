@@ -35,7 +35,6 @@ import type { ContractFieldOption } from './contract-data'
 import { RuleConditionFields, RulePreviewPanel } from './rule-dialog-fields'
 import type { RuleFinding } from './rule-dialog-fields'
 
-/** Add a rule, or change one. Changing one replaces it, keeping its id. */
 export function RuleDialog({
   contract,
   rule,
@@ -56,7 +55,6 @@ export function RuleDialog({
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState('')
 
-  // Re-seed the form whenever it is opened, or opened on another rule.
   const [seed, setSeed] = useState<{
     open: boolean
     rule: ContractRule | null

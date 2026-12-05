@@ -51,8 +51,7 @@ beforeAll(async () => {
        ($1,$7,'reviewer')`,
     [WS, AUTHOR, QA, OWNER, OTHER_WS, OUTSIDER, SECOND_QA],
   )
-  // The fixture project needs a lead/owner rule so the author can create
-  // Records in it; project visibility is RLS-enforced and explicit.
+
   await migrator.query(
     `INSERT INTO api.project_access(workspace_id,project_id,user_id,can_view,can_edit,can_review,can_manage,granted_by_user_id)
      VALUES ($1,$2,$3,true,true,true,true,$3)`,
@@ -191,7 +190,7 @@ describe('MDL-03 workspace Record Model version authority', () => {
     const qa = await actor(QA)
     await qa.query('SELECT api.approve_approval_request($1)', [request.id])
     await expectDenied(publish(author, version), 'SB084')
-    // Two QA users meet the generic count, but do not supply an owner approval.
+
     const secondQa = await actor(SECOND_QA)
     await secondQa.query('SELECT api.approve_approval_request($1)', [
       request.id,
@@ -268,9 +267,9 @@ describe('MDL-03 workspace Record Model version authority', () => {
       )
     ).rows[0]!
     expect(edited.revision).toBe(version.revision + 1)
-    // The shared RPC's client-supplied revision is not target authority.
+
     const resubmitted = await submit(author, edited, 99)
-    // object_revision is bigint; the node driver returns it as a string.
+
     expect(Number(resubmitted.object_revision)).toBe(edited.revision)
     await expectDenied(
       qa.query("SELECT api.withdraw_approval_request($1,'Not mine')", [
@@ -403,8 +402,7 @@ describe('MDL-03 workspace Record Model version authority', () => {
         ],
       )
     ).rows[0]!
-    // An unapproved proposal must not change either the live registry or
-    // capture under v1, even though it adds a default and changes a label.
+
     expect(
       (
         await author.query(
@@ -447,7 +445,7 @@ describe('MDL-03 workspace Record Model version authority', () => {
       secondRequest.id,
     ])
     await publish(author, edited)
-    // Publication must not force older records through v2 validation/defaults.
+
     await author.query(
       `UPDATE api.records SET custom_fields='{"passage":13}' WHERE id=$1`,
       [record.id],
@@ -756,8 +754,7 @@ describe('MDL-03 workspace Record Model version authority', () => {
         )
       ).rows[0].custom_fields,
     ).toMatchObject({ dose: 25 })
-    // A real value, supplied while the field is optional, permits subsequent
-    // requiredness without inventing a measurement from the capture default.
+
     await author.query(
       `UPDATE api.records SET custom_fields='{"dose":7,"note":"Measured dose"}' WHERE id=$1`,
       [record.id],

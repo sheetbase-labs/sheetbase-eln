@@ -1,12 +1,10 @@
 import type { SequenceFeature } from '#/lib/sequence'
 
-/** An interval on a sequence, 1-based and inclusive. */
 export interface Span {
   start: number
   end: number
 }
 
-/** The stretches a feature covers, splitting one that crosses the origin. */
 export function featureSpans(f: SequenceFeature, length: number): Span[] {
   if (f.start <= f.end) {
     return f.parts.length > 1 && f.parts.every((p) => p.start <= p.end)
@@ -20,7 +18,6 @@ export function featureSpans(f: SequenceFeature, length: number): Span[] {
   ]
 }
 
-/** Overall size of a feature in bases, wrap-aware. */
 export function featureLength(f: SequenceFeature, length: number): number {
   return f.parts.reduce(
     (n, p) =>
@@ -30,15 +27,11 @@ export function featureLength(f: SequenceFeature, length: number): number {
   )
 }
 
-/**
- * Give every feature a lane so features that overlap do not draw on top of
- * each other. Lane 0 is the first free row.
- */
 export function assignLanes(
   features: readonly SequenceFeature[],
   length: number,
 ): Map<number, number> {
-  const lanes: number[] = [] // the end of the last feature in each lane
+  const lanes: number[] = []
   const out = new Map<number, number>()
 
   const sorted = [...features].sort(
@@ -59,7 +52,6 @@ export function assignLanes(
   return out
 }
 
-/** A round number of bases between ruler ticks, giving about `target` ticks. */
 export function tickStep(span: number, target = 8): number {
   const raw = Math.max(1, span / target)
   const pow = 10 ** Math.floor(Math.log10(raw))
@@ -112,15 +104,10 @@ export function polar(cx: number, cy: number, r: number, angle: number) {
   return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) }
 }
 
-/** Angle in radians for a 1-based position; 12 o'clock is position 1. */
 export function angleAt(pos: number, length: number): number {
   return ((pos - 1) / length) * Math.PI * 2 - Math.PI / 2
 }
 
-/**
- * The outline of one feature on a circular map: a ring segment, with an arrow
- * head on the strand's end.
- */
 export function ringSegmentPath(opts: {
   cx: number
   cy: number

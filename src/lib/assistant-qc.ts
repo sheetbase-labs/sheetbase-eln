@@ -1,14 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Quality control from the assistant: set the control limits of a tracked
- * series and acknowledge a breach. Reading series is the lab list tool's `qc`
- * area. Like the other cards, the model names the series the way people do,
- * the server finds it and sends back a card, and nothing happens until the
- * person presses the button. The button runs the ordinary quality control RPCs
- * as the signed-in person.
- */
-
 export const QC_SET_BASELINE_TOOL = 'sheetbase.qc.set_baseline'
 export const QC_ACKNOWLEDGE_TOOL = 'sheetbase.qc.acknowledge'
 
@@ -66,7 +57,6 @@ export const proposeQcAcknowledgeSchema = z.strictObject({
     ),
 })
 
-/** What a quality control card does when its button is pressed. */
 export type QcAction =
   | {
       kind: 'qc.set_baseline'

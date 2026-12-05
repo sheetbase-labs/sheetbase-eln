@@ -67,7 +67,6 @@ describe('BlockPreview callout (SCI-009 contract fix)', () => {
       />,
     )
 
-    // Warning callouts use a semantic warning background tint.
     const callout = container.querySelector('[class*="bg-warning"]')
     expect(callout).toBeTruthy()
   })
@@ -79,7 +78,6 @@ describe('BlockPreview callout (SCI-009 contract fix)', () => {
       />,
     )
 
-    // Info callouts use a semantic info background tint.
     const callout = container.querySelector('[class*="bg-info"]')
     expect(callout).toBeTruthy()
   })
@@ -89,8 +87,6 @@ describe('BlockPreview callout (SCI-009 contract fix)', () => {
       <BlockPreview block={block('callout', { body: 'old', tone: 'info' })} />,
     )
 
-    // The renderer now reads text/variant; a payload without `text` renders
-    // an empty callout body, confirming the old shape is no longer honoured.
     expect(container.textContent).not.toContain('old')
   })
 })
@@ -99,8 +95,6 @@ describe('BlockPreview frozen evidence boundary', () => {
   it.each(['chart', 'analysis'])(
     'does not read live data for a malformed frozen %s',
     (type) => {
-      // No QueryClient is installed. Falling through to a live query would throw,
-      // rather than silently replacing historical evidence with today's rows.
       render(
         <BlockPreview
           block={block(type, {
@@ -259,7 +253,7 @@ describe('BlockPreview metric (number formatting)', () => {
 
     expect(screen.getByText('Volume')).toBeTruthy()
     const value = screen.getByText('100')
-    // The value sits in a font-display dd, the label in a muted dt.
+
     expect(value.closest('dd')?.className).toContain('font-display')
     expect(container.querySelector('dt')?.className).toContain('text-fg-muted')
   })
@@ -419,12 +413,6 @@ describe('BlockPreview sheet (NOTE-03 read-preview open affordance)', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// NOTE-03 chart block Dataset affordances. spec.datasets and
-// frozen.datasetProvenance are arrays — every source gets its own stable-ID
-// link, and frozen charts surface every pinned Dataset version.
-// ---------------------------------------------------------------------------
-
 const CHART_DATASET_A = '00000000-0000-4000-8000-0000000000a1'
 const CHART_DATASET_B = '00000000-0000-4000-8000-0000000000b2'
 const CHART_VERSION_A = '11111111-0000-4000-8000-0000000000a1'
@@ -485,7 +473,7 @@ describe('BlockPreview chart (NOTE-03 Dataset source affordances)', () => {
     expect(second.getAttribute('href')).toBe(
       `/datasets/${encodeURIComponent(CHART_DATASET_B)}`,
     )
-    // Multi-source labels are ordinal, never a display label.
+
     expect(screen.queryByRole('link', { name: 'Open dataset' })).toBeNull()
   })
 
@@ -503,8 +491,6 @@ describe('BlockPreview chart (NOTE-03 Dataset source affordances)', () => {
       />,
     )
 
-    // Both sources are visible immediately (the frame renders its actions
-    // while reconstruction is pending).
     const first = screen.getByRole('link', {
       name: `Dataset 1 · version ${CHART_VERSION_A.slice(0, 8)}`,
     })
@@ -513,14 +499,13 @@ describe('BlockPreview chart (NOTE-03 Dataset source affordances)', () => {
       name: `Dataset 2 · version ${CHART_VERSION_B.slice(0, 8)}`,
     })
 
-    // Each link opens the exact pinned Version, never the live Dataset.
     expect(first.getAttribute('href')).toBe(
       `/datasets/${CHART_DATASET_A}/rows?snapshot=${CHART_VERSION_A}`,
     )
     expect(second.getAttribute('href')).toBe(
       `/datasets/${CHART_DATASET_B}/rows?snapshot=${CHART_VERSION_B}`,
     )
-    // No misleading single-version subtitle when two Versions are pinned.
+
     expect(screen.queryByText(/^Dataset version /)).toBeNull()
   })
 
@@ -537,7 +522,7 @@ describe('BlockPreview chart (NOTE-03 Dataset source affordances)', () => {
     expect(open.getAttribute('href')).toBe(
       `/datasets/${encodeURIComponent(CHART_DATASET_A)}`,
     )
-    // No numbering for a single source.
+
     expect(screen.queryByText('Dataset 1')).toBeNull()
   })
 

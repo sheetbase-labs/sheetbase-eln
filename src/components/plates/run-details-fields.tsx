@@ -1,7 +1,3 @@
-/**
- * The fields that say what a plate run is called and where it belongs: name,
- * experiment, plate format, design and project.
- */
 import { z } from 'zod'
 
 import { ExperimentPicker } from '#/components/record-picker/experiment-picker'
@@ -14,7 +10,6 @@ import type { AssayMethod } from '#/lib/plate-assay'
 import { PLATE_FORMATS } from '#/lib/plate-map'
 import type { PlateFormat } from '#/lib/plate-map'
 
-/** The format picker's two kinds of answer: detect it, or name one. */
 const formatChoiceSchema = z.union([z.literal('auto'), z.enum(PLATE_FORMATS)])
 
 export function RunDetailsFields({
@@ -41,7 +36,7 @@ export function RunDetailsFields({
   onExperiment: (id: string) => void
   formatChoice: 'auto' | PlateFormat
   onFormatChoice: (choice: 'auto' | PlateFormat) => void
-  /** `engine` is how the assay reads a plate, taken from its remembered setup. */
+
   designs: { id: string; name: string; engine: AssayMethod | null }[]
   designId: string
   onDesign: (id: string) => void

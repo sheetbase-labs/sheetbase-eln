@@ -1,31 +1,3 @@
-/**
- * AUTO-02 — deterministic Pipeline execution (server-side).
- *
- * The transform SQL runs on its own connection that logs in as the
- * `pipeline_sandbox` role (see ./pipeline-sandbox.server): zero grants, no
- * role memberships, a temp-schema-only search_path and a statement timeout.
- * Input Dataset Versions are materialized into session temp tables by the
- * (trusted) application connection first and copied by value into the
- * sandbox session; the transform can only ever see those temp tables and
- * pg_catalog. Outputs land
- * through the canonical governed domain operations — commit_dataset_row_batch
- * and snapshot_dataset — executed with the run actor's JWT claims, exactly
- * like sheet-calculation.server.ts does for composed Sheet reads. The run is
- * started/completed/failed through the same RPC-only surface as the browser.
- *
- * Session model (one orchestration connection per execution, e.g.
- * DATABASE_URL): every governed RPC is SECURITY DEFINER and derives identity
- * from `request.jwt.claims`, so the orchestration stays on the application
- * role with the run actor's claims stamped transaction-locally
- * (`set_config(..., true)`). Untrusted SQL never touches that connection: it
- * runs on a second, separately authenticated sandbox connection, so a
- * statement that resets its role has nowhere more privileged to go.
- *
- * Reproducibility: a run pins its definition version, parameters and input
- * Dataset Version ids. Re-running the same definition version with the same
- * input digest replays the prior success (idempotent); a retry links a new
- * attempt to the failed run.
- */
 import { parseWellPosition } from '#/lib/well-person'
 import { z } from 'zod'
 import {
@@ -70,7 +42,7 @@ import {
   digestRows,
   recordRunManifest,
 } from './pipeline-manifest.server'
-import type { RunManifest } from './pipeline-manifest.server'
+import type { RunManifest, ManifestJson } from './pipeline-manifest.server'
 import {
   SandboxSession,
   SandboxUnavailableError,
@@ -82,6 +54,7 @@ import {
   pipelineJsonObjectSchema,
   pipelineJsonValueSchema,
 } from './pipelines/types'
+import { configForWire } from './pipelines/step-list'
 
 import { metrics, sizeBucketFor } from '#/lib/metrics'
 import type { PipelineStage } from '#/lib/metrics'
@@ -182,11 +155,10 @@ export interface PipelineExecuteReport {
 
 interface QueryResult<T extends QueryResultRow> {
   rows: T[]
-  /** Affected/returned row count (pg provides `number | null`). */
+
   rowCount?: number | null
 }
 
-/** One transactional connection with a role-switchable session. */
 export interface ExecConnection {
   query: <T extends QueryResultRow>(
     text: string,
@@ -202,25 +174,24 @@ export interface PipelineExecuteDeps {
   getSession: (headers: Headers) => Promise<{ user: { id: string } } | null>
   connect: () => Promise<ExecConnection>
   executePython?: typeof executePythonTransform
-  /** Opens the sandbox login connection that runs transform SQL. */
+
   sandbox?: ConnectSandbox
-  /** How plugin steps are run; a test hands in its own. Absent means the workspace's installed plugins. */
+
   plugins?: ExtensionRuntimeDeps
-  /** How remote job steps reach their scheduler; a test hands in its own. Absent means the workspace's connections. */
+
   remote?: RemoteJobDeps
-  /** Where the open tables' files are read from; a test hands in its own. Absent means the file store. */
+
   lakeStorage?: Pick<ObjectStorage, 'getStream'>
-  /** How web call steps reach connections, secrets and the network; a test hands in its own. */
+
   webCalls?: WebCallDeps
 }
 
-/** What the two steps that reach outside the database are given. */
 interface ExternalStepDeps {
   remote?: RemoteJobDeps
   lakeStorage?: Pick<ObjectStorage, 'getStream'>
-  /** Reproduce: a remote job's recorded answer is read, never asked for again. */
+
   recorded?: boolean
-  /** The web answers this run reads and collects. */
+
   web?: WebCallSession
 }
 
@@ -228,7 +199,6 @@ function externalSteps(deps: PipelineExecuteDeps): ExternalStepDeps {
   return { remote: deps.remote, lakeStorage: deps.lakeStorage }
 }
 
-/** Scientific values before output-field coercion or JSON serialization. */
 type SqlResultValue = z.infer<typeof pythonInputValueSchema>
 
 type SqlResultRow = z.infer<typeof pythonInputRowSchema>
@@ -261,24 +231,18 @@ interface RunRow {
   input_digest: string | null
   parameters: PipelineRunWire['parameters']
   input_versions: Record<string, string>
-  /** What the run stored when it finished (the preview of its rows). */
+
   result?: PipelineRunWire['result']
   actor_user_id: string | null
   actor_credential_id: string | null
   version_number: number
   configuration: unknown
   definition_name: string
-  /** The pipeline the run belongs to: one of its runs executes at a time. */
+
   definition_id?: string
-  /**
-   * Log lines held back until the run may write to the workspace (see
-   * `holdWorkspaceWrites`). Unset once they are written.
-   */
+
   pendingLogs?: PendingLog[]
-  /**
-   * Set for a trial of a draft: nothing is recorded against the run, because
-   * there is none. Log lines are collected here instead of written.
-   */
+
   trial?: TrialLogEntry[]
 }
 
@@ -298,10 +262,6 @@ interface SchemaFieldRow {
   nullable: boolean
 }
 
-/**
- * Execute the pipeline run identified by runId. Idempotent for finished
- * runs: a succeeded/failed/cancelled run is returned unchanged.
- */
 export async function runPipelineExecution(
   actor: string,
   runId: string,
@@ -349,7 +309,6 @@ export async function runPipelineExecution(
     await assertMember(conn, run.workspace_id, actor)
 
     if (run.status !== 'running') {
-      // Idempotent replay of an already-finished run: nothing to execute.
       const finished = await conn.query<PipelineRunWire>(
         'SELECT * FROM api.pipeline_runs WHERE id = $1',
         [run.id],
@@ -360,8 +319,6 @@ export async function runPipelineExecution(
       return { ok: true, run: finished.rows[0] ?? null }
     }
 
-    // Stamp the run actor's identity for every governed RPC in this
-    // transaction (SECURITY DEFINER functions read request.jwt.claims).
     await setRunActorClaims(conn, run)
 
     const { rows: executionLock } = await conn.query<{ acquired: boolean }>(
@@ -407,8 +364,6 @@ export async function runPipelineExecution(
       attempt: run.attempt,
     })
 
-    // Materialize input Dataset Versions into session temp tables. The
-    // The sandbox session receives copies of these tables, nothing else.
     const materializeStarted = Date.now()
     const materialized = await materializeInputs(conn, run)
     const materializeMs = Date.now() - materializeStarted
@@ -425,11 +380,8 @@ export async function runPipelineExecution(
       },
     )
 
-    // A run that waited for a remote job starts again from its first step: the
-    // decisions people already gave at ask steps are replayed, not asked again.
     const answeredPrompts = await loadAnsweredPrompts(conn, run.id)
 
-    // Run the transform as the low-privilege role against the temp schema.
     const transformStarted = Date.now()
     const web = newWebCallSession('live', [], { deps: deps.webCalls })
 
@@ -505,7 +457,6 @@ export async function runPipelineExecution(
       durationMs: transform.durationMs,
     })
 
-    // Write the output, run actions/notifications and complete the run.
     const finished = await finishExecution(conn, run, config, transform, {
       startedAt,
       materializeMs,
@@ -537,8 +488,6 @@ export async function runPipelineExecution(
   } catch (error) {
     enforceDeadline = false
 
-    // Another pipeline held the workspace's writes for too long: drop this
-    // attempt whole, run still running, and let the queue try again.
     if (isWorkspaceBusy(error)) {
       await conn.rollback()
 
@@ -582,13 +531,9 @@ export async function runPipelineExecution(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Try draft — run a configuration that is not saved, published or recorded.
-// ---------------------------------------------------------------------------
-
 export interface PipelineTrialInput {
   workspaceId: string
-  /** The configuration as the editor holds it: nothing needs to be saved. */
+
   configuration: unknown
   inputVersions: Record<string, string>
   parameters: PipelineRunWire['parameters']
@@ -596,15 +541,6 @@ export interface PipelineTrialInput {
 
 export type PipelineTrialReport = PipelineTrialWire
 
-/**
- * Run a draft configuration against chosen input Dataset Versions exactly as a
- * real run would up to the point of writing: same membership check, same
- * materialised inputs, same sandbox login, timeout and row limits. Then stop.
- * The whole thing happens in a transaction that is always rolled back, with no
- * run row, no log rows, no output Dataset, no actions or notifications and no
- * manifest. A confirm step is not paused for a person: the trial shows what the
- * step proposed and ends there.
- */
 export async function tryPipelineDraft(
   actor: string,
   input: PipelineTrialInput,
@@ -661,7 +597,6 @@ export async function tryPipelineDraft(
       inputs: materialized.map((m) => ({ name: m.name, rows: m.rowCount })),
     })
 
-    // A trial asks for a GET; a POST reads what the pipeline last recorded.
     const web = newWebCallSession('trial', [], {
       deps: deps.webCalls,
       latestFor: latestResponseFinder(conn),
@@ -704,19 +639,14 @@ export async function tryPipelineDraft(
       error instanceof Error ? error.message : String(error),
     )
   } finally {
-    // A trial leaves nothing behind, whatever happened.
     await conn.rollback().catch(() => {})
     await conn.end().catch(() => {})
   }
 }
 
-// ---------------------------------------------------------------------------
-// Reproduce — run a finished run again from what it pinned, into scratch.
-// ---------------------------------------------------------------------------
-
 export interface PipelineReproduceInput {
   runId: string
-  /** Relative tolerance for numbers; defaults to 1e-9. */
+
   tolerance?: number
 }
 
@@ -727,7 +657,6 @@ export interface PipelineReproduceReport {
   errorMessage?: string
 }
 
-/** Rows compared one by one; a bigger result is compared by digest alone. */
 const REPRODUCE_COMPARE_ROW_LIMIT = 100_000
 
 interface ReproductionOutcome {
@@ -739,14 +668,6 @@ interface ReproductionOutcome {
   errorMessage: string | null
 }
 
-/**
- * Re-run a succeeded Pipeline run with the definition version, parameters,
- * recorded answers and input Dataset Versions it pinned, in a transaction that
- * is always rolled back: no run, no logs, no Dataset Version, no actions and no
- * notifications. Then compare with what the run recorded and keep only the
- * verdict, as a reproduction. Python steps run on the image the pinned
- * configuration names by digest.
- */
 export async function reproducePipelineRun(
   actor: string,
   input: PipelineReproduceInput,
@@ -788,7 +709,6 @@ export async function reproducePipelineRun(
       }
     }
 
-    // From here on a failure is a finding about the run, and is kept.
     workspaceId = run.workspace_id
     outcome = await reproduceInScratch(conn, run, deps, tolerance)
   } catch (error) {
@@ -811,12 +731,10 @@ export async function reproducePipelineRun(
       errorMessage: error instanceof Error ? error.message : String(error),
     }
   } finally {
-    // A reproduction leaves nothing behind, whatever happened.
     await conn.rollback().catch(() => {})
     await conn.end().catch(() => {})
   }
 
-  // Only the verdict is kept, in its own short transaction.
   if (!workspaceId) {
     return {
       ok: false,
@@ -887,7 +805,6 @@ async function reproduceInScratch(
 
   const manifest: RunManifest | null = manifestRows.at(0)?.manifest ?? null
 
-  // The decisions people gave at confirm steps are replayed, not asked again.
   const { rows: prompts } = await conn.query<{
     step_id: string
     answer: PipelineJsonObject
@@ -908,21 +825,24 @@ async function reproduceInScratch(
     manifest?.inputs.map((entry) => [entry.name, entry]),
   )
 
-  for (const input of materialized) {
-    const recorded = recordedInputs.get(input.name)
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Every digest uses this transaction's single connection; preserve query and failure order rather than queue concurrent work on it.
-    const digest = recorded ? await digestInput(conn, input.name) : null
-    inputs.push({
-      name: input.name,
-      datasetVersionId: input.datasetVersionId,
-      unchanged:
-        recorded && digest
-          ? recorded.contentDigest === digest.contentDigest
-          : null,
-    })
-  }
+  inputs.push(
+    ...(await Promise.all(
+      materialized.map(async (input) => {
+        const recorded = recordedInputs.get(input.name)
+        const digest = recorded ? await digestInput(conn, input.name) : null
 
-  // A reproduction asks nobody: what the run was told is read from its recording.
+        return {
+          name: input.name,
+          datasetVersionId: input.datasetVersionId,
+          unchanged:
+            recorded && digest
+              ? recorded.contentDigest === digest.contentDigest
+              : null,
+        }
+      }),
+    )),
+  )
+
   const web = newWebCallSession(
     'replay',
     await loadRunResponses(conn, source.id),
@@ -968,7 +888,6 @@ async function reproduceInScratch(
   const reproducedDigest = digestRows(reproducedRows)
   const originalDigest = manifest?.outputs.contentDigest ?? null
 
-  // Further outputs are compared by digest against what the manifest recorded.
   const furtherChecks = (config.moreOutputs ?? [])
     .filter((more) => more.mode !== 'none')
     .map((more, index) => {
@@ -1031,7 +950,6 @@ async function reproduceInScratch(
     })
   }
 
-  // Not byte for byte: find what the run recorded and compare row by row.
   const baseline = await loadReproductionBaseline(
     conn,
     source,
@@ -1083,12 +1001,6 @@ async function reproduceInScratch(
   })
 }
 
-/**
- * The rows to compare: the Dataset Version the run wrote when it holds exactly
- * the run's result; otherwise the preview the run stored (its first rows).
- * Both sides are keyed by the output field names, so the comparison reads like
- * the Dataset.
- */
 async function loadReproductionBaseline(
   conn: ExecConnection,
   source: RunRow,
@@ -1118,8 +1030,6 @@ async function loadReproductionBaseline(
       const fields = await loadSchemaFields(conn, version.schema_version_id)
       const count = await countInputRows(conn, version.id)
 
-      // An appending pipeline's version also holds earlier runs' rows; only a
-      // version that is exactly this run's result can be compared whole.
       if (
         fields.length > 0 &&
         count <= REPRODUCE_COMPARE_ROW_LIMIT &&
@@ -1186,7 +1096,6 @@ async function loadReproductionBaseline(
   return null
 }
 
-/** Reproduced result rows keyed the way the output Dataset keys them. */
 function toOutputFieldRows(
   config: PipelineConfig,
   fields: SchemaFieldRow[],
@@ -1216,21 +1125,6 @@ function toOutputFieldRows(
   })
 }
 
-// ---------------------------------------------------------------------------
-// PIPE-02 / DEC-08 — confirm steps, waiting runs and expiry.
-//
-// A step carrying `confirm` runs its proposal and then commits what it has so
-// far before stopping in `waiting`; the committed snapshot lives in
-// `api.pipeline_runs.result.pending` (bounded) and in the prompt's form schema,
-// and is deleted at run end or when the prompt expires. Resumption is a human
-// session: the person answers through the canonical RPC surface under their own
-// session, the decision is recorded under their name on the prompt row, and the
-// run's remaining automated steps re-establish the original actor. The pinned
-// inputs (`pipeline_runs.input_versions`) are re-materialized on resumption, so
-// live data changed while waiting can never leak into the resumed run.
-// ---------------------------------------------------------------------------
-
-/** Temporary committed work is bounded (DEC-08); larger results keep a summary. */
 const MAX_PENDING_JSON_CHARS = 262_144
 
 export interface PipelineConfirmAnswerInput {
@@ -1278,12 +1172,6 @@ type RunCompletion = {
   >
 }
 
-/**
- * The segment between pauses: write the output through the canonical Dataset
- * operations, run the governed actions, queue notifications and complete the
- * run. Shared by a first execution and a resumption; the caller owns COMMIT so
- * the generic catch path can still fail a broken run.
- */
 async function finishExecution(
   conn: ExecConnection,
   run: RunRow,
@@ -1329,8 +1217,6 @@ async function finishExecution(
           rowsForOutput(config.output, transform),
         )
 
-  // Further outputs (file-only) are written in the same transaction, each
-  // from the rows of the step it names. Any one refused rolls back them all.
   const furtherOutputs: FurtherOutput[] = []
 
   if (output.ok)
@@ -1338,7 +1224,6 @@ async function finishExecution(
       if (more.mode === 'none') continue
       const rows = rowsForOutput(more, transform)
 
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- outputs are written one after another inside one transaction; each re-reads the Dataset revision it extends.
       const written = await writeOutput(conn, run, more, rows, index + 1)
 
       if (!written.ok) {
@@ -1392,7 +1277,6 @@ async function finishExecution(
 
   const actions = pipelineActionSteps(config)
 
-  // `output` is the first output; `outputs` lists every one, first first.
   const allOutputs = [
     {
       datasetId: output.datasetId,
@@ -1434,8 +1318,7 @@ async function finishExecution(
     actions: actionResults,
     rowCount: transform.rows.length,
     resultPreview: buildResultPreview(transform.rows),
-    // PIPE-04.3: the run's peak measured Python payload usage (omitted when no
-    // Python step ran). Stored on the run so the UI can show storage/limits.
+
     pythonUsage: transform.usage,
     outputDatasetId: output.datasetId,
     outputDatasetVersionId: output.datasetVersionId,
@@ -1454,8 +1337,7 @@ async function finishExecution(
       outputCommit: outputMs,
       datasetCommit: output.commitMs,
       datasetSnapshot: output.snapshotMs,
-      // Everything in the output phase beyond commit + snapshot (dataset
-      // creation, mapping, revision loads, output recording).
+
       outputOverhead: Math.max(
         0,
         outputMs - output.commitMs - output.snapshotMs,
@@ -1478,22 +1360,18 @@ async function finishExecution(
     outputs: allOutputs,
   })
   const finished = await completeRun(conn, run, completion)
-  // The evidence is written in the transaction that completes the run: a run
-  // either succeeds with a manifest or does not succeed. It is written by the
-  // executor itself, not under the request role: the output phase ran as
-  // `authenticated`, which can neither read the materialized temp tables to
-  // digest them nor insert evidence.
+
   await conn.query('SET LOCAL ROLE NONE')
   await persistRunResponses(conn, run, transform.webResponses ?? [])
   const webResponses = await runManifestResponses(conn, run.id)
   await recordRunManifest(conn, {
     run: {
       ...run,
-      configuration: { ...config },
+      configuration: configForWire(config),
       definition_version_id: run.definition_version_id,
     },
     inputNames: config.inputs.map((input) => input.name),
-    // A plugin step has no code: its digest covers which step runs and what it is given.
+
     steps: manifestSteps(config),
     output: {
       mode: config.output.mode,
@@ -1506,9 +1384,11 @@ async function finishExecution(
       datasetVersionId: more.datasetVersionId,
       label: more.label,
       from: more.from,
-      rows: rowsForOutput(config.moreOutputs?.[more.index - 1], transform),
+      rows: manifestJsonRows(
+        rowsForOutput(config.moreOutputs?.[more.index - 1], transform),
+      ),
     })),
-    rows: rowsForOutput(config.output, transform),
+    rows: manifestJsonRows(rowsForOutput(config.output, transform)),
     actions: actions.map((action) => ({
       name: action.name,
       operation: action.operation,
@@ -1522,7 +1402,6 @@ async function finishExecution(
   return { ok: true, run: finished }
 }
 
-/** Keep the committed proposal bounded; a large one is stored as a summary. */
 function boundProposal(rows: SqlResultRow[]) {
   if (JSON.stringify(rows).length <= MAX_PENDING_JSON_CHARS) return rows
 
@@ -1533,12 +1412,6 @@ function boundProposal(rows: SqlResultRow[]) {
   }
 }
 
-/**
- * Commit the work so far and stop the run in `waiting`. The proposal snapshot
- * is the temporary storage (bounded); the prompt names who was asked and when
- * it expires. Logged before the status flip, because run logs only accept
- * running runs.
- */
 async function pauseRun(
   conn: ExecConnection,
   run: RunRow,
@@ -1547,8 +1420,6 @@ async function pauseRun(
   await flushLogs(conn, run)
 
   if (outcome.step.kind === 'remote_job') {
-    // The run waits for a job on a cluster, not for a person: no prompt, and
-    // the sweep wakes it once the job has an answer, fails or runs out of time.
     const job = outcome.job
 
     const pending = {
@@ -1598,7 +1469,6 @@ async function pauseRun(
     proposal,
   }
 
-  // What a web call was told stays with the run: resuming reads it, not asks again.
   await persistRunResponses(conn, run, outcome.webResponses ?? [])
 
   const updated = await conn.query<{ id: string }>(
@@ -1657,10 +1527,6 @@ async function loadRunWire(
   return rows[0] ?? null
 }
 
-/**
- * End a waiting run without applying the decision. Run logs only accept running
- * runs, so the status flips to running for the log, then to the terminal status.
- */
 async function endWaitingRun(
   conn: ExecConnection,
   run: RunRow,
@@ -1686,12 +1552,6 @@ async function endWaitingRun(
   )
 }
 
-/**
- * Rolling back to the resume savepoint also undoes the flip from waiting to
- * running, and a run's log only takes entries while it is running. Flip it
- * again so the failure that ended the resumption is recorded under its own
- * message, not behind "logs can only be appended to a running run".
- */
 async function reopenWaitingRun(
   conn: ExecConnection,
   runId: string,
@@ -1725,7 +1585,6 @@ function refuse(errorCode: PipelineErrorCode, errorMessage: string) {
   } satisfies ResumeCheck
 }
 
-/** The checks a decision must pass before it may resume a waiting run. */
 async function checkResumable(
   conn: ExecConnection,
   actor: string,
@@ -1766,15 +1625,11 @@ async function checkResumable(
   return { ok: true, run, prompt, config, decision }
 }
 
-/**
- * Check a decision without recording it, so the route can refuse a bad one
- * immediately and only queue a resumption that has a chance to apply.
- */
-export async function validatePipelineResume(
+export async function validatePipelineResume<Value>(
   actor: string,
   runId: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public answer boundary immediately decodes JSON before the authorization/form checks.
-  answer: unknown,
+
+  answer: Value,
   deps: PipelineExecuteDeps,
 ): Promise<
   | { ok: true; workspaceId: string }
@@ -1806,17 +1661,11 @@ export async function validatePipelineResume(
   }
 }
 
-/**
- * Answer an open prompt and resume the run from the confirm step with the same
- * pinned inputs. The answering person must be a workspace writer they were
- * asked as; the governed RPCs still run as the original run actor (ADR-0052),
- * while the decision is recorded under the person's name.
- */
-export async function resumePipelineRun(
+export async function resumePipelineRun<Value>(
   actor: string,
   runId: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public answer boundary immediately decodes JSON before the authorization/form checks.
-  answer: unknown,
+
+  answer: Value,
   deps: PipelineExecuteDeps,
 ): Promise<PipelineExecuteReport> {
   const decodedAnswer = pipelineJsonValueSchema.safeParse(answer)
@@ -1866,9 +1715,6 @@ export async function resumePipelineRun(
     await conn.query('SAVEPOINT sb_pipeline_work')
     workStarted = true
 
-    // Record the decision as one attributable act through the canonical RPC
-    // (it enforces asked/unanswered/unexpired and emits the change event).
-    // The claims must be the answering person's: PIPE-02.3 attribution.
     await setActorClaims(conn, actor, run.workspace_id)
 
     try {
@@ -1891,7 +1737,6 @@ export async function resumePipelineRun(
       }
     }
 
-    // The remaining automated steps run as the original run actor.
     await setRunActorClaims(conn, run)
 
     const resumed = await conn.query<{ id: string }>(
@@ -1928,7 +1773,6 @@ export async function resumePipelineRun(
       return { ok: true, run: await loadRunWire(conn, run.id) }
     }
 
-    // The pinned inputs, re-materialized: resumption never reads live data.
     const materializeStarted = Date.now()
     const materialized = await materializeInputs(conn, run)
     const materializeMs = Date.now() - materializeStarted
@@ -1948,7 +1792,6 @@ export async function resumePipelineRun(
       [prompt.step_id, pipelineJsonObjectSchema.parse(decodedAnswer.data)],
     ])
 
-    // Asking again from the top: what a web call was told before the pause is read, not fetched.
     const web = newWebCallSession(
       'live',
       await loadRunResponses(conn, run.id),
@@ -2082,7 +1925,6 @@ export async function resumePipelineRun(
   }
 }
 
-/** Outcome of one expiry sweep (DEC-08's no-answer behaviour, per step). */
 export interface PipelineExpiryReport {
   examined: number
   reasked: number
@@ -2090,24 +1932,6 @@ export interface PipelineExpiryReport {
   failed: number
 }
 
-/**
- * Expire unanswered prompts: stop and re-ask (default), apply the proposal
- * attributed to the pipeline, or fail the run. Temporary data is deleted in
- * every case. Safe to run repeatedly and concurrently.
- */
-/**
- * PIPE-04.2 — a settled run's artefacts are temporary unless the run kept them.
- *
- * A sweep rather than a call at every exit: a run ends in several places (success, transform
- * failure, cancellation, expiry) and an external HTTP call does not belong inside the
- * transaction any of them holds. The sweep is idempotent - releasing an already-released run
- * writes the same keep marker again - and it records that it released, so a settled run is not
- * asked about on every tick.
- *
- * **Kept** means the run produced a proposal: a proposal can reference a file the run
- * produced (PIPE-03), so discarding the files would leave the proposal pointing at nothing.
- * Every other run's artefacts are deleted, which is what "temporary" means.
- */
 export async function releaseSettledRunArtefacts(
   deps: PipelineExecuteDeps,
 ): Promise<{ released: number; kept: number; failed: number }> {
@@ -2137,9 +1961,6 @@ export async function releaseSettledRunArtefacts(
       try {
         await releasePythonArtefacts(run.id, keep)
       } catch {
-        // Leave the run unmarked so the next tick retries: one unreachable runner must
-        // not stop the sweep, and a run whose files were not released must not look
-        // released.
         report.failed += 1
         continue
       }
@@ -2189,8 +2010,6 @@ export async function expirePipelinePrompts(
       await conn.begin()
 
       try {
-        // Re-check under a row lock: a concurrent answer, resumption or
-        // another sweep must win without losing a recorded decision.
         const { rows: current } = await conn.query<{
           answer: PipelineJsonObject | null
           expires_at: string | null
@@ -2225,13 +2044,10 @@ export async function expirePipelinePrompts(
 
         if (outcome === 'apply' && step) {
           if (!(await tryPipelineExecutionLock(conn, run))) {
-            // Another run of this pipeline is executing; the next sweep applies it.
             await conn.rollback()
             continue
           }
 
-          // Hold the log lines back until the output phase takes the
-          // workspace's write lock (see holdWorkspaceWrites).
           run.pendingLogs = []
 
           await conn.query(
@@ -2381,15 +2197,6 @@ export async function expirePipelinePrompts(
   return report
 }
 
-// ---------------------------------------------------------------------------
-// Steps.
-// ---------------------------------------------------------------------------
-
-/**
- * One run of a pipeline executes at a time; runs of different pipelines in a
- * workspace execute side by side. A run that finds its pipeline busy is
- * deferred by the queue, never failed.
- */
 async function tryPipelineExecutionLock(
   conn: ExecConnection,
   run: RunRow,
@@ -2402,14 +2209,11 @@ async function tryPipelineExecutionLock(
   return rows[0]?.acquired !== false
 }
 
-/** How long a run waits for another pipeline to finish writing to the workspace. */
 const WORKSPACE_WRITE_WAIT = '20s'
 
 class WorkspaceBusyError extends Error {}
 
-/** A lock that could not be had in time, or a deadlock the database broke. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught error is unknown; its code is decoded here.
-function isWorkspaceBusy(error: unknown): boolean {
+function isWorkspaceBusy<Cause>(error: Cause): boolean {
   if (error instanceof WorkspaceBusyError) return true
   const code = z.object({ code: z.string() }).safeParse(error)
 
@@ -2418,14 +2222,6 @@ function isWorkspaceBusy(error: unknown): boolean {
   )
 }
 
-/**
- * Writing the output takes the workspace row exclusively (display ids), and
- * every log line holds a shared lock on it. So writes are taken in turn: a run
- * keeps its log lines in memory while its steps work, takes the workspace's
- * write lock before it writes anything there, then writes its log lines and
- * its output. A run waiting for the lock holds no lock on the workspace row,
- * so the two can never wait on each other.
- */
 async function holdWorkspaceWrites(
   conn: ExecConnection,
   run: RunRow,
@@ -2449,14 +2245,12 @@ async function holdWorkspaceWrites(
   await flushLogs(conn, run)
 }
 
-/** Write the log lines a run held back, in order. */
 async function flushLogs(conn: ExecConnection, run: RunRow): Promise<void> {
   const pending = run.pendingLogs
 
   run.pendingLogs = undefined
 
   for (const entry of pending ?? [])
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Log sequence numbers follow write order on the run's single connection.
     await log(conn, run, entry.level, entry.stage, entry.message, entry.detail)
 }
 
@@ -2494,7 +2288,6 @@ async function assertMember(
 
   const role = rows.at(0)?.role
 
-  // GOV-01 writer set: anyone but the read-only viewer may execute runs.
   if (!role || role === 'viewer') {
     throw new PipelineStepError(
       'workspace_membership_required',
@@ -2507,8 +2300,7 @@ const executionConfigSchema = z.custom<PipelineConfig>(
   (value) => validatePipelineConfig(value).length === 0,
 )
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw authoring boundary immediately validates with the canonical validator, preserving its rejection diagnostics.
-function parseConfig(raw: unknown): PipelineConfig {
+function parseConfig<Value>(raw: Value): PipelineConfig {
   const errors = validatePipelineConfig(raw)
 
   if (errors.length > 0) {
@@ -2680,10 +2472,6 @@ function pgTypeFor(logicalType: string): string {
   }
 }
 
-/**
- * Count the rows in an input Dataset Version before materializing (indexed;
- * keeps the row limit check cheap and authoritative).
- */
 async function countInputRows(
   conn: ExecConnection,
   versionId: string,
@@ -2696,15 +2484,6 @@ async function countInputRows(
   return Number(rows[0]?.count ?? 0)
 }
 
-/**
- * Materialize an input Dataset Version into a session temp table with ONE
- * set-based statement (previously one INSERT round-trip per row, which
- * dominated large-input runs). Each column aggregates exactly the values of
- * its own field (FILTER by field_id), so multi-valued fields expose their
- * first value (by ordinal) and every other field's NULLs never leak into a
- * sibling column. PostgreSQL's ARRAY_AGG includes NULLs, hence the FILTER is
- * required, not cosmetic.
- */
 async function materializeInputRows(
   conn: ExecConnection,
   name: string,
@@ -2771,35 +2550,28 @@ async function materializeInputRows(
   return result.rowCount ?? 0
 }
 
-// ---------------------------------------------------------------------------
-// Transform execution.
-// ---------------------------------------------------------------------------
-
 type TransformOutcome =
   | {
       kind: 'rows'
       rows: SqlResultRow[]
       durationMs: number
-      /** PIPE-04.3: per-run peak payload usage measured across Python steps. */
+
       usage?: PythonTransformUsage
-      /**
-       * What each action and notification reads as `previous`: the result of
-       * the data step before it. They run once the output is written.
-       */
+
       effectPrevious?: Record<string, SqlResultRow[]>
-      /** What web call steps fetched this time and the run does not hold yet. */
+
       webResponses?: RecordedResponse[]
-      /** What each data step gave back: an output may take its rows from any of them. */
+
       stepResults?: Record<string, SqlResultRow[]>
     }
   | {
       kind: 'waiting'
       step: PipelineAskStep | PipelineRemoteJobStep
-      /** A remote job step waits for its job, not a person. */
+
       job?: RemoteJobRow
-      /** The last executed step's result: what the steps after the ask read. */
+
       previous: SqlResultRow[]
-      /** What the person is shown: the rows of the step before the ask. */
+
       proposal: SqlResultRow[]
       durationMs: number
       webResponses?: RecordedResponse[]
@@ -2809,15 +2581,10 @@ type TransformOutcome =
       kind: 'error'
       code: PipelineErrorCode
       message: string
-      /** Extra context for the failure log: what a Python step printed, and where it failed. */
+
       detail?: SqlResultRow
     }
 
-/**
- * Run `fn` with the run's sandbox session and always discard the session
- * afterwards. A statement that outlives its budget is terminated from the
- * orchestration side, which the sandbox login cannot prevent.
- */
 async function withSandbox<T>(
   conn: ExecConnection,
   deps: PipelineExecuteDeps,
@@ -2837,10 +2604,6 @@ async function withSandbox<T>(
   }
 }
 
-/**
- * The data steps a run executes, as the manifest records them: a plugin step
- * has no code, so its digest covers which step runs and what it is given.
- */
 function manifestSteps(
   config: PipelineConfig,
 ): Array<{ name: string; language: string; statement: string }> {
@@ -2858,7 +2621,6 @@ function manifestSteps(
   }))
 }
 
-/** The decisions people gave a run at its ask steps, by step name. */
 async function loadAnsweredPrompts(
   conn: ExecConnection,
   runId: string,
@@ -2885,7 +2647,6 @@ async function defaultLakeStorage(): Promise<Pick<ObjectStorage, 'getStream'>> {
   return (await import('./file-storage')).getObjectStorage()
 }
 
-/** Run ordered analysis steps without exposing the orchestration connection to Python. */
 async function executeSteps(
   conn: ExecConnection,
   run: RunRow,
@@ -2899,14 +2660,11 @@ async function executeSteps(
   const started = Date.now()
   const web = external.web ?? newWebCallSession('live', [])
   let previous: SqlResultRow[] | undefined
-  // Steps skipped by a Skip decision: the ask step's declared dependents.
+
   const skipped = new Set<string>()
-  // The most recent recorded decision, exposed to the steps after it.
+
   let answerValues: PipelineJsonObject | null = null
-  // PIPE-04.3: the peak payload usage reported by any Python step this run. Accumulated into a
-  // list rather than folded into a running object: a flag assigned inside the callback is
-  // narrowed to its initialiser by control-flow analysis, so the result could not ask whether
-  // anything had been seen.
+
   const usages: PythonTransformUsage[] = []
 
   const recordUsage = (usage: PythonTransformUsage | undefined): void => {
@@ -2914,9 +2672,8 @@ async function executeSteps(
     usages.push(usage)
   }
 
-  // What each step gave back, so a plugin step can read any earlier one by name.
   const stepResults: Record<string, SqlResultRow[]> = {}
-  // What each action and notification will read as `previous`.
+
   const effectPrevious: Record<string, SqlResultRow[]> = {}
 
   const inputRows = async (name: string) => {
@@ -2988,7 +2745,6 @@ async function executeSteps(
     }
 
     if (step.kind === 'remote_job') {
-      // A trial of a draft sends nothing to a cluster: it hands the rows on.
       if (run.trial && run.definition_version_id === '') {
         await log(
           conn,
@@ -3098,7 +2854,7 @@ async function executeSteps(
           {
             step: step.name,
             method: result.response.method,
-            // Where it went, never what it asked: the query and the secret stay out of the log.
+
             url:
               new URL(result.response.url).origin +
               new URL(result.response.url).pathname,
@@ -3143,8 +2899,6 @@ async function executeSteps(
 
       try {
         const result = await python({
-          // PIPE-04.2: the artefact key is the run, so every Python step's files land in
-          // one per-run directory the run releases when it settles.
           artefactKey: run.trial ? undefined : run.id,
           statement: step.statement,
           inputs: pythonInputsSchema.parse(inputs),
@@ -3191,13 +2945,12 @@ async function executeSteps(
         return {
           kind: 'error',
           code: pythonErrorCode(failure),
-          // A traceback-free message still needs to say where: point at the line.
+
           message:
             failure?.line && !/\bline \d+/.test(message)
               ? `${message} (line ${failure.line} of step ${step.name})`
               : message,
-          // The step's own output survives the rollback because it travels with the
-          // failure log, which is written after it.
+
           detail,
         }
       }
@@ -3205,8 +2958,6 @@ async function executeSteps(
 
     if (previous) await materializePrevious(conn, previous)
 
-    // SQL against the lakehouse: the open tables the step names become tables
-    // of its own SQL, as they stand in their current snapshot.
     if (step.kind === 'lakehouse') {
       const loaded = await loadLakeTables({
         conn,
@@ -3223,9 +2974,9 @@ async function executeSteps(
           detail: { step: step.name },
         }
 
-      for (const table of loaded.tables)
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- copyTable shares a lazily opened sandbox session and mutates its temp tables; concurrent calls can race session creation and DDL.
-        await sandbox.copyTable(conn, table.name)
+      await Promise.all(
+        loaded.tables.map((table) => sandbox.copyTable(conn, table.name)),
+      )
 
       await log(
         conn,
@@ -3244,10 +2995,14 @@ async function executeSteps(
       )
     }
 
-    // Hand the sandbox exactly the tables this step may read.
-    for (const input of config.inputs)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- copyTable shares a lazily opened sandbox session and mutates its temp tables; concurrent calls can race session creation and DDL.
-      if (!sandbox.has(input.name)) await sandbox.copyTable(conn, input.name)
+    await config.inputs.reduce<Promise<void>>(
+      (chain, input) =>
+        chain.then(async () => {
+          if (!sandbox.has(input.name))
+            await sandbox.copyTable(conn, input.name)
+        }),
+      Promise.resolve(),
+    )
 
     if (previous) await sandbox.copyTable(conn, 'previous')
 
@@ -3270,15 +3025,11 @@ async function executeSteps(
       continue
     }
 
-    // Actions and notifications run once the output is written; note what
-    // they will read.
     if (step.kind === 'action' || step.kind === 'notify') {
       effectPrevious[step.name] = previous ?? []
       continue
     }
 
-    // PIPE-02: an ask step shows a person the rows so far and waits. Confirm
-    // carries on with those rows; Skip leaves out the steps it names.
     if (step.kind === 'ask') {
       const shown = previous ?? []
       const recordedDecision = answered?.get(step.name)
@@ -3319,8 +3070,6 @@ async function executeSteps(
       continue
     }
 
-    // The skip rule: nothing came out of the step before, so this one has
-    // nothing to work on. The empty result carries on.
     if (step.onlyIfRows && previous !== undefined && previous.length === 0) {
       stepResults[step.name] = previous
       await log(
@@ -3390,11 +3139,6 @@ async function executeSteps(
   return outcome
 }
 
-/**
- * Map a runner failure onto the executor's bounded error codes. Size and
- * timeout limits are reported with their own codes (and a numeric message from
- * the broker) rather than collapsing into a bare `transform_failed`.
- */
 function pythonErrorCode(error: PipelinePythonError | null): PipelineErrorCode {
   if (error instanceof PipelinePythonError) {
     switch (error.code) {
@@ -3412,11 +3156,6 @@ function pythonErrorCode(error: PipelinePythonError | null): PipelineErrorCode {
   return 'transform_failed'
 }
 
-/**
- * Expose the recorded decision to the steps after a confirm step. SQL steps
- * read `pg_temp.confirm_answer` (their search_path already resolves pg_temp);
- * Python steps receive `inputs.answer`.
- */
 async function provisionConfirmAnswer(
   conn: ExecConnection,
   values: PipelineJsonObject,
@@ -3433,7 +3172,6 @@ function quoteIdentifier(value: string): string {
   return `"${value.replaceAll('"', '""')}"`
 }
 
-/** Infer a bounded primitive table for a SQL step reading the preceding result. */
 async function materializePrevious(
   conn: ExecConnection,
   rows: SqlResultRow[],
@@ -3467,7 +3205,7 @@ async function materializePrevious(
   })
 
   await conn.query('DROP TABLE IF EXISTS pg_temp.previous')
-  // A zero-column result still has a useful SQL relation (SELECT count(*)).
+
   await conn.query(`CREATE TEMP TABLE previous (${fields.join(', ')})`)
 
   if (columns.length && rows.length) {
@@ -3549,8 +3287,6 @@ async function executeTransform(
 
     return { kind: 'rows', rows, durationMs: Date.now() - started }
   } catch (error) {
-    // The sandbox is a separate session, so a failed statement cannot poison
-    // the run's transaction: there is nothing to restore here.
     if (error instanceof SandboxUnavailableError) {
       return {
         kind: 'error',
@@ -3585,11 +3321,6 @@ async function executeTransform(
   }
 }
 
-/**
- * When a transform names a table or column that is not there, say what is:
- * the declared inputs (and `previous`) with their column keys. Best effort;
- * the failure is reported either way.
- */
 async function availableColumnsHint(conn: ExecConnection): Promise<string> {
   try {
     const { rows } = await conn.query<{ table_name: string; columns: string }>(
@@ -3625,10 +3356,6 @@ async function isRunRunning(
   return rows[0]?.status === 'running'
 }
 
-// ---------------------------------------------------------------------------
-// Output materialization through canonical operations.
-// ---------------------------------------------------------------------------
-
 type FurtherOutput = {
   index: number
   from: string | null
@@ -3638,10 +3365,6 @@ type FurtherOutput = {
   label: string
 }
 
-/**
- * The rows an output writes: those of the step it names, or the result of the
- * last data step when it names none.
- */
 function rowsForOutput(
   output: PipelineOutput | undefined,
   transform: {
@@ -3652,6 +3375,12 @@ function rowsForOutput(
   if (!output?.from) return transform.rows
 
   return transform.stepResults?.[output.from] ?? []
+}
+
+function manifestJsonRows(
+  rows: SqlResultRow[],
+): Array<Record<string, ManifestJson>> {
+  return rows.map((row) => pipelineJsonObjectSchema.parse(row))
 }
 
 type OutputOutcome =
@@ -3670,10 +3399,9 @@ async function writeOutput(
   run: RunRow,
   output: PipelineOutput,
   resultRows: SqlResultRow[],
-  /** 0 for the first output; a further output's commits carry its slot so no two share a key. */
+
   slot = 0,
 ): Promise<OutputOutcome> {
-  // Re-check cancellation before any output work.
   if (!(await isRunRunning(conn, run.id))) {
     return {
       ok: false,
@@ -3682,16 +3410,8 @@ async function writeOutput(
     }
   }
 
-  // Re-stamp the run actor's identity: the transform ran in the same
-  // transaction and could have touched request.jwt.claims via pg_catalog
-  // set_config. The output phase must use the run's own identity, never one
-  // the transform chose.
   await setRunActorClaims(conn, run)
-  // Switch to the request role so the output Dataset creation goes through
-  // the canonical RLS-gated writer path (datasets_insert_writer requires
-  // is_workspace_writer) — the same domain operation the product/API uses —
-  // never a privileged second writer. The governed RPCs below are SECURITY
-  // DEFINER and work from any session role with the stamped claims.
+
   await conn.query('SET LOCAL ROLE authenticated')
   await conn.query("SET LOCAL search_path = ''")
 
@@ -3699,8 +3419,6 @@ async function writeOutput(
   let schemaVersionId: string
 
   if (output.mode === 'create') {
-    // "Create" makes the Dataset once. Later runs of the same pipeline add a
-    // new Dataset Version to it instead of making another one every time.
     const created =
       (await findOwnOutputDataset(
         conn,
@@ -3746,7 +3464,6 @@ async function writeOutput(
     schemaVersionId = target.schema_version_id
   }
 
-  // Build + validate the canonical row batch against the schema version.
   const fields = await loadSchemaFields(conn, schemaVersionId)
 
   if (fields.length === 0) {
@@ -3763,10 +3480,6 @@ async function writeOutput(
     return { ok: false, code: mapped.code, message: mapped.message }
   }
 
-  // A data contract on the output's schema can refuse the whole result before
-  // any of it is written. Every chunk is checked at once, so a rule about the
-  // batch (a value that must be unique, a share that must be filled in) sees
-  // the whole result, not one slice of it.
   if (mapped.rows.length > 0) {
     const gate = await conn.query<{ result: ContractGateReport | null }>(
       `SELECT api.check_dataset_contract($1, $2::jsonb, 'pipeline') result`,
@@ -3787,11 +3500,6 @@ async function writeOutput(
   let commitMs = 0
 
   if (mapped.rows.length > 0) {
-    // commit_dataset_row_batch accepts 1–1000 rows per call, so large
-    // outputs are chunked; each commit bumps the Dataset revision, so the
-    // expected revision is re-read per chunk. Distinct chunk keys keep
-    // idempotency authoritative. commitMs is captured immediately after the
-    // final chunk so it excludes snapshot/output-recording time.
     const BATCH_SIZE = 1000
     const commitStartedAt = Date.now()
 
@@ -3876,13 +3584,6 @@ async function writeOutput(
   }
 }
 
-/**
- * The Dataset this pipeline's earlier runs created for the same output (same
- * schema version and name), if it is still active. A lock on the definition
- * makes two runs that start together agree on one Dataset instead of each
- * creating its own. Changing the schema version or the name in a new version
- * deliberately starts a new Dataset.
- */
 async function findOwnOutputDataset(
   conn: ExecConnection,
   run: RunRow,
@@ -3983,10 +3684,6 @@ async function loadDatasetSnapshotState(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Output mapping + value coercion.
-// ---------------------------------------------------------------------------
-
 function mapOutputRows(
   output: PipelineOutput,
   fields: SchemaFieldRow[],
@@ -4051,7 +3748,6 @@ function mapOutputRows(
       values[field.field_id] = coerced
     }
 
-    // Required fields must be present in the result (mapped or default).
     for (const field of fields) {
       if (!field.nullable && !(field.field_id in values)) {
         const columns = Object.keys(source)
@@ -4169,8 +3865,6 @@ function coerceValue(
         : COERCE_ERROR
     }
 
-    // Seconds, a number of them as text, `2 h 30 min`, or a PostgreSQL
-    // interval (`end_time - start_time`), which the driver reads as parts.
     case 'duration': {
       const seconds = z.number().safeParse(raw)
 
@@ -4252,10 +3946,6 @@ function randomUuid(): string {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Run completion helpers (governed RPCs, identity from the stamped claims).
-// ---------------------------------------------------------------------------
-
 async function completeRun(
   conn: ExecConnection,
   run: RunRow,
@@ -4293,12 +3983,6 @@ async function failRun(
   ])
 }
 
-/** Fail the run when it is still running (used by the generic catch path). */
-/**
- * Fail a run that nothing can execute any more (its job was abandoned). Acts as
- * the run's own actor, like every other write the executor makes, and is a no-op
- * once the run has settled.
- */
 export async function failStuckPipelineRun(
   deps: PipelineExecuteDeps,
   runId: string,
@@ -4331,8 +4015,6 @@ async function failRunIfRunning(
   try {
     await setRunActorClaims(conn, run)
   } catch {
-    // The transaction may be unusable; the run stays running and is
-    // reconciled as stale by a later start.
     return
   }
 
@@ -4409,7 +4091,6 @@ async function log(
   )
 }
 
-/** Stamp an actor's identity for governed RPCs in this transaction. */
 async function setActorClaims(
   conn: ExecConnection,
   userId: string | null,
@@ -4424,7 +4105,6 @@ async function setActorClaims(
   ])
 }
 
-/** Stamp the run actor's identity for governed RPCs in this transaction. */
 async function setRunActorClaims(
   conn: ExecConnection,
   run: RunRow,

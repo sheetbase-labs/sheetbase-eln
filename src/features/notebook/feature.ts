@@ -1,7 +1,3 @@
-/**
- * Notebook work: comments, files, protocols and approval requests, on the
- * API, MCP, the assistant, pipelines and webhooks.
- */
 import { NOTEBOOK_READ_TOOL_NAMES } from '#/lib/assistant-notebook'
 import { NOTEBOOK_LAB_TABLES } from './api-tables'
 import { NOTEBOOK_OPERATIONS } from './operations'
@@ -48,8 +44,7 @@ export const feature = defineFeature({
   ],
   labTables: NOTEBOOK_LAB_TABLES,
   agentArea: { area: 'Notebook', match: /comment|file|protocol|approval/ },
-  // Deleting a file is allowed behind a confirmation: a deleted file can be
-  // restored.
+
   agentMayDelete: ['delete_file'],
   assistantReadTools: NOTEBOOK_READ_TOOL_NAMES,
 })

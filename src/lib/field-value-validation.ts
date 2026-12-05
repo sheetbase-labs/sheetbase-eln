@@ -6,32 +6,9 @@ import { MAX_DURATION_SECONDS, isTimeOfDay } from './time-duration'
 import { convertQuantity, quantityEntry } from './lab-units'
 import type { QuantityEntry } from './lab-units'
 
-/**
- * MODEL-02 shared field-value semantics.
- *
- * Single client-side value contract for the server's authority
- * (`internal.validate_model_fields`); tests/db/field-value-parity.test.ts
- * gives both the same values and fails on any disagreement. Record input
- * (`parseModelFieldInput`/`validateModelFieldValue`), Sheet cells
- * (`parseSheetCellInput`/`validateCanonicalCell` via `sheetLocalValueError`)
- * and the parity suite all funnel through here — no second rules engine.
- *
- * Canonical-value notes:
- * - Category cells persist the option id (see `parseSheetCellInput`);
- *   the server matches option keys, so the membership check accepts an
- *   active option by id or key. Human labels/keys are normalised to the id
- *   by the Sheet parser before validation.
- * - Reference existence/model compatibility stays an authoritative server
- *   check; here we only enforce the stable-ID shape (UUID, never the
- *   human Record ID or Name).
- * - `validation.pattern` is the kernel name for the server's `regex`
- *   validation key (see `modelFieldValidationForServer`).
- */
-
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** The decoded alternatives of one canonical value, matching JSON scalars. */
 const scalarSchemas = {
   boolean: z.boolean(),
   decimal: z.number(),
@@ -79,21 +56,14 @@ export function isValidTimestamp(value: string): boolean {
   )
 }
 
-/** The unit a number field stores, as a list (empty when it has none). */
 export function fieldUnitSymbols(field: FieldDefinition): string[] {
   return field.quantity?.storageUnit ? [field.quantity.storageUnit] : []
 }
 
-/**
- * What a typed value means in a number field with a unit: "2 g" in an mg
- * field is converted (the database stores 2000 and keeps "2 g"), "2 mL" is
- * the wrong kind of unit. Null for a field without a unit or a value that
- * isn't typed text.
- */
-export function fieldQuantityEntry(
+export function fieldQuantityEntry<Value>(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Record inputs and Sheet cells arrive as raw text or JSON; only text with a unit is read here.
-  raw: unknown,
+
+  raw: Value,
 ): QuantityEntry | null {
   const [unit] = fieldUnitSymbols(field)
 
@@ -109,7 +79,6 @@ export function fieldQuantityEntry(
   return quantityEntry(text.data, unit)
 }
 
-/** Raw stored magnitudes must be labelled with their storage unit. */
 export function fieldDisplayUnit(
   field: FieldDefinition,
   legacySymbol?: string | null,
@@ -117,10 +86,6 @@ export function fieldDisplayUnit(
   return field.quantity?.storageUnit ?? legacySymbol ?? null
 }
 
-/**
- * A stored number as people read it: in the field's display unit when it has
- * one of the same kind as its storage unit, otherwise in the storage unit.
- */
 export function displayQuantity(field: FieldDefinition, value: number) {
   const stored = field.quantity?.storageUnit || null
   const display = field.quantity?.preferredDisplayUnit || null
@@ -150,20 +115,11 @@ function stripUnitSuffix(trimmed: string, symbols: string[]): string {
   return trimmed
 }
 
-/**
- * Shared numeric coercion for integer/decimal fields. Strips the exact
- * storage-unit suffix (`12.5 mg/mL` → 12.5), then applies the canonical
- * plain/thousands-separated parsing both Record and Sheet inputs share.
- * Another unit of the same kind ("2 g" in mg) is returned as typed for the
- * database to convert. Returns the raw input when it does not coerce so
- * validation fails closed.
- */
-export function parseQuantityNumericValue(
+export function parseQuantityNumericValue<Value>(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Record inputs and Sheet cells enter here as raw copied text or JSON; anything that does not coerce is returned unchanged so validation fails closed.
-  raw: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-returns -- The uncoerced raw input is returned as it arrived (`raw` below); narrowing it would fabricate a value the caller did not supply.
-): unknown {
+
+  raw: Value,
+): Value | number | string {
   const numeric = scalarSchemas.decimal.safeParse(raw)
 
   if (numeric.success) return numeric.data
@@ -172,8 +128,6 @@ export function parseQuantityNumericValue(
 
   if (!text.success) return raw
 
-  // Another unit of the same kind stays as typed: the database converts it
-  // and keeps what was typed.
   if (fieldQuantityEntry(field, text.data)?.kind === 'converted')
     return text.data.trim()
 
@@ -185,8 +139,6 @@ export function parseQuantityNumericValue(
   if (field.logicalType === 'integer') {
     if (/^-?\d+$/.test(withoutUnit)) return Number(withoutUnit)
 
-    // Thousands-separated clipboard values coerce when the grouping is
-    // unambiguous; anything else fails closed.
     if (/^-?\d{1,3}(,\d{3})+$/.test(withoutUnit))
       return Number(withoutUnit.replace(/,/g, ''))
 
@@ -206,21 +158,12 @@ export function parseQuantityNumericValue(
   return raw
 }
 
-/**
- * Scalar contract for one canonical value. Error codes match the
- * long-standing Sheet local codes so existing surfaces keep their copy:
- * `invalid_value`, `text_validation`, `numeric_validation`,
- * `invalid_category_option`.
- */
-export function fieldScalarError(
+export function fieldScalarError<Value>(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the shared client-side canonical-value boundary: it decides acceptance of raw record and Sheet input, so the raw value enters unparsed by design.
-  value: unknown,
+
+  value: Value,
 ): string | null {
   switch (field.logicalType) {
-    // A category value is an option id or key (the server matches keys). A
-    // non-matching UUID-shaped value names a dead option; any other scalar is
-    // not a category value at all, matching the Sheet cell codes.
     case 'category': {
       const categoryValue = scalarSchemas.text.safeParse(value)
 
@@ -348,15 +291,10 @@ export function fieldScalarError(
   }
 }
 
-/**
- * The check for text with a unit in a number field, or undefined when the
- * value is not such text. A converted value is checked as the number it
- * becomes; a unit of another kind is `wrong_unit`.
- */
-function typedQuantityError(
+function typedQuantityError<Value>(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The raw value from fieldScalarError; only typed text is read.
-  value: unknown,
+
+  value: Value,
 ): string | null | undefined {
   const entry = fieldQuantityEntry(field, value)
 
@@ -377,14 +315,10 @@ function outsideNumericRange(field: FieldDefinition, value: number): boolean {
   )
 }
 
-/**
- * Full client-side value contract including nullability/defaults and
- * cardinality, as `internal.validate_model_fields` handles null and required. Reference existence stays server-side.
- */
-export function validateFieldValue(
+export function validateFieldValue<Value>(
   field: FieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the shared client-side field-value boundary; nullability, cardinality and scalar acceptance are decided here for raw record and Sheet input.
-  value: unknown,
+
+  value: Value,
 ): string | null {
   if (value === null)
     return field.nullable || field.defaultValue !== null

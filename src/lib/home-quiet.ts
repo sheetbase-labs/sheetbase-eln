@@ -1,16 +1,3 @@
-/**
- * R5-HOME-01 — the quiet Home read model.
- *
- * Home's calm states are decided by counts the ELN already serves, and every
- * row they show comes from an existing read model: `api.my_work_items` (the
- * Inbox), `api.my_notifications` (the bell), the Dataset summary RPC,
- * `calendar_bookings` with `calendar_resources` and the instrument registry
- * (ADR-0054: an instrument's calendar resource is derived from it, so a
- * booking's `resource_id` names the instrument), the person's project summaries
- * with their own experiment counts, `api.records.planned_end` and the project
- * milestones in `api.study_tasks`. Nothing here invents a second work-item
- * view, a fixture or a parallel state store.
- */
 import { addDays } from './calendar'
 import { statusIsIn, statusIsInAny } from '#/lib/workflow-words'
 import type { CalendarBooking, CalendarInstrument } from './calendar'
@@ -26,16 +13,6 @@ import type { ProjectSummary } from '#/components/projects/project-data'
 import { dateTimeFormat } from '#/lib/intl-cache'
 import { formatDay, formatTime } from '#/lib/format-date'
 
-// ---------------------------------------------------------------------------
-// The pace ladder.
-// ---------------------------------------------------------------------------
-
-/**
- * The three counts that decide whether anything is waiting on the person:
- * actionable Inbox work items, Datasets with unresolved validation issues, and
- * unread notifications. They are exactly the counts Home already loads, so the
- * pace adds no read.
- */
 export interface HomeWaitingCounts {
   inbox: number
   datasetsWithErrors: number
@@ -44,11 +21,6 @@ export interface HomeWaitingCounts {
 
 export type HomePace = 'quiet' | 'near-quiet' | 'busy'
 
-/**
- * The pace rule, stated once: nothing waiting is quiet; exactly one thing
- * waiting is near-quiet (Home stays calm and names it); two or more is busy and
- * Home is the work surface instead. "Waiting" spans all three authorities.
- */
 export function homePace(counts: HomeWaitingCounts): HomePace {
   const waiting =
     counts.inbox + counts.datasetsWithErrors + counts.unreadNotifications
@@ -60,20 +32,14 @@ export function homePace(counts: HomeWaitingCounts): HomePace {
   return 'busy'
 }
 
-/** The single thing near-quiet names, with the reason it is there. */
 export interface HomeWaitingItem {
   text: string
-  /** Why this is the thing waiting on the person. */
+
   why: string
   action: string
   to: string
 }
 
-/**
- * Names the one thing that keeps Home out of its all-clear state, preferring
- * the most specific source the page already holds (a review, an expiring lot, a
- * flagged Dataset) over a bare count.
- */
 export function homeWaitingItem(input: {
   counts: HomeWaitingCounts
   reviews: { revisionId: string; identifier: string | null }[]
@@ -143,22 +109,16 @@ export function homeWaitingItem(input: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Coming up in the next two weeks.
-// ---------------------------------------------------------------------------
-
 export const HOME_UPCOMING_DAYS = 14
 
 export interface HomeUpcomingWindow {
-  /** ISO instants bounding timestamp sources (bookings, due dates). */
   start: string
   end: string
-  /** Wall-calendar days bounding date-only sources (`records.planned_end`). */
+
   startDate: string
   endDate: string
 }
 
-/** ISO calendar day for an instant in a timezone (en-CA is YYYY-MM-DD). */
 export function homeIsoDay(date: Date, timeZone: string): string {
   const parts = dateTimeFormat('en-CA', {
     timeZone,
@@ -190,21 +150,19 @@ export type ComingUpKind =
   'booking' | 'review' | 'expiry' | 'milestone' | 'planned-end'
 
 export interface ComingUpEntry {
-  /** Stable key across renders. */
   key: string
   kind: ComingUpKind
-  /** ISO instant the entry is grouped and ordered by. */
+
   at: string
-  /** Wall-clock time when the source has one. */
+
   time: string | null
   text: string
-  /** Why this entry is on the person's Home. */
+
   why: string
   to: string
 }
 
 export interface ComingUpGroup {
-  /** ISO calendar day in the workspace timezone. */
   day: string
   label: string
   entries: ComingUpEntry[]
@@ -215,7 +173,7 @@ export interface UpcomingRecordEnd {
   identifier: string | null
   title: string
   projectId: string | null
-  /** Wall-calendar date (`records.planned_end`). */
+
   plannedEnd: string
 }
 
@@ -227,10 +185,6 @@ export interface UpcomingMilestone {
   dueAt: string
 }
 
-/**
- * A date-only source has no time of day. Anchor it at midday UTC so that
- * grouping it in any workspace timezone still lands on its own calendar day.
- */
 function dateOnlyInstant(date: string): string {
   return new Date(`${date}T12:00:00.000Z`).toISOString()
 }
@@ -349,7 +303,6 @@ export function buildComingUp(input: {
   })
 }
 
-/** Groups entries into the workspace's calendar days, Today first. */
 export function groupComingUp(
   entries: ComingUpEntry[],
   now: Date,
@@ -380,25 +333,16 @@ export function groupComingUp(
   return [...groups.values()].sort((a, b) => a.day.localeCompare(b.day))
 }
 
-// ---------------------------------------------------------------------------
-// Per-project approval progress.
-// ---------------------------------------------------------------------------
-
 export interface ProjectApprovalProgress {
   id: string
   title: string
   stage: string | null
-  /** The project's own experiment count, from `project_list_summary`. */
+
   total: number
   approved: number
   inReview: number
 }
 
-/**
- * Approval progress for one project, from the project's own record counts: the
- * experiment total the project summary already reports, plus exact counts of
- * its approved and in-review experiments.
- */
 export async function fetchProjectApprovalProgress(
   client: DataClient,
   projects: Pick<
@@ -429,10 +373,6 @@ export async function fetchProjectApprovalProgress(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Pick something up.
-// ---------------------------------------------------------------------------
-
 export interface PickUpItem {
   key: string
   identifier: string | null
@@ -442,14 +382,8 @@ export interface PickUpItem {
   to: string
 }
 
-/** Experiment statuses that mean the person's own work is not finished, in the built-in workflow. */
 const UNFINISHED_RECORD_STATUS = ['draft', 'planned', 'in_progress', 'paused']
 
-/**
- * Work the person could pick up, from their own recents: records they touched
- * that are still draft, planned, in progress or on hold. Finished, submitted
- * and reviewed records stay in Continue working instead.
- */
 export function pickUpItems(
   recents: RecentItem[],
   statusLabel: (item: RecentItem) => string | null,
@@ -492,7 +426,6 @@ export function pickUpItems(
   return items
 }
 
-/** Recents that are not pick-ups, capped for the compact Continue working list. */
 export function continueWorkingItems(
   recents: RecentItem[],
   pickUp: PickUpItem[],
@@ -505,24 +438,14 @@ export function continueWorkingItems(
     .slice(0, limit)
 }
 
-// ---------------------------------------------------------------------------
-// Free instruments, for the inspector's Today section.
-// ---------------------------------------------------------------------------
-
 export interface FreeInstrument {
   id: string
   displayId: string | null
   name: string
-  /** "Free until 14:00" or "Free all day". */
+
   label: string
 }
 
-/**
- * Instruments with no booking covering now, and when their next booking
- * starts. ADR-0054: the booking's `resource_id` IS the instrument id, so this
- * joins the registry to the same booking window the page already holds, and a
- * retired instrument is not offered.
- */
 export function freeInstruments(
   instruments: CalendarInstrument[],
   bookings: CalendarBooking[],
@@ -582,18 +505,12 @@ export function freeInstruments(
   return free
 }
 
-// ---------------------------------------------------------------------------
-// Fetchers.
-// ---------------------------------------------------------------------------
-
-/** Unread notifications for the caller — the same authority the bell reads. */
 export function fetchUnreadNotificationCount(
   client: DataClient,
 ): Promise<number> {
   return client.count('my_notifications', '?read_at=is.null')
 }
 
-/** Experiments in the workspace whose planned end falls inside the window. */
 export async function fetchUpcomingRecordEnds(
   client: DataClient,
   workspaceId: string,
@@ -623,7 +540,6 @@ export async function fetchUpcomingRecordEnds(
   }))
 }
 
-/** Milestones of the person's projects due inside the window. */
 export async function fetchUpcomingMilestones(
   client: DataClient,
   projectIds: string[],

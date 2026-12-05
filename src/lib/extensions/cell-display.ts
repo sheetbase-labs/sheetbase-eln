@@ -1,18 +1,7 @@
-/**
- * Declarative cell displays: how a plugin says "show this value as a pass/fail
- * pill" or "as a bar out of 100" without running any code in a table cell.
- *
- * A table can hold thousands of cells, so a display is data, never a function:
- * the table draws it with its own parts. The same spec shape is drawn by the
- * app's tables and by the `@sheetbase-labs/sheetbase-table` grid
- * (`packages/table/src/cell-display.tsx` in sheetbase-components); the two stay
- * in step through `CELL_DISPLAY_FIXTURES`, which both repositories test.
- *
- * Browser safe, no server imports.
- */
 import { z } from 'zod'
 
 import { isRecord } from './points'
+import type { ExtensionValue } from './points'
 
 export const CELL_DISPLAY_TONES = [
   'neutral',
@@ -30,14 +19,14 @@ export type CellDisplaySpec =
       kind: 'number'
       decimals?: number
       unit?: string
-      /** Show 1,234.5 rather than 1234.5. */
+
       grouping?: boolean
     }
   | {
       kind: 'badge'
-      /** Value to tone. A value not listed uses `fallback`. */
+
       tones: Partial<Record<string, CellDisplayTone>>
-      /** Value to the words shown. A value not listed shows as it is. */
+
       labels?: Record<string, string>
       fallback?: CellDisplayTone
     }
@@ -46,14 +35,13 @@ export type CellDisplaySpec =
       min?: number
       max: number
       tone?: CellDisplayTone
-      /** The first threshold a value is below wins; above all of them uses `tone`. */
+
       thresholds?: Array<{ below: number; tone: CellDisplayTone }>
       showValue?: boolean
     }
   | { kind: 'sparkline'; tone?: CellDisplayTone }
   | { kind: 'svg' }
 
-/** The displays a grid draws its cells with, by column id. */
 export type CellDisplays = Readonly<Record<string, CellDisplaySpec>>
 
 export const CELL_DISPLAY_KINDS = [
@@ -87,10 +75,8 @@ function onlyKeys(
   return true
 }
 
-/** Checks a display spec and returns the normalised copy, or null with the problems in `errors`. */
 export function parseCellDisplay(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Plugin display declarations cross here; inspect original keys and parse each kind's bounded settings before constructing the renderer's spec, including original badge-map keys.
-  value: unknown,
+  value: ExtensionValue,
   where: string,
   errors: string[],
 ): CellDisplaySpec | null {
@@ -360,17 +346,13 @@ export function parseCellDisplay(
   }
 }
 
-// ---------------------------------------------------------------------------
-// What a display shows for a value: pure, so tests and both renderers agree.
-// ---------------------------------------------------------------------------
-
 export type CellDisplayModel =
   | { kind: 'empty' }
   | { kind: 'text'; text: string; mono: boolean }
   | { kind: 'badge'; text: string; tone: CellDisplayTone }
   | {
       kind: 'bar'
-      /** 0 to 1. */
+
       fraction: number
       tone: CellDisplayTone
       label: string | null
@@ -383,10 +365,7 @@ const displayNumberSchema = z.union([
   z.string().trim().min(1).transform(Number).refine(Number.isFinite),
 ])
 
-function asNumber(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A display's cell or sparkline element is parsed here as a finite number or nonblank numeric text; all other values keep the existing null/fallback behavior.
-  value: unknown,
-): number | null {
+function asNumber<Value>(value: Value): number | null {
   const parsed = displayNumberSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null
@@ -407,11 +386,7 @@ export function formatDisplayNumber(
   return dot < 0 ? grouped : `${grouped}${fixed.slice(dot)}`
 }
 
-/** The numbers in a sparkline cell: a JSON list, or numbers split by commas, spaces or semicolons. */
-export function sparklineValues(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Sparkline cells may contain a list, JSON list text or delimited numeric text; list/text schemas select the representation and asNumber rejects unsupported elements without coercing booleans/objects.
-  value: unknown,
-): number[] {
+export function sparklineValues<Value>(value: Value): number[] {
   const list = z.array(z.unknown()).safeParse(value)
 
   if (list.success)
@@ -438,15 +413,15 @@ export function sparklineValues(
     .filter((n): n is number => n !== null)
 }
 
-export function cellDisplayModel(
+export function cellDisplayModel<Value>(
   spec: CellDisplaySpec,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Display values intentionally accept arbitrary native values, not just JSON. Blank handling and one native String conversion precede every spec branch; hooks.test.ts covers Symbols, custom coercion, Unicode and arbitrary throws.
-  value: unknown,
+
+  value: Value,
 ): CellDisplayModel {
   const blank = value === null || value === undefined || value === ''
 
   if (blank) return { kind: 'empty' }
-  // oxlint-disable-next-line typescript/no-base-to-string -- Native object/Symbol/custom coercion and thrown values are the public display fallback contract. Coerce exactly once before kind-specific parsing; do not JSON-normalize or catch it (hooks.test.ts).
+
   const raw = String(value)
 
   switch (spec.kind) {
@@ -508,13 +483,9 @@ export function cellDisplayModel(
   }
 }
 
-/**
- * Cases both repositories run against their renderer model, so the app and the
- * table package cannot disagree about what a spec shows.
- */
 export const CELL_DISPLAY_FIXTURES: Array<{
   spec: CellDisplaySpec
-  value: unknown
+  value: ExtensionValue
   expect: CellDisplayModel
 }> = [
   {

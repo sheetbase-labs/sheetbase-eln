@@ -1,31 +1,60 @@
-# Implementation documentation
+# Sheetbase documentation
 
-Current documentation for the running Sheetbase implementation is grouped by
-purpose:
+Agent-facing documentation. Open the page for the area you are changing.
+Feature pages describe what an area owns, its non-obvious invariants, where
+the code is and which tests prove it. Aspect pages cover a concern that
+crosses features.
 
-- [`api/`](api/) — public, notebook, scientific, export, and generated OpenAPI
-  contracts.
-- [`development/`](development/) — local setup, conventions, database access,
-  migrations, fixtures, testing, and component integration guidance.
-- [`operations/`](operations/) — running Sheetbase: start with
-  [Running Sheetbase for your lab](operations/self-hosting.md) and the
-  [configuration reference](operations/configuration.md), then authentication,
-  deployment, file storage, backups, recovery, observability and security.
-- [`subsystems/`](subsystems/) — administration, automation, collaboration,
-  files, governance, integrations, performance, pipelines, and visualisation.
-- [`knowledge/`](knowledge/) — canonical product, design, roadmap, architecture,
-  decisions, and historical context.
+## Features and domains (15)
 
-The generated external API specification is
-[`api/openapi/external-api-v0.json`](api/openapi/external-api-v0.json).
+- [Analysis](features/analysis.md) — Saved analyses, charts, statistics, curve fitting and reports.
+- [Assistant and agents](features/assistant.md) — Chat, cards, plans, undo, preferences and agent permissions.
+- [Datasets](features/datasets.md) — Typed tables, schema versions, snapshots, measurement tables and intake.
+- [Experiments](features/experiments.md) — Experiment parts, readiness, blockers, reviews and approvals.
+- [Inventory and units](features/inventory.md) — Material stock, sample storage and the unit table.
+- [Notebook](features/notebook.md) — Narrative blocks, comments, files, templates and protocol import.
+- [People](features/people.md) — Members, invitations, groups, clients and the client portal.
+- [Pipelines](features/pipelines.md) — Pipeline definitions, versions, starts, runs, connections and approvals.
+- [Plates and instruments](features/plates.md) — Plate runs, assay setup, reader files, liquid handling and instruments.
+- [Projects](features/projects.md) — Project containers, folders, access, the Inbox and the audit log.
+- [Publishing and ontology](features/publishing.md) — Publishing repositories, publications and ontology links.
+- [Records](features/records.md) — Scientific records, models, fields, workflows and result views.
+- [Sheets](features/sheets.md) — Sheet definitions and instances, composition, formulas and write-back.
+- [Studies](features/studies.md) — Studies, their planner and study-level work.
+- [Workspace](features/workspace.md) — Workspace setup, settings and backups.
 
-The first UI/UX and QA assessment uses the
-[`notebook design and QA pilot`](development/notebook-design-qa.md), which defines
-the workflow brief, acceptance matrix and performance measurement protocol.
+## Aspects
 
-## Where things live
+- [API](aspects/api.md) — Token access, the allowlist, OpenAPI and the browser proxy.
+- [Architecture](aspects/architecture.md) — The runtime planes, the canonical model and the invariants an agent must not break.
+- [Assistant](aspects/assistant.md) — In-app chat, confirm cards, tools and permissions.
+- [Data and evidence](aspects/data-and-evidence.md) — The durable objects, live versus pinned reads, and the acts that create evidence.
+- [Design](aspects/design.md) — Visual language, tokens, shared components and the design workflow.
+- [Events](aspects/events.md) — Canonical names, webhooks, SSE and pipeline triggers.
+- [MCP](aspects/mcp.md) — The bounded tool surface, resource text and proposal path.
+- [Operations](aspects/operations.md) — Deploy, environments, backups, recovery and readiness.
+- [Product](aspects/product.md) — The user, the boundary and the assistive-AI rule.
+- [Security](aspects/security.md) — Auth, RLS, tokens, secrets and attestation boundaries.
+- [Testing](aspects/testing.md) — The test layers, the commands, and the isolation rules.
+- [Workflow](aspects/workflow.md) — How an agent reviews, proposes and implements a change.
 
-- `docs/knowledge/roadmap-4/` and `roadmap-5/` are the active roadmap corpora; finished roadmaps 1 to 3 are in `docs/knowledge/history/archive/`.
-- `docs/knowledge/proposals/` holds proposals that are not yet activated.
-- `docs/knowledge/history/qa-2026-10/` holds the October 2026 QA reports.
-- Loose build logs, patches and archives at the repo root are gitignored; do not commit them.
+## Reference
+
+- [Public API and MCP reference](api/external-api.md) — every allowlisted
+  table and action.
+- [Development](development/conventions.md) — setup, conventions, migrations,
+  testing and component guidance.
+- [Operations](operations/self-hosting.md) — run, configure, deploy, back up
+  and recover an installation.
+- [Trust](trust/README.md) — security, SSO and validation evidence.
+- [Product](knowledge/PRODUCT.md) and [design](knowledge/DESIGN.md) — the
+  durable product boundary and visual language.
+
+## How this documentation is kept true
+
+- `scripts/check-docs.mjs` fails when a feature has no page, appears on two
+  pages, is missing from a page, or a local link is broken.
+- `node scripts/generate-docs-index.mjs --check` fails when this index is
+  stale. Regenerate it with `pnpm docs:generate`.
+- A page describes its area; it does not restate operation or event lists
+  that the declarations already carry.

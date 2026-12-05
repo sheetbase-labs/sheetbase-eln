@@ -23,7 +23,6 @@ const SEQUENCE_EXTENSIONS = [
   'fas',
 ]
 
-/** Accept attribute for a sequence file picker. */
 export const SEQUENCE_ACCEPT = SEQUENCE_EXTENSIONS.map((e) => `.${e}`).join(',')
 
 export function isSequenceFileName(name: string): boolean {
@@ -34,7 +33,6 @@ export function isSequenceFileName(name: string): boolean {
   )
 }
 
-/** Read GenBank or FASTA text, whichever it is. */
 export function parseSequenceFile(text: string): ParsedSequence[] {
   const head = text.trimStart().slice(0, 200)
 

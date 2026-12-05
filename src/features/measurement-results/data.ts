@@ -1,8 +1,6 @@
-/**
- * Reading one kind of result across datasets: the types and the two calls the
- * Results tab, the assistant and the analysis input share.
- */
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
+import { toJson } from '#/lib/json'
 
 export const RESULT_MODES = ['live', 'latest_snapshot'] as const
 
@@ -13,17 +11,15 @@ export const RESULT_OPERATORS = ['eq', 'gt', 'gte', 'lt', 'lte'] as const
 export type ResultOperator = (typeof RESULT_OPERATORS)[number]
 
 export interface ResultFilter {
-  /** A column key or field id. */
   field: string
   operator: ResultOperator
   value: string | number | boolean
 }
 
-/** What to read: all keys are optional, see `query_measurement_table_rows`. */
 export interface ResultQuery {
   mode?: ResultMode
   datasets?: string[]
-  /** Dataset id to the snapshot (dataset version) id to read it at. */
+
   pins?: Record<string, string>
   includeSubtypes?: boolean
   recordId?: string
@@ -43,7 +39,6 @@ export interface ResultColumn {
   } | null
 }
 
-/** One dataset (and snapshot of it, or live) a result set was read from. */
 export interface ResultSource {
   datasetId: string
   displayId: string | null
@@ -63,14 +58,14 @@ export interface ResultRow {
   datasetId: string
   datasetDisplayId: string | null
   datasetName: string
-  /** The snapshot the row was read from; null when read live. */
+
   datasetVersionId: string | null
   snapshotLabel: string | null
   live: boolean
   datasetRevision: number
   schemaVersion: number
   revision: number
-  /** Values keyed by column key. */
+
   values: Record<string, ResultValue>
 }
 
@@ -83,7 +78,7 @@ export interface ResultSet {
   mode: ResultMode
   columns: ResultColumn[]
   sources: ResultSource[]
-  /** Datasets left out, and why (`no_snapshot` in `latest_snapshot` mode). */
+
   skipped: Array<{
     datasetId: string
     displayId: string | null
@@ -97,7 +92,6 @@ export interface ResultSet {
   rows: ResultRow[]
 }
 
-/** A dataset that holds the table, with the snapshots it has. */
 export interface ResultDataset {
   datasetId: string
   displayId: string | null
@@ -133,7 +127,7 @@ export function queryMeasurementTableRows(
 ): Promise<ResultSet> {
   return client.rpc<ResultSet>('query_measurement_table_rows', {
     p_schema_definition_id: tableId,
-    p_query: query,
+    p_query: pipelineJsonObjectSchema.parse(toJson(query)),
     p_limit: limit,
     p_offset: offset,
   })
@@ -148,7 +142,6 @@ export function measurementTableSources(
   })
 }
 
-/** Every row of a result set, up to `max`, read a page at a time. */
 export async function readAllResultRows(
   client: DataClient,
   tableId: string,

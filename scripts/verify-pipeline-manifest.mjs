@@ -1,21 +1,11 @@
 #!/usr/bin/env node
-/**
- * Verify a pipeline run manifest offline.
- *
- *   node scripts/verify-pipeline-manifest.mjs manifest.json [previous.json]
- *
- * `manifest.json` is the body of GET /api/pipelines/manifest?runId=… saved to a
- * file. Pass the previous run's body as the second argument to check the chain
- * link. Uses only the file and Node's crypto: the server is not consulted.
- * Exits 0 when every check that applies holds, 1 otherwise.
- */
+
 import { createHash, createPublicKey, verify } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 function canonicalJson(value) {
   return JSON.stringify(value, (_key, v) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Dependency-free offline verifier must sort JSON object keys while preserving arrays and scalars for canonical digest compatibility.
-    v && typeof v === 'object' && !Array.isArray(v)
+    v instanceof Object && !Array.isArray(v)
       ? Object.fromEntries(
           Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
         )

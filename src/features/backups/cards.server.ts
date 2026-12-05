@@ -11,13 +11,7 @@ import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import { parse } from '#/lib/assistant-upkeep.server'
 import type { AssistantProposal } from '#/lib/assistant-proposals'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
-
-/**
- * Backup cards (see `assistant.ts`). Each reads how backups stand under the
- * signed-in person's own access and returns a card that shows it before and
- * after. Nothing is written here; the button calls the ordinary RPC, which
- * checks their access again.
- */
+import type { ToolArguments } from '../define.server'
 
 type Outcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -57,8 +51,8 @@ interface Status {
 
 export async function buildBackupProposal(
   name: BackupProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<Outcome> {
   const { client, workspaceId } = context

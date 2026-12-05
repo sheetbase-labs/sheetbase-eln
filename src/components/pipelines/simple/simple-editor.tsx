@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
@@ -29,12 +30,117 @@ import { LastRuns } from './last-runs'
 
 const e = words('editor')
 
-/**
- * The Steps tab of a Simple pipeline: the recipe on the left, a dry run of the
- * draft on the latest snapshot on the right. The recipe is saved on the draft
- * version with the steps it compiles to, so nothing but steps ever runs.
- */
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the editor owns the recipe, its checks, save and the dialogs that share them.
+async function saveVersion(input: {
+  built: unknown
+  draft: { id: string; revision: number | string } | undefined
+  workspaceId: string
+  pipelineId: string
+}): Promise<string | undefined> {
+  if (!input.built) throw new Error(e('finish'))
+
+  const configuration = z.json().parse(structuredClone(input.built))
+
+  const saved = input.draft
+    ? await notebookDataClient.rpc('update_pipeline_definition_version_draft', {
+        p_workspace_id: input.workspaceId,
+        p_version_id: input.draft.id,
+        p_expected_revision: input.draft.revision,
+        p_configuration: configuration,
+      })
+    : await notebookDataClient.rpc('create_pipeline_definition_version', {
+        p_workspace_id: input.workspaceId,
+        p_definition_id: input.pipelineId,
+        p_configuration: configuration,
+      })
+
+  // SAFETY: the version rpcs return the version row, whose id is all that is read.
+  return (saved as { id?: string } | null)?.id ?? input.draft?.id
+}
+
+function datasetLabelFor(
+  datasets: { id: string; displayId: string | null; name: string }[],
+  datasetId: string,
+): string {
+  const dataset = datasets.find((item) => item.id === datasetId)
+
+  if (!dataset) return '—'
+
+  return dataset.displayId
+    ? `${dataset.displayId} ${dataset.name}`
+    : dataset.name
+}
+
+function destinationLabelFor(
+  channels: { id: string; description: string | null; key: string }[],
+  id: string,
+): string {
+  const channel = channels.find((item) => item.id === id)
+
+  return channel ? channel.description || channel.key : '—'
+}
+
+function datasetNameFor(
+  datasets: { id: string; name: string }[],
+  id: string,
+): string {
+  return datasets.find((item) => item.id === id)?.name ?? '—'
+}
+
+function ownerNameFor(
+  members: Record<string, string> | undefined,
+  userId: string | null,
+): string | null {
+  return userId ? (members?.[userId] ?? null) : null
+}
+
+function problemsFor(recipe: PipelineRecipe | null | undefined) {
+  return recipe ? recipeProblems(recipe) : []
+}
+
+function builtFrom(
+  recipe: PipelineRecipe | null | undefined,
+  problems: readonly unknown[],
+  definition: { description: string | null } | null | undefined,
+) {
+  return recipe && problems.length === 0
+    ? simpleConfig(recipe, definition?.description ?? undefined)
+    : null
+}
+
+function templateNameFor(
+  starting: { fromTemplate: string | null } | undefined,
+  source: { version: number } | undefined,
+) {
+  return starting?.fromTemplate && !source ? starting.fromTemplate : null
+}
+
+function versionOrNull(entry: { version: number } | undefined) {
+  return entry ? entry.version : null
+}
+
+function compiledFrom(built: ReturnType<typeof simpleConfig> | null) {
+  return built ? validatePipelineConfig(built) : []
+}
+
+function editorIsDirty(
+  edited: PipelineRecipe | null,
+  source: { version: number } | undefined,
+  starting: { recipe: PipelineRecipe } | undefined,
+) {
+  return edited !== null || (!source && Boolean(starting))
+}
+
+function versionNumberFor(
+  draft: { version: number } | undefined,
+  source: { version: number },
+) {
+  return draft ? draft.version : source.version + 1
+}
+
+function saveErrorMessage(error: Error) {
+  return error.message
+}
+
 export function SimpleEditor({
   pipelineId,
   workspaceId,
@@ -42,7 +148,7 @@ export function SimpleEditor({
 }: {
   pipelineId: string
   workspaceId: string
-  /** A template or a blank recipe a new pipeline starts from, before anything is saved. */
+
   starting?: { recipe: PipelineRecipe; fromTemplate: string | null }
 }) {
   const definition = usePipelineDefinition(pipelineId)
@@ -61,53 +167,26 @@ export function SimpleEditor({
   const [convertOpen, setConvertOpen] = useState(false)
   const d = definition.data
 
-  const problems = useMemo(
-    () => (recipe ? recipeProblems(recipe) : []),
-    [recipe],
-  )
+  const problems = useMemo(() => problemsFor(recipe), [recipe])
 
   const built = useMemo(
-    () =>
-      recipe && problems.length === 0
-        ? simpleConfig(recipe, d?.description ?? undefined)
-        : null,
-    [recipe, problems.length, d?.description],
+    () => builtFrom(recipe, problems, d),
+    [recipe, problems, d],
   )
 
-  const compiledProblems = useMemo(
-    () => (built ? validatePipelineConfig(built) : []),
-    [built],
-  )
+  const compiledProblems = useMemo(() => compiledFrom(built), [built])
 
   const complete = problems.length === 0 && compiledProblems.length === 0
-  const dirty = edited !== null || (!source && Boolean(starting))
+  const dirty = editorIsDirty(edited, source, starting)
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['ui-port', 'pipelines'] })
 
   const persist = async (): Promise<string | undefined> => {
-    if (!built) throw new Error(e('finish'))
-
-    const saved = draft
-      ? await notebookDataClient.rpc(
-          'update_pipeline_definition_version_draft',
-          {
-            p_workspace_id: workspaceId,
-            p_version_id: draft.id,
-            p_expected_revision: draft.revision,
-            p_configuration: built,
-          },
-        )
-      : await notebookDataClient.rpc('create_pipeline_definition_version', {
-          p_workspace_id: workspaceId,
-          p_definition_id: pipelineId,
-          p_configuration: built,
-        })
-
+    const id = await saveVersion({ built, draft, workspaceId, pipelineId })
     setEdited(null)
 
-    // SAFETY: the version rpcs return the version row, whose id is all that is read.
-    return (saved as { id?: string } | null)?.id ?? draft?.id
+    return id
   }
 
   const save = useMutation({
@@ -118,12 +197,10 @@ export function SimpleEditor({
     },
     onError: (error) =>
       toast.error(e('couldNotSave'), {
-        description: error instanceof Error ? error.message : undefined,
+        description: saveErrorMessage(error),
       }),
   })
 
-  // Tell the header what is unsaved, so its Publish saves the recipe first. The
-  // header calls the latest save through a ref, so only the flags re-announce.
   const { setSimple } = usePipelineEditor()
   const persistRef = useRef(persist)
 
@@ -141,55 +218,26 @@ export function SimpleEditor({
 
   const displayId = d.display_id ?? d.key
   const datasets = targets.data?.datasets ?? []
-  const dataset = datasets.find((x) => x.id === recipe.when.datasetId)
+  const datasetLabel = datasetLabelFor(datasets, recipe.when.datasetId)
 
-  const datasetLabel = dataset
-    ? dataset.displayId
-      ? `${dataset.displayId} ${dataset.name}`
-      : dataset.name
-    : '—'
+  const destinations = (id: string) =>
+    destinationLabelFor(channels.data ?? [], id)
 
-  const destinations = (id: string) => {
-    const channel = (channels.data ?? []).find((c) => c.id === id)
+  const datasetName = (id: string) => datasetNameFor(datasets, id)
 
-    return channel ? channel.description || channel.key : '—'
-  }
-
-  const datasetName = (id: string) =>
-    datasets.find((x) => x.id === id)?.name ?? '—'
-
-  const owner = d.created_by_user_id
-    ? (members.data?.[d.created_by_user_id] ?? null)
-    : null
+  const owner = ownerNameFor(members.data, d.created_by_user_id)
 
   return (
     <div className="flex min-w-0 flex-1 overflow-auto max-lg:flex-col">
       <div className="flex min-w-0 flex-1 flex-col gap-4 bg-bg px-6 py-5 max-md:px-4">
-        {starting?.fromTemplate && !source ? (
-          <Notice tone="info" icon="info">
-            {e('template', { template: starting.fromTemplate })}
-          </Notice>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-3 text-label text-fg-muted">
-          <h2 className="m-0 font-heading text-[15px] font-semibold text-fg">
-            {t('data.stepList.heading')}
-          </h2>
-          <span className="min-w-0 flex-1 text-right">
-            {dirty ? e('unsaved') : ''}
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!complete || !dirty || save.isPending}
-            title={complete ? undefined : e('finish')}
-            onClick={() => save.mutate()}
-          >
-            {save.isPending ? e('saving') : e('save')}
-          </Button>
-        </div>
-        {!complete && problems.length ? (
-          <p className="m-0 text-label text-fg-muted">{problems[0].message}</p>
-        ) : null}
+        <SimpleEditorHeader
+          templateName={templateNameFor(starting, source)}
+          dirty={dirty}
+          complete={complete}
+          saving={save.isPending}
+          problems={problems}
+          onSave={() => save.mutate()}
+        />
         <RecipeEditor
           recipe={recipe}
           onChange={setEdited}
@@ -206,25 +254,18 @@ export function SimpleEditor({
           onChange={setEdited}
         />
       </div>
-      <aside
-        aria-label={e('history')}
-        className="flex w-[300px] shrink-0 flex-col gap-5 border-l border-border bg-surface p-4 max-lg:w-full max-lg:border-l-0 max-lg:border-t"
-      >
-        <DryRunPanel
-          workspaceId={workspaceId}
-          recipe={recipe}
-          complete={complete}
-          datasetLabel={datasetLabel}
-          people={members.data ?? {}}
-          destinations={destinations}
-          datasetName={datasetName}
-        />
-        <LastRuns
-          pipelineId={pipelineId}
-          published={published?.version ?? null}
-          draft={draft?.version ?? null}
-        />
-      </aside>
+      <SimpleEditorSidebar
+        workspaceId={workspaceId}
+        pipelineId={pipelineId}
+        recipe={recipe}
+        complete={complete}
+        datasetLabel={datasetLabel}
+        people={members.data ?? {}}
+        destinations={destinations}
+        datasetName={datasetName}
+        publishedVersion={versionOrNull(published)}
+        draftVersionValue={versionOrNull(draft)}
+      />
       {source && stored ? (
         <>
           <ConvertDialog
@@ -234,7 +275,7 @@ export function SimpleEditor({
             pipelineId={pipelineId}
             displayId={displayId}
             name={d.name}
-            draftVersion={draft ? draft.version : source.version + 1}
+            draftVersion={versionNumberFor(draft, source)}
             publishedVersion={published?.version ?? null}
             onDuplicate={() => setConvertOpen(false)}
             onConverted={() => setEdited(null)}
@@ -242,5 +283,97 @@ export function SimpleEditor({
         </>
       ) : null}
     </div>
+  )
+}
+
+function SimpleEditorHeader({
+  templateName,
+  dirty,
+  complete,
+  saving,
+  problems,
+  onSave,
+}: {
+  templateName: string | null
+  dirty: boolean
+  complete: boolean
+  saving: boolean
+  problems: readonly { message: string }[]
+  onSave: () => void
+}) {
+  return (
+    <>
+      {templateName ? (
+        <Notice tone="info" icon="info">
+          {e('template', { template: templateName })}
+        </Notice>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3 text-label text-fg-muted">
+        <h2 className="m-0 font-heading text-[15px] font-semibold text-fg">
+          {t('data.stepList.heading')}
+        </h2>
+        <span className="min-w-0 flex-1 text-right">
+          {dirty ? e('unsaved') : ''}
+        </span>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!complete || !dirty || saving}
+          title={complete ? undefined : e('finish')}
+          onClick={onSave}
+        >
+          {saving ? e('saving') : e('save')}
+        </Button>
+      </div>
+      {!complete && problems.length ? (
+        <p className="m-0 text-label text-fg-muted">{problems[0].message}</p>
+      ) : null}
+    </>
+  )
+}
+
+function SimpleEditorSidebar({
+  workspaceId,
+  pipelineId,
+  recipe,
+  complete,
+  datasetLabel,
+  people,
+  destinations,
+  datasetName,
+  publishedVersion,
+  draftVersionValue,
+}: {
+  workspaceId: string
+  pipelineId: string
+  recipe: PipelineRecipe
+  complete: boolean
+  datasetLabel: string
+  people: Record<string, string>
+  destinations: (id: string) => string
+  datasetName: (id: string) => string
+  publishedVersion: number | null
+  draftVersionValue: number | null
+}) {
+  return (
+    <aside
+      aria-label={e('history')}
+      className="flex w-[300px] shrink-0 flex-col gap-5 border-l border-border bg-surface p-4 max-lg:w-full max-lg:border-l-0 max-lg:border-t"
+    >
+      <DryRunPanel
+        workspaceId={workspaceId}
+        recipe={recipe}
+        complete={complete}
+        datasetLabel={datasetLabel}
+        people={people}
+        destinations={destinations}
+        datasetName={datasetName}
+      />
+      <LastRuns
+        pipelineId={pipelineId}
+        published={publishedVersion}
+        draft={draftVersionValue}
+      />
+    </aside>
   )
 }

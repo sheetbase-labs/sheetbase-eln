@@ -1,23 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { commentsQueryKeys } from '#/lib/comments-data'
 import type { CommentWire } from '#/lib/comments-data'
 import { CommentPanel } from './comment-panel'
 
-const fetchComments = vi.hoisted(() => vi.fn())
+afterEach(cleanup)
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The panel reads through the module-level notebook client, which has no injection point; this suite answers that one read with fixed wire rows and leaves the rest of the module real.
-vi.mock('#/lib/comments-data', async (original) => ({
-  ...(await original()),
-  fetchCommentsForRevision: fetchComments,
-}))
+function commentClient(comments: CommentWire[]) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
 
-afterEach(() => {
-  cleanup()
-  fetchComments.mockReset()
-})
+  client.setQueryData(commentsQueryKeys.forRevision('revision'), comments)
+  client.setQueryData(['user-names', ['scientist']], { scientist: 'Scientist' })
+
+  return client
+}
 
 function wire(id: string, parent: string | null = null): CommentWire {
   return {
@@ -43,11 +43,7 @@ function wire(id: string, parent: string | null = null): CommentWire {
 
 describe('CommentPanel owner-scoped focus', () => {
   it('waits for a visible reply, focuses its own row, and never steals composer focus on refetch', async () => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    })
-
-    fetchComments.mockResolvedValue([])
+    const client = commentClient([])
     render(
       <QueryClientProvider client={client}>
         <CommentPanel
@@ -87,11 +83,7 @@ describe('CommentPanel owner-scoped focus', () => {
   })
 
   it('does not invent a missing hit, and allows historical replies without a new root composer', async () => {
-    fetchComments.mockResolvedValue([wire('root')])
-
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    })
+    const client = commentClient([wire('root')])
 
     render(
       <QueryClientProvider client={client}>

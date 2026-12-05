@@ -1,8 +1,3 @@
-/**
- * PIPE-02.4 — the waiting run UI. A waiting run renders its confirm prompt and
- * the typed form controls to answer it; an answered prompt shows the answer and
- * who gave it; a run with no prompt renders nothing fabricated.
- */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -272,18 +267,15 @@ describe('a waiting run', () => {
     state.memberNames = { 'u-1': 'Tom H.' }
     const { getByText, getByRole, getByLabelText } = renderRun()
 
-    // The run's own status is waiting, not running or failed.
     expect(getByText('Waiting for a person')).toBeTruthy()
     expect(getByText('This run is waiting for you')).toBeTruthy()
 
-    // The prompt title, the proposal, and the typed form controls.
     expect(getByText('Confirm units for DS-0298')).toBeTruthy()
     expect(getByText('2.2–3.4')).toBeTruthy()
     expect(getByRole('combobox', { name: 'Glucose' })).toBeTruthy()
     expect(getByLabelText('Osmolality')).toBeTruthy()
     expect(getByLabelText('Reason')).toBeTruthy()
 
-    // The controls that answer, and who was asked.
     expect(getByRole('button', { name: 'Confirm and continue' })).toBeTruthy()
     expect(getByRole('button', { name: 'Skip this step' })).toBeTruthy()
     expect(getByRole('button', { name: 'Stop run' })).toBeTruthy()
@@ -316,7 +308,7 @@ describe('a waiting run', () => {
         },
       }),
     )
-    // A confirm decision resumes the run.
+
     expect(
       await screen.findByText('Answer recorded — the run is resuming.'),
     ).toBeTruthy()
@@ -370,7 +362,7 @@ describe('an answered prompt', () => {
     expect(getByText(/Glucose: g\/L/)).toBeTruthy()
     expect(getByText('Confirmed against AMB-25-112.')).toBeTruthy()
     expect(getByText(/Answered by Anna B\./)).toBeTruthy()
-    // The answer is shown, not offered for editing again.
+
     expect(queryByRole('button', { name: 'Confirm and continue' })).toBeNull()
   })
 })

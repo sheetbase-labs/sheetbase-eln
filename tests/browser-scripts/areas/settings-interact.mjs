@@ -1,4 +1,3 @@
-// Settings interaction suite (ported from sheetbase-app-3 tests/areas/settings-interact.mjs).
 import { check, discover, done, go, launch } from '../helpers.mjs'
 
 const ids = await discover()
@@ -24,7 +23,6 @@ for (const [label, path] of sections) {
   )
 }
 
-// Members: the invite dialog opens and validates.
 await go(page, '/settings/workspace/members')
 const invite = page.getByRole('button', { name: /Invite people/i })
 if (await invite.count()) {
@@ -37,14 +35,11 @@ if (await invite.count()) {
   await page.keyboard.press('Escape')
 }
 
-// Audit: the operation filter is applied by the server, and the grid reports
-// the selection it loaded (or its empty state).
 await go(page, '/settings/workspace/audit')
 const opFilter = page.getByLabel('Operation')
 if (await opFilter.count()) {
   const options = await opFilter.locator('option').count()
   if (options > 2) {
-    // Try each operation until the grid reports a count or its empty state.
     let narrowed = false
     for (let i = 1; i < options && !narrowed; i++) {
       await opFilter.selectOption({ index: i })
@@ -55,13 +50,10 @@ if (await opFilter.count()) {
     }
     check(narrowed, 'audit operation filter reports a narrowed count')
   } else {
-    // The log holds a single operation, so nothing to narrow to; the control is
-    // exercised above.
     check(options > 1, 'audit operation filter is present')
   }
 }
 
-// Project access: grant dialog opens when projects and people exist.
 await go(page, '/settings/workspace/access')
 const grant = page.getByRole('button', { name: /Grant access/i })
 if (await grant.count()) {

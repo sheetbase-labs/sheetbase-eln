@@ -1,9 +1,3 @@
-/**
- * RM-119: an experiment's open-issue count is the uncleared dataset value
- * flags on the datasets it produced (linked through `record_links`). Covers
- * success, a cleared flag dropping out, viewer access, other-workspace
- * isolation and RLS denial for a non-member.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -136,7 +130,7 @@ describe('experiment open-issue counts', () => {
     const { rows } = await counts(owner)
     const row = rows.find((r) => r.record_id === EXP)
     expect(row).toBeDefined()
-    // Two flags inserted, one cleared: only the open one counts.
+
     expect(Number(row!.open_issues)).toBe(1)
   })
 

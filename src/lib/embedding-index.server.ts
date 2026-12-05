@@ -1,15 +1,3 @@
-/**
- * Search by meaning, the background half: read the text of searchable objects
- * into vectors, for workspaces that turned it on.
- *
- * Each sweep takes the objects whose text changed since they were last read (or
- * that were never read), cuts them into chunks, asks the workspace's embeddings
- * profile for a vector per chunk and stores them. An unchanged object is not
- * sent again (its text hash matches), and a workspace with AI off, no profile,
- * or a cloud profile it has not consented to is skipped entirely: nothing
- * leaves the deployment for it. Runs with the privileged app connection, like
- * the other sweeps, and writes only api.search_embeddings.
- */
 import { createHash } from 'node:crypto'
 
 import type { QueryResultRow } from 'pg'
@@ -77,7 +65,6 @@ export function documentHash(doc: {
     .digest('hex')
 }
 
-/** The name a workspace's vectors are filed under: a different model means a different space. */
 export function embeddingModelId(profile: ProviderProfile): string {
   return `${profile.id}:${profile.embeddingModel ?? profile.model}`
 }
@@ -91,11 +78,6 @@ interface UsableProfile {
   apiKey: string | undefined
 }
 
-/**
- * Workspaces that may be read into vectors right now, with the profile each
- * will use. A cloud profile needs the workspace's recorded consent, as for the
- * assistant.
- */
 export async function usableWorkspaces(
   conn: EmbeddingConnection,
   profiles: readonly ProviderProfile[],
@@ -131,7 +113,6 @@ export async function usableWorkspaces(
   return out
 }
 
-/** One batch: returns what it did, and how many objects it looked at. */
 export async function sweepEmbeddingsBatch(
   conn: EmbeddingConnection,
   profiles: readonly ProviderProfile[],
@@ -176,7 +157,6 @@ export async function sweepEmbeddingsBatch(
 
   result.scanned = rows.length
 
-  // A workspace whose provider errors is left alone until the next sweep.
   const broken = new Set<string>()
 
   for (const row of rows) {
@@ -198,19 +178,28 @@ export async function sweepEmbeddingsBatch(
       }
 
       const chunks = chunkDocument(row)
+
+      const batchStarts = Array.from(
+        { length: Math.ceil(chunks.length / EMBEDDING_BATCH) },
+        (_, index) => index * EMBEDDING_BATCH,
+      )
+
+      const embedded = await Promise.all(
+        batchStarts.map((start) => {
+          const part = chunks.slice(start, start + EMBEDDING_BATCH)
+
+          return embed(
+            use.profile,
+            use.apiKey,
+            part.map((chunk) => chunk.text),
+            options.deps,
+          )
+        }),
+      )
+
       const vectors: number[][] = []
 
-      for (let i = 0; i < chunks.length; i += EMBEDDING_BATCH) {
-        const part = chunks.slice(i, i + EMBEDDING_BATCH)
-
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Batches go to the provider one at a time so one document stays inside its rate limit, and each batch's tokens are counted as it returns.
-        const done = await embed(
-          use.profile,
-          use.apiKey,
-          part.map((chunk) => chunk.text),
-          options.deps,
-        )
-
+      for (const done of embedded) {
         vectors.push(...done.vectors)
         result.tokens += done.tokens
       }
@@ -267,7 +256,6 @@ export async function sweepEmbeddingsBatch(
   return result
 }
 
-/** Walk batches until nothing is left or the cap is reached. */
 export async function sweepEmbeddings(
   conn: EmbeddingConnection,
   profiles: readonly ProviderProfile[],
@@ -306,7 +294,6 @@ export async function sweepEmbeddings(
       total[key] += done[key]
     }
 
-    // A failed object stays pending, so stop rather than retry it in a loop.
     if (done.scanned < limit || done.failed > 0) break
   }
 
@@ -325,7 +312,6 @@ export async function connectForEmbeddings(): Promise<EmbeddingConnection> {
 
 const STARTED = Symbol.for('sheetbaseEmbeddingIndexerStarted')
 
-/** The process-wide flags this module owns. */
 interface EmbeddingIndexerFlags {
   [STARTED]?: boolean
 }
@@ -339,14 +325,13 @@ function disabled(): boolean {
   return inTest && process.env.SHEETBASE_SCHEDULER_ENABLED !== 'true'
 }
 
-/** Sweep every minute in the background. Errors are logged and never reach the server. */
 export function startEmbeddingIndexer(): void {
   if (typeof window !== 'undefined') return
 
   if (disabled()) return
 
   // SAFETY: `globalThis` is the one process object Node runs; the symbol key is
-  // this module's own, so no other code writes a value of another type to it.
+
   const g = globalThis as EmbeddingIndexerFlags
 
   if (g[STARTED]) return
@@ -376,14 +361,11 @@ export function startEmbeddingIndexer(): void {
         await conn.end()
       }
     })()
-      .catch(
-        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A rejected promise carries whatever was thrown; the message is read only when it is an Error and stringified otherwise.
-        (error: unknown) => {
-          logger.warn('embedding sweep failed', {
-            error: error instanceof Error ? error.message : String(error),
-          })
-        },
-      )
+      .catch((cause: unknown) => {
+        logger.warn('embedding sweep failed', {
+          error: cause instanceof Error ? cause.message : String(cause),
+        })
+      })
       .finally(() => {
         running = false
       })

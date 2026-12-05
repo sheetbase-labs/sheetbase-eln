@@ -60,8 +60,6 @@ export interface ServerFixture {
 
 const idSchema = z.strictObject({ file: z.string(), export: z.string() })
 
-// Decode with Start's own installed serializer, rather than treating its
-// reference graph as ordinary request JSON or adding another dependency.
 const startRequire = createRequire(import.meta.resolve('@tanstack/react-start'))
 
 const clientRequire = createRequire(
@@ -80,7 +78,6 @@ export function serverData(body: string | null) {
     .parse(fromJSON(z.json().parse(JSON.parse(body)))).data
 }
 
-/** Only declared compiled server functions receive responses; everything else fails. */
 export async function serverFixtures(page: Page, fixtures: ServerFixture[]) {
   const calls: Array<{ file: string; name: string; body: string | null }> = []
   const unexpected: string[] = []
@@ -129,7 +126,6 @@ export async function serverFixtures(page: Page, fixtures: ServerFixture[]) {
 }
 
 export async function openSettings(page: Page, view: string, options = '') {
-  // Concurrent checkout edits must not hot-reload a form during its assertions.
   await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:3100\/\?token=/, (socket) =>
     socket.send(JSON.stringify({ type: 'connected' })),
   )

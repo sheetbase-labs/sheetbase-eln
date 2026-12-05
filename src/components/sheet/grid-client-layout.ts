@@ -21,8 +21,6 @@ export function cellAddress(row: number, column: number): string {
 function dataTypeOf(
   column: SheetbaseGridColumn,
 ): DatasetFieldHeader['dataType'] {
-  // Typed as text (a duration, a number with its unit): the engine must not
-  // refuse the text before the sheet reads it.
   if (column.editText !== undefined && column.type === 'number') return 'text'
 
   switch (column.type) {
@@ -104,21 +102,14 @@ export function columnGroupsOf(columns: readonly SheetbaseGridColumn[]) {
   return groups.length > 0 ? groups : undefined
 }
 
-/** Roughly how wide one character of grid text is, in pixels. */
 const CHAR_PX = 7.4
 
-/** Cell padding plus room for a header's sort or source mark. */
 const CELL_CHROME_PX = 34
 const MIN_FIT_PX = 72
 const MAX_FIT_PX = 280
 
-/** Enough rows to judge a column's width without reading a huge sheet. */
 const FIT_SAMPLE_ROWS = 200
 
-/**
- * A width that fits a column's header and the values it shows, within
- * bounds, so a short number column is not as wide as a notes column.
- */
 export function fitColumnWidth(
   column: SheetbaseGridColumn,
   rows: readonly SheetbaseGridRow[],
@@ -171,7 +162,6 @@ export function buildCellMap(
   return map
 }
 
-/** Positional engine arrays and identity indexes always describe the same layout. */
 export function useGridLayout(props: SheetbaseGridProps) {
   const {
     columns,
@@ -236,7 +226,6 @@ export function useGridLayout(props: SheetbaseGridProps) {
         initialColumnWidths?.[columnIndex.get(column.id) ?? -1] ??
         column.width
 
-      // A column nobody has sized fits its header and values.
       resolved[index] = width ?? fitColumnWidth(column, orderedRows, index)
     })
 

@@ -1,24 +1,3 @@
-/**
- * The `.sbplugin` package: a zip an administrator uploads to install a plugin.
- *
- * ```
- * plugin.json     the manifest an author writes
- * python/…        the .py files it points at
- * README.md       optional
- * LICENSE         optional
- * ui/…            html, js, css, svg and json files of a plugin UI bundle, run only in a sandboxed frame
- * ```
- *
- * `readPluginPackage` unzips (with size limits applied before anything is
- * inflated), checks every path, checks `plugin.json`, and turns it into the
- * manifest Sheetbase stores for an install. The same rules are written in
- * Python in `sdks/plugin-python/src/sheetbase_plugin/package.py`, which the
- * `sheetbase-plugin` command uses on an author's machine; the shared cases in
- * `sdks/plugin-python/tests/package_cases.json` keep the two in step.
- *
- * Browser safe: it imports no server module, so the upload form can check a
- * file before sending it.
- */
 import { unzipSync } from 'fflate'
 import { z } from 'zod'
 
@@ -31,13 +10,6 @@ import { PLUGIN_UI_ENTRY_RE } from './hooks'
 import { pluginLimit } from './limits'
 import { parsePythonDeclaration } from './runtime-config'
 
-/**
- * Sanity bounds on a package so a malformed or hostile zip can't exhaust the
- * server while it is read. They sit far above any real plugin's code; the
- * plugin's runtime limits (time, memory, data) are separate, per-plugin
- * settings. An install changes any of them with an environment variable, and
- * `0` removes that bound.
- */
 const MIB = 1024 * 1024
 
 export const PLUGIN_MAX_FILES = pluginLimit('SHEETBASE_PLUGIN_MAX_FILES', 2000)
@@ -48,7 +20,6 @@ export const PLUGIN_MAX_FILE_BYTES =
 export const PLUGIN_MAX_TOTAL_BYTES =
   pluginLimit('SHEETBASE_PLUGIN_MAX_TOTAL_MB', 64) * MIB
 
-/** The zip itself. */
 export const PLUGIN_MAX_ARCHIVE_BYTES =
   pluginLimit('SHEETBASE_PLUGIN_MAX_ARCHIVE_MB', 32) * MIB
 
@@ -75,7 +46,6 @@ const TOP_LEVEL = [
 
 const PROVIDES: readonly string[] = EXTENSION_SWITCH_POINTS
 
-/** The points drawn on screens and in tables (`hooks.ts`). */
 const HOOK_POINTS: readonly string[] = [
   'blocks',
   'panels',
@@ -89,7 +59,6 @@ const HOOK_POINTS: readonly string[] = [
   'report-sections',
 ]
 
-/** The points that need no Python function of their own to be useful. */
 const PROVIDES_WITHOUT_PYTHON = [
   'table-cells',
   'field-types',
@@ -101,14 +70,11 @@ const PROVIDES_WITHOUT_PYTHON = [
 
 const SCOPE_RE = /^[a-z][a-z_]*:[a-z][a-z_]*$/
 
-/** A plugin UI bundle: plain files that run in a sandboxed frame. */
 export const PLUGIN_UI_FILE_RE =
   /^ui\/[A-Za-z0-9._/-]+\.(html|js|mjs|css|svg|json)$/
 
-/** The one file name the UI SDK is served as; a bundle's HTML includes it with a plain script tag. */
 export const PLUGIN_UI_SDK_NAME = 'sheetbase-ui.js'
 
-/** Raw plugin.json values, including missing properties introduced while assembling runner declarations before validation. */
 type PackageInputValue =
   | z.core.util.JSONType
   | undefined
@@ -124,13 +90,12 @@ export interface PluginExample {
 }
 
 export interface PluginPackage {
-  /** What Sheetbase stores for the install. */
   manifest: ExtensionManifest
-  /** Every file in the package, as text, by path. */
+
   files: Record<string, string>
-  /** SHA-256 of the files (path and content, in path order); empty until `readPluginPackage` fills it. */
+
   sha256: string
-  /** Total size of the files in bytes. */
+
   size: number
   examples: PluginExample[]
 }
@@ -146,7 +111,6 @@ export class PluginPackageError extends Error {
 
 const byteLength = (text: string) => new TextEncoder().encode(text).length
 
-/** Problems with the paths and sizes of a package's files. */
 export function validatePluginFiles(files: Record<string, string>): string[] {
   const errors: string[] = []
   const paths = Object.keys(files)
@@ -243,7 +207,6 @@ function entryExists(
     errors.push(`${where} run points at ${fn}, which ${module} does not define`)
 }
 
-/** Author form (`run`) to the stored form (`runner`). Leaves bad values alone for the validator to name. */
 export function toStored(value: PackageInputValue) {
   if (!Array.isArray(value)) return value
 
@@ -256,7 +219,6 @@ export function toStored(value: PackageInputValue) {
       runner: { kind: 'python', entry: run },
     }
 
-    // A connector's second function: turns the answers into rows.
     if (parse !== undefined)
       return { ...stored, parse: { kind: 'python', entry: parse } }
 
@@ -270,10 +232,6 @@ const asRunner = (run: PackageInputValue) => {
   return parsed.success ? { kind: 'python', entry: parsed.data } : run
 }
 
-/**
- * Author form to stored form for the screen and table points: `screen` and
- * `run` strings become runner objects, in the entry and in a column's actions.
- */
 function toStoredHooks(point: string, value: PackageInputValue) {
   if (!Array.isArray(value)) return value
 
@@ -298,7 +256,6 @@ function toStoredHooks(point: string, value: PackageInputValue) {
   })
 }
 
-/** Where a screen or action in a declaration points: a `run`, a `screen`, a `ui` file and column action runs. */
 function pointers(entry: PackageInputObject) {
   const python = [entry.run, entry.screen]
 
@@ -314,10 +271,6 @@ function pointers(entry: PackageInputObject) {
   }
 }
 
-/**
- * Checks a package given as `{ path: text }` and builds the install manifest.
- * Throws `PluginPackageError` listing every problem found.
- */
 export function buildPluginPackage(
   files: Record<string, string>,
 ): PluginPackage {
@@ -358,10 +311,7 @@ export function buildPluginPackage(
 
   const provides = raw.provides
 
-  const contributions: Record<
-    string,
-    ReturnType<typeof toStored> | ReturnType<typeof toStoredHooks>
-  > = {}
+  const contributions: Record<string, PackageInputValue> = {}
 
   if (!isRecord(provides)) errors.push('provides must be an object')
   else {
@@ -387,8 +337,11 @@ export function buildPluginPackage(
 
       for (const entry of Array.isArray(provides[point]) ? provides[point] : [])
         if (isRecord(entry)) {
-          // oxlint-disable-next-line typescript/no-base-to-string -- Invalid author IDs still use native String conversion in accumulated error paths; package.test.ts checks the existing [object Object] diagnostic rather than silently changing its label.
-          const where = `provides.${point}.${String(entry.id)}`
+          const id = z.string().safeParse(entry.id)
+
+          const where = `provides.${point}.${
+            id.success ? id.data : new String(entry.id).toString()
+          }`
 
           if (!HOOK_POINTS.includes(point)) {
             entryExists(entry.run, files, where, errors)
@@ -452,9 +405,16 @@ export function buildPluginPackage(
 
         const operation = z.string().safeParse(example.operation)
 
-        return operation.success
-          ? [{ ...example, operation: operation.data, input: example.input }]
-          : []
+        if (!operation.success) return []
+
+        const described: PluginExample = {
+          operation: operation.data,
+          input: example.input,
+        }
+
+        if (example.output !== undefined) described.output = example.output
+
+        return [described]
       })
 
       if (checked.length !== raw.examples.length)
@@ -475,8 +435,7 @@ export function buildPluginPackage(
     source: id.success ? `package:${id.data}` : undefined,
     description: raw.description,
     capabilities: [],
-    // A plugin that only computes needs no authority; a manifest still carries
-    // the least one it may, which a plugin without a network can never use.
+
     scopes: scopes.length > 0 ? scopes : ['projects:read'],
     contributions,
   }
@@ -496,12 +455,10 @@ export function buildPluginPackage(
 
   Object.assign(manifest, optional)
 
-  // The point checks (fields, runners, analysis shapes) live in one place.
   const problems = validateExtensionManifest(manifest).map((message) =>
     message.replace(/^contributions\./, 'provides.'),
   )
 
-  // `description` is optional for a stored manifest but a plugin must say what it is for.
   if (
     !z
       .string()
@@ -526,7 +483,6 @@ export function buildPluginPackage(
   }
 }
 
-/** Reads the zip, applying the size limits before inflating anything. */
 export async function readPluginPackage(
   data: Uint8Array,
 ): Promise<PluginPackage> {
@@ -575,7 +531,6 @@ export async function readPluginPackage(
   return { ...built, sha256: await hashPluginFiles(files) }
 }
 
-/** SHA-256 of the files, hex. Web Crypto, so it runs in browsers too. */
 export async function hashPluginFiles(
   files: Record<string, string>,
 ): Promise<string> {

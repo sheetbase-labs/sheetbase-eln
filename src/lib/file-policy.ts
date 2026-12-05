@@ -1,12 +1,6 @@
 import { z } from 'zod'
 
-/**
- * SCI-003 upload policy (decision 0028). The allowed media types and maximum
- * byte size are enforced at the application boundary (for a useful early
- * error) and at the database boundary (`chk_file_objects_media_type`,
- * `chk_file_objects_byte_size`). PostgreSQL is authoritative.
- */
-export const FILE_MAX_BYTES = 104_857_600 // 100 MiB
+export const FILE_MAX_BYTES = 104_857_600
 
 export const ALLOWED_MEDIA_TYPES: readonly string[] = [
   'text/csv',
@@ -32,18 +26,14 @@ export function isAllowedMediaType(mediaType: string): boolean {
   return ALLOWED_MEDIA_TYPES.includes(mediaType.toLowerCase())
 }
 
-/** Inline preview for raster images; TIFF stays download-only. */
 export function isInlinePreviewableImage(mediaType: string): boolean {
   return mediaType.startsWith('image/') && !mediaType.startsWith('image/tiff')
 }
 
-/** A client metadata member that reads as trimmed text; anything else is absent. */
 const textMember = z.string().catch('')
 
-/** A client metadata member that reads as a whole byte count; anything else is -1. */
 const byteSizeMember = z.number().catch(-1)
 
-/** A client metadata member that reads as trimmed text or stays absent. */
 const textOrNullMember = z.string().nullable().catch(null)
 
 export interface PolicyViolation {
@@ -51,11 +41,6 @@ export interface PolicyViolation {
   message: string
 }
 
-/**
- * Validates an upload authorization request. `displayName` is untrusted client
- * metadata: it is sanitised (trimmed, length-capped) and never used as a
- * storage key. Returns the normalised values or the violations.
- */
 export function validateUploadRequest(input: {
   displayName?: unknown
   mediaType?: unknown

@@ -7,11 +7,6 @@ import type { ProjectRow } from '#/components/projects/types'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * The Projects list's side panel: the selected project's details, its latest
- * experiments and what changed lately. Its reads (members, milestones,
- * experiments, activity) are seeded here, so each state is a still frame.
- */
 const UUID = '0198d970-e266-4000-8000-000000000320'
 
 const PROJECT: ProjectRow = {
@@ -120,10 +115,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A project with members and two experiments. */
 export const Default: Story = {}
 
-/** Nothing made yet: the experiments list says so. */
 export const NoExperiments: Story = {
   decorators: [
     seeded([

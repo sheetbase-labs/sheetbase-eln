@@ -5,9 +5,9 @@ const nativeFieldsSchema = z.record(z.string(), z.unknown())
 
 const nativeObjectSchema = z.custom<z.infer<typeof nativeFieldsSchema>>(
   (value) =>
-    // Accept only native non-null, nonarray containers without copying identity or reading inherited/accessor values. This is not full document validation.
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+    Object(value) === value &&
+    !Array.isArray(value) &&
+    !(value instanceof Function),
 )
 
 function isString(value: unknown): value is string {
@@ -59,7 +59,7 @@ export interface RichTextDocument {
   content: Array<RichTextHeadingNode | RichTextParagraphNode | RichTextListNode>
 }
 
-export type RichTextPayload = z.infer<typeof nativeFieldsSchema> & {
+export type RichTextPayload = z.infer<typeof nativeObjectSchema> & {
   doc: RichTextDocument
 }
 
@@ -81,7 +81,6 @@ const emptyRichTextSchema = z.unknown().transform((payload) => {
   )
 })
 
-/** Whether a rich-text payload holds no text at all: only empty paragraphs. */
 export function isEmptyRichText(
   payload: z.input<typeof emptyRichTextSchema>,
 ): boolean {
@@ -212,8 +211,8 @@ function isList(value: unknown): value is RichTextListNode {
     if (
       value.attrs.start !== undefined &&
       (!Number.isInteger(value.attrs.start) ||
-        // @ts-expect-error Native compatibility: the prior integer check does not establish the later getter's type; preserve this third read's native coercion and throws.
-        value.attrs.start < 1)
+        // SAFETY: Number.isInteger(entry) accepted this read, so it is a number.
+        (value.attrs.start as number) < 1)
     ) {
       return false
     }

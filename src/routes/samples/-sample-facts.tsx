@@ -1,11 +1,9 @@
-/** The four facts the sample's header shows beside its ID and status. */
 import { Link } from '@tanstack/react-router'
 
 import type { RecordFact } from '#/components/record-page/record-page'
 import type { SampleRecord } from '#/lib/samples'
 import { t } from '#/copy'
 
-/** Volume, where it is stored, its type and its project, as the mock reads. */
 export function sampleFacts(
   sample: SampleRecord,
   project: { id: string; title: string } | null,

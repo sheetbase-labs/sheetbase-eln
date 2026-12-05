@@ -1,13 +1,3 @@
-/**
- * SCI-003 file byte-route handlers (decision 0028), extracted from the TanStack
- * route files so they are unit-testable with injectable auth deps and a
- * swappable object-storage backend. The route files are thin wrappers that
- * pass the real production deps.
- *
- * Metadata mutations go through PostgREST with a minted token so RLS, durable
- * change events and audit attribution fire exactly as for `/api/db` mutations.
- * Only file bytes bypass the JSON boundary, through the `ObjectStorage` impl.
- */
 import type { ObjectStorage } from '#/lib/file-storage'
 import {
   getObjectStorage,
@@ -53,10 +43,8 @@ import {
 } from '#/lib/extensions/upload-hooks.server'
 import { resolveRequestId } from '#/lib/request-id'
 
-/** Sequence files are read whole, up to this size, to summarise them. */
 const SEQUENCE_READ_MAX_BYTES = 32 * 1024 * 1024
 
-/** PLAT-03 — process-wide file byte-route limiter (per session). */
 const fileRateLimiter: RateLimiter = createRateLimiter(
   defaultRateLimitOptions({
     SHEETBASE_RATE_LIMIT_MAX: positiveInt(process.env.SHEETBASE_RATE_LIMIT_MAX),
@@ -72,12 +60,6 @@ function positiveInt(value: string | undefined): number | undefined {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
 }
 
-/**
- * PLAT-03 — abuse bound for the file byte routes (bytes are already capped
- * per request; this bounds request volume). Fails open by design. Behaves like the
- * proxy limiter: same bounded outcome metric, a safe warn log with no
- * principal identifiers, and Retry-After on the rejection.
- */
 function fileRateLimitDecision(
   request: Request,
   sessionId: string,
@@ -113,11 +95,6 @@ function fileRateLimitedResponse(decision: RateLimitDecision): Response {
   return response
 }
 
-/**
- * PLAT-02 — records one file byte-route operation. Labels stay bounded:
- * operation and outcome only; bytes go into an aggregate counter and never
- * carry filenames or content.
- */
 function recordFileOperation(
   operation: 'upload' | 'download',
   outcome: FileOutcome,
@@ -160,11 +137,6 @@ function asRow<T>(body: T | { error: unknown }): T | undefined {
   return (body as T[])[0]
 }
 
-/**
- * SRCH-01.3 — after a successful upload, extract text for text, PDF and Office files and
- * store it on the file object through the membership-checked RPC. Best effort:
- * an extraction failure must not fail the upload.
- */
 async function persistExtractedFileText(
   storage: ObjectStorage,
   storageKey: string,
@@ -200,10 +172,6 @@ async function persistExtractedFileText(
   }
 }
 
-/**
- * A GenBank or FASTA upload keeps a one-line summary on the file and makes its
- * names and feature labels searchable. Best effort, like text extraction.
- */
 async function persistSequenceFile(
   storage: ObjectStorage,
   storageKey: string,
@@ -215,9 +183,20 @@ async function persistSequenceFile(
     const { stream } = await storage.getStream(storageKey)
     const text = await extractTextFromStream(stream, SEQUENCE_READ_MAX_BYTES)
     const sequences = parseSequenceFile(text)
+    const summary = summarise(sequences[0])
     await postgrestRpc(
       'record_file_sequence',
-      { p_file_id: fileId, p_summary: summarise(sequences[0]) },
+      {
+        p_file_id: fileId,
+        p_summary: {
+          name: summary.name,
+          molecule: summary.molecule,
+          topology: summary.topology,
+          length: summary.length,
+          featureCount: summary.featureCount,
+          gc: summary.gc,
+        },
+      },
       token,
     )
     await postgrestRpc(
@@ -233,7 +212,6 @@ async function persistSequenceFile(
   }
 }
 
-/** `POST /api/files/upload-authorize`. */
 export async function handleUploadAuthorize(
   request: Request,
   deps: SessionAuthDeps,
@@ -293,9 +271,6 @@ export async function handleUploadAuthorize(
   const fileObjectId = newFileObjectId()
   const storageKey = generateStorageKey(context.workspaceId, fileObjectId)
 
-  // Single transactional RPC: create_record + file_objects insert are atomic
-  // so a metadata failure cannot leave an orphan file record. RLS, change
-  // events and audit attribution fire inside the transaction.
   const uploadRes = await postgrestRpc<CreateFileUploadRow>(
     'create_file_upload',
     {
@@ -342,7 +317,6 @@ export async function handleUploadAuthorize(
   )
 }
 
-/** `PUT /api/files/{fileRecordId}/upload`. */
 export async function handleUpload(
   request: Request,
   fileRecordId: string,
@@ -421,9 +395,6 @@ export async function handleUpload(
   const claimedChecksum = fileObject.checksum
   const previousStorageKey = fileObject.storage_key
 
-  // Never stream a PUT over the current object. The fresh candidate is made
-  // visible only by finalize_file_upload, whose row lock serializes with
-  // submitted-revision retention and concurrent upload attempts.
   const candidateStorageKey = generateStorageKey(
     context.workspaceId,
     fileObject.id,
@@ -515,8 +486,6 @@ export async function handleUpload(
     )
   }
 
-  // The database pointer has moved atomically. The old object was never
-  // retained (otherwise finalization failed), so it is now safe to remove.
   await storage.delete(previousStorageKey)
 
   await persistExtractedFileText(
@@ -562,12 +531,6 @@ const VERSION_MEDIA_TYPES = new Set([
   'application/vnd.oasis.opendocument.presentation',
 ])
 
-/**
- * `PUT /api/files/{fileRecordId}/version?name=...`. Stores the body as the
- * next version of a file. Every earlier version stays downloadable: the bytes
- * go to a fresh storage key and `register_file_version` chains the new row to
- * the one it replaces, so nothing is overwritten.
- */
 export async function handleUploadVersion(
   request: Request,
   fileRecordId: string,
@@ -690,12 +653,6 @@ export type StoreFileVersionResult =
     }
   | { ok: false; status: number; code: string; message: string }
 
-/**
- * Streams `body` to a fresh storage key and registers it as the next version of
- * `current`, then re-extracts its text so search follows the new bytes. Shared
- * by the version route and the WOPI PutFile of the browser editor, so a save
- * from either has exactly the same effect.
- */
 export async function storeFileVersion(input: {
   context: { workspaceId: string; token: string }
   current: { id: string; display_name: string }
@@ -814,7 +771,6 @@ export async function storeFileVersion(input: {
   }
 }
 
-/** `GET /api/files/{fileRecordId}/download`. */
 export async function handleDownload(
   request: Request,
   fileRecordId: string,
@@ -848,7 +804,7 @@ export async function handleDownload(
   }
 
   const downloadStartedAt = Date.now()
-  // `?version=N` fetches an earlier version; without it the newest is served.
+
   const versionParam = new URL(request.url).searchParams.get('version')
 
   const wantedVersion =

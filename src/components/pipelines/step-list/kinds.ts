@@ -86,7 +86,6 @@ export const KIND_META: Record<PipelineStepKind, KindMeta> = {
   },
 }
 
-/** The groups of the Add step menu, in order. */
 export const ADD_GROUPS: Array<{
   label: string
   kinds: readonly PipelineStepKind[]
@@ -105,7 +104,6 @@ export const ADD_GROUPS: Array<{
   { label: t('data.stepList.groupNotify'), kinds: ['notify'] },
 ]
 
-/** The kind as a row shows it: an ELN action says whether it does or proposes. */
 export function kindLabel(step: PipelineStep): string {
   if (step.kind === 'action')
     return step.action.mode === 'execute'
@@ -119,7 +117,6 @@ const ACTION_LABELS = new Map(
   PIPELINE_ACTIONS.map((a) => [a.operation, a.label]),
 )
 
-/** `plugin.k.summarise-values` reads as “Summarise values”. */
 export function pluginLabel(operation: string): string {
   const known = parsePluginName(operation)
 
@@ -142,7 +139,6 @@ function firstLine(statement: string): string {
   return (line ?? '').slice(0, 80)
 }
 
-/** One line that says what a step does, for the list. */
 export function stepSummary(
   step: PipelineStep,
   context: {

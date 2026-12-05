@@ -18,7 +18,7 @@ describe('recogniseImportParser', () => {
     expect(match?.version).toBe(1)
     expect(match?.matchedHeaders).toContain('sample')
     expect(match?.matchedHeaders).toContain('well')
-    // 2 required + 1 optional matched of 2 required + 6 optional, rounded to 2dp
+
     expect(match?.confidence).toBe(0.38)
   })
 
@@ -55,7 +55,7 @@ describe('recogniseImportParser', () => {
     })
 
     expect(match).toBeNull()
-    // it is still offered as an experiment on the failure page
+
     expect(IMPORT_PARSERS.some((parser) => parser.status === 'draft')).toBe(
       true,
     )
@@ -78,7 +78,7 @@ describe('recogniseImportParser', () => {
     })
 
     expect(match?.key).toBe('sheetbase.plate-reader-csv')
-    // 2 required + 4 of 5 optional, rounded to 2dp
+
     expect(match?.confidence).toBe(0.86)
   })
 })

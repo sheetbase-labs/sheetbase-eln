@@ -1,6 +1,5 @@
 import type { FeaturePart, ParsedSequence, SequenceSummary } from './model'
 
-/** IUPAC base complements; a letter outside the table complements to itself. */
 const COMPLEMENT = new Map<string, string>([
   ['A', 'T'],
   ['T', 'A'],
@@ -48,7 +47,6 @@ export function gcPercent(seq: string): number | null {
   return acgt === 0 ? null : Math.round((gc / acgt) * 1000) / 10
 }
 
-/** The residues of a (possibly multi-part, possibly reverse) feature. */
 export function featureResidues(
   residues: string,
   parts: FeaturePart[],
@@ -92,7 +90,6 @@ export function summarise(seq: ParsedSequence): SequenceSummary {
   }
 }
 
-/** Searchable text for a sequence file: its names, organism and feature labels. */
 export function searchText(seqs: ParsedSequence[]): string {
   return seqs
     .map((s) =>

@@ -12,25 +12,16 @@ import type { CreatedExperiment } from './-new-experiment-create'
 import type { ProjectOption } from './-new-experiment-sources'
 import { t } from '#/copy'
 
-/** Where the new experiment starts: blank, a protocol's version, or a template. */
 export type StartFrom = 'blank' | 'protocol' | 'template'
 
-/** Earlier experiments to copy from: searched on the server, not preloaded. */
 export const copyFromSearch = recordSearch(['Experiment'])
 
-/**
- * The refusal the create RPC actually returns, said in a way the author can
- * act on. A row-level-security rejection means the project is view-only for
- * this account (or the workspace role cannot create records there at all), so
- * it names the fix instead of printing the policy name.
- */
 export function createErrorMessage(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the create refusal is a caught throw, so it reaches this message untyped; `instanceof` below narrows it to its message.
-  error: unknown,
-  /** The experiment was being made from a template. */
+  cause: unknown,
+
   fromTemplate = false,
 ): string {
-  const message = error instanceof Error ? error.message : ''
+  const message = cause instanceof Error ? cause.message : ''
 
   if (/project is archived/i.test(message)) {
     return t('projects.newExperiment.errors.archived')
@@ -40,8 +31,6 @@ export function createErrorMessage(
     return t('projects.newExperiment.errors.permission')
   }
 
-  // A template's own contents refused by the database: say what to do, not
-  // what the database said.
   if (
     fromTemplate &&
     /invalid .*payload|violates|check constraint/i.test(message)
@@ -52,17 +41,10 @@ export function createErrorMessage(
   return message || t('projects.newExperiment.errors.generic')
 }
 
-/** A project is archived when either flag says so; the create RPC refuses both. */
 export function projectArchived(project: ProjectOption): boolean {
   return Boolean(project.archived_at) || project.status === 'archived'
 }
 
-/**
- * A project can hold a new experiment when the account can edit it and the
- * project is not archived. Until the permission read answers we do not know,
- * so every project counts as usable: the create states its own refusal
- * inline, which beats an inert form.
- */
 export function projectUsable(
   project: ProjectOption,
   writableProjectIds: ReadonlySet<string>,
@@ -73,7 +55,6 @@ export function projectUsable(
   return writableProjectIds.has(project.id) && !projectArchived(project)
 }
 
-/** The project the form creates in: the chosen one when usable, else the first that is. */
 export function usableProjectId(
   rows: ProjectOption[],
   canCreateIn: (project: ProjectOption) => boolean,
@@ -84,7 +65,6 @@ export function usableProjectId(
   return rows.find((project) => canCreateIn(project))?.id ?? ''
 }
 
-/** What the project picker says while the reads settle. */
 export function projectPickerPlaceholder(state: {
   loading: boolean
   failed: boolean
@@ -102,7 +82,6 @@ export function projectPickerPlaceholder(state: {
   return undefined
 }
 
-/** The project picker's hint: said only when some project cannot be chosen. */
 export function projectPickerHint(
   rows: ProjectOption[],
   accessKnown: boolean,
@@ -115,7 +94,6 @@ export function projectPickerHint(
     : undefined
 }
 
-/** The project picker's options, naming why an unusable project is unusable. */
 export function projectPickerOptions(
   rows: ProjectOption[],
   canCreateIn: (project: ProjectOption) => boolean,
@@ -132,7 +110,6 @@ export function projectPickerOptions(
   )
 }
 
-/** The title's error, once the author has tried to submit. */
 export function titleErrorOf(
   touched: boolean,
   title: string,
@@ -142,7 +119,6 @@ export function titleErrorOf(
     : undefined
 }
 
-/** The project's error, once the author has tried to submit. */
 export function projectErrorOf(
   touched: boolean,
   effectiveProjectId: string,
@@ -155,7 +131,6 @@ export function projectErrorOf(
     : t('projects.newExperiment.chooseEditable')
 }
 
-/** The toast title for a created experiment: started, or made as a draft. */
 export function createdTitle(result: CreatedExperiment): string {
   return result.started
     ? t('projects.newExperiment.started', {
@@ -166,7 +141,6 @@ export function createdTitle(result: CreatedExperiment): string {
       })
 }
 
-/** What the toast says under that title about the protocol and the start. */
 export function createdDescription(result: CreatedExperiment): string {
   if (result.protocolPinError) {
     return t('projects.newExperiment.pinFailed', {
@@ -181,7 +155,6 @@ export function createdDescription(result: CreatedExperiment): string {
   return t('projects.newExperiment.startLater')
 }
 
-/** The breadcrumb: under the project once one is usable, else under Experiments. */
 export function breadcrumbTrail(effectiveProject: ProjectOption | undefined) {
   if (!effectiveProject) {
     return [
@@ -209,7 +182,6 @@ export function breadcrumbTrail(effectiveProject: ProjectOption | undefined) {
   ]
 }
 
-/** Protocol versions as the picker lists them, named after their protocol. */
 export function protocolOptionsOf(
   versions: Array<{ id: string; protocol_record_id: string; version: number }>,
   protocols: Array<{ id: string; identifier: string; title: string }>,
@@ -231,7 +203,6 @@ export function protocolOptionsOf(
   })
 }
 
-/** What the protocol picker says before a version is chosen. */
 export function protocolHintOf(
   effectiveProtocolVersionId: string,
   startNow: boolean,
@@ -241,7 +212,6 @@ export function protocolHintOf(
     : t('projects.newExperiment.protocolPinnedHint')
 }
 
-/** What the template picker says while its list loads or is empty. */
 export function templatePlaceholderOf(
   loading: boolean,
   templateCount: number,
@@ -255,7 +225,6 @@ export function templatePlaceholderOf(
 
 export type TemplateRow = ReturnType<typeof buildTemplateRows>[number]
 
-/** Published templates as the picker lists them. */
 export function templateOptionsOf(templates: TemplateRow[]): PickerOption[] {
   return templates.map((row) => ({
     id: row.id,
@@ -266,7 +235,6 @@ export function templateOptionsOf(templates: TemplateRow[]): PickerOption[] {
   }))
 }
 
-/** One asked template parameter with what the author has typed for it. */
 export interface AskedParameterRow {
   id: string
   label: string
@@ -274,7 +242,6 @@ export interface AskedParameterRow {
   error: string | undefined
 }
 
-/** The template's asked parameters, with the values and errors the form shows. */
 export function askedParameterRowsOf(
   parameters: ReturnType<typeof askedParameters>,
   values: Record<string, string>,
@@ -294,10 +261,6 @@ export function askedParameterRowsOf(
   })
 }
 
-/**
- * Whether the create button's work may run: every guard the form checks before
- * it calls the create RPC, in the order the author meets them.
- */
 export function submissionAllowed({
   accessPending,
   title,
@@ -335,7 +298,6 @@ export function submissionAllowed({
   return true
 }
 
-/** The create button's label: creating, then start now or bind as a draft. */
 export function createButtonLabelOf(
   creating: boolean,
   startNow: boolean,

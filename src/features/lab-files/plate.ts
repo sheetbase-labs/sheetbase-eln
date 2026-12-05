@@ -4,13 +4,6 @@ import { ASSIGNMENT_ROLES } from '#/lib/plate-map'
 import type { PlateFormat } from '#/lib/plate-map'
 import type { AssayWell, PlateReadout } from '#/lib/plate-assay'
 
-/**
- * A plate reader export, read from an attached file and turned into a plate
- * run: the wells, what each held and the plate's format. The card is built
- * from the file's own numbers, never from numbers the model typed, so what
- * the person approves is what was in the file.
- */
-
 export const PLATE_FROM_FILE_TOOL = 'sheetbase.plate.from_file'
 
 export const LAB_FILES_PROPOSE_TOOL_NAMES = [PLATE_FROM_FILE_TOOL] as const

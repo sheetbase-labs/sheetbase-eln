@@ -1,7 +1,3 @@
-/**
- * Trusted timestamps as the app reads and changes them: the workspace's
- * choice of authority, and the stamp each signature has (or is waiting for).
- */
 import type { DataClient } from '#/lib/data-client'
 
 export interface TimestampSettings {
@@ -65,7 +61,6 @@ export async function setTimestampSettings(
   })
 }
 
-/** Newest first. The token itself is left out; bundles carry it. */
 export async function fetchSignatureTimestamps(
   client: Pick<DataClient, 'list'>,
   limit = 50,

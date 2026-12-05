@@ -1,8 +1,3 @@
-/**
- * A sheet can be renamed on its own: only the name changes, the revision moves
- * on so an open editor sees it, and viewers, outsiders, archived sheets and
- * stale revisions are refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

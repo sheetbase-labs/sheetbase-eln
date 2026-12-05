@@ -1,15 +1,3 @@
-/**
- * The database objects a migration's SQL touches, by name.
- *
- * Used by the "Migration order" check to tell a harmless late merge (two
- * migrations about different tables) from one that matters (two migrations
- * that alter the same table, function or policy, where order decides the end
- * state). It reads names after the usual DDL and DML keywords; it is
- * deliberately generous, because a false overlap only asks a person to
- * rename a file, while a miss could apply two changes to one object in a
- * different order on a fresh database than on an existing one.
- */
-
 const NAME = String.raw`(?:"?[a-zA-Z_][\w$]*"?\.)?"?([a-zA-Z_][\w$]*)"?`
 
 const PATTERNS = [
@@ -45,7 +33,6 @@ const PATTERNS = [
 
 const SKIP = new Set(['if', 'only', 'public', 'api', 'on', 'to', 'from'])
 
-/** Lower-case names of the objects `sql` mentions. */
 export function migrationObjects(sql) {
   const text = sql.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ')
   const found = new Set()
@@ -61,7 +48,6 @@ export function migrationObjects(sql) {
   return found
 }
 
-/** The names two sets of objects share. */
 export function sharedObjects(a, b) {
   return [...a]
     .filter((name) => b.has(name))

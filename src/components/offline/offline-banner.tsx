@@ -1,14 +1,5 @@
 'use client'
 
-/**
- * EXP-05.2 — the offline banner (canvas/NbOffline.dc.html).
- *
- * When the live-event stream is offline the banner tells the user three
- * things honestly: they are offline, their edits are held on this device,
- * and when the stream last synced. Retry asks the coordinator to reconnect.
- * Nothing renders while online, so the surface stays quiet when healthy.
- */
-
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 
@@ -18,16 +9,15 @@ import { Spinner } from '#/components/ui/spinner'
 import { formatClockTime } from './offline-edit-model'
 
 export interface OfflineBannerProps {
-  /** True while the live-event stream is offline. */
   offline: boolean
-  /** ISO time the stream last caught up; null until this tab has synced. */
+
   lastSyncedAt?: string | null
-  /** How many edits are waiting on this device. */
+
   unsyncedCount?: number
   onRetry?: () => void
-  /** False when the workspace has turned offline editing off. */
+
   offlineEditingAllowed?: boolean
-  /** True while a reconnect attempt is in flight. */
+
   retrying?: boolean
   className?: string
 }
@@ -101,11 +91,6 @@ export function OfflineBanner({
   )
 }
 
-/**
- * The "Available offline / Needs a connection" explainer the design places
- * under the document. Static and truthful: it lists what the app can and
- * cannot do without a connection.
- */
 export function OfflineCapabilitiesNote({ className }: { className?: string }) {
   return (
     <div

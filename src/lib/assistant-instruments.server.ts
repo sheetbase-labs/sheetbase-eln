@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   CONNECTOR_SET_TOOL,
   INSTRUMENTS_PROPOSE_TOOL_NAMES,
@@ -25,13 +27,6 @@ import {
 import type { LabToolContext } from './assistant-lab-tools.server'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { ProviderToolDef } from './ai-providers/types'
-
-/**
- * Cards for instruments, runs and connectors (see `assistant-instruments.ts`).
- * Each builder finds what the person named under their own access, checks
- * what it can, and returns a card saying exactly what will change. Nothing is
- * written here.
- */
 
 export type InstrumentsOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -145,8 +140,8 @@ const startOf = (day: string) => `${day}T00:00:00Z`
 
 export async function buildInstrumentsProposal(
   name: InstrumentsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Tool arguments arrive from the model as raw JSON; every case below parses them with its own schema before reading a field.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<InstrumentsOutcome> {
   switch (name) {

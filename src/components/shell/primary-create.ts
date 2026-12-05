@@ -3,7 +3,6 @@ import type { IconName } from '#/components/icons/icon-map'
 
 import { createMenuSearch } from './create-context'
 
-/** What the top bar's New button makes first, named by the page being read. */
 export type PrimaryKind =
   | 'experiment'
   | 'project'
@@ -27,12 +26,11 @@ export interface PrimaryCreate {
   kind: PrimaryKind
   label: string
   icon: IconName
-  /** Where it goes when no open page offers to make the item in place. */
+
   to: string
   search?: object
 }
 
-/** The first path segment of a list or record page, to the kind it creates. */
 const SEGMENT_KIND = new Map<string, PrimaryKind>([
   ['projects', 'experiment'],
   ['experiments', 'experiment'],
@@ -53,18 +51,12 @@ const SEGMENT_KIND = new Map<string, PrimaryKind>([
   ['datasets', 'importData'],
 ])
 
-/**
- * The New button's primary action for the page open behind it: on a list, a new
- * item of that kind; on a project, a new experiment in it; on a record, the
- * item that belongs beside it. Anywhere else, a new experiment.
- */
 export function primaryCreate(pathname: string): PrimaryCreate {
   const [segment, id] = pathname.split('/').filter(Boolean)
   const search = createMenuSearch(pathname)
   const isList = !id || id === 'new'
   let kind = SEGMENT_KIND.get(segment) ?? 'experiment'
 
-  // A project list makes projects; inside one, experiments.
   if (segment === 'projects' && isList) kind = 'project'
 
   return describe(kind, search)

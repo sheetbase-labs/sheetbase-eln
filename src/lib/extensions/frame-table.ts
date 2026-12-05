@@ -1,13 +1,6 @@
-/**
- * The table a plugin screen asks Sheetbase to draw (`sheetbase.table(...)`).
- *
- * The screen sends data; this keeps only the shapes Sheetbase draws, so no
- * plugin code runs in a cell: text is cut to length, SVG goes through the same
- * sanitizer as every plugin SVG, a picture must be a base64 data address, and a
- * link must be a same-site path.
- */
 import { z } from 'zod'
 
+import type { ExtensionValue } from './points'
 import { sanitizeSvg } from './screens'
 
 export interface FrameTableCell {
@@ -101,9 +94,7 @@ function checkCell(raw: z.infer<typeof cellInput>): FrameTableCell {
   return cell
 }
 
-/** The table a screen sent, or null when it is not one (or the screen cleared it). */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This receives sandbox messages; table/row/column/cell schemas drop malformed parts before anything reaches the renderer (frame-table.test.ts).
-export function checkFrameTable(raw: unknown): FrameTable | null {
+export function checkFrameTable(raw: ExtensionValue): FrameTable | null {
   const parsed = tableInput.safeParse(raw)
 
   if (!parsed.success) return null
@@ -156,7 +147,6 @@ const sortValue = (cell: FrameTableCell): number | string | null => {
   return cell.text === undefined || cell.text === '' ? null : cell.text
 }
 
-/** The rows in sort order; a row with no value for the column goes last either way. */
 export function sortFrameRows(
   rows: FrameTable['rows'],
   sort: { key: string; descending: boolean } | null,
@@ -173,10 +163,12 @@ export function sortFrameRows(
 
     if (y === null) return -1
 
+    const numericX = z.number().safeParse(x)
+    const numericY = z.number().safeParse(y)
+
     const order =
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- These are checked cell sort values, not raw messages. Both numbers use arithmetic (including negative values); mixed/text values retain locale numeric ordering. frame-table.test.ts distinguishes negative numeric order from string collation.
-      typeof x === 'number' && typeof y === 'number'
-        ? x - y
+      numericX.success && numericY.success
+        ? numericX.data - numericY.data
         : String(x).localeCompare(String(y), undefined, { numeric: true })
 
     return sort.descending ? -order : order

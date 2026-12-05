@@ -1,8 +1,3 @@
-/**
- * The Agent page's saved conversations, readable with a personal token
- * (`lab:read`). They hold one person's own chats, so a service credential,
- * which has no person, reads none.
- */
 import type { LabTable } from '#/lib/lab-api-surface'
 
 export const ASSISTANT_CONVERSATION_LAB_TABLES = {

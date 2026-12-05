@@ -1,8 +1,3 @@
-/**
- * Which design a new plate follows and what that gives it. An experiment that
- * already has plates starts on the design its last plate followed, so the next
- * plate needs nothing chosen.
- */
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -71,7 +66,7 @@ export function useAssaySetupChoice({
     ...resolved,
     designs,
     newName,
-    /** Choosing a design brings its controls; edits made for another design are dropped. */
+
     onDesign: (id: string) => {
       setChosen(id)
       setNegativeEdit(null)
@@ -84,7 +79,7 @@ export function useAssaySetupChoice({
     onDilution: setDilutionEdit,
     onNegative: setNegativeEdit,
     onPositive: setPositiveEdit,
-    /** A new file was read: its guessed controls replace what was typed for the last one. */
+
     onGuess: (next: ControlGuess | null) => {
       setGuess(next)
       setNegativeEdit(null)

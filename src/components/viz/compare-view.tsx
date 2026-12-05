@@ -1,14 +1,3 @@
-/**
- * VIEW-03 — Compare inspection surface.
- *
- * Groups already-materialised canonical rows by explicit source fields for
- * time-series / replicate-distribution inspection, previews the grouping
- * through the existing chart renderer, and hands off into the canonical
- * ChartSpec path via `promoteToChartSpec`. No new graph engine: the preview
- * is a `ChartRenderer` over a promoted draft spec, and the promote action
- * delivers that spec to the caller (the Analysis Studio loads it into the
- * chart builder, where save/export/freeze already live).
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import * as React from 'react'
 
@@ -32,8 +21,8 @@ import type {
   MaterialisedChart,
 } from '#/lib/chart-spec'
 import { createRepresentationHandle } from '#/lib/representations'
-import * as comparativeView from '#/lib/comparative-view'
 import {
+  buildComparativeView,
   COMPARATIVE_MATCH_MODES,
   COMPARATIVE_MATCH_MODE_LABELS,
   COMPARATIVE_VIEW_TYPES,
@@ -57,20 +46,19 @@ export interface CompareViewProps {
   source: CanonicalDatasetSource
   columns: ChartColumn[]
   rows: ResolvedDataset['rows']
-  /** Active value flags; a flagged value excludes its row, as elsewhere. */
+
   flags?: DatasetValueFlag[]
   loading?: boolean
   error?: string | null
   config: ComparativeViewConfig
   onConfigChange: (next: ComparativeViewConfig) => void
-  /** Hand-off: receives the promoted ChartSpec through the canonical path. */
+
   onPromote: (spec: ChartSpec) => void
 }
 
 const NUMERIC_TYPES = new Set(['decimal', 'integer'])
 const NO_FLAGS: DatasetValueFlag[] = []
 
-/** The point the preview reports when a mark is clicked or reached by key. */
 function ComparePointSummary({
   materialised,
   selection,
@@ -159,10 +147,6 @@ function useCompareView({
   const draft: ChartSpec | null =
     errors.length === 0 ? promoteToChartSpec(config, columns) : null
 
-  // DSET-01.2 — a row whose used field is flagged is left out, matching the
-  // Analyse panel and notebook charts. The promoted draft's field bindings are
-  // the fields this surface reads; both the chart and the A/B tables use the
-  // filtered rows so nothing shows a value the app excludes.
   const usedFieldIds = React.useMemo(
     () =>
       errors.length === 0
@@ -182,7 +166,7 @@ function useCompareView({
   const grouped = React.useMemo(
     () =>
       errors.length === 0
-        ? comparativeView.shapeComparativeView(rows, config)
+        ? buildComparativeView(rows, config)
         : {
             groups: [],
             emptyGroupKeys: [],
@@ -219,8 +203,6 @@ function useCompareView({
   const numericColumns = columnOptions(columns, true)
   const valueColumns = numericColumns.length > 0 ? numericColumns : columns
 
-  // R5-STUDIO-03: the two compared sides are session state, never persisted —
-  // the saved ComparativeViewConfig stays the inspection config it always was.
   const [assignedSides, setAssignedSides] = React.useState<{
     signature: string
     sides: ComparativeSides
@@ -237,8 +219,6 @@ function useCompareView({
     field: string | null
   }>({ columns: null, groups: '', field: null })
 
-  // The preview's points are clickable and keyboard-reachable, so the
-  // selection it reports is surfaced here instead of being dropped.
   const [selected, setSelected] = React.useState<{
     config: ComparativeViewConfig
     columns: ChartColumn[]
@@ -299,9 +279,6 @@ function useCompareView({
     matchFieldLabel,
   )
 
-  // Frozen side labels: after a swap the sides (and therefore the Δ sign and
-  // every presence flag) follow the new assignment; the labels come from the
-  // group labels so a swapped table cannot mislabel its columns.
   const sideALabel = sideLabel(grouped.groups, sides.a)
   const sideBLabel = sideLabel(grouped.groups, sides.b)
 

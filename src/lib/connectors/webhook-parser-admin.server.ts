@@ -1,8 +1,3 @@
-/**
- * Makes webhook parsers and their signing keys. Signed-in; pointing the
- * workspace's files at another service needs the same access as registering
- * an integration, which the database checks in `api.create_webhook_parser`.
- */
 import { z } from 'zod'
 
 import { createServerDataClient } from './enterprise/execution.server'
@@ -26,7 +21,6 @@ const bodySchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('rotate'), parserId: z.uuid() }),
 ])
 
-/** `qPCR bench service` → `qpcr-bench-service`. */
 export function parserKeyFromName(name: string): string {
   const slug = name
     .normalize('NFKD')
@@ -120,8 +114,6 @@ export async function handleWebhookParserAdmin(
       p_instrument_id: body.instrumentId ?? null,
     })
 
-    // A new version of an existing parser keeps its key; the first version
-    // makes one, shown once.
     const secret = existing[0]
       ? null
       : await rotateParserWebhookSecret({

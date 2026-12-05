@@ -1,10 +1,9 @@
-import { lookup } from 'node:dns/promises'
+import { lookup as dnsLookup } from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
 import { request } from 'node:https'
 
 import { z } from 'zod'
 
-/** The delivery path posts a JSON string; a streaming body is not supported here. */
 const requestBodySchema = z.string()
 
 const blocked = new BlockList()
@@ -42,8 +41,15 @@ export function isPublicWebhookAddress(address: string): boolean {
   return false
 }
 
-/** Resolve once, reject private answers, and pin the socket to that validated address. */
-export async function resolveWebhookHost(host: string) {
+type HostLookup = (
+  hostname: string,
+  options: { all: true; verbatim: true },
+) => Promise<Array<{ address: string; family: number }>>
+
+export async function resolveWebhookHost(
+  host: string,
+  lookup: HostLookup = dnsLookup,
+) {
   const hostname = host.replace(/^\[|\]$/g, '')
 
   const addresses = isIP(hostname)
@@ -102,8 +108,6 @@ export async function safeWebhookFetch(
           const headers = new Headers()
 
           for (const [key, value] of Object.entries(res.headers)) {
-            // Node reports a once-seen header as a string and a repeated one as
-            // an array; only the single string form is forwarded.
             if (Array.isArray(value) || value === undefined) continue
 
             headers.set(key, value)

@@ -1,8 +1,3 @@
-/**
- * Putting a plate run into an experiment: attach it, then show it in the
- * notebook as a plate run block. The plate run dialog, the notebook block, the
- * Data tab and the assistant's card all do this the same way.
- */
 import type { DataClient } from '#/lib/data-client'
 import { insertBlock } from '#/lib/notebook-mutations'
 import { recordSteps, suggestPlateStep } from '#/lib/plate-step'
@@ -12,11 +7,11 @@ import type { PlateRunRow } from '#/lib/plate-runs'
 
 export interface PlateRunPlacement {
   run: PlateRunRow
-  /** The block now showing the run, or null when none could be added. */
+
   blockId: string | null
-  /** The notebook already had a block for this run. */
+
   alreadyThere: boolean
-  /** The protocol step the run was put in, or null when it went at the end. */
+
   step: PlateStepRow | null
 }
 
@@ -25,7 +20,6 @@ interface BlockRef {
   payload: { runId?: unknown } | null
 }
 
-/** The block that already shows this run in this notebook, if any. */
 export async function findPlateRunBlock(
   client: DataClient,
   recordId: string,
@@ -39,17 +33,6 @@ export async function findPlateRunBlock(
   return blocks.find((block) => block.payload?.runId === runId)?.id ?? null
 }
 
-/**
- * Attach a run to an experiment and put its plate run block in the notebook,
- * unless the notebook already shows that run.
- *
- * The block goes in the protocol step the run was done for, straight after the
- * step's own data, and the step reads "in progress". Name the step with
- * `stepBlockId`; leave it out and the step is the one the experiment's steps
- * suggest (the first open step that names plates); pass
- * `null` to put the block at the end of the notebook. A run already in the
- * notebook (at the end, say) is moved into the step.
- */
 export async function addPlateRunToExperiment(
   client: DataClient,
   input: {
@@ -68,7 +51,6 @@ export async function addPlateRunToExperiment(
   let step: PlateStepRow | null = null
 
   if (input.stepBlockId !== null) {
-    // A notebook without steps (or a read that fails) just puts the block at the end.
     const steps = await recordSteps(client, input.recordId).catch(() => [])
 
     step = input.stepBlockId

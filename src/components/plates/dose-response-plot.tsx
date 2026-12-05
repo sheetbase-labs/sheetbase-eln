@@ -1,7 +1,3 @@
-/**
- * A small dose–response plot: the fitted points and the curve on a log-dose
- * axis, drawn as SVG so it needs no chart library.
- */
 import { t } from '#/copy'
 import type { SampleCurve } from '#/lib/plate-assay'
 import { curveValue } from '#/lib/curve-fit'

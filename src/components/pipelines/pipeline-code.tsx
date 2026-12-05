@@ -6,24 +6,6 @@ import { CodeBlock } from '#/components/ui/code-block'
 import { Muted } from '#/components/ui/layout'
 import { cn } from '#/lib/utils'
 
-/**
- * R5-SHELL-06 — presentation of pipeline code, temporary stores and step
- * navigation for the pipeline Overview.
- *
- * **The code block belongs to the kit.** It began here, as the one deliberate
- * payload renderer in an app that otherwise hand-rolled `<pre>` per screen; it
- * now lives at `#/components/ui/code-block` so the four other payload
- * surfaces can use it too, and this module keeps only what is about pipelines.
- * Its two standing decisions travelled with it: the code is text and is never
- * interpreted, and highlighting stays deferred rather than becoming a
- * dependency.
- */
-
-/**
- * An artefact whose store is temporary (R5-SHELL-06). The badge names the
- * store and the rule that ends it; the retention rule a person can act on is
- * stated next to the control that decides it, not only here.
- */
 export function TemporaryArtefact({
   children,
   className,
@@ -49,29 +31,16 @@ export interface PipelineStepConfig {
   name: string
   language: string
   statement: string
-  /** A plugin step has no code: this is the plugin step it runs and its settings. */
+
   plugin?: unknown
 }
 
-/**
- * Step navigation stays a route (R5-SHELL-06). `/pipelines/$pipelineId/steps`
- * is already linkable — it is the shell's Steps tab and edits the stored
- * configuration — so it is not converted to a `?step=n` parameter for
- * symmetry with the app-3 interface, whose step picker drove a single editor.
- */
 const pipelineStepsRoute = '/pipelines/$pipelineId/steps' as const
 
-/** The link to the step editor, with no search parameter (R5-SHELL-06). */
 function pipelineStepsLink(pipelineId: string) {
   return { to: pipelineStepsRoute, params: { pipelineId } }
 }
 
-/**
- * What happens to a transform's result (R5-SHELL-06). Intermediate step tables
- * are session temp tables dropped when the run ends; only the run's declared
- * output is written through a governed RPC and kept
- * (docs/subsystems/pipelines.md).
- */
 export function TemporaryResultNote() {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -85,10 +54,6 @@ export function TemporaryResultNote() {
   )
 }
 
-/**
- * The stored steps, in run order, each with its code and what happens to its
- * result.
- */
 export function PipelineSteps({
   pipelineId,
   steps,

@@ -20,13 +20,6 @@ import { useCommentThreads } from './comment-threads'
 import { CommentComposer } from './comment-composer'
 import { CommentThread } from './comment-thread'
 
-/**
- * REV-004: the anchored-comments panel for a submitted revision. Lists
- * threads, lets a workspace member create a top-level comment anchored to the
- * supplied target, reply, resolve and reopen. Live updates arrive through the
- * existing change-event channel: the coordinator invalidates
- * `commentsQueryKeys.forRevision` on a `comment` event (see live-events.ts).
- */
 export type CommentPanelProps = (
   | {
       revisionId: string
@@ -52,35 +45,22 @@ export type CommentPanelProps = (
 ) & {
   currentUserId: string | null
   currentUserName: string
-  /** Whether the viewer may write (workspace member). */
+
   canComment: boolean
-  /** A requested hit is focused only after the scoped read returns it. */
+
   focusCommentId?: string
-  /** Historical targets may still allow replies, but not a fresh root. */
+
   canCreate?: boolean
   className?: string
-  /**
-   * Beside a document: no thread count above the threads and no empty-state
-   * card, so a panel with nothing to show shows nothing.
-   */
+
   quiet?: boolean
-  /**
-   * The workspace whose members can be @mentioned and whose people are named on
-   * the comments. Without it authors read as "Reviewer" and there is no picker.
-   */
+
   workspaceId?: string
-  /**
-   * Record mode only: scope the panel to one block of the notebook. Threads on
-   * other blocks are hidden and a new comment is anchored to this block.
-   */
+
   blockId?: string
-  /** Only a viewer's visible current/frozen context may assess availability. */
+
   isTargetAvailable?: (comment: CommentWire) => boolean
-  /**
-   * REV-01.3: when provided, a new top-level comment becomes a private
-   * reviewer draft instead of being published immediately. The author cannot
-   * see it until the reviewer returns the submission with their comments.
-   */
+
   onDraftComment?: (input: {
     targetKind: CommentTargetKind
     target: CommentTarget
@@ -88,7 +68,6 @@ export type CommentPanelProps = (
   }) => void
 }
 
-/** What the panel's landmark is called on the surface it comments on. */
 function panelLabel(props: CommentPanelProps): string {
   if (props.sheet) return t('notebook.commentPanel.ariaLabel')
 
@@ -98,7 +77,6 @@ function panelLabel(props: CommentPanelProps): string {
   return t('notebook.commentPanel.ariaLabelReviewComments')
 }
 
-/** The empty panel's heading on the surface it comments on. */
 function emptyTitle(props: CommentPanelProps): string {
   if (props.sheet) return t('notebook.commentPanel.emptySheet')
 
@@ -108,7 +86,6 @@ function emptyTitle(props: CommentPanelProps): string {
   return t('notebook.commentPanel.emptyRevision')
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the panel is one thread list, one composer and one draft path over the same comments; the reading room's quiet mode only chooses which of them show.
 export function CommentPanel(props: CommentPanelProps) {
   const {
     targetKind,
@@ -168,21 +145,11 @@ export function CommentPanel(props: CommentPanelProps) {
       aria-label={panelLabel(props)}
       className={cn('space-y-3', className)}
     >
-      {quiet ? null : (
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Badge variant={openCount > 0 ? 'chg' : 'kind'}>
-              {threads.length} {threads.length === 1 ? 'thread' : 'threads'}
-            </Badge>
-            <span className="text-xs text-fg-muted">
-              {t('notebook.commentPanel.openResolved', {
-                openCount,
-                resolvedCount: threads.length - openCount,
-              })}
-            </span>
-          </div>
-        </header>
-      )}
+      <CommentPanelHeader
+        threads={threads.length}
+        openCount={openCount}
+        quiet={quiet}
+      />
 
       {loadError ? (
         <Notice tone="bad">
@@ -190,33 +157,20 @@ export function CommentPanel(props: CommentPanelProps) {
         </Notice>
       ) : null}
 
-      {loading ? (
-        <p className="text-xs text-fg-muted">
-          {t('notebook.commentPanel.loadingComments')}
-        </p>
-      ) : threads.length === 0 && !loadError ? (
-        quiet ? null : (
-          <EmptyState
-            icon="comment"
-            className="py-2"
-            title={emptyTitle(props)}
-            description={t('notebook.commentPanel.description')}
-          />
-        )
-      ) : (
-        <CommentThreadList
-          threads={threads}
-          currentUserId={currentUserId}
-          currentUserName={currentUserName}
-          canComment={canComment}
-          isTargetAvailable={isTargetAvailable}
-          names={names}
-          mentionCandidates={mentionCandidates}
-          replyMutation={actions.replyMutation}
-          resolveMutation={actions.resolveMutation}
-          reopenMutation={actions.reopenMutation}
-        />
-      )}
+      <CommentPanelThreads
+        props={props}
+        loading={loading}
+        loadError={loadError}
+        quiet={quiet}
+        threads={threads}
+        currentUserId={currentUserId}
+        currentUserName={currentUserName}
+        canComment={canComment}
+        isTargetAvailable={isTargetAvailable}
+        names={names}
+        mentionCandidates={mentionCandidates}
+        actions={actions}
+      />
 
       {canComment && canCreate ? (
         <CommentComposer
@@ -241,7 +195,98 @@ export function CommentPanel(props: CommentPanelProps) {
   )
 }
 
-/** The panel's threads, with the three writes each thread can make. */
+function CommentPanelHeader({
+  threads,
+  openCount,
+  quiet,
+}: {
+  threads: number
+  openCount: number
+  quiet: boolean
+}) {
+  if (quiet) return null
+
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <Badge variant={openCount > 0 ? 'chg' : 'kind'}>
+          {threads} {threads === 1 ? 'thread' : 'threads'}
+        </Badge>
+        <span className="text-xs text-fg-muted">
+          {t('notebook.commentPanel.openResolved', {
+            openCount,
+            resolvedCount: threads - openCount,
+          })}
+        </span>
+      </div>
+    </header>
+  )
+}
+
+function CommentPanelThreads({
+  props,
+  loading,
+  loadError,
+  quiet,
+  threads,
+  currentUserId,
+  currentUserName,
+  canComment,
+  isTargetAvailable,
+  names,
+  mentionCandidates,
+  actions,
+}: {
+  props: CommentPanelProps
+  loading: boolean
+  loadError: Error | null
+  quiet: boolean
+  threads: CommentThreadGroup[]
+  currentUserId: string | null
+  currentUserName: string
+  canComment: boolean
+  isTargetAvailable: ((comment: CommentWire) => boolean) | undefined
+  names: Record<string, string>
+  mentionCandidates: MentionCandidate[]
+  actions: CommentActions
+}) {
+  if (loading) {
+    return (
+      <p className="text-xs text-fg-muted">
+        {t('notebook.commentPanel.loadingComments')}
+      </p>
+    )
+  }
+
+  if (threads.length === 0) {
+    if (loadError || quiet) return null
+
+    return (
+      <EmptyState
+        icon="comment"
+        className="py-2"
+        title={emptyTitle(props)}
+        description={t('notebook.commentPanel.description')}
+      />
+    )
+  }
+
+  return (
+    <CommentThreadList
+      threads={threads}
+      currentUserId={currentUserId}
+      currentUserName={currentUserName}
+      canComment={canComment}
+      isTargetAvailable={isTargetAvailable}
+      names={names}
+      mentionCandidates={mentionCandidates}
+      replyMutation={actions.replyMutation}
+      resolveMutation={actions.resolveMutation}
+      reopenMutation={actions.reopenMutation}
+    />
+  )
+}
+
 function CommentThreadList({
   threads,
   currentUserId,

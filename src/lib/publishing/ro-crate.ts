@@ -1,17 +1,5 @@
-/**
- * RO-Crate packages for publishing a dataset version.
- *
- * The package is an RO-Crate 1.1: the data as CSV, a description of every
- * column (with its unit and ontology terms), the licence and the authors.
- * When a pipeline run produced the version it also carries a Workflow Run
- * Crate (https://www.researchobject.org/workflow-run-crate/): the pipeline as
- * the workflow, the run as a CreateAction with its parameters, the input
- * dataset versions and the output, so someone else can see exactly how the
- * numbers were made.
- *
- * Pure and deterministic: bytes derive from the input alone.
- */
 import { createHash } from 'node:crypto'
+import { z } from 'zod'
 
 import { delimitedHeaderLine, delimitedRowLine } from '../export/delimited'
 import type { ExportField, ExportRow } from '../export/delimited'
@@ -41,7 +29,7 @@ export interface CrateRun {
     version: number
     configuration: unknown
   }
-  /** The signed manifest of the run, when one was kept. */
+
   manifestDigest: string | null
 }
 
@@ -56,7 +44,7 @@ export interface DatasetCrateInput {
   exportedAt: string
   fields: ExportField[]
   rows: ExportRow[]
-  /** Ontology terms by field key. */
+
   terms: Record<string, CrateOntologyTerm[]>
   authors: Array<{ name: string }>
   license: PublicationLicense
@@ -64,9 +52,7 @@ export interface DatasetCrateInput {
   run: CrateRun | null
 }
 
-// JSON-LD extension values retain native values until JSON.stringify serializes the crate.
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-type Json = Record<string, unknown>
+type Json = Record<string, z.core.util.JSONType | undefined>
 
 const sha256 = (bytes: Uint8Array) =>
   createHash('sha256').update(bytes).digest('hex')
@@ -75,14 +61,21 @@ const PROCESS_PROFILE = 'https://w3id.org/ro/wfrun/process/0.5'
 const WORKFLOW_PROFILE = 'https://w3id.org/ro/wfrun/workflow/0.5'
 const PROVENANCE_PROFILE = 'https://w3id.org/ro/wfrun/provenance/0.5'
 
-// Preserve the existing open logical-type lookup, including ordinary object inheritance.
-// oxlint-disable-next-line anti-slop/no-known-value-widening
-const DATA_TYPE: Record<string, string> = {
-  integer: 'Integer',
-  decimal: 'Number',
-  boolean: 'Boolean',
-  date: 'Date',
-  timestamp: 'DateTime',
+function dataType(logicalType: string): string {
+  switch (logicalType) {
+    case 'integer':
+      return 'Integer'
+    case 'decimal':
+      return 'Number'
+    case 'boolean':
+      return 'Boolean'
+    case 'date':
+      return 'Date'
+    case 'timestamp':
+      return 'DateTime'
+    default:
+      return 'Text'
+  }
 }
 
 export interface BuiltCrate {
@@ -119,7 +112,6 @@ export async function buildDatasetCrate(
   const graph: Json[] = []
   const rootParts: Json[] = [{ '@id': csvPath }]
 
-  // The table and its columns.
   const columns = input.fields.map((field) => {
     const terms = input.terms[field.key] ?? []
 
@@ -128,7 +120,7 @@ export async function buildDatasetCrate(
       '@type': 'PropertyValue',
       name: field.label,
       alternateName: field.key,
-      valueType: DATA_TYPE[field.logicalType] ?? 'Text',
+      valueType: dataType(field.logicalType),
       unitText: field.unit ?? undefined,
       description: field.nullable ? undefined : 'Required',
       propertyID: terms.map((t) => t.iri),
@@ -163,7 +155,6 @@ export async function buildDatasetCrate(
     })
   }
 
-  // The licence and the authors.
   graph.push({
     '@id': input.license.url,
     '@type': 'CreativeWork',
@@ -287,49 +278,61 @@ export async function buildDatasetCrate(
       })
     }
 
-    // The run itself.
-    const paramEntities: Json[] = []
+    const paramEntities: Array<{
+      '@id': string
+      '@type': string
+      name: string
+      value: string | number | boolean | undefined
+    }> = []
 
-    // Native run metadata is enumerated without JSON-only validation or copying.
-    // SAFETY: the assertion follows a non-null, non-array object check; property values remain unknown.
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type
-    const asRecord = (v: unknown): Record<string, unknown> =>
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
-      v && typeof v === 'object' && !Array.isArray(v)
-        ? // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-          (v as Record<string, unknown>)
-        : {}
+    const parameters = z
+      .record(z.string(), z.unknown())
+      .safeParse(run.parameters).data
 
-    for (const [key, value] of Object.entries(asRecord(run.parameters))) {
+    for (const [key, value] of Object.entries(parameters ?? {})) {
       const id = `#param-${safeName(key, 'p')}`
+
+      const scalar = z
+        .union([z.string(), z.number(), z.boolean()])
+        .safeParse(value)
+
       paramEntities.push({
         '@id': id,
         '@type': 'PropertyValue',
         name: key,
-        // Native objects serialize through JSON.stringify; primitives stay unchanged here.
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof
-        value: typeof value === 'object' ? JSON.stringify(value) : value,
+
+        value:
+          value === null || !scalar.success
+            ? JSON.stringify(value)
+            : scalar.data,
       })
     }
 
     graph.push(...paramEntities)
 
-    const inputs = Object.entries(asRecord(run.inputVersions)).map(
-      ([key, value]) => {
-        const id = `#input-${safeName(key, 'i')}`
-        graph.push({
-          '@id': id,
-          '@type': 'PropertyValue',
-          name: key,
-          value:
-            // Input references retain the historical JSON/object versus native String coercion.
-            // oxlint-disable-next-line anti-slop/no-runtime-typeof, typescript/no-base-to-string
-            typeof value === 'object' ? JSON.stringify(value) : String(value),
-        })
+    const inputVersions = z
+      .record(z.string(), z.unknown())
+      .safeParse(run.inputVersions).data
 
-        return { '@id': id }
-      },
-    )
+    const inputs = Object.entries(inputVersions ?? {}).map(([key, value]) => {
+      const id = `#input-${safeName(key, 'i')}`
+
+      const scalar = z
+        .union([z.string(), z.number(), z.boolean()])
+        .safeParse(value)
+
+      graph.push({
+        '@id': id,
+        '@type': 'PropertyValue',
+        name: key,
+        value:
+          value === null || !scalar.success
+            ? JSON.stringify(value)
+            : String(scalar.data),
+      })
+
+      return { '@id': id }
+    })
 
     graph.push({
       '@id': `#run-${run.id}`,
@@ -364,7 +367,6 @@ export async function buildDatasetCrate(
         { '@id': workflowPath },
         { '@id': '#sheetbase-run-engine' },
       ]
-    // The workflow is the main entity of a Workflow Run Crate.
   }
 
   const root = {

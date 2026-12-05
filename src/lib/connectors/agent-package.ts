@@ -1,12 +1,7 @@
-/**
- * What goes in the folder-agent download, and the small facts the instrument
- * page needs about it. Pure, so the zip and the setup screens agree.
- */
 export type AgentSystem = 'windows' | 'mac' | 'linux'
 
 export const AGENT_SCOPES = ['files:write', 'datasets:write'] as const
 
-/** An agent that signed in this recently counts as running. */
 export const AGENT_SEEN_MINUTES = 20
 
 export const AGENT_SYSTEMS: Array<{
@@ -18,21 +13,17 @@ export const AGENT_SYSTEMS: Array<{
   { value: 'linux', folderExample: '/home/lab/results' },
 ]
 
-/** The name of the token made for one instrument's live-readings agent. */
 export function liveAgentTokenName(instrumentLabel: string): string {
   return `Live agent · ${instrumentLabel}`
 }
 
-/** The name of the token made for one robot's agent. */
 export function robotAgentTokenName(instrumentLabel: string): string {
   return `Robot agent · ${instrumentLabel}`
 }
 
-/** How the agent reaches the robot: its network address, or a folder its software reads. */
 export type RobotInput =
   { driver: 'opentrons'; address: string } | { driver: 'file'; dir: string }
 
-/** Where live readings come from: a log file the instrument keeps writing, or a network port. */
 export type LiveSourceInput =
   | { kind: 'file'; path: string; feed?: string; unit?: string }
   | {
@@ -43,16 +34,10 @@ export type LiveSourceInput =
       unit?: string
     }
 
-/** The name of the token made for one instrument's agent. */
 export function agentTokenName(connectorKey: string): string {
   return `Folder agent · ${connectorKey}`
 }
 
-/**
- * A connector key for an instrument: lowercase letters, digits and dashes,
- * starting with a letter (what the database accepts), and different for
- * instruments that share a name.
- */
 export function connectorKeyForInstrument(
   name: string,
   displayId: string,
@@ -91,7 +76,7 @@ export function agentFiles(input: {
   folder?: string
   credential: string
   system: AgentSystem
-  /** The instrument's id, needed to send live readings. */
+
   instrumentId?: string
   live?: LiveSourceInput[]
   robot?: RobotInput

@@ -12,14 +12,6 @@ import type { ConnectorWire } from '#/lib/connectors/types'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * Connector cards, client sharing, setup and page help
- * (`src/components/{integrations,client-sharing,setup,help}/`).
- *
- * Each reads at most a handful of things, so each story seeds them by query key
- * with `staleTime: Infinity`; none is saved, shared or finished, so nothing
- * reaches a database or the network.
- */
 const meta = {
   title: 'Settings/Connectors, sharing and setup',
   parameters: {
@@ -74,7 +66,6 @@ function connector(config: ConnectorWire['config']): ConnectorWire {
   }
 }
 
-/** An S3 source with its bucket set. */
 export const SourceSettings: Story = {
   decorators: [provider([])],
   render: () => (
@@ -91,7 +82,6 @@ export const SourceSettings: Story = {
   ),
 }
 
-/** A source with nothing set says what is missing. */
 export const SourceSettingsMissing: Story = {
   decorators: [provider([])],
   render: () => (
@@ -146,7 +136,6 @@ const pickupSeeds: ReadSeed[] = [
   },
 ]
 
-/** Where files from the watched-folder agent are kept and committed. */
 export const FolderPickup: Story = {
   decorators: [provider(pickupSeeds)],
   render: () => (
@@ -172,7 +161,6 @@ export const FolderPickupUnset: Story = {
   ),
 }
 
-/** Where a connector's rows went: a link to the dataset's Imports tab. */
 export const DatasetLanding: Story = {
   render: () => <DatasetLandingLink datasetId="ds-1" />,
 }
@@ -229,7 +217,6 @@ export const NotApprovedYet: Story = {
   ),
 }
 
-/** The first admin's one-click setup over Home. */
 export const LabSetup: Story = {
   decorators: [provider([])],
   render: () => (
@@ -243,7 +230,6 @@ export const LabSetup: Story = {
   ),
 }
 
-/** The help button for the page it sits on (here: Clients). */
 export const PageHelp: Story = {
   render: () => <ContextHelp />,
 }

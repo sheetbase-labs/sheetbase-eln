@@ -1,4 +1,3 @@
-/** Agent permissions copy, read as `t('features.agentPolicies.…')`. */
 export const copy = {
   cards: {
     setAgentPermission: {

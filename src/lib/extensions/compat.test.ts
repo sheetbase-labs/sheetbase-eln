@@ -1,7 +1,3 @@
-/**
- * EXT-03 compat/trust unit tests: semver ordering, range grammar, compat
- * states, update detection and the source-trust policy.
- */
 import { describe, expect, it } from 'vitest'
 
 import {

@@ -31,12 +31,10 @@ const BY_KIND = new Map<string, IconName>([
   ['report', 'report'],
 ])
 
-/** Plugin types may be arbitrary strings; unrecognised types keep the box fallback. */
 export type IconResult = Pick<SearchResult, 'kind' | 'matchedField'> & {
   resultType: string
 }
 
-/** The icon a result row leads with, from its type and, for records, its kind. */
 export function searchResultIconName(result: IconResult): IconName {
   if (result.resultType === 'record') return BY_KIND.get(result.kind) ?? 'box'
 

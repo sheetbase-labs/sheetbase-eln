@@ -123,7 +123,6 @@ const SCHEMAS_QUERY_KEY = ['ui-port', 'import', 'schemas'] as const
 
 export type { ImportSearch } from './import-search'
 
-/** Experiments to link a file to: searched on the server, not preloaded. */
 const experimentSearch = recordSearch(['Experiment'])
 
 const BUILT_IN_EXTENSIONS = ['.csv', '.tsv', '.tab', '.txt', '.json', '.xlsx']
@@ -135,12 +134,6 @@ interface ImportCommitResponseSummary {
   outcome: Record<string, number>
 }
 
-/**
- * DSET-05 — step 1: choose what the import writes into (an existing Dataset, or
- * a new one named here), then store the file checksum-first and parse it on the
- * server. The stored file's id becomes the import's address, so every later
- * step is linkable and recoverable (R5-SURF-04).
- */
 function TargetChoice({
   group,
   checked,
@@ -210,7 +203,6 @@ function useUploadContext() {
 }
 
 function useImportReaders() {
-  // File formats and tools that installed plugins add to the upload step.
   const pluginPoints = useExtensionPoints()
   const pluginImporters = pluginPoints.data.importers
   const pluginConnectors = pluginPoints.data.connectors
@@ -235,11 +227,7 @@ function useImportReaders() {
     [pluginImporterExtensions, pluginParsers],
   )
 
-  /** A file in a format a plugin reads becomes a table first; anything else is left alone. */
   async function readable(file: File): Promise<File> {
-    // An instrument's own file: a plugin parser that recognises it takes it.
-    // Formats Sheetbase already reads are only taken when the parser says
-    // what its files carry, so a parser can't swallow every CSV or sheet.
     const extension = fileExtension(file.name)
     const builtIn = BUILT_IN_EXTENSIONS.includes(extension)
 
@@ -268,8 +256,6 @@ function useImportReaders() {
           file,
         })
       } catch (error) {
-        // A parser that cannot tell from the outside (a sheet) may find the
-        // file isn't its instrument's after all; carry on with the usual read.
         if (!builtIn) throw error
       }
     }
@@ -321,12 +307,11 @@ function useUploadTarget({
 
   const [mode, setMode] = useState<'append' | 'new' | 'file' | null>(null)
 
-  // A file already read, waiting for its table's columns to be set up.
   const [columnsStage, setColumnsStage] = useState<{
     fileId: string
     filename: string
     sheet: ImportSheetPreview
-    /** The file as picked, so a plate run can take it on. */
+
     file: File
   } | null>(null)
 
@@ -339,7 +324,6 @@ function useUploadTarget({
     null,
   )
 
-  // The experiment the page was opened from is named before anything is picked.
   const initialExperiment = initialExperimentId
     ? experiments.data?.find((item) => item.id === initialExperimentId)
     : undefined
@@ -353,7 +337,7 @@ function useUploadTarget({
     : null
 
   const [instrumentId, setInstrumentId] = useState(initialInstrumentId ?? '')
-  // A file picked before the target is chosen is held here until it is.
+
   const [held, setHeld] = useState<File | null>(null)
   const [suggested, setSuggested] = useState<string | null>(null)
   const [holdError, setHoldError] = useState<string | null>(null)
@@ -362,8 +346,6 @@ function useUploadTarget({
   const datasetRows = datasets.data ?? []
   const structureRows = schemas.data ?? []
 
-  // With nothing to append to, a table made from the file itself is the way in:
-  // the first import never waits for someone to define columns.
   const { effectiveMode, targetReady } = uploadTargetState({
     mode,
     datasetCount: datasetRows.length,
@@ -424,19 +406,19 @@ function useUploadTarget({
 
 interface ImportUploadProps {
   workspaceId: string
-  /** The signed-in person a Dataset created here is attributed to. */
+
   createdByUserId: string | null
-  /** Preselects the instrument, e.g. from an instrument's "Upload a file" action. */
+
   initialInstrumentId?: string
-  /** Preselects the experiment, e.g. from the experiment the person is in. */
+
   initialExperimentId?: string
-  /** Preselects the Dataset to append to, e.g. from a Dataset's Re-import. */
+
   initialDatasetId?: string
-  /** The project in view; a Dataset created here belongs to it. */
+
   initialProjectId?: string
-  /** Where Cancel goes back to, when the person came from another page. */
+
   returnTo?: string
-  /** An embedded host retains the file and target before opening mapping. */
+
   onUploaded?: (fileId: string, search: ImportSearch) => Promise<void>
 }
 
@@ -474,12 +456,6 @@ function useImportUpload(props: ImportUploadProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  /**
-   * Step 1 hands the picked file straight to the shared transport. The pick's
-   * own progress and failure belong to the file field, which is why this
-   * function no longer tracks them: it resolves when the file is stored and
-   * parsed, and a rejection becomes the row's message with its retry.
-   */
   async function experimentProjectId(id: string): Promise<string | null> {
     if (!id) return null
     const loaded = experiments.data?.find((item) => item.id === id)
@@ -498,7 +474,6 @@ function useImportUpload(props: ImportUploadProps) {
     const file = await readable(picked)
 
     if (effectiveMode === 'file') {
-      // Read the file first; its columns are what the new table is made from.
       const upload = await uploadImportFile({ file, datasetId: null })
 
       if (!upload.sheet) {
@@ -526,8 +501,7 @@ function useImportUpload(props: ImportUploadProps) {
             schemaVersionId,
             name: newName,
             createdByUserId,
-            // A Dataset made for an experiment belongs to that experiment's
-            // project, unless the page it was started from named one.
+
             primaryProjectId:
               initialProjectId ?? (await experimentProjectId(experimentId)),
           }
@@ -565,11 +539,6 @@ function useImportUpload(props: ImportUploadProps) {
     })
   }
 
-  /**
-   * The file comes first. With a target already chosen it is stored at once;
-   * without one it is held, a Dataset is suggested from its name, and the
-   * person confirms where it goes.
-   */
   function pick(file: File | null): void | Promise<void> {
     setHoldError(null)
 
@@ -836,7 +805,6 @@ function UploadFileStep({
   )
 }
 
-/** Target selection and the context attached to the stored file. */
 function UploadTargetFields({
   upload,
   props,
@@ -1076,12 +1044,6 @@ function UploadContextFields({
   )
 }
 
-/**
- * R5-SURF-04 — steps 2 and 3 for one stored import. The file is re-derived
- * from the server by its id, the target and mapping come from the search pins,
- * and the review is recomputed on the server for the check step, so a reload
- * never trusts browser state for validity.
- */
 export function ImportMapCheckFlow({
   importId,
   search,
@@ -1128,8 +1090,6 @@ function useImportSource(importId: string, search: ImportSearch) {
 
   const datasetId = search.dataset ?? file.data?.datasetId ?? ''
 
-  // A committed import is a receipt: read-only, with a way to upload a
-  // corrected file. It is found among the Dataset's receipts by this file.
   const receipts = useQuery({
     queryKey: importQueryKeys.imports(datasetId),
     queryFn: () => fetchDatasetImports(client, datasetId),
@@ -1203,16 +1163,11 @@ function useImportMapping(
     file.data?.parser ??
     null
 
-  // No parser recognised the file: map its columns by hand. That is the normal
-  // way into a plain CSV or XLSX, so it is not an error and asks no one to
-  // choose; the Parser select above the map still offers a saved reader.
   const manual =
     chosenManual || (Boolean(file.data?.parsed) && !recognisedParser)
 
   const activeParser = manual ? null : recognisedParser
 
-  // Initialise once when both reads arrive. Later search writes must not reset
-  // the person's edits; the outer file/worksheet/target key owns their lifetime.
   if (!mappingReady && file.data && dataset) {
     setMappingValues(
       initialMappingValues(headers, fields, file.data.savedMapping, urlMapping),
@@ -1259,8 +1214,6 @@ function useImportMapping(
     return message ? [message] : []
   })
 
-  // A required Schema field no column feeds: the database refuses every row, so
-  // say so on the mapping instead of after Import.
   const mappedFieldIds = new Set(
     mappingDocument.sources.flatMap((entry) =>
       entry.fieldId ? [entry.fieldId] : [],
@@ -1419,8 +1372,6 @@ function useImportActions(
     setSaveWarning('')
 
     try {
-      // Saving the mapping as the parser's default is a convenience: a refused save
-      // (permission, parser rules) leaves the review, which writes nothing, available.
       if (activeParser?.parserId) {
         try {
           await saveParserMapping(client, {
@@ -1450,8 +1401,6 @@ function useImportActions(
     }
   }
 
-  /** The map screen's own Import: keep the mapping as the parser's default,
-   * then write the rows the review above already shows. */
   async function importNow() {
     if (!file.data || !datasetId || !review.data) return
 
@@ -1474,11 +1423,6 @@ function useImportActions(
     await runCommit()
   }
 
-  /**
-   * A refused row is fixed in the source file. The corrected file starts a new
-   * import with the target, experiment, instrument, parser and mapping this one
-   * used, so the person is not asked to choose them again.
-   */
   async function uploadCorrected(corrected: File) {
     const upload = await uploadImportFile({ file: corrected, datasetId })
     await navigate({
@@ -2534,7 +2478,6 @@ function AiSuggestionHint({
 
 type ReviewRow = ImportReviewResponse['rows'][number]
 
-/** The rows an import would add, flagged ones first, on the app's own grid. */
 function ReviewRowsGrid({ review }: { review: ImportReviewResponse }) {
   const columns = useMemo<RegistryColumn<ReviewRow>[]>(
     () => [
@@ -2597,8 +2540,7 @@ function ReviewTable({
   review: ImportReviewResponse | null
   loading: boolean
   onCorrectedFile?: (file: File) => Promise<void> | void
-  /** `rows` is the table with its refusals, `aside` the summary beside it,
-   * `all` both stacked (the review step). */
+
   part?: 'all' | 'rows' | 'aside'
   target?: string | null
 }) {

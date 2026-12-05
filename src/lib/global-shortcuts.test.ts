@@ -15,7 +15,6 @@ function makeHandlers() {
   }
 }
 
-/** A real keydown with its default action spied on, so ordering is observable. */
 function event() {
   const keyboardEvent = new KeyboardEvent('keydown', { key: 'k' })
 

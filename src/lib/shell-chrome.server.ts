@@ -1,8 +1,3 @@
-/**
- * Shell chrome data (SHELL). The top bar's notification bell and the
- * sidebar's pins are per-user; both are read here on the server so
- * the shell renders them during SSR instead of flashing an empty rail.
- */
 import { db } from '#/db/client.server'
 import {
   notebookTemplatePath,
@@ -12,10 +7,6 @@ import {
 
 import type { Notification, NotificationTarget } from '#/components/types'
 
-/**
- * A pin as the sidebar renders it: under the page it belongs to (`page` is a
- * sidebar page key such as `experiments` or `instruments`).
- */
 export interface ShellPinned {
   kind: string
   id: string
@@ -43,7 +34,6 @@ interface NotificationRow {
   read_at: Date | null
 }
 
-/** The most pins the sidebar lists under any one page. */
 const PINS_PER_PAGE = 8
 
 function escapeHtml(value: string): string {
@@ -54,13 +44,6 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;')
 }
 
-/**
- * Every pin of the caller's, newest first, each placed under the sidebar page
- * that lists that kind of thing. A record goes under the page for its kind
- * (Experiments, Samples, ...) or the page its model is ticked for (Requests,
- * Incidents, Registry). Pins with no sidebar page, and archived or deleted
- * things, are left out.
- */
 export async function getShellPinned(
   workspaceId: string,
   userId: string,
@@ -189,7 +172,6 @@ function relativeWhen(createdAt: Date, now: Date): string {
   return `${days}d`
 }
 
-/** The caller's most recent notifications, newest first. */
 export async function getShellNotifications(
   workspaceId: string,
   userId: string,
@@ -215,8 +197,6 @@ export async function getShellNotifications(
   }))
 }
 
-/** The pages this lab took out of everyone's sidebar (Settings > Lab setup >
- * Sidebar). A read that fails hides nothing. */
 export async function getShellHiddenPages(
   workspaceId: string,
 ): Promise<string[]> {

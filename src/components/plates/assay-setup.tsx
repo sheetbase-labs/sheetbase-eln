@@ -1,8 +1,3 @@
-/**
- * The assay setup a plate design remembers, in the New plate run dialog: pick
- * the assay's design and the controls and settings come with it, and the first
- * plate of an assay can be remembered for the next one.
- */
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
@@ -13,7 +8,6 @@ import type { AssayDesign, AssaySetup } from '#/lib/plate-assay-setup'
 import { controlsLine, setupLines } from './assay-setup-lines'
 import type { AssaySetupChoice } from './use-assay-setup'
 
-/** The remembered setup of the chosen design, said back in plain words. */
 function RememberedSetup({
   design,
   setup,
@@ -44,7 +38,6 @@ function RememberedSetup({
   )
 }
 
-/** Remember this plate's controls and settings: on the design, or as a new assay. */
 function RememberSetupChoice({ choice }: { choice: AssaySetupChoice }) {
   const { design } = choice
 
@@ -81,11 +74,6 @@ function RememberSetupChoice({ choice }: { choice: AssaySetupChoice }) {
   return null
 }
 
-/**
- * How the plate is read: screened for hits against its controls, or quantified
- * off a standard curve. The assay's design remembers the answer, so it is asked
- * once per assay.
- */
 function ReadMethodFields({ choice }: { choice: AssaySetupChoice }) {
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -130,11 +118,6 @@ function ReadMethodFields({ choice }: { choice: AssaySetupChoice }) {
   )
 }
 
-/**
- * What the dialog says about the assay's setup: the one the design remembers,
- * and the offer to remember this plate's. A plate read with a layout has its
- * controls in the layout, so it has no control columns to remember.
- */
 export function AssaySetupSection({
   choice,
   hasLayout,

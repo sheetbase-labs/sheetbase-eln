@@ -1,14 +1,3 @@
-/**
- * CORE-04.2 Record-reference cell contract.
- *
- * A Sheet Record-reference cell is the interaction/display type for a
- * structured Record relationship. The persisted value is always the Record
- * UUID. Human Record ID and Name are display/search only. The UUID is written
- * solely to the column's authoritative Sheet write-back target (Dataset
- * reference field, Instance-local field, or Model reference field). Notebook
- * `create_record_link` is a separate contextual link and is not created as a
- * side effect of this cell.
- */
 import { z } from 'zod'
 
 const referenceText = z.string()
@@ -68,9 +57,8 @@ export class RecordReferenceCellError extends Error {
   }
 }
 
-export function parsePersistedRecordReference(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Persisted cells enter raw; required/empty handling precedes immediate string and UUID decoding to preserve the existing exception codes and messages.
-  value: unknown,
+export function parsePersistedRecordReference<Value>(
+  value: Value,
   contract: Pick<RecordReferenceCellContract, 'nullable'>,
 ): string | null {
   if (value === null || value === undefined || value === '') {

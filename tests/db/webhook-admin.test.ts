@@ -1,14 +1,3 @@
-/**
- * ADMIN-02 — Webhook admin-plane database coverage.
- *
- * Exercises the exact operation paths the new admin server functions call
- * (subscription list SELECT, EVENT-02 health/list/replay RPCs, status
- * update, secret rotation) through JWT-stamped sessions — the same claims
- * mechanism `getScopedClient` uses — and proves fail-closed capability
- * enforcement per row-action plus workspace isolation. No new tables: all
- * metadata comes from the source `webhook_subscriptions` / `webhook_deliveries`
- * tables.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -83,8 +72,6 @@ beforeAll(async () => {
   )
   subId = rows[0].result.subscription.id
 
-  // Seed delivery history directly: one dead letter with a reason, one
-  // failed, one pending (owned by the retry sweep, never replayable).
   const seed: Array<[string, string, string, string | null, string | null]> = [
     [
       '00000000-0000-4000-8000-0000000008d1',
@@ -144,7 +131,6 @@ async function asUser(userId: string, workspaceId: string): Promise<Client> {
   return c
 }
 
-/** The subscription-list SELECT used by listWebhookSubscriptionsFn. */
 const LIST_SUBSCRIPTIONS_SQL = `SELECT id, key, url, description, event_types, status,
        max_retries, failure_threshold, consecutive_failures,
        rate_limit_per_minute,

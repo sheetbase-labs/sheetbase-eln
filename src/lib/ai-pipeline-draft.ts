@@ -11,32 +11,19 @@ import { viewConfigErrors } from './pipelines/config-view'
 import type { PipelineViewStep as PipelineStep } from './pipelines/config-view'
 import { isStarterStatement } from './pipelines/python'
 
-/**
- * Plain-English pipelines: a description becomes the inputs, parameters, SQL
- * steps and output a person would otherwise fill in by hand. The model only
- * sees the schemas and datasets the workspace really has, named by short keys
- * (s1, d1) so a long id is never copied wrongly; the answer is checked against
- * them and against the shared pipeline contract before anything is offered.
- * The result is a draft: it is shown as a card, the person applies it to the
- * draft version, and publishing stays a separate human step.
- */
-
 const MAX_SCHEMAS = 40
 const MAX_DATASETS = 40
 const MAX_FIELDS_PER_SCHEMA = 40
 const MAX_STEPS = 10
 
-/** A Dataset Schema the draft may read from or write to. */
 export interface DraftSchemaOption {
-  /** Dataset Schema id (what an input's `schemaId` holds). */
   definitionId: string
-  /** The active Dataset Schema Version a new dataset would be created from. */
+
   versionId: string
   name: string
   fields: Array<{ key: string; type: string }>
 }
 
-/** An existing dataset an append output could extend. */
 export interface DraftDatasetOption {
   id: string
   name: string
@@ -48,14 +35,13 @@ export interface PipelineDraftContext {
   datasets: DraftDatasetOption[]
 }
 
-/** The editable parts of the pipeline configuration a draft can set. */
 export interface PipelineDraftConfig {
   description: string | null
   inputs: PipelineInput[]
   parameters: PipelineParameter[]
-  /** The first step. */
+
   transform: { language: 'sql'; statement: string }
-  /** Every step after the first. */
+
   steps: PipelineStep[]
   output: {
     mode: 'create' | 'append' | 'none'
@@ -68,15 +54,14 @@ export interface PipelineDraftConfig {
 
 export interface PipelineDraftProposal {
   config: PipelineDraftConfig
-  /** One plain sentence on what the pipeline does. */
+
   summary: string
-  /** Plain-English lines for the card: one per part the draft sets. */
+
   lines: string[]
-  /** Parts of the answer that did not check out and were left out. */
+
   skipped: string[]
 }
 
-/** What the page already holds, so a follow-up asks for a revision. */
 export interface CurrentPipelineDraft {
   description?: string | null
   inputs?: PipelineInput[]
@@ -103,7 +88,7 @@ const answerSchema = z.object({
       z.object({
         name: z.string(),
         type: z.string().nullish(),
-        default: z.unknown().optional(),
+        default: z.json().optional(),
         description: z.string().nullish(),
       }),
     )
@@ -212,8 +197,10 @@ function cleanSql(raw: string): string {
     .trim()
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Model JSON defaults enter here untrusted and are normalized to the selected parameter's primitive contract.
-function coerceDefault(type: ParameterType, value: unknown) {
+function coerceDefault(
+  type: ParameterType,
+  value: z.core.util.JSONType | undefined,
+) {
   if (value === undefined || value === null || value === '') return undefined
 
   if (type === 'integer') {
@@ -238,11 +225,6 @@ function coerceDefault(type: ParameterType, value: unknown) {
   return z.string().safeParse(value).data
 }
 
-/**
- * Turn the model's answer into a draft, keeping only what checks out. Returns
- * null when nothing usable (no SQL step, or a configuration the contract would
- * refuse) came back.
- */
 export function parsePipelineDraftAnswer(
   text: string,
   context: PipelineDraftContext,
@@ -373,7 +355,6 @@ export function parsePipelineDraftAnswer(
     output,
   }
 
-  // A placeholder for a parameter nobody declared would fail on the first run.
   const declared = new Set(parameters.map((p) => p.name))
 
   for (const sql of sqlSteps.map((step) => step.sql)) {
@@ -381,7 +362,6 @@ export function parsePipelineDraftAnswer(
       if (!declared.has(match[1])) return null
   }
 
-  // The same contract the server applies: a draft it would refuse is not offered.
   const errors = viewConfigErrors({
     configVersion: 2,
     mode: 'standard',

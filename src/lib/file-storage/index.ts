@@ -1,17 +1,3 @@
-/**
- * Object-storage abstraction (SCI-003, decision 0028).
- *
- * Bytes live behind this boundary, never proxied through the `/api/db` JSON
- * boundary. The interface is backend-independent: the local filesystem
- * implementation is the development/orb default (no cloud credentials); an
- * S3-compatible implementation mints presigned URLs in production. Storage
- * keys are server-generated and backend-independent.
- *
- * Upload is streamed and size-bounded: bytes are piped in fixed-size chunks
- * and the running byte count is checked against the cap on every chunk, so an
- * oversized upload is aborted before the file is materialised. The whole file
- * is never held in application memory as a single buffer.
- */
 import { createHash, randomUUID, webcrypto } from 'node:crypto'
 import { mkdir, open, rm, stat } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
@@ -28,11 +14,6 @@ export * from './types'
 
 const CHUNK_SIZE = 64 * 1024
 
-/**
- * Filesystem-backed `ObjectStorage`. Objects are stored at
- * `<FILE_STORAGE_DIR>/<storageKey>`. The storage key is server-generated and
- * contains no user input, so path-joining is injection-safe.
- */
 export class LocalFileStorage implements ObjectStorage {
   private readonly root: string
 
@@ -41,9 +22,6 @@ export class LocalFileStorage implements ObjectStorage {
   }
 
   private path(storageKey: string): string {
-    // storage_key matches ^<uuid>/<uuid>/<hex32>$ (DB check constraint). It is
-    // server-generated and never derived from a user filename, so joining is
-    // safe. Resolve and verify the result stays under root.
     const safe = join(this.root, storageKey)
 
     if (!safe.startsWith(this.root)) {
@@ -167,7 +145,6 @@ export function s3ConfigFromEnv(): S3StorageConfig | null {
   }
 }
 
-/** Build one named backend from the environment. */
 export function createObjectStorage(name: StorageBackendName): ObjectStorage {
   if (name === 'local') return new LocalFileStorage()
 
@@ -185,12 +162,6 @@ export function createObjectStorage(name: StorageBackendName): ObjectStorage {
   return new S3ObjectStorage(config)
 }
 
-/**
- * Reads try the configured backend first, then any other backend that could
- * still hold the file. Switching backends therefore never makes files vanish
- * while they are being copied across (see `scripts/storage-copy.ts`). New
- * files are written, and removed files deleted, on every backend.
- */
 export class ChainedObjectStorage implements ObjectStorage {
   constructor(
     private readonly primary: ObjectStorage,
@@ -240,18 +211,14 @@ export class ChainedObjectStorage implements ObjectStorage {
   async delete(storageKey: string): Promise<void> {
     await this.primary.delete(storageKey)
 
-    for (const fallback of this.fallbacks) {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The primary's copy goes first and each fallback after it, so a read between the two never finds the deleted object still served.
-      await fallback.delete(storageKey).catch(() => undefined)
-    }
+    await Promise.all(
+      this.fallbacks.map((fallback) =>
+        fallback.delete(storageKey).catch(() => undefined),
+      ),
+    )
   }
 }
 
-/**
- * Returns the configured backend (database by default). The other backends
- * stay readable behind it so a switch can be made without losing access to
- * files that have not been copied yet.
- */
 export function getObjectStorage(): ObjectStorage {
   if (cached) return cached
   const name = env.FILE_STORAGE_BACKEND
@@ -270,17 +237,12 @@ export function getObjectStorage(): ObjectStorage {
   return cached
 }
 
-/** For tests: inject a backend or reset to the configured one. */
 export function setObjectStorageForTesting(
   backend: ObjectStorage | null,
 ): void {
   cached = backend
 }
 
-/**
- * Generates a server-side storage key independent of any user filename:
- * `<workspaceId>/<fileObjectId>/<random32hex>`.
- */
 export function generateStorageKey(
   workspaceId: string,
   fileObjectId: string,
@@ -290,7 +252,6 @@ export function generateStorageKey(
   return `${workspaceId}/${fileObjectId}/${random}`
 }
 
-/** Fresh server-generated file object id. */
 export function newFileObjectId(): string {
   return randomUUID()
 }

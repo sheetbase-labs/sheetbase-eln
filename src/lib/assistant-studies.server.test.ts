@@ -51,22 +51,19 @@ const DESIGN = {
   metadata_version: 2,
 }
 
-/** A wire row these cards read: a flat fixture of the fields a card uses. */
 type StudyRow = { [field: string]: string | number | boolean | null }
 
-/** The fixture rows each list resource answers with. */
 interface StudyRows {
   [resource: string]: StudyRow[]
 }
 
-/** The client methods these cards call; no other DataClient member is reached. */
 interface StubClientMethods {
   list: (resource: string, query?: string) => Promise<StudyRow[]>
 }
 
 function stubClient(methods: StubClientMethods): DataClient {
   // SAFETY: every card here reads its rows through `list`, which this double
-  // supplies; no other DataClient member is reached.
+
   return methods as DataClient
 }
 

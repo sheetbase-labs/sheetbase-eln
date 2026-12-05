@@ -1,7 +1,3 @@
-/**
- * A plate read by its standard curve: what each sample came to, and the curve
- * it was read off. The answer is a concentration per sample, not a hit.
- */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
@@ -108,13 +104,12 @@ function resultColumns(
   ]
 }
 
-/** What each sample came to, in the assay's own unit. */
 export function QuantifyResultsTab({
   result,
   action,
 }: {
   result: QuantifyResult
-  /** The way to give the results to the samples, when the person may. */
+
   action?: React.ReactNode
 }) {
   const unlinked = result.samples.some((s) => s.sampleId === null)
@@ -184,7 +179,6 @@ const standardColumns: RegistryColumn<StandardPoint>[] = [
   },
 ]
 
-/** The standard curve and the standards it was fitted to. */
 export function StandardCurveTab({ result }: { result: QuantifyResult }) {
   const curve = result.curve
 
@@ -220,7 +214,6 @@ export function StandardCurveTab({ result }: { result: QuantifyResult }) {
   )
 }
 
-/** Give each sample its result as a measurement, so the sample's page shows it. */
 export function PublishMeasurementsButton({ runId }: { runId: string }) {
   const queryClient = useQueryClient()
 

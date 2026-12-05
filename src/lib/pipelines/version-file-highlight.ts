@@ -1,9 +1,3 @@
-/**
- * Colours for the version file: which stretch of each line is a key, a string,
- * a comment, a reference or SQL. Like the SQL tokenizer it only decides colour;
- * the file is checked by `checkVersionFile`. The spans of a line always join
- * back to exactly that line, so they can be drawn behind the textarea.
- */
 import { tokenizeSql } from './sql-highlight'
 
 export type SpanKind = 'key' | 'str' | 'cm' | 'ref' | 'sid' | 'kw' | 'plain'
@@ -16,7 +10,6 @@ export interface Span {
 const KEY_LINE = /^(\s*)(- +)?([A-Za-z_][\w-]*)(:)(?=\s|$)(.*)$/
 const BLOCK_START = /^[|>][+-]?\d*\s*(#.*)?$/
 
-/** Strings, references and keys inside a value (a flow map keeps keys there). */
 const VALUE_PART =
   /(\s#.*$)|("(?:[^"\\]|\\.)*"|'[^']*')|(\$[A-Za-z_]\w*|\{\{[^}]*\}\})|([A-Za-z_][\w-]*)(?=:(?:\s|$))/g
 
@@ -39,17 +32,16 @@ function valueSpans(text: string, plain: SpanKind = 'plain'): Span[] {
   return spans
 }
 
-// oxlint-disable-next-line anti-slop/no-known-value-widening -- keyed by the SQL highlighter's token names, which are open strings.
-const SQL_KIND: Record<string, SpanKind> = {
-  keyword: 'kw',
-  string: 'str',
-  comment: 'cm',
-  parameter: 'ref',
-}
+const SQL_KIND = new Map<string, SpanKind>([
+  ['keyword', 'kw'],
+  ['string', 'str'],
+  ['comment', 'cm'],
+  ['parameter', 'ref'],
+])
 
 function sqlSpans(text: string): Span[] {
   return tokenizeSql(text).map((token) => ({
-    kind: SQL_KIND[token.kind] ?? 'plain',
+    kind: SQL_KIND.get(token.kind) ?? 'plain',
     text: token.text,
   }))
 }
@@ -59,16 +51,25 @@ const PYTHON_WORDS =
 
 export function pythonSpans(text: string): Span[] {
   const spans: Span[] = []
+
   const part = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|([A-Za-z_]\w*)/g
+
   let last = 0
 
   for (const m of text.matchAll(part)) {
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- an unmatched regex group is undefined at runtime.
-    if (m[3] !== undefined && !PYTHON_WORDS.test(m[3])) continue
+    const first = m[0].charAt(0)
+    const word = /[A-Za-z_]/.test(first)
+
+    if (word && !PYTHON_WORDS.test(m[0])) continue
 
     if (m.index > last)
       spans.push({ kind: 'plain', text: text.slice(last, m.index) })
-    spans.push({ kind: m[1] ? 'cm' : m[2] ? 'str' : 'kw', text: m[0] })
+
+    spans.push({
+      kind:
+        first === '#' ? 'cm' : first === '"' || first === "'" ? 'str' : 'kw',
+      text: m[0],
+    })
     last = m.index + m[0].length
   }
 
@@ -77,7 +78,6 @@ export function pythonSpans(text: string): Span[] {
   return spans
 }
 
-/** One list of spans per line of the file. */
 export function highlightFile(text: string): Span[][] {
   const out: Span[][] = []
 
@@ -159,7 +159,6 @@ export function highlightFile(text: string): Span[][] {
   return out
 }
 
-/** The coloured stretches of the file as offsets into its text, for the editor. */
 export function fileTokens(
   text: string,
 ): Array<{ from: number; to: number; kind: SpanKind }> {
@@ -173,7 +172,6 @@ export function fileTokens(
       at += span.text.length
     }
 
-    // The line break the file's lines were split on.
     at += 1
   }
 

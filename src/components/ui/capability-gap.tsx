@@ -6,19 +6,6 @@ import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/**
- * Capability gap: the honest state for an area whose capability is not built
- * in this deployment yet (a DB-first build). It is not an error and not an
- * empty state — nothing is missing from anyone's records. It says what the
- * area will do, what to use today instead, and, for admins only, the roadmap
- * item that tracks it.
- *
- * Usage: use it only when the capability does not exist in this deployment.
- * Use EmptyState when the capability exists but has no data, a danger Banner
- * when a request failed, and the denied Notice when the person lacks
- * permission. Always offer at least one real alternative link; never show
- * sample data inside a gap. The roadmap chip is for admins, never clients.
- */
 export type CapabilityGapLink = {
   label: React.ReactNode
   link: LinkProps
@@ -27,19 +14,15 @@ export type CapabilityGapLink = {
 
 type Props = {
   title: React.ReactNode
-  /** One or two sentences: what this area will do once the capability exists. */
+
   will: React.ReactNode
-  /**
-   * What exists today instead. The first link is the most useful. Omit only
-   * when the gap is a single column or figure with no alternative destination
-   * (a page-level gap should still offer a real next step).
-   */
+
   instead?: CapabilityGapLink[]
-  /** Roadmap item, e.g. RM-112. Shown only when `admin` is true. */
+
   roadmap?: string
   admin?: boolean
   icon?: IconName
-  /** page: in place of a tab's content. inline: inside a panel or inspector. */
+
   variant?: 'page' | 'inline'
   className?: string
 }

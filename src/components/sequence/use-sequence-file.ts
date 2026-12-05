@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { parseSequenceFile } from '#/lib/sequence'
 import type { ParsedSequence } from '#/lib/sequence'
 
-/** Download a stored file and read it as GenBank or FASTA. */
 export async function loadSequenceFile(
   fileRecordId: string,
 ): Promise<ParsedSequence[]> {

@@ -1,12 +1,7 @@
-/**
- * Validation as the app reads and starts it: who may, the runs so far, and the
- * pack download. Runs and the pack go through the session-only routes.
- */
 import { z } from 'zod'
 import type { DataClient } from '#/lib/data-client'
 import type { ValidationRunRecord } from './types'
 
-/** One check result as the run route serialises it. */
 const checkResultSchema = z.object({
   id: z.string(),
   kind: z.enum(['iq', 'oq']),
@@ -20,7 +15,6 @@ const checkResultSchema = z.object({
   durationMs: z.number(),
 })
 
-/** A finished run: the record the validation page reads and reports. */
 const validationRunSchema: z.ZodType<ValidationRunRecord> = z.object({
   id: z.string(),
   workspace_id: z.string(),

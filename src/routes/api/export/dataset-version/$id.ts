@@ -1,7 +1,3 @@
-/**
- * DATA-02 Dataset Version export route (immutable snapshot). GET with:
- *   ?format=csv|tsv|json|ndjson|xlsx|parquet  (default csv)
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleDatasetExport } from '#/lib/export/routes'

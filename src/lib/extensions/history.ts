@@ -1,16 +1,3 @@
-/**
- * EXT-03 — Extension lifecycle + invocation history.
- *
- * Read model over the authoritative `api.change_events` stream (via the
- * permission-aware `api.audit_events` RPC, owned by GOV-03): lifecycle
- * transitions are the `extension`-entity events for the install row
- * (create on install, update on enable/disable/update, delete on remove),
- * and invocation history is any canonical event whose payload carries the
- * extension audit identity (`extension_id`, stamped by callers that perform
- * durable extension-attributed writes — see `extensionInvocationAudit`).
- * The admin Extensions section renders both from this one source; nothing
- * here creates a second event system.
- */
 import type { DataClient } from '../data-client'
 import { fetchAuditEvents } from '../audit-history'
 import type { AuditEventWire } from '../audit-history'
@@ -23,11 +10,6 @@ export interface ExtensionHistoryEntry {
   kind: ExtensionHistoryKind
 }
 
-/**
- * Fetch one page of history for an extension install, lifecycle first
- * (deterministic sequence-descending merge, deduped by event id). The RPC
- * enforces workspace membership; callers surface the permission error.
- */
 export async function fetchExtensionHistory(
   client: DataClient,
   extensionId: string,
@@ -59,7 +41,6 @@ export async function fetchExtensionHistory(
   }))
 }
 
-/** Classify one history event relative to an extension install. */
 export function classifyExtensionHistoryEvent(
   event: AuditEventWire,
   extensionId: string,
@@ -82,7 +63,6 @@ export function classifyExtensionHistoryEvent(
   return 'other'
 }
 
-/** Short human phrase for one history event; never fabricates values. */
 export function describeExtensionHistoryEvent(
   entry: ExtensionHistoryEntry,
 ): string {

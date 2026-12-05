@@ -6,15 +6,6 @@ import type { ComingUpGroup, PickUpItem } from '#/lib/home-quiet'
 import type { RecentItem } from '#/lib/recents'
 import { screenRoutes } from './screen-stories'
 
-/**
- * Quiet Home (`src/components/home/home-quiet.tsx`).
- *
- * Home when nothing, or only one thing, is waiting on the person: the all-clear
- * (or the one waiting item), what is coming up, work to pick up, how projects
- * stand, and the Today / Start something / Team activity inspector. A section
- * with nothing to show is omitted rather than rendered empty. The page is a pure
- * function of its props, so each story is the real inputs, with no read behind it.
- */
 const meta = {
   title: 'Home/Quiet home',
   parameters: {
@@ -132,12 +123,10 @@ const base = {
   timeZone: 'Europe/London',
 }
 
-/** Nothing waiting: the all-clear, then what is coming up. */
 export const AllClear: Story = {
   render: () => <HomeQuiet {...base} pace="quiet" waiting={null} />,
 }
 
-/** Exactly one thing waiting is named, with why it is there. */
 export const OneThingWaiting: Story = {
   render: () => (
     <HomeQuiet
@@ -153,7 +142,6 @@ export const OneThingWaiting: Story = {
   ),
 }
 
-/** A new workspace: every section is omitted rather than shown empty. */
 export const NothingYet: Story = {
   render: () => (
     <HomeQuiet

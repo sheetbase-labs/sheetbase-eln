@@ -1,10 +1,13 @@
-/**
- * Suppliers (migration 0100). There is no supplier table: any record model can
- * be ticked as the lab's supplier list, and its records are the suppliers. A
- * ready-made Supplier model is offered for a lab that has none. A reagent
- * order names the supplier record it was placed with.
- */
+import { z } from 'zod'
+import { toJson } from '#/lib/json'
+
 import type { DataClient } from '#/lib/data-client'
+
+const jsonFields = z.array(z.json())
+
+function fieldsPayload(fields: readonly StarterSupplierField[]) {
+  return jsonFields.parse(toJson(fields))
+}
 
 export const supplierKeys = {
   all: ['suppliers'] as const,
@@ -20,7 +23,6 @@ export interface SupplierRecord {
   kind: string
 }
 
-/** The keys of the record models ticked as a supplier list. */
 export async function fetchSupplierModelKeys(
   client: DataClient,
 ): Promise<string[]> {
@@ -32,7 +34,6 @@ export async function fetchSupplierModelKeys(
   return rows.map((row) => row.model_key)
 }
 
-/** Every live supplier across the supplier lists, by name. */
 export async function fetchSuppliers(
   client: DataClient,
   modelKeys: readonly string[],
@@ -63,7 +64,6 @@ export interface StarterSupplierField {
   show_in_list?: boolean
 }
 
-/** The fields a ready-made Supplier model starts with. */
 export const SUPPLIER_STARTER = {
   key: 'supplier',
   name: 'Supplier',
@@ -86,6 +86,6 @@ export async function createSupplierModel(client: DataClient): Promise<void> {
     p_name: SUPPLIER_STARTER.name,
     p_prefix: SUPPLIER_STARTER.prefix,
     p_description: SUPPLIER_STARTER.description,
-    p_fields: SUPPLIER_STARTER.fields,
+    p_fields: fieldsPayload(SUPPLIER_STARTER.fields),
   })
 }

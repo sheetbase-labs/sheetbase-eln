@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 
-/**
- * The v3 select is the native `<select>` styled like `Input`, so a story is
- * about what the platform already gives us: a labelled control, grouped
- * options, a disabled option, and a touch-friendly height below `md`.
- */
 const meta = {
   title: 'UI/Select',
   component: Select,
@@ -28,7 +23,6 @@ export const Default: Story = {
   ),
 }
 
-/** `<optgroup>` labels and disabled options are the native element's own. */
 export const GroupsAndDisabledOptions: Story = {
   render: (args) => (
     <Select {...args} aria-label="Unit" defaultValue="mg_per_ml">
@@ -47,7 +41,6 @@ export const GroupsAndDisabledOptions: Story = {
   ),
 }
 
-/** `md` is the field size; `sm` is the toolbar size. Both grow on a phone. */
 export const Sizes: Story = {
   render: () => (
     <div className="grid gap-4">
@@ -101,7 +94,6 @@ export const States: Story = {
   ),
 }
 
-/** Wrap in `Field` and the control takes its name from the label. */
 export const InField: Story = {
   render: () => (
     <Field

@@ -1,10 +1,3 @@
-/**
- * Plate runs for the demo: a capsid ELISA read on the plate reader, analysed
- * against its standard curve with the same analysis the Plates page runs, and a
- * second plate laid out and waiting for its readout. The numbers come from a
- * four-parameter curve with a little reproducible noise, so the fit, the
- * replicate spread and the quality checks are real results, not pasted ones.
- */
 import { sql } from 'drizzle-orm'
 
 import { analysePlate, defaultAssayConfig } from '#/lib/plate-assay'
@@ -24,7 +17,6 @@ type Db = Parameters<SeedStep['run']>[0]
 const AAV9 = '00000000-0000-4000-8000-000000000320'
 const ELISA_PROJECT = '00000000-0000-4000-8000-00000000032b'
 
-/** A small, repeatable pseudo-random sequence so a reseed gives the same plate. */
 function noise(seed: number): () => number {
   let state = seed
 
@@ -55,7 +47,6 @@ const SAMPLE_IDS = [
   'SMP-2247',
 ] as const
 
-/** Concentration in the well, ng/mL, after the 1:50 dilution. */
 const SAMPLE_CONC = [18, 22, 15, 31, 27, 9.5, 12, 24] as const
 
 export async function seedDesignPlates(db: Db): Promise<void> {
@@ -75,8 +66,6 @@ export async function seedDesignPlates(db: Db): Promise<void> {
       Math.round((value + rnd() * 0.05 * Math.max(0.2, value)) * 1000) / 1000
   }
 
-  // Standards in columns 1 and 2, blanks in column 3, samples in duplicate down
-  // columns 4 to 11 (a pair of rows each: A/B and E/F).
   for (const [i, conc] of STANDARDS.entries()) {
     for (const col of [1, 2]) {
       add(
@@ -145,7 +134,6 @@ export async function seedDesignPlates(db: Db): Promise<void> {
       [runId, JSON.stringify(analysis), analysis.qc.status, version],
     )
 
-    // A second plate: laid out for tomorrow's screen, no readout yet.
     const planned: AssayWell[] = []
 
     for (const [r, row] of ROWS.entries()) {
@@ -179,7 +167,6 @@ export async function seedDesignPlates(db: Db): Promise<void> {
     )
   })
 
-  // Made under a project the demo user can edit, then filed where it belongs.
   await db.execute(sql`
     update api.plate_runs
        set project_id = case when id = ${runId} then ${ELISA_PROJECT}::uuid

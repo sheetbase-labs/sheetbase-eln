@@ -1,8 +1,3 @@
-/**
- * Words for plate runs in experiments, read as `t('features.plateRuns.…')`:
- * the plate run notebook block, the dialog's experiment and file fields, the
- * experiment's Plates tab, the experiment link on a run and the assistant card.
- */
 export const copy = {
   block: {
     label: 'Plate run',

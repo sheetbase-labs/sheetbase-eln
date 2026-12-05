@@ -1,12 +1,3 @@
-/**
- * Taking a protocol from a draft to its effective version.
- *
- * A protocol's text is frozen into a version when a revision is submitted; the
- * version then goes through the approval chain (technical review, then QA) and
- * becomes the effective version, superseding the one before it. Each step is a
- * server RPC that checks role and independence again; these helpers only chain
- * them so a person does one thing at a time: submit, approve, done.
- */
 import {
   approveApprovalRequest,
   submitApprovalRequest,
@@ -20,11 +11,6 @@ import {
 } from '#/lib/controlled-protocols'
 import type { ProtocolVersion } from '#/lib/controlled-protocols'
 
-/**
- * The chain the server insists on (`submit_approval_request` refuses any other
- * set): technical review by a scientist or steward, then QA by a reviewer,
- * admin or owner. Sorted as the server compares them.
- */
 export const PROTOCOL_APPROVER_ROLES = [
   'admin',
   'owner',
@@ -35,7 +21,6 @@ export const PROTOCOL_APPROVER_ROLES = [
 
 export const PROTOCOL_REQUIRED_APPROVALS = 2
 
-/** Roles that give the technical sign-off, and the ones that give QA. */
 export const TECHNICAL_REVIEW_ROLES = ['scientist', 'steward'] as const
 export const QA_ROLES = ['reviewer', 'admin', 'owner'] as const
 
@@ -43,16 +28,10 @@ export interface SubmitRevisionInput {
   workspaceId: string
   protocolRecordId: string
   changeSummary: string
-  /** Resume a version that was frozen but never reached review. */
+
   existingVersion?: Pick<ProtocolVersion, 'id' | 'status'>
 }
 
-/**
- * Freeze the protocol's current text as a new version, move it into review and
- * ask for the approval chain, in one go. A version that was frozen but never
- * submitted (a half-finished earlier attempt) is picked up instead of frozen
- * again, so retrying never leaves two drafts.
- */
 export async function submitProtocolRevision(
   client: DataClient,
   input: SubmitRevisionInput,
@@ -96,18 +75,12 @@ export async function submitProtocolRevision(
 
 export interface ApproveRevisionResult {
   request: ApprovalRequest
-  /** True when this approval completed the chain and the version took effect. */
+
   effective: boolean
-  /** Why the version could not take effect after a complete approval. */
+
   releaseError?: string
 }
 
-/**
- * Record one approval. When it completes the chain the version becomes the
- * effective one straight away, so approving the last step is the release; if
- * the release itself is refused the approval still stands and the error says
- * why, so the version can be made effective from the Versions tab.
- */
 export async function approveProtocolRevision(
   client: DataClient,
   input: { requestId: string; versionId: string; reason?: string },
@@ -134,7 +107,6 @@ export async function approveProtocolRevision(
   }
 }
 
-/** Make an approved version the effective one; the previous one is superseded. */
 export function makeProtocolVersionEffective(
   client: DataClient,
   versionId: string,
@@ -146,7 +118,6 @@ export function makeProtocolVersionEffective(
   })
 }
 
-/** Which step of the chain a request is waiting on. */
 export type ChainStage = 'technical' | 'qa' | 'complete'
 
 export function chainStage(
@@ -165,11 +136,6 @@ export function chainStage(
   return technical ? 'qa' : 'technical'
 }
 
-/**
- * The roles that may act on the stage a request is waiting on. The server
- * refuses QA before technical review, so a QA approver is not offered the
- * button early.
- */
 export function stageRoles(stage: ChainStage): readonly string[] {
   if (stage === 'technical') return TECHNICAL_REVIEW_ROLES
 

@@ -1,4 +1,3 @@
-/** Words on the report cards, read as `t('features.reports.…')`. */
 export const copy = {
   cards: {
     create: {

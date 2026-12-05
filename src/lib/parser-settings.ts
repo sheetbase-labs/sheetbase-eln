@@ -3,7 +3,6 @@ import { z } from 'zod'
 
 export type ParserVersionStatus = 'draft' | 'validated' | 'approved' | 'retired'
 
-/** A stored parser definition box: header names, layout and field mapping. */
 export type ParserDefinition = Record<string, z.core.util.JSONType>
 
 export interface ParserSettingsVersion {
@@ -33,7 +32,6 @@ export const parserSettingsQueryKeys = {
   files: (workspaceId: string) => ['parser-test-files', workspaceId] as const,
 }
 
-/** Canonical catalogue, scoped both by the request and PostgreSQL RLS. */
 export function fetchParserSettings(client: DataClient, workspaceId: string) {
   return client.list<ParserSettingsRow>(
     'parsers',
@@ -104,7 +102,6 @@ export async function fetchParserTestFiles(
   return [...target, ...recent]
 }
 
-/** The reply `/api/parsers/validate` answers with. */
 const parserValidationReplySchema = z.object({
   ok: z.boolean(),
   validation: z.object({ errors: z.array(z.string()).optional() }).nullish(),
@@ -113,7 +110,6 @@ const parserValidationReplySchema = z.object({
 
 export type ParserValidationReply = z.infer<typeof parserValidationReplySchema>
 
-/** The error envelope `requestErrorResponse` answers with. */
 const requestErrorEnvelopeSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 })
@@ -149,7 +145,6 @@ export async function validateParserVersion(
   return body.data
 }
 
-/** The reply `/api/parsers/request-update` answers with. */
 const parserUpdateReplySchema = z.object({
   ok: z.boolean(),
   error: z.object({ message: z.string() }).optional(),
@@ -192,11 +187,10 @@ export interface CreatedWebhookParser {
   parserVersionId: string
   version: number
   key: string
-  /** Shown once, with a parser's first version. */
+
   secret: string | null
 }
 
-/** One request to the webhook parser endpoint. */
 export type WebhookParserAction =
   | {
       action: 'create'
@@ -251,7 +245,6 @@ async function postWebhookParserAction<T>(
   return parsed.data
 }
 
-/** A parser that lives at an address elsewhere; Sheetbase sends it each file. */
 export function createWebhookParser(input: {
   name: string
   format: string
@@ -265,7 +258,6 @@ export function createWebhookParser(input: {
   )
 }
 
-/** A new signing key; the old one stops working at once. */
 export function rotateWebhookParserKey(parserId: string) {
   return postWebhookParserAction(
     { action: 'rotate', parserId },

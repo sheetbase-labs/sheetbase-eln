@@ -28,7 +28,6 @@ async function actor(userId: string) {
 
 type Column = { id: string }
 
-/** A Definition whose rows are typed in: a reference identity and two typed columns. */
 function typedInConfiguration() {
   const base = validSheetDefinitionConfiguration()
   const [first] = base.columns
@@ -187,10 +186,8 @@ describe('typed-in sheet rows', () => {
       )
     ).rows[0]
 
-    // The row identity is fixed at creation: there is no source to wait for.
     expect(instance.state.resolvedRowIdentity.kind).toBe('local')
 
-    // Reading it answers with the Definition's columns and no source rows.
     const composition = (
       await owner.query(
         `select api.query_sheet_instance_rows($1,50,0) result`,
@@ -219,7 +216,6 @@ describe('typed-in sheet rows', () => {
         ],
       )
 
-    // A typed cell in a declared column of the pinned Definition is kept.
     const rowKey = crypto.randomUUID()
 
     const saved = (
@@ -232,7 +228,6 @@ describe('typed-in sheet rows', () => {
 
     expect(saved.state.localValues[rowKey][NOTE_COLUMN]).toBe('first pass')
 
-    // A column the Definition does not declare is still refused.
     const stranger = '06600000-0000-4000-8000-0000000000ff'
     const otherRow = crypto.randomUUID()
 

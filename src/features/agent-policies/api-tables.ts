@@ -1,11 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/**
- * The agent lists on the external API, read with `lab:read`. What agents may
- * do (`agent_action_policies`) and their requests (`agent_action_requests`)
- * were already readable; this adds the agents themselves, their runs, their
- * signed policy history and the operation policies.
- */
 export const AGENT_POLICY_LAB_TABLES = {
   agent_definitions: {
     summary:

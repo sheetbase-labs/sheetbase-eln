@@ -7,11 +7,6 @@ import type { DataClient } from '#/lib/data-client'
 import type { FeatureActionResult } from '../define'
 import type { AgentPolicyAction } from './cards'
 
-/**
- * Runs an agent permissions card's action. Loaded only in the browser, when a
- * button is pressed, so it runs in the person's own session: they, not the
- * assistant, are the one acting.
- */
 export async function runAgentPolicyAction(
   client: DataClient,
   action: AgentPolicyAction,

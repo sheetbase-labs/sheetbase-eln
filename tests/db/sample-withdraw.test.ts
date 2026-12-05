@@ -1,11 +1,3 @@
-/**
- * LAB-01 step 1 integration proof: `api.withdraw_sample` withdraws volume for a
- * purpose experiment on top of the canonical consume event. It refuses
- * over-withdrawal (reporting the available amount) and held/quarantined samples
- * unless the experiment is allowed, records the purpose on the durable consume
- * event, and can create a linked derived container sample in one transaction.
- * Every read/write stays workspace-scoped and viewers are denied.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -174,7 +166,6 @@ describe('LAB-01 withdraw_sample — purpose and quantity', () => {
     expect(error?.code).toBe('SB006')
     expect(error?.message).toContain('available 2')
 
-    // Nothing was consumed.
     const { rows } = await owner.query(
       `SELECT properties FROM api.records WHERE id = $1`,
       [sample.id],
@@ -255,7 +246,6 @@ describe('LAB-01 withdraw_sample — derived container', () => {
     expect(result.derivedSampleId).not.toBeNull()
     expect(Number(result.sample.properties.quantity)).toBe(8)
 
-    // The derived sample is a real sample record with the withdrawn quantity.
     const { rows: derived } = await owner.query(
       `SELECT id, kind, title, status, identifier, properties
          FROM api.records WHERE id = $1`,
@@ -270,7 +260,6 @@ describe('LAB-01 withdraw_sample — derived container', () => {
     expect(derived[0].properties.sampleType).toBe('Plasma')
     expect(derived[0].properties.storageLocation).toBe('Freezer C')
 
-    // Its canonical create event carries the purpose and initial quantity.
     const { rows: events } = await owner.query(
       `SELECT operation, quantity_delta, quantity_after, purpose_record_id
          FROM api.sample_events WHERE record_id = $1`,
@@ -281,7 +270,6 @@ describe('LAB-01 withdraw_sample — derived container', () => {
     expect(Number(events[0].quantity_after)).toBe(2)
     expect(events[0].purpose_record_id).toBe(exp.id)
 
-    // The existing lineage model links source -> derived with provenance.
     const { rows: links } = await owner.query(
       `SELECT link_type, target_record_id, link_metadata
          FROM api.record_links WHERE source_record_id = $1`,

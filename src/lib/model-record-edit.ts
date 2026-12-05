@@ -6,7 +6,6 @@ import type {
   ModelFieldRecordValues,
 } from '#/lib/model-fields'
 
-/** The form value a stored field value starts from when editing a record. */
 export function initialModelFieldValues(
   fields: readonly ModelFieldDefinition[],
   stored: ModelFieldRecordValues['customFields'] | null | undefined,
@@ -35,11 +34,6 @@ export function initialModelFieldValues(
   return Object.fromEntries(values)
 }
 
-/**
- * Only the fields the person changed, in the shape `update_record_custom_fields`
- * merges. A cleared value is sent as null when the field allows it; a cleared
- * required field is left out so the form's own validation can name it.
- */
 export function changedModelFieldValues(
   fields: readonly ModelFieldDefinition[],
   initial: Record<string, string | boolean>,
@@ -64,12 +58,8 @@ export function changedModelFieldValues(
   return Object.fromEntries(changes)
 }
 
-/** The server's reason a field edit was refused, in the UI's words. */
-export function describeFieldEditError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Transport rejections are external; the code object schema decodes them immediately, with Error supplying the fallback message.
-  error: unknown,
-): string {
-  const parsed = z.object({ code: z.string() }).safeParse(error)
+export function describeFieldEditError(cause: unknown): string {
+  const parsed = z.object({ code: z.string() }).safeParse(cause)
   const code = parsed.success ? parsed.data.code : ''
 
   if (code === 'SB001')
@@ -80,5 +70,5 @@ export function describeFieldEditError(
 
   if (code === 'SB004') return 'This record is archived and cannot be edited.'
 
-  return error instanceof Error ? error.message : 'Could not save the changes.'
+  return cause instanceof Error ? cause.message : 'Could not save the changes.'
 }

@@ -1,13 +1,9 @@
-/**
- * Sample workflows: the steps a sample moves through in a lab, set up by an
- * admin. A workflow has ordered steps; each says where a sample may go next, what
- * must be filled in first, how long it should stay, and what happens on arrival.
- * The database checks every move, so this module only shapes data for the screens.
- */
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { t } from '#/copy'
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 export type WorkflowAction =
   | { kind: 'notify'; to: string; message?: string }
@@ -24,7 +20,6 @@ export const ACTION_KINDS: readonly WorkflowActionKind[] = [
   'start_experiment',
 ]
 
-/** Who a notify automation tells. */
 export const NOTIFY_ROLES = [
   'steward',
   'scientist',
@@ -33,7 +28,6 @@ export const NOTIFY_ROLES = [
   'owner',
 ] as const
 
-/** A step as the editor holds it. `key` ties `next` to steps before they have ids. */
 export interface WorkflowStageDraft {
   key: string
   id?: string
@@ -76,7 +70,7 @@ export interface WorkflowRun {
   enteredAt: string
   dueAt: string | null
   completedAt: string | null
-  /** Steps this sample may move to now. */
+
   moves: { id: string; name: string; requiredFields: string[] }[]
 }
 
@@ -95,7 +89,6 @@ export const workflowKeys = {
   sample: (sampleId: string) => ['sample-workflow-runs', sampleId] as const,
 }
 
-/** Sample fields a person can ask for or set; any model field name also works. */
 export const COMMON_SAMPLE_FIELDS = [
   'storageLocation',
   'barcode',
@@ -127,7 +120,6 @@ export function blankStage(name = ''): WorkflowStageDraft {
   }
 }
 
-/** Two steps that lead on to each other, so a new workflow is saveable at once. */
 export function blankWorkflow(): WorkflowDraft {
   const first = blankStage(t('settings.sampleWorkflows.firstStepName'))
   const last = blankStage(t('settings.sampleWorkflows.lastStepName'))
@@ -158,7 +150,6 @@ export function blankAction(kind: WorkflowActionKind): WorkflowAction {
   }
 }
 
-/** A stored automation, as the definition's JSONB carries it. */
 const STORED_ACTION = z.looseObject({
   kind: z.string(),
   to: z.string().optional(),
@@ -170,10 +161,7 @@ const STORED_ACTION = z.looseObject({
   projectId: z.string().optional(),
 })
 
-function asAction(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored automation is JSONB from the definition row; `STORED_ACTION` decides what it is.
-  raw: unknown,
-): WorkflowAction | null {
+function asAction<Value>(raw: Value): WorkflowAction | null {
   const parsed = STORED_ACTION.safeParse(raw)
 
   if (!parsed.success) return null
@@ -311,7 +299,6 @@ export async function fetchWorkflowDraft(
   }
 }
 
-/** One automation as the database takes it. */
 interface WorkflowActionWire {
   kind: WorkflowActionKind
   to?: string
@@ -323,7 +310,6 @@ interface WorkflowActionWire {
   projectId?: string
 }
 
-/** One step as the database takes it. */
 interface WorkflowStageWire {
   key: string
   id?: string
@@ -336,7 +322,6 @@ interface WorkflowStageWire {
   next: string[]
 }
 
-/** The definition as the database takes it. */
 interface WorkflowDefinitionWire {
   name: string
   description: string
@@ -345,24 +330,30 @@ interface WorkflowDefinitionWire {
   stages: WorkflowStageWire[]
 }
 
-/** The definition as the database takes it. */
 export function draftToWire(draft: WorkflowDraft): WorkflowDefinitionWire {
   return {
     name: draft.name.trim(),
     description: draft.description.trim(),
     sampleType: draft.sampleType.trim(),
     autoEnrol: draft.autoEnrol,
-    stages: draft.stages.map((s) => ({
-      key: s.key,
-      id: s.id,
-      name: s.name.trim(),
-      description: s.description.trim(),
-      turnaroundDays: s.turnaroundDays.trim() ? Number(s.turnaroundDays) : null,
-      final: s.final,
-      requiredFields: s.requiredFields.map((f) => f.trim()).filter(Boolean),
-      actions: s.actions.map(actionToWire),
-      next: s.final ? [] : s.next,
-    })),
+    stages: draft.stages.map((s) => {
+      const stage: WorkflowStageWire = {
+        key: s.key,
+        name: s.name.trim(),
+        description: s.description.trim(),
+        turnaroundDays: s.turnaroundDays.trim()
+          ? Number(s.turnaroundDays)
+          : null,
+        final: s.final,
+        requiredFields: s.requiredFields.map((f) => f.trim()).filter(Boolean),
+        actions: s.actions.map(actionToWire),
+        next: s.final ? [] : s.next,
+      }
+
+      if (s.id) stage.id = s.id
+
+      return stage
+    }),
   }
 }
 
@@ -407,7 +398,7 @@ export async function saveWorkflow(
 ): Promise<string> {
   return client.rpc<string>('save_sample_workflow', {
     p_workflow_id: draft.id,
-    p_definition: draftToWire(draft),
+    p_definition: pipelineJsonObjectSchema.parse(toJson(draftToWire(draft))),
   })
 }
 
@@ -422,7 +413,6 @@ export async function setWorkflowStatus(
   })
 }
 
-/** The first thing wrong with a workflow, in words a scientist would use. */
 export function validateWorkflow(draft: WorkflowDraft): string | null {
   if (!draft.name.trim()) return t('settings.sampleWorkflows.needName')
 
@@ -494,7 +484,6 @@ export function validateAction(action: WorkflowAction): string | null {
   return null
 }
 
-/** One line saying what an automation does. */
 export function describeAction(action: WorkflowAction): string {
   switch (action.kind) {
     case 'notify':
@@ -519,8 +508,6 @@ export function describeAudience(to: string): string {
     : t('settings.sampleWorkflows.audience.owner')
 }
 
-// -- on a sample ------------------------------------------------------------
-
 interface RunRow {
   id: string
   workflow_id: string
@@ -532,7 +519,6 @@ interface RunRow {
   stage: { name: string } | null
 }
 
-/** The workflows a sample is in (or finished), with where it can go next. */
 export async function fetchSampleRuns(
   client: DataClient,
   sampleId: string,
@@ -602,7 +588,6 @@ export async function fetchSampleWorkflowEvents(
   }))
 }
 
-/** Workflows a sample could start, given its type. */
 export async function fetchStartableWorkflows(
   client: DataClient,
   sampleType: string | null,
@@ -648,7 +633,6 @@ export async function leaveRun(
   await client.rpc('leave_sample_workflow', { p_run_id: runId })
 }
 
-/** Whole days until a due date; negative once overdue. */
 export function daysUntil(due: string | null, now = Date.now()): number | null {
   if (!due) return null
 

@@ -69,19 +69,12 @@ export function gridQuery(
   }
 }
 
-// FilterClause.value is unknown in the installed shared query declarations.
-// Decode only this external input, not typed grid rows or clipboard strings.
 const filterValueSchema = z.union([
   z.string(),
   z.number().finite(),
   z.boolean(),
 ])
 
-/**
- * A number column with a unit edits as text so "2 g" can be typed, and the
- * grid then hands its filter values back as text; a filter on it still
- * compares numbers.
- */
 function numberFilterValue(
   value: string | number | boolean,
   numeric: boolean,

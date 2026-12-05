@@ -1,14 +1,7 @@
-/**
- * Working out a table from a file. When nothing in the workspace fits an
- * imported file, the import offers to make a table from its columns: a name,
- * a type and a unit for each, read from the header and the values. Pure, so the
- * server can run it over every row and tests can pin the rules.
- */
 import { parseWellPosition } from './well-person'
 import { importHeaderUnit } from '#/lib/import-mapping'
 import { parseDuration, parseTimeOfDay } from '#/lib/time-duration'
 
-/** Types a table made from a file can have; the database accepts these nine. */
 export const INFERRED_TYPES = [
   'text',
   'integer',
@@ -24,19 +17,18 @@ export const INFERRED_TYPES = [
 export type InferredType = (typeof INFERRED_TYPES)[number]
 
 export interface InferredColumn {
-  /** The header exactly as the file has it; the import maps from this. */
   source: string
-  /** The name the column gets: the header without a trailing unit. */
+
   name: string
-  /** A stable machine key derived from the name, unique within the table. */
+
   key: string
   type: InferredType
-  /** A unit read from the header, kept only for numeric columns. */
+
   unit: string | null
   examples: string[]
-  /** How many rows leave this column empty. */
+
   emptyCount: number
-  /** False for a column that is empty in every row. */
+
   keep: boolean
 }
 
@@ -46,10 +38,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 const BOOLEAN = new Set(['true', 'false', 'yes', 'no'])
 
-/** The type a column's non-empty values fit: the narrowest that holds them all. */
 export function inferColumnType(values: string[]): InferredType {
   if (values.length === 0) return 'text'
-  // A number written with a leading zero ("0412") is an identifier, not a count.
+
   const leadingZero = (value: string) => /^-?0\d/.test(value)
 
   if (values.every((value) => INTEGER.test(value) && !leadingZero(value))) {
@@ -77,8 +68,6 @@ export function inferColumnType(values: string[]): InferredType {
 
   if (values.every((value) => parseTimeOfDay(value) !== null)) return 'time'
 
-  // Only values written with units (`2 h 30 min`, `90 s`) read as durations;
-  // a bare number stays a number.
   if (
     values.every(
       (value) => /[a-z]/i.test(value) && parseDuration(value) !== null,
@@ -86,13 +75,11 @@ export function inferColumnType(values: string[]): InferredType {
   )
     return 'duration'
 
-  // Plate readers export a well column (A1, B12); nothing else looks like one.
   if (values.every((value) => parseWellPosition(value) !== null)) return 'well'
 
   return 'text'
 }
 
-/** `Signal (RFU)` → `Signal`; `Conc [nM]` → `Conc`. */
 export function columnNameFromHeader(header: string, position: number): string {
   const bare = header
     .replace(/\s*(?:\([^()]+\)|\[[^[\]]+\])\s*$/, '')
@@ -102,7 +89,6 @@ export function columnNameFromHeader(header: string, position: number): string {
   return bare || `Column ${position + 1}`
 }
 
-/** A machine key from a name: lower case, letters, digits and underscores. */
 export function columnKeyFromName(name: string, taken: ReadonlySet<string>) {
   let base = name
     .normalize('NFKD')

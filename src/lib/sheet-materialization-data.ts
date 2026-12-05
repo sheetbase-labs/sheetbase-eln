@@ -73,8 +73,6 @@ const resultSchema = z.strictObject({
 
 export type SheetMaterializationResult = z.infer<typeof resultSchema>
 
-/** Explicit server-side materialisation. Composition remains virtual unless a
- * caller first obtains this preview and then confirms it with its digest. */
 export async function previewSheetMaterialization(
   input: {
     instanceId: string

@@ -1,26 +1,3 @@
-/**
- * MOB-02 — bench reading data module.
- *
- * A bench reading is not a second measurement store: it fills the canonical
- * Dataset planned row (DSET-01.3) through the same governed
- * `commit_dataset_row_batch` path every import and Sheet write-back uses. The
- * value is validated against its Schema field rules by that RPC, and an
- * out-of-range value becomes a rule-generated `system` flag (DSET-01.1)
- * instead of being silently accepted.
- *
- * The dilution factor is recorded canonically as the value of a numeric Schema
- * field whose key or label names a dilution (the same field import uses), so
- * the reported concentration stays derivable from the raw reading without a
- * second engine or an invented table.
- *
- * The photo reuses the existing file/evidence model: the canonical
- * `/api/files/upload-authorize` → `/api/files/{id}/upload` flow creates the
- * `file` record and `file_objects` metadata, then `create_record_link` attaches
- * it to the sample (`link_type = 'file'`).
- *
- * Everything here is workspace-scoped by the same `/api/db` boundary and RLS
- * as the rest of the product; PostgreSQL stays authoritative.
- */
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -49,19 +26,16 @@ const readingFieldSchema = z.object({
   }).nullable(),
 })
 
-/** Wire shape of one active `api.dataset_schema_version_fields` row. */
 export type ReadingFieldWire = z.infer<typeof readingFieldSchema>
 
-/** Wire shape of a sample `records` row usable by the bench flow. */
 export interface ReadingSampleWire {
   id: string
   identifier: string
   title: string
-  /** `records.project_id`; the canonical upload path needs it for the photo. */
+
   project_id: string | null
 }
 
-/** Wire shape of an active `api.datasets` row. */
 export interface ReadingDatasetWire {
   id: string
   display_id: string | null
@@ -70,7 +44,6 @@ export interface ReadingDatasetWire {
   revision: number | string
 }
 
-/** Wire shape of an active `api.dataset_rows` planned row with a key. */
 export interface ReadingPlannedRowWire {
   id: string
   dataset_id: string
@@ -122,11 +95,6 @@ export async function listReadingFields(
   return z.array(readingFieldSchema).parse(fields)
 }
 
-/**
- * Every planned row in the workspace that can be filled by key. The bench flow
- * only offers rows with a stable `planned_key` (a sample/well key), because
- * that is the identity `commit_dataset_row_batch` matches on.
- */
 export async function listReadingPlannedRows(
   client: DataClient,
   datasetId?: string,
@@ -150,11 +118,6 @@ function targetModelKey(field: ReadingFieldWire): string | null {
   return field.validation?.targetModelKey || null
 }
 
-/**
- * The column that links a reading to its sample: a link to a sample record.
- * A dataset without one cannot take a bench reading, and says so, rather than
- * guessing at a text column named "sample".
- */
 export function sampleBindingField(
   fields: readonly ReadingFieldWire[],
 ): ReadingFieldWire | null {
@@ -167,10 +130,6 @@ export function sampleBindingField(
   )
 }
 
-/**
- * Numeric Schema field that holds a dilution factor. Matched by key or label so
- * it works with the datasets the product already seeds.
- */
 export function dilutionReadingField(
   fields: readonly ReadingFieldWire[],
 ): ReadingFieldWire | null {
@@ -183,7 +142,6 @@ export function dilutionReadingField(
   )
 }
 
-/** Numeric fields a reading value may be recorded against. */
 export function numericReadingFields(
   fields: readonly ReadingFieldWire[],
 ): ReadingFieldWire[] {
@@ -196,7 +154,6 @@ function quantityUnit(field: ReadingFieldWire): string | null {
   return unit || null
 }
 
-/** Display unit from the field's quantity metadata, if any. */
 export function readingFieldUnit(field: ReadingFieldWire): string | null {
   return quantityUnit(field)
 }
@@ -215,12 +172,6 @@ const outOfRangeMetadataSchema = z.object({
   }),
 })
 
-/**
- * Soft rule that generates a `system` out-of-range flag without rejecting the
- * value. It lives in `validation.extensions.systemFlags.out_of_range`; hard
- * `validation.min`/`max` stay a validation error and are intentionally not read
- * here.
- */
 export function outOfRangeRule(field: ReadingFieldWire): OutOfRangeRule | null {
   const parsed = outOfRangeMetadataSchema.safeParse(
     field.validation?.extensions,
@@ -234,11 +185,6 @@ export function outOfRangeRule(field: ReadingFieldWire): OutOfRangeRule | null {
   return { min, max }
 }
 
-/**
- * Tells the scientist the value will be flagged. The commit RPC stays
- * authoritative; tests/db/bench-reading.test.ts saves values on and either
- * side of each limit and fails when the database flags a different set.
- */
 export function isReadingOutOfRange(
   field: ReadingFieldWire,
   value: number,
@@ -254,7 +200,6 @@ export function isReadingOutOfRange(
   return false
 }
 
-/** Reported (undiluted) concentration from a raw reading and a dilution factor. */
 export function reportedConcentration(
   rawValue: number,
   dilutionFactor: number | null | undefined,
@@ -278,10 +223,6 @@ export interface BuildReadingValuesInput {
   note?: string | null
 }
 
-/**
- * Fold the bench inputs into the canonical `values` object keyed by field id.
- * The sample is the record id the dataset's sample link column holds.
- */
 export function buildReadingValues(input: BuildReadingValuesInput) {
   const measurement = input.fields.find(
     (field) => field.field_id === input.measurementFieldId,
@@ -340,16 +281,11 @@ export function buildReadingValues(input: BuildReadingValuesInput) {
 }
 
 export interface BuildReadingRowInput extends BuildReadingValuesInput {
-  /** Stable planned-row key this reading fills. */
   plannedKey: string
-  /** Override the generated row id (tests / retries). */
+
   rowId?: string
 }
 
-/**
- * Build the canonical planned-row fill: a `create` carrying the planned key so
- * the RPC turns the matching planned row into a recorded row with these values.
- */
 export function buildReadingRow(input: BuildReadingRowInput): DatasetCommitRow {
   const plannedKey = input.plannedKey.trim()
 
@@ -367,9 +303,9 @@ export function buildReadingRow(input: BuildReadingRowInput): DatasetCommitRow {
 
 export interface SubmitBenchReadingInput extends BuildReadingRowInput {
   datasetId: string
-  /** Live `datasets.revision` read before submit. */
+
   expectedRevision: number
-  /** Stable per-submission key so a retry cannot write a second reading. */
+
   idempotencyKey: string
 }
 
@@ -404,10 +340,6 @@ const READING_ERROR_MESSAGES = new Map(
   }),
 )
 
-/**
- * Human message for a failed commit. Unknown codes fall back to the raw code so
- * a new database rule is still surfaced rather than swallowed.
- */
 export function readingCommitErrorMessage(
   result: DatasetCommitResult,
   fields: readonly ReadingFieldWire[] = [],
@@ -429,13 +361,9 @@ export function readingCommitErrorMessage(
     : 'The reading did not pass validation.'
 }
 
-// ---------------------------------------------------------------------------
-// Photo evidence — reuse the canonical file/evidence model.
-// ---------------------------------------------------------------------------
-
 export interface AttachPhotoInput {
   sampleRecordId: string
-  /** The sample's project; the canonical upload path requires one. */
+
   projectId: string
   file: File
 }
@@ -448,11 +376,6 @@ export interface AttachedPhoto {
   byteSize: number
 }
 
-/**
- * Upload a photo through the canonical file routes and link it to the sample
- * with `link_type = 'file'`. The bytes never pass through `/api/db`; the
- * metadata, audit and link do.
- */
 export async function attachPhotoToSample(
   client: DataClient,
   input: AttachPhotoInput,

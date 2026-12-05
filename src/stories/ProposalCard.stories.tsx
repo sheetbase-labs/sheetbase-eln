@@ -5,15 +5,7 @@ import { ProposalCard } from '#/components/assist/chat/proposal-card'
 import type { AssistantProposal } from '#/lib/assistant-proposals'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 
-/**
- * A change the assistant suggests, as a card in the chat. Nothing has been
- * written: Apply runs the ordinary propose, approve and execute steps as the
- * signed-in person, so the version check and audit trail are the same as any
- * other change. A story never reaches the server, so pressing Apply here shows
- * the card's failed state.
- */
 const PROPOSAL: AssistantProposal = {
-  // The tool that proposes a pipeline draft, as the assistant declares it.
   tool: 'sheetbase.pipeline_definition.draft',
   title: 'Add a nightly titre export',
   summary: 'Creates a pipeline that exports titre results to the shared drive.',
@@ -72,7 +64,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** A change to something that exists shows what it replaces, struck through. */
 export const NewRecordOnly: Story = {
   args: {
     callId: 'story-call-2',
@@ -90,7 +81,6 @@ const labCard = (
   >,
 ): AssistantProposal => ({ ...proposal, deepLink: '/stocktake' })
 
-/** Finishing a count says what the unscanned items will become before anyone presses. */
 export const FinishStocktake: Story = {
   args: {
     callId: 'story-lab-1',
@@ -113,7 +103,6 @@ export const FinishStocktake: Story = {
   },
 }
 
-/** Archiving past retention lists what is due, so nothing is archived blind. */
 export const ApplyRetention: Story = {
   args: {
     callId: 'story-lab-2',
@@ -135,7 +124,6 @@ export const ApplyRetention: Story = {
   },
 }
 
-/** Pooling shows each source's remaining volume and what the pool will hold. */
 export const PoolSamples: Story = {
   args: {
     callId: 'story-lab-3',
@@ -179,7 +167,6 @@ export const PoolSamples: Story = {
   },
 }
 
-/** Booking rules show only what changes, old value struck through. */
 export const SetBookingRules: Story = {
   args: {
     callId: 'story-lab-4',
@@ -207,7 +194,6 @@ export const SetBookingRules: Story = {
   },
 }
 
-/** A legal hold names what it covers and why. */
 export const PlaceLegalHold: Story = {
   args: {
     callId: 'story-lab-5',

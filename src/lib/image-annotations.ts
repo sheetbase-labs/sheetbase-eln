@@ -1,10 +1,6 @@
-/**
- * Annotations drawn on a notebook image (gel photos, microscopy, blots).
- * They live beside the file reference in the file block's payload and never
- * touch the stored image, so the original stays exactly as it was uploaded.
- * Positions are fractions of the image (0 to 1), so they hold at any size.
- */
 import { z } from 'zod'
+
+import type { JsonObject } from './workspace-admin'
 
 export const ANNOTATION_COLORS = [
   'yellow',
@@ -24,14 +20,12 @@ export const ANNOTATION_COLOR_HEX: Record<AnnotationColor, string> = {
   cyan: '#22d3ee',
 }
 
-/** Outline drawn round label text so it stays readable on any image. */
 export function annotationHalo(color: AnnotationColor, alpha = 1): string {
   return color === 'black'
     ? `rgba(255, 255, 255, ${alpha})`
     : `rgba(0, 0, 0, ${alpha})`
 }
 
-/** Background of the lane-name strip burned into an exported image. */
 export const ANNOTATION_STRIP_FILL = '#000000'
 
 export const MAX_ANNOTATIONS = 100
@@ -56,7 +50,6 @@ export type ImageAnnotation =
       color: AnnotationColor
     }
   | {
-      /** A lane name written above the image, lined up with a gel lane. */
       id: string
       kind: 'lane'
       x: number
@@ -64,13 +57,10 @@ export type ImageAnnotation =
       color: AnnotationColor
     }
 
-/** A position on the image: a fraction of its width or height. */
 const unit = z.number().min(0).max(1)
 
-/** A colour on the palette; a mark that names none keeps the default yellow. */
 const annotationColour = z.enum(ANNOTATION_COLORS).catch('yellow')
 
-/** Label text: trimmed, capped, and refused when nothing readable is left. */
 const annotationText = z
   .string()
   .transform((text) => text.trim().slice(0, MAX_ANNOTATION_TEXT))
@@ -103,19 +93,15 @@ const laneAnnotation = z.object({
   color: annotationColour,
 })
 
-/** One stored mark; a malformed mark is dropped rather than repaired. */
 const storedAnnotation = z.discriminatedUnion('kind', [
   arrowAnnotation,
   labelAnnotation,
   laneAnnotation,
 ])
 
-/** A payload that carries a marks list at all; each mark is decoded on its own. */
 const annotationsList = z.looseObject({ annotations: z.array(z.unknown()) })
 
-/** Read annotations out of a file block payload, dropping anything malformed. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored file block payload is arbitrary JSON; every mark is decoded by `storedAnnotation` before it is returned.
-export function readAnnotations(payload: unknown): ImageAnnotation[] {
+export function readAnnotations<Value>(payload: Value): ImageAnnotation[] {
   const list = annotationsList.safeParse(payload)
 
   if (!list.success) return []
@@ -130,30 +116,35 @@ export function readAnnotations(payload: unknown): ImageAnnotation[] {
   return out
 }
 
-/** True when the payload's `annotations` is absent or fully well formed. */
-export function annotationsAreValid(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The caller hands over NotebookBlock.payload, whose stored JSON fields are Record<string, unknown>; only `annotations` is read.
-  payload: Record<string, unknown>,
-): boolean {
-  if (payload.annotations === undefined) return true
+const annotationList = z.looseObject({
+  annotations: z.array(z.json()).optional(),
+})
 
-  if (!Array.isArray(payload.annotations)) return false
+export function annotationsAreValid<Value>(payload: Value): boolean {
+  const list = annotationList.safeParse(payload)
 
-  if (payload.annotations.length > MAX_ANNOTATIONS) return false
+  if (!list.success) return false
+  const annotations = list.data.annotations
 
-  return readAnnotations(payload).length === payload.annotations.length
+  if (annotations === undefined) return true
+
+  if (annotations.length > MAX_ANNOTATIONS) return false
+
+  return readAnnotations(payload).length === annotations.length
 }
 
-/** The file payload with these annotations (removed entirely when empty). */
-export function withAnnotations(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- NotebookBlock.payload is the stored JSON record this returns a copy of; only `annotations` is replaced.
-  payload: Record<string, unknown>,
+export function withAnnotations<Value>(
+  payload: Value,
   annotations: readonly ImageAnnotation[],
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The result is the same stored block payload the caller passed in, with `annotations` replaced.
-): Record<string, unknown> {
-  const { annotations: _old, ...rest } = payload
+): JsonObject {
+  const object = z.record(z.string(), z.json()).safeParse(payload)
 
-  return annotations.length === 0 ? rest : { ...rest, annotations }
+  if (!object.success) return { annotations: [...annotations] }
+  const { annotations: _old, ...rest } = object.data
+
+  return annotations.length === 0
+    ? rest
+    : { ...rest, annotations: [...annotations] }
 }
 
 export function newAnnotationId(): string {
@@ -164,7 +155,6 @@ export function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n))
 }
 
-/** Lanes read left to right, whatever order they were added in. */
 export function sortedLanes(annotations: readonly ImageAnnotation[]) {
   return annotations
     .filter(

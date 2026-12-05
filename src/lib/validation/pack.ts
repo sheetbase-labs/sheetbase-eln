@@ -1,20 +1,5 @@
-/**
- * The validation pack: what a validation team files, in one signed archive.
- *
- *   README.md                      what this is and what it is not
- *   system.json                    versions and non-secret configuration
- *   requirements.csv               each requirement and the checks that look at it
- *   trace.csv / trace.md           requirement -> automated tests and live checks
- *   protocol.md                    the IQ/OQ protocol, with sign-off blocks to fill in
- *   runs/<id>.json, runs/<id>.md   the evidence of each included run
- *   manifest.json, manifest.sig, public-key.pem, verify.mjs, verify.sh
- *                                  the same offline checks as a signed export bundle
- *
- * The pack is documentation and evidence. It does not claim that Sheetbase or
- * any lab using it complies with a regulation; deciding that, and signing off
- * the protocol, is for the lab's own people.
- */
 import { createHash } from 'node:crypto'
+import { z } from 'zod'
 
 import { VERIFY_MJS, VERIFY_SH } from '../export/bundle-verify-script'
 import { ZipWriter } from '../export/zip'
@@ -24,6 +9,19 @@ import { REQUIREMENTS } from './requirements'
 import trace from './trace.generated.json'
 import type { CheckResult, ValidationRunRecord } from './types'
 
+const traceSchema = z.object({
+  entries: z.array(
+    z.object({
+      requirement: z.string(),
+      layer: z.string(),
+      file: z.string(),
+      title: z.string(),
+    }),
+  ),
+})
+
+const traceEntries = traceSchema.parse(trace).entries
+
 export const PACK_FORMAT = 'sheetbase-validation-pack/1'
 
 export interface PackInput {
@@ -31,7 +29,7 @@ export interface PackInput {
   generatedAt: string
   appVersion: string
   migration: string | null
-  /** Non-secret facts about this install, written to `system.json`. */
+
   system: Record<string, string | number | boolean | null>
   runs: ValidationRunRecord[]
   publicKeyPem: string
@@ -68,7 +66,7 @@ export function traceCsv(): string {
   return csv([
     ['Requirement', 'Layer', 'Automated test file', 'Test'],
     ...REQUIREMENTS.flatMap((r) => {
-      const tests = trace.entries.filter((e) => e.requirement === r.id)
+      const tests = traceEntries.filter((e) => e.requirement === r.id)
 
       return tests.length === 0
         ? [[r.id, '', '', '(no automated test is tagged to this requirement)']]
@@ -91,7 +89,7 @@ export function traceMarkdown(latest: ValidationRunRecord | undefined): string {
 
   for (const r of REQUIREMENTS) {
     lines.push(`## ${r.id} — ${r.area}`, '', r.statement, '')
-    const tests = trace.entries.filter((e) => e.requirement === r.id)
+    const tests = traceEntries.filter((e) => e.requirement === r.id)
     lines.push('Automated tests:')
     lines.push(
       ...(tests.length

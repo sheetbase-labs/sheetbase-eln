@@ -39,7 +39,6 @@ let port: number
 
 beforeEach(async () => {
   collab = createCollabServer({
-    // The test "cookie" is just the name of the person.
     authorize: async (request) =>
       people.get(String(request.headers.cookie)) ?? { ok: false, status: 401 },
     idleMs: 50,

@@ -1,12 +1,3 @@
-/**
- * PLAT-05 — file platform benchmark.
- *
- * Exercises the canonical local `ObjectStorage` backend directly (the byte
- * path behind the upload/download routes): streamed put, streamed get and
- * checksum, at realistic sizes up to the 100 MiB product cap. Byte routes add
- * only HTTP framing + auth over this; they stream the same ReadableStream and
- * never buffer the whole file.
- */
 import './lib/loadenv'
 import { getObjectStorage } from '#/lib/file-storage'
 import type { ObjectStorage } from '#/lib/file-storage'
@@ -25,7 +16,6 @@ function mb(bytes: number): string {
   return `${Math.round(bytes / (1024 * 1024))}MiB`
 }
 
-/** Deterministic payload bytes (no crypto overhead in the hot path). */
 function payload(bytes: number): Uint8Array {
   const chunk = new Uint8Array(64 * 1024)
 

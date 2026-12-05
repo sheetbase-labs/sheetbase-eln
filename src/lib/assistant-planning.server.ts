@@ -72,12 +72,6 @@ import { shipmentReference } from './shipments'
 import type { ManifestLine } from './shipments'
 import { describeRepeatRule } from './recurring'
 
-/**
- * Reads and cards for planning and follow-up. Everything is looked up under
- * the person's own access and by the names they use; the card runs the
- * ordinary RPC when they press its button (see `assistant-planning.ts`).
- */
-
 export type PlanningOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -261,10 +255,6 @@ export function planningProposalDefs(): ProviderToolDef[] {
   ]
 }
 
-// ---------------------------------------------------------------------------
-// What is waiting on the person.
-// ---------------------------------------------------------------------------
-
 function hrefOf(link: WorkItemLink): string {
   if ('params' in link) {
     return Object.entries<string>(link.params).reduce<string>(
@@ -277,8 +267,7 @@ function hrefOf(link: WorkItemLink): string {
 }
 
 export async function readInbox(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; inboxReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = inboxReadSchema.safeParse(args)
@@ -317,10 +306,6 @@ export async function readInbox(
   }
 }
 
-// ---------------------------------------------------------------------------
-// The steps of an experiment.
-// ---------------------------------------------------------------------------
-
 interface StepRow {
   block_id: string
   step_number: number | null
@@ -340,7 +325,6 @@ function stepRows(client: DataClient, recordId: string): Promise<StepRow[]> {
   return client.rpc<StepRow[]>('record_steps', { p_record_id: recordId })
 }
 
-/** The step the person means: words from it, or else the current one. */
 function pickStep(
   rows: readonly StepRow[],
   words: string | undefined,
@@ -392,8 +376,7 @@ function pickStep(
 }
 
 export async function readSteps(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; stepsReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = stepsReadSchema.safeParse(args)
@@ -443,10 +426,6 @@ export async function readSteps(
   }
 }
 
-// ---------------------------------------------------------------------------
-// A series of experiments.
-// ---------------------------------------------------------------------------
-
 interface SeriesMemberRow {
   member_record_id: string
   member_number: number
@@ -471,8 +450,7 @@ interface RecordSeriesRow {
 }
 
 export async function readSeries(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; seriesReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = seriesReadSchema.safeParse(args)
@@ -550,10 +528,6 @@ export async function readSeries(
   }
 }
 
-// ---------------------------------------------------------------------------
-// The parts of an experiment.
-// ---------------------------------------------------------------------------
-
 interface PartSignoffRow {
   part_id: string
   requires_sign_off: boolean
@@ -595,7 +569,6 @@ export function partRows(
   return client.rpc<PartRow[]>('record_parts', { p_record_id: recordId })
 }
 
-/** The part the person means: a number, words from its title, or else the current one. */
 export function pickPart(
   rows: readonly PartRow[],
   words: string | undefined,
@@ -667,8 +640,7 @@ async function partSignoffRows(
 }
 
 export async function readParts(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; partsReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = partsReadSchema.safeParse(args)
@@ -718,7 +690,6 @@ export async function readParts(
 
         const s = signoffs.get(row.part_id)
 
-        // A part only reports signature state once it needs or has one.
         if (!s?.requires_sign_off && !s?.signed) return part
 
         return {
@@ -766,8 +737,7 @@ function gateRows(client: DataClient, recordId: string): Promise<GateRow[]> {
 }
 
 export async function readGates(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; gatesReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = gatesReadSchema.safeParse(args)
@@ -829,10 +799,6 @@ export async function readGates(
     isError: false,
   }
 }
-
-// ---------------------------------------------------------------------------
-// Lookups by the names people use.
-// ---------------------------------------------------------------------------
 
 type Lookup<T> = { ok: true; value: T } | { ok: false; message: string }
 
@@ -950,10 +916,6 @@ export async function findPerson(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Cards.
-// ---------------------------------------------------------------------------
-
 const recordLink = (id: string) => `/records/${id}`
 
 function recordTarget(row: RecordRow): string {
@@ -1056,24 +1018,24 @@ async function repeatProposal(
     return { ok: false, message: 'That pattern has no dates in it.' }
   }
 
-  // Which of the dates the instrument is already taken on.
-  const taken: string[] = []
+  const taken = (
+    await Promise.all(
+      dates.slice(0, 60).map(async (date) => {
+        const start = instantFromLocal(`${date}T${input.startTime}`, timeZone)
+        const end = new Date(start.getTime() + length * 60_000)
 
-  for (const date of dates.slice(0, 60)) {
-    const start = instantFromLocal(`${date}T${input.startTime}`, timeZone)
-    const end = new Date(start.getTime() + length * 60_000)
+        const clashes = await bookingsBetween(
+          client,
+          workspaceId,
+          start,
+          end,
+          instrument.id,
+        )
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each day asks the bookings read for its own slot; the reads share one client and are issued in date order so the first refusal is the earliest day.
-    const clashes = await bookingsBetween(
-      client,
-      workspaceId,
-      start,
-      end,
-      instrument.id,
+        return clashes.length > 0 ? date : null
+      }),
     )
-
-    if (clashes.length > 0) taken.push(date)
-  }
+  ).filter((date): date is string => date !== null)
 
   const dayText = (date: string) =>
     describeSlot(
@@ -1150,7 +1112,6 @@ async function repeatProposal(
   }
 }
 
-/** The one procedure-step payload member this reader matches a step on. */
 const procedureStepText = z.looseObject({ text: z.string() })
 
 const checklistTimerItems = z.looseObject({
@@ -1163,7 +1124,6 @@ const checklistTimerItems = z.looseObject({
   ),
 })
 
-/** Other names a model gives the template start's inputs. */
 const TEMPLATE_START_ALIASES = {
   protocol: 'template',
   protocolTemplate: 'template',
@@ -1175,7 +1135,6 @@ const TEMPLATE_START_ALIASES = {
   experiment_title: 'experimentTitle',
 } satisfies Record<string, string>
 
-/** The template start's input, under any of the names a model may give it. */
 const templateStartInput = z
   .looseObject({})
   .transform((given) => {
@@ -1194,8 +1153,8 @@ const templateStartInput = z
 
 export async function buildPlanningProposal(
   name: PlanningProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each case in the switch below parses them with its own proposal schema before use.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PlanningOutcome> {
   const { client } = context
@@ -1212,8 +1171,6 @@ export async function buildPlanningProposal(
       ])
 
       if (!template.ok) {
-        // A notebook template (TPL-0006) is not a protocol record. A model
-        // that names one here means "start a notebook from it".
         const notebook = await client.list<{ id: string }>(
           'notebook_templates',
           `?or=(display_id.ilike.${likeValue(input.template)},name.ilike.${likeValue(input.template)},key.ilike.${likeValue(input.template)})&select=id&limit=1`,
@@ -1232,8 +1189,10 @@ export async function buildPlanningProposal(
           summary: input.summary,
           template: input.template,
           project: input.project,
-          name: input.experimentTitle,
         }
+
+        if (input.experimentTitle !== undefined)
+          Object.assign(use, { name: input.experimentTitle })
 
         return buildTemplateVersionsProposal(TEMPLATE_USE_TOOL, use, context)
       }
@@ -1406,7 +1365,6 @@ export async function buildPlanningProposal(
         `?record_id=eq.${encodeURIComponent(record.value.id)}&type=in.(procedure_step,checklist)&order=order.asc&select=id,type,payload&limit=200`,
       )
 
-      // A checklist item can be timed once it has its own length in the notebook.
       const blocks: {
         id: string
         itemId?: string

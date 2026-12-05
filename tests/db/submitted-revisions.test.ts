@@ -1,8 +1,3 @@
-/**
- * REV-002 database contract: a submitted revision is one transactional,
- * immutable evidence envelope. The public seams are the preview/submit RPCs
- * and the RLS-protected REST resources they create.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

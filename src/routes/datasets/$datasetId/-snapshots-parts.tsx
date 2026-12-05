@@ -1,10 +1,3 @@
-/**
- * The Snapshots tab's presentational sections: its notices and Create action,
- * the snapshot list, and the inspector beside it.
- *
- * Each section reads named values and reports intent back; none of them fetch,
- * mutate or own the selection, so the route can be read top to bottom.
- */
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#/copy'
@@ -40,7 +33,6 @@ import { cn } from '#/lib/utils'
 import { formatDate } from '#/lib/format-date'
 import { previousRows, removedRows } from './-snapshots-model'
 
-/** The run that produced a snapshot, when one is recorded. */
 export interface ProducingRun {
   runId: string
   pipelineId: string
@@ -48,10 +40,6 @@ export interface ProducingRun {
   runNumber: number | null
 }
 
-/**
- * The tab's notices and its Create action: the prune warning, what a snapshot
- * is, and whether the Dataset's current revision could be read.
- */
 export function SnapshotsHeader({
   pruneWarning,
   canWrite,
@@ -121,7 +109,6 @@ export function SnapshotsHeader({
   )
 }
 
-/** The snapshot list, or what the tab says while it has none to show. */
 export function SnapshotsList({
   rows,
   columns,
@@ -163,7 +150,6 @@ export function SnapshotsList({
   )
 }
 
-/** The full snapshot read model, beside the list. */
 export function SnapshotInspector({
   datasetId,
   workspaceId,
@@ -199,8 +185,6 @@ export function SnapshotInspector({
   onCite: () => void
   onKeep: () => void
 }) {
-  // Citing, publishing and keeping are writes: a tombstone has nothing to act
-  // on, so neither the action nor its section is offered.
   const canAct = canWrite && !tombstone
 
   return (
@@ -280,7 +264,6 @@ export function SnapshotInspector({
   )
 }
 
-/** Saved, rows, revision, who made it, from what, and what it replaced. */
 function SnapshotFactsSection({
   snapshot,
   previous,
@@ -330,7 +313,6 @@ function SnapshotFactsSection({
   )
 }
 
-/** What cites this snapshot, as counts and then each citation by name. */
 function SnapshotCitationsSection({
   citations,
   citedCount,
@@ -366,7 +348,6 @@ function SnapshotCitationsSection({
   )
 }
 
-/** The chart hand-off: analyse exactly this snapshot's rows. */
 function SnapshotAnalyseSection({
   datasetId,
   snapshotId,
@@ -397,7 +378,6 @@ function SnapshotAnalyseSection({
   )
 }
 
-/** The content hash, until the rows it hashed are gone. */
 function SnapshotContentHashSection({
   contentHash,
   tombstone,
@@ -418,7 +398,6 @@ function SnapshotContentHashSection({
   )
 }
 
-/** The retention standing, and the one action that outranks it. */
 function SnapshotRetentionSection({
   snapshot,
   keeping,
@@ -467,7 +446,6 @@ function SnapshotRetentionSection({
   )
 }
 
-/** Pick another snapshot to compare against, and open the comparison. */
 function SnapshotCompareSection({
   datasetId,
   snapshotId,

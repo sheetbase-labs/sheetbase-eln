@@ -46,14 +46,7 @@ import type {
 } from '#/lib/readings-data'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/** UI port (RM-109 / MOB-02): record a reading at the bench into a planned
- * Dataset row. The value is validated against its Schema field rules and an
- * out-of-range value becomes a system flag; the dilution factor is stored as
- * the dataset's dilution field value; an optional photo is attached to the
- * sample through the existing file routes. */
 export const Route = createFileRoute('/readings/new')({
-  // The page that linked here hands over the sample or dataset in view and where
-  // to return to, so the form opens on them and Cancel goes back.
   validateSearch: (search): CreateContextSearch & { plannedKey?: string } => {
     const { sample, dataset, returnTo } = parseCreateContext(search)
     const plannedKey = z.string().safeParse(search.plannedKey)
@@ -129,13 +122,10 @@ function NewReading() {
   const [value, setValue] = useState('')
   const [dilutionValue, setDilutionValue] = useState('')
   const [note, setNote] = useState('')
-  // The chosen photo is only read when the reading is saved; a ref keeps the
-  // picker from re-rendering the whole form.
+
   const photo = useRef<File | null>(null)
   const [touched, setTouched] = useState(false)
 
-  // Only datasets that actually have a fillable planned row are offered, so an
-  // empty selection can never pretend a reading will land somewhere.
   const datasetsWithPlans = useMemo(
     () => fillableDatasets(datasets.data, plannedRows.data),
     [datasets.data, plannedRows.data],
@@ -236,8 +226,6 @@ function NewReading() {
     returnTo: search.returnTo,
   })
 
-  // The dataset list is built from both queries: until the planned rows land it
-  // is empty, so the warning waits for them instead of flashing before data.
   const { noPlans, noFields } = formVisibility({
     datasetsLoading: datasets.isLoading,
     plansLoading: plannedRows.isLoading,
@@ -247,7 +235,6 @@ function NewReading() {
     measurementOptions,
   })
 
-  // Why Save is disabled, in the order the user can fix it.
   const saveBlockedReason = blockedReasonFor({
     canSubmit,
     saving: save.isPending,
@@ -345,7 +332,6 @@ function NewReading() {
   )
 }
 
-/** The datasets that actually have a planned row to fill. */
 function fillableDatasets(
   datasets: ReadingDatasetWire[] | undefined,
   plannedRows: ReadingPlannedRowWire[] | undefined,
@@ -355,7 +341,6 @@ function fillableDatasets(
   return (datasets ?? []).filter((candidate) => withPlan.has(candidate.id))
 }
 
-/** Whether the form can offer a dataset at all, and whether it has numeric fields. */
 function formVisibility(state: {
   datasetsLoading: boolean
   plansLoading: boolean
@@ -375,7 +360,6 @@ function formVisibility(state: {
   }
 }
 
-/** The dilution factor actually recorded, or nothing when none was typed. */
 function dilutionFactor(
   dilutionField: ReadingFieldWire | null,
   dilutionValue: string,
@@ -384,7 +368,6 @@ function dilutionFactor(
   return dilutionField && dilutionValue.trim() !== '' ? parsed : null
 }
 
-/** The listed samples, plus the planned row's sample when it is not among them. */
 function knownSamples(
   listed: ReadingSampleWire[],
   planned: ReadingSampleWire[] | undefined,
@@ -395,7 +378,6 @@ function knownSamples(
   return known ? listed : [...listed, ...(planned ?? [])]
 }
 
-/** Everything the form derives from a dataset's fields. */
 function fieldChoices(fields: ReadingFieldWire[]) {
   const numericFields = fields.filter(
     (field) =>
@@ -416,7 +398,6 @@ function fieldChoices(fields: ReadingFieldWire[]) {
   }
 }
 
-/** Whether the reading can be saved at all. */
 function readyToSave(state: {
   sample: ReadingSampleWire | undefined
   selectedPlan: ReadingPlannedRowWire | undefined
@@ -433,7 +414,6 @@ function readyToSave(state: {
   )
 }
 
-/** Which dataset is in view, its planned rows, and the planned row chosen on it. */
 function planChoice(
   datasetId: string,
   plannedKey: string,
@@ -464,7 +444,6 @@ function planChoice(
   }
 }
 
-/** Which sample the reading is taken from: the planned row's, the chosen one, or the first. */
 function sampleChoice(
   selectedPlan: ReadingPlannedRowWire | undefined,
   sampleId: string,
@@ -479,7 +458,6 @@ function sampleChoice(
   }
 }
 
-/** Which measurement field the value is for: the chosen one, the row's, or the first. */
 function fieldChoice(
   measurementFieldId: string,
   selectedPlan: ReadingPlannedRowWire | undefined,
@@ -500,7 +478,6 @@ function fieldChoice(
   }
 }
 
-/** The numbers a typed value and dilution make, and whether each is usable. */
 function readingInput(value: string, dilutionValue: string) {
   const parsed = Number.parseFloat(value.replace(',', '.'))
   const parsedDilution = Number.parseFloat(dilutionValue.replace(',', '.'))
@@ -515,7 +492,6 @@ function readingInput(value: string, dilutionValue: string) {
   }
 }
 
-/** What the measured value reports: its unit, whether it flags, its concentration. */
 function measurementPreview(
   measurementField: ReadingFieldWire | undefined,
   valueValid: boolean,
@@ -540,7 +516,6 @@ function measurementPreview(
   }
 }
 
-/** Saving a bench reading: the commit, the photo that rides with it, and where it goes after. */
 function useSaveReading(input: {
   dataset: ReadingDatasetWire | undefined
   datasetId: string
@@ -625,18 +600,17 @@ function useSaveReading(input: {
         })
       }
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed save carries whatever the transport threw; its message is shown only when it is an Error.
-    onError: (error: unknown) => {
+
+    onError: (cause: unknown) => {
       toast.error(
-        error instanceof Error
-          ? error.message
+        cause instanceof Error
+          ? cause.message
           : t('data.newReading.couldnTSave'),
       )
     },
   })
 }
 
-/** Attach the photo the person picked, if any; a refused photo is reported, not fatal. */
 async function attachPendingPhoto(
   pending: PendingPhoto,
 ): Promise<string | null> {
@@ -657,7 +631,6 @@ async function attachPendingPhoto(
   }
 }
 
-/** Why Save is unavailable, in the order the person can fix it. */
 function blockedReasonFor(state: {
   canSubmit: boolean
   saving: boolean
@@ -692,7 +665,6 @@ function blockedReasonFor(state: {
   return null
 }
 
-/** Which sample and planned dataset row the reading goes into. */
 function ReadingTargetFields({
   sampleRows,
   samplesLoading,
@@ -795,7 +767,6 @@ function ReadingTargetFields({
   )
 }
 
-/** What was measured, its value and dilution, and the notices about them. */
 function ReadingMeasurementFields({
   noFields,
   dataset,
@@ -889,7 +860,6 @@ function ReadingMeasurementFields({
   )
 }
 
-/** What the chosen dataset can and cannot offer a reading. */
 function ReadingDatasetNotices({
   noFields,
   dataset,
@@ -939,7 +909,6 @@ function ReadingDatasetNotices({
   )
 }
 
-/** Which numeric field the value is recorded against. */
 function MeasurementSelect({
   options,
   value,
@@ -972,7 +941,6 @@ function MeasurementSelect({
   )
 }
 
-/** The measured value, its dilution, and what they report. */
 function MeasurementValueFields({
   touched,
   value,
@@ -1065,7 +1033,6 @@ function MeasurementValueFields({
   )
 }
 
-/** The photo picker, why Save is unavailable, and the form's buttons. */
 function ReadingFormFooter({
   projectId,
   savePending,

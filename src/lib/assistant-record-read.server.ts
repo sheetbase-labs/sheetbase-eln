@@ -6,19 +6,6 @@ import { invalid, likeValue, toolDef } from './assistant-lab-tools.server'
 import type { LabToolContext } from './assistant-lab-tools.server'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * Full reads for the assistant, so it can see what it made.
- *
- * - `sheetbase.record.read` opens one thing by the ID the app shows (EXP-4302,
- *   PRJ-0008, TPL-0004), or by its name, and answers with its content: the
- *   notebook text, the parts (milestones) and their steps, the plate layout and
- *   worklists, the samples set aside, or a template's blocks.
- * - `sheetbase.assistant.created` lists what the assistant's cards made for the
- *   person in earlier chats, from the outcomes saved with those chats.
- *
- * Both read as the signed-in person, so row-level security decides what shows.
- */
-
 export const RECORD_READ_TOOL = 'sheetbase.record.read'
 export const ASSISTANT_CREATED_TOOL = 'sheetbase.assistant.created'
 
@@ -72,6 +59,8 @@ type Result = { text: string; isError: boolean }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+const jsonDictionarySchema = z.record(z.string(), z.json())
+
 const SKIP_KEYS = new Set([
   'id',
   'type',
@@ -84,20 +73,19 @@ const SKIP_KEYS = new Set([
   'order',
 ])
 
-/** The words inside a block's payload, whatever its type, in reading order. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Block payloads are untyped JSON; this walks them for their text.
-export function textOf(value: unknown, depth = 0): string[] {
+export function textOf(value: z.core.util.JSONType, depth = 0): string[] {
   if (depth > 12) return []
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Same walk over untyped JSON.
-  if (typeof value === 'string')
-    return value.trim() === '' ? [] : [value.trim()]
+  const text = z.string().safeParse(value)
+
+  if (text.success) return text.data.trim() === '' ? [] : [text.data.trim()]
 
   if (Array.isArray(value)) return value.flatMap((v) => textOf(v, depth + 1))
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Same walk over untyped JSON.
-  if (value !== null && typeof value === 'object') {
-    return Object.entries(value).flatMap(([key, v]) =>
+  const dictionary = jsonDictionarySchema.safeParse(value)
+
+  if (dictionary.success) {
+    return Object.entries(dictionary.data).flatMap(([key, v]) =>
       SKIP_KEYS.has(key) ? [] : textOf(v, depth + 1),
     )
   }
@@ -191,7 +179,7 @@ async function readTemplate(
       versionState: latest?.lifecycle ?? null,
       blocks: (latest?.configuration.placements ?? []).map((placement) => ({
         type: placement.blockType ?? placement.kind,
-        text: clipText(textOf(placement.payload), 600),
+        text: clipText(textOf(placement.payload ?? null), 600),
       })),
     }),
   }
@@ -229,8 +217,6 @@ async function findAny(
         `?deleted_at=is.null&or=(identifier.ilike.${likeValue(text)},title.ilike.${likeValue(text)})&select=${RECORD_COLUMNS}&order=updated_at.desc&limit=6`,
       )
 
-  // Projects are not records: they have their own table and their own ID
-  // (PRJ-0008), so a project named or numbered here is looked up there.
   const projects = await safe(
     client.list<{
       id: string
@@ -283,8 +269,7 @@ async function findAny(
 }
 
 export async function readRecord(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; recordReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<Result> {
   const parsed = recordReadSchema.safeParse(args)
@@ -306,12 +291,10 @@ export async function readRecord(
 
   if (rest.length === 0) return readOneRecord(only, context)
 
-  // Several at once: each is read the way a single one is, side by side.
   const results = await Promise.all(
     names.map((name) => readOneRecord(name, context)),
   )
 
-  // Each result is already JSON text, so it is joined as it is.
   const items = results.map((result, index) =>
     result.isError
       ? JSON.stringify({ asked: names[index], problem: result.text })
@@ -339,13 +322,11 @@ async function readOneRecord(
   const found = await findAny(context, text)
 
   if ('message' in found) {
-    // A template may be named without saying so.
     const template = await readTemplate(context, text)
 
     return template ?? { text: found.message, isError: true }
   }
 
-  // A project reads as its list of records.
   if (found.kind === 'project') {
     const members = await safe(
       client.list<{
@@ -546,10 +527,8 @@ interface SavedMessage {
   parts?: SavedPart[]
 }
 
-/** What the assistant's cards did in this person's saved chats. */
 export async function readCreated(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; assistantCreatedSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<Result> {
   const parsed = assistantCreatedSchema.safeParse(args)

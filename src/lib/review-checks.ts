@@ -1,18 +1,5 @@
-/**
- * REV-005: reviewer check definitions and data-integrity check results.
- *
- * Wire shapes, data functions and query keys for the review-check surface.
- * The browser invokes `run_revision_checks` through the same-origin
- * `/api/db/rpc` boundary and reads immutable results from the
- * `review_check_results` REST resource. Check results are bound to a frozen
- * revision — they never reference live record state.
- */
-
 import type { DataClient } from './data-client'
-
-// ---------------------------------------------------------------------------
-// Check definition shapes (the configurable checklist configuration).
-// ---------------------------------------------------------------------------
+import type { z } from 'zod'
 
 export type CheckSeverity = 'blocking' | 'warning' | 'informational'
 
@@ -46,10 +33,6 @@ export interface CheckDefinition {
   checks: CheckDefinitionItem[]
 }
 
-// ---------------------------------------------------------------------------
-// Check result shapes (immutable evidence produced by the RPC).
-// ---------------------------------------------------------------------------
-
 export type CheckItemStatus = 'pass' | 'fail'
 
 export interface CheckItemResult {
@@ -58,13 +41,12 @@ export interface CheckItemResult {
   severity: CheckSeverity
   label: string
   status: CheckItemStatus
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A check's evidence is arbitrary JSON written by its check definition and rendered generically (cycles included); it is produced evidence, not input this module parses.
-  evidence: Record<string, unknown>
+
+  evidence: Record<string, z.core.util.JSONType>
 }
 
 export type OverallCheckStatus = 'pass' | 'warning' | 'fail'
 
-/** Result returned by the `run_revision_checks` RPC. */
 export interface RunRevisionChecksResult {
   id: string
   revisionId: string
@@ -83,7 +65,6 @@ export interface RunRevisionChecksResult {
   idempotent: boolean
 }
 
-/** Wire shape from the `review_check_results` REST resource (snake_case). */
 export interface ReviewCheckResultWire {
   id: string
   workspace_id: string
@@ -108,10 +89,6 @@ export interface ReviewCheckResultWire {
   created_at: string
 }
 
-// ---------------------------------------------------------------------------
-// Query keys.
-// ---------------------------------------------------------------------------
-
 export const reviewCheckQueryKeys = {
   resultsForRevision: (revisionId: string) =>
     ['review-checks', 'revision', revisionId] as const,
@@ -120,10 +97,6 @@ export const reviewCheckQueryKeys = {
     ['review-checks', 'record', recordId] as const,
 }
 
-// ---------------------------------------------------------------------------
-// RPC and data functions.
-// ---------------------------------------------------------------------------
-
 export interface RunRevisionChecksInput {
   revisionId: string
   checkDefinitionKey: string
@@ -131,11 +104,6 @@ export interface RunRevisionChecksInput {
   idempotencyKey: string
 }
 
-/**
- * Run all checks from a versioned check definition against a frozen revision's
- * canonical snapshot. The RPC reads exclusively from the immutable revision —
- * live data changes cannot affect the result.
- */
 export function runRevisionChecks(
   client: DataClient,
   input: RunRevisionChecksInput,
@@ -152,11 +120,6 @@ export function runRevisionChecks(
 export const DEFAULT_CHECK_DEFINITION_KEY = 'default-scientific-checks'
 export const DEFAULT_CHECK_DEFINITION_VERSION = 2
 
-/**
- * Run the default check definition for a frozen revision. The RPC accepts any
- * workspace member who can read the revision, so the author, a witness and an
- * assigned reviewer can each run it.
- */
 export function runDefaultRevisionChecks(
   client: DataClient,
   revisionId: string,
@@ -169,7 +132,6 @@ export function runDefaultRevisionChecks(
   })
 }
 
-/** Fetch all immutable check results for a revision. */
 export function fetchReviewCheckResults(
   client: DataClient,
   revisionId: string,
@@ -180,7 +142,6 @@ export function fetchReviewCheckResults(
   )
 }
 
-/** Fetch a single immutable check result by id. */
 export function fetchReviewCheckResult(
   client: DataClient,
   resultId: string,

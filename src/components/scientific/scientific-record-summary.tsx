@@ -1,16 +1,3 @@
-/**
- * ScientificRecordSummary — inspector summary for a sample, material or
- * protocol record (SCI-001).
- *
- * Renders the shared record identity (identifier, kind, status), the
- * configurable properties projected through the workspace's field
- * definitions, and the linked-records counts. Reuses StatusBadge and the
- * shared inspector/property-list patterns. Archived records render honestly
- * with an “Archived” marker; orphaned property values (retired fields) are
- * flagged but preserved.
- *
- * Decision 0026; follows DESIGN.md and the concept system.
- */
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 

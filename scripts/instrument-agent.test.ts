@@ -1,6 +1,3 @@
-/**
- * INT-02 — the watched-folder pickup agent: what it sends, when, and where files end up.
- */
 import {
   mkdtemp,
   readdir,
@@ -201,7 +198,6 @@ describe('instrument agent', () => {
     expect(await agent.scan()).toMatchObject({ retry: 1 })
     expect(await readdir(dir)).toEqual(['later.csv'])
 
-    // Still inside the back-off window: no new request.
     const before = calls.length
     clock += 1000
     expect(await agent.scan()).toMatchObject({ waiting: 1 })

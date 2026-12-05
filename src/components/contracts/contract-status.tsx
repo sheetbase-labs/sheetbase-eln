@@ -9,7 +9,6 @@ const TONES: Record<ContractStatus, Tone> = {
   fail: 'bad',
 }
 
-/** Pass, Warning or Fail beside a dataset or model; "Not checked" before the first run. */
 export function ContractStatusBadge({
   status,
   className,

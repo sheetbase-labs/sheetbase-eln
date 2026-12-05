@@ -1,8 +1,3 @@
-/**
- * MODEL-03 integration proof: model relationship rules — stewardship,
- * workspace isolation, and link-creation enforcement (SB080/SB081) over
- * the create_record_link RPC, direct inserts, and the dedupe-upsert path.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -136,7 +131,7 @@ describe('rule stewardship', () => {
       max_links: 2,
       label: 'consumes',
     })
-    // Upsert: re-declaring the same scope updates the bounds.
+
     const updated = await configureRule(
       owner,
       'experiment',
@@ -148,7 +143,7 @@ describe('rule stewardship', () => {
     )
     expect(updated.id).toBe(rule.id)
     expect(updated.min_links).toBe(0)
-    // Unknown link vocabulary, non-record-backed target, inverted bounds.
+
     await expect(
       configureRule(owner, 'experiment', 'custom', 'sample'),
     ).rejects.toMatchObject({ code: 'SB071' })
@@ -178,7 +173,7 @@ describe('rule stewardship', () => {
       configureRule(member, 'experiment', 'sample', 'sample'),
     ).rejects.toMatchObject({ code: '42501' })
     const rule = await configureRule(owner, 'experiment', 'sample', 'sample')
-    // Members read their workspace rules; other workspaces see nothing.
+
     expect(
       (await member.query(`SELECT id FROM api.model_relationship_rules`)).rows,
     ).toHaveLength(1)
@@ -223,7 +218,7 @@ describe('link enforcement', () => {
       id: s2.id,
       linkType: 'sample',
     })
-    // Third sample edge exceeds the maximum.
+
     await expect(
       createLink(owner, exp.id, {
         kind: 'sample',
@@ -232,7 +227,7 @@ describe('link enforcement', () => {
         linkType: 'sample',
       }),
     ).rejects.toMatchObject({ code: 'SB081' })
-    // Unlisted target model for the constrained model fails closed.
+
     await expect(
       createLink(owner, exp.id, {
         kind: 'material',
@@ -241,7 +236,7 @@ describe('link enforcement', () => {
         linkType: 'sample',
       }),
     ).rejects.toMatchObject({ code: 'SB080' })
-    // Undeclared link types fail closed too once the model has any rule.
+
     await expect(
       createLink(owner, exp.id, {
         kind: 'protocol_template',
@@ -276,7 +271,7 @@ describe('link enforcement', () => {
       'Direct target',
     )
     const sample = await createRecord(owner, PROJ_A, 'sample', 'Direct sample')
-    // Direct PostgREST-style insert of a disallowed pair fails closed.
+
     await expect(
       owner.query(
         `INSERT INTO api.record_links(source_record_id, target_record_id, target_kind, target_identifier, link_type, created_by_user_id)
@@ -284,13 +279,13 @@ describe('link enforcement', () => {
         [exp.id, sample.id, sample.identifier, OWNER_A],
       ),
     ).rejects.toMatchObject({ code: 'SB080' })
-    // Identifier-only link resolving to an allowed model succeeds.
+
     const { rows } = await owner.query(
       `SELECT * FROM api.create_record_link($1, 'material', $2, 'material', NULL, NULL)`,
       [exp.id, reagent.identifier],
     )
     expect(rows[0].target_record_id).toBeNull()
-    // Identifier-only link to an unlisted model fails closed.
+
     await expect(
       owner.query(
         `SELECT * FROM api.create_record_link($1, 'mystery', 'X-1', 'material', NULL, NULL)`,
@@ -317,7 +312,7 @@ describe('link enforcement', () => {
       id: s2.id,
       linkType: 'sample',
     })
-    // Materials/plate/template dedupe upsert of an existing edge at the cap.
+
     const { rows } = await owner.query(
       `INSERT INTO api.record_links(source_record_id, target_record_id, target_kind, target_identifier, link_type, created_by_user_id)
        VALUES ($1, $2, 'sample', $3, 'sample', $4)
@@ -326,7 +321,7 @@ describe('link enforcement', () => {
       [exp.id, s1.id, s1.identifier, OWNER_A],
     )
     expect(rows).toHaveLength(1)
-    // True duplicates still hit the dedupe constraint, not the cap.
+
     await expect(
       owner.query(
         `INSERT INTO api.record_links(source_record_id, target_record_id, target_kind, target_identifier, link_type, created_by_user_id)
@@ -362,8 +357,7 @@ describe('link enforcement', () => {
   it('still rejects cross-workspace targets with SB002 when no rules apply', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
     const other = await asAuthenticated(OWNER_B, WS_B)
-    // `report` never carries rules in this suite, so the cross-workspace
-    // rejection keeps its established SB002 code.
+
     const report = await createRecord(owner, PROJ_A, 'report', 'Cross source')
     const cross = await createRecord(other, PROJ_B, 'sample', 'Cross target')
     await expect(
@@ -374,9 +368,7 @@ describe('link enforcement', () => {
         linkType: 'general',
       }),
     ).rejects.toMatchObject({ code: 'SB002' })
-    // A constrained source model still fails the same attempt — the RPC's
-    // same-workspace check runs before the insert, so SB002 keeps
-    // precedence for id-addressed cross-workspace targets.
+
     const exp = await createRecord(
       owner,
       PROJ_A,
@@ -401,9 +393,7 @@ describe('link enforcement', () => {
     const s2 = await createRecord(owner, PROJ_A, 'sample', 'Race S2')
     const a = await asAuthenticated(OWNER_A, WS_A)
     const b = await asAuthenticated(OWNER_A, WS_A)
-    // Two open transactions racing the same bound: without serialization
-    // both would count zero committed links and both would commit,
-    // overshooting max_links.
+
     await a.query('BEGIN')
     await b.query('BEGIN')
     const { rows: first } = await a.query(
@@ -411,8 +401,7 @@ describe('link enforcement', () => {
       [exp.id, s1.identifier, s1.id],
     )
     expect(first).toHaveLength(1)
-    // The loser blocks on the matched rule-row lock until the winner
-    // commits, then recounts and fails closed with the named error.
+
     const loser = expect(
       b.query(
         `SELECT * FROM api.create_record_link($1, 'sample', $2, 'sample', $3, NULL)`,

@@ -46,21 +46,6 @@ import type { PublicProviderProfile } from './ai-providers/profiles'
 import type { DataClient } from './data-client'
 import type { AssistantProposal } from './assistant-proposals'
 
-/**
- * ASSIST-04 — grounded, cited, draft-only assistant.
- *
- * The assistant is one more consumer of the existing AI-01..03 substrate: it
- * assembles permitted context from stable ids, sends it through the governed
- * gateway, and returns the answer plus the exact sources it was given. It
- * never writes. A draft is a suggestion the person must apply through the
- * ordinary canonical operation.
- *
- * The built-in mode runs the gateway's deterministic stub so the full policy
- * path (allowlist, actor match, budgets, telemetry) is exercised without a
- * provider. It is labelled as a built-in model, never passed off as a live
- * provider answer.
- */
-
 export { ASSISTANT_MAX_QUESTION_CHARS }
 
 export const ASSISTANT_MAX_OBJECT_REFS = 8
@@ -84,19 +69,14 @@ export const askAssistantSchema = z.strictObject({
 
 export type AskAssistantInput = z.infer<typeof askAssistantSchema>
 
-/** Turns of earlier conversation sent along with a new question. */
 export const ASSISTANT_MAX_HISTORY_TURNS = 20
 
-/** Turns of that history actually sent to the model. Older ones are dropped. */
 export const ASSISTANT_SENT_HISTORY_TURNS = 8
 
-/** Turns before the latest exchange are clipped to this many characters. */
 export const ASSISTANT_OLD_TURN_CHARS = 1_200
 
-/** A lookup result from an earlier step is clipped to this when sent again. */
 export const ASSISTANT_OLD_TOOL_RESULT_CHARS = 1_500
 
-/** Prior answers are clipped, so a long reply cannot crowd out the context. */
 export const ASSISTANT_MAX_HISTORY_TURN_CHARS = 4_000
 
 const objectRefSchema = z.strictObject({
@@ -105,10 +85,6 @@ const objectRefSchema = z.strictObject({
   pinnedVersionId: z.string().uuid().nullish(),
 })
 
-/**
- * A chat turn: the whole conversation so far, ending with the person's new
- * question. Text only; sources and usage are never echoed back as history.
- */
 export const assistantChatSchema = z
   .strictObject({
     workspaceId: z.string().uuid(),
@@ -125,14 +101,14 @@ export const assistantChatSchema = z
       .array(objectRefSchema)
       .max(ASSISTANT_MAX_OBJECT_REFS)
       .default([]),
-    /** The person's own clock, so "tomorrow at 10" means their 10. */
+
     timeZone: z.string().min(1).max(64).optional(),
-    /** Files dropped into the chat, as read by `/api/assistant/attachments`. */
+
     attachments: z
       .array(chatAttachmentSchema)
       .max(ATTACHMENT_MAX_FILES)
       .default([]),
-    /** Every page open in the person's panes, so "this one" resolves. */
+
     panes: z
       .array(
         z.strictObject({
@@ -144,7 +120,7 @@ export const assistantChatSchema = z
       )
       .max(8)
       .optional(),
-    /** The page the person is on, by name: "Schedule", "Requests". */
+
     page: z
       .strictObject({
         path: z.string().min(1).max(200),
@@ -164,13 +140,12 @@ export const assistantChatSchema = z
 
 export type AssistantChatInput = z.infer<typeof assistantChatSchema>
 
-/** Keep the most recent turns, starting on a question, clipped to size. */
 export function trimHistory(messages: ChatTurn[]): ChatTurn[] {
   const kept = messages.slice(-ASSISTANT_SENT_HISTORY_TURNS)
 
   const recent = kept.map((turn, index) => ({
     role: turn.role,
-    // The latest exchange keeps its full text; older turns are only a reminder.
+
     content: turn.content.slice(
       0,
       index >= kept.length - 2
@@ -234,41 +209,33 @@ export interface AssistantDeps {
   profiles: PublicProviderProfile[]
   providerConfigError: string | null
   client: DataClient
-  /** Supplied only when readiness resolved to a provider profile. */
+
   provider?: ModelProvider
-  /** Provider rate for the pre-call budget estimate. */
+
   pricing?: number
-  /** Read tools the model may call. Absent means a plain chat. */
+
   toolkit?: AssistantToolkit
 }
 
-/**
- * What the assistant can look up. Built server-side from the MCP read tools
- * under the signed-in person's own access; the model only ever sees names,
- * descriptions and results.
- */
-/** What one lookup gives back: its text, whether it failed, and any change to confirm. */
 export interface ToolRunResult {
   text: string
   isError: boolean
-  /** A change for the person to apply or dismiss. Never written by the call. */
+
   proposal?: AssistantProposal
 }
 
 export interface AssistantToolkit {
   defs: ProviderToolDef[]
-  /** The definitions worth sending for this text; all of them when absent. */
+
   select?: (text: string) => ProviderToolDef[]
-  /** Standing instructions for using the tools. */
+
   instructions: string
-  /** Runs one call. `name` is the wire name; `argumentsJson` is the model's text. */
+
   run: (name: string, argumentsJson: string) => Promise<ToolRunResult>
 }
 
-/** Model steps in one turn; the last one is not offered tools, so it must answer. */
 export const ASSISTANT_MAX_STEPS = 24
 
-/** Tool calls honoured in one step; extras are answered with an error. */
 export const ASSISTANT_MAX_CALLS_PER_STEP = 10
 
 function toObjectRef(
@@ -294,10 +261,6 @@ export interface Prepared {
   sources: AssistantSource[]
 }
 
-/**
- * Policy decision and context assembly, shared by the one-shot and streaming
- * paths: readiness, provider presence, then permitted context from stable ids.
- */
 export async function prepare(
   input: { objectRefs: AskAssistantInput['objectRefs'] },
   deps: AssistantDeps,
@@ -368,13 +331,9 @@ export async function prepare(
   }
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A gateway failure is a caught throw, untyped by definition; only a ModelGatewayError is recognised, and anything else is a provider error.
-export function gatewayFailure(error: unknown): Failure {
-  if (error instanceof ModelGatewayError) {
-    // Only a refusal by the workspace's own limits or policy says so; a
-    // provider that failed says that, so the person is not sent to the policy
-    // settings for something they cannot fix there.
-    if (error.code === 'provider_error') {
+export function gatewayFailure(cause: unknown): Failure {
+  if (cause instanceof ModelGatewayError) {
+    if (cause.code === 'provider_error') {
       return {
         status: 'error',
         code: 'provider_error',
@@ -386,7 +345,7 @@ export function gatewayFailure(error: unknown): Failure {
       status: 'error',
       code: 'gateway_error',
       message:
-        error.code === 'budget_exhausted'
+        cause.code === 'budget_exhausted'
           ? 'This request exceeds the workspace AI budget.'
           : 'The AI policy rejected this request.',
     }
@@ -408,11 +367,6 @@ export function pricingFor(
     : undefined
 }
 
-/**
- * Pure orchestration: policy decision, context assembly, governed call and
- * source projection. The server function supplies the actor, settings,
- * provider and RLS-scoped client.
- */
 export async function askAssistant(
   input: AskAssistantInput,
   deps: AssistantDeps,
@@ -459,17 +413,17 @@ export type AssistantStreamEvent =
   | {
       type: 'tool'
       id: string
-      /** The MCP tool name, e.g. `sheetbase.search`. */
+
       name: string
       phase: 'start' | 'end'
-      /** Parsed arguments, when they were valid JSON. */
+
       input?: unknown
       ok?: boolean
-      /** Identifiers of the records the result named, for the step list to link. */
+
       refs?: string[]
-      /** Why the call failed, in the words the tool gave. */
+
       error?: string
-      /** Set when the call proposed a change for the person to apply. */
+
       proposal?: AssistantProposal
     }
   | { type: 'finish'; usage: GatewayUsage }
@@ -482,16 +436,10 @@ export type AssistantStreamStart =
       providerProfile: string | null
       sources: AssistantSource[]
       omissions: number
-      /**
-       * The turn as it unfolds: answer text cleaned of junk tokens, tool
-       * lookups as they start and finish, then `finish` once usage is
-       * recorded. A failure part-way is thrown as a `ModelGatewayError` for
-       * the caller to turn into an error part.
-       */
+
       events: AsyncGenerator<AssistantStreamEvent, void, void>
     }
 
-/** A lookup's arguments, decoded: JSON.parse only yields values a JSON text can express. */
 function parseJson(text: string): z.core.util.JSONType | undefined {
   try {
     // SAFETY: JSON.parse returns exactly the ECMAScript values a JSON text can express, which is JSONType.
@@ -501,12 +449,6 @@ function parseJson(text: string): z.core.util.JSONType | undefined {
   }
 }
 
-/**
- * Where the person is, so "this week" on the Schedule or "the open ones" on
- * Requests means what they are looking at. Only the page's name and address
- * are sent, never its text.
- */
-/** The pages open in the person's panes, so "the milestones you're looking at" resolves. */
 export function panesLine(panes: AssistantChatInput['panes']): string | null {
   if (!panes || panes.length === 0) return null
 
@@ -528,16 +470,6 @@ export function pageLine(page: AssistantChatInput['page']): string | null {
   return `The person is on the ${page.title.replaceAll(/[^\p{L}\p{N} ·&'-]/gu, '')} page (${path}). Questions about "this", "here" or "these" are about what that page shows.`
 }
 
-/**
- * Streaming chat turn. Everything before the first byte (readiness, context,
- * budget) is decided here and returned as a plain result, so the caller can
- * answer with a normal error response; only a later failure surfaces inside
- * `events`.
- *
- * With a toolkit the model may look things up: each step is its own governed
- * gateway call (own policy check, own telemetry), and the token and cost caps
- * are shared across the whole turn so tool use cannot multiply the budget.
- */
 export async function streamAssistant(
   input: Omit<AssistantChatInput, 'attachments'> & {
     attachments?: AssistantChatInput['attachments']
@@ -568,7 +500,6 @@ export async function streamAssistant(
 
   const messages: ProviderMessage[] = trimHistory(input.messages)
 
-  // Pictures ride only with the question they were attached to.
   const pictures = (input.attachments ?? []).flatMap((file) =>
     file.image ? [file.image] : [],
   )
@@ -611,9 +542,6 @@ export async function streamAssistant(
     )
   }
 
-  // Pull the first event now: the gateway's pre-call policy runs on the first
-  // `next()`, so a budget or allowlist rejection becomes a plain failure here
-  // instead of a broken stream.
   const firstStep = step(toolkit !== undefined)
   let first: IteratorResult<GatewayStreamEvent, void>
 
@@ -681,10 +609,6 @@ export async function streamAssistant(
         toolCalls: calls,
       })
 
-      // Lookups that only read start together, so a step that asks for five
-      // things takes as long as the slowest one. Results are still handed
-      // back, and shown, in the order the model asked for them. Anything that
-      // builds a card runs in turn.
       const started = new Map<string, Promise<ToolRunResult>>()
 
       for (const [position, call] of calls.entries()) {
@@ -694,13 +618,18 @@ export async function streamAssistant(
         ) {
           const job = toolkit.run(call.name, call.arguments)
 
-          // A failure is reported where its result is read, below.
           job.catch(() => undefined)
           started.set(call.id, job)
         }
       }
 
-      for (const [position, call] of calls.entries()) {
+      const streamToolCall = async function* (
+        position: number,
+      ): AsyncGenerator<AssistantStreamEvent> {
+        const call = calls.at(position)
+
+        if (!call) return
+
         const name = fromWireToolName(call.name)
         const parsed = parseJson(call.arguments)
         yield { type: 'tool', id: call.id, name, phase: 'start', input: parsed }
@@ -714,7 +643,6 @@ export async function streamAssistant(
           }
         } else {
           try {
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each lookup's start and end events are yielded in the order the model asked for them, and its result is appended to the conversation in that order.
             result = await (started.get(call.id) ??
               toolkit.run(call.name, call.arguments))
           } catch {
@@ -740,10 +668,12 @@ export async function streamAssistant(
           toolCallId: call.id,
           content: result.text,
         })
+
+        yield* streamToolCall(position + 1)
       }
 
-      // Results from before this step have been read; only a reminder is
-      // sent again, so a long turn does not repeat every lookup in full.
+      yield* streamToolCall(0)
+
       for (const message of messages) {
         if (
           message.role === 'tool' &&
@@ -754,7 +684,6 @@ export async function streamAssistant(
         }
       }
 
-      // The next step: policy check and a fresh provider call.
       gateway = step(index + 1 < ASSISTANT_MAX_STEPS - 1)
       pending = await gateway.next()
     }

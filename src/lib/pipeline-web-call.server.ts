@@ -1,17 +1,3 @@
-/**
- * Runs the web call step of a pipeline (server-only).
- *
- * A web call reaches one of the workspace's connections: an https address an
- * administrator approved. The step names a secret by name; its value is opened
- * here, sent as the connection's auth header and never logged, recorded or
- * returned. Loopback, link-local and unspecified addresses are refused, and a
- * deployment's connector host allowlist applies, as for every connector.
- *
- * What comes back is recorded with the run (a response and its digests) and
- * listed in the run's signed manifest. A run that waits for a person asks again
- * from the top when it resumes, so a response already recorded is read, not
- * fetched. A Reproduce only reads recordings.
- */
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 
@@ -33,7 +19,6 @@ import type { z } from 'zod'
 
 export class WebCallError extends Error {}
 
-/** A connection as a call needs it: where it points and how it signs in. */
 export interface WebCallConnection {
   id: string
   key: string
@@ -44,7 +29,6 @@ export interface WebCallConnection {
   authScheme: string
 }
 
-/** A response kept with a run. */
 export interface RecordedResponse {
   stepName: string
   seq: number
@@ -59,13 +43,12 @@ export interface RecordedResponse {
   fetchedAt: string
 }
 
-/** What a call needs from the outside; a test hands in its own. */
 export interface WebCallDeps {
   loadConnection: (
     workspaceId: string,
     key: string,
   ) => Promise<WebCallConnection | null>
-  /** The value of a sealed secret, or null when the connection has none by that name. */
+
   loadSecret: (
     workspaceId: string,
     connectionId: string,
@@ -73,28 +56,21 @@ export interface WebCallDeps {
   ) => Promise<string | null>
   fetch: typeof fetch
   sleep: (ms: number) => Promise<void>
-  /** Every address a host name points at. */
+
   resolveHost: (host: string) => Promise<string[]>
-  /** The deployment's connector host policy; throws for a host it refuses. */
+
   checkHostPolicy: (url: string) => void
 }
 
-/**
- * How a run's web calls behave.
- * - `live` asks, unless the run already holds a recording of that step.
- * - `trial` asks for a GET; a POST would change the other system, so it
- *   reads the latest recording of the same request, or stops.
- * - `replay` never asks: it reads the recording of the run it reproduces.
- */
 export type WebCallMode = 'live' | 'trial' | 'replay'
 
 export interface WebCallSession {
   mode: WebCallMode
-  /** What the run already recorded, by step name and call number. */
+
   recorded: Map<string, RecordedResponse>
-  /** What this execution fetched and the run does not hold yet. */
+
   collected: RecordedResponse[]
-  /** The latest recording, in the workspace, of a request. For a trial's POST. */
+
   latestFor?: (
     workspaceId: string,
     requestDigest: string,
@@ -117,11 +93,6 @@ export function newWebCallSession(
 
 const recordKey = (step: string, seq: number) => `${step}#${seq}`
 
-// ---------------------------------------------------------------------------
-// Addresses a call may never reach.
-// ---------------------------------------------------------------------------
-
-/** Loopback, unspecified, link-local and cloud metadata addresses. Never allowed. */
 export function isForbiddenAddress(address: string): boolean {
   const ip = address.replace(/^\[|\]$/g, '').toLowerCase()
 
@@ -170,10 +141,6 @@ async function assertReachable(url: URL, deps: WebCallDeps): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// The call.
-// ---------------------------------------------------------------------------
-
 const RETRY_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504])
 const MAX_REDIRECTS = 3
 
@@ -190,7 +157,6 @@ async function readCapped(response: Response): Promise<string> {
   let size = 0
 
   for (;;) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A stream is read chunk by chunk, in order.
     const { done, value } = await reader.read()
 
     if (done) break
@@ -229,19 +195,15 @@ async function ask(
   let last: WebCallError | undefined
 
   for (let attempt = 0; attempt <= WEB_CALL_RETRIES; attempt++) {
-    if (attempt > 0)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Retries wait their turn, one after the other.
-      await deps.sleep(Math.min(5000, 250 * 2 ** (attempt - 1)))
+    if (attempt > 0) await deps.sleep(Math.min(5000, 250 * 2 ** (attempt - 1)))
 
     attempts += 1
     let url = request.url
 
     try {
       for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A redirect is followed only after the one before answered.
         await assertReachable(url, deps)
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- A redirect is followed only after the one before answered.
         const response = await deps.fetch(url, {
           method: request.method,
           headers: request.headers,
@@ -254,7 +216,6 @@ async function ask(
           const location = response.headers.get('location')
           const next = location ? new URL(location, url) : null
 
-          // The secret goes only where it was approved to go.
           if (!next || next.origin !== request.url.origin)
             throw new WebCallError(
               t('features.pipelineConnections.run.redirected', {
@@ -276,7 +237,6 @@ async function ask(
           break
         }
 
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The answer is read once, after the last call.
         const body = await readCapped(response)
 
         return {
@@ -288,7 +248,6 @@ async function ask(
         }
       }
     } catch (error) {
-      // A refusal of ours is final; a network failure or a timeout is tried again.
       if (error instanceof WebCallError) throw error
       last = new WebCallError(
         t('features.pipelineConnections.run.unreachable', {
@@ -308,7 +267,6 @@ async function ask(
   )
 }
 
-/** What the call is, as a digest: the same request gives the same digest. */
 export function requestDigestOf(
   method: string,
   url: string,
@@ -324,7 +282,6 @@ export interface WebCallResult {
   response: RecordedResponse
 }
 
-/** The address a call goes to: the connection's base plus the step's path, kept inside the base. */
 export function webCallUrl(
   baseUrl: string,
   path: string,
@@ -343,10 +300,6 @@ export function webCallUrl(
   return url
 }
 
-/**
- * Run one web call step and read its answer as rows. A step that was already
- * recorded (a run that resumed) or is being reproduced reads the recording.
- */
 export async function runWebCallStep(args: {
   workspaceId: string
   stepName: string
@@ -385,7 +338,6 @@ export async function runWebCallStep(args: {
   let response: RecordedResponse | null = null
 
   if (held) {
-    // A recording of another request is not this step's answer.
     if (held.requestDigest !== digest)
       throw new WebCallError(
         t('features.pipelineConnections.run.requestChanged', {
@@ -451,7 +403,6 @@ export async function runWebCallStep(args: {
       connection.name,
     )
 
-    // Only a good answer is recorded; the run fails on any other.
     if (answer.status < 200 || answer.status >= 300)
       throw new WebCallError(
         t('features.pipelineConnections.run.answered', {
@@ -474,7 +425,6 @@ export async function runWebCallStep(args: {
       fetchedAt: new Date().toISOString(),
     }
 
-    // A trial leaves nothing behind; a real run keeps what it was told.
     if (session.mode === 'live') {
       session.recorded.set(key, response)
       session.collected.push(response)
@@ -505,7 +455,6 @@ export async function runWebCallStep(args: {
   return { rows, response }
 }
 
-/** What the manifest keeps of a response. */
 export function manifestResponse(response: RecordedResponse): ManifestResponse {
   const url = new URL(response.url)
 
@@ -520,11 +469,6 @@ export function manifestResponse(response: RecordedResponse): ManifestResponse {
   }
 }
 
-// ---------------------------------------------------------------------------
-// The real connections, secrets and network.
-// ---------------------------------------------------------------------------
-
-/** The call's outside world: the workspace's connections, sealed secrets, the network. */
 export function defaultWebCallDeps(): WebCallDeps {
   return {
     async loadConnection(workspaceId, key) {
@@ -595,7 +539,6 @@ export function defaultWebCallDeps(): WebCallDeps {
       return found.map((entry) => entry.address)
     },
     checkHostPolicy(url) {
-      // The same allowlist and private-address switch every connector obeys.
       try {
         validateConnectorEndpointUrl(url)
       } catch (error) {
@@ -608,10 +551,6 @@ export function defaultWebCallDeps(): WebCallDeps {
     },
   }
 }
-
-// ---------------------------------------------------------------------------
-// Keeping and reading recordings.
-// ---------------------------------------------------------------------------
 
 interface RecordingConnection {
   query: <T extends QueryResultRow>(
@@ -653,10 +592,6 @@ function fromRow(row: RecordingRow): RecordedResponse {
   }
 }
 
-/**
- * Do something with the internal table, then go back to the role the run had.
- * The table is internal: neither the request role nor the sandbox may touch it.
- */
 async function asOwner<T>(
   conn: RecordingConnection,
   work: () => Promise<T>,
@@ -677,7 +612,6 @@ async function asOwner<T>(
   }
 }
 
-/** What a run has already recorded. */
 export async function loadRunResponses(
   conn: RecordingConnection,
   runId: string,
@@ -693,7 +627,6 @@ export async function loadRunResponses(
   })
 }
 
-/** The latest recording in the workspace of a request, for a trial of a POST. */
 export function latestResponseFinder(conn: RecordingConnection) {
   return async (
     workspaceId: string,
@@ -711,10 +644,6 @@ export function latestResponseFinder(conn: RecordingConnection) {
     })
 }
 
-/**
- * Keep what a run fetched. The table is internal, so the write leaves the
- * request role for the statement and comes back to it.
- */
 export async function persistRunResponses(
   conn: RecordingConnection,
   run: { id: string; workspace_id: string },
@@ -724,7 +653,6 @@ export async function persistRunResponses(
 
   await asOwner(conn, async () => {
     for (const r of responses)
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- One connection, one statement at a time.
       await conn.query(
         `INSERT INTO internal.pipeline_run_web_responses
            (run_id, workspace_id, step_name, seq, method, url, request_digest,
@@ -754,7 +682,6 @@ function quoteRole(role: string): string {
   return `"${role.replace(/"/g, '""')}"`
 }
 
-/** Everything a run recorded, as the manifest lists it. */
 export async function runManifestResponses(
   conn: RecordingConnection,
   runId: string,

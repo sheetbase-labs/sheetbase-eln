@@ -104,34 +104,25 @@ import { t } from '#/copy'
 
 const ID_PATTERN = /^[A-Z]{2,5}-[A-Z0-9-]{2,}$/
 
-/** A redirect right after a pane opens is not a step in its trail. */
 const SETTLE_MS = 1500
 
-/** What a record link's hover, peek and drag state is, as the host returns it. */
 type RecordLinks = ReturnType<typeof useRecordLinks>
 
-/**
- * One workspace session: the panes, layouts, shelf and link groups a workspace
- * host owns, with the handlers its chrome, stage and overlays call. The hook
- * below is its only producer; the sections read it instead of each taking a
- * dozen props, and every effect that binds a listener stays in one place.
- */
 export interface WorkspaceSession {
-  /** The page router's context, passed through to each pane's page router. */
   context: RouterContext
-  /** The keyboard the reader has, for text that names keys. */
+
   platform: Platform
-  /** The element the record-link listeners are bound to. */
+
   workspaceRoot: RefObject<HTMLElement | null>
-  /** The pane stage, which a divider drag measures itself against. */
+
   stage: RefObject<HTMLDivElement | null>
-  /** Whether the person may create records in this workspace. */
+
   canCreate: boolean
   dataAccess: boolean
   state: WorkspaceState
   layouts: SavedLayout[]
   teamLayouts: SavedLayout[]
-  /** The workspace tab on show. */
+
   tab: WorkspaceTab
   focusedLink?: PaneLink
   driver?: WorkspacePane
@@ -144,7 +135,7 @@ export interface WorkspaceSession {
   phone: boolean
   narrow: boolean
   maximized: boolean
-  /** One pane fills the stage: narrow screens, or the maximise toggle. */
+
   solo: boolean
   showChrome: boolean
   currentPreset: LayoutPreset | null
@@ -152,9 +143,9 @@ export interface WorkspaceSession {
   shelfHrefs: Set<string>
   navigation: WorkspaceNavigation
   links: RecordLinks
-  /** Where a dragged record link would land, while one is over a pane. */
+
   dropTarget: { paneId: string; edge: DropEdge | 'center' } | null
-  /** Apply a change now, so two changes in one event see each other. */
+
   apply: (
     change: (previous: WorkspaceState) => WorkspaceState,
   ) => WorkspaceState
@@ -206,11 +197,6 @@ export interface WorkspaceSession {
   peekPin: () => void
 }
 
-/**
- * The state, derived values, handlers and effects behind a workspace host.
- * Every listener and subscription is registered here, once, so the sections
- * that render the same workspace only read what they show.
- */
 export function useWorkspaceSession({
   context,
 }: {
@@ -229,12 +215,10 @@ export function useWorkspaceSession({
   const scope = `${context.auth?.user.id}:${context.auth?.workspace?.id}`
   const storageKey = `sheetbase-workspace:${scope}`
   const layoutsKey = `sheetbase-layouts:${scope}`
-  // The open panes belong to this tab, but the shelf is the person's own list
-  // of kept records, so it lives in localStorage and follows them to new tabs.
+
   const shelfKey = `sheetbase-shelf:${scope}`
 
   const [state, setState] = useState<WorkspaceState>(() => {
-    // The server renders this shell without browser storage to restore from.
     if (typeof window === 'undefined') return initialWorkspace(href)
 
     let restored: WorkspaceState
@@ -287,13 +271,10 @@ export function useWorkspaceSession({
 
   const [newer, setNewer] = useState<Record<string, string | undefined>>({})
 
-  // The address each pane showed when its record reported being frozen, so a
-  // pane that moves on to another page stops claiming frozen evidence.
   const [frozenAt, setFrozenAt] = useState<
     Partial<Record<string, { href: string; why: FrozenState }>>
   >({})
 
-  // Likewise the address at which a pane's record reported itself missing.
   const [missingAt, setMissingAt] = useState<Record<string, string>>({})
 
   const [selected, setSelected] = useState<Record<string, string | undefined>>(
@@ -314,7 +295,6 @@ export function useWorkspaceSession({
     peekHeld.current(anchor),
   )
 
-  /** Apply a change now, so two changes in one event see each other. */
   const apply = useCallback(
     (change: (previous: WorkspaceState) => WorkspaceState) => {
       const next = change(current.current)
@@ -331,7 +311,6 @@ export function useWorkspaceSession({
 
   const tab = activeTab(state)
 
-  // The assistant is told which pages are open, so "this" means what is on screen.
   useEffect(() => {
     setOpenPanes(
       tab.panes.map((pane) => ({
@@ -343,11 +322,8 @@ export function useWorkspaceSession({
     )
   }, [tab.panes, tab.activeId])
 
-  /* The browser tab is named for the focused pane's page, with the Inbox's
-     unread count in front while something waits. */
   const focusedForTitle = paneOf(tab, tab.activeId)
 
-  // A record's identifier is a step of its own breadcrumb (EXP-3101 › title).
   const titleIdentifier =
     focusedForTitle?.identifier ??
     crumbs[tab.activeId]?.find((step) => ID_PATTERN.test(step.label))?.label
@@ -361,7 +337,6 @@ export function useWorkspaceSession({
     })
   }, [focusedForTitle?.title, titleIdentifier, unreadCount])
 
-  /* Titles and record IDs come from the page each pane renders. */
   useEffect(() => {
     const root = workspaceRoot.current
 
@@ -375,10 +350,6 @@ export function useWorkspaceSession({
 
         if (!id) continue
 
-        // An editable title is an input inside the heading, so its text lives
-        // in the value rather than the heading's text content. A heading that
-        // says more than the page's name (a greeting) names it in
-        // `data-pane-title`.
         const title = Array.from(element.querySelectorAll('h1'))
           .map(
             (heading) =>
@@ -395,7 +366,6 @@ export function useWorkspaceSession({
           .querySelector(`${pageTrail} [aria-current="page"]`)
           ?.textContent.trim()
 
-        // The page's own location, so the pane header can show the same path.
         const path = Array.from(element.querySelectorAll(`${pageTrail} li`))
           .map((item) => ({
             label: Array.from(item.children)
@@ -477,9 +447,6 @@ export function useWorkspaceSession({
     }
   }, [layouts, layoutsKey])
 
-  // Only a page the focused pane moved to adds a browser history entry, so the
-  // browser's Back steps through the pages the pane showed. Focus, close and
-  // layout changes replace the entry instead.
   const mirror = useCallback(
     (next: string, push = false) => {
       if (router.state.location.href !== next)
@@ -515,7 +482,6 @@ export function useWorkspaceSession({
       setError('')
 
       if (!options?.beside && !options?.duplicate) {
-        // Ordinary navigation changes the focused pane and adds a trail step.
         const active = activeTab(current.current).activeId
         void handles.current.get(active)?.navigate(nextHref)
 
@@ -529,7 +495,7 @@ export function useWorkspaceSession({
         newId,
         title: options.title,
         identifier: options.identifier,
-        // Asking for a pane beside is deliberate: the same page may open twice.
+
         duplicate: options.duplicate ?? options.beside,
         direction: options.below ? 'column' : 'row',
         before: options.before,
@@ -561,7 +527,6 @@ export function useWorkspaceSession({
   )
 
   const approveLeave = useCallback(async () => {
-    // Sequential approval avoids stacked dialogs from several dirty pages.
     for (const workspaceTab of current.current.tabs) {
       for (const pane of workspaceTab.panes) {
         const handle = handles.current.get(pane.id)
@@ -575,7 +540,6 @@ export function useWorkspaceSession({
 
   useEffect(() => registerWorkspaceLeave(approveLeave), [approveLeave])
 
-  // Panes cannot reload the shell (pinned projects) themselves.
   useEffect(
     () => registerShellRefresh(() => void router.invalidate()),
     [router],
@@ -631,7 +595,6 @@ export function useWorkspaceSession({
           if (!nextHref) return !(await approveLeave())
 
           if (action !== 'PUSH' && action !== 'REPLACE') {
-            // The browser's Back and Forward step the focused pane's own trail.
             const activeId = activeTab(current.current).activeId
             const pane = paneOf(activeTab(current.current), activeId)
 
@@ -648,8 +611,6 @@ export function useWorkspaceSession({
             }
           }
 
-          // Keep the concrete URL, including search/snapshot identity. A route's
-          // fullPath is a pattern such as /records/$recordId, not its destination.
           const active = activeTab(current.current).activeId
           const handle = handles.current.get(active)
 
@@ -700,10 +661,6 @@ export function useWorkspaceSession({
       }
     }
 
-    // A plain link inside a pane that nothing handled would reload the whole
-    // page. Router links and rows cancel the click themselves, so by the time
-    // it bubbles here only a bare `<a href>` is left: take it into the pane it
-    // sits in, the way a router link would.
     const onBareClick = (event: MouseEvent) => {
       if (event.defaultPrevented) return
 
@@ -759,7 +716,6 @@ export function useWorkspaceSession({
         if (!(await handle.requestClose())) return
 
         if (active.panes.length === 1) {
-          // The last pane of a workspace tab closes the tab, if there is another.
           if (current.current.tabs.length < 2) return
           const next = apply((previous) => closeTabState(previous, active.id))
           const nextTab = activeTab(next)
@@ -949,8 +905,6 @@ export function useWorkspaceSession({
     )
   }, [team])
 
-  /** Save the pane's trail against the primary pane's record, as evidence of
-   * what was looked at while the work was written. */
   const saveTrail = useCallback(async (paneId: string) => {
     const active = activeTab(current.current)
     const pane = paneOf(active, paneId)
@@ -1030,7 +984,6 @@ export function useWorkspaceSession({
     [apply, pinHref],
   )
 
-  /* Linked panes: the driver's scroll position carries to its followers. */
   useEffect(() => {
     const root = workspaceRoot.current
 
@@ -1074,7 +1027,6 @@ export function useWorkspaceSession({
     return () => root.removeEventListener('scroll', onScroll, true)
   }, [])
 
-  /* Keyboard: the multiplex map. Handlers read live state, never closures. */
   const focusedLinkAnchor = () => {
     const element = document.activeElement
 
@@ -1180,7 +1132,6 @@ export function useWorkspaceSession({
           },
         },
         'workspace-save': {
-          // Inside an editor the browser's own save stays out of the way.
           when: (event) => !isEditableTarget(event.target),
           handler: () => {
             const active = activeTab(current.current)
@@ -1190,7 +1141,7 @@ export function useWorkspaceSession({
           },
         },
       }),
-    // Handlers only read refs and stable callbacks.
+
     [
       links.peek,
       links.setPeek,
@@ -1237,7 +1188,6 @@ export function useWorkspaceSession({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [focus])
 
-  /* Drop a link on the middle of the primary pane to cite it in that notebook. */
   const citeOnPrimary = async (droppedHref: string) => {
     const active = activeTab(current.current)
     const identifier = paneOf(active, active.primaryId)?.identifier
@@ -1278,7 +1228,6 @@ export function useWorkspaceSession({
     }
   }
 
-  /* Drag a link onto a pane edge to open it beside that pane. */
   const dropOnPane = (
     paneId: string,
     edge: DropEdge | 'center',
@@ -1291,8 +1240,6 @@ export function useWorkspaceSession({
     if (!nextHref) return
     event.preventDefault()
 
-    // A page is not something to cite: dropped in the middle it
-    // opens beside the pane it landed on.
     const isPage = event.dataTransfer.types.includes(PAGE_MIME)
 
     if (edge === 'center' && !isPage) {
@@ -1322,7 +1269,6 @@ export function useWorkspaceSession({
     if (pane) mirror(pane.href)
   }
 
-  /* Dividers: drag with the pointer, or arrow keys when focused. */
   const startDrag = (
     event: React.PointerEvent,
     splitId: string,
@@ -1398,10 +1344,6 @@ export function useWorkspaceSession({
   const shelfHrefs = new Set(state.shelf.map((item) => item.href))
   const currentPreset = detectPreset(tab.tree)
 
-  // One page on its own needs no layout bar and no shortcut footer: they say
-  // nothing a single pane can use. They appear once there is something to lay
-  // out (a split, another workspace tab, pinned items), or when the person
-  // keeps them on in Profile.
   const showChrome =
     Boolean(context.auth?.alwaysShowLayout) ||
     tab.panes.length > 1 ||
@@ -1409,10 +1351,6 @@ export function useWorkspaceSession({
     state.shelf.length > 0 ||
     state.shelfOpen
 
-  /* The handlers the sections call. Each is the inline arrow it replaced,
-     named once so a section reads as markup rather than as control flow. */
-
-  /** Focus a pane and open a page in it, as a breadcrumb step does. */
   const navigatePane = useCallback(
     (paneId: string, target: string) => {
       focus(paneId)
@@ -1421,7 +1359,6 @@ export function useWorkspaceSession({
     [focus],
   )
 
-  /** Make a pane the one that edits, and focus it. */
   const promotePane = useCallback(
     (paneId: string) => {
       apply((previous) => focusPaneState(previous, paneId))
@@ -1430,7 +1367,6 @@ export function useWorkspaceSession({
     [apply],
   )
 
-  /** Join the focused pane to its link group, or leave it. */
   const togglePaneLink = useCallback(
     (paneId: string) => {
       apply((previous) => focusPaneState(previous, paneId))
@@ -1439,7 +1375,6 @@ export function useWorkspaceSession({
     [apply],
   )
 
-  /** Open the same page beside at the revision a newer one exists for. */
   const comparePaneNewer = useCallback(
     (pane: WorkspacePane) => {
       const revision = newer[pane.id]
@@ -1456,7 +1391,6 @@ export function useWorkspaceSession({
     [newer, open],
   )
 
-  /** The phone's share sheet for one pane's address. */
   const sharePane = useCallback((pane: WorkspacePane) => {
     void shareLink({
       title: pane.identifier
@@ -1476,8 +1410,6 @@ export function useWorkspaceSession({
       .then(() => toast.success(t('projects.workspaceHost.copied')))
   }, [])
 
-  /* Drag a record link over a pane: the edge it would open beside, or the
-     middle of the primary pane, which cites it in that notebook instead. */
   const overPane = useCallback(
     (paneId: string, primary: boolean, event: React.DragEvent) => {
       if (!carriesRecordLink(event.dataTransfer)) return
@@ -1494,8 +1426,6 @@ export function useWorkspaceSession({
         Math.abs(point.x / box.width - 0.5) < 0.2 &&
         Math.abs(point.y / box.height - 0.5) < 0.2
 
-      // The middle only cites into the primary notebook, so offer it just when
-      // that pane is a record the citation can go into.
       const active = activeTab(current.current)
       const canCite = !!paneOf(active, active.primaryId)?.identifier
 
@@ -1525,14 +1455,12 @@ export function useWorkspaceSession({
     }
   }, [])
 
-  /** The row a pane has selected, so the panes linked to it can follow. */
   const selectRow = useCallback((paneId: string, rowId: string | undefined) => {
     setSelected((previous) =>
       previous[paneId] === rowId ? previous : { ...previous, [paneId]: rowId },
     )
   }, [])
 
-  /** The record on show is frozen at this address, and why when known. */
   const reportFrozen = useCallback(
     (paneId: string, paneHref: string, frozen: FrozenState) => {
       setFrozenAt((previous) => {
@@ -1553,7 +1481,6 @@ export function useWorkspaceSession({
     [],
   )
 
-  /** Likewise the address at which a pane's record reported itself missing. */
   const reportMissing = useCallback(
     (paneId: string, paneHref: string, missing: boolean) => {
       setMissingAt((previous) => {
@@ -1583,7 +1510,6 @@ export function useWorkspaceSession({
     [],
   )
 
-  /** A pane's page router, ready to navigate and to ask before closing. */
   const readyPane = useCallback(
     (paneId: string, handle: PanePageHandle | null) => {
       if (handle) handles.current.set(paneId, handle)
@@ -1603,7 +1529,6 @@ export function useWorkspaceSession({
     [apply],
   )
 
-  /** Forget a saved layout and mark the tab that used it as unsaved. */
   const deleteLayout = useCallback(
     (id: string) => {
       setLayouts((previous) => previous.filter((layout) => layout.id !== id))

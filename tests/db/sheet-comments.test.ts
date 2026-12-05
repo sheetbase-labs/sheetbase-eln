@@ -304,7 +304,7 @@ describe('SHEET-03 live comments use the existing PostgreSQL authority', () => {
         ])
       ).rows,
     ).toEqual([{ target: cellTarget(sheet.id) }])
-    // The hidden B row is still a historical target, not the inserted D row.
+
     expect((await create(owner, evolved)).target).toEqual(cellTarget(sheet.id))
   })
 
@@ -620,8 +620,7 @@ describe('SHEET-03 live comments use the existing PostgreSQL authority', () => {
         )
       ).rows,
     ).toEqual([{ record_id: recordId, sheet_instance_id: sheet.id }])
-    // Exercise real RLS intersections, not a mocked client or a copied ACL.
-    // SET02 will supply the production project predicate after this migration.
+
     await migrator!.query(
       `CREATE POLICY sheet_comment_record_visibility_probe ON api.records AS RESTRICTIVE FOR SELECT TO authenticated USING (api.current_user_id()<>'sheet-comment-member')`,
     )

@@ -1,15 +1,11 @@
-/**
- * EXP-04.4 — the notebook route's inspector wiring.
- *
- * The selected Sheet cell lives inside the Sheet workspace, so the route lifts
- * it through `onCellSelectionChange` and describes it with
- * `useNotebookCellFacts`. These tests drive the real chain — the notebook
- * canvas, the Sheet block, the Sheet editor's selection handler — with only
- * the grid's presentation layer (and the Sheet's authoritative reads) stubbed,
- * and prove the Properties tab describes the selected cell while Comments and
- * History keep rendering the existing panels.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import {
   act,
   cleanup,
@@ -19,12 +15,18 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createContext, useContext } from 'react'
-import type { redirect as redirectRoute } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
 import type { SheetbaseGridProps } from '#/components/sheet/sheetbase-grid'
+import { SheetGridRendererContext } from '#/components/sheet/sheet-grid-renderer-context'
 import type { DataClient } from '#/lib/data-client'
 import type { FieldDefinition } from '#/lib/field-definition'
 import * as commentsData from '#/lib/comments-data'
@@ -40,14 +42,8 @@ import {
   useNotebookCellFacts,
 } from './-notebook-page'
 
-/**
- * The grid is replaced with a props recorder: the test selects a cell by
- * invoking the captured `SheetbaseGridSelection` callback exactly as the grid
- * would, keeping the selection contract (not the renderer) under test.
- */
-const gridRender = vi.hoisted(() => vi.fn())
+const gridRender = vi.fn()
 
-/** The search keys these tests drive the notebook page through. */
 interface TestSearch {
   reopen?: string
   returnTo?: string
@@ -55,103 +51,35 @@ interface TestSearch {
   tab?: string
 }
 
-const TestRouterContext = createContext<{
-  location: { search: TestSearch; hash: string }
-  navigate: ReturnType<typeof vi.fn>
-}>({ location: { search: {}, hash: '' }, navigate: vi.fn() })
+function RecordingGrid(props: SheetbaseGridProps) {
+  gridRender(props)
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the notebook page imports the sheet grid directly, and the suite drives the grid's selection callback through a props recorder instead of rendering a Handsontable grid.
-vi.mock('#/components/sheet/sheetbase-grid', () => ({
-  SheetbaseTableGrid: (props: SheetbaseGridProps) => {
-    gridRender(props)
+  return (
+    <div
+      data-testid="sheet-grid"
+      data-columns={props.columns.map((column) => column.id).join(',')}
+    />
+  )
+}
 
-    return (
-      <div
-        data-testid="sheet-grid"
-        data-columns={props.columns.map((column) => column.id).join(',')}
-      />
+beforeAll(() => {
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+    const url = new URL(
+      input instanceof Request ? input.url : String(input),
+      'http://localhost',
     )
-  },
-}))
 
-// The Sheet's calculation results are an authoritative read; stub the fetch so
-// the test stays offline (the editor itself is real).
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the page reads calculation results through this module's shared client at import time; only that one read is replaced so the editor stays real and the suite stays offline.
-vi.mock('#/lib/sheet-local-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  readSheetInstanceCalculationResults: vi
-    .fn()
-    .mockResolvedValue({ results: [] }),
-}))
+    if (url.pathname.endsWith('read_sheet_instance_calculation_results'))
+      return Response.json({ results: [] })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the page takes its route context, params, search and navigation from the router at import time, so the router's factories are the only seam a unit test has; every other export stays real.
-vi.mock('@tanstack/react-router', () => ({
-  useRouter: () => ({ invalidate: async () => {} }),
-  getRouteApi: () => ({
-    useRouteContext: () => ({ context: {} }),
-    useParams: () => ({ recordId: 'r1', projectId: 'p1' }),
-    useSearch: () => ({}),
-  }),
-  redirect: (options: Parameters<typeof redirectRoute>[0]) => options,
-  useBlocker: () => ({ status: 'idle' }),
-  useNavigate: () => useContext(TestRouterContext).navigate,
-  useParams: () => ({ recordId: 'r1', projectId: 'p1' }),
-  useRouterState: <Selected,>(options?: {
-    select?: (state: React.ContextType<typeof TestRouterContext>) => Selected
-  }) => {
-    const state = useContext(TestRouterContext)
+    return Response.json([])
+  })
+})
 
-    return options?.select ? options.select(state) : state
-  },
-  // The Sheet workspace reads the root auth context; this Notebook renders
-  // without Sheet comments, so no actor is needed.
-  useRouteContext: () => ({ auth: null }),
-  Link: ({
-    to,
-    params,
-    search: _search,
-    children,
-    ...rest
-  }: {
-    to?: string
-    params?: Record<string, string>
-    search?: unknown
-    children?: ReactNode
-  } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
-    let href = to ?? '#'
+afterAll(() => {
+  vi.unstubAllGlobals()
+})
 
-    if (params) {
-      for (const [key, value] of Object.entries(params)) {
-        href = href.replace(`$${key}`, encodeURIComponent(value))
-      }
-    }
-
-    return (
-      <a href={href} {...rest}>
-        {children}
-      </a>
-    )
-  },
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the dialog itself is exercised elsewhere; this suite only needs the header's trigger to mount without opening the real submit flow.
-vi.mock('#/components/notebook/submit-notebook-dialog', () => ({
-  SubmitNotebookDialog: ({ recordId }: { recordId: string }) => (
-    <div role="dialog" aria-label={`Submit ${recordId}`} />
-  ),
-}))
-
-const signatureToGive = vi.hoisted(() => ({ value: true }))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the signing dialog and its signature read are exercised elsewhere; this suite only needs the header's trigger and its availability.
-vi.mock('#/components/notebook/sign-notebook-dialog', () => ({
-  useHasSignatureToGive: () => signatureToGive.value,
-  SignNotebookDialog: ({ revisionId }: { revisionId: string }) => (
-    <div role="dialog" aria-label={`Sign ${revisionId}`} />
-  ),
-}))
-
-/** jsdom has no layout, so every range measures as empty. */
 const emptyRectList: DOMRectList = Object.assign([], { item: () => null })
 
 beforeAll(() => {
@@ -202,7 +130,6 @@ function decimalField(
   }
 }
 
-/** An ad-hoc Sheet: two validated local columns over two rows. */
 function sheetInstance(): SheetInstance {
   return {
     id: INSTANCE,
@@ -293,10 +220,6 @@ const fakeClient: DataClient = {
   remove: async () => [],
 }
 
-/**
- * The route's own composition: the canvas publishes the selected cell through
- * the route's hook, and the inspector renders the facts that hook produces.
- */
 function NotebookSurfaces({ queryClient }: { queryClient: QueryClient }) {
   const { cell, onCellSelectionChange } = useNotebookCellFacts()
 
@@ -337,9 +260,20 @@ function renderSurfaces() {
     count: 0,
   })
 
+  const root = createRootRoute({
+    component: () => <NotebookSurfaces queryClient={queryClient} />,
+  })
+
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
   return render(
     <QueryClientProvider client={queryClient}>
-      <NotebookSurfaces queryClient={queryClient} />
+      <SheetGridRendererContext.Provider value={RecordingGrid}>
+        <RouterProvider router={router} />
+      </SheetGridRendererContext.Provider>
     </QueryClientProvider>,
   )
 }
@@ -362,13 +296,12 @@ describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
 
     renderSurfaces()
     await waitFor(() => expect(gridRender).toHaveBeenCalled())
-    // The Sheet mounted with both local columns, but no cell is selected yet.
+
     expect(screen.getByTestId('sheet-grid').getAttribute('data-columns')).toBe(
       `${FIELD_TURBIDITY},${FIELD_LOAD}`,
     )
     expect(screen.queryByText(/Clarification runs · row/)).toBeNull()
 
-    // Select row 2, Load (45) — above its 1–30 range.
     // SAFETY: the grid double records the props it was rendered with, so the last recorded call's first argument is the grid's props.
     const props = gridRender.mock.lastCall?.[0] as SheetbaseGridProps
     act(() =>
@@ -382,8 +315,6 @@ describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
       }),
     )
 
-    // Properties (the default tab) describes the selected cell: its context,
-    // value, unit and validation state.
     expect(
       await screen.findByText('Clarification runs · row 2 · Load'),
     ).toBeTruthy()
@@ -392,10 +323,9 @@ describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
     expect(
       screen.getAllByText('Above the allowed range 1–30 mg/L · flagged').length,
     ).toBeGreaterThan(0)
-    // The record's own Properties are untouched — this is an addition.
+
     expect(screen.getByText('EXP-2025-0001')).toBeTruthy()
 
-    // Comments and History still render their existing panels.
     await user.click(screen.getByRole('tab', { name: 'Comments' }))
     expect(
       await screen.findByText('No comments yet on this record'),
@@ -425,13 +355,84 @@ describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
 })
 
 describe('StickyRecordHeader — notebook title', () => {
+  function renderHeader({
+    headerRecord,
+    search,
+    onReopenTask,
+    signatureToGive,
+  }: {
+    headerRecord: NotebookRecord
+    search: TestSearch
+    onReopenTask?: (task: 'submit' | 'sign') => void
+    signatureToGive?: boolean
+  }) {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
+
+    const root = createRootRoute()
+
+    const notebook = createRoute({
+      getParentRoute: () => root,
+      path: '/records/$recordId/notebook',
+      validateSearch: (input: Record<string, string | undefined>): TestSearch =>
+        input,
+      component: () => (
+        <StickyRecordHeader
+          record={headerRecord}
+          projectName="Project"
+          projectId="p1"
+          currentUserId="u1"
+          currentUserName="Ada Lovelace"
+          workspaceId={WORKSPACE}
+          onReopenTask={onReopenTask}
+          signatureToGive={signatureToGive}
+        />
+      ),
+    })
+
+    const catchAll = createRoute({
+      getParentRoute: () => root,
+      path: '/$',
+      component: () => null,
+    })
+
+    const params = new URLSearchParams()
+
+    for (const [key, value] of Object.entries(search))
+      if (value !== undefined) params.set(key, value)
+
+    const query = params.toString()
+
+    const router = createRouter({
+      routeTree: root.addChildren([notebook, catchAll]),
+      history: createMemoryHistory({
+        initialEntries: [
+          `/records/${headerRecord.id}/notebook${query ? `?${query}` : ''}`,
+        ],
+      }),
+    })
+
+    return {
+      router,
+      ...render(
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      ),
+    }
+  }
+
   it.each([undefined, 'sign'] as const)(
     'keeps a background notebook’s reopen=%s and return params separate from the active browser URL',
     async (backgroundTask) => {
       const address = window.location.href
       window.history.replaceState(null, '', '?reopen=submit&returnTo=%2Factive')
-      const activeNavigate = vi.fn()
-      const backgroundNavigate = vi.fn()
+      const activeReopen = vi.fn()
+      const backgroundReopen = vi.fn()
 
       const activeSearch = {
         reopen: 'submit',
@@ -445,68 +446,58 @@ describe('StickyRecordHeader — notebook title', () => {
         revision: 'revision-b',
       }
 
-      const mount = (
-        search: TestSearch,
-        navigate: ReturnType<typeof vi.fn>,
-        background: boolean,
-      ) =>
-        render(
-          <QueryClientProvider client={new QueryClient()}>
-            <TestRouterContext.Provider
-              value={{ location: { search, hash: '' }, navigate }}
-            >
-              <StickyRecordHeader
-                record={
-                  background
-                    ? {
-                        ...record,
-                        id: 'rB',
-                        lockedAt: backgroundTask ? '2026-10-22' : null,
-                        lockedByRevisionId: backgroundTask
-                          ? 'revision-b'
-                          : null,
-                      }
-                    : { ...record, id: 'rA' }
-                }
-                projectName="Project"
-                projectId="p1"
-                currentUserId="u1"
-                currentUserName="Ada Lovelace"
-                workspaceId={WORKSPACE}
-              />
-            </TestRouterContext.Provider>
-          </QueryClientProvider>,
-        )
-
       try {
-        const active = mount(activeSearch, activeNavigate, false)
-        const background = mount(backgroundSearch, backgroundNavigate, true)
-        expect(
-          await within(active.container).findByRole('dialog', {
-            name: 'Submit rA',
-          }),
-        ).toBeTruthy()
-
-        if (backgroundTask) {
-          expect(
-            await within(background.container).findByRole('dialog', {
-              name: 'Sign revision-b',
-            }),
-          ).toBeTruthy()
-          expect(backgroundNavigate).toHaveBeenCalledTimes(1)
-          expect(
-            backgroundNavigate.mock.calls[0][0].search(backgroundSearch),
-          ).toEqual({ ...backgroundSearch, reopen: undefined })
-        } else {
-          expect(within(background.container).queryByRole('dialog')).toBeNull()
-          expect(backgroundNavigate).not.toHaveBeenCalled()
-        }
-
-        expect(activeNavigate).toHaveBeenCalledTimes(1)
-        expect(activeNavigate.mock.calls[0][0].search(activeSearch)).toEqual({
-          ...activeSearch,
-          reopen: undefined,
+        const active = renderHeader({
+          headerRecord: { ...record, id: 'rA' },
+          search: activeSearch,
+          onReopenTask: activeReopen,
         })
+
+        const background = renderHeader({
+          headerRecord: {
+            ...record,
+            id: 'rB',
+            lockedAt: backgroundTask ? '2026-10-22' : null,
+            lockedByRevisionId: backgroundTask ? 'revision-b' : null,
+          },
+          search: backgroundSearch,
+          onReopenTask: backgroundReopen,
+        })
+
+        await waitFor(() => expect(activeReopen).toHaveBeenCalledWith('submit'))
+
+        if (backgroundTask)
+          await waitFor(() =>
+            expect(backgroundReopen).toHaveBeenCalledWith('sign'),
+          )
+        else expect(backgroundReopen).not.toHaveBeenCalled()
+
+        await waitFor(() => {
+          expect(active.router.state.location.search).toMatchObject({
+            returnTo: '/active',
+            tab: 'notebook',
+          })
+          expect(active.router.state.location.search).not.toHaveProperty(
+            'reopen',
+          )
+        })
+
+        if (backgroundTask)
+          await waitFor(() => {
+            expect(background.router.state.location.search).toMatchObject({
+              returnTo: '/background',
+              revision: 'revision-b',
+            })
+            expect(background.router.state.location.search).not.toHaveProperty(
+              'reopen',
+            )
+          })
+        else
+          expect(background.router.state.location.search).toMatchObject({
+            returnTo: '/background',
+            revision: 'revision-b',
+          })
+
         expect(window.location.search).toBe('?reopen=submit&returnTo=%2Factive')
       } finally {
         window.history.replaceState(null, '', address)
@@ -514,49 +505,33 @@ describe('StickyRecordHeader — notebook title', () => {
     },
   )
 
-  it('offers Sign on a locked notebook only while a signature is left to give', () => {
+  it('offers Sign on a locked notebook only while a signature is left to give', async () => {
     const lockedRecord = {
       ...record,
       lockedAt: '2026-10-22',
       lockedByRevisionId: 'revision-b',
     }
 
-    const mount = () =>
-      render(
-        <QueryClientProvider client={new QueryClient()}>
-          <TestRouterContext.Provider
-            value={{
-              location: { search: {}, hash: '' },
-              navigate: vi.fn(),
-            }}
-          >
-            <StickyRecordHeader
-              record={lockedRecord}
-              projectName="Project"
-              projectId="p1"
-              currentUserId="u1"
-              currentUserName="Ada Lovelace"
-              workspaceId={WORKSPACE}
-            />
-          </TestRouterContext.Provider>
-        </QueryClientProvider>,
-      )
+    const first = renderHeader({
+      headerRecord: lockedRecord,
+      search: {},
+      signatureToGive: true,
+    })
 
-    try {
-      signatureToGive.value = true
-      const first = mount()
-      expect(
-        within(first.container).getByRole('button', { name: 'Sign' }),
-      ).toBeTruthy()
-      first.unmount()
-      signatureToGive.value = false
-      const second = mount()
-      expect(
-        within(second.container).queryByRole('button', { name: 'Sign' }),
-      ).toBeNull()
-    } finally {
-      signatureToGive.value = true
-    }
+    expect(
+      await within(first.container).findByRole('button', { name: 'Sign' }),
+    ).toBeTruthy()
+    first.unmount()
+
+    const second = renderHeader({
+      headerRecord: lockedRecord,
+      search: {},
+      signatureToGive: false,
+    })
+
+    expect(
+      within(second.container).queryByRole('button', { name: 'Sign' }),
+    ).toBeNull()
   })
 
   it('puts the title back when the rename is refused', async () => {
@@ -564,29 +539,14 @@ describe('StickyRecordHeader — notebook title', () => {
       .spyOn(notebookExperience, 'updateExperimentMetadata')
       .mockRejectedValue(new Error('The record is locked.'))
 
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
+    renderHeader({
+      headerRecord: { ...record, id: 'r1' },
+      search: {},
     })
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <StickyRecordHeader
-          record={record}
-          projectName="Virus Stability"
-          projectId="p1"
-          currentUserId="u1"
-          currentUserName="Ada Lovelace"
-          workspaceId={WORKSPACE}
-        />
-      </QueryClientProvider>,
-    )
 
     const user = userEvent.setup()
 
-    const title = screen.getByRole<HTMLInputElement>('textbox', {
+    const title = await screen.findByRole<HTMLInputElement>('textbox', {
       name: 'Notebook title',
     })
 

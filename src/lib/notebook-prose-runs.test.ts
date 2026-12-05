@@ -1,9 +1,3 @@
-/**
- * Prose-run rules, as behaviour rather than shape: which rows render
- * continuously, and what a Backspace at the start of a row does to the row
- * above it.
- */
-
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -12,15 +6,20 @@ import {
   proseRunMembers,
 } from './notebook-prose-runs'
 import type { RichTextPayload } from './blocks/rich-text-data'
+import type { JsonObject } from './workspace-admin'
 
-const paragraph = (text: string): RichTextPayload['doc']['content'][number] =>
-  text
-    ? { type: 'paragraph', content: [{ type: 'text', text }] }
-    : { type: 'paragraph' }
-
-const prose = (...texts: string[]): RichTextPayload => ({
-  doc: { type: 'doc', content: texts.map(paragraph) },
+const paragraph = (text: string) => ({
+  type: 'paragraph' as const,
+  content: text ? [{ type: 'text' as const, text }] : [],
 })
+
+const payload = (...texts: string[]) => ({
+  doc: { type: 'doc' as const, content: texts.map(paragraph) },
+})
+
+const prose = (...texts: string[]): RichTextPayload => payload(...texts)
+
+const jsonProse = (...texts: string[]): JsonObject => payload(...texts)
 
 const block = (id: string, type: string) => ({ id, type })
 
@@ -104,8 +103,6 @@ describe('proseBackspaceAction', () => {
   })
 
   it('does nothing to a row with content that has nothing to join into', () => {
-    // The regression this pins: treating "no join" as "delete" would discard
-    // the paragraph the caret is sitting in.
     expect(proseBackspaceAction({ currentIsEmpty: false, joined: null })).toBe(
       'none',
     )
@@ -115,35 +112,33 @@ describe('proseBackspaceAction', () => {
 describe('joinProsePayloads', () => {
   it('appends the row below to the row above, in order', () => {
     expect(
-      joinProsePayloads(prose('First.'), prose('Second.', 'Third.')),
+      joinProsePayloads(jsonProse('First.'), jsonProse('Second.', 'Third.')),
     ).toEqual(prose('First.', 'Second.', 'Third.'))
   })
 
   it('drops the caret’s own empty paragraph, so no blank line is left behind', () => {
-    expect(joinProsePayloads(prose('Above.'), prose('', 'Below.'))).toEqual(
-      prose('Above.', 'Below.'),
-    )
+    expect(
+      joinProsePayloads(jsonProse('Above.'), jsonProse('', 'Below.')),
+    ).toEqual(prose('Above.', 'Below.'))
   })
 
   it('returns null when the row below brings nothing with it', () => {
-    // An empty row joining upward would either clear the row above or leave a
-    // blank line; the caller deletes the row instead.
-    expect(joinProsePayloads(prose('Above.'), prose(''))).toBeNull()
+    expect(joinProsePayloads(jsonProse('Above.'), jsonProse(''))).toBeNull()
   })
 
   it('returns null when either payload is not valid prose', () => {
-    expect(joinProsePayloads(prose('a'), { items: [] })).toBeNull()
-    expect(joinProsePayloads({ items: [] }, prose('a'))).toBeNull()
+    expect(joinProsePayloads(jsonProse('a'), { items: [] })).toBeNull()
+    expect(joinProsePayloads({ items: [] }, jsonProse('a'))).toBeNull()
     expect(
-      joinProsePayloads(prose('a'), { doc: { type: 'doc', content: [] } }),
+      joinProsePayloads(jsonProse('a'), { doc: { type: 'doc', content: [] } }),
     ).toBeNull()
   })
 
   it('does not mutate either input', () => {
-    const above = prose('One.')
-    const below = prose('Two.')
+    const above = jsonProse('One.')
+    const below = jsonProse('Two.')
     joinProsePayloads(above, below)
-    expect(above.doc.content).toHaveLength(1)
-    expect(below.doc.content).toHaveLength(1)
+    expect(above).toEqual(jsonProse('One.'))
+    expect(below).toEqual(jsonProse('Two.'))
   })
 })

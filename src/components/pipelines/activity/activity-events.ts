@@ -31,11 +31,6 @@ const TRAIL_KIND: Record<ApprovalTrailKind, ActivityKind> = {
   withdrawn: 'withdrawn',
 }
 
-/**
- * Everything that happened to a pipeline's versions, newest first: drafts
- * started, publish requests with their decisions, and versions published or
- * retired. Conversions and other history join here when they exist.
- */
 export function buildActivity(
   versions: readonly PipelineDefinitionVersionWire[],
   requests: readonly ApprovalRequest[],
@@ -91,7 +86,6 @@ export function buildActivity(
       })
   }
 
-  // Newest first; at the same moment the later step of the story sits above.
   const order: ActivityKind[] = [
     'created',
     'requested',
@@ -109,7 +103,6 @@ export function buildActivity(
   )
 }
 
-/** Who appears in the feed, so their names can be looked up once. */
 export function activityActorIds(events: readonly ActivityEvent[]): string[] {
   return [...new Set(events.flatMap((e) => (e.actorId ? [e.actorId] : [])))]
 }

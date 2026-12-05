@@ -79,12 +79,6 @@ const OUTCOME_LABELS = new Map(
   >),
 )
 
-/**
- * SHEET-04.4: the per-notebook update view. It lists what the target version
- * would add or change, states every conflict with the outcomes the apply RPC
- * will accept, and applies the chosen decisions. The parent owns the RPC and
- * the query cache; a rejected apply is surfaced here, never as success.
- */
 export function NotebookTemplateUpdateView({
   targetVersion,
   sourceVersion,
@@ -104,7 +98,7 @@ export function NotebookTemplateUpdateView({
   isLoading: boolean
   onApply: (decisions: NotebookUpgradeDecision[]) => Promise<void>
   backLink: React.ReactNode
-  /** Set when the notebook is signed: Apply is off and this says what to do. */
+
   lockedNotice?: React.ReactNode
 }) {
   const [choices, setChoices] = useState<

@@ -1,11 +1,3 @@
-/**
- * What the runner does for plugin Python: each plugin's own limits, its own
- * installed packages, and the allow-listing proxy that is the only way out.
- *
- * Docker itself is not run here (there is none in the test environment); the
- * broker's Docker commands go to a fake that records them, and the proxy is
- * exercised over real sockets.
- */
 import { createServer, request as httpRequest } from 'node:http'
 import { connect } from 'node:net'
 import { z } from 'zod'
@@ -88,7 +80,7 @@ describe('a plugin call carries its own limits', () => {
     expect(() =>
       validateJob(job({ inputs: { data: rows }, limits })),
     ).not.toThrow()
-    // A plugin's files travel in the statement; they are bounded by its data limit instead.
+
     expect(() =>
       validateJob(job({ statement: `x = 1\n${'#'.repeat(200_000)}`, limits })),
     ).not.toThrow()
@@ -153,7 +145,7 @@ describe('containerArguments', () => {
         '--network=none',
       ]),
     )
-    // The sandbox itself is unchanged.
+
     expect(args).toEqual(
       expect.arrayContaining([
         '--read-only',
@@ -285,7 +277,7 @@ describe('environments', () => {
     expect(written.requirements).toBe('rdkit>=2024.3\nbiopython==1.84\n')
     expect(written.dockerfile).toContain('pip install --no-cache-dir -r')
     expect(written.dockerfile).toContain('USER 65532:65532')
-    // The time to build is the operator’s setting, not a fixed cap.
+
     expect(JSON.parse(written.options).timeoutMs).toBe(60 * 60_000)
   })
 
@@ -361,7 +353,7 @@ describe('environments', () => {
       state: 'ready',
       packages: { rdkit: '2024.9.1', numpy: '2.2.6' },
     })
-    // Asking again for the same packages builds nothing more.
+
     const builds = command.mock.calls.filter(([args]) => args[0] === 'build')
     expect((await environments.ensure(['rdkit>=2024.3'])).state).toBe('ready')
     expect(command.mock.calls.filter(([args]) => args[0] === 'build')).toEqual(

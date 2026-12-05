@@ -1,9 +1,3 @@
-/**
- * How the service worker serves a page. A server that is slow to answer is
- * still there: the page waits for it, or shows its last saved copy, and only a
- * request that fails reads "You are offline". Before, any page that took over
- * five seconds was cut off and replaced by the offline page.
- */
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { afterEach, describe, expect, it, vi } from 'vitest'

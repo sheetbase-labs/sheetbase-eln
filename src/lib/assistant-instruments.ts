@@ -1,20 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Instruments, runs and connectors from the assistant: add an instrument,
- * retire it or bring it back, record a calibration, qualify a person on it or
- * take their qualification away, start or finish an instrument run, and
- * pause or resume a connector. Reading all of these is the lab list tool
- * (`instruments`, `instrument_runs`, `calibrations`, `qualifications`,
- * `connectors` and more).
- *
- * Like the other cards, the model names things the way people do, the server
- * finds them and sends back a card, and nothing happens until the person
- * presses the button. The button calls the ordinary RPC as the signed-in
- * person, so permissions and the audit trail are the page's own. Approving a
- * parser version stays with people.
- */
-
 export const INSTRUMENT_ADD_TOOL = 'sheetbase.instrument.add'
 export const INSTRUMENT_RETIRE_TOOL = 'sheetbase.instrument.retire'
 export const INSTRUMENT_CALIBRATE_TOOL = 'sheetbase.instrument.calibrate'
@@ -147,7 +132,6 @@ export const proposeConnectorSetSchema = z.strictObject({
     .describe('paused stops it running; active resumes it.'),
 })
 
-/** What an instrument card does when its button is pressed. */
 export type InstrumentsAction =
   | {
       kind: 'instrument.add'
@@ -171,7 +155,7 @@ export type InstrumentsAction =
       kind: 'instrument.qualify'
       instrumentId: string
       userId: string
-      /** `null` takes the qualification away. */
+
       validUntil: string | null
       qualifiedFor: string | null
     }

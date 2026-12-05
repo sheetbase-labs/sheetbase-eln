@@ -24,8 +24,6 @@ import { plateRunReference } from './plate-runs'
 import { suggestPlateStep } from './plate-step'
 import type { PlateStepRow } from './plate-step'
 
-/** The server half of `plate-experiment.ts`: the card that puts a plate run in an experiment. */
-
 type Outcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -105,7 +103,6 @@ async function findRun(
   }
 }
 
-/** The settings a plate run was read with, in one plain line. */
 function settingsLine(run: RunRow): string {
   const config = normaliseAssayConfig(run.config)
   const controls = controlColumnsOfWells(run.wells)
@@ -129,9 +126,8 @@ function settingsLine(run: RunRow): string {
   ].join(', ')
 }
 
-async function buildRememberProposal(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposePlateRememberSchema decodes it below.
-  args: unknown,
+async function buildRememberProposal<Value>(
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   const parsed = proposePlateRememberSchema.safeParse(args)
@@ -211,10 +207,10 @@ async function buildRememberProposal(
   }
 }
 
-export async function buildPlateExperimentProposal(
+export async function buildPlateExperimentProposal<Value>(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposePlateAddSchema decodes it below.
-  args: unknown,
+
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   if (name === PLATE_REMEMBER_TOOL) return buildRememberProposal(args, context)
@@ -234,8 +230,6 @@ export async function buildPlateExperimentProposal(
   if ('message' in experiment) return { ok: false, message: experiment.message }
   const run = found.run
 
-  // Which step it goes in: the one the person names, else the first open step
-  // that names plates, else the end of the notebook.
   const steps = await context.client
     .rpc<PlateStepRow[]>('record_steps', { p_record_id: experiment.id })
     .catch((): PlateStepRow[] => [])
@@ -305,9 +299,8 @@ export async function buildPlateExperimentProposal(
   }
 }
 
-async function buildPublishProposal(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposePlatePublishSchema decodes it below.
-  args: unknown,
+async function buildPublishProposal<Value>(
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   const parsed = proposePlatePublishSchema.safeParse(args)

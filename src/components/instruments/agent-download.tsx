@@ -1,7 +1,3 @@
-/**
- * The folder agent for one instrument: download it with its settings already
- * in, and see whether it is running. Nothing is typed in afterwards.
- */
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -21,7 +17,6 @@ import {
 import { formatRelativeTime } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-/** Whether the agent for this instrument is running, in one line. */
 export function AgentStatusLine({
   connectorId,
   fetchStatus = fetchAgentStatus,
@@ -66,7 +61,6 @@ export function AgentStatusLine({
   )
 }
 
-/** The label that goes beside the status, with what the agent is on hover. */
 export function AgentStatusLabel() {
   return (
     <Tooltip content={t('library.instruments.agent.statusTooltip')}>

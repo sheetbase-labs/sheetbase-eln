@@ -33,11 +33,6 @@ function Line({
   )
 }
 
-/**
- * Convert Simple to Standard: the one-way step. It says what changes, what
- * happens to the versions and that it cannot be undone, and offers to
- * duplicate the pipeline first for anyone who wants to keep a Simple copy.
- */
 export function ConvertDialog({
   open,
   onOpenChange,
@@ -56,7 +51,7 @@ export function ConvertDialog({
   pipelineId: string
   displayId: string
   name: string
-  /** The draft that becomes Standard, or the number the new draft will have. */
+
   draftVersion: number
   publishedVersion: number | null
   onDuplicate: () => void

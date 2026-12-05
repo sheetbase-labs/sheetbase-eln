@@ -8,30 +8,23 @@ import type { ResolvedObject } from '#/lib/object-resolver'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { listByIds } from '#/lib/chunk-ids'
 
-/**
- * UI port (roadmap-4/ui-app3): the Scan surface (MOB-02 / LAB-05 / LAB-06).
- * Resolves a typed or scanned code to a real record or instrument by its stable
- * identifier or an "also known as" alias.
- */
 export interface ScanTarget {
-  /** Record uuid or instrument uuid. */
   id: string
-  /** Stable public identifier, e.g. SMP-2231 or INS-0007. */
+
   identifier: string
   title: string
   kind: 'sample' | 'experiment' | 'record' | 'instrument' | 'object'
-  /** For `record`: the record's own kind (`experiment`, `material`, ...). */
+
   recordKind?: string
-  /** For `object`: the registry kind (`dataset`, `project`, ...). */
+
   objectKind?: string
   status: { tone: Tone; label: string }
-  /** Secondary line: kind label and type/status detail. */
+
   line: string
-  /** Set when the code matched an "also known as" alias, not the identifier. */
+
   matchedAlias?: string
 }
 
-/** A record row as the scan lookup selects it. */
 export interface RecordWire {
   id: string
   identifier: string
@@ -40,7 +33,6 @@ export interface RecordWire {
   status: string
 }
 
-/** An instrument row as the scan lookup selects it. */
 export interface InstrumentWire {
   id: string
   display_id: string | null
@@ -57,7 +49,6 @@ interface AliasWire {
 const RECORD_FIELDS = 'id,identifier,title,kind,status'
 const INSTRUMENT_FIELDS = 'id,display_id,name,instrument_type,intake_method'
 
-/** Human wording for a record kind, keyed by the kind the API returns. */
 interface KindLabels {
   [kind: string]: string
 }
@@ -128,14 +119,11 @@ export interface ScanResolution {
   suggestions: ScanTarget[]
 }
 
-/** The route and path parameters a scanned target opens at. */
 export interface ScanTargetHref {
   to: string
   params: Record<string, string>
 }
 
-/** Where a scanned target opens. Samples, instruments and other records each
- * have their own canonical surface. */
 export function scanTargetHref(target: ScanTarget): ScanTargetHref {
   switch (target.kind) {
     case 'sample':
@@ -148,8 +136,6 @@ export function scanTargetHref(target: ScanTarget): ScanTargetHref {
     case 'experiment':
       return { to: '/experiments/$expId', params: { expId: target.id } }
     default:
-      // Every other kind is opened through the resolver, which sends it to the
-      // page that owns it (experiment, material, dataset, project, ...).
       return { to: '/r/$identifier', params: { identifier: target.identifier } }
   }
 }
@@ -203,8 +189,6 @@ export async function resolveScanCode(
     ...exactAliasTargets,
   ]
 
-  // Not a record or an instrument: a dataset, project, sheet, pipeline or
-  // analysis carries a display id too, and its label scans the same way.
   if (exactTargets.length === 0) {
     const other = await resolveRegistryObject(client, trimmed)
 
@@ -246,7 +230,6 @@ export async function resolveScanCode(
   return { found: false, code: trimmed, suggestions }
 }
 
-/** Resolve alias rows to record targets, keeping the matched alias. */
 async function aliasTargets(
   client: DataClient,
   aliases: AliasWire[],

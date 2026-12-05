@@ -1,7 +1,3 @@
-/**
- * SHELL-02 contract: per-user appearance preferences are written only through
- * `api.set_user_preference` and read back under RLS for the row owner.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -141,8 +137,6 @@ describe('user preferences', () => {
     )
     expect(stored.rows[0].active_workspace_id).toBe(WS1)
 
-    // A workspace the caller is not a member of is refused, and the stored
-    // value is unchanged.
     await expect(
       a.query(`SELECT api.set_active_workspace('${WS2}')`),
     ).rejects.toMatchObject({ code: '42501' })

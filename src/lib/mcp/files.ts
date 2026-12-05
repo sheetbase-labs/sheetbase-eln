@@ -4,22 +4,11 @@ import { z } from 'zod'
 import type { Scope } from '../api-credential-scopes'
 import type { SessionAuthDeps } from '../request-auth'
 
-/**
- * File tools over MCP: put a file into a project (or add a version of one) and
- * read one back. Both run the same file routes the app and the token API use,
- * as the person the token belongs to, so size limits, allowed types, plugin
- * hooks, text extraction and rate limits all apply. Bytes travel as text or
- * base64 inside the JSON request, so only small files fit; bigger ones use
- * the file routes directly (docs/api/lab-api.md).
- */
-
 export const FILE_UPLOAD_TOOL = 'sheetbase.file.upload'
 export const FILE_READ_TOOL = 'sheetbase.file.read'
 
-/** The request body is capped at 1 MB, so keep decoded files well under it. */
 export const MCP_FILE_MAX_BYTES = 700_000
 
-/** Longest text or base64 sent back in one answer. */
 const READ_MAX_BYTES = 700_000
 
 export const fileUploadSchema = z.strictObject({
@@ -106,11 +95,10 @@ export interface FileToolContext {
   workspaceId: string
   userId: string
   credentialId: string
-  /** The person's database token for this request. */
+
   token: string
 }
 
-/** Auth for the file routes when the caller was already verified by MCP. */
 function depsFor(context: FileToolContext): SessionAuthDeps {
   return {
     getSession: () =>
@@ -140,8 +128,7 @@ async function errorOf(response: Response): Promise<string> {
 }
 
 export async function runFileUpload(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- MCP transport input is decoded by fileUploadSchema below before use.
-  args: unknown,
+  args: z.core.util.JSONType | undefined,
   context: FileToolContext,
 ): Promise<Outcome> {
   const parsed = fileUploadSchema.safeParse(args)
@@ -171,7 +158,6 @@ export async function runFileUpload(
       message: `This file is over ${MCP_FILE_MAX_BYTES} bytes. Send it with the file routes instead.`,
     }
 
-  // Loaded on use: the route code opens the database pool.
   const { handleUpload, handleUploadAuthorize, handleUploadVersion } =
     await import('../file-routes')
 
@@ -221,8 +207,7 @@ export async function runFileUpload(
 const TEXT_LIKE = /^(text\/|application\/(json|xml|x-yaml|csv))/
 
 export async function runFileRead(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- MCP transport input is decoded by fileReadSchema below before use.
-  args: unknown,
+  args: z.core.util.JSONType | undefined,
   context: FileToolContext,
 ): Promise<Outcome> {
   const parsed = fileReadSchema.safeParse(args)

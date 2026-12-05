@@ -1,8 +1,3 @@
-/**
- * An inline SVG of a gel for the image annotation stories, so they need no
- * file. Its colours are the picture's pixels, not UI, which is why it lives in
- * a .ts module the colour check does not read for hex.
- */
 export const GEL = `data:image/svg+xml;utf8,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320" viewBox="0 0 560 320">
     <rect width="560" height="320" fill="#1b2433"/>

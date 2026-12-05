@@ -1,18 +1,8 @@
-/**
- * Optional browser editor for Office files (Collabora Online over WOPI).
- *
- * Off unless OFFICE_EDITOR_URL is set. This module holds the parts that need no
- * network or database so they are unit-testable: which files the editor opens,
- * the short-lived access token a WOPI call carries, reading Collabora's
- * discovery document, and the in-process file locks WOPI asks for.
- */
 import { SignJWT, jwtVerify } from 'jose'
 import { z } from 'zod'
 
 import { hmacKey } from './hmac-key'
 
-/** Extensions Collabora opens for editing. Legacy .doc/.xls/.ppt are included:
- * the editor reads them and saves back in the same format. */
 const EDITABLE_EXTENSIONS = [
   'docx',
   'doc',
@@ -35,7 +25,6 @@ export function fileExtension(name: string): string {
 
 const editableExtensionSchema = z.enum(EDITABLE_EXTENSIONS)
 
-/** The extension the editor would open this file with, or null. */
 export function editableExtension(name: string): EditableExtension | null {
   const ext = editableExtensionSchema.safeParse(fileExtension(name))
 
@@ -43,13 +32,11 @@ export function editableExtension(name: string): EditableExtension | null {
 }
 
 export interface OfficeEditorConfig {
-  /** Public address of Collabora, without a trailing slash. */
   editorUrl: string
-  /** Address Collabora uses to call this app's WOPI endpoints. */
+
   wopiHostUrl: string
 }
 
-/** The editor settings, or null when the editor is not configured. */
 export function officeEditorConfig(env: {
   OFFICE_EDITOR_URL?: string
   OFFICE_EDITOR_WOPI_HOST_URL?: string
@@ -65,31 +52,20 @@ export function officeEditorConfig(env: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Access tokens
-// ---------------------------------------------------------------------------
-
 export interface WopiTokenClaims {
   fileRecordId: string
   userId: string
   userName: string
   workspaceId: string
   sessionId: string
-  /** Whether this token may save. Fixed when the token is issued. */
+
   canWrite: boolean
-  /** The record (experiment) the file was opened from. A save is refused once
-   * that record is signed or archived. */
+
   hostRecordId?: string
 }
 
-/** Editing sessions can run long; the token only reaches one file. */
 export const WOPI_TOKEN_TTL_SECONDS = 8 * 60 * 60
 
-/**
- * The token is signed with a key derived from the server secret, so it can
- * never double as a PostgREST token: PostgREST verifies with the plain secret
- * and rejects it.
- */
 function wopiSecret(secret: string): string {
   return `wopi-access\u0000${secret}`
 }
@@ -107,7 +83,6 @@ export async function signWopiToken(
     .sign(await hmacKey(wopiSecret(secret), 'sign'))
 }
 
-/** The claims a WOPI token carries, as `signWopiToken` issues them. */
 const WOPI_CLAIMS = z.object({
   fileRecordId: z.string(),
   userId: z.string(),
@@ -147,14 +122,6 @@ export async function verifyWopiToken(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Discovery
-// ---------------------------------------------------------------------------
-
-/**
- * Reads the editor address for `ext` out of Collabora's discovery document.
- * Attributes are matched by name, so their order in the XML does not matter.
- */
 export function editorActionUrl(
   discoveryXml: string,
   ext: string,
@@ -205,24 +172,14 @@ export async function fetchDiscovery(
   return xml
 }
 
-/** The address the iframe form posts to: the editor's own URL plus WOPISrc. */
 export function editorFormAction(urlsrc: string, wopiSrc: string): string {
   const sep = urlsrc.includes('?') ? (urlsrc.endsWith('?') ? '' : '&') : '?'
 
   return `${urlsrc}${sep}WOPISrc=${encodeURIComponent(wopiSrc)}`
 }
 
-// ---------------------------------------------------------------------------
-// Locks
-// ---------------------------------------------------------------------------
-
 const LOCK_TTL_MS = 30 * 60 * 1000
 
-/**
- * WOPI file locks, held in this process. Collabora takes a lock when a
- * document opens and refreshes it while people edit; a lock that is not
- * refreshed lapses after 30 minutes, so a restart only costs a re-lock.
- */
 export class WopiLocks {
   private held = new Map<string, { lock: string; expires: number }>()
 
@@ -242,7 +199,6 @@ export class WopiLocks {
     return entry.lock
   }
 
-  /** Takes or re-takes the lock. Returns the conflicting lock, if any. */
   lock(
     fileId: string,
     lock: string,
@@ -274,7 +230,6 @@ export class WopiLocks {
     return { ok: true as const }
   }
 
-  /** A save may go ahead when nothing holds the file or the caller's lock does. */
   allowsWrite(fileId: string, lock: string | null): boolean {
     const current = this.current(fileId)
 

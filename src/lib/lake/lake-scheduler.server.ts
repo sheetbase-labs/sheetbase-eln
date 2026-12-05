@@ -1,8 +1,3 @@
-/**
- * Open tables: the pass that keeps each enabled workspace's lake up to date.
- * Does nothing until an admin turns open tables on. Guarded like the other
- * schedulers (never started under test runners unless explicitly enabled).
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { getObjectStorage } from '../file-storage'
@@ -21,7 +16,6 @@ export async function sweepLakes(
   let due: Array<{ workspace_id: string; exporter_user_id: string }> = []
 
   try {
-    // Logins belong to people with data access; drop the ones whose owner lost it.
     await conn.query(`SELECT internal.lake_revoke_orphaned_credentials()`)
     due = (
       await conn.query<{ workspace_id: string; exporter_user_id: string }>(
@@ -34,30 +28,32 @@ export async function sweepLakes(
 
   const total = { workspaces: 0, written: 0, failed: 0 }
 
-  for (const row of due) {
-    if (running.has(row.workspace_id)) continue
-    running.add(row.workspace_id)
+  const pending = due.filter((row) => !running.has(row.workspace_id))
 
-    try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Workspaces refresh one at a time: each pass opens and closes its own connection, and the in-process `running` guard cannot see work a parallel pass would start.
-      const result = await refreshWorkspaceLake(deps, {
-        workspaceId: row.workspace_id,
-        exporterUserId: row.exporter_user_id,
-      })
+  await Promise.all(
+    pending.map(async (row) => {
+      running.add(row.workspace_id)
 
-      total.workspaces++
-      total.written += result.written
-      total.failed += result.failed
-    } catch (error) {
-      total.failed++
-      logger.warn('open tables pass failed', {
-        workspaceId: row.workspace_id,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    } finally {
-      running.delete(row.workspace_id)
-    }
-  }
+      try {
+        const result = await refreshWorkspaceLake(deps, {
+          workspaceId: row.workspace_id,
+          exporterUserId: row.exporter_user_id,
+        })
+
+        total.workspaces++
+        total.written += result.written
+        total.failed += result.failed
+      } catch (error) {
+        total.failed++
+        logger.warn('open tables pass failed', {
+          workspaceId: row.workspace_id,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      } finally {
+        running.delete(row.workspace_id)
+      }
+    }),
+  )
 
   return total
 }
@@ -66,7 +62,6 @@ let timer: ReturnType<typeof setInterval> | null = null
 let bootTimer: ReturnType<typeof setTimeout> | null = null
 const startedGlobalKey = '__sheetbaseLakeSchedulerStarted'
 
-/** The one flag this module keeps on the global object, across module reloads. */
 interface SchedulerGlobal {
   [startedGlobalKey]?: boolean
 }

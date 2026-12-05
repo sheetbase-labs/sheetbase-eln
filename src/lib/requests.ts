@@ -1,12 +1,3 @@
-/**
- * Requests (migration 0076). Any record model can take requests: the model's
- * own fields make the form, and a request is an ordinary record of the model
- * that starts as "requested". The people who handle that model's requests see
- * it in their Inbox and accept, decline or complete it.
- *
- * Reads go straight to the tables under row-level security; every change goes
- * through an RPC so who may do what, and who is told, stay in the database.
- */
 import type { DataClient } from '#/lib/data-client'
 import { statusIsIn, statusIsInAny } from '#/lib/workflow-words'
 import type { ModelFieldRecordValues } from '#/lib/model-fields'
@@ -25,7 +16,6 @@ export const REQUEST_STATUSES = [
   'completed',
 ] as const
 
-/** A request's stored status: one of the four built-in words, or a lab's own. */
 export type RequestStatus = string
 
 export type RequestDecision = Exclude<
@@ -37,10 +27,6 @@ export function asRequestStatus(value: string): RequestStatus {
   return value.trim() === '' ? 'requested' : value
 }
 
-/**
- * A request is open until it is declined or completed. A lab's own workflow
- * decides by category (not started or active), the built-in words by key.
- */
 export function isOpenRequest(status: RequestStatus, kind?: string): boolean {
   return statusIsInAny(
     kind ?? 'request',
@@ -50,7 +36,6 @@ export function isOpenRequest(status: RequestStatus, kind?: string): boolean {
   )
 }
 
-/** What a handler can do next with a request in this state. */
 export function nextDecisions(
   status: RequestStatus,
   kind?: string,
@@ -113,7 +98,6 @@ export async function fetchRequestForms(
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** The forms the caller handles: they are named on it, or none is named and they run the lab's setup. */
 export async function fetchHandledForms(client: DataClient): Promise<string[]> {
   return client.rpc<string[]>('my_request_forms', {})
 }
@@ -236,7 +220,6 @@ export async function decideRequest(
   })
 }
 
-/** A ready-made form for the lab's first request type. */
 export interface StarterRequest {
   key: string
   name: string
@@ -294,7 +277,6 @@ export async function createStarterRequest(
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; an Error supplies its message and anything else falls back.
-export function messageOf(error: unknown, fallback: string): string {
+export function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }

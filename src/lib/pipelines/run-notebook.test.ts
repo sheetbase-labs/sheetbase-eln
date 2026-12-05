@@ -52,7 +52,7 @@ describe('runCitation', () => {
       '/datasets/ds-1/snapshots',
       '/datasets/ds-2/snapshots',
     ])
-    // No bare ids in what a reader sees.
+
     expect(text.join(' ')).not.toMatch(/12345678|abcdef12|99887766/)
   })
 

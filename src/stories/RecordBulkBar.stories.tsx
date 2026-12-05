@@ -5,11 +5,6 @@ import { RecordBulkBar } from '#/components/inventory/record-bulk-bar'
 import type { BulkSelection } from '#/components/inventory/bulk-selection'
 import { screenQueryClient } from './screen-stories'
 
-/**
- * The strip above a list that acts on the ticked rows
- * (`src/components/inventory/record-bulk-bar.tsx`). It is static here: the
- * actions go through the data client, which a story does not reach.
- */
 function selection(ids: string[]): BulkSelection {
   return {
     ids,
@@ -38,7 +33,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Someone who can edit: every action. */
 export const Editor: Story = {
   render: () => (
     <RecordBulkBar
@@ -51,7 +45,6 @@ export const Editor: Story = {
   ),
 }
 
-/** A viewer can still print labels, nothing else. */
 export const ViewerOnly: Story = {
   render: () => (
     <RecordBulkBar

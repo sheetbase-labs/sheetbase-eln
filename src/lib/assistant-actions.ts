@@ -7,17 +7,12 @@ import { pageAiSchema, runPageAi } from './page-ai'
 import type { PageAiResult } from './page-ai'
 import { aiReadiness, toWorkspaceAiSettings } from './ai-settings'
 import { resolveAiFeatureFlags } from './ai-feature-flags'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import type { WorkspaceAiSettingsRow } from './ai-settings'
 import { AiProviderError } from './ai-providers/types'
 import type { ModelProvider } from './ai-gateway'
 import { logger, redact } from './logger'
 import type { ChatAttachment } from './assistant-attachments'
-
-/**
- * Session-authenticated assistant endpoint. The actor, workspace, policy and
- * RLS-scoped client all come from the verified session; the request supplies
- * only a question and stable object ids.
- */
 
 interface AssistantSession {
   userId: string
@@ -99,12 +94,6 @@ export type AssistantRuntime =
       result: Extract<AskAssistantResult, { status: 'unavailable' | 'error' }>
     }
 
-/**
- * Everything an assistant turn needs, resolved from the verified session:
- * actor, workspace policy, provider and an RLS-scoped data client. Shared by
- * the one-shot server function and the streaming chat route so both enforce
- * the same readiness rules.
- */
 export async function resolveAssistantRuntime(
   workspaceId: string,
   requestHeaders?: Headers,
@@ -130,7 +119,11 @@ export async function resolveAssistantRuntime(
   }
 
   const settings = toWorkspaceAiSettings(row)
-  const featureFlags = resolveAiFeatureFlags(row.ai_feature_flags)
+
+  const featureFlags = resolveAiFeatureFlags(
+    pipelineJsonValueSchema.parse(row.ai_feature_flags),
+  )
+
   const readiness = aiReadiness(settings, profiles, error, featureFlags)
 
   if (!readiness.ready) {
@@ -241,10 +234,6 @@ export const askAssistantFn = createServerFn({ method: 'POST' })
     return result
   })
 
-/**
- * In-page AI call (explain, rewrite, summarise, draft). Same session, policy
- * and gateway as the assistant; never writes.
- */
 export const runPageAiFn = createServerFn({ method: 'POST' })
   .validator((input: z.input<typeof pageAiSchema>) => pageAiSchema.parse(input))
   .handler(async ({ data }): Promise<PageAiResult> => {

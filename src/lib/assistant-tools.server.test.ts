@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { defaultAiFeatureFlags } from './ai-feature-flags'
 import { createAssistantToolkit } from './assistant-tools.server'
+import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 
 const WORKSPACE = '33333333-3333-4333-8333-333333333333'
@@ -9,9 +10,13 @@ const WORKSPACE = '33333333-3333-4333-8333-333333333333'
 async function toolkit(
   flags: Partial<ReturnType<typeof defaultAiFeatureFlags>>,
 ) {
+  const client: DataClient = {
+    ...createDataClient(),
+    list: async <T>(): Promise<T[]> => [],
+  }
+
   return createAssistantToolkit({
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the toolkit builds definitions and reads through `list` only; no other DataClient method is reached here.
-    client: { list: () => Promise.resolve([]) } as unknown as DataClient,
+    client,
     actor: { kind: 'user', id: 'u' },
     workspaceId: WORKSPACE,
     flags: { ...defaultAiFeatureFlags(), ...flags },

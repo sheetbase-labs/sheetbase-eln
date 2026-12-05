@@ -11,12 +11,7 @@ import type {
   RecordWorkflowProposeToolName,
 } from './cards'
 import { RECORD_MOVE_TOOL } from './operations'
-
-/**
- * The move card (see `cards.ts`). The builder finds the record under the
- * person's own access, reads the workflow its kind follows, and returns a card
- * that says what changes. Nothing is written here.
- */
+import type { ToolArguments } from '../define.server'
 
 export type MoveRecordOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -42,8 +37,8 @@ export function moveRecordProposalDefs(): ProviderToolDef[] {
 
 export async function buildMoveRecordProposal(
   name: RecordWorkflowProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<MoveRecordOutcome> {
   const parsed = proposeMoveRecordSchema.safeParse(args)

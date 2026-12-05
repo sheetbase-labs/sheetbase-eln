@@ -4,10 +4,8 @@ import { z } from 'zod'
 import { messageText } from '#/lib/assistant-chat'
 import type { AssistantUIMessage } from '#/lib/assistant-chat'
 
-/** A refusal the server sends as JSON: `{ message }`, and nothing else it adds. */
 const refusalBody = z.looseObject({ message: z.string() })
 
-/** The server answers refusals with `{ message }`; a stream error is plain text. */
 export function errorText(error: Error): string {
   try {
     const message = refusalBody.safeParse(JSON.parse(error.message)).data
@@ -21,7 +19,6 @@ export function errorText(error: Error): string {
   return error.message || t('notebook.assistantPanel.tryAgainOrAsk')
 }
 
-/** Waiting for the first words of an answer, rather than for a tool call. */
 export function isWaitingForAnswer(
   status: string,
   last: AssistantUIMessage | undefined,

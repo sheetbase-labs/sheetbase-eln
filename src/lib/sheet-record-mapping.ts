@@ -1,10 +1,3 @@
-/**
- * CORE-04.5 explicit Sheet row → Model Record mapping.
- *
- * Column identity is the Definition column UUID. Labels are never used to
- * infer a target. Calculated columns cannot supply values. Record IDs stay
- * Model-generated; UUID identity is separate.
- */
 import { isWellPosition } from './well-person'
 import { z } from 'zod'
 import { isTimeOfDay } from './time-duration'
@@ -356,6 +349,29 @@ const recordBatchRowsSchema = z
   .min(1)
   .max(1_000)
 
+const jsonTreeSchema: z.ZodType<unknown> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number().finite(),
+    z.boolean(),
+    z.null(),
+    z.array(jsonTreeSchema),
+    z.custom<Record<string, z.core.util.JSONType>>((value) => {
+      if (!(value instanceof Object) || value instanceof Function) return false
+
+      return Object.values(value).every(
+        (item) => jsonTreeSchema.safeParse(item).success,
+      )
+    }),
+  ]),
+)
+
+const recordBatchRowsJsonSchema = z.custom<z.core.util.JSONType>(
+  (value) =>
+    recordBatchRowsSchema.safeParse(value).success &&
+    jsonTreeSchema.safeParse(value).success,
+)
+
 const recordBatchResultSchema = z.strictObject({
   ok: z.boolean(),
   mutated: z.literal(false),
@@ -401,13 +417,13 @@ export async function validateSheetRecordBatch(
   },
   client: Pick<DataClient, 'rpc'>,
 ) {
-  // Check original values before the transport can omit or coerce them.
   recordBatchRowsSchema.parse(input.rows)
+  const rows = recordBatchRowsJsonSchema.parse(input.rows)
 
   const result = await client.rpc<unknown>('validate_sheet_record_batch', {
     p_project_id: input.projectId,
     p_model_key: input.modelKey,
-    p_rows: input.rows,
+    p_rows: rows,
   })
 
   return recordBatchResultSchema.parse(result)

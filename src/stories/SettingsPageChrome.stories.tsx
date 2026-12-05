@@ -8,16 +8,6 @@ import {
   SettingsHeader,
 } from '#/components/settings/settings-page'
 
-/**
- * The chrome every settings page shares (`settings-page.tsx`): the header with
- * its count and actions, the body's rhythm, and the checkbox row with one muted
- * line on the consequence.
- *
- * These are the parts the settings *routes* compose, so the stories compose
- * them the way the routes do — a page header, a body, and the rows a General
- * page puts in it. The rows' handlers are story-local: nothing here writes.
- */
-
 const meta = {
   title: 'Settings/Page chrome',
   decorators: [
@@ -35,11 +25,6 @@ type Story = StoryObj<typeof meta>
 
 const noop = () => {}
 
-/**
- * A page header with everything the slot takes — a title, a count, a primary
- * action and the one subtitling line — over a body with a Section and the three
- * row states (chosen, unchosen, and one this reader cannot change).
- */
 export const Page: Story = {
   render: () => (
     <>
@@ -84,11 +69,6 @@ export const Page: Story = {
   ),
 }
 
-/**
- * The quiet header `/settings/workspace/access` uses: no count, no actions and no
- * subtitling line, and no bottom border because the filter bar below it draws
- * its own.
- */
 export const QuietHeader: Story = {
   render: () => (
     <>

@@ -1,7 +1,3 @@
-/**
- * The folder agent's live mode: turning an instrument's lines into readings,
- * following a file that is still being written, and sending batches.
- */
 import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

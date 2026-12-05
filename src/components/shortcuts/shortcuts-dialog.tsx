@@ -35,7 +35,6 @@ const SCOPE_LABEL: Record<ShortcutScope, string> = {
   review: 'Review',
 }
 
-/** Shared binding presentation for the registry dialog and help pages. */
 export function ShortcutKeys({
   bindings,
   platform,
@@ -77,7 +76,6 @@ export function ShortcutKeys({
   )
 }
 
-/** Catalogue and live route registrations share the same definitions. */
 export function ShortcutGroups({
   definitions,
   platform,
@@ -138,10 +136,6 @@ export function ShortcutGroups({
   )
 }
 
-/**
- * The keyboard-shortcuts dialog (SHELL-03), generated from the registry so it
- * can never drift from the shortcuts that actually fire.
- */
 export function ShortcutsDialog({
   open,
   onOpenChange,
@@ -199,10 +193,6 @@ export function ShortcutsDialog({
   )
 }
 
-/**
- * The shell's `?` dialog lists the complete registry. Only mounted route
- * handlers execute; catalogue visibility does not confer permissions.
- */
 export function RegistryShortcutsDialog({
   open,
   onOpenChange,

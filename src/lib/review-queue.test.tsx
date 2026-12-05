@@ -7,15 +7,11 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { WorkItemWire } from '#/lib/work-items/data'
-
-const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Sonner mounts its own portal and store; the assertions read what the toast said.
-vi.mock('#/components/ui/sonner', () => ({ toast }))
+import { Toaster } from '#/components/ui/sonner'
 
 let inbox: WorkItemWire[] = []
 
@@ -31,14 +27,12 @@ const { dropSharedReads } = await import('#/lib/data-client')
 afterEach(() => {
   cleanup()
   dropSharedReads()
-  toast.mockClear()
   transport.mockClear()
   inbox = []
 })
 
 afterAll(() => vi.unstubAllGlobals())
 
-/** A client that answers each resource with its rows. */
 function listingClient(rows: Record<string, readonly unknown[]>) {
   return {
     list: async <T,>(resource: string): Promise<T[]> =>
@@ -105,7 +99,6 @@ describe('fetchReviewQueueFacts', () => {
         },
       ],
       review_check_results: [
-        // Newest first: the later run of rev-2 is the one that counts.
         {
           revision_id: 'rev-2',
           overall_status: 'pass',
@@ -218,6 +211,7 @@ async function renderOpenNext() {
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>,
   )
   await waitFor(() => expect(openNext).toBeDefined())
@@ -247,7 +241,7 @@ describe('useOpenNextReview', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/review/rev-next'),
     )
-    expect(toast).toHaveBeenCalledWith('Approved EXP-1. Next: EXP-2')
+    expect(await screen.findByText('Approved EXP-1. Next: EXP-2')).toBeTruthy()
   })
 
   it('stays on the decided review when nothing else is to decide', async () => {
@@ -257,7 +251,9 @@ describe('useOpenNextReview', () => {
 
     await open({ revisionId: 'rev-now', decision: 'returned' })
 
-    expect(toast).toHaveBeenCalledWith('Sent back. No more reviews to decide')
+    expect(
+      await screen.findByText('Sent back. No more reviews to decide'),
+    ).toBeTruthy()
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -275,9 +271,9 @@ describe('useOpenNextReview', () => {
       identifier: 'EXP-1',
     })
 
-    expect(toast).toHaveBeenCalledWith(
-      'Sent back EXP-1. No more reviews to decide',
-    )
+    expect(
+      await screen.findByText('Sent back EXP-1. No more reviews to decide'),
+    ).toBeTruthy()
     expect(router.state.location.pathname).toBe('/')
   })
 

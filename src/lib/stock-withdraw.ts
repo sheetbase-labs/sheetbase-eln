@@ -2,15 +2,6 @@ import type { DataClient } from '#/lib/data-client'
 import { fetchReagent, recordReagentMovement } from '#/lib/reagent-data'
 import { fetchSample, withdrawSample } from '#/lib/samples'
 
-/**
- * Take what a notebook materials block says it uses out of stock.
- *
- * A material is a reagent lot: the use is a `consume` movement on the lot's
- * ledger, with the experiment named as the reason. A sample is a withdrawal
- * for the experiment, which also links the sample to it. The block's unit must
- * be the unit the stock is kept in; the app does no unit conversion, so a
- * mismatch is refused with both units named rather than guessed at.
- */
 export interface WithdrawableItem {
   kind: 'sample' | 'material'
   materialRecordId: string
@@ -19,7 +10,6 @@ export interface WithdrawableItem {
   unit: { symbol: string }
 }
 
-/** The marker the block keeps on an item once it has been withdrawn. */
 export const WITHDRAWN_NOTE_PREFIX = 'Withdrawn from stock'
 
 export function isWithdrawn(item: { note?: string }): boolean {

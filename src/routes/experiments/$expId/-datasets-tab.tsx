@@ -41,7 +41,6 @@ const PREVIEW_COLUMNS = 8
 const CELL_NUMBER = z.number()
 const CELL_TEXT = z.string()
 
-/** The provenance rows the latest import adds, or none when there is no import. */
 function importFacts(
   data: LatestImport | null | undefined,
   userLabel: (userId: string) => string,
@@ -65,26 +64,20 @@ function importFacts(
   ]
 }
 
-/** A grid cell's display text; a non-scalar cell keeps its JSON form. */
-function cellText(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A cell holds whatever JSON the stored table has; the scalar checks below decide its display form.
-  value: unknown,
-): string {
-  if (value == null) return '—'
+function cellText(cause: unknown): string {
+  if (cause == null) return '—'
 
-  const numeric = CELL_NUMBER.safeParse(value).data
+  const numeric = CELL_NUMBER.safeParse(cause).data
 
   if (numeric !== undefined) return String(numeric)
 
-  const text = CELL_TEXT.safeParse(value).data
+  const text = CELL_TEXT.safeParse(cause).data
 
   if (text !== undefined) return text
 
-  return JSON.stringify(value)
+  return JSON.stringify(cause)
 }
 
-/** The instruments whose exports fed a dataset, as the board's Source column
- * names them: "PR-01, TB-02 exports". */
 function sourceText(files: ExperimentFile[], identifier: string): string {
   const codes = files.flatMap((file) =>
     file.feeds
@@ -107,8 +100,6 @@ function sourceText(files: ExperimentFile[], identifier: string): string {
     : '—'
 }
 
-/** The first rows of the selected dataset, so a result can be read without
- * leaving the experiment. The full table, flags and history are on the dataset. */
 function DatasetRowsPreview({ dataset }: { dataset: DatasetListRow }) {
   const resolved = useQuery({
     queryKey: ['ui-port', 'experiment-datasets', 'preview', dataset.uuid],
@@ -126,8 +117,7 @@ function DatasetRowsPreview({ dataset }: { dataset: DatasetListRow }) {
   )
 
   const all = resolved.data?.rows ?? []
-  // A window of the table that includes the flagged row, so a reader sees the
-  // value that needs a look among its neighbours.
+
   const rowNumber = new Map(all.map((row, i) => [row, i + 1] as const))
 
   const flaggedAt = all.findIndex((row) =>
@@ -270,9 +260,6 @@ function DatasetRowsPreview({ dataset }: { dataset: DatasetListRow }) {
   )
 }
 
-/** The newest committed import of a dataset: when, by whom, with which parser
- * and file hash. */
-/** The import this screen's provenance rows describe. */
 type LatestImport = {
   importedAt: string
   by: string | null
@@ -453,8 +440,6 @@ function DatasetFacts({
   )
 }
 
-/** The datasets this experiment produced: what each is, whether it validates,
- * and the first rows of the selected one. */
 export function ExperimentDatasets({ expId }: { expId: string }) {
   const record = useExperimentRecord(expId)
   const identifier = record.data?.identifier
@@ -470,7 +455,6 @@ export function ExperimentDatasets({ expId }: { expId: string }) {
 
   const [partFilter, setPartFilter] = useState('all')
 
-  // A dataset is linked to the experiment by its record or by its identifier.
   const partOfDataset = (d: DatasetListRow) =>
     (links.data ?? []).find(
       (l) =>

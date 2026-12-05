@@ -12,6 +12,7 @@ import type { AssistantDeps } from './assistant'
 import type { WorkspaceAiSettings } from './ai-settings'
 import { defaultAiFeatureFlags } from './ai-feature-flags'
 import type { ModelProvider, ModelRequest } from './ai-gateway'
+import type { ProviderToolDef } from './ai-providers/types'
 import type { DataClient } from './data-client'
 
 const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111'
@@ -500,7 +501,7 @@ describe('assistant tools', () => {
     keyAvailable: true,
   }
 
-  const toolDef = {
+  const toolDef: ProviderToolDef = {
     name: 'sheetbase__search',
     description: 'Search',
     parameters: { type: 'object', properties: {} },
@@ -586,7 +587,7 @@ describe('assistant tools', () => {
     expect(
       events.find((e) => e.type === 'tool' && e.phase === 'start'),
     ).toMatchObject({ name: 'sheetbase.search' })
-    // Usage across both steps is summed into one finish.
+
     expect(events.at(-1)).toMatchObject({
       type: 'finish',
       usage: { tokensUsed: 100, costMicrousd: 10 },
@@ -713,7 +714,7 @@ describe('assistant workspace requests', () => {
       parseWorkspaceRequest({ pages: [{ route: 'samples', id: '../x' }] }),
     ).toBeNull()
     expect(parseWorkspaceRequest({ pages: [] })).toBeNull()
-    // The lab's own pages open as lists, never with an id.
+
     expect(
       parseWorkspaceRequest({
         pages: [{ route: 'schedule' }, { route: 'requests' }],

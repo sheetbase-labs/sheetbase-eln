@@ -91,8 +91,6 @@ it('enforces both schema and table allowlists', () => {
   ).toThrow('That table is not on this connector')
 })
 
-// Opt in only where Docker is available. The fixture owns its container and
-// loopback-only random port; it never reads the application's DATABASE_URL.
 describe.skipIf(process.env['CONNECTOR_POSTGRES_ISOLATED_TEST'] !== 'true')(
   'isolated native PostgreSQL adapter',
   () => {
@@ -267,7 +265,6 @@ describe.skipIf(process.env['CONNECTOR_POSTGRES_ISOLATED_TEST'] !== 'true')(
         if (path === '/api/db/connector_runs') return Response.json([])
 
         if (path === '/api/db/rpc/start_connector_run') {
-          // This source cannot be read until the run-start request happens.
           await admin(
             'CREATE VIEW import_after_start AS SELECT 1 AS n UNION ALL SELECT 2; GRANT SELECT ON import_after_start TO reader',
           )

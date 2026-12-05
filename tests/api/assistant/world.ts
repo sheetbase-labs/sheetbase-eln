@@ -6,18 +6,10 @@ import { scriptedProfiles, startMockModel } from './mock-model'
 import type { MockModel, ModelScript } from './mock-model'
 import { signedIn } from './auth-mock'
 
-/**
- * A real workspace for an assistant conversation: a signed-in owner, an
- * AI-enabled workspace pointed at the scripted model, and the migrated
- * database behind PostgREST. `World.ask` runs a turn through the real chat
- * route; `World.apply` presses a card's button through the code the chat card
- * itself runs.
- */
-
 export interface Card {
   callId: string
   tool: string
-  /** The proposal the server sent back, as the chat card receives it. */
+
   proposal: Proposal
 }
 
@@ -36,7 +28,7 @@ export interface Turn {
   text: string
   steps: ToolStep[]
   cards: Card[]
-  /** An error part, when the turn could not be answered. */
+
   error?: string
 }
 
@@ -71,17 +63,14 @@ export class World {
     this.token = init.token
   }
 
-  /** Scripts the next model steps. */
   script(script: ModelScript) {
     this.model.use(script)
   }
 
-  /** Starts a fresh conversation. */
   newChat() {
     this.messages.length = 0
   }
 
-  /** One question, one streamed answer, through the real route. */
   async ask(
     question: string,
     extra: Record<string, unknown> = {},
@@ -140,11 +129,6 @@ export class World {
     return turn
   }
 
-  /**
-   * Presses a card's Apply button as the signed-in person: the same code the
-   * chat card runs, then the outcome is remembered so the next question tells
-   * the assistant what the card came to, as the app does.
-   */
   async apply(card: Card): Promise<CardResult> {
     const [{ createServerDataClient }, apply, plans, stepServer] =
       await Promise.all([
@@ -170,8 +154,6 @@ export class World {
         pauseDestructive: false,
         runAll: true,
         execute: async (step) => {
-          // What the chat card does for each step when its turn comes: build
-          // it now (so it finds what earlier steps made), then apply it.
           const built = await buildPlanStepAnswer(
             {
               workspaceId: this.workspaceId,
@@ -240,7 +222,6 @@ export class World {
     return result
   }
 
-  /** A superuser query against the real database, for asserting what is stored. */
   async sql<T extends Record<string, unknown> = Record<string, unknown>>(
     text: string,
     values: unknown[] = [],
@@ -248,7 +229,6 @@ export class World {
     return (await this.admin.query<T>(text, values)).rows
   }
 
-  /** Calls an RPC as the signed-in person, the way the app does. */
   async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
     const { createServerDataClient } =
       await import('#/lib/server-data-client.server')
@@ -256,7 +236,6 @@ export class World {
     return createServerDataClient(await this.token()).rpc<T>(name, args)
   }
 
-  /** A project, made the way the app makes one. */
   async createProject(title: string): Promise<{ id: string }> {
     return this.rpc<{ id: string }>('create_project', {
       p_title: title,
@@ -270,7 +249,6 @@ export class World {
     })
   }
 
-  /** An experiment with an empty notebook, in a project. */
   async createExperiment(
     projectId: string,
     title: string,
@@ -283,7 +261,6 @@ export class World {
     return made
   }
 
-  /** What the notebook holds now: each block's text, in order. */
   async notebookText(recordId: string): Promise<string[]> {
     const rows = await this.sql<{ payload: unknown }>(
       `SELECT payload FROM api.blocks WHERE record_id = $1 ORDER BY "order"`,
@@ -299,7 +276,6 @@ export class World {
   }
 }
 
-/** Reads an AI SDK UI message stream (server-sent events) into a turn. */
 export async function readStream(body: string): Promise<Turn> {
   const turn: Turn = { text: '', steps: [], cards: [] }
   const inputs = new Map<string, { name: string; input: unknown }>()
@@ -357,14 +333,12 @@ export async function readStream(body: string): Promise<Turn> {
 }
 
 export interface WorldOptions {
-  /** Extra setup SQL, run as the database owner after the workspace exists. */
   seed?: (
     admin: Client,
     ids: { workspaceId: string; userId: string },
   ) => Promise<void>
 }
 
-/** Builds the workspace, the scripted model and the route. Call from `beforeAll`. */
 export async function startWorld(options: WorldOptions = {}): Promise<World> {
   const model = await startMockModel()
 

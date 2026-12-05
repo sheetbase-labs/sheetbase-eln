@@ -16,7 +16,6 @@ import { AdHocSheetWorkspace } from './ad-hoc-sheet-workspace'
 import { recordCellDisplayText } from './canonical-workspace-fields'
 import { renderSheetRoute } from './sheet-test-router'
 
-// DataClients created during module evaluation retain the same typed dispatcher.
 const transport = vi.hoisted(() => {
   const dispatch = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', dispatch)

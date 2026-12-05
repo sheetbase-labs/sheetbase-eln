@@ -104,9 +104,6 @@ const tabs = [
 
 type Tab = (typeof tabs)[number]
 
-/** The views a person switches between. The status tabs are not offered: the
- * list already groups by status and Filter does what each of them did. A link
- * that still carries one (`?tab=inreview`) keeps working, and its tab shows. */
 const STRIP_TABS = [
   'open',
   'mine',
@@ -114,7 +111,6 @@ const STRIP_TABS = [
   'archived',
 ] as const satisfies readonly Tab[]
 
-/** The experiments list's search, as the URL carries it. */
 interface ExperimentsSearch {
   tab?: Tab
   q?: string
@@ -124,18 +120,14 @@ interface ExperimentsSearch {
   group?: 'project' | 'owner' | 'status' | 'none'
 }
 
-/** A search value from the URL, present only when the URL carried text. */
 const experimentsSearchText = z.string()
 
-/** A project id from the URL; an empty project filter is no filter. */
 const experimentsProjectParam = z.string().min(1)
 
-/** A tab name from the URL, present only when the list offers that tab. */
 const experimentsTabParam = z
   .string()
   .transform((value) => tabs.find((tab) => tab === value))
 
-/** A grouping from the URL, present only when the list offers it. */
 const experimentsGroupParam = z.enum(['project', 'owner', 'status', 'none'])
 
 const tabLabel: Record<Tab, string> = {
@@ -151,7 +143,6 @@ const tabLabel: Record<Tab, string> = {
   archived: t('projects.experimentsList.tabs.archived'),
 }
 
-/** Empty-state titles. Interpolating the tab label read "No all experiments". */
 const tabEmptyTitle: Record<Tab, string> = {
   open: t('projects.experimentsList.empty.open'),
   all: t('projects.experimentsList.empty.all'),
@@ -165,16 +156,8 @@ const tabEmptyTitle: Record<Tab, string> = {
   archived: t('projects.experimentsList.empty.archived'),
 }
 
-/** UI port (roadmap-4/ui-app3): the experiments list on real experiment
- * records. Protocol version and open issues are design fields the model lacks
- * and render as gaps, and the model carries no start date — the Created column
- * is the record's creation date. Rows open the record (the dedicated
- * /experiments/$expId frame follows). */
 export const Route = createFileRoute('/experiments')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; every value is decoded below before use.
-    search: Record<string, unknown>,
-  ): ExperimentsSearch => ({
+  validateSearch: (search): ExperimentsSearch => ({
     tab: experimentsTabParam.safeParse(search.tab).data,
     q: experimentsSearchText.safeParse(search.q).data,
     project: experimentsProjectParam.safeParse(search.project).data,
@@ -202,8 +185,6 @@ function ExperimentsRoute() {
   return isIndex ? <Experiments /> : <Outlet />
 }
 
-/** Columns a new list starts without, so it fits beside the sidebar at
- * laptop width; the Columns menu brings them back. */
 const EXPERIMENTS_HIDDEN_BY_DEFAULT = ['assignee']
 
 const useExperimentsView = () =>
@@ -221,8 +202,6 @@ function useNextPageOnScroll(
   })
 }
 
-/** The database cannot see project or person names, so the ones that match
- * the search text are named here and the read matches their IDs. */
 function useNameMatches(
   q: string,
   projects: Map<string, string> | undefined,
@@ -265,7 +244,6 @@ function Experiments() {
   const [layout, setLayout] = useListLayout('experiments')
   const chosenTab: Tab = search.tab ?? 'open'
 
-  // A board shows every status of the workflow, so Open reads as All there.
   const tab: Tab =
     layout === 'board' && chosenTab === 'open' ? 'all' : chosenTab
 
@@ -302,11 +280,8 @@ function Experiments() {
     limit,
   )
 
-  // Counted under the same filters as the list, so every tab's number is the
-  // length of the list behind it.
   const tabCounts = useExperimentTabCounts(context.user.id, scope)
 
-  // The same counts with the date window lifted say how many are older.
   const allTimeCounts = useExperimentTabCounts(
     context.user.id,
     { ...scope, since: undefined },
@@ -335,7 +310,6 @@ function Experiments() {
 
   const protocols = useExperimentProtocols(experimentIds)
 
-  // Owners and the people experiments are assigned to are named together.
   const ownerIds = useMemo(
     () =>
       (records.data ?? []).flatMap((r) =>
@@ -392,7 +366,7 @@ function Experiments() {
   )
 
   const hasProjectAccess = useHasProjectAccess()
-  // The database already applied the tab, project, date window and search.
+
   const visible = rows
 
   const hiddenOld = search.older
@@ -405,8 +379,6 @@ function Experiments() {
     search.project,
   )
 
-  // The open list is the work in hand, so it reads by where each one stands
-  // unless the person chose another grouping, or none.
   const group =
     search.group === 'none'
       ? undefined
@@ -490,7 +462,6 @@ function Experiments() {
   )
 }
 
-/** The experiments as a board or as the table, with their columns. */
 function ExperimentsBody({
   layout,
   rows: visible,
@@ -534,7 +505,6 @@ function ExperimentsBody({
     [issueCount, openExperiment, openBeside, userId],
   )
 
-  // Grouped by status, each band already says it, so the column would repeat it.
   const columns = useMemo(
     () =>
       withColumnWidths(withAddedColumns(baseColumns, addedColumns)).filter(
@@ -559,7 +529,6 @@ function ExperimentsBody({
     [visible],
   )
 
-  // A grouped list draws its groups as bands in the one table.
   const gridRows: RegistryRow<ExperimentListRow>[] = groups.flatMap(
     ([g, list]) =>
       g
@@ -568,8 +537,7 @@ function ExperimentsBody({
               g,
               list.length,
               undefined,
-              // A status band carries the ring its rows show, so the groups
-              // read at a glance the way the Status column does.
+
               group === 'status' && list[0] ? (
                 <Dot tone={list[0].status.tone} />
               ) : undefined,
@@ -625,11 +593,6 @@ function ExperimentsBody({
   )
 }
 
-/**
- * How many of the tab's experiments a search or filter hides: the tab counted
- * once with neither applied, less the count the list shows. The list is paged,
- * so the rows on screen cannot say it.
- */
 function useHiddenExperiments({
   userId,
   scope,
@@ -650,7 +613,6 @@ function useHiddenExperiments({
   return hiddenCount(unfiltered.data?.[tab], shown)
 }
 
-/** Everything the list's toolbar reads and writes: sort, filters and search. */
 function ExperimentsToolbar({
   layout,
   onLayout,
@@ -732,7 +694,6 @@ function ExperimentsToolbar({
   )
 }
 
-/** Why the list is empty, with the one action that widens it. */
 function ExperimentsEmpty({
   failed,
   onRetry,
@@ -760,7 +721,6 @@ function ExperimentsEmpty({
   onIncludeOlder: () => void
   onClearSearch: () => void
 }) {
-  // The grid draws its own placeholders; the phone list has none until the read lands.
   if (isLoading)
     return <TableSkeleton columns={2} rows={8} className="md:hidden" />
 
@@ -812,17 +772,12 @@ function ExperimentsEmpty({
   )
 }
 
-/** The Sort and Group menus above order this list, its rows are links, and its columns keep their width. */
 const GRID_BEHAVIOUR = {
   sortable: false,
   selectable: false,
   stableWidths: true,
 } as const
 
-/**
- * How a row opens its experiment: in this pane, or beside it on Alt-click,
- * like every other registry list, and beside it from the row's hover action.
- */
 function useExperimentOpeners(
   navigate: (options: {
     to: '/experiments/$expId'
@@ -846,7 +801,6 @@ function useExperimentOpeners(
     [workspace, navigate],
   )
 
-  // The row's hover action: the same pane beside that Alt-click opens.
   const openBeside = useCallback(
     (row: ExperimentListRow) => {
       const href = `/experiments/${encodeURIComponent(row.uuid)}`
@@ -860,7 +814,6 @@ function useExperimentOpeners(
   return { openExperiment, openBeside }
 }
 
-/** Fixed column widths in px, so scrolling a long list never reflows them. */
 const COLUMN_WIDTHS = new Map<string, number>([
   ['identifier', 100],
   ['title', 300],
@@ -874,7 +827,6 @@ const COLUMN_WIDTHS = new Map<string, number>([
   ['updated', 90],
 ])
 
-/** Every column at its fixed width, so the layout never depends on the rows shown. */
 function withColumnWidths(
   columns: RegistryColumn<ExperimentListRow>[],
 ): RegistryColumn<ExperimentListRow>[] {
@@ -884,15 +836,12 @@ function withColumnWidths(
   }))
 }
 
-/** The next move, only when it is the viewer's to make: "Waiting for review"
- * beside an In review status says nothing the status has not. */
 function yourNextStep(row: ExperimentListRow, userId: string): string {
   const next = listNextStep(row, userId)
 
   return next?.yours ? next.label : ''
 }
 
-/** The list's own columns, before any the workspace added to experiments. */
 function experimentColumns({
   issueCount,
   openExperiment,
@@ -950,7 +899,6 @@ function experimentColumns({
             title={row.original.title}
             className="block max-w-[13rem] truncate text-fg hover:text-link 2xl:max-w-[24rem]"
             onClick={(event) => {
-              // The row's own click must not navigate a second time.
               event.stopPropagation()
               openExperiment(row.original, event)
             }}
@@ -1068,11 +1016,9 @@ function experimentColumns({
   ]
 }
 
-/** The experiment's address, for Open beside and Copy link. */
 const experimentHref = (row: ExperimentListRow) =>
   `/experiments/${encodeURIComponent(row.uuid)}`
 
-/** Copies the experiment's full link and says so. */
 function copyLink(row: ExperimentListRow) {
   void navigator.clipboard
     .writeText(new URL(experimentHref(row), location.origin).href)
@@ -1080,7 +1026,6 @@ function copyLink(row: ExperimentListRow) {
     .catch(() => undefined)
 }
 
-/** The list's title, its New actions and the tab strip. */
 function ExperimentsHeader({
   canWrite,
   workspaceId,
@@ -1138,7 +1083,6 @@ function ExperimentsHeader({
   )
 }
 
-/** The name the project filter's chip shows, or undefined when unfiltered. */
 function projectFilterLabel(
   rows: readonly ExperimentListRow[],
   projects: ReadonlyMap<string, string> | undefined,
@@ -1153,7 +1097,6 @@ function projectFilterLabel(
   )
 }
 
-/** The order the status bands read in: what needs a decision first. */
 const STATUS_BAND_ORDER = [
   t('projects.experimentsData.inReview'),
   t('projects.experimentsData.returned'),
@@ -1163,7 +1106,6 @@ const STATUS_BAND_ORDER = [
   t('projects.experimentsData.draft'),
 ]
 
-/** The band a row sits under for a grouping. */
 function bandKey(
   row: ExperimentListRow,
   group: 'project' | 'owner' | 'status',
@@ -1175,7 +1117,6 @@ function bandKey(
   return row.status.label
 }
 
-/** The rows under their group band, or one ungrouped band. */
 function groupedRows(
   visible: readonly ExperimentListRow[],
   group: 'project' | 'owner' | 'status' | undefined,

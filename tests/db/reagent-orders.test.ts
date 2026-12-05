@@ -1,14 +1,3 @@
-/**
- * Reagent ordering (migration 0058): request a reorder from a material, place
- * it, receive it as a new lot, or cancel it.
- *
- * Proves: the steps run in order and refuse out-of-order moves; a request tells
- * the people who place orders and a placed or received order tells the person
- * who asked (never the person acting); receiving registers a linked sibling lot;
- * only one reorder stays open per material; ordinary members cannot place an
- * order; the Inbox shows open requests to buyers and orders on their way to the
- * person who asked; every step is written to the material's history.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -110,13 +99,11 @@ describe('reagent orders', () => {
     expect(order.unit).toBe('mL')
     expect(order.supplier).toBe('Sigma')
 
-    // The buyer is told, the person who asked is not.
     let notes = await migrator.query(
       `SELECT user_id, title FROM internal.notifications WHERE event_type='reagent_order' ORDER BY created_at`,
     )
     expect(notes.rows.map((r) => r.user_id)).toEqual([BUYER])
 
-    // The buyer's Inbox lists the open request; the asker's does not.
     const buyerInbox = await buyer.query(
       `SELECT kind, identifier FROM api.my_work_items WHERE kind='reorder_requested'`,
     )
@@ -128,13 +115,11 @@ describe('reagent orders', () => {
     )
     expect(askerInbox.rows).toEqual([])
 
-    // A second reorder for the same material is refused while this one is open.
     await expectDenied(
       asker.query(`SELECT api.request_reagent_order($1, 1)`, [lot]),
       /already open/,
     )
 
-    // A member cannot place an order.
     await expectDenied(
       asker.query(`SELECT api.mark_reagent_ordered($1, 'PO-1')`, [order.id]),
       /only the people who place orders/,
@@ -164,7 +149,6 @@ describe('reagent orders', () => {
     )
     expect(buyerAfter.rows).toEqual([])
 
-    // Receiving needs a fresh lot number.
     await expectDenied(
       asker.query(
         `SELECT api.receive_reagent_order($1, 'L-OLD', '2028-01-01')`,
@@ -196,7 +180,6 @@ describe('reagent orders', () => {
     )
     expect(link.rows[0].link_metadata.reason).toBe('Reorder RO-0001')
 
-    // Done is done.
     await expectDenied(
       buyer.query(`SELECT api.cancel_reagent_order($1)`, [order.id]),
       /already received/,
@@ -208,8 +191,6 @@ describe('reagent orders', () => {
       /already received/,
     )
 
-    // The history of the material records every step, and a new request is
-    // allowed again.
     const history = await migrator.query(
       `SELECT payload->>'action' AS action FROM api.change_events
         WHERE entity_type='material' AND record_id=$1 AND payload ? 'orderId'
@@ -252,7 +233,7 @@ describe('reagent orders', () => {
         WHERE event_type='reagent_order' AND user_id=$1 AND title='Reorder cancelled'`,
       [ASKER],
     )
-    // Only the cancellation by someone else tells the person who asked.
+
     expect(notes.rows).toHaveLength(1)
   })
 
@@ -265,7 +246,6 @@ describe('reagent orders', () => {
       /not permitted|cannot write/,
     )
 
-    // Orders are visible to workspace members.
     const seen = await viewer.query(
       `SELECT count(*)::int AS n FROM api.reagent_orders`,
     )

@@ -25,11 +25,6 @@ import {
   notificationsQueryKeys,
 } from '#/lib/notifications-data'
 
-/**
- * WORK-03.3 — the bell popover reading api.my_notifications: an unread dot,
- * a list of the caller's notifications linking to their records, mark all
- * read, and links to the Inbox and notification settings.
- */
 export function NotificationsBell({
   client = notebookDataClient,
 }: {
@@ -46,8 +41,6 @@ export function NotificationsBell({
 
   const notifications = query.data ?? []
 
-  // The review each review notification is about, so it opens the review and
-  // not just the record. Until it answers, the record link stands in.
   const reviews = useQuery({
     queryKey: [
       ...notificationsQueryKeys.list(),

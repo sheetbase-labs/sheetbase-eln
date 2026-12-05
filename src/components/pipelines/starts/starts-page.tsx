@@ -40,7 +40,6 @@ import { readbackLines } from './starts-readback'
 import { TestStartsDialog } from './test-starts-dialog'
 import './starts-board.css'
 
-/** The last seven days of runs and skipped starts, and the run picked from them. */
 function weekOf(input: {
   runs: PipelineRunWire[]
   log: PipelineScheduleActivityWire[]
@@ -79,8 +78,6 @@ function weekOf(input: {
   }
 }
 
-/** The loaded Starts and runs tab: how a run begins, what has to be true
- * first, what the starts heard and did, and the week of runs that followed. */
 export function StartsPage({
   pipelineId,
   workspaceId,

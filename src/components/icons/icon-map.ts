@@ -126,13 +126,6 @@ import {
   HistoryIcon,
 } from '@hugeicons/core-free-icons'
 
-/**
- * The app's icon set: Hugeicons (free set), looked up by a short name so call
-/**
- * The app's icon set: Hugeicons (free set), looked up by a short name so call
- * sites stay readable and every icon is chosen in one place. Icons render at
- * 16px by default with a 1.5px stroke and inherit the text colour.
- */
 export const ICONS = {
   home: Home01Icon,
   inbox: InboxIcon,
@@ -265,6 +258,5 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS
 
-/** Every icon name, in the order the set declares them. */
 // SAFETY: ICONS is a literal object, so Object.keys returns exactly its declared keys.
 export const ICON_NAMES = Object.keys(ICONS) as IconName[]

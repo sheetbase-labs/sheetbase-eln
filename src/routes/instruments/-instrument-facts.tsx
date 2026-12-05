@@ -1,4 +1,3 @@
-/** The four facts the instrument's header shows beside its ID and health. */
 import {
   calibrationStatus,
   formatInstrumentDay,
@@ -12,7 +11,6 @@ import { Status } from '#/components/ui/status'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/** Calibration, last data, owner and location: the four the header shows. */
 export function instrumentFacts({
   instrument,
   latest,

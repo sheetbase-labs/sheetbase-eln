@@ -1,6 +1,3 @@
-/**
- * LAB-06 — instruments get a stable per-workspace INS-nnnn display id.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

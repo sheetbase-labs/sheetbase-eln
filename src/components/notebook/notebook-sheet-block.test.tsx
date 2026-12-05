@@ -191,7 +191,6 @@ describe('FrozenSheetEvidencePanel', () => {
       />,
     )
 
-    // Nothing is offered until a cell is selected.
     expect(
       screen.queryByRole('button', { name: 'Comment on this row' }),
     ).toBeNull()

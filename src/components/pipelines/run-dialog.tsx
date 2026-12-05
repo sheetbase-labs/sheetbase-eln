@@ -25,7 +25,6 @@ import { parameterText, parameterValue, parameterError } from './run-parameters'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 import type { DataClient } from '#/lib/data-client'
 
-/** The words that ask for what a Simple recipe takes from the event that starts it. */
 function parameterLabel(name: string): React.ReactNode {
   if (name === 'event_person') return t('data.runDialog.eventPerson')
 
@@ -43,11 +42,6 @@ export interface RunDetails {
   parameters: PipelineDefinitionVersionWire['configuration']
 }
 
-/**
- * "Run with…": a run is pinned to one Dataset Version per declared input, and
- * every declared parameter is supplied here, so the database accepts the
- * request instead of refusing it with "missing input".
- */
 export function RunDialog({
   pipelineName,
   version,
@@ -64,7 +58,7 @@ export function RunDialog({
   onClose: () => void
   onSubmit: (details: RunDetails) => void
   initial?: Partial<RunDetails>
-  /** Set to try an unsaved draft: the dialog then promises that nothing is kept. */
+
   trial?: boolean
   client?: DataClient
 }) {
@@ -76,8 +70,6 @@ export function RunDialog({
     initial?.inputVersions ?? {},
   )
 
-  // Each input starts narrowed to the schema it declares, if any; "Any schema"
-  // shows every Dataset Version.
   const [schemaFilter, setSchemaFilter] = useState<Record<string, string>>(() =>
     Object.fromEntries(inputs.map((i) => [i.name, i.schemaId ?? ''])),
   )
@@ -94,7 +86,6 @@ export function RunDialog({
     ),
   )
 
-  // The database asks for every declared input, required or not.
   const missingInput = inputs.some((input) => !pinned[input.name])
 
   const invalidParameter = parameters.some((p) =>

@@ -1,11 +1,3 @@
-/**
- * HTTP surface for executing pipeline runs.
- *
- * Executing a run never happens inside a request: POST only makes sure the run
- * is queued (or, for a decision on a waiting run, queues its continuation) and
- * returns at once; a worker (./pipeline-queue.server) does the work. GET reports
- * the run and its queue state so a client can follow it to the end.
- */
 import { z } from 'zod'
 
 import { PooledClient } from '#/db/pool.server'
@@ -48,28 +40,24 @@ import { pipelineJsonObjectSchema } from './pipelines/types'
 
 export interface PipelineRunRequestDeps {
   getSession: (headers: Headers) => Promise<{ user: { id: string } } | null>
-  /**
-   * A personal API token holding `pipelines:write`, as the person it belongs to.
-   * Service credentials have no person to attribute a reproduction to.
-   */
+
   getTokenUser?: (headers: Headers) => Promise<{ user: { id: string } } | null>
   connect: () => Promise<ExecConnection>
-  /** Called after something is queued so a local worker looks right away. */
+
   wake?: () => void
+
+  tryDraft?: typeof tryPipelineDraft
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Every request body here starts as JSON, so each is decoded once, here. */
 const anyObject = z.looseObject({})
 
-/** A JSON map, or an empty one when the field is absent or not a map at all. */
 const jsonObjectOrEmpty = z
   .unknown()
   .transform((value) => (anyObject.safeParse(value).success ? value : {}))
   .pipe(pipelineJsonObjectSchema)
 
-/** Dataset Version ids by input name, or an empty map when none is given. */
 const inputVersionsOrEmpty = z
   .unknown()
   .transform((value) => (anyObject.safeParse(value).success ? value : {}))
@@ -137,7 +125,6 @@ async function loadRunWire(
   return rows.at(0) ?? null
 }
 
-/** Statuses the answer path used to report, kept for the existing client. */
 function answerStatus(code: string | undefined): number {
   if (code === 'run_not_found') return 404
 
@@ -146,14 +133,6 @@ function answerStatus(code: string | undefined): number {
   return 409
 }
 
-/**
- * POST /api/pipelines/execute
- *
- *  - `{ runId }` queues a started (`running`) run, idempotently, and answers
- *    202 with the run; a run that already settled answers 200 unchanged.
- *  - `{ runId, answer }` checks a decision on a waiting run and queues its
- *    resumption; a bad decision is refused here, before anything is queued.
- */
 export async function handlePipelineExecute(
   request: Request,
   deps: PipelineRunRequestDeps = defaultDeps,
@@ -201,7 +180,6 @@ export async function handlePipelineExecute(
     if (!access)
       return responseError(404, 'run_not_found', 'Pipeline run not found.')
 
-    // GOV-01 writer set: anyone but the read-only viewer may run pipelines.
     if (!access.role || access.role === 'viewer') {
       return responseError(
         hasAnswer ? 409 : 422,
@@ -253,7 +231,6 @@ export async function handlePipelineExecute(
       return Response.json(await loadRunWire(conn, runId), { status: 202 })
     }
 
-    // Already settled (or waiting for a person): nothing to queue.
     return Response.json(await loadRunWire(conn, runId))
   } finally {
     await conn.end().catch(() => {})
@@ -263,16 +240,6 @@ export async function handlePipelineExecute(
 const trialLimiter = createRateLimiter({ maxRequests: 30, windowSeconds: 60 })
 const TRIAL_BODY_BYTES = 512 * 1024
 
-/**
- * POST /api/pipelines/try-draft — run a configuration the editor holds, against
- * chosen input Dataset Versions, and answer with a preview of its result. Nothing
- * is saved or recorded: no run, no log, no output, no action. It executes the
- * same way a queued run does, but inside the request, because the person is
- * waiting for the answer and there is nothing to follow afterwards.
- *
- * Body: `{ workspaceId, configuration, inputVersions, parameters }`.
- * Answer: a PipelineTrialReport.
- */
 export async function handlePipelineTryDraft(
   request: Request,
   deps: PipelineRunRequestDeps = defaultDeps,
@@ -343,7 +310,7 @@ export async function handlePipelineTryDraft(
 
   annotateRequest({ workspace: { id: body.workspaceId } })
 
-  const report: PipelineTrialReport = await tryPipelineDraft(
+  const report: PipelineTrialReport = await (deps.tryDraft ?? tryPipelineDraft)(
     session.user.id,
     {
       workspaceId: body.workspaceId,
@@ -366,13 +333,6 @@ const reproduceLimiter = createRateLimiter({
   windowSeconds: 60,
 })
 
-/**
- * POST /api/pipelines/reproduce — run a finished run again from what it pinned,
- * into scratch, and answer with the reproduction: Matches or Differs, with a
- * summary and the first differences. The re-run is rolled back; only the verdict
- * is kept. Body: `{ runId, tolerance? }`. A signed-in session or a personal API
- * token with `pipelines:write` may call it.
- */
 export async function handlePipelineReproduce(
   request: Request,
   deps: PipelineRunRequestDeps = defaultDeps,
@@ -446,10 +406,6 @@ export interface PipelineRunStateBody {
   job: PipelineJobState | null
 }
 
-/**
- * GET /api/pipelines/execute?runId=… — the run and its queue state. A client
- * follows a run until `job` is absent or settled (`done` or `dead`).
- */
 export async function handlePipelineRunState(
   request: Request,
   deps: PipelineRunRequestDeps = defaultDeps,
@@ -505,17 +461,12 @@ export interface PipelineManifestBody {
   signatureAlgorithm: string | null
   keyId: string | null
   signedAt: string
-  /** PEM of the key that verifies `signature`; null for an unsigned manifest. */
+
   publicKey: string | null
-  /** The server's own check, so a reader sees at once whether it holds. */
+
   verification: ManifestVerification
 }
 
-/**
- * GET /api/pipelines/manifest?runId=… — the signed manifest for a succeeded run,
- * with the public key and the server's verification. An auditor can re-verify it
- * offline with scripts/verify-pipeline-manifest.mjs.
- */
 export async function handlePipelineManifest(
   request: Request,
   deps: PipelineRunRequestDeps = defaultDeps,

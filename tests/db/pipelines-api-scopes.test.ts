@@ -1,9 +1,3 @@
-/**
- * Pipelines in the external API: an API key with pipelines:read sees only its own
- * workspace's pipelines, versions, runs, logs and outputs and can write none of
- * them; the draft-write RPCs are for a person's own token, never a service
- * credential; and the credential scope constraint knows both new scopes.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

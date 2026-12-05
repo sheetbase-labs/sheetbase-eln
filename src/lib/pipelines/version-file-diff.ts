@@ -1,20 +1,15 @@
-/**
- * Two files line by line: what a draft changed against the version it came
- * from, with the unchanged stretches between folded away.
- */
 export type DiffKind = 'same' | 'add' | 'del'
 
 export interface DiffLine {
   kind: DiffKind
   text: string
-  /** Line number in the older file (del, same) and in the newer one (add, same). */
+
   before?: number
   after?: number
 }
 
 export type DiffRow = DiffLine | { kind: 'gap'; hidden: number }
 
-/** Longest common subsequence; version files are a few hundred lines. */
 export function diffLines(before: string, after: string): DiffLine[] {
   const a = before === '' ? [] : before.replace(/\n$/, '').split('\n')
   const b = after === '' ? [] : after.replace(/\n$/, '').split('\n')
@@ -53,7 +48,6 @@ export function diffLines(before: string, after: string): DiffLine[] {
   return out
 }
 
-/** Only the changed lines and `context` lines around each; a run between them folds to one gap. */
 export function withContext(lines: DiffLine[], context = 2): DiffRow[] {
   const keep = lines.map((line, index) => {
     if (line.kind !== 'same') return true

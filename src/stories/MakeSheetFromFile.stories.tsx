@@ -6,11 +6,6 @@ import { MakeSheetFromFile } from '#/components/notebook/make-sheet-from-file'
 
 import { holdRead, screenQueryClient } from './screen-stories'
 
-/**
- * "Make a sheet" on an Excel or LibreOffice file block. The workbook is one
- * read keyed by file and version, which a story seeds, so nothing is
- * downloaded. The dialog is portalled; the stories open it the way a person does.
- */
 const cell = (value: string | number) => ({ value })
 
 const workbook = [
@@ -71,22 +66,18 @@ async function open(canvasElement: HTMLElement) {
   await userEvent.click(await within(canvasElement).findByRole('button'))
 }
 
-/** The action as it sits on the file block. */
 export const Closed: Story = { parameters: { client: ready } }
 
-/** Open on a workbook with two worksheets, with a preview of the first. */
 export const Workbook: Story = {
   parameters: { client: ready },
   play: ({ canvasElement }) => open(canvasElement),
 }
 
-/** Open on a file with no worksheets. */
 export const NoWorksheets: Story = {
   parameters: { client: empty },
   play: ({ canvasElement }) => open(canvasElement),
 }
 
-/** Open while the workbook is still being read. */
 export const Loading: Story = {
   parameters: { client: loading },
   play: ({ canvasElement }) => open(canvasElement),

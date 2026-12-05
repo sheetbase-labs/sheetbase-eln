@@ -36,16 +36,16 @@ describe('ESignDialog (R5-NOTE-02)', () => {
   it('shows the signer, the meaning, what is signed and the server time fact', () => {
     setup()
     expect(screen.getAllByText('Ada Lovelace').length).toBeGreaterThan(0)
-    // The meaning appears in the summary and in the select.
+
     expect(screen.getAllByText('Reviewed and approved').length).toBeGreaterThan(
       0,
     )
     expect(
       screen.queryByText('The version submitted for review'),
     ).not.toBeNull()
-    // The hash itself stays out of the way.
+
     expect(screen.queryByText('a'.repeat(64))).toBeNull()
-    // The time is a fact about the server, never a client clock value.
+
     expect(screen.queryByText('Recorded as the time you sign')).not.toBeNull()
   })
 
@@ -67,7 +67,7 @@ describe('ESignDialog (R5-NOTE-02)', () => {
     expect(isDisabled(screen.getByRole('button', { name: 'Sign' }))).toBe(true)
 
     await user.type(password, 'correct horse battery staple')
-    // Still needs the typed name.
+
     expect(isDisabled(screen.getByRole('button', { name: 'Sign' }))).toBe(true)
 
     await user.type(
@@ -80,7 +80,7 @@ describe('ESignDialog (R5-NOTE-02)', () => {
       confirmation: 'Ada Lovelace',
       password: 'correct horse battery staple',
     })
-    // The secret is not retained after it has been handed to the step-up.
+
     expect(screen.getByLabelText('Signing password')).toHaveProperty(
       'value',
       '',

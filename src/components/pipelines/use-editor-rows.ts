@@ -44,12 +44,6 @@ function identifyRows<T>(
   return { items, rows, nextId }
 }
 
-/**
- * UI-only identities, allocated once per inserted row, never from its name.
- * Edits keep the source row's identity even when authoring helpers replace it.
- * Removal/reorder callers supply the surviving source objects in their new order.
- * Unsolicited prop replacements retain only rows whose object identity is known.
- */
 export function useEditorRows<T>(items: T[], onChange: (items: T[]) => void) {
   const [previous, setPrevious] = useState<EditorRows<T>>(() =>
     identifyRows(items, { items: [], rows: [], nextId: 0 }, []),
@@ -80,7 +74,6 @@ export function useEditorRows<T>(items: T[], onChange: (items: T[]) => void) {
       sourceOrder,
     )
 
-    // Keep rendering the controlled props if their owner defers or rejects an edit.
     setPrevious({ ...current, pending })
     onChange(next)
   }

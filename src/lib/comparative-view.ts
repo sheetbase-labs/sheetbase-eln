@@ -1,21 +1,3 @@
-/**
- * VIEW-03 — Comparative inspection views (grouped time-series and
- * replicate distribution comparison) over canonical Dataset rows.
- *
- * A comparative view is an *inspection* configuration, not a second chart
- * engine: pure shaping functions group already-materialised canonical rows
- * by explicit source field IDs, and `promoteToChartSpec` hands the
- * configuration off into the canonical ChartSpec path (validated by
- * `validateChartSpec`, rendered by the existing chart renderer). No source
- * rows are copied into the config; only stable field IDs travel.
- *
- * Grouping is strictly by explicit field keys — never label-inferred joins.
- * Null group keys collect into a `(missing)` group; null/non-numeric values
- * are excluded from statistics and counted honestly (`nullCount`), as
- * `materialiseChart` does: non-numeric points are dropped, never binned
- * as zero.
- */
-
 import { z } from 'zod'
 
 import { CHART_PALETTE, CHART_SPEC_VERSION } from './chart-spec'
@@ -27,29 +9,23 @@ export const COMPARATIVE_VIEW_TYPES = ['time_series', 'distribution'] as const
 
 export type ComparativeViewType = (typeof COMPARATIVE_VIEW_TYPES)[number]
 
-/** Version of the comparative-view envelope (no canonical spec module). */
 export const COMPARATIVE_VIEW_CONFIG_VERSION = 1 as const
 
 export const COMPARATIVE_VIEW_MISSING_LABEL = '(missing)'
 
-/**
- * Inspection configuration. `datasetId` (+ optional pinned `versionId`) is
- * source identity only; `groupBy`/`facetBy` are explicit Dataset Schema
- * Version field IDs — never labels.
- */
 export interface ComparativeViewConfig {
   configVersion: typeof COMPARATIVE_VIEW_CONFIG_VERSION
   datasetId: string
-  /** Immutable Dataset Version pinned for frozen evidence (null = live). */
+
   versionId: string | null
   viewType: ComparativeViewType
-  /** Required for `time_series`; unused for `distribution`. */
+
   timeField: string | null
-  /** Measured value field, required for both view types. */
+
   valueField: string
-  /** Explicit grouping fields (≥1). Faceting never infers beyond these. */
+
   groupBy: string[]
-  /** Optional explicit small-multiple field; must not duplicate groupBy. */
+
   facetBy: string | null
 }
 
@@ -62,26 +38,25 @@ export interface ComparativeGroupStats {
 }
 
 export interface ComparativeGroup {
-  /** Deterministic key over the normalised group-by values. */
   key: string
   label: string
-  /** Explicit facet value for this group, or null when unfaceted. */
+
   facet: string | null
-  /** Rows in the group (including rows with null values). */
+
   count: number
-  /** Rows excluded from statistics because the value was null/non-numeric. */
+
   nullCount: number
-  /** Numeric values in row order (display shaping only, never analysis). */
+
   values: number[]
   stats: ComparativeGroupStats | null
 }
 
 export interface ComparativeViewGroups {
   groups: ComparativeGroup[]
-  /** Expected keys with no rows (empty-group handling). */
+
   emptyGroupKeys: string[]
   totalRows: number
-  /** Rows excluded from every statistic because the value was null. */
+
   droppedNullValues: number
 }
 
@@ -91,15 +66,35 @@ function isNonEmptyString(v: unknown): v is string {
   return nonEmptyText.safeParse(v).success
 }
 
-/**
- * Validate a comparative-view config. Returns human-readable errors; empty
- * means the config is promotable. Field IDs are checked for shape here —
- * ChartSpec UUID authority stays with `validateChartSpec` on promote.
- */
-export function validateComparativeViewConfig(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This validator's whole job is to vet a config that arrives unparsed from storage or a caller; it decodes that value with the record schema below before reading any field.
-  config: unknown,
-): string[] {
+function isScalarCell(
+  value: DatasetCellInput,
+): value is string | number | boolean {
+  return z.union([z.string(), z.number(), z.boolean()]).safeParse(value).success
+}
+
+function cellText(value: DatasetCellInput): string | null {
+  if (value === null || value === undefined) return null
+
+  if (Array.isArray(value)) {
+    const parts = value
+      .map(cellText)
+      .filter((part): part is string => part !== null)
+
+    return parts.length > 0 ? parts.join(' ') : null
+  }
+
+  if (isScalarCell(value)) return `${value}`
+
+  const custom = z.object({ toString: z.function() }).safeParse(value)
+
+  if (!custom.success) return null
+
+  const rendered = z.string().safeParse(custom.data.toString())
+
+  return rendered.success ? rendered.data : null
+}
+
+export function validateComparativeViewConfig<Value>(config: Value): string[] {
   const parsedConfig = z.record(z.string(), z.unknown()).safeParse(config)
 
   if (!parsedConfig.success) return ['config must be an object']
@@ -168,12 +163,6 @@ export function validateComparativeViewConfig(
   return errors
 }
 
-/**
- * Coerce a measure to a finite number. Must agree with the ChartSpec
- * materialiser's `toNumber` (compared in comparative-view.test.ts) so
- * inspection statistics never diverge from what the promoted chart plots (booleans read as 1/0, numeric strings parse, every
- * other non-numeric reads as null and is counted, never binned as zero).
- */
 export function toComparableNumber(value: DatasetCellInput): number | null {
   const number = z.number().safeParse(value)
 
@@ -194,7 +183,6 @@ export function toComparableNumber(value: DatasetCellInput): number | null {
   return null
 }
 
-/** Deterministic summary over a non-empty numeric sample. */
 export function summarizeValues(
   values: number[],
 ): ComparativeGroupStats | null {
@@ -215,7 +203,6 @@ export function summarizeValues(
   }
 }
 
-/** Codepoint-order string sort so group order is environment-independent. */
 function compareKeys(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -226,24 +213,13 @@ export interface GroupedRows {
   rowIndexes: number[]
 }
 
-/**
- * Group row indexes strictly by explicit field IDs. Null/undefined keys
- * collect into a `(missing)` part; order is deterministic (codepoint sort).
- * Never infers joins from labels — unknown field IDs simply read as
- * missing on every row.
- */
 export function groupRowsByFields(
   rows: DatasetRowInput[],
   fieldIds: string[],
 ): GroupedRows[] {
   const groups = new Map<string, { label: string; rowIndexes: number[] }>()
   rows.forEach((row, index) => {
-    const parts = fieldIds.map((fieldId) => {
-      const v = row[fieldId]
-
-      // oxlint-disable-next-line typescript/no-base-to-string -- Group identity has always been a cell's native string form; JSON encoding would split or rename existing groups of array- and object-valued cells.
-      return v === null || v === undefined ? null : String(v)
-    })
+    const parts = fieldIds.map((fieldId) => cellText(row[fieldId]))
 
     const key = JSON.stringify(parts)
 
@@ -262,17 +238,7 @@ export function groupRowsByFields(
     .map(([key, group]) => ({ key, ...group }))
 }
 
-/**
- * Shape canonical rows into comparative groups for inspection. Pure:
- * groups and facets derive only from the explicit `groupBy`/`facetBy`
- * fields of an already-validated config.
- *
- * `expectedKeys` declares groups the scientist expects (e.g. every
- * condition level); expected keys with no rows surface as empty groups and
- * are listed in `emptyGroupKeys` instead of vanishing silently.
- */
-// oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- The name is this module's published comparative-view API (the compare screen and its tests call it) and states its domain role: shaping canonical rows into inspection groups, not a structural description.
-export function shapeComparativeView(
+export function buildComparativeView(
   rows: DatasetRowInput[],
   config: ComparativeViewConfig,
   opts?: { expectedKeys?: Array<{ key: string; label: string }> },
@@ -309,9 +275,7 @@ export function shapeComparativeView(
       const row = rows[index]
 
       if (config.facetBy) {
-        const raw = row[config.facetBy]
-        // oxlint-disable-next-line typescript/no-base-to-string -- A facet identity has always been the cell's native string form; JSON encoding would rename existing facets.
-        facetParts.add(raw === null || raw === undefined ? null : String(raw))
+        facetParts.add(cellText(row[config.facetBy]))
       }
 
       const v = toComparableNumber(row[config.valueField])
@@ -320,9 +284,6 @@ export function shapeComparativeView(
       else values.push(v)
     }
 
-    // A facet labels the group only when every row agrees on it (a missing
-    // facet counts as a value: mixing missing and present is mixed, not
-    // uniform). Mixed groups report null rather than picking a facet.
     if (config.facetBy) {
       if (facetParts.size === 1) {
         const sole = [...facetParts][0]
@@ -355,14 +316,6 @@ function columnLabel(
   return columns?.find((c) => c.id === fieldId)?.label ?? fieldId
 }
 
-/**
- * Promote an inspection config into a canonical ChartSpec — the hand-off.
- * Time-series views become `line` charts (x = time, series = first group
- * field); distribution views become `box` plots (x = null, series = first
- * group field); an explicit facet maps to `fields.facet` in both cases.
- * Throws on an invalid config; the returned spec passes `validateChartSpec`
- * (asserted in tests through the canonical validator, not a parallel one).
- */
 export function promoteToChartSpec(
   config: ComparativeViewConfig,
   columns?: ChartColumn[],
@@ -445,13 +398,6 @@ const GROUPABLE_TYPES: ReadonlySet<string> = new Set([
   'boolean',
 ])
 
-/**
- * Build a default inspection config from explicit source columns: the first
- * numeric column measures, the next numeric column carries time, and the
- * first categorical column groups. Returns null when the source has no
- * numeric measure or no explicit grouping field (nothing comparative to
- * inspect, and an empty groupBy is never promotable).
- */
 export function buildDefaultComparativeViewConfig(source: {
   datasetId: string
   versionId?: string | null
@@ -483,22 +429,6 @@ export function buildDefaultComparativeViewConfig(source: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// A/B comparison (R5-STUDIO-03)
-// ---------------------------------------------------------------------------
-
-/**
- * How rows on the two compared sides are paired. The rule is stated in the
- * Compare UI so a reader never has to infer it:
- *
- *   `row_key`  — the canonical dataset row identity recorded with the row
- *                (`CHART_ROW_ID_KEY`). This is the row identity the
- *                frozen-source contract pins, so it is the default.
- *   `position` — the row's position in the run order within each side. Honest
- *                only while both sides share the same ordering; the UI says so.
- *   `field`    — the value of one explicit field id (for example a sample id),
- *                never a label-inferred join.
- */
 export const COMPARATIVE_MATCH_MODES = ['row_key', 'position', 'field'] as const
 
 export type ComparativeMatchMode = (typeof COMPARATIVE_MATCH_MODES)[number]
@@ -514,7 +444,6 @@ export const COMPARATIVE_MATCH_MODE_LABELS: Record<
 
 export const COMPARATIVE_MATCH_MISSING_LABEL = '(no key)'
 
-/** The two grouped sides being compared. Null means "not selected yet". */
 export interface ComparativeSides {
   a: string | null
   b: string | null
@@ -527,7 +456,7 @@ export interface ComparativePairedRow {
   label: string
   aValue: number | null
   bValue: number | null
-  /** b − a, only when both sides carry the row and both values are numeric. */
+
   delta: number | null
   presence: ComparativePresence
 }
@@ -537,23 +466,18 @@ export interface ComparativePairing {
   matchedCount: number
   onlyACount: number
   onlyBCount: number
-  /** Matched rows whose numeric values differ. */
+
   changedCount: number
-  /** The stated matching rule, rendered verbatim in the UI. */
+
   rule: string
 }
 
-/** Swap the two compared sides. Pairing is recomputed by the caller. */
 export function swapComparativeSides(
   sides: ComparativeSides,
 ): ComparativeSides {
   return { a: sides.b, b: sides.a }
 }
 
-/**
- * The row-matching rule as a sentence. `fieldLabel` is the human label of the
- * explicit match field for `field` mode (falling back to the field id).
- */
 export function describeComparativeMatchRule(
   matchBy: ComparativeMatchMode,
   fieldLabel?: string | null,
@@ -569,7 +493,6 @@ export function describeComparativeMatchRule(
   }
 }
 
-/** The pairing key for one row under the chosen rule, or null when absent. */
 function pairingKey(
   row: DatasetRowInput,
   matchBy: ComparativeMatchMode,
@@ -580,10 +503,8 @@ function pairingKey(
 
   if (matchBy === 'field') {
     if (!fieldId) return null
-    const value = row[fieldId]
 
-    // oxlint-disable-next-line typescript/no-base-to-string -- A field match key has always been the cell's native string form; JSON encoding would stop pairing rows that pair today.
-    return value === null || value === undefined ? null : String(value)
+    return cellText(row[fieldId])
   }
 
   const key = row[CHART_ROW_ID_KEY]
@@ -592,12 +513,6 @@ function pairingKey(
   return parsed.success ? parsed.data : null
 }
 
-/**
- * Pair the rows of two grouped sides under an explicit matching rule. Pure:
- * the same rows and rule always produce the same pairs, ordered by key. Values
- * are coerced with `toComparableNumber`, so a null/non-numeric value reads as
- * "no value" rather than zero, exactly as the group statistics do.
- */
 export function pairComparativeSides(
   rows: DatasetRowInput[],
   config: ComparativeViewConfig,
@@ -641,7 +556,6 @@ export function pairComparativeSides(
 
 type PairEntry = { label: string; value: number | null }
 
-/** One side's rows keyed under the matching rule, ready to pair. */
 function collectPairEntries(
   rows: DatasetRowInput[],
   valueField: string,
@@ -651,8 +565,7 @@ function collectPairEntries(
   const entries = new Map<string, PairEntry>()
   rows.forEach((row, offset) => {
     const key = pairingKey(row, matchBy, fieldId, offset + 1)
-    // A row with no key under the chosen rule cannot be paired honestly; it
-    // is folded into the `(no key)` bucket instead of being dropped.
+
     const resolved = key ?? COMPARATIVE_MATCH_MISSING_LABEL
 
     const label =
@@ -662,7 +575,6 @@ function collectPairEntries(
           ? `${resolved}`
           : resolved
 
-    // Duplicate keys keep the first row's value: the key is the identity.
     if (!entries.has(resolved)) {
       entries.set(resolved, {
         label,
@@ -713,22 +625,14 @@ function assemblePairing(
   }
 }
 
-/** One source of a cross-source comparison: its rows and the explicit fields. */
 export interface ComparativeSource {
   rows: DatasetRowInput[]
-  /** The measure compared. Each side names its own field; none is inferred. */
+
   valueField: string
-  /** The field rows are matched on, for `field` matching. */
+
   matchField: string | null
 }
 
-/**
- * Pair the rows of two sources (two datasets, or a dataset and one of its
- * snapshots) under an explicit matching rule. Unlike `pairComparativeSides`,
- * which splits one set of rows into groups, each side here brings its own rows
- * and its own value and match fields. Row-key matching is honest only within
- * one dataset's lineage (a snapshot against its live rows), and the UI says so.
- */
 export function pairComparativeSources(
   a: ComparativeSource,
   b: ComparativeSource,

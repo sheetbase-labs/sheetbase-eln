@@ -86,13 +86,11 @@ export type NotebookUpgradeDecision = z.infer<
   typeof notebookUpgradeDecisionSchema
 >
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Wire input is unparsed by definition; notebookUpgradePreviewSchema is the decoder applied on the next line.
-export function parseNotebookTemplateUpgradePreview(value: unknown) {
+export function parseNotebookTemplateUpgradePreview<Value>(value: Value) {
   return notebookUpgradePreviewSchema.parse(value)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Wire input is unparsed by definition; notebookUpgradeDecisionsSchema is the decoder applied on the next line.
-export function parseNotebookTemplateUpgradeDecisions(value: unknown) {
+export function parseNotebookTemplateUpgradeDecisions<Value>(value: Value) {
   const parsed = notebookUpgradeDecisionsSchema.parse(value)
 
   for (const decision of parsed) {
@@ -198,8 +196,9 @@ export function requiredTargetParameterIds(
     .filter((id): id is string => Boolean(id))
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the wire entry point; parseNotebookTemplateUpgradePreview and the per-conflict preview decode run below.
-export function parseNotebookTemplateUpgradePreviewFromWire(value: unknown) {
+export function parseNotebookTemplateUpgradePreviewFromWire<Value>(
+  value: Value,
+) {
   const parsed = parseNotebookTemplateUpgradePreview(value)
 
   for (const conflict of parsed.conflicts) {

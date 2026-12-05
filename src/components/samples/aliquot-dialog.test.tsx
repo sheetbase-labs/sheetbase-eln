@@ -175,10 +175,9 @@ describe('AliquotDialog', () => {
       name: 'Make 4 tubes',
     })
 
-    // The experiment is still to choose.
     expect(submit.disabled).toBe(true)
     await choose(userEvent.setup(), /For experiment/, /Titration/)
-    // No boxes are set up in this workspace, so the place is typed.
+
     fireEvent.click(screen.getByRole('button', { name: 'Choose…' }))
     fireEvent.change(await screen.findByLabelText('Where is it?'), {
       target: { value: 'Freezer 1 / Box 3' },

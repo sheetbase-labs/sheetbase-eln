@@ -1,19 +1,12 @@
-/**
- * The values a plugin's declared fields hold, apart from the form that draws
- * them: the label for each box, what the person typed turned into what the
- * plugin declared, and a returned value as a person reads it.
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
 import type { ExtensionField } from '#/lib/extensions/points'
 
-/** A plugin call's input: the object its declared fields produce. */
 const pluginInputSchema = z.record(z.string(), z.unknown())
 
 type PluginInput = z.infer<typeof pluginInputSchema>
 
-/** `seeding_density` becomes "Seeding density" when the plugin gave no label. */
 export function fieldLabel(field: ExtensionField): string {
   if (field.label) return field.label
   const spaced = field.name.replaceAll('_', ' ')
@@ -70,9 +63,7 @@ export function readFieldValues(
   return missing.length ? { ok: false, missing } : { ok: true, input }
 }
 
-/** A value a plugin returned, as a person reads it. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The value is a plugin's own JSON answer, of no shape this file knows; each form it can take is read below and anything else is shown as JSON.
-export function formatFieldValue(value: unknown): string {
+export function formatFieldValue(value: PluginInput[string]): string {
   if (value === null || value === undefined) return ''
 
   const flag = z.boolean().safeParse(value).data

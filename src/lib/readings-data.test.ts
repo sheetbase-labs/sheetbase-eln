@@ -1,12 +1,3 @@
-/**
- * MOB-02 — bench reading builders.
- *
- * The database path is proved in `tests/db/bench-reading.test.ts`; these are the
- * pure fold/resolve helpers the phone form relies on: choosing the sample
- * binding, detecting a dilution field, mirroring the system out-of-range rule
- * for messaging, deriving the reported concentration, and building the exact
- * canonical planned-row fill.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { createDataClient } from './data-client'

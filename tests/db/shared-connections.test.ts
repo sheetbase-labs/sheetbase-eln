@@ -1,4 +1,3 @@
-/** Real PostgreSQL: connections are shared, bounded and never carry state over. */
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { Client } from 'pg'
 
@@ -69,7 +68,7 @@ it('closes a connection that was returned mid-transaction', async () => {
     'SELECT 1 FROM pg_stat_activity WHERE pid = $1',
     [pid],
   )
-  // The abandoned transaction's connection is closed rather than reused.
+
   await new Promise((r) => setTimeout(r, 200))
   const gone = await admin.query(
     'SELECT 1 FROM pg_stat_activity WHERE pid = $1',

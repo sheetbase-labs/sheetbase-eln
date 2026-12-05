@@ -8,7 +8,7 @@ import type { ProposalChange } from '#/lib/assistant-proposals'
 import type { DataClient } from '#/lib/data-client'
 import { fetchModelFields } from '#/lib/model-fields'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   DATASET_ARCHIVE_TOOL,
   DATASET_RESTORE_TOOL,
@@ -41,12 +41,6 @@ import {
   proposeRecordStateSchema,
 } from './cards'
 import type { RecordsAction, RecordsProposeToolName } from './cards'
-
-/**
- * The record cards (see `cards.ts`). Each builder finds what the model named
- * under the signed-in person's own access and returns a card that says
- * exactly what will change. Nothing is written here.
- */
 
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
@@ -142,7 +136,6 @@ const fail = (message: string): FeatureProposalOutcome => ({
   message,
 })
 
-/** The standard material fields live in `properties`, under these names. */
 const MATERIAL_PROPERTIES = new Set([
   'supplier',
   'catalog_no',
@@ -233,15 +226,10 @@ async function resolveKind(
 interface ChosenProject {
   id: string
   title: string
-  /** True when the person named none and the newest project was taken. */
+
   byDefault: boolean
 }
 
-/**
- * The project a new record goes in. A plan runs its steps without asking, so
- * when the person named none, the project they worked in most recently is
- * taken and the card says so; they can move the record afterwards.
- */
 async function projectFor(
   client: DataClient,
   wanted: string | undefined,
@@ -401,8 +389,8 @@ const itemLabel = (row: FoundItem): string =>
 
 export async function buildRecordsProposal(
   name: RecordsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

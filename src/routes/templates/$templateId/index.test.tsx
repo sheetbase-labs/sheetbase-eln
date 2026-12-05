@@ -1,10 +1,11 @@
-/**
- * A template reads like the notebook it makes: its blocks drawn as an
- * experiment draws them, its parts along the top, and no raw keys. Edits made
- * on the page, or in the parts and settings dialogs, collect in a draft that
- * saves through create_notebook_template_version as a new version.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import {
   cleanup,
   fireEvent,
@@ -13,21 +14,15 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { createFileRoute as createRoute } from '@tanstack/react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+
+import * as sonnerModule from '#/components/ui/sonner'
+import { extensionQueryKeys } from '#/lib/extensions/client'
+import { notebookTemplateDataClient } from '#/lib/notebook-template-data'
 import type { notebookTemplateDataClient as templateClient } from '#/lib/notebook-template-data'
 
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterContextProvider,
-} from '@tanstack/react-router'
-
 import { Route } from './index'
-import { extensionQueryKeys } from '#/lib/extensions/client'
-import type * as NotebookTemplateData from '#/lib/notebook-template-data'
-import type * as Router from '@tanstack/react-router'
 
 const ids = vi.hoisted(() => ({
   template: '00000000-0000-4000-8000-000000000009',
@@ -40,25 +35,7 @@ const ids = vi.hoisted(() => ({
   third: '00000000-0000-4000-8000-000000000023',
 }))
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the route builds its route object from createFileRoute at import time, so the router's factories are the only seam a unit test has; the route's own options are what the test renders.
-vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof Router>()),
-  createFileRoute:
-    () => (options: Parameters<ReturnType<typeof createRoute>>[0]) => ({
-      options,
-      useParams: () => ({ templateId: ids.template }),
-      useRouteContext: () => ({
-        context: { workspace: { id: 'ws-1', role: 'admin' } },
-      }),
-    }),
-}))
-
 const sonner = vi.hoisted(() => ({ toast: vi.fn(), error: vi.fn() }))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the screen reports failures through the shared toaster; this suite asserts those calls without mounting the real sonner portal.
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(sonner.toast, { error: sonner.error }),
-}))
 
 const client = vi.hoisted(() => {
   const noRows: unknown[] = []
@@ -72,33 +49,6 @@ const client = vi.hoisted(() => {
         _args?: Parameters<(typeof templateClient)['rpc']>[1],
       ) => ({}),
     ),
-  }
-})
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- template reads and writes need a database; the module's mappers stay real so the screen renders rows shaped exactly as it sees them in production.
-vi.mock('#/lib/notebook-template-data', async (importOriginal) => {
-  const actual = await importOriginal<typeof NotebookTemplateData>()
-
-  return {
-    ...actual,
-    notebookTemplateDataClient: client,
-    // createNotebookTemplateVersion calls its own module's client, so the mock
-    // answers the RPC itself, with the argument names the real helper sends.
-    createNotebookTemplateVersion: async (
-      templateId: string,
-      expectedTemplateRevision: number,
-      configurationInput: Parameters<
-        typeof actual.createNotebookTemplateVersion
-      >[2],
-    ) => {
-      const row = await client.rpc('create_notebook_template_version', {
-        p_template_id: templateId,
-        p_expected_template_revision: expectedTemplateRevision,
-        p_configuration: configurationInput,
-      })
-
-      return actual.notebookTemplateVersionFromWire(row)
-    },
   }
 })
 
@@ -129,7 +79,6 @@ function placeholder(order: number, key: string, label: string) {
   }
 }
 
-/** A template configuration as the endpoint stores it. */
 interface ConfigurationWire {
   formatVersion: number
   parameters: unknown[]
@@ -137,7 +86,6 @@ interface ConfigurationWire {
   placements: readonly unknown[]
 }
 
-/** A procedure step placement as the endpoint stores it. */
 interface StepWire {
   id: string
   kind: string
@@ -203,7 +151,6 @@ function step(order: number, id: string, body: string, partId?: string) {
   return placement
 }
 
-/** One stored template version as the endpoint returns it. */
 interface TemplateVersionRow {
   id: string
   template_id: string
@@ -267,8 +214,9 @@ function withVersions(versions: unknown[]) {
 }
 
 function renderRoute() {
-  // SAFETY: the route declares `component` in its options, so the option holds the screen component this suite renders.
-  const Component = Route.options.component as React.ComponentType
+  const Component = Route.options.component
+
+  if (!Component) throw new Error('the template route declares no component')
 
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -276,26 +224,45 @@ function renderRoute() {
 
   queryClient.setQueryData([...extensionQueryKeys.extensions, 'points'], [])
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/templates/$templateId',
+    component: Component,
+  })
+
   const router = createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [`/templates/${ids.template}`],
+    }),
+    context: { context: { workspace: { id: 'ws-1', role: 'admin' } } },
   })
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <RouterContextProvider router={router}>
-        <Component />
-      </RouterContextProvider>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
+
+beforeEach(() => {
+  Object.assign(sonner.toast, { error: sonner.error })
+  vi.spyOn(sonnerModule, 'toast').mockImplementation(sonner.toast)
+  vi.spyOn(notebookTemplateDataClient, 'list').mockImplementation(client.list)
+  vi.spyOn(notebookTemplateDataClient, 'count').mockImplementation(client.count)
+  vi.spyOn(notebookTemplateDataClient, 'rpc').mockImplementation(client.rpc)
+})
 
 afterEach(() => {
   cleanup()
   sonner.toast.mockReset()
   sonner.error.mockReset()
+  Object.assign(sonner.toast, { error: sonner.error })
   client.list.mockReset()
   client.rpc.mockReset()
+  vi.restoreAllMocks()
 })
 
 function savedConfiguration() {
@@ -305,9 +272,9 @@ function savedConfiguration() {
 
   if (!call) throw new Error('The draft was not saved')
 
-  // SAFETY: the RPC is called with the helper's named arguments.
-  return (call[1] as { p_configuration: ReturnType<typeof configuration> })
-    .p_configuration
+  return z
+    .custom<{ p_configuration: ReturnType<typeof configuration> }>()
+    .parse(call[1]).p_configuration
 }
 
 describe('Template notebook', () => {
@@ -382,7 +349,6 @@ describe('Template notebook', () => {
     ])
     renderRoute()
 
-    // The inspector names the version the page shows.
     expect(await screen.findByText(/Draft\s+v2/)).toBeTruthy()
   })
 
@@ -428,7 +394,7 @@ describe('Template notebook', () => {
         id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         kind: 'section_placeholder',
         order: 2,
-        // The key follows the name; nobody types one.
+
         key: 'pressure_and_p',
         label: 'Pressure and ΔP',
       },

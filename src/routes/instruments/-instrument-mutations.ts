@@ -14,10 +14,6 @@ import { t } from '#/copy'
 
 import { qualificationQueryKey } from './-instrument-queries'
 
-/**
- * The four writes the instrument record offers: record a calibration, grant a
- * qualification, dismiss a request for one, and revoke one.
- */
 export function useInstrumentMutations({
   instrumentId,
   onRecorded,
@@ -25,9 +21,9 @@ export function useInstrumentMutations({
   onRevoked,
 }: {
   instrumentId: string
-  /** Closes the calibration dialog and clears what was typed into it. */
+
   onRecorded: () => void
-  /** Closes the grant dialog and clears what was typed into it. */
+
   onGranted: () => void
   onRevoked: () => void
 }) {
@@ -63,8 +59,6 @@ export function useInstrumentMutations({
     },
   })
 
-  // LAB-06.3 — the booking path refuses an unqualified booker, so the record
-  // page is where a qualification is granted and revoked.
   const grant = useMutation({
     mutationFn: (input: {
       userId: string

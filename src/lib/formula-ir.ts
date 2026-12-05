@@ -108,23 +108,12 @@ type Token = {
   sheet?: string
 }
 
-/**
- * Convert `**` exponentiation to the engine's `^` operator, preserving
- * string literals verbatim. Users expect `**` (Python/JavaScript style) to
- * work; the engine only understands `^`. Applied at the parser entry point
- * so server-side validation canonicalises identically to the client editors.
- *
- * String literals (`"…"`, with `""` as an escaped quote) are copied untouched
- * — `="pattern ** here"` keeps its `**`. Everything else outside a string has
- * `**` replaced by `^`.
- */
 export function normalizeExponentiation(source: string): string {
   let result = ''
   let i = 0
 
   while (i < source.length) {
     if (source[i] === '"') {
-      // Copy the string literal verbatim, handling "" escaped quotes.
       result += source[i++]
 
       while (i < source.length) {
@@ -587,7 +576,6 @@ export function parseFormula(
   return { status: 'supported', artifact: Object.freeze(artifact) }
 }
 
-/** Builds the exact JSON contract consumed by the trusted SQL writer. */
 export function buildPersistedFormulaArtifact(
   result: FormulaParseResult,
   tableId: string,
@@ -637,7 +625,6 @@ const objectSchema = z.custom<object>(
   (value) => objectEnvelopeSchema.safeParse(value).success,
 )
 
-/** Check the original own keys, not a stripped Zod result; retain input identity. */
 function exactObject<
   Fields extends NonNullable<Parameters<typeof z.object>[0]>,
 >(fields: Fields) {
@@ -742,8 +729,7 @@ const percentNodeSchema = exactObject({
 
 const binaryNodeSchema = exactObject({
   kind: z.literal('binary'),
-  // Preserve v1's persisted `operator in precedence` contract, including inherited
-  // Object names; the source tokenizer still only produces the twelve operators.
+
   operator: z
     .string()
     .refine(
@@ -766,7 +752,6 @@ function fail(message: string): never {
   )
 }
 
-/** Decodes stored bindings, including ordered slots and captured range limits. */
 const bindingsSchema = z.custom<FormulaBinding[]>((value) => {
   const parsed = unknownArraySchema
     .refine((bindings) => bindings.length <= FORMULA_LIMITS.slots)
@@ -810,17 +795,12 @@ const bindingsSchema = z.custom<FormulaBinding[]>((value) => {
   return true
 })
 
-// Unknown is the storage I/O boundary; the schema immediately decodes all bindings.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
-export function decodeFormulaBindings(value: unknown): FormulaBinding[] {
+export function decodeFormulaBindings<Value>(value: Value): FormulaBinding[] {
   return bindingsSchema.parse(value)
 }
 
-/** Decodes a stored tree and checks its reference-slot bijection. */
-export function decodeFormulaNode(
-  // Unknown is the storage I/O boundary; the tree schema immediately decodes it.
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
-  value: unknown,
+export function decodeFormulaNode<Value>(
+  value: Value,
   bindingCount: number,
 ): FormulaNode {
   return formulaTreeSchema(bindingCount).parse(value).template
@@ -945,7 +925,6 @@ const dependencySchema = exactObject({
   columnId: uuidSchema,
 })
 
-/** Validates the complete untrusted JSON contract loaded from formula storage. */
 const artifactSchema = z.custom<PersistedFormulaArtifact>((value) => {
   const object = objectSchema.safeParse(value)
 
@@ -969,11 +948,6 @@ const artifactSchema = z.custom<PersistedFormulaArtifact>((value) => {
 
   const hasUnsupported = [...calls].some((id) => !coreFunctions.has(id))
 
-  // A `supported` formula must not contain unsupported functions. The reverse
-  // is intentionally lenient: a formula persisted as `unsupported` under an
-  // earlier profile may become calculable after the allow-list expands (e.g.
-  // v1 → v2), so `unsupported` with no unsupported functions is a benign
-  // transitional state rather than an integrity violation.
   if (artifact.status === 'supported' && hasUnsupported)
     fail('status does not match function semantics.')
 
@@ -1017,10 +991,8 @@ const artifactSchema = z.custom<PersistedFormulaArtifact>((value) => {
   return true
 })
 
-export function validatePersistedFormulaArtifact(
-  // Unknown is the persisted JSON boundary and is decoded by the schema immediately.
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
-  value: unknown,
+export function validatePersistedFormulaArtifact<Value>(
+  value: Value,
 ): PersistedFormulaArtifact {
   return artifactSchema.parse(value)
 }
@@ -1105,7 +1077,6 @@ export function emitFormula(
     const rowStep = lastRowIndex >= firstRow ? 1 : -1,
       columnStep = lastColumn >= firstColumn ? 1 : -1
 
-    // A captured range may not silently change shape or become non-contiguous.
     binding.members.forEach((row, r) =>
       row.forEach((cell, c) => {
         if (
@@ -1135,7 +1106,6 @@ export function emitFormula(
       case 'unary':
         return `(${node.operator}${emit(node.operand)})`
       case 'percent':
-        // The engine has no postfix percent token; `/100` is the same value.
         return `(${emit(node.operand)}/100)`
       case 'binary':
         return `(${emit(node.left)}${node.operator}${emit(node.right)})`

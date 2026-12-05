@@ -9,7 +9,6 @@ const instanceId = '20000000-0000-4000-8000-000000000001'
 const rowA = '30000000-0000-4000-8000-0000000000a1'
 const rowB = '30000000-0000-4000-8000-0000000000a2'
 
-/** A Definition whose rows are typed in: two typed columns and one calculated. */
 function typedInSnapshot(): ComposedSheetSnapshot {
   const configuration = validSheetDefinitionConfiguration()
   const [first, second, calculated] = configuration.columns
@@ -89,8 +88,6 @@ describe('canonicalSheetGridMatrix with typed-in rows', () => {
     expect(matrix.rowKeys).toEqual([rowA, rowB])
     expect(matrix.rowKinds).toEqual(['local', 'local'])
 
-    // Typed cells come from the sheet's own values; a calculated cell comes
-    // from the calculation its column is wired to.
     expect(matrix.data).toEqual([
       ['a', 'b', 42],
       ['c', null, null],

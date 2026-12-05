@@ -1,12 +1,3 @@
-/**
- * DSET-01 step 1 — system rule-generated value flags.
- *
- * Validation derives a `system` flag from a Schema field rule, updates the
- * active system flag when the value still violates it, and clears the active
- * system flag when the value now passes. Manual flags are a separate `source`
- * and are never overwritten or cleared by validation. Reads stay workspace
- * scoped; writes are SECURITY DEFINER and writer-gated like the manual RPC.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -69,9 +60,7 @@ beforeAll(async () => {
   await migrator.query(
     `INSERT INTO api.dataset_schema_versions (id, schema_id, version, lifecycle) VALUES ('${SCHEMA_VERSION}', '${SCHEMA_DEF}', 1, 'draft')`,
   )
-  // The out-of-range rule lives in the existing free-form `validation.extensions`
-  // slot. Hard `min`/`max` stay the format constraint (still a validation error);
-  // the extension opts a field into a soft, flag-generating rule instead.
+
   await migrator.query(
     `INSERT INTO api.dataset_schema_version_fields (id, schema_version_id, field_id, key, label, logical_type, nullable, validation, display_order) VALUES
       (gen_random_uuid(), '${SCHEMA_VERSION}', '${FIELD_RANGE}', 'titre', 'Titre', 'decimal', true, '{"extensions":{"systemFlags":{"out_of_range":{"min":2,"max":4}}}}'::jsonb, 1),
@@ -178,14 +167,12 @@ describe('system rule-generated flags', () => {
       [DATASET, ROW, FIELD_RANGE],
     )
 
-    // A system rule fires on the same value/kind; it must not touch the manual flag.
     await validate(member, 9)
     let manual = await activeFlags(member, 'manual')
     expect(manual).toHaveLength(1)
     expect(manual[0]!.reason).toBe('Manual: above top standard')
     expect(await activeFlags(member, 'system')).toHaveLength(1)
 
-    // The value now passes: the system flag clears, the manual decision stays.
     await validate(member, 3)
     manual = await activeFlags(member, 'manual')
     expect(manual).toHaveLength(1)
@@ -213,7 +200,7 @@ describe('system rule-generated flags', () => {
     const viewer = await asUser(VIEWER, WS_A)
     const result = await validate(viewer, 9)
     expect(result.ok).toBe(true)
-    // No system flag beyond whatever the member tests left behind.
+
     const system = await activeFlags(viewer, 'system')
     expect(system).toHaveLength(0)
   })
@@ -223,7 +210,6 @@ describe('system rule-generated flags', () => {
     expect(await activeFlags(otherWorkspace)).toHaveLength(0)
     await expectDenied(validate(otherWorkspace, 9), '42501')
 
-    // Same workspace id but no membership: RLS hides the flags and validation denies.
     const nonMember = await asUser(OUTSIDER, WS_A)
     expect(await activeFlags(nonMember)).toHaveLength(0)
     await expectDenied(validate(nonMember, 9), '42501')
@@ -242,7 +228,7 @@ describe('system rule-generated flags', () => {
 
   it('freezes the source of manual and system flags into a snapshot', async () => {
     const member = await asUser(MEMBER, WS_A)
-    // The manual flag on FIELD_RANGE is still active from the earlier test.
+
     await validate(member, 9)
     const snap = await member.query<{ id: string }>(
       `SELECT (api.snapshot_dataset($1, $2, 'flags')).id AS id`,

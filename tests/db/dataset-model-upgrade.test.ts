@@ -1,9 +1,3 @@
-/**
- * A dataset follows its model to a newer published version: the preview names
- * what is added, dropped or retyped, the upgrade moves only the version pointer
- * (values are keyed by field id), and an incompatible, unpublished, older,
- * foreign or stale request is refused with a cause.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -236,7 +230,7 @@ describe('preview_dataset_model_upgrade', () => {
         `insert into api.dataset_schema_version_fields(schema_version_id,field_id,key,label,description,logical_type,nullable,default_value,quantity,validation,category,relationship,cardinality,lifecycle,display_order) select $1,field_id,key,label,description,logical_type,nullable,default_value,quantity,validation,category,relationship,cardinality,lifecycle,display_order from api.dataset_schema_version_fields where schema_version_id=$2`,
         [target, base],
       )
-      // Column names come only from the fixed adversarial cases above.
+
       await migrator.query(
         `update api.dataset_schema_version_fields set ${column}=$1 where schema_version_id=$2 and field_id=$3`,
         [

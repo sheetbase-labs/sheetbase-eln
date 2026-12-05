@@ -1,10 +1,3 @@
-/**
- * Runs the assistant checks for a workspace and keeps the result.
- *
- * With a model connected the checks put each question to it. With none, the
- * tool checks still run, so the lookups, cards and guardrails are covered
- * either way, and the run says which it was.
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { resolveAssistantRuntime } from './assistant-actions'
@@ -19,7 +12,7 @@ export async function runAndRecordEvals(input: {
   userId: string
   trigger: EvalTrigger
   headers: Headers
-  /** Run the tool checks only, even when a model is connected. */
+
   toolsOnly?: boolean
 }): Promise<AiEvalRunRow> {
   const startedAt = new Date()

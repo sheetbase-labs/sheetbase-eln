@@ -24,11 +24,6 @@ import { cn } from '#/lib/utils'
 import { ReleaseCard } from '../help'
 import { rich, t } from '#/copy'
 
-/**
- * Help centre (redesign of the legacy /help). `?q=` searches the help
- * articles; with no match it offers support.
- */
-/** `?q=` is the only search the help centre carries; anything else is dropped. */
 const helpSearchSchema = z.object({
   q: z.string().optional().catch(undefined),
 })
@@ -154,8 +149,6 @@ function HelpCentre() {
               title={t('settings.help.index.results', { q })}
               count={hits.length}
               action={
-                // When nothing matches, the empty state below carries the
-                // Clear search action, so the header would duplicate it.
                 hits.length ? (
                   <Link to="/help" className="text-label">
                     {t('settings.help.index.clearSearch')}
@@ -350,10 +343,6 @@ function HelpCentre() {
   )
 }
 
-/**
- * The release notes the help centre lists: each version's validation state and
- * change-control reference, with the running version marked.
- */
 function ReleaseNotes() {
   const help = useHelp()
 
@@ -420,7 +409,6 @@ function ReleaseNotes() {
   )
 }
 
-/** Support needs a service-desk integration; until it exists, the honest gap. */
 function SupportSection() {
   const help = useHelp()
 

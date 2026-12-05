@@ -100,7 +100,7 @@ function renderWithQuery(ui: React.ReactElement) {
 async function openAndFill(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: 'Add to dataset…' }))
   const dialog = screen.getByRole('dialog')
-  // The dialog names what will be added before anything is requested.
+
   expect(within(dialog).getByText('visual_clarity')).toBeTruthy()
   expect(within(dialog).getByText('Choice')).toBeTruthy()
   await choose(user, /Dataset structure/, DEFINITION.name)
@@ -204,7 +204,7 @@ describe('SheetPromote', () => {
       'cannot be promoted',
     )
     expect(onSubmitted).not.toHaveBeenCalled()
-    // The refusal leaves the dialog open so its reason stays visible.
+
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByLabelText(/Reason/)).toHaveProperty(
       'value',
@@ -246,7 +246,7 @@ describe('PromoteRejected', () => {
     const banner = await screen.findByRole('alert')
     expect(banner.textContent).toContain(RETURNED.reason)
     expect(banner.textContent).toMatch(/stays local/)
-    // A return changes nothing: the banner must not claim the column moved.
+
     expect(banner.textContent).not.toMatch(
       /moved|now reads from|is now a dataset|written to the dataset|promoted to the dataset/i,
     )

@@ -1,7 +1,3 @@
-/**
- * J-DAT-07 / J-DAT-08 — Record reading explains why it cannot save and where
- * to go next, instead of showing a dead form.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   RouterProvider,
@@ -38,7 +34,6 @@ const fixtures: Fixtures = {
   commits: [],
 }
 
-/** The reading form's planned row, committed through the canonical batch RPC. */
 const commitRowSchema = z.looseObject({
   p_dataset_id: z.string(),
   p_expected_dataset_revision: z.number(),
@@ -94,7 +89,6 @@ const fixtureFetch: typeof fetch = async (input, init) => {
   throw new Error(`Unexpected request: ${request.method} ${request.url}`)
 }
 
-// Keep the Router, Query and the singleton DataClient real; fixture only HTTP.
 vi.stubGlobal('fetch', fixtureFetch)
 
 const { Route } = await import('./new')
@@ -122,7 +116,6 @@ afterEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-/** The reading page under a real router, so its search and navigation are real. */
 async function renderForm(entry = '/readings/new') {
   const root = createRootRoute({
     beforeLoad: () => ({
@@ -318,8 +311,6 @@ describe('Record reading — blocked states', () => {
   })
 
   it('reads the sample, dataset and return path handed over by the linking page', () => {
-    // The route declares a plain validator; TanStack's option type also admits
-    // a parse/stringify object, so the shape is checked here rather than assumed.
     const validateSearch = z
       .function({
         input: [z.record(z.string(), z.unknown())],
@@ -340,7 +331,6 @@ describe('Record reading — blocked states', () => {
       returnTo: '/experiments/e1/data/results',
     })
 
-    // A return path must stay inside the app.
     expect(validateSearch({ returnTo: 'https://example.com' })).toEqual({})
   })
 })

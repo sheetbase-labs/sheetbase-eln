@@ -208,11 +208,6 @@ function EndedNotice({
   )
 }
 
-/**
- * The open publish request: who asked and why, the diff an approver reads,
- * and what this person can do about it. When nothing is open it shows how the
- * last request ended (returned or withdrawn) while the draft is still a draft.
- */
 export function PublishRequestCard({
   versions,
   approval,
@@ -239,7 +234,6 @@ export function PublishRequestCard({
     ) : null
   }
 
-  // Nothing open: say how the last request for the current draft ended.
   if (
     draft &&
     latest &&

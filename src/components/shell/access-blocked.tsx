@@ -10,21 +10,16 @@ import { t } from '#/copy'
 
 export interface AccessBlockedProps {
   user: { name: string; email: string }
-  /** The workspace the membership is suspended in, or null when there is none. */
+
   suspendedWorkspace: { name: string } | null
-  /** People who can reinstate the membership. */
+
   contacts: Array<{ name: string; email: string; role: string }>
-  /** Other workspaces the person can still open. */
+
   otherWorkspaces: Array<{ id: string; name: string }>
   onSwitch: (workspaceId: string) => Promise<void>
   onSignOut: () => Promise<void>
 }
 
-/**
- * J-SET-03 and J-SET-04: a signed-in person with no usable workspace. A
- * suspension and a removal are not an outage, so the screen names the cause,
- * who can act, and offers sign-out (and any workspace they can still open).
- */
 export function AccessBlockedSurface({
   user,
   suspendedWorkspace,

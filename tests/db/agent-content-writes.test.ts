@@ -1,10 +1,3 @@
-/**
- * Content-write proposal kinds added for MCP coverage.
- *
- * These are not new write engines: each proposal delegates to the existing
- * canonical RPC and stays human-required. The test proves the contract,
- * approval, canonical execution and workspace target checks.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

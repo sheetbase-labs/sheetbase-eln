@@ -1,15 +1,3 @@
-/**
- * iOS has no splash screen from the manifest: it shows a launch image picked
- * by device size, and the page must list one per size. Images live in
- * public/splash, named `<pixel width>x<pixel height>.png`: the dark
- * background (#111111) with a #e9e9e9 mark, matching the dark --background
- * and --foreground in src/styles.css.
- *
- * Always dark: iOS picks the launch image once, when the app is added to the
- * Home Screen, and keeps it whatever the phone's setting later. A light image
- * would flash white for anyone who installed in light mode and now runs dark;
- * a dark one is easy on the eyes in both.
- */
 export const SPLASH_SIZES: ReadonlyArray<readonly [number, number, number]> = [
   [430, 932, 3],
   [440, 956, 3],
@@ -42,9 +30,4 @@ export function splashLinks(): SplashLink[] {
   }))
 }
 
-/**
- * The page background as hex, for the theme-color metas. iOS ignores a
- * theme-color it cannot parse (oklch) and falls back to white. Keep in step
- * with --background in src/styles.css.
- */
 export const THEME_COLOURS = { light: '#fdfdff', dark: '#111111' } as const

@@ -10,17 +10,6 @@ import type { FavouriteObjectKind } from '#/lib/favourites'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/**
- * FIND-02 — the bookmark that pins a canonical object to the sidebar. It is a
- * bookmark, not a pin, because the pane header's pin keeps a pane on the
- * shelf. Rendered in the object page header.
- *
- * Optimistic and never blocking: the bookmark fills at once, the write goes
- * through the `set_record_favourite` SECURITY DEFINER RPC, and a failed write
- * rolls it back and shows a small error. Unknown or no-longer-visible objects
- * are ignored server-side (the RPC returns null), so a stale one never
- * creates data.
- */
 export function FavouriteToggle({
   kind,
   objectId,
@@ -28,9 +17,9 @@ export function FavouriteToggle({
   className,
 }: {
   kind: FavouriteObjectKind
-  /** Null when the page has no canonical object selected; renders nothing. */
+
   objectId: string | null | undefined
-  /** Injectable client for presentational tests; defaults to the app client. */
+
   client?: DataClient
   className?: string
 }) {

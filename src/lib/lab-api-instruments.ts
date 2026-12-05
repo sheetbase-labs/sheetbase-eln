@@ -1,13 +1,3 @@
-/**
- * The instrument side of the lab API: instruments, bookings, runs, imports,
- * parsers and connectors. The older core of the app, now reachable by tokens,
- * MCP, plugins and the SDK like everything newer (`lab-api-surface.ts` merges
- * these in, so every surface reads one list).
- *
- * Left out on purpose, each with its reason in `integration-exemptions.ts`:
- * approving a parser version (an attestation), uploading import files (file
- * uploads) and the folder agent's own calls.
- */
 import type { LabRpc, LabTable } from './lab-api-surface'
 
 export const INSTRUMENT_TABLES = {

@@ -1,10 +1,3 @@
-/**
- * EXP-03.5 — delete a draft experiment, and never reuse its identifier.
- *
- * A draft has no evidence, so its author may clear it away. Anything with
- * evidentiary weight refuses, and internal.id_sequences only ever advances, so a
- * deleted draft's identifier is not handed out again.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -100,7 +93,6 @@ describe('EXP-03.5 delete draft experiment', () => {
     await author.query('select api.delete_experiment_draft($1)', [first.id])
     expect(await statusOf(first.id)).toBeUndefined()
 
-    // The audit trail keeps the deletion.
     const events = await migrator.query<{ operation: string }>(
       `select operation from api.change_events where record_id=$1 and entity_type='record'`,
       [first.id],
@@ -110,7 +102,6 @@ describe('EXP-03.5 delete draft experiment', () => {
     const second = await createDraft(author)
     expect(second.identifier).not.toBe(first.identifier)
 
-    // Deleting the second one still does not release either identifier.
     await author.query('select api.delete_experiment_draft($1)', [second.id])
     const third = await createDraft(author)
     expect(third.identifier).not.toBe(first.identifier)

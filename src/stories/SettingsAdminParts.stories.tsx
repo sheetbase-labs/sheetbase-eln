@@ -48,14 +48,6 @@ import {
 } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * Settings sections and dialogs (`src/components/settings/`).
- *
- * Each of these reads one thing and shows it, so each story seeds that read by
- * its query key with `staleTime: Infinity` and nothing reaches a database or
- * the network. The buttons that would write (rotate a login, turn on two-factor,
- * add the sample project) are shown at rest; none is pressed.
- */
 const meta = {
   title: 'Settings/Sections and dialogs',
   parameters: {
@@ -85,7 +77,6 @@ type Story = StoryObj<typeof meta>
 
 const WS = 'ws-1'
 
-/** A story's cache: the seeds, stamped fresh for an hour past any hook staleTime. */
 function provider(data: ReadSeed[]) {
   const client = screenQueryClient({ data })
 
@@ -96,7 +87,6 @@ function provider(data: ReadSeed[]) {
   )
 }
 
-/** The token example: a curl request that works with any token. */
 export const ApiTokenExample: Story = { render: () => <ApiExample /> }
 
 const settings = {
@@ -130,7 +120,6 @@ const auditSeeds: ReadSeed[] = [
   },
 ]
 
-/** The audit log's integrity line and the "check now" button. */
 export const AuditIntegrity: Story = {
   decorators: [provider(auditSeeds)],
   render: () => (
@@ -174,7 +163,6 @@ const cells = Array.from({ length: 4 }, (_row, row) =>
   }),
 ).flat()
 
-/** A box as it is now: taken positions link to their sample. */
 export const BoxPositions: Story = {
   decorators: [
     provider([
@@ -246,7 +234,6 @@ const parsers: ParserSettingsRow[] = [
   },
 ]
 
-/** The parser versions as persisted, one row per version. */
 export const ParserVersionList: Story = {
   render: () => (
     <ParserVersions
@@ -267,7 +254,6 @@ export const ParserVersionsNone: Story = {
   ),
 }
 
-/** "Let colleagues join": the lab's email domains and the role they get. */
 export const JoinDomains: Story = {
   decorators: [
     provider([
@@ -362,7 +348,6 @@ export const MemberUsername: Story = {
   ),
 }
 
-/** Phone alerts: off, on, and the two states the browser can put it in. */
 export const PhoneAlertsStates: Story = {
   decorators: [provider([{ key: pushQueryKeys.state(), value: 'off' }])],
   render: () => <PhoneAlerts />,
@@ -385,7 +370,6 @@ export const PhoneAlertsUnsupported: Story = {
   render: () => <PhoneAlerts />,
 }
 
-/** Sample data: offered before it is added, a line after. */
 export const SampleData: Story = {
   decorators: [
     provider([
@@ -418,7 +402,6 @@ export const SampleDataLoaded: Story = {
   render: () => <SettingsSampleData workspaceId={WS} />,
 }
 
-/** Two-factor: off (enrol), and on (turn off). */
 export const TwoFactorOff: Story = {
   decorators: [
     provider([
@@ -470,7 +453,6 @@ export const TwoFactorUnavailable: Story = {
   render: () => <SettingsTwoFactor />,
 }
 
-/** A member's read-only SQL logins, one of each status. */
 export const SqlLoginList: Story = {
   decorators: [
     provider([
@@ -523,7 +505,6 @@ export const SqlLoginsNotReady: Story = {
   render: () => <SqlLogins workspaceId={WS} />,
 }
 
-/** "Workspace admins: …", for the lock states that say to ask one. */
 export const AdminsLine: Story = {
   decorators: [
     provider([
@@ -536,7 +517,6 @@ export const AdminsLine: Story = {
   render: () => <WorkspaceAdminsLine workspaceId={WS} className="text-body" />,
 }
 
-/** "Sign-in groups": which identity-provider group gives which role. */
 export const SignInGroups: Story = {
   decorators: [
     provider([
@@ -553,7 +533,6 @@ export const SignInGroups: Story = {
   render: () => <SignInGroupsSection workspaceId={WS} canManage />,
 }
 
-/** "Directory sync": the tokens an identity provider uses to manage people. */
 export const DirectorySync: Story = {
   decorators: [
     provider([
@@ -590,7 +569,6 @@ export const DirectorySync: Story = {
   render: () => <DirectorySyncSection workspaceId={WS} canManage />,
 }
 
-/** Passkeys on the profile page: one synced, one kept on a single device. */
 export const Passkeys: Story = {
   decorators: [
     provider([
@@ -616,7 +594,6 @@ export const Passkeys: Story = {
   render: () => <SettingsPasskeys />,
 }
 
-/** Handing a leaver's open work to a colleague. */
 export const HandOverWork: Story = {
   decorators: [
     provider([

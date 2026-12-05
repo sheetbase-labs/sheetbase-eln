@@ -9,16 +9,9 @@ import type { DataClient } from './data-client'
 import { plainTextToRichText } from './blocks/plain-text'
 import { fetchRecord } from './notebook-data'
 import { insertBlock, insertSheetInstanceBlock } from './notebook-mutations'
+import { pipelineJsonObjectSchema } from './pipelines/types'
 import { writeGridToSheet } from './sheet-grid-write'
 
-/**
- * Cites a saved analysis view in a notebook as a frozen figure, and records the
- * citation. A chart over one dataset becomes an analysis block pinned to the
- * Dataset Version it was drawn from; a chart over several datasets cannot be
- * pinned to one version, so it becomes a frozen chart block that pins each
- * source. Both the Analysis Studio and the experiment's Results tab call this,
- * so a figure reaches the notebook the same way from either.
- */
 export async function citeViewInNotebook(
   client: DataClient,
   args: {
@@ -61,7 +54,10 @@ export async function citeViewInNotebook(
     const inserted = await insertBlock(client, {
       ...place,
       type: 'chart',
-      payload: { title: caption, spec: view.charts[0] },
+      payload: pipelineJsonObjectSchema.parse({
+        title: caption,
+        spec: view.charts[0],
+      }),
     })
 
     await freezeChart(client, {
@@ -76,12 +72,6 @@ export async function citeViewInNotebook(
   return { blockId, identifier: target?.identifier ?? null }
 }
 
-/**
- * Puts a results summary into a notebook as a plain table under a heading, so
- * the numbers an experiment found read in the notebook (and in the signed
- * record) and are not only a chart or an id on another tab. The values are the
- * ones the Results tab showed when it was added.
- */
 export async function addSummaryTableToNotebook(
   client: DataClient,
   args: {
@@ -99,7 +89,9 @@ export async function addSummaryTableToNotebook(
     type: 'rich_text',
     afterBlockId: args.afterBlockId,
     expectedStructureVersion: target?.structureVersion,
-    payload: plainTextToRichText(`## ${args.heading}`),
+    payload: pipelineJsonObjectSchema.parse(
+      plainTextToRichText(`## ${args.heading}`),
+    ),
   })
 
   const sheet = await insertSheetInstanceBlock(client, {

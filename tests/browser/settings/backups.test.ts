@@ -103,7 +103,7 @@ test('will not save copies outside 1 to 90', async ({ page }) => {
   const transport = await serverFixtures(page, [read()])
   await openSettings(page, 'backups')
   await page.getByLabel(/Copies to keep/).fill('200')
-  // A value outside the range is never sent, however long it is left.
+
   await page.waitForTimeout(1500)
   expect(
     transport.calls.some((call) => call.name === 'saveBackupSettingsFn'),
@@ -240,7 +240,7 @@ test('saves an off-site bucket with its secret and shows the test result', async
   await page
     .getByRole('textbox', { name: /^Access key ID/ })
     .fill('AKIAEXAMPLE')
-  // A secret is needed the first time.
+
   await expect(save).toBeDisabled()
   await page.getByLabel(/^Secret access key/).fill('s3cr3t-value')
   await save.click()
@@ -255,7 +255,7 @@ test('saves an off-site bucket with its secret and shows the test result', async
     secretAccessKey: 's3cr3t-value',
     pathStyle: true,
   })
-  // The secret is cleared from the form once it is stored.
+
   await expect(page.getByLabel(/^Secret access key/)).toHaveValue('')
 })
 
@@ -288,7 +288,7 @@ test('a saved bucket keeps its secret and says why a test failed', async ({
   await expect(
     page.getByText('Saved. Type a new one to replace it.'),
   ).toBeVisible()
-  // Editing another field needs no new secret, and sends none.
+
   await page.getByRole('textbox', { name: /^Folder/ }).fill('prod2')
   await page.getByRole('button', { name: 'Save and test' }).click()
 

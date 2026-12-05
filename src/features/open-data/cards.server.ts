@@ -14,7 +14,7 @@ import type { Lookup } from '#/lib/assistant-upkeep.server'
 import { fetchModelFields } from '#/lib/model-fields'
 import { searchOntologyTerms } from '#/lib/ontology/ols'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   ONTOLOGY_LINK_TOOL,
   ONTOLOGY_UNLINK_TOOL,
@@ -30,12 +30,6 @@ import {
   proposePublicationTargetSaveSchema,
 } from './cards'
 import type { OpenDataProposeToolName } from './cards'
-
-/**
- * The ontology and publishing cards (see `cards.ts`). Each builder finds what
- * the model named under the signed-in person's own access and returns a card
- * that says exactly what will change. Nothing is written here.
- */
 
 const HREF = '/settings/workspace/open-data'
 
@@ -112,8 +106,8 @@ async function findTarget(
 
 export async function buildOpenDataProposal(
   name: OpenDataProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
   search: typeof searchOntologyTerms = searchOntologyTerms,
 ): Promise<FeatureProposalOutcome> {

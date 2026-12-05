@@ -1,7 +1,3 @@
-/**
- * The Snapshots tab's list columns: what each row of `dataset_version_list`
- * shows, given the snapshot the inspector currently holds.
- */
 import { t } from '#/copy'
 import { Status } from '#/components/ui/status'
 import { rightAligned } from '#/components/inventory/registry-grid'
@@ -15,7 +11,6 @@ import { stickyCell, stickyHead } from '#/components/inventory/list'
 import { cn } from '#/lib/utils'
 import { formatDate } from '#/lib/format-date'
 
-/** The registry's columns, highlighting the snapshot the inspector shows. */
 export function snapshotColumns(
   current: SnapshotVersion | undefined,
 ): RegistryColumn<SnapshotVersion>[] {

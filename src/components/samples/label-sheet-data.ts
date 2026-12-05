@@ -7,7 +7,7 @@ export const LABEL_SHEET_LIMIT = 96
 export interface BatchLabelRecord extends SampleLabelRecord {
   id: string
   metadataVersion: number
-  /** Anything but a sample prints identifier and title, without a sample event. */
+
   kind?: string
 }
 
@@ -25,7 +25,6 @@ export interface BatchPrintOutcome {
   failed: { identifier: string; error: unknown }[]
 }
 
-/** Record every sample's print, including when another sample is refused. */
 export async function recordBatchPrints(
   client: DataClient,
   records: readonly BatchLabelRecord[],

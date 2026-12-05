@@ -1,19 +1,3 @@
-/**
- * RecordPicker — searchable selector for linking scientific records (samples,
- * materials, protocols) into notebook workflows (SCI-001).
- *
- * The picker searches records of a given kind by identifier or title,
- * distinguishes kind and status with the shared StatusBadge, shows archived
- * records honestly when an existing historical link points to one, and
- * prevents selecting invalid cross-workspace records (RLS makes
- * cross-workspace records invisible, so the caller cannot pick one). It
- * reuses the cmdk-based Command primitive for keyboard-accessible search.
- *
- * Loading, empty, error and permission states are all handled. The picker
- * does not create records or fake counts; it only selects existing records.
- *
- * Decision 0026; follows DESIGN.md and the concept system.
- */
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 
@@ -42,23 +26,22 @@ export interface RecordPickerResult {
 }
 
 export interface RecordPickerProps {
-  /** Which record kind to search. */
   kind: ScientificRecordKind
-  /** Controlled search results. Caller drives the query via TanStack Query. */
+
   results: NotebookRecord[]
-  /** Loading state for the search query. */
+
   loading: boolean
-  /** Error state for the search query. */
+
   error?: Error | null
-  /** Called when the user types in the search box. Debounce upstream. */
+
   onSearch: (query: string) => void
-  /** Called when the user selects a record. */
+
   onSelect: (result: RecordPickerResult) => void
-  /** Optional existing target id to highlight as the current selection. */
+
   selectedId?: string | null
-  /** Whether to include archived records in results. */
+
   includeArchived?: boolean
-  /** Accessible label for the search input. */
+
   searchLabel?: string
   className?: string
 }

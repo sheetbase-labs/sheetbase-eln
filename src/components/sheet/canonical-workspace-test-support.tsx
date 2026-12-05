@@ -57,7 +57,6 @@ export function instanceWire(instance: SheetInstance): SheetInstanceWire {
 }
 
 export function resetWorkspaceHttp(instance: SheetInstance) {
-  // jsdom lacks PointerEvent; preserve browser mouse coordinates for real grid drags.
   vi.stubGlobal('PointerEvent', MouseEvent)
   dropSharedReads()
   workspaceHttp.rpc.mockReset()

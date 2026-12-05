@@ -6,10 +6,6 @@ import {
 } from '#/components/sheet/sheet-changes-panel'
 import type { SheetChangeRow } from '#/components/sheet/sheet-changes-panel'
 
-/**
- * Show changes: the change list under the grid and one cell's history beside
- * it. The old value is struck through; a first entry reads "entered".
- */
 const rows: SheetChangeRow[] = [
   {
     id: '1',

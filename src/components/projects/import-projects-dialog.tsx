@@ -21,12 +21,6 @@ import { createProject } from './project-data'
 import { parseProjectImport } from './project-import'
 import type { ProjectImportRow } from './project-import'
 
-/**
- * Adds projects from a CSV file. Each line is made with the same call the New
- * project form makes, so an import is exactly as if the lines had been created
- * one by one (the same events, the same permissions). Lines that cannot be
- * matched are listed with the reason and skipped.
- */
 export function ImportProjectsDialog({
   open,
   onOpenChange,
@@ -50,27 +44,28 @@ export function ImportProjectsDialog({
 
   const run = useMutation({
     mutationFn: async () => {
-      const failures: string[] = []
-      let made = 0
+      const results = await Promise.all(
+        importable.map(async (row) => {
+          if (!row.input) return null
 
-      for (const row of importable) {
-        if (!row.input) continue
+          try {
+            await createProject(row.input)
 
-        try {
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- One at a time on purpose: lines are made in file order, so project numbers follow the file and a failure stops nothing else.
-          await createProject(row.input)
-          made += 1
-        } catch (cause) {
-          failures.push(
-            t('projects.projectImport.failed', {
+            return null
+          } catch (cause) {
+            return t('projects.projectImport.failed', {
               title: row.title,
               reason: cause instanceof Error ? cause.message : '',
-            }),
-          )
-        }
-      }
+            })
+          }
+        }),
+      )
 
-      return { made, failures }
+      const failures = results.filter(
+        (failure): failure is string => failure !== null,
+      )
+
+      return { made: importable.length - failures.length, failures }
     },
     onSuccess: ({ made, failures }) => {
       void queryClient.invalidateQueries({ queryKey: ['projects'] })

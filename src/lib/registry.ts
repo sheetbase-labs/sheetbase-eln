@@ -23,11 +23,6 @@ export type RegistryFilterOperator = DataGridFilterOperator
 
 export type RegistryFilterValue = DataGridFilterValue
 
-/**
- * The complete server-owned query contract for a registry result page.
- * Consumers translate this value to their REST/RPC query; the composition
- * deliberately never loads or transforms the full registry in the browser.
- */
 export interface RegistryQuery {
   pageIndex: number
   pageSize: number
@@ -82,7 +77,6 @@ export function registrySavedViewStorageKey(
     .join(':')
 }
 
-/** Every operator a registry filter may name, as the grid spells them. */
 const FILTER_OPERATORS = [
   'eq',
   'contains',
@@ -102,14 +96,12 @@ const FILTER_OPERATORS = [
 const filterOperatorSchema = z.enum(FILTER_OPERATORS)
 const filterScalarSchema = z.union([z.string(), z.number(), z.boolean()])
 
-/** One filter, as a URL or a saved view carries it. */
 const registryFilterSchema = z.object({
   fieldId: z.string(),
   operator: filterOperatorSchema,
   values: z.array(filterScalarSchema).max(20),
 })
 
-/** The one-letter tag each scalar is encoded with. */
 const scalarTagSchema = z.union([
   z.number().transform(() => 'n'),
   z.boolean().transform(() => 'b'),
@@ -122,7 +114,6 @@ function encodeFilterScalar(value: RegistryScalar): string {
   return `${tag}:${encodeURIComponent(String(value))}`
 }
 
-/** Encode filters as compact, typed and independently readable URL state. */
 export function encodeRegistryFilters(filters: RegistryFilterValue[]): string {
   return filters
     .map(
@@ -132,7 +123,6 @@ export function encodeRegistryFilters(filters: RegistryFilterValue[]): string {
     .join('|')
 }
 
-/** One encoded scalar (`n:10`, `b:false`, `s:available`), or null if malformed. */
 function decodeFilterScalar(encoded: string): RegistryScalar | null {
   if (encoded.slice(1, 2) !== ':') return null
 
@@ -156,7 +146,6 @@ function decodeFilterScalar(encoded: string): RegistryScalar | null {
   return type === 's' ? scalar : null
 }
 
-/** One encoded filter (`status:eq:s:available`), or null if malformed. */
 function decodeFilterEntry(entry: string): RegistryFilterValue | null {
   const fieldEnd = entry.indexOf(':')
   const operatorEnd = entry.indexOf(':', fieldEnd + 1)
@@ -188,9 +177,9 @@ function decodeFilterEntry(entry: string): RegistryFilterValue | null {
   return parsed.success ? parsed.data : null
 }
 
-/** Decode untrusted filter URL state using the registry query bounds. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decode step: the filter arrives as a raw URL parameter, and the grammar checked below decides what it holds.
-export function decodeRegistryFilters(value: unknown): RegistryFilterValue[] {
+export function decodeRegistryFilters<Value>(
+  value: Value,
+): RegistryFilterValue[] {
   const encoded = z.string().min(1).max(4096).safeParse(value)
 
   if (!encoded.success) return []
@@ -215,7 +204,6 @@ export function decodeRegistryFilters(value: unknown): RegistryFilterValue[] {
   return filters
 }
 
-/** Versioned, database-agnostic URL representation of registry query state. */
 export function encodeRegistryQuery(query: RegistryQuery): string {
   return encodeURIComponent(JSON.stringify({ v: 1, q: query }))
 }
@@ -230,7 +218,6 @@ const registryQuerySchema = z.object({
   filters: z.array(registryFilterSchema).max(20),
 })
 
-/** A stored view's query: the same shape, with the URL's page bounds removed. */
 const storedQuerySchema = z.object({
   pageIndex: z.number().int().min(0),
   pageSize: z.number().int().min(1),
@@ -239,9 +226,7 @@ const storedQuerySchema = z.object({
   filters: z.array(registryFilterSchema),
 })
 
-/** Decode untrusted URL state with deliberately small syntactic bounds. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decode step: the query arrives as a raw URL parameter, and `registryQuerySchema` below decides what it holds.
-export function decodeRegistryQuery(value: unknown): RegistryQuery | null {
+export function decodeRegistryQuery<Value>(value: Value): RegistryQuery | null {
   const encoded = z.string().min(1).max(4096).safeParse(value)
 
   if (!encoded.success) return null
@@ -261,7 +246,6 @@ export function decodeRegistryQuery(value: unknown): RegistryQuery | null {
   return parsed.success ? parsed.data.q : null
 }
 
-/** A saved view as local storage may carry it, including stale fields. */
 const savedViewSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -273,11 +257,6 @@ const savedViewSchema = z.object({
   updatedAt: z.string().optional(),
 })
 
-/**
- * Treat persisted view state as untrusted browser input. This keeps stale or
- * edited local storage from emitting fields the current registry does not
- * expose. The receiving API must enforce the same allow-list.
- */
 export function sanitizeRegistryView(
   view: RegistrySavedView,
   policy: RegistryViewPolicy,

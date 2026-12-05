@@ -2,12 +2,6 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-/**
- * Every browser test file runs in CI. The acceptance job lists its files by
- * hand (a file or a folder), and for a long while most files were left off, so
- * click-through tests ran for nobody. A new file under tests/browser that no
- * job names fails here, with the line to add.
- */
 const ROOT = process.cwd()
 const BROWSER_DIR = join(ROOT, 'tests', 'browser')
 
@@ -38,9 +32,7 @@ describe('browser tests in CI', () => {
           (name) =>
             file === name ||
             file.startsWith(name.endsWith('/') ? name : `${name}/`),
-        ) &&
-        // The signing journeys run from their own config.
-        file !== 'tests/browser/rev-03-signing.test.ts',
+        ) && file !== 'tests/browser/rev-03-signing.test.ts',
     )
 
     expect(missing).toEqual([])

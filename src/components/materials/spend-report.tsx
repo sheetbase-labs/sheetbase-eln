@@ -1,8 +1,3 @@
-/**
- * Spend on reagent orders: what was spent in a period, by project, by
- * supplier or by month, with the orders behind it. Prices are readable only by
- * the people who place orders, so this tab is theirs.
- */
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouteContext } from '@tanstack/react-router'
@@ -43,7 +38,6 @@ type View = SpendGrouping | 'orders'
 
 const VIEWS: readonly View[] = ['project', 'supplier', 'month', 'orders']
 
-/** The order's status, decoded as `reagent-orders` decodes it: an unknown value reads as requested. */
 const ORDER_STATUS = z.enum(REAGENT_ORDER_STATUSES).catch('requested')
 
 function isView(value: string): value is View {

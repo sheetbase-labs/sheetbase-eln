@@ -153,7 +153,6 @@ function HistoryGrid({
   )
 }
 
-/** The datasets imported from this instrument. */
 export function UsedBySection({ rows }: { rows: InstrumentUsedBy[] }) {
   return (
     <Section title={t('library.instruments.record.usedBy')} count={rows.length}>
@@ -170,7 +169,6 @@ export function UsedBySection({ rows }: { rows: InstrumentUsedBy[] }) {
   )
 }
 
-/** Every change to the instrument's name, location and fields. */
 export function HistorySection({
   entries,
   userLabel,

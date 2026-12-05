@@ -1,7 +1,3 @@
-/**
- * DSET-01.3 — planned rows. A requested repeat is created with a scheduled
- * time and no values; it refuses values until it is recorded. Writers only.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -97,8 +93,7 @@ describe('api.plan_dataset_row', () => {
       `SELECT id FROM api.dataset_rows WHERE dataset_id = $1 AND status = 'planned' LIMIT 1`,
       [DATASET],
     )
-    // Direct writes are RPC-only, so insert as the migrator: the guard
-    // trigger still fires for a planned row.
+
     await migrator.query('RESET ROLE')
     await expect(
       migrator.query(

@@ -1,8 +1,3 @@
-/**
- * What the editor and Settings read about the two outside-the-run steps:
- * the remote job connections a steward set up, the open tables a lakehouse
- * step may read, and the steward's switch. Plain reads through the data client.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '../../data-client'
@@ -21,12 +16,11 @@ export interface RemoteConnectionOption {
   baseUrl: string
   user: string
   callbackUrl: string
-  /** The names of the secrets sealed on the connection; never their values. */
+
   secrets: string[]
   queues: RemoteQueueOption[]
 }
 
-/** What a cluster connection keeps in its `settings`: never a secret. */
 export type HpcSettings = {
   scheduler: 'slurm'
   user: string
@@ -35,9 +29,8 @@ export type HpcSettings = {
 }
 
 export interface LakehouseSettings {
-  /** A steward has let pipelines read the open tables. */
   enabled: boolean
-  /** The open tables themselves are on. */
+
   lakeEnabled: boolean
   tableCount: number
 }
@@ -76,7 +69,6 @@ export const remoteKeys = {
   tables: ['pipelines', 'lake-tables'] as const,
 }
 
-/** The remote job connections of the workspace: the cluster ones among its pipeline connections. */
 export async function fetchRemoteConnections(
   client: DataClient,
 ): Promise<RemoteConnectionOption[]> {
@@ -135,7 +127,6 @@ const tableRow = z.object({
   row_count: z.number().nullable().catch(null),
 })
 
-/** The open tables a lakehouse step may read: those that are written and ready. */
 export async function fetchLakeTableOptions(
   client: DataClient,
 ): Promise<LakeTableOption[]> {
@@ -153,7 +144,6 @@ export async function fetchLakeTableOptions(
   })
 }
 
-/** A job a run sent to a cluster, as the run page shows it. */
 export interface RunRemoteJob {
   id: string
   step_name: string
@@ -183,7 +173,6 @@ export function fetchRunRemoteJobs(
   )
 }
 
-/** The job a waiting run is paused on: the newest one still going. */
 export function openRemoteJob(jobs: RunRemoteJob[]): RunRemoteJob | undefined {
   return jobs
     .filter((job) => job.state === 'submitted' || job.state === 'running')

@@ -1,4 +1,3 @@
-/** Backup copy, read as `t('features.backups.…')`. */
 export const copy = {
   cards: {
     settings: {

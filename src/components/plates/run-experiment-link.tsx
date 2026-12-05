@@ -1,7 +1,3 @@
-/**
- * The experiment a plate run belongs to, on the run's own page: which one, and
- * how to add the run to one, move it or take it out.
- */
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 

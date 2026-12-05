@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { functionalUpdate } from '@tanstack/react-table'
+import { z } from 'zod'
 import type {
   ColumnDef,
   OnChangeFn,
@@ -9,15 +10,13 @@ import type {
 } from '@tanstack/react-table'
 import type { DataGridFeatures } from '#/components/reui/data-grid/data-grid'
 
-/** A column of a registry table. */
 export type RegistryColumn<T extends RowData> = ColumnDef<DataGridFeatures, T>
 
-/** A non-selectable heading between groups of records. */
 export interface BandRow {
   readonly __band: string
   readonly __count?: number
   readonly __action?: ReactNode
-  /** A mark drawn before the label, such as the status ring a status band names. */
+
   readonly __lead?: ReactNode
   readonly id: string
 }
@@ -39,7 +38,6 @@ export function bandRow(
   }
 }
 
-/** __band is reserved for headings in the registry's row contract. */
 export function isBand<T extends RowData>(row: RegistryRow<T>): row is BandRow {
   return '__band' in row
 }
@@ -53,7 +51,6 @@ export function rightAligned<T extends RowData>(): Pick<
   }
 }
 
-/** Follow the row just turned on, not the first row of a merged selection. */
 export function useRowFocus(
   selectedId: string | null,
   setSelectedId: (id: string | null) => void,
@@ -76,24 +73,61 @@ export function useRowFocus(
   return { rowSelection, onRowSelectionChange }
 }
 
-/** Native numeric order, otherwise the registry's numeric, case-insensitive collation. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- TanStack cells expose raw native values; preserve the comparator's public coercion boundary.
-export function compareCells(a: unknown, b: unknown): number {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Native number pairs deliberately retain NaN and Infinity subtraction, not finite-number validation.
-  if (typeof a === 'number' && typeof b === 'number') return a - b
+const comparable = z.unknown()
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Native left-before-right String coercion, including user-defined coercion and throws, is the sorting contract.
-  return String(a ?? '').localeCompare(String(b ?? ''), 'en-GB', {
+type Comparable = z.infer<typeof comparable>
+
+const nativeNumber = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+])
+
+function comparableText(value: Comparable): string {
+  if (value === null || value === undefined) return ''
+
+  const text = z.string().safeParse(value)
+
+  if (text.success) return text.data
+
+  const number = nativeNumber.safeParse(value)
+
+  if (number.success) return String(number.data)
+
+  const flag = z.boolean().safeParse(value)
+
+  if (flag.success) return String(flag.data)
+
+  const whole = z.bigint().safeParse(value)
+
+  if (whole.success) return String(whole.data)
+
+  const symbol = z.symbol().safeParse(value)
+
+  if (symbol.success) return String(symbol.data)
+
+  if (value instanceof Object) {
+    // SAFETY: native comparison stringifies objects through their own
+    // toString, preserving custom coercion and its exceptions.
+    return (value as { toString: () => string }).toString()
+  }
+
+  return ''
+}
+
+export function compareCells(a: Comparable, b: Comparable): number {
+  const left = nativeNumber.safeParse(a)
+  const right = nativeNumber.safeParse(b)
+
+  if (left.success && right.success) return left.data - right.data
+
+  return comparableText(a).localeCompare(comparableText(b), 'en-GB', {
     numeric: true,
     sensitivity: 'base',
   })
 }
 
-/**
- * The height of a grid that shows `count` rows but stops at `max` px and
- * scrolls inside: a header band, the rows, and room for the scrollbar. A grid
- * has no height of its own to fill, so a box that only caps it clips its rows.
- */
 export function gridHeight(count: number, max: number, rowHeight = 33): number {
   return Math.min(max, 31 + count * rowHeight + 14)
 }

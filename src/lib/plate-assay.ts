@@ -1,14 +1,3 @@
-/**
- * Plate assay analysis: normalise a plate's readout to its own controls,
- * judge the plate (Z′, SSMD, signal-to-background), call hits by a stated
- * rule, fit dose–response curves per sample, and combine potencies across
- * plates.
- *
- * Pure and deterministic, so a saved run can be re-analysed with the same
- * numbers. Nothing here guesses: a metric that cannot be computed (no
- * controls, no spread, too few doses) is reported as such, never as a pass.
- */
-
 import { z } from 'zod'
 
 import { fitCurve } from './curve-fit'
@@ -27,10 +16,6 @@ import type { QuantifyResult } from './plate-quantify'
 import { summaryStats, tCritical95 } from './stats'
 
 export const PLATE_ASSAY_METHOD_VERSION = 1 as const
-
-// ---------------------------------------------------------------------------
-// Configuration
-// ---------------------------------------------------------------------------
 
 export const NORMALISATIONS = [
   'percent_effect',
@@ -52,49 +37,39 @@ export type HitDirection = (typeof HIT_DIRECTIONS)[number]
 
 export interface HitRule {
   kind: HitRuleKind
-  /**
-   * threshold: the normalised value to pass. sd: how many standard
-   * deviations of the negative controls. mad: how many robust z units.
-   */
+
   threshold: number
   direction: HitDirection
-  /** How many replicate wells of a sample must meet the rule (default: all). */
+
   minReplicates: number | 'all'
 }
 
 export interface QcLimits {
-  /** Z′ at or above this passes. */
   zPrimeMin: number
-  /** Z′ below this fails; between the two is a warning. */
+
   zPrimeFail: number
-  /** Optional minimum signal-to-background; null to skip. */
+
   signalToBackgroundMin: number | null
-  /** Optional maximum CV% of either control; null to skip. */
+
   controlCvMax: number | null
-  /** A quantification's standard curve passes at this R² or above. */
+
   standardR2Min: number
 }
 
-/**
- * How the plate is read. A screen calls hits against its own controls; a
- * quantification reads each sample off a standard curve fitted to the plate's
- * standards. An assay's design remembers which, so an ELISA is quantified every
- * time and a compound screen is screened, with nothing to choose on the plate.
- */
 export const ASSAY_METHODS = ['screen', 'quantify'] as const
 
 export type AssayMethod = (typeof ASSAY_METHODS)[number]
 
 export interface PlateAssayConfig {
   version: typeof PLATE_ASSAY_METHOD_VERSION
-  /** Screen for hits (the default), or quantify against a standard curve. */
+
   method: AssayMethod
-  /** How far samples were diluted, when a well does not say (1 = neat). */
+
   dilutionFactor: number
   normalisation: Normalisation
-  /** Label only: what a high normalised value means. */
+
   effectDirection: 'inhibition' | 'activation'
-  /** Subtract the mean of the blank wells from every well first. */
+
   subtractBlank: boolean
   hit: HitRule
   qc: QcLimits
@@ -127,9 +102,7 @@ export function defaultAssayConfig(): PlateAssayConfig {
 }
 
 const objectInput = z.custom<object>(
-  (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Stored assay settings historically accept native nonarray objects without copying metadata or eagerly reading getters.
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+  (value) => value instanceof Object && !(value instanceof Function),
 )
 
 const configInput = z.custom<{
@@ -179,10 +152,6 @@ function isInput<Schema extends z.ZodType, Value>(
   return schema.safeParse(value).success
 }
 
-/**
- * Read a stored config back, filling anything missing from the defaults so an
- * old run keeps loading after a field is added.
- */
 export function normaliseAssayConfig<Value>(raw: Value): PlateAssayConfig {
   const base = defaultAssayConfig()
 
@@ -238,37 +207,32 @@ export function normaliseAssayConfig<Value>(raw: Value): PlateAssayConfig {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Inputs and results
-// ---------------------------------------------------------------------------
-
 export interface AssayWell {
   wellCode: string
   role: AssignmentRole
-  /** Record id of the sample, when it is linked. */
+
   sampleId?: string | null
-  /** Display name of the sample (identifier or free text). */
+
   sampleLabel?: string | null
   concentration?: number | null
   concentrationUnit?: string | null
-  /** How far this well's sample was diluted (1 = neat); the config's factor when absent. */
+
   dilution?: number | null
-  /** Volume to move into this well, in µL (used by worklists). */
+
   volumeUl?: number | null
 }
 
-/** Raw readout by well code. Blank or non-numeric readings are null. */
 export type PlateReadout = Record<string, number | null>
 
 export interface WellResult {
   wellCode: string
   role: AssignmentRole
   raw: number | null
-  /** After blank subtraction (equals raw when off). */
+
   corrected: number | null
   normalised: number | null
   hit: boolean
-  /** The well sits on the outer ring of the plate. */
+
   edge: boolean
 }
 
@@ -290,7 +254,7 @@ export interface PlateQc {
   signalToBackground: number | null
   signalToNoise: number | null
   status: QcStatus
-  /** One entry per metric that was judged. */
+
   checks: Array<{
     id:
       | 'z_prime'
@@ -307,7 +271,7 @@ export interface PlateQc {
 export interface EdgeEffect {
   edgeMean: number | null
   innerMean: number | null
-  /** Edge minus inner, as a percentage of the inner mean. */
+
   differencePct: number | null
   flagged: boolean
 }
@@ -331,22 +295,22 @@ export interface SampleCurve {
   sampleId: string | null
   label: string
   concentrationUnit: string | null
-  /** Distinct doses and the points that were fitted. */
+
   points: Array<{ x: number; y: number }>
   model: CurveModel
   ec50: number
   ec50Ci95: { lo: number; hi: number } | null
-  /** EC50 in mol/L when the unit is a molar one. */
+
   ec50Molar: number | null
   hill: number
-  /** 5PL asymmetry (1 for a 4PL). */
+
   asymmetry?: number
   top: number
   bottom: number
   r2: number
   converged: boolean
   falling: boolean
-  /** Reasons to read the number with care. */
+
   flags: Array<
     'ec50_outside_range' | 'no_plateau' | 'not_converged' | 'wide_interval'
   >
@@ -360,9 +324,9 @@ export interface PlateAnalysis {
   edge: EdgeEffect
   samples: SampleGroupResult[]
   curves: SampleCurve[]
-  /** The plate read by its standard curve, when the assay quantifies. */
+
   quantify: QuantifyResult | null
-  /** Samples that had doses but too few to fit, with the reason. */
+
   unfitted: Array<{
     key: string
     label: string
@@ -377,10 +341,6 @@ export interface PlateAnalysis {
     testedSamples: number
   }
 }
-
-// ---------------------------------------------------------------------------
-// Numeric helpers
-// ---------------------------------------------------------------------------
 
 function controlStats(values: number[]): ControlStats {
   const s = summaryStats(values)
@@ -403,7 +363,6 @@ function median(values: number[]): number | null {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
 }
 
-/** Median absolute deviation, scaled to match a standard deviation. */
 export function madScaled(values: number[]): number | null {
   const m = median(values)
 
@@ -423,7 +382,6 @@ const MOLAR_FACTORS = z.record(z.string(), finiteNumberInput.optional()).parse({
   m: 1,
 })
 
-/** Factor to mol/L for a molar unit, or null for anything else. */
 export function molarFactor(unit: string | null | undefined): number | null {
   if (!unit) return null
 
@@ -438,7 +396,6 @@ function isEdge(code: string, rows: number, cols: number): boolean {
   return p.row === 0 || p.col === 0 || p.row === rows - 1 || p.col === cols - 1
 }
 
-/** Dimensions to use for edge detection: the smallest standard format that holds the wells. */
 export function inferPlateFormat(codes: string[]): PlateFormat | null {
   let maxRow = -1
   let maxCol = -1
@@ -461,10 +418,6 @@ export function inferPlateFormat(codes: string[]): PlateFormat | null {
     ) ?? null
   )
 }
-
-// ---------------------------------------------------------------------------
-// Analysis
-// ---------------------------------------------------------------------------
 
 function judgeQc(
   config: PlateAssayConfig,
@@ -500,8 +453,7 @@ function judgeQc(
     const pooled = Math.sqrt(sp * sp + sn_ * sn_)
 
     if (pooled > 0) ssmd = (mp - mn) / pooled
-    // Signal-to-background is the higher control over the lower one, after any
-    // blank is removed, so it reads the same whichever way the assay runs.
+
     const b = config.subtractBlank && blank.mean !== null ? blank.mean : 0
     const high = Math.max(mp, mn) - b
     const low = Math.min(mp, mn) - b
@@ -574,10 +526,6 @@ function judgeQc(
   }
 }
 
-/**
- * A quantification is judged by its standard curve: did it fit, and how well.
- * Z′ and hits mean nothing here, so they are not asked for.
- */
 function judgeQuantifyQc(
   config: PlateAssayConfig,
   result: QuantifyResult,
@@ -638,7 +586,6 @@ function meetsRule(
   return Math.abs(signed) >= rule.threshold
 }
 
-/** Analyse one plate. */
 export function analysePlate<Config>(
   wells: AssayWell[],
   readout: PlateReadout,
@@ -646,7 +593,6 @@ export function analysePlate<Config>(
 ): PlateAnalysis {
   const given = normaliseAssayConfig(inputConfig)
 
-  // A quantification reads readings, not percentages of controls it does not have.
   const config: PlateAssayConfig =
     given.method === 'quantify' ? { ...given, normalisation: 'none' } : given
 
@@ -661,7 +607,6 @@ export function analysePlate<Config>(
 
   const byRole = (role: AssignmentRole) => wells.filter((w) => w.role === role)
 
-  // Blank correction.
   const blankValues = byRole('blank')
     .map((w) => rawOf(w.wellCode))
     .filter((v): v is number => v !== null)
@@ -701,7 +646,6 @@ export function analysePlate<Config>(
     ? judgeQuantifyQc(config, quantify, positive, negative, blank)
     : judgeQc(config, positive, negative, blank)
 
-  // Normalisation.
   const sampleCorrected = byRole('sample')
     .map((w) => corrected(w.wellCode))
     .filter((v): v is number => v !== null)
@@ -757,7 +701,6 @@ export function analysePlate<Config>(
 
   const resultByCode = new Map(results.map((r) => [r.wellCode, r]))
 
-  // Reference for sd / mad hit rules, in normalised units.
   const normalisedNegatives = results.flatMap((r) =>
     r.role === 'negative_control' && r.normalised !== null
       ? [r.normalised]
@@ -780,7 +723,6 @@ export function analysePlate<Config>(
     scale = madScaled(normalisedSamples)
   }
 
-  // Group sample wells by sample and dose.
   const groups = new Map<string, SampleGroupResult>()
 
   for (const w of wells) {
@@ -849,7 +791,6 @@ export function analysePlate<Config>(
 
   const samples = [...groups.values()]
 
-  // Edge effect on sample wells (normalised).
   const edgeVals = results.flatMap((r) =>
     r.role === 'sample' && r.edge && r.normalised !== null
       ? [r.normalised]
@@ -911,10 +852,6 @@ export function analysePlate<Config>(
     },
   }
 }
-
-// ---------------------------------------------------------------------------
-// Dose–response per sample
-// ---------------------------------------------------------------------------
 
 const MIN_DOSES: Record<CurveModel, number> = { '4pl': 4, '5pl': 5 }
 
@@ -1038,14 +975,10 @@ function curveFromFit(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Potency across plates
-// ---------------------------------------------------------------------------
-
 export interface PotencyInput {
   runId: string
   runName: string
-  /** The plate's QC verdict; failed plates are left out by default. */
+
   qcStatus: QcStatus
   curves: SampleCurve[]
 }
@@ -1064,27 +997,21 @@ export interface PotencySummary {
   sampleId: string | null
   label: string
   unit: string | null
-  /** Plates that contributed. */
+
   n: number
-  /** Geometric mean EC50 in `unit` (or mol/L when `molar`). */
+
   geoMean: number
   geoMeanCi95: { lo: number; hi: number } | null
-  /** Geometric standard deviation as a fold (≥ 1); null with one plate. */
+
   geoSd: number | null
-  /** Highest EC50 over lowest across plates. */
+
   foldRange: number | null
-  /** −log10 of the geometric mean in mol/L, for molar units. */
+
   pEc50: number | null
   molar: boolean
   values: PotencyPlateValue[]
 }
 
-/**
- * Combine the per-plate curves of each sample into one potency. Plates that
- * failed QC are excluded unless `includeFailed`; samples are matched by
- * record id when linked, otherwise by label. Combining happens in mol/L when
- * the unit is molar so plates run in nM and µM agree.
- */
 export function summarisePotency(
   inputs: PotencyInput[],
   options: { includeFailed?: boolean; excludeUnreliable?: boolean } = {},
@@ -1134,8 +1061,6 @@ export function summarisePotency(
   const out: PotencySummary[] = []
 
   for (const [key, g] of groups) {
-    // A historical 'M' key can mix molar and unconverted entries. Keep the
-    // first entry's classification and Math.log10's original null-to-zero input.
     const logs = g.values.map((v) =>
       Math.log10(g.molar ? (v.ec50Molar === null ? 0 : v.ec50Molar) : v.ec50),
     )
@@ -1172,7 +1097,6 @@ export function summarisePotency(
   return out.sort((a, b) => a.label.localeCompare(b.label))
 }
 
-/** EC50 of each sample relative to a reference sample (reference ÷ sample). */
 export function relativePotency(
   summaries: PotencySummary[],
   referenceKey: string,
@@ -1193,10 +1117,6 @@ export function relativePotency(
       : [],
   )
 }
-
-// ---------------------------------------------------------------------------
-// Reading a plate from text
-// ---------------------------------------------------------------------------
 
 export interface ParsedPlateTable {
   wells: AssayWell[]
@@ -1277,13 +1197,6 @@ function normalWell(cell: string): string | null {
   return `${m[1].toUpperCase()}${m[2]}`
 }
 
-/**
- * Read a plate from pasted or uploaded text. Two shapes are understood:
- * a grid (a header of column numbers, rows labelled A, B, …) holding the
- * readout, or a list with a `well` column and any of `value`, `role`,
- * `sample`, `concentration` and `unit`. Sample wells default to the role
- * "sample" when the list has no role column.
- */
 export function parsePlateTable(text: string): ParsedPlateTable {
   const warnings: string[] = []
 
@@ -1309,7 +1222,6 @@ export function parsePlateTable(text: string): ParsedPlateTable {
 
   const rows = lines.map((l) => splitLine(l, delimiter))
 
-  // Grid: first row is column numbers (first cell may be blank).
   const header = rows[0].slice(1).map((c) => Number(c))
 
   const looksLikeGrid =
@@ -1339,7 +1251,6 @@ export function parsePlateTable(text: string): ParsedPlateTable {
     }
   }
 
-  // List with a header.
   const head = rows[0].map((h) => h.toLowerCase().replace(/[\s_-]+/g, ''))
 
   const col = (...names: string[]) => {
@@ -1437,7 +1348,6 @@ export function parsePlateTable(text: string): ParsedPlateTable {
   }
 }
 
-/** All well codes of a format, row by row. */
 export function allWellCodes(format: PlateFormat): string[] {
   const { rows, cols } = FORMAT_DIMENSIONS[format]
   const out: string[] = []
@@ -1448,7 +1358,6 @@ export function allWellCodes(format: PlateFormat): string[] {
   return out
 }
 
-/** Row labels of a format (A…P for 384, A…AF for 1536). */
 export function rowLabels(format: PlateFormat): string[] {
   return Array.from({ length: FORMAT_DIMENSIONS[format].rows }, (_, i) =>
     rowLabel(i),

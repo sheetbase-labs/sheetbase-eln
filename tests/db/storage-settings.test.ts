@@ -1,9 +1,3 @@
-/**
- * Storage and labels settings: who may change locations and label templates,
- * archiving instead of deleting, and the guard that keeps a location holding a
- * sample from being archived or deleted. Runs against a freshly migrated
- * sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -223,7 +217,7 @@ describe('archiving', () => {
         'SB015',
       )
     }
-    // Once the sample leaves, the same box can be archived.
+
     await steward.query(`select api.remove_sample_from_position($1,$2)`, [
       s.id,
       s.metadata_version + 1,

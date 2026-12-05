@@ -1,13 +1,3 @@
-/**
- * A small SQL tokenizer for the transform editor: it only decides which colour
- * each stretch of text gets. Nothing is parsed or validated here (the server
- * checks a statement before it runs), so an unfinished or wrong statement
- * highlights as best it can and never throws.
- *
- * The tokens always join back to exactly the text that went in, which is what
- * lets the editor draw them behind the textarea without the two drifting apart.
- */
-
 export type SqlTokenKind =
   | 'keyword'
   | 'string'
@@ -42,7 +32,6 @@ const FUNCTIONS = new Set(
 const WORD = /[A-Za-z_][A-Za-z0-9_$]*/y
 const NUMBER = /\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\.\d+/y
 
-/** Split SQL into coloured stretches. `tokens.map(t => t.text).join('') === sql`. */
 export function tokenizeSql(sql: string): SqlToken[] {
   const tokens: SqlToken[] = []
 
@@ -75,7 +64,6 @@ export function tokenizeSql(sql: string): SqlToken[] {
       push('parameter', sql.slice(i, stop))
       i = stop
     } else if (char === "'" || char === '"') {
-      // A doubled quote inside is an escaped quote, not the end.
       let j = i + 1
 
       while (j < sql.length) {

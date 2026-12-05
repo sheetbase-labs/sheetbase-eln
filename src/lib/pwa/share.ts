@@ -1,7 +1,3 @@
-/**
- * Hand a link to the phone's own share sheet (messages, mail, AirDrop, another
- * app) where there is one, and copy it where there is not.
- */
 export interface SharePayload {
   title: string
   url: string
@@ -15,8 +11,7 @@ export function canNativeShare(
     ? undefined
     : navigator,
 ): boolean {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Browser capability detection must distinguish missing/noncallable values and cross-realm functions without invoking the native share sheet.
-  return typeof nav?.share === 'function'
+  return nav?.share !== undefined
 }
 
 export async function shareLink(
@@ -29,7 +24,6 @@ export async function shareLink(
 
       return 'shared'
     } catch (error) {
-      // Closing the share sheet is a choice, not a failure.
       if (error instanceof DOMException && error.name === 'AbortError')
         return 'cancelled'
     }

@@ -9,7 +9,6 @@ interface Reply {
   ready?: Promise<void>
 }
 
-/** Only the URL changes: production fetch, DataClient and connector code still run. */
 export async function importHandoffsTestServer() {
   const requests: {
     path: string | undefined

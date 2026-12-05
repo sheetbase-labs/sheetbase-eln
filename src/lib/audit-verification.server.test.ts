@@ -10,8 +10,6 @@ import type {
   VerificationResult,
 } from './audit-verification'
 
-// The deployment environment is validated when `env.server` is first imported;
-// these are the values this suite needs, set before the imports above run.
 vi.hoisted(() => {
   process.env.DATABASE_URL = 'postgresql://app:app@localhost:5432/sheetbase'
   process.env.FORMULA_DATABASE_URL =
@@ -32,12 +30,10 @@ const result = (ok: boolean): VerificationResult => ({
 })
 
 // SAFETY: the sweep makes exactly two statements, and each branch below returns
-// the columns its statement selects: id and slug for the queue by age, and the
-// recorded verification result for one workspace.
+
 const rowsOf = <T extends QueryResultRow>(rows: QueryResultRow[]): T[] =>
   rows as T[]
 
-/** A connection that answers those two statements and records the calls. */
 function fakeDb(workspaces: string[], outcomes: Record<string, boolean>) {
   const calls: Array<{ text: string; values?: unknown[] }> = []
 

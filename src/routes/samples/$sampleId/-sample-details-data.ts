@@ -4,7 +4,6 @@ import { chunkIds } from '#/lib/chunk-ids'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { RecordWire } from '#/lib/notebook-data'
 
-/** A volume with its unit, or an em dash when the reading is missing. */
 export function formatVolume(
   value: number | null | undefined,
   unit: string | null,
@@ -15,7 +14,6 @@ export function formatVolume(
   return unit ? `${amount} ${unit}` : amount
 }
 
-/** The experiments and samples a withdrawal names, read in one chunked pass. */
 export function usePurposeRecords(purposeIds: string[]) {
   const ids = Array.from(new Set(purposeIds.filter(Boolean)))
 

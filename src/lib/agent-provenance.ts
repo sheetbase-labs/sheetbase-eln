@@ -1,16 +1,3 @@
-/**
- * AUTO-PLUS-03 — Scientific workflow provenance and evidence boundaries.
- *
- * A workflow run is already fully described by stored rows (workflow +
- * steps + proposals + events); this module only *projects* them into one
- * inspectable record. No new tables: every field below is a join over
- * existing AUTO-04/AUTO-05 columns, so the record can never disagree with
- * the authoritative rows. Audit timelines are not evidence — only pinned
- * version references and succeeded canonical results qualify for submitted
- * work, and even then only a human may submit or sign (agents cannot
- * attest; the submit/sign RPCs stay denied to agent credentials).
- */
-
 import { z } from 'zod'
 
 import type {
@@ -24,7 +11,6 @@ import type {
   AgentWorkflowStep,
 } from './agent-workflows'
 
-/** Stable identity a step consumed or produced, with its derivation. */
 export interface AgentOutputReference {
   kind: string
   id: string
@@ -34,15 +20,12 @@ export interface AgentOutputReference {
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** A JSON value as the database returns it, decoded before anything reads it. */
 const jsonValue = z.json()
 
-/** A stored JSON object: an operation's or a result's own keys. */
 const storedObject = z.record(z.string(), jsonValue)
 
 type StoredObject = z.infer<typeof storedObject>
 
-/** The identity as a stored object, or null when it is not one. */
 function storedObjectOf(
   value: z.output<typeof jsonValue>,
 ): StoredObject | null {
@@ -61,13 +44,11 @@ function ref(
   return identity.success ? { kind, id: identity.data, source } : null
 }
 
-/** One result key known to carry a stable canonical id, and the kind it names. */
 interface ResultIdKey {
   key: string
   kind: string
 }
 
-/** Result keys known to carry stable canonical ids, per operation kind. */
 const RESULT_ID_KEYS = new Map<string, readonly ResultIdKey[]>([
   [
     'dataset_schema.create',
@@ -99,7 +80,6 @@ const RESULT_ID_KEYS = new Map<string, readonly ResultIdKey[]>([
   ],
 ])
 
-/** The record a template instantiation produced, when the result names it. */
 function templateRecordRef(
   result: z.output<typeof jsonValue> | null,
 ): AgentOutputReference | null {
@@ -108,21 +88,12 @@ function templateRecordRef(
   return record ? ref('record', record.id, 'result') : null
 }
 
-/**
- * Derive stable output/version references for a step. Operation-derived
- * refs are always computable from the pinned operation; result-derived
- * refs are extracted only from known identity keys holding UUIDs —
- * unknown result shapes yield no refs rather than guessed ones. Pass the
- * stored proposal `result` only for succeeded proposals.
- */
 export function extractAgentOutputReferences(
   operation: AgentOperation,
   result: z.output<typeof jsonValue> | null,
 ): AgentOutputReference[] {
   const refs: AgentOutputReference[] = []
 
-  // Fail closed on partial rows (e.g. test stubs or older clients): no
-  // operation identity means no references, never a crash or a guess.
   if (!z.object({ kind: z.string() }).safeParse(operation).success) return refs
 
   const push = (maybe: AgentOutputReference | null) => {
@@ -165,7 +136,6 @@ export function extractAgentOutputReferences(
   return refs
 }
 
-/** One step of the provenance record: pinned plan joined to live state. */
 export interface AgentProvenanceStepRecord {
   position: number
   stepKey: string
@@ -173,7 +143,7 @@ export interface AgentProvenanceStepRecord {
   tool: string
   status: AgentWorkflowStep['status']
   attempt: number
-  /** Immutable version pins from the plan (Dataset / Pipeline versions). */
+
   inputReferences: AgentWorkflowInputReference[]
   proposalId: string | null
   proposalStatus: AgentOperationProposal['status'] | null
@@ -190,12 +160,6 @@ export interface AgentProvenanceStepRecord {
   completedAt: string | null
 }
 
-/**
- * One inspectable record for a run: workflow → step attempts → proposals
- * → input/output/version references + actor/policy decisions. Pure join;
- * a step without a stored proposal yet (planned, never proposed) carries
- * nulls rather than invented values.
- */
 export interface AgentWorkflowProvenanceRecord {
   formatVersion: 1
   agentProduced: true
@@ -327,13 +291,6 @@ export function buildWorkflowProvenanceRecord(
   }
 }
 
-/**
- * Evidence-boundary marking for an agent-produced output proposed for
- * submitted work. Every agent output is marked agent-produced; only a
- * *succeeded* proposal carries a canonical result worth pinning, and even
- * then a human must submit/sign — this marking is information, never
- * attestation.
- */
 export interface AgentEvidenceMarking {
   agentProduced: true
   provenance: AgentProvenance

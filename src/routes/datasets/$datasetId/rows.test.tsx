@@ -1,9 +1,11 @@
-/**
- * DSET-03.3 — the dataset Rows grid. The grid reads one window of a snapshot's
- * rows at a time and reaches the rest through "Load more", and the flagged
- * filter counts rows rather than the flags sitting on them.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import {
   cleanup,
   fireEvent,
@@ -12,17 +14,12 @@ import {
   waitFor,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { notebookDataClient } from '#/lib/notebook-data'
 import type { DataClient } from '#/lib/data-client'
 
 import { Route } from './rows'
-
-/** The route options the file-route factory stores; this suite reads `component`. */
-interface FileRouteOptions {
-  component?: React.ComponentType
-}
 
 interface RowsSearch {
   q?: string
@@ -33,7 +30,6 @@ interface RowsSearch {
   live?: boolean
 }
 
-/** The route search the mocked route echoes back to the screen. */
 interface RouteFixtures {
   search: RowsSearch
 }
@@ -46,10 +42,6 @@ const fixtures = vi.hoisted(() => {
 
 const dataClient = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
 
-const navigateMock = vi.hoisted(() =>
-  vi.fn<(options: { search: (previous: RowsSearch) => RowsSearch }) => void>(),
-)
-
 const routeContext = vi.hoisted(() => ({
   value: {
     workspace: { id: 'ws-1', name: 'Process Development', role: 'member' },
@@ -57,38 +49,12 @@ const routeContext = vi.hoisted(() => ({
   },
 }))
 
-// jsdom reports no layout, so the grid's virtualiser would render no rows: give
-// every element the viewport a browser would report for the list area.
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
     configurable: true,
     get: () => 600,
   })
 }
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at import time; this suite renders the rows grid on its own with the params, search and context the shell would supply.
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: FileRouteOptions) => ({
-    useParams: () => ({ datasetId: 'ds-1' }),
-    useSearch: () => fixtures.search,
-    useNavigate: () => navigateMock,
-    useRouteContext: () => ({ context: routeContext.value }),
-    options: config,
-  }),
-  // The rows screen's no-snapshot empty state offers the snapshots tab.
-  Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Value actions are a panel with their own suite; this suite is the rows grid, and the panel's per-row reads would answer from the same stubs.
-vi.mock('#/components/datasets/value-actions', () => ({
-  ValueActions: () => null,
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route reads through the module-level notebook client, which has no injection point; the double answers the field, flag and page reads the grid makes.
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  notebookDataClient: dataClient,
-}))
 
 const PAGE_SIZE = 100
 const TOTAL_ROWS = 120
@@ -110,9 +76,6 @@ const FIELDS = [
   },
 ]
 
-/** Four active flags, sitting on three rows: r-1 twice, r-2 once, and r-110
- * once — the last sits beyond the first page, so it is outside the loaded
- * window until "Load more" reaches it. */
 const FLAGS = [
   ['fl-1', 'r-1', 'f-1'],
   ['fl-2', 'r-1', 'f-2'],
@@ -168,8 +131,7 @@ function page(offset: number) {
   }
 }
 
-/** The rows screen, as the mocked file route stores it. */
-function rowsRoute(): React.ComponentType {
+function rowsRoute(): NonNullable<typeof Route.options.component> {
   const component = Route.options.component
 
   if (!component) throw new Error('The rows route declares a component.')
@@ -182,11 +144,38 @@ function renderGrid() {
     defaultOptions: { queries: { retry: false } },
   })
 
-  return render(
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/datasets/$datasetId/rows',
+    validateSearch: Route.options.validateSearch,
+    component: rowsRoute(),
+  })
+
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(fixtures.search)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+
+  const suffix = params.size ? `?${params.toString()}` : ''
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [`/datasets/ds-1/rows${suffix}`],
+    }),
+    context: { context: routeContext.value },
+  })
+
+  render(
     <QueryClientProvider client={client}>
-      {React.createElement(rowsRoute())}
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+
+  return router
 }
 
 beforeEach(() => {
@@ -209,10 +198,13 @@ beforeEach(() => {
       return []
     },
   )
+  vi.spyOn(notebookDataClient, 'list').mockImplementation(dataClient.list)
+  vi.spyOn(notebookDataClient, 'rpc').mockImplementation(dataClient.rpc)
 })
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.clearAllMocks()
 })
 
@@ -285,8 +277,6 @@ describe('dataset rows grid', () => {
 
     await user.click(screen.getByRole('button', { name: /Load more/ }))
 
-    // The grid virtualises its rows, so the second page's last row is not in
-    // the DOM; the screen's own count is what says every row is loaded.
     expect(await screen.findByText(/Showing 120 of 120 rows/)).toBeTruthy()
     expect(dataClient.rpc).toHaveBeenCalledWith('query_dataset_version_rows', {
       p_dataset_version_id: 'v-1',
@@ -311,15 +301,11 @@ describe('dataset rows grid', () => {
     fixtures.search = { flagged: true }
     renderGrid()
 
-    // The flagged filter reads the loaded window, so the count does too: two
-    // flagged rows are loaded, matching "Showing 2 of 120 rows".
     expect(await screen.findByText('Only flagged rows (2)')).toBeTruthy()
     expect(screen.getByText(/Showing 2 of 120 rows/)).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: /Load more/ }))
 
-    // The flag on r-110 arrives with the rest of the snapshot, and the count
-    // converges on it as the result line does.
     expect(await screen.findByText('Only flagged rows (3)')).toBeTruthy()
     expect(screen.getByText(/Showing 3 of 120 rows/)).toBeTruthy()
   })
@@ -331,41 +317,25 @@ describe('dataset rows grid', () => {
   })
 
   it('keeps every character of a burst typed faster than the route echoes it', async () => {
-    renderGrid()
+    const router = renderGrid()
     const field = await screen.findByLabelText<HTMLInputElement>('Search rows')
 
-    // Each change lands before the previous navigation has echoed `q` back, so
-    // a field rendered straight from the route would lose the earlier keys.
     fireEvent.change(field, { target: { value: 'Q' } })
     fireEvent.change(field, { target: { value: 'QA' } })
     fireEvent.change(field, { target: { value: 'QA3' } })
 
     expect(field.value).toBe('QA3')
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledTimes(1))
-
-    const navigated = navigateMock.mock.calls[0][0]
-
-    expect(navigated.search({})).toMatchObject({ q: 'QA3' })
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ q: 'QA3' }),
+    )
   })
 
   it('adopts a query the route sets outside the field', async () => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    })
-
-    const tree = (
-      <QueryClientProvider client={client}>
-        {React.createElement(rowsRoute())}
-      </QueryClientProvider>
-    )
-
-    const view = render(tree)
+    const router = renderGrid()
     const field = await screen.findByLabelText<HTMLInputElement>('Search rows')
     expect(field.value).toBe('')
 
-    // A tab or a "Clear search" changes the route's query without a keystroke.
-    fixtures.search = { q: 'QA3' }
-    view.rerender(tree)
+    await router.navigate({ to: '.', search: { q: 'QA3' } })
 
     await waitFor(() => expect(field.value).toBe('QA3'))
   })

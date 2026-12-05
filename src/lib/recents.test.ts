@@ -21,10 +21,6 @@ import type {
   RecentView,
 } from './recents'
 
-// ---------------------------------------------------------------------------
-// Fixtures.
-// ---------------------------------------------------------------------------
-
 const T0 = '2026-08-31T10:00:00Z'
 const T1 = '2026-08-31T11:00:00Z'
 const T2 = '2026-08-31T12:00:00Z'
@@ -72,10 +68,6 @@ function changeEvent(
     ...overrides,
   }
 }
-
-// ---------------------------------------------------------------------------
-// signalEventsFromChangeEvents — canonical audit trail → per-object signals.
-// ---------------------------------------------------------------------------
 
 describe('signalEventsFromChangeEvents', () => {
   it('maps record, block and link events to their owning record', () => {
@@ -149,10 +141,6 @@ describe('signalEventsFromChangeEvents', () => {
     expect(signals).toEqual([])
   })
 })
-
-// ---------------------------------------------------------------------------
-// buildRecentItems — merge, ordering, signal precedence, capping.
-// ---------------------------------------------------------------------------
 
 describe('buildRecentItems', () => {
   const view = (
@@ -236,7 +224,7 @@ describe('buildRecentItems', () => {
 
     const items = buildRecentItems({ views, signals: [], limit: 20 })
     expect(items).toHaveLength(20)
-    // Newest first after the cap.
+
     expect(items[0].id).toBe('r-29')
   })
 
@@ -259,10 +247,6 @@ describe('buildRecentItems', () => {
     ])
   })
 })
-
-// ---------------------------------------------------------------------------
-// resolveRecentItems — canonical labels, destinations, lifecycle filtering.
-// ---------------------------------------------------------------------------
 
 describe('resolveRecentItems', () => {
   const derived = (kind: RecentSignalEvent['kind'], id: string) => ({
@@ -456,10 +440,6 @@ describe('resolveRecentItems', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Presentation helpers — last-change copy and canonical status labels.
-// ---------------------------------------------------------------------------
-
 describe('describeRecentChange', () => {
   const item = (kind: RecentObjectKind, signal: RecentItem['signal']) => ({
     kind,
@@ -548,10 +528,6 @@ describe('resolveRecentItems status', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// fetchMyRecentSignals — the change_events query contract.
-// ---------------------------------------------------------------------------
-
 describe('fetchMyRecentSignals', () => {
   it('queries the canonical change_events audit trail scoped to the actor', async () => {
     const queries: string[] = []
@@ -575,12 +551,7 @@ describe('fetchMyRecentSignals', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// fetchMyRecentSignals — distinct-object paging (concentrated bursts).
-// ---------------------------------------------------------------------------
-
 describe('fetchMyRecentSignals paging', () => {
-  /** Serves change_events pages from a fixed newest-first array. */
   function pagedClient(events: ChangeEventRecordWire[]) {
     const queries: string[] = []
 
@@ -597,9 +568,6 @@ describe('fetchMyRecentSignals paging', () => {
   }
 
   it('pages past a concentrated burst until other objects appear', async () => {
-    // 120 events all for one record, then one each for two others. The old
-    // single 100-row raw window was entirely filled by the burst, so r-a and
-    // r-b never reached the derivation at all.
     const events = [
       ...Array.from({ length: 120 }, (_, i) =>
         changeEvent({
@@ -653,10 +621,6 @@ describe('fetchMyRecentSignals paging', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// fetchRecentItems — replenishment after resolution and distinct objects.
-// ---------------------------------------------------------------------------
-
 describe('fetchRecentItems', () => {
   const visibleRecord = (id: string) => ({
     id,
@@ -667,7 +631,6 @@ describe('fetchRecentItems', () => {
     deleted_at: null,
   })
 
-  /** Reads the `id=in.(a,b)` filter out of a PostgREST query string. */
   function idsFromInQuery(query: string): string[] {
     const raw = new URLSearchParams(query).get('id') ?? ''
 
@@ -678,9 +641,6 @@ describe('fetchRecentItems', () => {
   }
 
   it('replenishes from older candidates when the newest are hidden', async () => {
-    // 30 views; the newest 10 (r-20…r-29) are archived, so resolution drops
-    // them. Capping candidates before resolving would strand 10 slots; the
-    // older visible records must fill the surface instead.
     const views = Array.from({ length: 30 }, (_, i) => ({
       user_id: 'user-1',
       object_kind: 'record' as const,

@@ -1,12 +1,3 @@
-/**
- * OpenLineage emitter: turns runs, imports, instrument runs, plate runs and
- * worklists into RunEvents for each workspace's lineage endpoints.
- *
- * Nothing is sent until an admin adds an endpoint and switches it on. Each
- * enabled endpoint follows the change log from where it was switched on; every
- * relevant change becomes a row in the outbox (api.lineage_deliveries), which is
- * delivered with growing waits and given up on after eight tries.
- */
 import type { QueryResultRow } from 'pg'
 
 import { PooledClient } from '#/db/pool.server'
@@ -98,7 +89,6 @@ async function datasetRef(
   }
 }
 
-/** Finish a change into an activity by reading the rows behind it; null to skip. */
 export async function activityFor(
   conn: LineageConnection,
   change: ChangeRow,
@@ -257,7 +247,6 @@ export async function activityFor(
   return { ...base, eventType, jobName: `worklist.${rows[0].format}` }
 }
 
-/** Turn new change events into outbox rows for every enabled endpoint. */
 export async function enqueueLineage(
   conn: LineageConnection,
   artifactVersion: string,
@@ -321,12 +310,11 @@ function secretKey(): Buffer {
   return deriveConnectorSecretKey(env.BETTER_AUTH_SECRET)
 }
 
-/** POST one body to a target. Returns the HTTP status; throws on network failure. */
-export async function sendToTarget(
+export async function sendToTarget<Body>(
   target: Pick<TargetRow, 'endpoint_url' | 'auth_header_name'>,
   sealedSecret: string | null,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw outbox transport delegates serialization to JSON.stringify, preserving native toJSON/getters, undefined bodies and serialization failures.
-  body: unknown,
+
+  body: Body,
   doFetch: typeof fetch = fetch,
 ): Promise<number> {
   const headers: RequestInit['headers'] = { 'content-type': 'application/json' }
@@ -345,7 +333,6 @@ export async function sendToTarget(
   return response.status
 }
 
-/** Deliver what is due. */
 export async function deliverLineage(
   conn: LineageConnection,
   doFetch: typeof fetch = fetch,

@@ -29,7 +29,6 @@ export function Tooltip({
   )
 }
 
-/** Rendered inside the portal, so it only measures the screen while open. */
 function TooltipPositioner({ children }: { children: React.ReactNode }) {
   return (
     <TooltipPrimitive.Positioner

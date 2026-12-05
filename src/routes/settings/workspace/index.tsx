@@ -8,12 +8,6 @@ import { SettingsGeneral } from '#/components/settings/settings-general'
 import { SettingsHeader } from '#/components/settings/settings-page'
 import { canOpenSettings } from '#/lib/settings-access'
 
-/** UI port (roadmap-4/ui-app3): General settings. The workspace name, site,
- * time zone, display formats and identifier prefixes are read and written
- * through the SET-01 RPCs, which refuse a non-admin. The whole surface is
- * workspace administration, so a role that cannot open it — the same rule that
- * omits it from the settings nav — is refused the page itself rather than shown
- * a form whose save is refused. */
 export const Route = createFileRoute('/settings/workspace/')({
   component: General,
 })

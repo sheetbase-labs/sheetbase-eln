@@ -1,7 +1,7 @@
 import { cleanup, render as plainRender, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { mapTimelineEvents } from './record-history-events'
 import { RecordHistoryTimeline } from './record-history-timeline'
@@ -18,14 +18,6 @@ function render(ui: ReactElement) {
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
   )
 }
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-})
 
 const baseEvents: TimelineEventWire[] = [
   {
@@ -135,7 +127,6 @@ describe('mapTimelineEvents', () => {
   })
 
   it('preserves the input order from the RPC (does not reorder)', () => {
-    // The RPC already orders by ts; the mapper must keep that order.
     const mapped = mapTimelineEvents(baseEvents)
     expect(mapped.map((e) => e.id)).toEqual(
       baseEvents.map((e) => `${e.type}-${e.id}`),
@@ -257,7 +248,7 @@ describe('captured change facts', () => {
     ])
 
     expect(mapped[0].target).toBe('Protocol step text')
-    // A payload without captured facts has no detail: the title says it.
+
     expect(mapped[1].target).toBeUndefined()
     expect(mapped[1].title).toBe('Updated a record')
   })

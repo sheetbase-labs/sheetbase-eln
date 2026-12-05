@@ -18,6 +18,7 @@ import {
 } from './assistant-instruments.server'
 import { ASSISTANT_PROPOSE_TOOL_NAMES } from './agent-tool-catalogue'
 import type { LabToolContext } from './assistant-lab-tools.server'
+import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 
 const INSTRUMENT = {
@@ -41,22 +42,26 @@ const CONNECTOR = {
 }
 
 function context(): LabToolContext {
-  const stub = {
-    list: (resource: string) =>
-      Promise.resolve(
+  const client: DataClient = {
+    ...createDataClient(),
+    list: async <T>(resource: string): Promise<T[]> => {
+      const rows =
         resource === 'instruments'
           ? [INSTRUMENT]
           : resource === 'instrument_runs'
             ? [RUN]
             : resource === 'connectors'
               ? [CONNECTOR]
-              : [],
-      ),
-    rpc: () => Promise.resolve([{ user_id: 'u-ada', name: 'Ada Lovelace' }]),
-  }
+              : []
 
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the instrument cards read through `list` and `rpc` only, which this stub answers.
-  const client = stub as unknown as DataClient
+      // SAFETY: the fixtures supply the wire rows the proposal builder reads.
+      return rows as T[]
+    },
+    rpc: async <T>(): Promise<T> => {
+      // SAFETY: the proposal builder reads only the people rows this reply carries.
+      return [{ user_id: 'u-ada', name: 'Ada Lovelace' }] as T
+    },
+  }
 
   return {
     client,

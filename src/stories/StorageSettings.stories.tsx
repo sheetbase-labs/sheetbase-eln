@@ -9,15 +9,10 @@ import { Tabs } from '#/components/ui/tabs'
 import type { DataClient } from '#/lib/data-client'
 import type { JsonValue } from '#/lib/workspace-admin'
 
-/** One settings table's rows, keyed by the PostgREST resource name. */
 interface SettingsTables {
   [resource: string]: Array<Record<string, JsonValue>>
 }
 
-/**
- * Settings → Storage and labels. The panels read through the data client they
- * are given, so these stories hand them the demo lab's rows instead of a server.
- */
 const TABLES: SettingsTables = {
   storage_sites: [
     { id: 's1', name: 'Cambridge lab', code: 'CAM-LAB', archived_at: null },
@@ -196,7 +191,6 @@ const TABLES: SettingsTables = {
   ],
 }
 
-/** One label template row as the settings panel reads it. */
 type LabelTemplateRow = {
   id: string
   workspace_id: string
@@ -242,10 +236,9 @@ function template(
   }
 }
 
-/** A data client for the stories: the reads and writes these panels make. */
 function asClient<Stub>(client: Stub): DataClient {
   // SAFETY: the stub below answers every method the panels call, with the
-  // demo rows the story supplies; nothing else is reached.
+
   return client as DataClient
 }
 

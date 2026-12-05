@@ -25,12 +25,8 @@ import type {
   PipelineConnectionAction,
   PipelineConnectionProposeToolName,
 } from './cards'
+import type { ToolArguments } from '../define.server'
 
-/**
- * Cards for pipeline connections (see `cards.ts`). Each builder finds the
- * connection the model named under the person's own access and returns a card
- * that says exactly what changes. Nothing is written here.
- */
 export type PipelineConnectionOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -140,8 +136,8 @@ const STATUS_WORDS = { active: 'On', off: 'Off' } as const
 
 export async function buildPipelineConnectionProposal(
   name: PipelineConnectionProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<PipelineConnectionOutcome> {
   const { client, workspaceId } = context

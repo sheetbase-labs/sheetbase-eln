@@ -1,10 +1,3 @@
-/**
- * R5-SHELL-06 — pipeline store and step-navigation tests.
- *
- * Temporary artefacts name the store that ends with the run; step navigation
- * stays the already-linkable route. The code block itself is the kit's now, and
- * its own contract is tested at `src/components/ui/code-block.test.tsx`.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import {
   createMemoryHistory,

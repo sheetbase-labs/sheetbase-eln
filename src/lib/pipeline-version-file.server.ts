@@ -1,18 +1,3 @@
-/**
- * HTTP surface for the version file (Advanced mode): the same reader and
- * writer the editor uses, for the SDKs and the command line, so a file pushed
- * from git is judged by exactly the rules the app uses and gets the same line
- * and column for each mistake.
- *
- * POST /api/pipelines/version-file
- *   { text, pipeline?, pythonRuntime?, sets? }                     -> { ok, configuration, startRules, problems, lineCount }
- *   { configuration, pipeline, version?, title?, startRules? } -> { text }
- *
- * Nothing is saved. The caller saves the configuration as a draft through
- * `create_pipeline_definition_version` or
- * `update_pipeline_definition_version_draft`, as the person it acts for.
- * Allowed for a session, or a token with `pipelines:read`.
- */
 import { z } from 'zod'
 
 import { db } from '#/db/client.server'
@@ -32,7 +17,7 @@ import { checkVersionFile, versionFileText } from '#/lib/pipelines/version-file'
 
 export interface VersionFileDeps {
   getSession: (headers: Headers) => Promise<{ user: { id: string } } | null>
-  /** True when the request carries a live token with `pipelines:read`. */
+
   checkToken: (headers: Headers) => Promise<boolean>
 }
 
@@ -64,7 +49,7 @@ const readBody = z.object({
   text: z.string(),
   pipeline: z.union([z.string(), z.array(z.string())]).optional(),
   pythonRuntime: z.string().optional(),
-  /** The workspace's parameter sets by key, for `include:`. Read them from `pipeline_parameter_sets`. */
+
   sets: z.record(z.string(), z.array(pipelineJsonObjectSchema)).optional(),
 })
 
@@ -73,7 +58,7 @@ const writeBody = z.object({
   pipeline: z.string().min(1),
   version: z.number().int().nullable().optional(),
   title: z.string().optional(),
-  /** The pipeline's start rules (`pipeline_definitions.start_rules`), written as `starts:`. */
+
   startRules: startRulesSchema.optional(),
 })
 
@@ -81,7 +66,6 @@ function fail(status: number, code: string, message: string): Response {
   return Response.json({ error: { code, message } }, { status })
 }
 
-/** POST /api/pipelines/version-file */
 export async function handleVersionFile(
   request: Request,
   deps: VersionFileDeps = defaultDeps,
@@ -124,13 +108,16 @@ export async function handleVersionFile(
 
   if (reading.success) {
     const { text, pipeline, pythonRuntime, sets } = reading.data
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the request allows one name or a list; this is the one place that tells them apart.
-    const names = typeof pipeline === 'string' ? [pipeline] : pipeline
+
+    const names = z
+      .union([z.string().transform((name) => [name]), z.array(z.string())])
+      .optional()
+      .parse(pipeline)
 
     const result = checkVersionFile(text, {
       pipeline: names,
       pythonRuntime,
-      // A malformed set parameter fails when the version is judged.
+
       sets: z
         .record(z.string(), z.custom<PipelineParameter[]>())
         .parse(sets ?? {}),

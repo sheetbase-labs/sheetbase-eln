@@ -1,12 +1,3 @@
-/**
- * The words of a generated report, read back from the document that was stored
- * when it was generated.
- *
- * Word and PDF copies are made from that stored document, never from the live
- * sections, so every format shows the report exactly as that version was
- * generated. The fingerprint is the checksum of what the report was generated
- * from; it is the same for every format of one generation.
- */
 import { z } from 'zod'
 
 export type ReportParagraph =
@@ -18,16 +9,16 @@ export type ReportParagraph =
 
 export interface ReportDocumentSection {
   heading: string
-  /** In the order the stored document has them: the words, then where they came from. */
+
   body: ReportParagraph[]
 }
 
 export interface ReportDocument {
   title: string
   subtitle: string | null
-  /** "DOC-0001 · v3". */
+
   meta: string
-  /** The short readable form of the checksum, the same in every format. */
+
   fingerprint: string
   generatedAt: string | null
   sections: ReportDocumentSection[]
@@ -53,7 +44,6 @@ function stripTags(value: string): string {
     .trim()
 }
 
-/** The short form of a checksum a person can read out or compare. */
 export function shortFingerprint(checksum: string): string {
   const head = checksum.slice(0, 8).toUpperCase()
 
@@ -116,7 +106,6 @@ function proseParagraphs(nodes: ProseNode[]): ReportParagraph[] {
   return out
 }
 
-/** Every `text` value in a payload, in order, as one line. */
 function textOf(value: Json | undefined): string {
   const out: string[] = []
 
@@ -154,7 +143,6 @@ function safeJson(text: string): Json | null {
   }
 }
 
-/** The frozen evidence of one section as paragraphs, instead of raw JSON. */
 export function frozenParagraphs(json: string): ReportParagraph[] {
   const frozen = frozenSchema.safeParse(safeJson(json))
 
@@ -205,7 +193,6 @@ function match(source: string, pattern: RegExp): string | null {
   return found?.[1] === undefined ? null : stripTags(found[1])
 }
 
-/** Read the stored document of one generation. */
 export function parseReportHtml(
   html: string,
   info: { checksum: string; generatedAt: string | null },
@@ -227,12 +214,10 @@ export function parseReportHtml(
         if (tag === 'h2') {
           heading = stripTags(content)
         } else if (tag === 'pre') {
-          // Reports generated before the text was kept as words stored raw evidence.
           body.push(...frozenParagraphs(decodeEntities(content)))
         } else if (attributes.includes('meta')) {
           body.push({ kind: 'meta', text: stripTags(content) })
         } else {
-          // Line breaks inside a paragraph are the person's own; each is kept.
           for (const line of decodeEntities(content).split(/\r?\n/)) {
             const text = line.replace(/\s+/g, ' ').trim()
 
@@ -268,7 +253,6 @@ export const REPORT_CONTENT_TYPES: Readonly<Record<ReportFormat, string>> = {
   html: 'text/html; charset=utf-8',
 }
 
-/** A file name for a download: the identifier, version and format. */
 export function reportFileName(
   identifier: string,
   version: number,

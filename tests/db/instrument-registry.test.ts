@@ -1,8 +1,3 @@
-/**
- * LAB-06 — instrument registry: a workspace writer registers an instrument
- * with its location and owner, and retires or reinstates it; a viewer and
- * another workspace are denied, and a duplicate serial is refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

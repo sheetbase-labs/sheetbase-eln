@@ -1,9 +1,3 @@
-/**
- * Saved conversations on the Agent page as operations: one declaration each
- * gives the token API entry, the MCP action and the Python SDK method. The
- * assistant gets no card for them: they are the page's own saving, and the
- * conversations are private to the person.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

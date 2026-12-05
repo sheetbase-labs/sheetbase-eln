@@ -142,14 +142,11 @@ describe('project header (R5-SURF-02)', () => {
       ).toBeTruthy()
     }
 
-    // Every content tab carries its count; a tab that is the content itself
-    // carries none. Overview and Settings
-    // stay bare, exactly as the design's own strip shows them.
     expect(screen.getByRole('link', { name: /^Milestones\s*2$/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: /^Experiments\s*4$/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: /^Samples\s*12$/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: /^Datasets\s*3$/ })).toBeTruthy()
-    // Files holds the folders and sheets too, so it carries no count of its own.
+
     expect(screen.getByRole('link', { name: /^Files$/ })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /^Folders/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /^Members/ })).toBeNull()
@@ -157,7 +154,7 @@ describe('project header (R5-SURF-02)', () => {
     expect(screen.getByRole('link', { name: /^Settings$/ })).toBeTruthy()
 
     expect(screen.queryByRole('button', { name: 'Members' })).toBeNull()
-    // The top bar's New makes an experiment in the project: no button here.
+
     expect(screen.queryByRole('button', { name: 'New experiment' })).toBeNull()
   })
 

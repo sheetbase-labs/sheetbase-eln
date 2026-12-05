@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { ObjectLink } from '#/components/ui/object-link'
 import { splitRefs, useRecordRef } from '#/lib/record-refs'
 
@@ -9,21 +10,24 @@ function Ref({ identifier }: { identifier: string }) {
   return <ObjectLink kind={kind} identifier={identifier} />
 }
 
-/**
- * Text in which every identifier that names a real record is a link, with
- * peek and Alt-click like any other. The rest is left exactly as written.
- */
 export function LinkedText({ text }: { text: string }) {
+  const counts = new Map<string, number>()
+
   return (
     <>
-      {splitRefs(text).map((part, index) =>
-        part.ref ? (
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- splitRefs derives the parts from one string in order; the same reference can repeat, so the offset plus text is the only identity.
-          <Ref key={`${index}-${part.text}`} identifier={part.text} />
+      {splitRefs(text).map((part) => {
+        const base = `${part.ref ? 'ref' : 'text'}:${part.text}`
+        const occurrence = counts.get(base) ?? 0
+
+        counts.set(base, occurrence + 1)
+        const key = `${base}:${occurrence}`
+
+        return part.ref ? (
+          <Ref key={key} identifier={part.text} />
         ) : (
-          part.text
-        ),
-      )}
+          <Fragment key={key}>{part.text}</Fragment>
+        )
+      })}
     </>
   )
 }

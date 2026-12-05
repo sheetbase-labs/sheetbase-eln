@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { PluginParserList } from '#/components/settings/plugin-parser-table'
 
-/** Instrument readers that installed plugins add, under Settings → Instruments. */
 const meta = {
   title: 'Plugins/Instrument parsers',
   component: PluginParserList,
@@ -39,5 +38,4 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** Nothing is shown when no plugin adds a parser. */
 export const None: Story = { args: { parsers: [] } }

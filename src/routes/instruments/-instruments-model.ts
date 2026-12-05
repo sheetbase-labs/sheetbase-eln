@@ -1,10 +1,3 @@
-/**
- * The Instruments registry's reads, tab counts, filters and columns.
- *
- * The route file describes the screen; this module owns which tab and filters
- * are in view, what each tab counts, and the registry columns the list, its
- * menu and its export share. Its inspector keeps its own model.
- */
 import { useListArrange } from '#/components/inventory/list-arrange'
 import { useCallback, useMemo } from 'react'
 
@@ -35,7 +28,6 @@ import { useColumnFilter } from '#/components/inventory/column-filter'
 import type { FilterParam } from '#/lib/search-filter'
 import { instrumentColumns } from './-instruments-columns'
 
-/** The Instruments screen's search: the tab in view, the filters applied, and any named instrument. */
 export interface InstrumentsSearch {
   tab?: 'all' | 'connected' | 'calibration' | 'retired' | 'usage'
   q?: string
@@ -48,7 +40,6 @@ export interface InstrumentsSearch {
   new?: true
 }
 
-/** One of the registry's tabs. */
 export type InstrumentsTab = NonNullable<InstrumentsSearch['tab']>
 
 export const tabLabels = {
@@ -59,7 +50,6 @@ export const tabLabels = {
   usage: t('spend.usage.tab'),
 } as const
 
-/** The workspace and person the registry reads on behalf of. */
 export interface InstrumentsContext {
   workspace?: {
     id?: string
@@ -69,31 +59,23 @@ export interface InstrumentsContext {
   user: { id: string; name: string }
 }
 
-/**
- * The list's writes to the URL: one updater over the search it already holds.
- * Narrowed to the calls this screen makes, so the route's own navigate fits.
- */
 export type InstrumentsNavigate = (options: {
   to?: '/instruments'
   search?: (current: InstrumentsSearch) => InstrumentsSearch
   replace?: boolean
 }) => Promise<void>
 
-/** The intake method an offered choice names, or nothing when it is not one of them. */
 export function intakeMethodOf(value: string): IntakeMethod | null {
   return INTAKE_METHODS.find((method) => method.value === value)?.value ?? null
 }
 
-/** The calibration standing of one instrument, as its column and inspector read it. */
 type StandingOf = (id: string) => ReturnType<typeof calibrationState>
 
-/** What each tab counts: the rows that tab lists, not every row in the table. */
 export function instrumentTabCounts(
   rows: InstrumentRow[],
   standingOf: StandingOf,
 ): Record<InstrumentsTab, number> {
   return {
-    // "All" is the in-service registry: retired instruments have their own tab.
     all: rows.filter((i) => !i.retiredAt).length,
     connected: rows.filter(
       (i) =>
@@ -112,7 +94,6 @@ export function instrumentTabCounts(
   }
 }
 
-/** The instruments the active tab and filters select. */
 export function visibleInstruments(input: {
   rows: InstrumentRow[]
   tab: InstrumentsTab
@@ -159,7 +140,6 @@ export function visibleInstruments(input: {
   })
 }
 
-/** Everything the registry list reads, derives and writes. */
 export function useInstrumentsList(input: {
   search: InstrumentsSearch
   navigate: InstrumentsNavigate
@@ -183,8 +163,6 @@ export function useInstrumentsList(input: {
 
   const role = context.workspace?.role
 
-  // Registering, retiring and setting up instruments follows the Instruments
-  // row on the Roles page; the database checks the same rule.
   const canManageInstruments = canManageSettings(
     context.workspace,
     'instruments',
@@ -194,10 +172,6 @@ export function useInstrumentsList(input: {
 
   const lastImports = imports.data ?? new Map()
 
-  // The inspector reports health from the parser's own state, so the list does too:
-  // an automated method with no validated parser is "Parser not validated" here as
-  // well, not "Waiting for first data". Until the parsers load, the list passes no
-  // opinion and falls back to the import evidence.
   const readiness = parserReadiness.data
 
   const healthFor = (instrument: InstrumentRow) =>
@@ -334,5 +308,4 @@ export function useInstrumentsList(input: {
   }
 }
 
-/** What the registry list's sections read and call. */
 export type InstrumentsListModel = ReturnType<typeof useInstrumentsList>

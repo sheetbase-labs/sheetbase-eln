@@ -54,9 +54,6 @@ export function useGridHandle(
     [handleRef],
   )
 
-  // The engine announces its handle once. Development's double mount runs
-  // this cleanup in between, which would leave the host with no handle, so a
-  // remount with a live engine that was told "none" announces it again.
   const announcedRef = useRef(false)
   useEffect(() => {
     if (handleRef.current && !announcedRef.current) {

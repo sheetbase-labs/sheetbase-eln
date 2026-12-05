@@ -47,16 +47,6 @@ import { SemanticSearchSection } from '#/components/settings/semantic-search-sec
 import { MODEL_NAMES } from '#/lib/metrics'
 import { t } from '#/copy'
 
-/**
- * AI-04 — workspace AI policy.
- *
- * One page owns the on/off switch, which AI the lab uses, the consent to send
- * data to an outside AI service, and the per-request budget. Every control
- * saves the moment it changes (the screen updates at once and a toast offers
- * Undo); nothing here has a Save button. Provider keys never appear here: a
- * profile names a server environment variable, and the page only shows
- * whether that key is present.
- */
 export const Route = createFileRoute('/settings/workspace/ai')({
   component: AiSettingsPage,
 })
@@ -90,8 +80,6 @@ const aiSettingsKey = (workspaceId: string) => ['ai-settings', workspaceId]
 
 const MICRO_PER_DOLLAR = 1_000_000
 
-/** A dollar amount for a field the server keeps in millionths of a dollar. The
- * text is held here so a half-typed "0." is not rounded away under the cursor. */
 function DollarInput({
   micro,
   onChange,
@@ -147,7 +135,6 @@ function AiSettingsPage() {
   return <WorkspaceAiSettingsForm key={workspaceId} workspaceId={workspaceId} />
 }
 
-/** What the person is about to switch on while consent is still missing. */
 type ConsentIntent = Partial<Pick<FormState, 'enabled' | 'providerProfile'>>
 
 function WorkspaceAiSettingsForm({ workspaceId }: { workspaceId: string }) {
@@ -166,8 +153,6 @@ function WorkspaceAiSettingsForm({ workspaceId }: { workspaceId: string }) {
   const settings = view?.settings
   const canManage = view?.canManage ?? false
 
-  /** Apply a change on screen at once, save it, and put the screen back with
-   * an error if the save fails. The toast offers Undo for a saved change. */
   const commit = async (patch: Partial<FormState>, undo = true) => {
     const current = queryClient.getQueryData<AiSettingsView>(key)
 
@@ -362,7 +347,6 @@ function WorkspaceAiSettingsForm({ workspaceId }: { workspaceId: string }) {
   )
 }
 
-/** The one question asked before data can go to an outside AI service. */
 function ConsentDialog({
   label,
   onClose,
@@ -393,8 +377,6 @@ function ConsentDialog({
   )
 }
 
-/** One banner for everything that keeps the assistant from working, each
- * line pointing at the setting an owner changes to fix it. */
 function AiNotices({
   readiness,
   providerConfigError,
@@ -630,11 +612,10 @@ function AiBudget({
   onChange: (patch: Partial<FormState>) => void
   canManage: boolean
 }) {
-  // react-doctor-disable-next-line react-doctor/no-derived-useState -- The caller keys this component by the saved values, so a save or an Undo remounts it with fresh text; typing is held here until the field is left.
-  const [tokens, setTokens] = useState(maxTokens)
-  // react-doctor-disable-next-line react-doctor/no-derived-useState -- Same as above.
-  const [cost, setCost] = useState(maxCost)
+  const [draft, setDraft] = useState<{ tokens?: number; cost?: number }>({})
 
+  const tokens = draft.tokens ?? maxTokens
+  const cost = draft.cost ?? maxCost
   const tokensOk = tokensValid(tokens)
   const costOk = costValid(cost)
 
@@ -655,7 +636,12 @@ function AiBudget({
             max={AI_SETTINGS_MAX_TOKENS_CEILING}
             step={1}
             value={Number.isFinite(tokens) ? tokens : ''}
-            onChange={(event) => setTokens(Number(event.target.value))}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                tokens: Number(event.target.value),
+              }))
+            }
             onBlur={() => {
               if (tokensOk && tokens !== maxTokens)
                 onChange({ maxTokensPerCall: tokens })
@@ -670,7 +656,9 @@ function AiBudget({
         >
           <DollarInput
             micro={maxCost}
-            onChange={setCost}
+            onChange={(next) =>
+              setDraft((current) => ({ ...current, cost: next }))
+            }
             onBlur={() => {
               if (costOk && cost !== maxCost)
                 onChange({ maxCostMicrousdPerCall: cost })

@@ -231,8 +231,8 @@ function csvCell(value: ScientificRowWire[string]) {
         ? numeric.toExponential(15).replace(/\.?(0+)(e)/, '$2')
         : Number(numeric.toPrecision(15)).toString()
   } else {
-    // oxlint-disable-next-line typescript/no-base-to-string -- A scientific cell is a scalar; a malformed wire row keeps the rendering this writer has always produced rather than being dropped.
-    text = String(value)
+    const textValue = z.string().safeParse(value)
+    text = textValue.success ? textValue.data : JSON.stringify(value)
   }
 
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text

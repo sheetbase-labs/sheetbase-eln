@@ -3,15 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { Button } from '#/components/ui/button'
 import { Toaster, toast } from '#/components/ui/sonner'
 
-/**
- * Feedback for an action you just took. It is bottom centre, lasts 6 s, and sits
- * on the inverse surface with a dot whose colour carries success or failure. The
- * sentence is the message; nothing else on the screen changes to say the same
- * thing.
- *
- * The legacy `UI/Sonner` story covers `src/components/ui/sonner.tsx`, whose
- * `Toaster` is the stock one. This is the styled forward one the app mounts.
- */
 const meta = {
   title: 'UI/Sonner',
   component: Toaster,
@@ -23,7 +14,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Fire the toasts by hand: they are the only thing this component renders. */
 export const Default: Story = {
   render: () => (
     <>
@@ -46,7 +36,6 @@ export const Default: Story = {
   ),
 }
 
-/** A reversible action offers it, which is the one control a toast may carry. */
 export const WithUndo: Story = {
   render: () => (
     <>
@@ -64,7 +53,6 @@ export const WithUndo: Story = {
   ),
 }
 
-/** A failure keeps its sentence short and puts the reason on the second line. */
 export const FailureWithReason: Story = {
   render: () => (
     <>

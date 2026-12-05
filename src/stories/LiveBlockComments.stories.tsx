@@ -8,11 +8,6 @@ import type { CommentWire } from '#/lib/comments-data'
 
 import { screenQueryClient } from './screen-stories'
 
-/**
- * Per-block discussion for a deployment without the collaboration room. The
- * button shows the count of open threads anchored to this block; the threads
- * are ordinary comment rows read through one query, which a story seeds.
- */
 const RECORD_ID = 'record-1'
 const BLOCK_ID = 'block-results'
 
@@ -67,8 +62,6 @@ const meta = {
   },
   decorators: [
     (Story, context) => {
-      // Storybook keeps `parameters` as an open bag; every story in this file
-      // supplies the client it seeded, built by `screenQueryClient`.
       const client: QueryClient = context.parameters.client
 
       return (
@@ -86,8 +79,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Two open threads on the block: the button carries the count. */
 export const OpenThreads: Story = { parameters: { client: open } }
 
-/** No threads: the button stays hidden until the block is hovered or focused. */
 export const NoThreads: Story = { parameters: { client: none } }

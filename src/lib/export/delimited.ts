@@ -1,43 +1,44 @@
-/**
- * DATA-02 delimited (CSV/TSV) serializers.
- *
- * These helpers are dependency-free so client code can build a CSV without
- * pulling the node-only export stack (`zip.ts` uses `node:zlib`) into the
- * browser bundle. `serializers.ts` re-exports them for the server export path.
- */
+import { z } from 'zod'
 
 export interface ExportField {
-  /** Stable field identity (uuid) — doubles as the raw values key. */
   id: string
   key: string
   label: string
   logicalType: string
   nullable: boolean
-  /** Display unit from canonical quantity metadata (e.g. storageUnit). */
+
   unit: string | null
 }
 
-/** Canonical Dataset row mapped onto machine-readable field keys. */
+export type ExportCellValue =
+  | string
+  | number
+  | boolean
+  | bigint
+  | null
+  | undefined
+  | { toString: () => string }
+
+export const exportCellValueSchema: z.ZodType<ExportCellValue> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.bigint(),
+    z.null(),
+    z.array(exportCellValueSchema),
+    z.record(z.string(), exportCellValueSchema),
+  ]),
+)
+
 export interface ExportRow {
   rowId: string
   revision: number | string
-  // Export callers may supply arbitrary JavaScript values for formatting.
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-  values: Record<string, unknown>
+
+  values: Record<string, ExportCellValue>
 }
 
-// ---------------------------------------------------------------------------
-// Value formatting.
-// ---------------------------------------------------------------------------
-
-/**
- * Render one typed cell for delimited output. Category/reference values stay
- * as their stable option/target ids; resolving them to display labels would
- * require a second read path, so exports keep stable identities.
- */
-// The public formatter accepts arbitrary JavaScript values and stringifies them.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
-export function formatCell(field: ExportField, value: unknown): string {
+export function formatCell(field: ExportField, value: ExportCellValue): string {
   if (value === null || value === undefined) return ''
 
   if (field.logicalType === 'boolean') {
@@ -46,8 +47,6 @@ export function formatCell(field: ExportField, value: unknown): string {
     if (value === false) return 'false'
   }
 
-  // Preserve the public formatter's JavaScript coercion, including objects.
-  // oxlint-disable-next-line typescript/no-base-to-string
   return String(value)
 }
 

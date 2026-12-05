@@ -1,20 +1,3 @@
-/**
- * Plugin work that is called by name: operations, calculators, pipeline
- * steps and publishers.
- *
- * The three read the same way from outside: named inputs in, named outputs
- * back. A calculator is an operation that only reads. A pipeline step is an
- * operation whose inputs are tables (a list of row objects each) and whose one
- * output, `rows`, is the table it makes. Treating them as one shape means the
- * assistant tool, the MCP tool, the API route and the pipeline action are
- * generated once and cover all three, and a plugin author declares what the
- * work is, not how it is exposed.
- *
- * Ids are unique across the three in one plugin, because they share one name,
- * `plugin.<key>.<id>`. The manifest check refuses a repeat.
- *
- * Pure and browser safe.
- */
 import type { ExtensionManifest } from './manifest'
 import type { ExtensionOperationDeclaration, ExtensionField } from './points'
 
@@ -31,20 +14,18 @@ export function isCallablePoint(value: string): value is CallablePoint {
   return CALLABLE_POINTS.some((point) => point === value)
 }
 
-/** How the Python function is called: a dictionary in, or named tables in. */
 export type CallableRunKind = 'operation' | 'step' | 'publish'
 
 export interface CallableItem {
   point: CallablePoint
   id: string
-  /** The shape every surface reads. */
+
   declaration: ExtensionOperationDeclaration
   runKind: CallableRunKind
-  /** For a step: which inputs are tables (the rest are settings). */
+
   tableNames: string[]
 }
 
-/** The output every pipeline step has: the table it made. */
 export const STEP_OUTPUT_NAME = 'rows'
 
 export function callableItems(manifest: ExtensionManifest): CallableItem[] {
@@ -145,7 +126,7 @@ export function callableItems(manifest: ExtensionManifest): CallableItem[] {
         runner: publisher.runner,
       },
       runKind: 'publish',
-      // `rows` is a table in the pipeline editor: it can be bound to the result so far.
+
       tableNames: [PUBLISHER_ROWS],
     })
   }
@@ -153,7 +134,6 @@ export function callableItems(manifest: ExtensionManifest): CallableItem[] {
   return out
 }
 
-/** The reserved input names of a publisher; its own parameters can't use them. */
 export const PUBLISHER_ROWS = 'rows'
 export const PUBLISHER_NAME = 'name'
 

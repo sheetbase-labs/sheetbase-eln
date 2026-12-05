@@ -1,8 +1,3 @@
-/**
- * The figures of a signed record, worked out on the server so the PDF can draw
- * them. A frozen chart carries its series; a frozen analysis is rebuilt from
- * the Dataset Version it pinned, the same way the notebook draws it.
- */
 import { z } from 'zod'
 
 import {
@@ -149,7 +144,6 @@ function chartBlockFigure(title: string, payload: Payload): PdfFigure | null {
   )
 }
 
-/** Every analysis and chart block of a snapshot, keyed by block id. */
 export async function buildRecordFigures(
   blockSnapshot: z.infer<typeof z.json>,
   token: string,

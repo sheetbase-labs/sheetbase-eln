@@ -24,12 +24,6 @@ const LEGEND_LABELS: Record<LegendPosition, string> = {
   hidden: t('data.figureControls.hidden'),
 }
 
-/**
- * Publication figure controls for the chart inspector: the axis title, unit
- * and range, the legend and the caption. Blank fields fall back to the
- * defaults the chart already uses (the field's own label and unit, an
- * automatic range), so nothing here has to be filled in to get a figure.
- */
 export function FigureControls({
   spec,
   onSpecChange,

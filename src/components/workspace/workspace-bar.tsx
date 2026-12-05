@@ -42,7 +42,7 @@ export function WorkspaceBar({
   shelfOpen: boolean
   shelfCount: number
   layouts: SavedLayout[]
-  /** Layouts every member of the workspace can open. */
+
   teamLayouts: SavedLayout[]
   onShareLayout: () => void
   onRemoveTeamLayout: (id: string) => void
@@ -55,7 +55,7 @@ export function WorkspaceBar({
   onSave: (naming?: string) => void
   onOpenLayout: (id: string) => void
   onDeleteLayout: (id: string) => void
-  /** Narrow screens show one pane at a time; chips pick which. */
+
   paneChips?: React.ReactNode
 }) {
   const [editing, setEditing] = useState<string | null>(null)

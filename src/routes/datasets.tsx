@@ -62,13 +62,11 @@ const tabs = ['all', 'mine', 'issues', 'locked', 'archived'] as const
 
 type DatasetTab = (typeof tabs)[number]
 
-/** Whether a dataset belongs in a list tab, for the person signed in. */
 function inDatasetTab(
   row: DatasetListRow,
   tabId: DatasetTab,
   userId: string,
 ): boolean {
-  // An archived dataset is out of every working list.
   if (tabId === 'archived') return row.archived
 
   if (row.archived) return false
@@ -82,7 +80,6 @@ function inDatasetTab(
   return row.reviewState === 'locked'
 }
 
-/** What the registry reads from the URL. */
 interface DatasetsSearch {
   q?: string
   tab?: DatasetTab | 'pipelines' | 'versions'
@@ -91,7 +88,6 @@ interface DatasetsSearch {
   filter?: FilterParam
 }
 
-/** The registry's search parameters; a value the URL cannot express reads as absent. */
 const DATASETS_SEARCH = z.object({
   q: z.string().optional().catch(undefined),
   dataset: z.string().optional().catch(undefined),
@@ -123,12 +119,8 @@ const tabLabel: Record<DatasetTab, string> = {
   archived: t('data.datasetsList.archived'),
 }
 
-/** UI port (roadmap-4/ui-app3): the dataset registry list, wired to
- * dataset_list_summary. The explorer/rows/snapshots/compare child routes and
- * the import flow follow. */
 export const Route = createFileRoute('/datasets')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; DATASETS_SEARCH decodes every key this route reads.
-  validateSearch: (search: Record<string, unknown>): DatasetsSearch => {
+  validateSearch: (search): DatasetsSearch => {
     const parsed = DATASETS_SEARCH.safeParse(search)
 
     return parsed.success ? parsed.data : {}
@@ -197,7 +189,6 @@ function DatasetsList() {
     return counted
   }, [rows, userId])
 
-  // Most recently updated first, until a column header is clicked.
   const sorted = useMemo(
     () => [...rows].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [rows],
@@ -341,7 +332,6 @@ function DatasetsList() {
   )
 }
 
-/** The list header: what the registry holds, its tabs and the create actions. */
 function DatasetListHeader({
   canImport,
   tab,
@@ -400,7 +390,6 @@ function DatasetListHeader({
   )
 }
 
-/** The search box; typing rewrites the `q` parameter in place. */
 function DatasetSearchBar({
   filter,
   q,
@@ -424,7 +413,6 @@ function DatasetSearchBar({
   )
 }
 
-/** The registry itself: the grid, the phone list, and the empty state. */
 function DatasetResults({
   query,
   visible,
@@ -503,13 +491,11 @@ function DatasetResults({
   )
 }
 
-/** The words an empty registry shows: a title and the line under it. */
 interface EmptyCopy {
   title: string
   description: string
 }
 
-/** What an empty registry says, given the filter and the person's access. */
 function noDatasetsCopy(
   q: string,
   tab: DatasetTab,
@@ -545,7 +531,6 @@ function noDatasetsCopy(
   }
 }
 
-/** The way out of an empty registry: clear the search, or import a file. */
 function EmptyDatasetsAction({
   q,
   tab,
@@ -582,7 +567,6 @@ function EmptyDatasetsAction({
   )
 }
 
-/** Why the registry is empty, and the way out of it. */
 function NoDatasets({
   q,
   tab,

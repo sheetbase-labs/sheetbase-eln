@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { RefObject, UIEvent } from 'react'
 
-/** Props for the pane's scrolling container. */
 export interface PaneScroll {
   onScrollCapture: (event: UIEvent<HTMLElement>) => void
   onWheelCapture: () => void
@@ -12,41 +11,28 @@ export interface PaneScroll {
   onPointerDownCapture: () => void
 }
 
-/** How long a list is held where it was left, once its rows are back. */
 const SETTLE_MS = 2500
 
-/** How long a returning page gets to bring its rows back before we stop looking. */
 const FIND_MS = 10_000
 
-/** Where a pane's scrollers were left, per page it has shown. */
 const left = new Map<string, Map<string, number>>()
 
-/** How long after a wheel, touch or key press a scroll still counts as theirs. */
 const INPUT_MS = 1500
 
-/** Forget every remembered position (tests, and a closed pane's pages). */
 export function resetPaneScroll(): void {
   left.clear()
 }
 
-/** Every element in the pane with exactly these classes, in page order. */
 function twinsOf(root: HTMLElement, classes: string): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>('*')).filter(
     (el) => el.className === classes,
   )
 }
 
-/** A scroller named by its classes and its place among its twins in the pane. */
 function nameOf(root: HTMLElement, el: HTMLElement): string {
   return `${el.className}#${twinsOf(root, el.className).indexOf(el)}`
 }
 
-/**
- * A list keeps its place. Going into a record from a long list and coming back
- * (back button, breadcrumb, the pane's trail) puts the list where it was left,
- * instead of at the top. Scrollers are found as the page draws, since rows
- * arrive after the page does, and a person who starts scrolling first wins.
- */
 export function usePaneScroll(
   rootRef: RefObject<HTMLElement | null>,
   pageKey: string,
@@ -69,9 +55,6 @@ export function usePaneScroll(
 
       const name = nameOf(root, target)
 
-      // A list pushed back to the top as the page is left (rows swapped for a
-      // skeleton, a refetch) is not the person scrolling there: only a scroll
-      // to the top that follows their own input replaces where they were.
       const byPerson = performance.now() - lastInput.current < INPUT_MS
 
       if (target.scrollTop === 0 && !byPerson) return
@@ -96,9 +79,6 @@ export function usePaneScroll(
     root.addEventListener('keydown', stop)
     remembering.current = false
 
-    // Keep putting the list back for a moment: rows that arrive late, or a
-    // refetch swapping a skeleton for rows, can reset the scroller after it was
-    // first restored. Anything the person does themselves ends this at once.
     let restoredAt: number | undefined
 
     const tick = () => {
@@ -117,8 +97,6 @@ export function usePaneScroll(
         }
       }
 
-      // The hold starts when the rows are back, not when the page is: on a
-      // slow connection they can take seconds to arrive.
       const now = performance.now()
 
       const holding =

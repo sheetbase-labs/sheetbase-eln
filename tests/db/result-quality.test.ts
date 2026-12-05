@@ -1,8 +1,3 @@
-/**
- * Result quality (migrations 0080-0083): result limits with pass / alert / fail
- * verdicts, the incident log starter model, legal holds and retention rules.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

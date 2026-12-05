@@ -1,4 +1,15 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import {
+  cleanup,
+  render as renderRaw,
+  screen,
+  within,
+} from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -24,98 +35,27 @@ import {
 } from './$recordId/-notebook-page'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
 
-/** One search value a link carries, as the router accepts it. */
-type LinkSearch = Record<string, string>
+let initialUrl = '/'
 
-/** The props the router's `Link` is given: the destination and its parameters. */
-interface MockLinkProps extends React.ComponentProps<'a'> {
-  to?: string
-  params?: Record<string, string>
-  search?: LinkSearch
-  children: React.ReactNode
+async function render(ui: React.ReactNode) {
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => ui }),
+    history: createMemoryHistory({ initialEntries: [initialUrl] }),
+  })
+
+  await router.load()
+
+  return renderRaw(<RouterProvider router={router} />)
 }
-
-/** One recorded `Link` destination: the route, its parameters and its search. */
-interface LinkCall {
-  to?: string
-  params?: Record<string, string>
-  search?: LinkSearch
-}
-
-/** Where the router says the page is: the search it was opened with. */
-interface RouterLocation {
-  search: LinkSearch
-  hash: string
-}
-
-// Record router Link invocations so tests can assert canonical destinations.
-const linkCalls = vi.hoisted(() => {
-  const calls: LinkCall[] = []
-
-  return { calls }
-})
-
-const routerLocation = vi.hoisted((): RouterLocation => ({
-  search: {},
-  hash: '',
-}))
-
-// Stub the router Link as a plain anchor that interpolates $params so no
-// route tree is required. createFileRoute/redirect are stubbed so the route
-// module loads without a router context.
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time, and these suites render one notebook surface on its own; the recorded Link is how they assert the canonical destinations it builds.
-vi.mock('@tanstack/react-router', () => ({
-  useRouter: () => ({ invalidate: async () => {} }),
-  createFileRoute: () => () => ({
-    useRouteContext: () => ({}),
-    useParams: () => ({ projectId: 'p1', recordId: 'r1' }),
-    useSearch: () => ({}),
-  }),
-  getRouteApi: () => ({
-    useRouteContext: () => ({}),
-    useParams: () => ({ projectId: 'p1', recordId: 'r1' }),
-    useSearch: () => ({}),
-  }),
-  redirect: (opts: { to: string; search?: LinkSearch }) => opts,
-  useBlocker: () => ({ status: 'idle' }),
-  useNavigate: () => vi.fn(),
-  useRouterState: (options?: {
-    select?: (state: { location: typeof routerLocation }) => boolean
-  }) => {
-    const state = { location: routerLocation }
-
-    return options?.select ? options.select(state) : state
-  },
-  Link: ({ to, params, search, children, ...props }: MockLinkProps) => {
-    linkCalls.calls.push({ to, params, search })
-    let href = to ?? '#'
-
-    if (params) {
-      for (const [k, v] of Object.entries(params)) {
-        href = href.replace(`$${k}`, encodeURIComponent(v))
-      }
-    }
-
-    return (
-      <a href={href} {...props}>
-        {children}
-      </a>
-    )
-  },
-}))
 
 afterEach(() => {
   cleanup()
-  linkCalls.calls.length = 0
-  routerLocation.search = {}
+  initialUrl = '/'
 })
 
-// jsdom lacks the Range geometry prosemirror reads when the editor scrolls
-// the selection into view after an undo/redo; stub it like the
-// NotebookDocument tests do.
 beforeAll(() => {
   document.elementFromPoint = () => null
-  // jsdom reports no layout, so its own empty rect list is what the editor reads.
+
   const noRects = document.createElement('div').getClientRects()
 
   Range.prototype.getClientRects = () => noRects
@@ -148,11 +88,6 @@ const archivedRecord: NotebookRecord = {
   archivedAt: '2026-07-19T00:00:00.000Z',
 }
 
-/**
- * The header's print-only provenance line. On screen the record's kind, status,
- * notebook lifecycle, project and dates live in the inspector, where each is
- * labelled; the header itself is the title, the identifier and the actions.
- */
 function provenance(): string {
   return (
     document.querySelector('[data-testid="record-provenance"]')?.textContent ??
@@ -160,7 +95,7 @@ function provenance(): string {
   )
 }
 
-function renderWithQuery(ui: React.ReactNode) {
+async function renderWithQuery(ui: React.ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -170,7 +105,6 @@ function renderWithQuery(ui: React.ReactNode) {
   )
 }
 
-/** The record's actions are in one ⋯ menu; open it and name what it offers. */
 async function menuActions() {
   await userEvent.click(
     screen.getByRole('button', { name: 'More record actions' }),
@@ -181,8 +115,8 @@ async function menuActions() {
 }
 
 describe('StickyRecordHeader', () => {
-  it('shows the kind, identifier, status, title and project context', () => {
-    renderWithQuery(
+  it('shows the kind, identifier, status, title and project context', async () => {
+    await renderWithQuery(
       <StickyRecordHeader
         record={record}
         projectName="Stability Programme"
@@ -197,15 +131,15 @@ describe('StickyRecordHeader', () => {
     expect(provenance()).toContain('In progress')
     expect(provenance()).toContain('Working')
     expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy()
-    // One main button; the rest are in the ⋯ menu.
+
     expect(
       screen.getByRole('button', { name: 'More record actions' }),
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
   })
 
-  it('leaves the title and identifier to the experiment page when embedded', () => {
-    renderWithQuery(
+  it('leaves the title and identifier to the experiment page when embedded', async () => {
+    await renderWithQuery(
       <StickyRecordHeader
         embedded
         record={record}
@@ -220,7 +154,7 @@ describe('StickyRecordHeader', () => {
   })
 
   it('offers the rare record actions from the overflow', async () => {
-    renderWithQuery(
+    await renderWithQuery(
       <StickyRecordHeader
         record={record}
         projectName="Stability Programme"
@@ -234,7 +168,7 @@ describe('StickyRecordHeader', () => {
   })
 
   it('offers Duplicate only for an experiment, never for a protocol', async () => {
-    renderWithQuery(
+    await renderWithQuery(
       <StickyRecordHeader
         record={{ ...record, kind: 'protocol_template' }}
         projectName="Stability Programme"
@@ -245,18 +179,18 @@ describe('StickyRecordHeader', () => {
     expect(await menuActions()).not.toContain('Duplicate')
   })
 
-  it('keeps tags in the properties inspector instead of the document header', () => {
-    renderWithQuery(<StickyRecordHeader record={record} projectName={null} />)
+  it('keeps tags in the properties inspector instead of the document header', async () => {
+    await renderWithQuery(
+      <StickyRecordHeader record={record} projectName={null} />,
+    )
     expect(screen.queryByText('stability')).toBeNull()
     expect(screen.queryByText('qPCR')).toBeNull()
   })
 
-  // NOTE-04: the submit dialog's readiness checklist reflects the live
-  // unsaved-draft signal routed from NotebookDocument.
   it('surfaces unsaved drafts in the submit dialog readiness checklist', async () => {
     const user = userEvent.setup()
 
-    renderWithQuery(
+    await renderWithQuery(
       <StickyRecordHeader
         record={record}
         projectName="Stability Programme"
@@ -299,7 +233,7 @@ describe('StickyRecordHeader withdraws a submission from the notebook menu', () 
   })
 
   async function menuItems(submittedBy: string) {
-    renderWithQuery(
+    await renderWithQuery(
       <StickyRecordHeader
         record={record}
         projectName="Stability"
@@ -323,8 +257,8 @@ describe('StickyRecordHeader withdraws a submission from the notebook menu', () 
 
 describe('StickyRecordHeader reopens the task the person left', () => {
   it('opens the Submit dialog on return from certifying a signature', async () => {
-    routerLocation.search = { reopen: 'submit' }
-    renderWithQuery(
+    initialUrl = '/?reopen=submit'
+    await renderWithQuery(
       <StickyRecordHeader
         record={record}
         projectName="Stability Programme"
@@ -337,8 +271,8 @@ describe('StickyRecordHeader reopens the task the person left', () => {
     ).toBeTruthy()
   })
 
-  it('leaves the dialog closed when nothing was left open', () => {
-    renderWithQuery(
+  it('leaves the dialog closed when nothing was left open', async () => {
+    await renderWithQuery(
       <StickyRecordHeader
         record={record}
         projectName="Stability Programme"
@@ -353,8 +287,8 @@ describe('StickyRecordHeader reopens the task the person left', () => {
 })
 
 describe('ArchivedBanner', () => {
-  it('announces the archived, read-only state', () => {
-    render(<ArchivedBanner />)
+  it('announces the archived, read-only state', async () => {
+    await render(<ArchivedBanner />)
     const status = screen.getByRole('status')
     expect(status.textContent).toContain('archived')
     expect(status.textContent).toContain('read-only')
@@ -368,9 +302,9 @@ describe('ArchivedBanner', () => {
         NonNullable<React.ComponentProps<typeof ArchivedBanner>['onRestore']>
       >()
       .mockRejectedValueOnce(new Error('permission denied for table records'))
-      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce(undefined)
 
-    render(<ArchivedBanner onRestore={onRestore} />)
+    await render(<ArchivedBanner onRestore={onRestore} />)
     expect(screen.getByRole('status').textContent).toContain(
       'anyone who can edit the project can restore it',
     )
@@ -383,9 +317,9 @@ describe('ArchivedBanner', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('J-NBK-17 sends the reader to project settings when the project is archived', () => {
+  it('J-NBK-17 sends the reader to project settings when the project is archived', async () => {
     const onRestore = vi.fn()
-    render(
+    await render(
       <ArchivedBanner projectId="p1" projectArchived onRestore={onRestore} />,
     )
     expect(
@@ -406,8 +340,8 @@ const lockedRecord: NotebookRecord = {
 }
 
 describe('HistoricalEvidenceBanner', () => {
-  it('returns the scientist to the working Notebook', () => {
-    render(<HistoricalEvidenceBanner recordId="r1" />)
+  it('returns the scientist to the working Notebook', async () => {
+    await render(<HistoricalEvidenceBanner recordId="r1" />)
     expect(screen.getByRole('status').textContent).toContain(
       'Viewing submitted evidence',
     )
@@ -420,8 +354,8 @@ describe('HistoricalEvidenceBanner', () => {
 })
 
 describe('LockedBanner', () => {
-  it('announces the locked, frozen state with the approved revision', () => {
-    render(<LockedBanner record={lockedRecord} />)
+  it('announces the locked, frozen state with the approved revision', async () => {
+    await render(<LockedBanner record={lockedRecord} />)
     const status = screen.getByRole('status')
     expect(status.textContent).toContain('submitted')
     expect(status.textContent).toContain('frozen')
@@ -431,7 +365,7 @@ describe('LockedBanner', () => {
 
 describe('StickyRecordHeader — lock state', () => {
   it('shows a Submitted badge when the record is locked', async () => {
-    renderWithQuery(
+    await renderWithQuery(
       <StickyRecordHeader
         record={lockedRecord}
         projectName="Stability"
@@ -446,8 +380,8 @@ describe('StickyRecordHeader — lock state', () => {
     expect(await menuActions()).toContain('Open review')
   })
 
-  it('shows snapshot title in the header for a historical revision', () => {
-    renderWithQuery(
+  it('shows snapshot title in the header for a historical revision', async () => {
+    await renderWithQuery(
       <StickyRecordHeader
         record={{
           ...record,
@@ -472,7 +406,7 @@ describe('StickyRecordHeader — lock state', () => {
   })
 
   it('hides Duplicate on a historical revision after amendment and live metadata edits', async () => {
-    renderWithQuery(
+    await renderWithQuery(
       <StickyRecordHeader
         record={{
           ...record,
@@ -498,8 +432,8 @@ describe('StickyRecordHeader — lock state', () => {
     expect(provenance()).toContain('Submitted')
   })
 
-  it('keeps Duplicate on the working Notebook after amendment', () => {
-    renderWithQuery(
+  it('keeps Duplicate on the working Notebook after amendment', async () => {
+    await renderWithQuery(
       <StickyRecordHeader
         record={{
           ...record,
@@ -517,7 +451,7 @@ describe('StickyRecordHeader — lock state', () => {
   })
 
   it('shows Open review but not Sign while the submission is unsigned', async () => {
-    renderWithQuery(
+    await renderWithQuery(
       <StickyRecordHeader
         record={record}
         projectName="Stability"
@@ -555,7 +489,7 @@ describe('StickyRecordHeader — lock state', () => {
   })
 
   it('shows Sign and Open review for an approved but still unlocked Notebook', async () => {
-    renderWithQuery(
+    await renderWithQuery(
       <StickyRecordHeader
         record={record}
         projectName="Stability"
@@ -593,8 +527,8 @@ describe('StickyRecordHeader — lock state', () => {
 })
 
 describe('NotebookCanvas — locked record', () => {
-  it('renders read-only when the record is locked (no client/queryClient)', () => {
-    render(
+  it('renders read-only when the record is locked (no client/queryClient)', async () => {
+    await render(
       <NotebookCanvas
         record={lockedRecord}
         blocks={[
@@ -613,19 +547,18 @@ describe('NotebookCanvas — locked record', () => {
         onRetry={() => {}}
       />,
     )
-    // The read-only document renders the block content without an add-block
-    // control.
+
     expect(screen.queryByText('+ Block')).toBeNull()
   })
 })
 
 describe('NotebookCanvas', () => {
-  it('renders view-only for a reader without record.create (EXP-04.5)', () => {
+  it('renders view-only for a reader without record.create (EXP-04.5)', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
 
-    render(
+    await render(
       <QueryClientProvider client={client}>
         <NotebookCanvas
           record={record}
@@ -649,13 +582,12 @@ describe('NotebookCanvas', () => {
         />
       </QueryClientProvider>,
     )
-    // The editable path is never handed to a viewer: no add-block control,
-    // even though the record is neither archived nor locked.
+
     expect(screen.queryByText('+ Block')).toBeNull()
   })
 
-  it('shows a loading state', () => {
-    const { container } = render(
+  it('shows a loading state', async () => {
+    const { container } = await render(
       <NotebookCanvas
         record={record}
         blocks={[]}
@@ -669,8 +601,8 @@ describe('NotebookCanvas', () => {
     expect(busy).toBeTruthy()
   })
 
-  it('shows an error state with retry', () => {
-    render(
+  it('shows an error state with retry', async () => {
+    await render(
       <NotebookCanvas
         record={record}
         blocks={[]}
@@ -685,8 +617,8 @@ describe('NotebookCanvas', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 
-  it('shows the empty notebook state when there are no blocks', () => {
-    render(
+  it('shows the empty notebook state when there are no blocks', async () => {
+    await render(
       <NotebookCanvas
         record={record}
         blocks={[]}
@@ -700,7 +632,7 @@ describe('NotebookCanvas', () => {
     ).toBeTruthy()
   })
 
-  it('renders each block with a stable anchor id and read-only state when archived', () => {
+  it('renders each block with a stable anchor id and read-only state when archived', async () => {
     const blocks: NotebookBlock[] = [
       {
         id: 'b1',
@@ -743,7 +675,7 @@ describe('NotebookCanvas', () => {
       },
     ]
 
-    const { container } = render(
+    const { container } = await render(
       <NotebookCanvas
         record={archivedRecord}
         blocks={blocks}
@@ -755,20 +687,20 @@ describe('NotebookCanvas', () => {
 
     expect(container.querySelector('#block-b1')).toBeTruthy()
     expect(container.querySelector('#block-b2')).toBeTruthy()
-    // structured heading and paragraph content render
+
     expect(screen.getByText('Objective')).toBeTruthy()
     expect(screen.getByText('Objective text.')).toBeTruthy()
-    // archived record renders blocks read-only
+
     const readOnly = container.querySelectorAll('[data-state="read-only"]')
     expect(readOnly.length).toBe(2)
   })
 
-  it('renders an unknown block type as a readable placeholder', () => {
+  it('renders an unknown block type as a readable placeholder', async () => {
     const blocks: NotebookBlock[] = [
       {
         id: 'bX',
         recordId: 'r1',
-        type: 'quantum_state', // not in BLOCK_TYPES
+        type: 'quantum_state',
         payload: { foo: 'bar' },
         payloadSchemaVersion: 1,
         order: 1,
@@ -776,7 +708,7 @@ describe('NotebookCanvas', () => {
       },
     ]
 
-    render(
+    await render(
       <NotebookCanvas
         record={record}
         blocks={blocks}
@@ -790,8 +722,8 @@ describe('NotebookCanvas', () => {
 })
 
 describe('EmptyNotebook', () => {
-  it('renders a helpful first-run message naming the identifier', () => {
-    render(<EmptyNotebook record={record} />)
+  it('renders a helpful first-run message naming the identifier', async () => {
+    await render(<EmptyNotebook record={record} />)
     expect(
       screen.getByRole('heading', {
         name: 'This notebook is ready for its first block',
@@ -802,23 +734,25 @@ describe('EmptyNotebook', () => {
 })
 
 describe('NotebookErrorState', () => {
-  it('maps permission_denied to an access message', () => {
+  it('maps permission_denied to an access message', async () => {
     const err = new DataClientError('permission_denied', 'no', 403)
-    render(<NotebookErrorState error={err} onRetry={() => {}} />)
+    await render(<NotebookErrorState error={err} onRetry={() => {}} />)
     expect(screen.getByRole('alert').textContent).toBe(
       'You don’t have access to this notebook.',
     )
   })
 
-  it('shows a retry control', () => {
-    render(<NotebookErrorState error={new Error('x')} onRetry={() => {}} />)
+  it('shows a retry control', async () => {
+    await render(
+      <NotebookErrorState error={new Error('x')} onRetry={() => {}} />,
+    )
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 })
 
 describe('NotebookUnavailableState', () => {
-  it('renders an honest unavailable state with safe workspace navigation', () => {
-    render(<NotebookUnavailableState />)
+  it('renders an honest unavailable state with safe workspace navigation', async () => {
+    await render(<NotebookUnavailableState />)
     expect(
       screen.getByRole('heading', { name: 'Notebook unavailable' }),
     ).toBeTruthy()
@@ -827,8 +761,8 @@ describe('NotebookUnavailableState', () => {
 })
 
 describe('PermissionRestrictedState', () => {
-  it('renders a permission-restricted message', () => {
-    render(<PermissionRestrictedState />)
+  it('renders a permission-restricted message', async () => {
+    await render(<PermissionRestrictedState />)
     expect(
       screen.getByRole('heading', { name: 'Permission restricted' }),
     ).toBeTruthy()
@@ -836,9 +770,9 @@ describe('PermissionRestrictedState', () => {
 })
 
 describe('NotebookInspector', () => {
-  it('renders Properties, History and Activity tabs with record metadata', () => {
+  it('renders Properties, History and Activity tabs with record metadata', async () => {
     const queryClient = new QueryClient()
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={record}
@@ -858,21 +792,21 @@ describe('NotebookInspector', () => {
         />
       </QueryClientProvider>,
     )
-    // Canonical inspector tabs retain the existing metadata view.
+
     expect(screen.getByRole('tab', { name: 'Properties' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'History' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Activity' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Comments' })).toBeTruthy()
-    // Properties is the default; identifier appears in PropertyList
+
     expect(screen.getByText('EXP-2025-0001')).toBeTruthy()
-    // Tags render as outline badges within Properties
+
     expect(screen.getByText('stability')).toBeTruthy()
     expect(screen.getByText('qPCR')).toBeTruthy()
   })
 
-  it('shows frozen review status when the record is locked', () => {
+  it('shows frozen review status when the record is locked', async () => {
     const queryClient = new QueryClient()
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={{ ...lockedRecord, kind: 'sample' }}
@@ -892,7 +826,7 @@ describe('NotebookInspector', () => {
       .mockResolvedValue([])
 
     const queryClient = new QueryClient()
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={record}
@@ -907,7 +841,7 @@ describe('NotebookInspector', () => {
       await screen.findByText('No comments yet on this record'),
     ).toBeTruthy()
     expect(fetch).toHaveBeenCalledWith(expect.anything(), record.id)
-    // A live notebook takes comments of its own, anchored to the record.
+
     expect(
       screen.getByRole('textbox', { name: 'New comment body' }),
     ).toBeTruthy()
@@ -924,7 +858,7 @@ describe('NotebookInspector', () => {
       .mockResolvedValue([])
 
     const queryClient = new QueryClient()
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={record}
@@ -950,12 +884,12 @@ describe('NotebookInspector', () => {
     frozen.mockRestore()
   })
 
-  it('does not fall back to live comments when historical evidence is missing', () => {
+  it('does not fall back to live comments when historical evidence is missing', async () => {
     const live = vi
       .spyOn(commentsData, 'fetchCommentsForRecord')
       .mockResolvedValue([])
 
-    renderWithQuery(
+    await renderWithQuery(
       <NotebookInspector
         record={record}
         links={[]}
@@ -972,9 +906,9 @@ describe('NotebookInspector', () => {
     live.mockRestore()
   })
 
-  it('shows In review when a submission is active and the record is unlocked', () => {
+  it('shows In review when a submission is active and the record is unlocked', async () => {
     const queryClient = new QueryClient()
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={{ ...record, kind: 'sample' }}
@@ -990,7 +924,7 @@ describe('NotebookInspector', () => {
     expect(screen.queryByText('Submitted — evidence frozen')).toBeNull()
   })
 
-  it('renders snapshot title, tags and dates for a historical revision after live edits', () => {
+  it('renders snapshot title, tags and dates for a historical revision after live edits', async () => {
     const queryClient = new QueryClient()
 
     const historical = {
@@ -1002,7 +936,7 @@ describe('NotebookInspector', () => {
       lockedByRevisionId: null,
     }
 
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={{ ...historical, kind: 'sample' }}
@@ -1018,9 +952,9 @@ describe('NotebookInspector', () => {
     expect(screen.getByText('Submitted — evidence frozen')).toBeTruthy()
   })
 
-  it('does not leak live files, link editor or activity under historical evidence', () => {
+  it('does not leak live files, link editor or activity under historical evidence', async () => {
     const queryClient = new QueryClient()
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={{
@@ -1115,9 +1049,9 @@ describe('NotebookInspector', () => {
     expect(screen.queryByText('You')).toBeNull()
   })
 
-  it('shows a loading hint for links while they load', () => {
+  it('shows a loading hint for links while they load', async () => {
     const queryClient = new QueryClient()
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={record}
@@ -1130,8 +1064,8 @@ describe('NotebookInspector', () => {
     expect(screen.getByText('Loading links…')).toBeTruthy()
   })
 
-  it('never names the viewer as the record author', () => {
-    renderWithQuery(
+  it('never names the viewer as the record author', async () => {
+    await renderWithQuery(
       <NotebookInspector
         record={record}
         links={[]}
@@ -1140,11 +1074,11 @@ describe('NotebookInspector', () => {
         currentUserName="Viewer V."
       />,
     )
-    // The record was created by u1, not by whoever is looking at it.
+
     expect(screen.queryByText('Viewer V.')).toBeNull()
   })
 
-  it('lists the record timeline in the Activity tab, as the side panel does', () => {
+  it('lists the record timeline in the Activity tab, as the side panel does', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     })
@@ -1160,7 +1094,7 @@ describe('NotebookInspector', () => {
       },
     ] satisfies TimelineEventWire[])
 
-    const { container } = render(
+    const { container } = await render(
       <QueryClientProvider client={queryClient}>
         <NotebookInspector
           record={record}
@@ -1178,7 +1112,7 @@ describe('NotebookInspector', () => {
 })
 
 describe('NotebookCanvas — editable path', () => {
-  it('renders the block picker when a client and queryClient are supplied', () => {
+  it('renders the block picker when a client and queryClient are supplied', async () => {
     const queryClient = new QueryClient()
 
     const fakeClient = Object.assign(createDataClient(), {
@@ -1187,7 +1121,7 @@ describe('NotebookCanvas — editable path', () => {
       rpc: () => Promise.resolve({}),
     })
 
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookCanvas
           record={record}
@@ -1226,12 +1160,6 @@ describe('NotebookCanvas — editable path', () => {
   })
 })
 
-// NOTE-01: undo restores a deleted first block with one server-
-// authoritative insert_block call that resolves position against both
-// original neighbours (after=null, before=the survivor), so there is no
-// second corrective move to fail. These tests prove the position contract
-// end to end: the restored block re-lands at the head of the record from
-// the RPC's (id, order) list, and a rejected insert writes nothing.
 function blockWire(id: string, text: string, order: number) {
   return {
     id,
@@ -1294,10 +1222,6 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
         (b) => b.id,
       )
 
-    // delete_block removes the first block; undo re-inserts it in a single
-    // server-authoritative RPC that resolves position against both anchors —
-    // there is no second move to fail. The RPC returns the restored
-    // (id, order) list, which the cache applies verbatim.
     const rpc = vi.fn(async (name: string) => {
       switch (name) {
         case 'delete_block':
@@ -1322,7 +1246,7 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
       rpc,
     })
 
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookCanvas
           record={record}
@@ -1346,9 +1270,6 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
-    // One RPC, positioned between both original neighbours (after=null,
-    // before='b2' — the first-block case the old non-atomic undo could not
-    // express and had to patch up with a second move).
     expect(rpc).toHaveBeenCalledTimes(2)
     expect(rpc).toHaveBeenNthCalledWith(
       2,
@@ -1360,8 +1281,7 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
         p_expected_structure_version: 2,
       }),
     )
-    // The restored block sits at its original position from the RPC's order
-    // list; the undo status is dismissed as fully restored.
+
     expect(cachedIds()).toEqual(['b1-restored', 'b2'])
     expect(screen.queryByText('Block deleted.')).toBeNull()
   })
@@ -1388,9 +1308,6 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
         (b) => b.id,
       )
 
-    // delete_block succeeds; the undo insert is rejected server-side. There
-    // is no partial state to reconcile: the delete stands, nothing was
-    // re-inserted, and the record stays honest about what exists.
     let deleted = false
 
     const rpc = vi.fn(async (name: string) => {
@@ -1412,7 +1329,7 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
       rpc,
     })
 
-    render(
+    await render(
       <QueryClientProvider client={queryClient}>
         <NotebookCanvas
           record={record}
@@ -1436,7 +1353,6 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(cachedIds()).toEqual(['b2'])
 
-    // The undo insert fails: no block is added, no order list applied.
     await expect(
       (async () => {
         await user.click(screen.getByRole('button', { name: 'Undo' }))
@@ -1455,9 +1371,9 @@ describe('NotebookCanvas — undo delete position (NOTE-01)', () => {
 })
 
 describe('Sheet provenance — route-level navigation (NAV-02)', () => {
-  it('resolves dataset provenance to the dataset page itself', () => {
+  it('resolves dataset provenance to the dataset page itself', async () => {
     const datasetId = '770e8400-e29b-41d4-a716-446655440020'
-    renderWithQuery(
+    await renderWithQuery(
       <SheetProvenanceLine
         columnLabel="Titer"
         columnOrigin="bound"
@@ -1478,14 +1394,14 @@ describe('Sheet provenance — route-level navigation (NAV-02)', () => {
       />,
     )
     expect(screen.getByRole('link').textContent).toBe('Open dataset')
-    const last = linkCalls.calls[linkCalls.calls.length - 1]
-    expect(last.to).toBe('/datasets/$datasetId')
-    expect(last.params).toEqual({ datasetId })
+    expect(screen.getByRole('link').getAttribute('href')).toBe(
+      `/datasets/${datasetId}`,
+    )
   })
 
-  it('resolves record provenance to the canonical /records/:recordId route', () => {
+  it('resolves record provenance to the canonical /records/:recordId route', async () => {
     const recordId = '660e8400-e29b-41d4-a716-446655440010'
-    renderWithQuery(
+    await renderWithQuery(
       <SheetProvenanceLine
         columnLabel="Titer"
         columnOrigin="bound"
@@ -1507,9 +1423,5 @@ describe('Sheet provenance — route-level navigation (NAV-02)', () => {
     expect(screen.getByRole('link').getAttribute('href')).toBe(
       `/records/${recordId}`,
     )
-    const last = linkCalls.calls[linkCalls.calls.length - 1]
-    expect(last.to).toBe('/records/$recordId')
-    expect(last.params).toEqual({ recordId })
-    expect(last.search).toBeUndefined()
   })
 })

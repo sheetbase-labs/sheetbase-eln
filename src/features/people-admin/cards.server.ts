@@ -10,7 +10,7 @@ import { invalid, likeValue, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import { pick } from '#/lib/assistant-upkeep.server'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   CLIENT_ARCHIVE_TOOL,
   CLIENT_MESSAGE_TOOL,
@@ -27,12 +27,6 @@ import {
   proposeSessionRevokeSchema,
 } from './cards'
 import type { PeopleAdminProposeToolName } from './cards'
-
-/**
- * The people and client cards (see `cards.ts`). Each builder finds what the
- * model named under the signed-in person's own access and returns a card that
- * says exactly what will change. Nothing is written here.
- */
 
 const MEMBERS = '/settings/workspace/members'
 const CLIENTS = '/settings/workspace/clients'
@@ -89,8 +83,8 @@ interface SessionRow {
 
 export async function buildPeopleAdminProposal(
   name: PeopleAdminProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client, workspaceId } = context

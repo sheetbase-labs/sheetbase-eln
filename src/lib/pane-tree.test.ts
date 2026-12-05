@@ -17,7 +17,6 @@ import type { PaneSplit, PaneTree } from './pane-tree'
 
 const sum = (sizes: number[]) => sizes.reduce((a, b) => a + b, 0)
 
-/** The split a builder returned, refusing (loudly) any other tree. */
 function asSplit(tree: PaneTree | null): PaneSplit {
   if (tree?.type !== 'split') throw new Error('Expected a split of panes')
 

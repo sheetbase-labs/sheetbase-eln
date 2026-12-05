@@ -1,19 +1,7 @@
-/**
- * Phone alerts, from the device's side: ask for permission on a tap, subscribe
- * through the service worker, tell the server, and keep the app icon's badge in
- * step with what is unread. Everything is best effort; a browser without Web
- * Push just reports that it can't.
- */
 import type { DataClient } from './data-client'
 import { createDataClient } from './data-client'
 
-export type PushState =
-  /** This browser can't do it (an iPhone needs the app added to the home screen first). */
-  | 'unsupported'
-  /** The person said no in the browser; only the browser's settings can undo that. */
-  | 'blocked'
-  | 'off'
-  | 'on'
+export type PushState = 'unsupported' | 'blocked' | 'off' | 'on'
 
 export const pushQueryKeys = {
   state: () => ['push', 'state'] as const,
@@ -28,7 +16,6 @@ function canPush(): boolean {
   )
 }
 
-/** The subscription this device already holds, if any. */
 async function currentSubscription(): Promise<PushSubscription | null> {
   const registration = await navigator.serviceWorker.getRegistration('/sw.js')
 
@@ -77,10 +64,6 @@ export class PushUnavailableError extends Error {
   }
 }
 
-/**
- * Turn alerts on for this device. Call it straight from a tap: browsers only
- * show the permission prompt for a person's own action.
- */
 export async function enablePush(
   client: DataClient = createDataClient(),
 ): Promise<PushState> {
@@ -119,7 +102,6 @@ export async function enablePush(
   return 'on'
 }
 
-/** Turn alerts off for this device and forget it on the server. */
 export async function disablePush(
   client: DataClient = createDataClient(),
 ): Promise<PushState> {
@@ -136,10 +118,6 @@ export async function disablePush(
   return Notification.permission === 'denied' ? 'blocked' : 'off'
 }
 
-/**
- * Keep the server's record of this device right: when alerts are on here, say
- * so again for whoever is signed in now (a shared phone, a renewed subscription).
- */
 export async function syncPushSubscription(
   client: DataClient = createDataClient(),
 ): Promise<void> {
@@ -153,7 +131,6 @@ export async function syncPushSubscription(
   }
 }
 
-/** Show the unread count on the installed app's icon, or clear it. */
 export function applyAppBadge(count: number): void {
   try {
     if (!('setAppBadge' in navigator)) return

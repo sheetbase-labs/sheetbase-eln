@@ -1,15 +1,3 @@
-/**
- * The validation pack (migration 0108): the checks, the run record and the
- * exported pack.
- *
- * Proves, against a freshly migrated database:
- *  - runs are only recorded for a workspace with Regulated lab on, and only an
- *    audit manager may start one;
- *  - every check reports a result against real data, and the immutability and
- *    isolation checks really try (and fail) to change things;
- *  - a run is kept, announced, and can never be edited or deleted;
- *  - the exported pack verifies offline and says it is not a compliance claim.
- */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -208,13 +196,13 @@ describe('the checks', () => {
     expect(byId['oq.audit_immutable']?.evidence.message).toMatch(
       /audit|change/i,
     )
-    // The immutability checks only tried: the data is intact afterwards.
+
     const intact = await migrator.query<{ ok: boolean }>(
       `select ok from internal.verify_audit_chain($1)`,
       [WS],
     )
     expect(intact.rows[0]!.ok).toBe(true)
-    // Not-yet-configured settings are reported as a failure, not hidden.
+
     expect(byId['oq.regulated_settings']?.status).toBeDefined()
   })
 
@@ -333,7 +321,7 @@ describe('the checks', () => {
       encoding: 'utf8',
     })
     expect(readme).toMatch(/does not say that Sheetbase/)
-    // Altering a file is caught.
+
     writeFileSync(join(out, 'requirements.csv'), 'edited')
     const tampered = spawnSync('node', ['verify.mjs'], {
       cwd: out,

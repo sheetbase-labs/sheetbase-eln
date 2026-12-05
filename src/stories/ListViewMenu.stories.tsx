@@ -7,12 +7,6 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { exportFileName } from '#/components/inventory/list-view-menu'
 import type { ListView } from '#/lib/list-views'
 
-/**
- * The gear at the end of every registry list's header
- * (`src/components/inventory/list-view-menu.tsx`): choose the columns to show,
- * reset sorting and columns, and export what is on screen as CSV or Excel.
- * The grid below keeps the choice in memory instead of saving it per person.
- */
 interface Row {
   id: string
   name: string
@@ -67,7 +61,7 @@ function Demo() {
     sorting,
     hidden,
     ready: true,
-    // A React setter and `ListView` accept the same value-or-updater argument.
+
     setSorting,
     setHidden,
     reset: () => {
@@ -88,5 +82,4 @@ function Demo() {
   )
 }
 
-/** Click a header to sort; open the gear to hide a column or export. */
 export const Default: Story = { render: () => <Demo /> }

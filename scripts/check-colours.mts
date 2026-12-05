@@ -1,32 +1,16 @@
-/**
- * Fail on literal colours in product code (DSYS-02.3).
- *
- * Product UI must use the UI system v3 semantic tokens, never Tailwind
- * palette classes or hex/rgb literals. This is a small custom rule because
- * the palette-class and hex patterns appear inside strings and template
- * literals, which `no-restricted-syntax` handles poorly.
- *
- * Run with `pnpm check:colours` (part of `pnpm check`).
- */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 const ROOT = process.cwd()
 const SRC = join(ROOT, 'src')
 
-/**
- * Transitional files whose colours are data for other libraries, replaced by
- * their owning task rather than this sweep.
- */
 const ALLOWLIST = new Set([
-  // Builds rgb() strings from computed series values at runtime.
   'src/components/viz/chart-plots.tsx',
-  // ReactFlow minimap maskColor takes a raw colour prop.
+
   'src/routes/lineage.tsx',
-  // Gantt bar status colours; the planner surface retires (DEC-03).
+
   'src/components/planner/planner-timeline.tsx',
-  // GHS hazard pictograms must keep their regulated red, black and white in
-  // every theme.
+
   'src/components/materials/ghs-pictogram.tsx',
 ])
 

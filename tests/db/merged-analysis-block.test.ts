@@ -1,12 +1,3 @@
-/**
- * The merged analysis block (migration 0473): one block holds a chart, a
- * statistic or both. Proves the block trigger still accepts every definition
- * in the workspace, that freezing pins one Dataset Version whose column
- * metadata and checksum cover the chart's fields too, that a chart on another
- * dataset or a chart-only definition without its chart is refused, that a
- * statistic-only block freezes exactly as before, and that frozen evidence
- * stays valid and immutable when the live definition and dataset move on.
- */
 import pg from 'pg'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -28,7 +19,6 @@ let migrator: Client
 let asRole: (role: 'authenticator') => Promise<Client>
 const clients: Client[] = []
 
-// Fixture state shared by tests.
 let experimentId = ''
 let datasetId = ''
 let fieldTime = ''
@@ -245,8 +235,6 @@ afterAll(async () => {
     `DELETE FROM api.workspace_memberships WHERE workspace_id=$1`,
     [WS_A],
   )
-  // Dataset Versions are immutable evidence: their created_by SET NULL
-  // would fire the immutability trigger, so the fixture user is left in place.
 })
 
 function chartSpec(over: Record<string, unknown> = {}) {
@@ -334,7 +322,7 @@ describe('merged analysis block', () => {
       ).payload.frozen
       const pin = frozen.datasetProvenance[0]
       expect(pin.rowCount).toBe(100000)
-      // This adapter executes the real canonical RPCs, not generated fixture pages.
+
       const client = {
         rpc: async (name: string, args: Record<string, unknown>) => {
           if (name === 'query_dataset_version_rows')
@@ -427,7 +415,6 @@ describe('merged analysis block', () => {
         chart: chartSpec({ datasets: selected }),
       })
 
-      // Advance the live schema instead of mutating immutable historical fields.
       const next = await migrator.query(
         `INSERT INTO api.dataset_schema_versions(schema_id,version,lifecycle)
         SELECT sv.schema_id,2,'draft' FROM api.datasets d JOIN api.dataset_schema_versions sv ON sv.id=d.schema_version_id WHERE d.id=$1 RETURNING id`,
@@ -664,7 +651,6 @@ describe('merged analysis block', () => {
     const frozenBlock = await freeze(block)
     const pinned = frozenBlock.payload.frozen
 
-    // The saved definition is edited and the dataset gains a row afterwards.
     await migrator.query(
       `UPDATE api.analysis_definitions SET definition=jsonb_set(definition,'{chart,type}','"line"') WHERE id=$1`,
       [id],
@@ -690,7 +676,6 @@ describe('merged analysis block', () => {
     )
     expect(Number(version.rows[0].n)).toBe(pinned.datasetProvenance[0].rowCount)
 
-    // A direct edit of a frozen block's payload is refused.
     await expect(
       migrator.query(
         `UPDATE api.blocks SET payload=jsonb_set(payload,'{title}','"Edited"') WHERE id=$1`,
@@ -784,7 +769,7 @@ describe('compose_analysis_definition', () => {
     expect(res.rows[0].definition.datasets).toEqual([
       { datasetId, datasetVersionId: versionId },
     ])
-    // A statistic that reads the live dataset cannot take a snapshot chart.
+
     const statisticId = await definitionWith('Compose live', statistic())
     await expect(
       owner.query(`SELECT * FROM api.compose_analysis_definition($1,$2,$3)`, [

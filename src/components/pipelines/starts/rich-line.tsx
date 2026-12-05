@@ -1,11 +1,18 @@
-/** A readback sentence whose `<b>…</b>` parts are set in bold. */
 export function RichLine({ text }: { text: string }) {
+  const seen = new Map<string, number>()
+
+  const parts = text.split(/(<b>.*?<\/b>)/).map((part) => {
+    const count = seen.get(part) ?? 0
+    seen.set(part, count + 1)
+
+    return { key: count === 0 ? part : `${part}#${count}`, part }
+  })
+
   return (
     <>
-      {text.split(/(<b>.*?<\/b>)/).map((part, index) =>
+      {parts.map(({ key, part }) =>
         part.startsWith('<b>') ? (
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- the parts come from splitting one sentence once, so their position is their identity.
-          <b key={index} className="font-semibold">
+          <b key={key} className="font-semibold">
             {part.slice(3, -4)}
           </b>
         ) : (

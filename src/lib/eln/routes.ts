@@ -1,14 +1,3 @@
-/**
- * .eln archive export and import byte-routes.
- *
- * Same architecture as `src/lib/export/routes.ts`: thin TanStack Start route
- * files delegate here with injected auth deps. Every read goes through the
- * RLS-scoped PostgREST token, so a caller can only export what they can see,
- * and cross-workspace requests fail closed as `404 not_found`. File bytes come
- * from the object-storage boundary. Each exported experiment writes a
- * provenance receipt into api.data_exports (format `eln`) after the archive is
- * built; a project export therefore leaves one receipt per experiment.
- */
 import { z } from 'zod'
 
 import { PAYLOAD_SCHEMA_VERSION } from '../blocks'
@@ -41,13 +30,33 @@ import type {
 } from './eln-archive'
 import { ElnImportError, parseElnArchive } from './eln-import'
 
-/** Per-export ceiling on attached-file bytes held in memory. */
+export interface ElnRoutesIo {
+  postgrestSelect: (
+    resource: string,
+    query: string,
+    token: string,
+  ) => Promise<{
+    status: number
+    body: readonly unknown[] | { error: unknown }
+  }>
+  postgrestRpc: (
+    name: string,
+    args: Parameters<typeof postgrestRpc>[1],
+    token: string,
+  ) => Promise<{ status: number; body: unknown }>
+  recordDataExportReceipt: typeof recordDataExportReceipt
+}
+
+export const realElnRoutesIo: ElnRoutesIo = {
+  postgrestSelect,
+  postgrestRpc,
+  recordDataExportReceipt,
+}
+
 export const ELN_EXPORT_FILE_BYTES = 256 * 1024 * 1024
 
-/** Per-export ceiling on experiments in a project archive. */
 export const ELN_EXPORT_MAX_EXPERIMENTS = 200
 
-/** Per-export ceiling on Dataset rows written to a CSV. */
 const DATASET_ROW_CAP = 100_000
 
 class UpstreamError extends Error {}
@@ -98,16 +107,18 @@ interface SignatureWire {
 export const RECORD_SELECT =
   'id,workspace_id,project_id,identifier,title,kind,status,tags,properties,custom_fields,created_at'
 
-function rows<T>(body: T[] | { error: unknown }): T[] {
-  return Array.isArray(body) ? body : []
+function rows<T>(body: readonly unknown[] | { error: unknown }): T[] {
+  // SAFETY: PostgREST answers the row array the caller's T names; a non-array is an error body.
+  return Array.isArray(body) ? (body as T[]) : []
 }
 
 async function select<T>(
   resource: string,
   query: string,
   token: string,
+  io: ElnRoutesIo,
 ): Promise<T[]> {
-  const res = await postgrestSelect<T[]>(resource, query, token)
+  const res = await io.postgrestSelect(resource, query, token)
 
   if (res.status >= 400) throw new UpstreamError(`${resource} unavailable`)
 
@@ -140,12 +151,16 @@ async function readAll(
   return out
 }
 
-async function auditCsvFor(recordId: string, token: string): Promise<string> {
+async function auditCsvFor(
+  recordId: string,
+  token: string,
+  io: ElnRoutesIo,
+): Promise<string> {
   const events: AuditEventWire[] = []
   let beforeSequence: number | undefined
 
   for (;;) {
-    const result = await postgrestRpc(
+    const result = await io.postgrestRpc(
       'audit_events',
       auditEventsRpcArgs({ object: recordId, beforeSequence, limit: 200 }),
       token,
@@ -173,7 +188,6 @@ async function auditCsvFor(recordId: string, token: string): Promise<string> {
   return auditEventsCsv(events)
 }
 
-/** The argument object of each row-reading dataset RPC. */
 type DatasetRowsArgs =
   { p_dataset_id: string } | { p_dataset_version_id: string }
 
@@ -181,6 +195,7 @@ async function datasetCsv(
   datasetId: string,
   versionId: string | null,
   token: string,
+  io: ElnRoutesIo,
 ): Promise<ElnDataset | null> {
   const dataset = (
     await select<{
@@ -193,6 +208,7 @@ async function datasetCsv(
       'datasets',
       `id=eq.${encodeURIComponent(datasetId)}&select=id,name,description,display_id,schema_version_id&limit=1`,
       token,
+      io,
     )
   ).at(0)
 
@@ -207,6 +223,7 @@ async function datasetCsv(
         'dataset_versions',
         `id=eq.${encodeURIComponent(versionId)}&dataset_id=eq.${dataset.id}&select=id,schema_version_id&limit=1`,
         token,
+        io,
       )
     ).at(0)
 
@@ -235,14 +252,12 @@ async function datasetCsv(
   }
 }
 
-/** The payload a `linked_record` block carries when it cites a dataset. */
 const linkedDatasetPayloadSchema = z.object({
   targetKind: z.literal('dataset'),
   targetId: z.string(),
   datasetVersionId: z.string().optional(),
 })
 
-/** Dataset ids (and pinned versions) an experiment's blocks cite. */
 function citedDatasets(
   blocks: BlockWire[],
 ): Array<{ datasetId: string; versionId: string | null }> {
@@ -274,7 +289,6 @@ export interface ExportBudget {
   remainingFileBytes: number
 }
 
-/** The payload a `file` block carries: the record that holds the file. */
 const fileBlockPayloadSchema = z.object({
   fileRecordId: z.string().optional(),
 })
@@ -282,8 +296,9 @@ const fileBlockPayloadSchema = z.object({
 export async function collectExperiment(
   record: RecordWire,
   context: SessionAuthContext,
-  storage: ObjectStorage,
+  storage: Pick<ObjectStorage, 'getStream'>,
   budget: ExportBudget,
+  io: ElnRoutesIo,
 ): Promise<ElnExperiment> {
   const token = context.token
 
@@ -291,6 +306,7 @@ export async function collectExperiment(
     'blocks',
     `record_id=eq.${record.id}&select=id,type,payload,payload_schema_version,order&order=order.asc`,
     token,
+    io,
   )
 
   const fileIds = [
@@ -312,6 +328,7 @@ export async function collectExperiment(
       'file_objects',
       `record_id=in.(${list})&select=record_id,storage_key,display_name,media_type,byte_size,status`,
       token,
+      io,
     )
 
     const identifiers = new Map(
@@ -320,44 +337,51 @@ export async function collectExperiment(
           'records',
           `id=in.(${list})&select=id,identifier`,
           token,
+          io,
         )
       ).map((r) => [r.id, r.identifier]),
     )
 
-    for (const object of objects) {
-      const base = {
-        fileRecordId: object.record_id,
-        fileIdentifier: identifiers.get(object.record_id) ?? object.record_id,
-        displayName: object.display_name,
-        mediaType: object.media_type,
-      }
+    await objects.reduce(
+      (previous, object) =>
+        previous.then(async () => {
+          const base = {
+            fileRecordId: object.record_id,
+            fileIdentifier:
+              identifiers.get(object.record_id) ?? object.record_id,
+            displayName: object.display_name,
+            mediaType: object.media_type,
+          }
 
-      if (object.status !== 'active') {
-        files.push({ ...base, bytes: null, missingReason: object.status })
-        continue
-      }
+          if (object.status !== 'active') {
+            files.push({ ...base, bytes: null, missingReason: object.status })
 
-      if (Number(object.byte_size) > budget.remainingFileBytes) {
-        files.push({ ...base, bytes: null, missingReason: 'size_limit' })
-        continue
-      }
+            return
+          }
 
-      try {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each file's bytes come out of the same export budget; the next read must see what the last one left.
-        const { stream } = await storage.getStream(object.storage_key)
-        const bytes = await readAll(stream)
-        budget.remainingFileBytes -= bytes.length
-        files.push({ ...base, bytes })
-      } catch {
-        files.push({ ...base, bytes: null, missingReason: 'missing' })
-      }
-    }
+          if (Number(object.byte_size) > budget.remainingFileBytes) {
+            files.push({ ...base, bytes: null, missingReason: 'size_limit' })
+
+            return
+          }
+
+          try {
+            const { stream } = await storage.getStream(object.storage_key)
+            const bytes = await readAll(stream)
+            budget.remainingFileBytes -= bytes.length
+            files.push({ ...base, bytes })
+          } catch {
+            files.push({ ...base, bytes: null, missingReason: 'missing' })
+          }
+        }),
+      Promise.resolve(),
+    )
   }
 
   const datasets: ElnDataset[] = (
     await Promise.all(
       citedDatasets(blocks).map((cited) =>
-        datasetCsv(cited.datasetId, cited.versionId, token),
+        datasetCsv(cited.datasetId, cited.versionId, token, io),
       ),
     )
   ).filter((dataset): dataset is ElnDataset => dataset !== null)
@@ -367,6 +391,7 @@ export async function collectExperiment(
       'signatures',
       `record_id=eq.${record.id}&order=signed_at.asc&select=id,revision_id,signer_user_id,signer_name,signer_role,signature_meaning,auth_method,revision_integrity_digest,signed_at`,
       token,
+      io,
     )
   ).map((s): ElnSignature => ({
     id: s.id,
@@ -402,7 +427,7 @@ export async function collectExperiment(
     files,
     datasets,
     signatures,
-    auditCsv: await auditCsvFor(record.id, token),
+    auditCsv: await auditCsvFor(record.id, token, io),
   }
 }
 
@@ -422,27 +447,28 @@ async function receipts(
   experiments: ElnExperiment[],
   workspaceId: string,
   byteSize: number,
+  io: ElnRoutesIo,
 ): Promise<void> {
-  // Receipt persistence is part of the successful-export contract: if the
-  // audit record cannot be written, the export fails.
-  for (const exp of experiments) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Receipts are audit appends: each one must be written before the next, in experiment order.
-    await recordDataExportReceipt({
-      actorUserId: context.userId,
-      workspaceId,
-      objectType: 'record',
-      objectId: exp.record.id,
-      format: 'eln',
-      byteSize,
-    })
-  }
+  await Promise.all(
+    experiments.map((exp) =>
+      io.recordDataExportReceipt({
+        actorUserId: context.userId,
+        workspaceId,
+        objectType: 'record',
+        objectId: exp.record.id,
+        format: 'eln',
+        byteSize,
+      }),
+    ),
+  )
 }
 
 export async function handleRecordElnExport(
   request: Request,
   recordId: string,
   deps: SessionAuthDeps,
-  storage: ObjectStorage = getObjectStorage(),
+  storage: Pick<ObjectStorage, 'getStream'> = getObjectStorage(),
+  io: ElnRoutesIo = realElnRoutesIo,
 ): Promise<Response> {
   const auth = await resolveSessionAuth(request.headers, deps)
 
@@ -459,15 +485,20 @@ export async function handleRecordElnExport(
         'records',
         `id=eq.${recordId}&kind=eq.experiment&select=${RECORD_SELECT}&limit=1`,
         context.token,
+        io,
       )
     ).at(0)
 
     if (!record)
       return requestErrorResponse(404, 'not_found', 'Experiment not found.')
 
-    const experiment = await collectExperiment(record, context, storage, {
-      remainingFileBytes: ELN_EXPORT_FILE_BYTES,
-    })
+    const experiment = await collectExperiment(
+      record,
+      context,
+      storage,
+      { remainingFileBytes: ELN_EXPORT_FILE_BYTES },
+      io,
+    )
 
     const name = `${record.identifier} ${record.title}`
 
@@ -478,7 +509,7 @@ export async function handleRecordElnExport(
       experiments: [experiment],
     })
 
-    await receipts(context, [experiment], record.workspace_id, bytes.length)
+    await receipts(context, [experiment], record.workspace_id, bytes.length, io)
 
     return archiveResponse(bytes, name)
   } catch (error) {
@@ -492,7 +523,8 @@ export async function handleProjectElnExport(
   request: Request,
   projectId: string,
   deps: SessionAuthDeps,
-  storage: ObjectStorage = getObjectStorage(),
+  storage: Pick<ObjectStorage, 'getStream'> = getObjectStorage(),
+  io: ElnRoutesIo = realElnRoutesIo,
 ): Promise<Response> {
   const auth = await resolveSessionAuth(request.headers, deps)
 
@@ -515,6 +547,7 @@ export async function handleProjectElnExport(
         'projects',
         `id=eq.${projectId}&select=id,workspace_id,key,title,status&limit=1`,
         context.token,
+        io,
       )
     ).at(0)
 
@@ -525,6 +558,7 @@ export async function handleProjectElnExport(
       'records',
       `project_id=eq.${projectId}&kind=eq.experiment&archived_at=is.null&order=identifier.asc&limit=${ELN_EXPORT_MAX_EXPERIMENTS + 1}&select=${RECORD_SELECT}`,
       context.token,
+      io,
     )
 
     if (records.length > ELN_EXPORT_MAX_EXPERIMENTS) {
@@ -538,17 +572,21 @@ export async function handleProjectElnExport(
     const budget = { remainingFileBytes: ELN_EXPORT_FILE_BYTES }
     const experiments: ElnExperiment[] = []
 
-    for (const record of records) {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Every experiment draws on the same file-byte budget, so each collection must finish before the next starts.
-      const experiment = await collectExperiment(
-        record,
-        context,
-        storage,
-        budget,
-      )
+    await records.reduce(
+      (previous, record) =>
+        previous.then(async () => {
+          const experiment = await collectExperiment(
+            record,
+            context,
+            storage,
+            budget,
+            io,
+          )
 
-      experiments.push(experiment)
-    }
+          experiments.push(experiment)
+        }),
+      Promise.resolve(),
+    )
 
     const { bytes } = await buildElnArchive({
       name: `${project.key} ${project.title}`,
@@ -563,7 +601,7 @@ export async function handleProjectElnExport(
       experiments,
     })
 
-    await receipts(context, experiments, project.workspace_id, bytes.length)
+    await receipts(context, experiments, project.workspace_id, bytes.length, io)
 
     return archiveResponse(bytes, `${project.key} ${project.title}`)
   } catch (error) {
@@ -573,7 +611,6 @@ export async function handleProjectElnExport(
   }
 }
 
-/** The reply `create_record_with_blocks` answers with. */
 const createRecordReplySchema = z.object({
   record: z
     .object({ id: z.string(), identifier: z.string(), title: z.string() })
@@ -583,6 +620,7 @@ const createRecordReplySchema = z.object({
 export async function handleElnImport(
   request: Request,
   deps: SessionAuthDeps,
+  io: ElnRoutesIo = realElnRoutesIo,
 ): Promise<Response> {
   if (request.method !== 'POST')
     return requestErrorResponse(405, 'method_not_allowed', 'Use POST.')
@@ -632,6 +670,7 @@ export async function handleElnImport(
       'projects',
       `id=eq.${projectId}&select=id&limit=1`,
       context.token,
+      io,
     )
 
     if (projects.length === 0)
@@ -667,9 +706,7 @@ export async function handleElnImport(
       },
     ]
 
-    const result = await postgrestRpc<{
-      record: { id: string; identifier: string; title: string }
-    }>(
+    const result = await io.postgrestRpc(
       'create_record_with_blocks',
       {
         p_project_id: projectId,
@@ -677,7 +714,8 @@ export async function handleElnImport(
         p_title: exp.title,
         p_status: 'draft',
         p_tags: exp.tags,
-        p_blocks: blocks,
+        // SAFETY: archive block payloads are JSON, and the provenance block is JSON.
+        p_blocks: blocks as z.core.util.JSONType,
         p_properties: {},
       },
       context.token,

@@ -11,7 +11,6 @@ import { formatDate, formatTime } from '#/lib/format-date'
 
 const l = words('runs')
 
-/** The newest runs of the pipeline, and which version new runs use. */
 export function LastRuns({
   pipelineId,
   published,

@@ -1,10 +1,3 @@
-/**
- * What a lab's own statuses are called and how they ring, kept where the
- * synchronous `statusWord` and `statusTone` can read them. The app loads the
- * workflows a lab wrote once (`WorkflowWordsSync`) and puts them here; a
- * workspace with none changes nothing, so built-in words stay exactly as they
- * were.
- */
 import { CATEGORY_TONES, statusCategory } from '#/lib/record-workflows'
 import type {
   StatusCategory,
@@ -17,7 +10,7 @@ interface Entry {
   label: string
   tone: Tone
   category: StatusCategory
-  /** What alone may put a record in the status: a review, a return, an approval or a signature. */
+
   setBy: WorkflowStatus['setBy']
 }
 
@@ -40,7 +33,6 @@ function entries(workflow: StoredWorkflow): Map<string, Entry> {
   )
 }
 
-/** Replaces what is known. Tells the screens that draw statuses to draw again. */
 export function setWorkflowWords(workflows: readonly StoredWorkflow[]): void {
   byKind = new Map()
   fallback = null
@@ -55,13 +47,11 @@ export function setWorkflowWords(workflows: readonly StoredWorkflow[]): void {
   for (const listener of listeners) listener()
 }
 
-/** Forgets every lab status (for tests, and a workspace switch). */
 export function resetWorkflowWords(): void {
   setWorkflowWords([])
   version = 0
 }
 
-/** The lab's own word and ring for a status, when its workflow names it. */
 export function workflowStatusEntry(
   status: string,
   kind?: string | null,
@@ -70,7 +60,6 @@ export function workflowStatusEntry(
 
   if (own) return own.get(status) ?? null
 
-  // A kind without its own workflow follows the workspace default.
   return fallback?.get(status) ?? null
 }
 
@@ -82,7 +71,6 @@ export function subscribeWorkflowWords(listener: () => void): () => void {
 
 export const workflowWordsVersion = (): number => version
 
-/** The category a lab's own workflow gives a status; null when it has none (the built-in ones read as before). */
 export function customStatusCategory(
   status: string,
   kind?: string | null,
@@ -90,11 +78,6 @@ export function customStatusCategory(
   return workflowStatusEntry(status, kind)?.category ?? null
 }
 
-/**
- * Whether a record's status is in a category. A lab's own workflow decides by
- * category; the built-in workflows keep deciding by the keys they have always
- * used, so nothing changes until a lab writes its own.
- */
 export function statusIsIn(
   kind: string | null | undefined,
   status: string,
@@ -106,7 +89,6 @@ export function statusIsIn(
   return own === null ? builtInKeys.includes(status) : own === category
 }
 
-/** The statuses a lab's own workflow gives a kind, in order; empty when it has none. */
 export function customWorkflowStatuses(
   kind: string,
 ): { key: string; label: string; tone: Tone; category: StatusCategory }[] {
@@ -115,11 +97,6 @@ export function customWorkflowStatuses(
   return own ? [...own].map(([key, entry]) => ({ key, ...entry })) : []
 }
 
-/**
- * Whether a record's status is in any of the categories. The same rule as
- * `statusIsIn`: a lab's own workflow decides by category, the built-in words
- * decide by their keys.
- */
 export function statusIsInAny(
   kind: string | null | undefined,
   status: string,
@@ -131,7 +108,6 @@ export function statusIsInAny(
   return own === null ? builtInKeys.includes(status) : categories.includes(own)
 }
 
-/** Whether a lab's own workflow names the status, so the lab's categories decide. */
 export function isCustomStatus(
   kind: string | null | undefined,
   status: string,
@@ -139,11 +115,6 @@ export function isCustomStatus(
   return workflowStatusEntry(status, kind) !== null
 }
 
-/**
- * Whether a status is one only a review, a return, an approval or a signature
- * sets, in a lab's own workflow. The built-in words (`in_review`, `returned`,
- * `approved`) are told apart by the callers that know them.
- */
 export function statusSetBy(
   kind: string | null | undefined,
   status: string,
@@ -151,11 +122,6 @@ export function statusSetBy(
   return workflowStatusEntry(status, kind)?.setBy ?? null
 }
 
-/**
- * The category of a record's status: a lab's own workflow first, then what the
- * built-in words mean. Kinds with no workflow (samples, materials, files) have
- * none.
- */
 export function categoryOf(
   kind: string,
   status: string,
@@ -165,7 +131,6 @@ export function categoryOf(
   )
 }
 
-/** Whether a status is the one a review's request for changes sets: `returned`, or the lab's own status marked as set by a return. */
 export function isReturnedStatus(
   kind: string | null | undefined,
   status: string,
@@ -175,7 +140,6 @@ export function isReturnedStatus(
   return own === null ? status === 'returned' : own.setBy === 'return'
 }
 
-/** Whether a record has been sent for review: in review, done, or handed back. */
 export function isPastSubmission(
   kind: string | null | undefined,
   status: string,

@@ -1,16 +1,3 @@
-/**
- * REV-03 acceptance against the real app and PostgREST, without route mocks.
- * Session rows and native Better Auth credentials are fixture preparation,
- * not OAuth/IdP or product credential-enrolment acceptance. Independent
- * verification, consent, password proof, practice and signing use real HTTP.
- * Run with auth-free mode disabled and a freshly migrated local database.
- *
- * Journeys walked here: REV-05 (approve, then sign, so the record locks),
- * REV-06 (witness), REV-07 (a first-time signer is verified and certified
- * before signing), REV-09 (signatures and audit trail of a locked record) and
- * REV-10 (amend with a stated reason).
- */
-// @requirement VAL-SIG-01, VAL-SIG-02
 import { createHmac, randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { config } from 'dotenv'
@@ -29,19 +16,14 @@ const workspace = randomUUID()
 const project = randomUUID()
 const record = randomUUID()
 const controlledRecord = randomUUID()
-// REV-03 refusals need their own submissions: one whose checks never ran, one
-// whose assigned reviewer is also its submitter, and one that is eligible but
-// is signed with no password step-up at all.
+
 const uncheckedRecord = randomUUID()
 const selfReviewRecord = randomUUID()
 const noPasswordRecord = randomUUID()
 const signer = `rev03-signer-${workspace}`
 const verifier = `rev03-verifier-${workspace}`
 const author = `rev03-author-${workspace}`
-// REV-03: the witness who can actually read the draft experiment. A draft
-// experiment is readable only by its creator and by workspace owners, so the
-// success path needs an owner with explicit project View; the workspace admin
-// (verifier) is the person the request must refuse.
+
 const witness = `rev03-witness-${workspace}`
 const signerName = 'Signing Fixture Reviewer'
 const witnessName = 'Signing Fixture Witness'
@@ -63,12 +45,6 @@ test.use({
     : {},
 })
 
-/**
- * Regulated-lab rules decide how a signer is verified: a regulated lab needs a
- * different admin to verify them, an unregulated one lets them confirm it is
- * them. The journeys below are the regulated path, so the workspace is
- * regulated except for the one check that names the difference.
- */
 async function setRegulatedLab(regulated: boolean) {
   const updated = await admin.query(
     'update api.workspace_settings set regulated_lab = $2 where workspace_id = $1',
@@ -200,7 +176,7 @@ test.beforeAll(async () => {
       "select api.run_revision_checks($1,'default-scientific-checks',2,true,$2)",
       [submission.revisionId, `rev03-checks-${record}`],
     )
-    // Checks-not-passed refusal: a submission with no check run at all.
+
     await claims(author)
     const uncheckedPreview = await actor.query(
       "select api.preview_submission_digest($1)->>'sourceDigest' as digest",
@@ -219,7 +195,7 @@ test.beforeAll(async () => {
         )
       ).rows[0].result,
     )
-    // Self-review refusal: the submitter is also the assigned reviewer.
+
     await claims(signer)
     const selfPreview = await actor.query(
       "select api.preview_submission_digest($1)->>'sourceDigest' as digest",
@@ -238,8 +214,7 @@ test.beforeAll(async () => {
         )
       ).rows[0].result,
     )
-    // Missing-password refusal: eligible (checks pass, assigned reviewer) but
-    // signed with no step-up token.
+
     await claims(author)
     const noPasswordPreview = await actor.query(
       "select api.preview_submission_digest($1)->>'sourceDigest' as digest",
@@ -299,22 +274,12 @@ test.afterAll(async () => {
     await admin.query('delete from api.revisions where workspace_id=$1', [
       workspace,
     ])
-    // The isolated provisioner owns this database and drops it after the run.
-    // The workspace and its users cannot be deleted from here: both cascade
-    // into `api.change_events`, whose append-only trigger refuses any mutation
-    // (SB121, `refuse_change_event_mutation`). That is the audit chain's
-    // design — a signature/submission suite cannot un-write its own evidence —
-    // so cleanup is the provisioner's DROP DATABASE, not a row delete.
+
     await admin.end()
   }
   await database?.$client.end()
 })
 
-/**
- * Choose a person in the witness picker. The list re-renders while the
- * candidates settle, so a pointer click can find the row detached; the DOM
- * click is not affected by that.
- */
 async function pickPerson(page: Page, field: Locator, id: string) {
   const rect = () =>
     page.evaluate((optionId) => {
@@ -341,8 +306,6 @@ async function pickPerson(page: Page, field: Locator, id: string) {
   }).toPass({ timeout: 30_000 })
 }
 
-// Use the browser's actual cookie/Origin handling, including Secure cookies on
-// loopback HTTP. APIRequestContext does not reproduce Chromium's local trust.
 function post(page: Page, path: string, data: object) {
   return page.evaluate(
     async ({ path, data }) => {
@@ -358,7 +321,6 @@ function post(page: Page, path: string, data: object) {
   )
 }
 
-/** The revision/submission identities every `submit_record_revision` returns. */
 function parseSubmission(result: unknown) {
   const parsed = z
     .object({
@@ -381,8 +343,7 @@ test('independent certification, practice, password focus and exact-digest signi
   baseURL,
 }) => {
   if (!baseURL) throw new Error('Browser base URL required')
-  // The sign-out assertions below name the `parity-<signer>` session the
-  // beforeAll inserted, so this sign-in keeps that id instead of minting one.
+
   await signInAsDesignUser(page, signer, { sessionId: `parity-${signer}` })
   const initialCertifications = page.waitForResponse(
     (response) =>
@@ -482,11 +443,10 @@ test('independent certification, practice, password focus and exact-digest signi
       )
     ).rows[0].n,
   ).toBe(0)
-  // The decision sits in the one review bar at every size.
+
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/review/${submission.revisionId}`)
-  // Approve and sign opens one dialog that records the decision and the
-  // signature together, so the password field is where the reviewer lands.
+
   await page
     .getByRole('button', { name: 'Approve and sign', exact: true })
     .first()
@@ -505,8 +465,6 @@ test('independent certification, practice, password focus and exact-digest signi
       page.getByLabel('Type your name to confirm'),
     ]) {
       const inset = await control.evaluate((element) => {
-        // The signing dialog is a `dialog`; the decision dialogs are
-        // `alertdialog` (ConfirmDialogContent sets that role).
         const dialog = element.closest('[role="dialog"]')
         if (!dialog)
           throw new Error('Signing control must be inside the dialog')
@@ -563,9 +521,6 @@ test('independent certification, practice, password focus and exact-digest signi
   expect(grants.rows.every((r) => r.consumed_at !== null)).toBe(true)
   await page.screenshot({ path: '.amp/in/artifacts/rev03-http-signed.png' })
 
-  // REV-03 refusals, driven through the same same-origin RPC boundary the
-  // signing dialog posts to. Each must state its reason.
-  // 1. No password step-up at all: the token is required.
   const noPassword = await post(page, '/api/db/rpc/sign_revision', {
     p_submission_id: noPasswordSubmission.id,
     p_signature_meaning: 'reviewed',
@@ -579,7 +534,7 @@ test('independent certification, practice, password focus and exact-digest signi
       message: 'fresh password token required',
     },
   })
-  // 2. Checks have not passed for this digest (no check run exists).
+
   const unchecked = await post(page, '/api/db/rpc/sign_revision', {
     p_submission_id: uncheckedSubmission.id,
     p_signature_meaning: 'reviewed',
@@ -593,7 +548,7 @@ test('independent certification, practice, password focus and exact-digest signi
       message: 'required checks have not passed for this digest',
     },
   })
-  // 3. A second signature on a revision this signer already signed.
+
   const duplicate = await post(page, '/api/db/rpc/sign_revision', {
     p_submission_id: submission.id,
     p_signature_meaning: 'reviewed-and-approved',
@@ -607,7 +562,7 @@ test('independent certification, practice, password focus and exact-digest signi
       message: 'signer has already recorded this meaning',
     },
   })
-  // 4. A reviewer signing their own submission, in a regulated lab.
+
   await setRegulatedLab(true)
 
   const selfReview = await post(page, '/api/db/rpc/sign_revision', {
@@ -623,8 +578,7 @@ test('independent certification, practice, password focus and exact-digest signi
       message: 'only an assigned nonauthor reviewer may sign',
     },
   })
-  // Outside a regulated lab the same author passes the nonauthor rule and is
-  // only held up by the next gate (this submission has no passed checks).
+
   await setRegulatedLab(false)
 
   const selfReviewUnregulated = await post(page, '/api/db/rpc/sign_revision', {
@@ -637,7 +591,7 @@ test('independent certification, practice, password focus and exact-digest signi
     error: { message: 'required checks have not passed for this digest' },
   })
   await setRegulatedLab(true)
-  // No refusal may have written a signature row.
+
   expect(
     (
       await admin.query(
@@ -691,10 +645,7 @@ test('independent certification, practice, password focus and exact-digest signi
   await page.getByRole('button', { name: `Account: ${signerName}` }).click()
   await page.context().setOffline(true)
   await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click()
-  // EXP-05.5: being offline is no longer a reason to refuse sign-out — only an
-  // editor holding unsaved work is. Offline, the sign-out cannot be confirmed,
-  // so the shell says that and the session is not ended; the unsaved-edits
-  // guard must not fire, because nothing here holds unsaved work.
+
   const offlineAlert = page
     .getByRole('menu', { name: `Account: ${signerName}` })
     .getByRole('alert')
@@ -807,8 +758,7 @@ test('controlled author submission certifies and signs atomically through the re
   await expect(
     page.getByText(/Verified by Verification Fixture Admin/),
   ).toBeVisible()
-  // The form can re-render as the verification arrives and replace the
-  // checkbox, which drops the first answers; set both until they hold.
+
   await expect(async () => {
     await page
       .getByRole('checkbox', {
@@ -846,8 +796,7 @@ test('controlled author submission certifies and signs atomically through the re
   await expect(
     dialog.getByText('Authored signature', { exact: true }),
   ).toBeVisible()
-  // The one eligible reviewer is chosen for the author, who can still change it.
-  // The dialog can re-render as its people arrive and drop the first click.
+
   const signerBox = dialog.getByRole('checkbox', {
     name: new RegExp(signerName),
   })
@@ -933,10 +882,7 @@ test('controlled author submission certifies and signs atomically through the re
   await expect(
     page.getByRole('option', { name: `${verifier} · admin`, exact: true }),
   ).toHaveCount(0)
-  // Certification authority alone is not record-read authority. Give both the
-  // owner witness and this administrator View only, through the real project
-  // owner: View is necessary for both, and the draft-experiment privacy rule is
-  // what still separates them.
+
   const ownerContext = await browser.newContext({ baseURL })
   try {
     const ownerPage = await ownerContext.newPage()
@@ -965,8 +911,7 @@ test('controlled author submission certifies and signs atomically through the re
   } finally {
     await ownerContext.close()
   }
-  // A submitted experiment is no longer a draft, so put the record back to one
-  // to keep the draft-privacy rule this check is about.
+
   await admin.query("update api.records set status='draft' where id=$1", [
     controlledRecord,
   ])
@@ -987,9 +932,7 @@ test('controlled author submission certifies and signs atomically through the re
       }),
     )
     .parse(candidatesResponse.body)
-  // REV-03: the server answers the record-read question per candidate. The
-  // administrator holds View but not record-read authority, because a draft
-  // experiment stays private to its author and to workspace owners.
+
   expect(candidates.find((member) => member.user_id === verifier)).toEqual({
     user_id: verifier,
     name: verifierName,
@@ -1008,14 +951,14 @@ test('controlled author submission certifies and signs atomically through the re
       witnessRequestCalls.push(request.url())
   })
   await page.setViewportSize({ width: 1800, height: 1000 })
-  // Workflow, witness and signatures sit behind the review bar's menu.
+
   await page.getByRole('button', { name: 'More', exact: true }).click()
   await page
     .getByRole('menuitem', { name: 'Workflow, witness and signatures' })
     .click()
   const picker = page.getByLabel('Request a witness for this frozen revision')
   await pickPerson(page, picker, verifier)
-  // The picker states the refusal, with the reason, before any call is made.
+
   await expect(
     page.getByRole('alert').filter({ hasText: 'read this record' }),
   ).toContainText(
@@ -1028,8 +971,7 @@ test('controlled author submission certifies and signs atomically through the re
     .getByRole('button', { name: 'Request witness', exact: true })
     .evaluate((button) => (button as HTMLButtonElement).click())
   expect(witnessRequestCalls).toEqual([])
-  // The same request is refused by the server, with the same reason, and
-  // writes nothing: no request row, no work item, no notification.
+
   const refused = await post(page, '/api/db/rpc/request_signature_witness', {
     p_submission_id: result.submission.id,
     p_witness_user_id: verifier,
@@ -1068,8 +1010,7 @@ test('controlled author submission certifies and signs atomically through the re
     .click()
   expect((await requested).status()).toBe(200)
   expect(witnessRequestCalls).toHaveLength(2)
-  // The witness who can read the record is notified and the refusal above
-  // refused before any of that: the work arrives for one, never for the other.
+
   expect(
     (
       await admin.query(
@@ -1158,21 +1099,17 @@ test('controlled author submission certifies and signs atomically through the re
     expect((await witnessCertified).status()).toBe(200)
     await witnessPage.goto('/inbox')
     await witnessPage.getByRole('button', { name: /^Reviews 1$/ }).click()
-    // QA3-lists-inbox-2: `later` follows the default, which opens the bucket
-    // when it holds every row the tab would render — so this spec expands it
-    // only when the app has left it collapsed (its expander is only rendered
-    // then, and the strip offers Collapse while it is open).
+
     const laterBucket = witnessPage.getByRole('button', {
       name: /^Later · 1 items$/,
     })
     if (await laterBucket.isVisible()) await laterBucket.click()
-    // The opened record's pane header has buttons of the same name; the inbox
-    // row is the one that says what it waits for.
+
     const witnessRow = witnessPage
       .getByRole('button', { name: /Atomic author submission acceptance/ })
       .filter({ hasText: 'Witness requested' })
     await expect(witnessRow).toContainText('Witness requested')
-    // The signing panel sits beside the review at this width and wider.
+
     await witnessPage.setViewportSize({ width: 1800, height: 1000 })
     await witnessRow.focus()
     await witnessPage.keyboard.press('Enter')
@@ -1192,7 +1129,7 @@ test('controlled author submission certifies and signs atomically through the re
         }),
       ]),
     )
-    // The review page settles before the dialog opens.
+
     await expect(witnessPage).toHaveURL(/\/review\/[^/?]+/)
     await witnessPage.getByRole('button', { name: 'Sign', exact: true }).click()
     await expect(witnessPage.getByLabel('Signing password')).toBeFocused()
@@ -1245,7 +1182,7 @@ test('controlled author submission certifies and signs atomically through the re
     )
     await witnessPage.goto('/inbox')
     expect((await completedInbox).status()).toBe(200)
-    // Nothing is left to review, so the Inbox no longer offers that type.
+
     await expect(
       witnessPage.getByRole('button', { name: /^Reviews/ }),
     ).toHaveCount(0)
@@ -1266,11 +1203,9 @@ test('controlled author submission certifies and signs atomically through the re
       author,
       'Renamed current author profile',
     ])
-    // The record's signatures are listed on its Summary.
+
     await page.goto(`/experiments/${controlledRecord}/summary`)
-    // SignaturesTable renders one `Table` labelled "Signatures" for the whole
-    // record's evidence; the older 'Immutable signatures' label is gone, and the
-    // name cell holds the recorded signer name alone.
+
     const table = page.getByRole('table', { name: 'Signatures' })
     await expect(
       table.getByRole('cell', { name: 'Fixture Author', exact: true }),
@@ -1285,10 +1220,7 @@ test('controlled author submission certifies and signs atomically through the re
     await expect(
       table.getByRole('cell', { name: 'Witnessed', exact: true }),
     ).toBeVisible()
-    // The table states what the evidence binds to by naming the frozen version
-    // rather than printing the digest per row; the digest each signature
-    // carries is asserted from api.signatures above, and the panel that shows
-    // it is the review page.
+
     await page
       .getByRole('region', { name: 'Signatures' })
       .getByRole('button', { name: 'About these signatures' })
@@ -1309,7 +1241,7 @@ test('REV-09 and REV-10 a signed notebook shows its signatures and audit trail, 
   page,
 }) => {
   test.setTimeout(90_000)
-  // The first test signed `record` with the approving meaning, which locks it.
+
   expect(
     (
       await admin.query('select locked_at from api.records where id=$1', [
@@ -1318,7 +1250,6 @@ test('REV-09 and REV-10 a signed notebook shows its signatures and audit trail, 
     ).rows[0].locked_at,
   ).not.toBeNull()
 
-  // REV-09: QA reads the signatures and the audit trail of the locked record.
   await signInAsDesignUser(page, signer)
   await page.goto(`/experiments/${record}/review/signatures`)
   const table = page.getByRole('table', { name: 'Signatures' })
@@ -1328,8 +1259,6 @@ test('REV-09 and REV-10 a signed notebook shows its signatures and audit trail, 
   await page.goto(`/settings/workspace/audit?record=${record}`)
   await expect(page.getByText('EXP-REV03-BROWSER').first()).toBeVisible()
 
-  // REV-10: the author reopens it. A reason is required.
-  // An amendment asks for a reason only where the workspace requires one.
   await admin.query(
     'update api.workspace_settings set require_change_reason = true where workspace_id = $1',
     [workspace],

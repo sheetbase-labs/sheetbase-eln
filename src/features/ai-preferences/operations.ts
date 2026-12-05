@@ -1,11 +1,3 @@
-/**
- * AI preferences as operations: one declaration each gives the token API
- * entry, the MCP action, the assistant card name, the pipeline action and the
- * webhook event (see `docs/development/adding-an-operation.md`).
- *
- * A lab preference is an admin's choice and only a person in the app may
- * change one; a token or pipeline can keep personal ones.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

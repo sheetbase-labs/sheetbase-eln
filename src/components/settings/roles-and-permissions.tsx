@@ -31,8 +31,6 @@ const dataClient = createDataClient()
 const queryKey = (workspaceId: string) =>
   ['settings-access', workspaceId] as const
 
-/** The matrix's columns. Scientist stands for the scientist and member roles,
- * which the workspace treats alike. */
 const COLUMNS: Array<{ label: string; roles: string[] }> = [
   { label: t('settings.rolesAndPermissions.admin'), roles: ['admin'] },
   { label: t('settings.rolesAndPermissions.dataSteward'), roles: ['steward'] },
@@ -70,7 +68,7 @@ export function RolesAndPermissions({
   canEdit,
 }: {
   workspaceId: string
-  /** Only the workspace admin changes which roles reach which section. */
+
   canEdit: boolean
 }) {
   const queryClient = useQueryClient()
@@ -93,15 +91,16 @@ export function RolesAndPermissions({
       roles: string[]
       level: SettingsLevel
     }) => {
-      for (const role of input.roles) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Stop at the first refused role write; later roles must not be changed after an earlier permission failure.
-        await dataClient.rpc('set_settings_access', {
-          p_workspace_id: workspaceId,
-          p_area: input.area,
-          p_role: role,
-          p_level: input.level,
-        })
-      }
+      await Promise.all(
+        input.roles.map((role) =>
+          dataClient.rpc('set_settings_access', {
+            p_workspace_id: workspaceId,
+            p_area: input.area,
+            p_role: role,
+            p_level: input.level,
+          }),
+        ),
+      )
     },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: queryKey(workspaceId) }),

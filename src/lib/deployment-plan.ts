@@ -57,7 +57,6 @@ export interface ArtifactImageMetadata {
   expectedMigration: string
 }
 
-/** OCI labels from `docker image inspect`; every label value is text. */
 type ImageLabels = Record<string, string>
 
 export function validateArtifactImageMetadata(

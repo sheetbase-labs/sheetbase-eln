@@ -1,13 +1,3 @@
-/**
- * The rules across a pipeline's starts: when it may start (hours), how many
- * new rows a snapshot must bring, how long to wait to batch imports, and what
- * to do about a run that is going and about starts missed while the app was
- * down. Declared once, so the API, the SDKs, MCP, the assistant and agents
- * all come from this entry. The change is sent as `pipeline.updated`.
- *
- * It is not a pipeline action: a pipeline changing the rules that start it
- * would let a run widen its own reach.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

@@ -1,7 +1,3 @@
-/**
- * DSET-03.2 — compare_dataset_versions computes added, changed (per field,
- * including flag-only changes) and removed rows between two snapshots.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -69,8 +65,7 @@ beforeAll(async () => {
       ('${VERSION_B}', '${ROW_1}', 1), ('${VERSION_B}', '${ROW_3}', 1),
       ('${VERSION_B}', '${ROW_4}', 1)`,
   )
-  // ROW_1 values are identical in both snapshots; only its flags change.
-  // ROW_4 values AND flags are identical, so it must be omitted.
+
   await migrator.query(
     `INSERT INTO api.dataset_version_values (dataset_version_id, row_id, field_id, ordinal, numeric_value, boolean_value) VALUES
       ('${VERSION_A}', '${ROW_1}', '${FIELD_TITRE}', 0, 1.0, NULL),
@@ -84,8 +79,7 @@ beforeAll(async () => {
       ('${VERSION_B}', '${ROW_4}', '${FIELD_TITRE}', 0, 4.0, NULL),
       ('${VERSION_B}', '${ROW_4}', '${FIELD_FLAG}', 0, NULL, true)`,
   )
-  // Canonical flag-only changes on ROW_1: cleared, added, reason changed and
-  // source changed (which surfaces as removed manual + added system).
+
   await migrator.query(
     `INSERT INTO api.dataset_version_flags
        (dataset_version_id, row_id, field_id, kind, source, reason, set_by_user_id, set_at, system_rule) VALUES
@@ -152,12 +146,12 @@ describe('api.compare_dataset_versions', () => {
 
     const changed = result.rows.find((row) => row.rowId === ROW_1)
     expect(changed?.kind).toBe('changed')
-    // The titre and boolean values are identical; only the flags differ.
+
     expect(changed?.fields).toEqual([])
 
     const deltas = changed?.flagFields ?? []
     expect(deltas).toHaveLength(5)
-    // Cleared flag.
+
     expect(deltas).toContainEqual(
       expect.objectContaining({
         fieldId: FIELD_TITRE,
@@ -166,7 +160,7 @@ describe('api.compare_dataset_versions', () => {
         change: 'removed',
       }),
     )
-    // Added flag.
+
     expect(deltas).toContainEqual(
       expect.objectContaining({
         fieldId: FIELD_TITRE,
@@ -175,14 +169,14 @@ describe('api.compare_dataset_versions', () => {
         change: 'added',
       }),
     )
-    // Reason changed on an otherwise identical flag.
+
     const reason = deltas.find(
       (delta) => delta.kind === 'high_cv' && delta.source === 'manual',
     )
     expect(reason?.change).toBe('changed')
     expect(reason?.from?.reason).toBe('CV 9%')
     expect(reason?.to?.reason).toBe('CV 12%')
-    // Source changed manual -> system: removed old, added new.
+
     expect(deltas).toContainEqual(
       expect.objectContaining({
         kind: 'missing_unit',
@@ -210,7 +204,7 @@ describe('api.compare_dataset_versions', () => {
     )
     const result = rows[0]!.result
     expect(result.rows.some((row) => row.rowId === ROW_4)).toBe(false)
-    // ROW_4's identical flag is not counted as a change either.
+
     expect(result.counts.flags).toBe(5)
   })
 
@@ -305,12 +299,11 @@ describe('api.keep_dataset_version', () => {
 
 describe('api.prune_dataset_versions', () => {
   it('removes only eligible snapshots, honouring keeps and citing', async () => {
-    // A dataset archived long enough that the uncited retention has passed.
     await migrator.query(
       `UPDATE api.datasets SET archived_at = '2023-01-01T00:00:00Z', lifecycle = 'archived' WHERE id = $1`,
       [DATASET],
     )
-    // VERSION_A was kept by the earlier test, so only VERSION_B is eligible.
+
     await migrator.query('RESET ROLE')
     const { rows } = await migrator.query<{
       result: { pruned: Array<{ datasetVersionId: string }> }

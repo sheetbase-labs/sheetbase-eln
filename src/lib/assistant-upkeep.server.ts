@@ -92,12 +92,6 @@ import { WORKSPACE_ROLE_LABELS } from './workspace-admin'
 import type { ProviderToolDef } from './ai-providers/types'
 import { formatDate } from '#/lib/format-date'
 
-/**
- * Cards for keeping the lab tidy (see `assistant-upkeep.ts`). Each builder
- * finds what the person named under their own access, checks what it can, and
- * returns a card saying exactly what will change. Nothing is written here.
- */
-
 export type UpkeepOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -301,10 +295,6 @@ async function findContract(
   return { ok: true, value: matches[0] }
 }
 
-// ---------------------------------------------------------------------------
-// Lookups by the words people use.
-// ---------------------------------------------------------------------------
-
 export type Lookup<T> = { ok: true; value: T } | { ok: false; message: string }
 
 export function pick<T>(
@@ -333,7 +323,6 @@ export function pick<T>(
   }
 }
 
-/** A record's stored JSONB properties, as the database returns them. */
 const recordProperties = z.record(z.string(), z.json())
 
 export interface SampleRow {
@@ -372,7 +361,6 @@ export async function findSample(
 export const sampleLabel = (row: SampleRow) =>
   `${row.identifier} · ${row.title}`
 
-/** The quantity a sample holds, as its stored properties state it. */
 export interface SampleAmount {
   quantity: number | null
   unit: string
@@ -433,7 +421,6 @@ function card(
   }
 }
 
-/** The role labels by their stored token, for a role the session may hold. */
 const ROLE_LABELS: ReadonlyMap<string, string> = new Map(
   Object.entries(WORKSPACE_ROLE_LABELS),
 )
@@ -1938,7 +1925,6 @@ export async function buildUpkeepProposal(
       if (!parsed.ok) return fail(parsed.message)
       const input = parsed.data
 
-      /** The table each storage level sits under; a site is its own root. */
       const STORAGE_PARENT = new Map<string, string | null>([
         ['site', null],
         ['room', 'storage_sites'],

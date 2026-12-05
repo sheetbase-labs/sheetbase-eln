@@ -1,10 +1,3 @@
-/**
- * EXT-02 database proof: the sample manifest survives the server-side
- * validation (TS ↔ SQL parity for a capabilities-free manifest), the
- * enable/disable machine gates `api.assert_extension_capability`
- * fail-closed, and the registry resolves the installed row for members
- * only while it is enabled.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -38,8 +31,6 @@ async function actor(userId: string, workspaceId: string): Promise<Client> {
 }
 
 async function installSample(client: Client, key = SAMPLE_EXTENSION_KEY) {
-  // The sample ships from a `dev:` source, untrusted under the EXT-03
-  // policy: installs acknowledge it explicitly, never silently.
   const rows = (
     await client.query(
       `select * from api.install_extension($1,$2,$3,$4,$5,$6::jsonb,$7)`,
@@ -103,7 +94,6 @@ describe('EXT-02 sample install + enforcement', () => {
     const member = await actor(MEMBER, WS)
     const extension = await installSample(owner, 'sample-gate')
 
-    // Installed but not enabled: every assert fails, even for members.
     await expect(
       member.query(`select api.assert_extension_capability($1,$2,$3)`, [
         WS,
@@ -114,8 +104,6 @@ describe('EXT-02 sample install + enforcement', () => {
 
     await owner.query(`select api.enable_extension($1,$2)`, [WS, extension.id])
 
-    // Enabled, but the sample declares no capabilities: any assert fails
-    // with the capability error, never a silent pass.
     await expect(
       member.query(`select api.assert_extension_capability($1,$2,$3)`, [
         WS,
@@ -124,7 +112,6 @@ describe('EXT-02 sample install + enforcement', () => {
       ]),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // Disabling revokes the gate again.
     await owner.query(`select api.disable_extension($1,$2)`, [WS, extension.id])
     await expect(
       member.query(`select api.assert_extension_capability($1,$2,$3)`, [
@@ -145,7 +132,6 @@ describe('EXT-02 sample install + enforcement', () => {
       manifest: extension.manifest,
     })
 
-    // Installed-only: nothing resolves, even for members.
     expect(
       resolveExtensionContributions([toInstall('installed')], 'member')
         .objectActions,

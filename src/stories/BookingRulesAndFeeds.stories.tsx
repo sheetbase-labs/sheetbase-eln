@@ -9,10 +9,6 @@ import type { BookingRules } from '#/lib/booking-rules'
 import { calendarFeedKeys } from '#/lib/calendar-feeds'
 import { screenQueryClient, withApiReads } from './screen-stories'
 
-/**
- * Who may book an instrument, and how people follow the bookings in their own
- * calendar. Reads are seeded; nothing here is written.
- */
 const instrument: InstrumentRow = {
   id: 'inst-1',
   displayId: 'PR-01',
@@ -64,13 +60,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Rules set: training, a length limit and how far ahead. */
 export const WithRules: Story = {}
 
-/** A reader who cannot change the rules. */
 export const ReadOnly: Story = { args: { canManage: false } }
 
-/** The calendar subscription button beside the schedule. */
 export const Subscribe: Story = {
   render: () => (
     <SubscribeDialog

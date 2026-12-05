@@ -1,8 +1,3 @@
-/**
- * Server functions behind Add sample data (Settings → General and the lab
- * setup dialog). Server-only modules are imported inside the handlers: the
- * settings route imports this file in the client bundle.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 import type {
@@ -40,8 +35,6 @@ export const addSampleDataFn = createServerFn({ method: 'POST' })
       import('#/lib/current-user'),
     ])
 
-    // Asking again while their own load runs, or after it finished, is not a
-    // new start: the active workspace has moved on by then.
     const context = await getCurrentContext(getRequestHeaders())
 
     if (context && (await sampleDataIsTheirs(context.user.id)))

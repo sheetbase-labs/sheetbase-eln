@@ -1,11 +1,3 @@
-/**
- * Settings → Storage and labels: the storage hierarchy an admin manages.
- *
- * A site holds rooms, a room holds freezers and other units, a unit holds
- * shelves, a shelf holds racks and a rack holds boxes. A box has a grid of
- * positions, which is where a sample sits. Nothing here deletes: a location is
- * archived, and one that still holds a sample cannot be (the database refuses).
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -43,18 +35,17 @@ export const UNIT_TYPE_LABELS: Record<UnitType, string> = {
   cabinet: 'Cabinet',
 }
 
-/** The column that points at the parent level. */
 type ParentColumn = 'site_id' | 'room_id' | 'unit_id' | 'shelf_id' | 'rack_id'
 
 interface LevelMeta {
   table: string
-  /** The column that points at the parent level. */
+
   parentColumn: ParentColumn | null
   parent: StorageLevel | null
   child: StorageLevel | null
   label: string
   plural: string
-  /** Shelves and racks are numbered rather than coded. */
+
   hasCode: boolean
 }
 
@@ -115,7 +106,6 @@ export const LEVEL_META: Record<StorageLevel, LevelMeta> = {
   },
 }
 
-/** The child level a node can hold, or null for a box. */
 export function childLevel(level: StorageLevel): StorageLevel | null {
   return LEVEL_META[level].child
 }
@@ -126,7 +116,7 @@ export interface StorageNode {
   parentId: string | null
   name: string
   code: string | null
-  /** Shelves and racks: where it sits among its siblings. */
+
   position: number | null
   unitType: UnitType | null
   temperatureMinC: number | null
@@ -134,7 +124,7 @@ export interface StorageNode {
   rows: number | null
   cols: number | null
   archivedAt: string | null
-  /** Samples sitting in this location or anything below it. */
+
   held: number
 }
 
@@ -156,7 +146,6 @@ interface RawNode {
   rack_id?: string | null
 }
 
-/** A row written for a location: only the columns its level has. */
 type StorageNodeRow = {
   name: string
   workspace_id?: string
@@ -207,7 +196,7 @@ export function nodeFromRow(level: StorageLevel, row: RawNode): StorageNode {
 
 export interface StorageTree {
   nodes: StorageNode[]
-  /** Children of a node (or the sites, for null), in display order. */
+
   childrenOf: (node: StorageNode | null) => StorageNode[]
   byId: Map<string, StorageNode>
 }
@@ -219,7 +208,6 @@ function byOrder(a: StorageNode, b: StorageNode): number {
   return a.name.localeCompare(b.name, undefined, { numeric: true })
 }
 
-/** Assembles the nodes of every level, and rolls the held-sample counts up. */
 export function buildStorageTree(
   nodes: StorageNode[],
   heldByBox: ReadonlyMap<string, number> = new Map(),
@@ -252,7 +240,6 @@ export function buildStorageTree(
   }
 }
 
-/** Site / Room / Freezer … — the way a sample's location is written. */
 export function nodePath(tree: StorageTree, node: StorageNode): string[] {
   const names: string[] = []
   let cursor: StorageNode | undefined = node
@@ -269,7 +256,6 @@ export function formatNodePath(tree: StorageTree, node: StorageNode): string {
   return nodePath(tree, node).join(' / ')
 }
 
-/** True when the node or anything above it is archived. */
 export function isArchived(tree: StorageTree, node: StorageNode): boolean {
   let cursor: StorageNode | undefined = node
 
@@ -281,10 +267,6 @@ export function isArchived(tree: StorageTree, node: StorageNode): boolean {
   return false
 }
 
-/**
- * The places a sample can be put: every box that is not archived, written as
- * the path down to it. A person adds the position inside the box themselves.
- */
 export function locationSuggestions(tree: StorageTree): string[] {
   return tree.nodes
     .filter((n) => n.level === 'box' && !isArchived(tree, n))
@@ -292,7 +274,6 @@ export function locationSuggestions(tree: StorageTree): string[] {
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
 }
 
-/** A short code taken from a name: "Cold room 1" → "COLD-ROOM-1". */
 export function suggestCode(name: string): string {
   return name
     .trim()
@@ -350,7 +331,6 @@ export function inputFromNode(node: StorageNode): NodeInput {
   }
 }
 
-/** The first thing wrong with a form, in the words the person would use. */
 export function validateNodeInput(
   level: StorageLevel,
   input: NodeInput,
@@ -391,7 +371,6 @@ export function validateNodeInput(
   return null
 }
 
-/** A location's temperature limits, as the row stores them. */
 interface TemperatureColumns {
   temperature_min_c: number | null
   temperature_max_c: number | null
@@ -465,7 +444,7 @@ export async function createStorageNode(
   if (level === 'box') {
     await client.rpc('create_storage_box', {
       p_workspace_id: workspaceId,
-      p_rack_id: parent?.id,
+      p_rack_id: parent?.id ?? null,
       p_name: name,
       p_code: input.code.trim(),
       p_rows: Number(input.rows),

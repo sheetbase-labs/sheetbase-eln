@@ -1,11 +1,3 @@
-/**
- * INT-03 — connector credentials card (steward-gated). UI port: app-3's v3 kit.
- *
- * Wraps the INT-01 sealed-secret functions: only secret *names* and
- * timestamps are visible. Values are set once, rotatable, deletable — never
- * readable. Enterprise connectors declare the names they need so missing
- * credentials are obvious before a run is attempted.
- */
 import { useState } from 'react'
 import { formatDate } from '#/lib/format-date'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -30,7 +22,7 @@ export function ConnectorCredentialsCard({
 }: {
   workspaceId: string
   connectorId: string
-  /** Secret names this connector's adapter requires. */
+
   requiredSecrets: readonly string[]
   canManage: boolean
 }) {

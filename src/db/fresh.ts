@@ -1,10 +1,3 @@
-/**
- * Fresh-environment flow: reset the local database, apply the full migration
- * history and seed. Proves a fresh database can be migrated and seeded in one
- * documented command. See docs/development/seeds.md and docs/development/migrations.md.
- *
- * Usage: pnpm db:fresh [--demo] [--design]
- */
 import { config } from 'dotenv'
 import { existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'

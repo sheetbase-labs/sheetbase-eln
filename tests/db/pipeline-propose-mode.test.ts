@@ -1,12 +1,3 @@
-/**
- * PIPE-03.1 — a pipeline proposes a notebook block instead of inserting it.
- *
- * The owner's decision is that one proposal system serves both: a proposal may be proposed
- * by an AI agent or by a pipeline run, and its record says which. This covers the pipeline
- * side end to end — proposing changes nothing, accepting applies the block through the
- * canonical RPC as the person who accepted, and the proposal's provenance stays a pipeline
- * rather than being written into agent fields.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -117,15 +108,14 @@ describe('PIPE-03.1 a pipeline proposes a notebook block', () => {
     }
 
     expect(proposed.operation_kind).toBe('notebook_block.insert')
-    // Inserting content is a consequential write, so it waits for a person.
+
     expect(proposed.status).toBe('pending')
     expect(proposed.approval_policy).toBe('human_required')
-    // The provenance is the pipeline itself, not an agent.
+
     expect(proposed.provenance.kind).toBe('pipeline')
     expect(proposed.provenance.runId).toBe(RUN)
     expect(proposed.provenance).not.toHaveProperty('agentId')
 
-    // Nothing has changed in the notebook.
     expect(await structureVersion()).toBe(before)
     const blocks = await migrator.query(
       `select id from api.blocks where record_id=$1`,
@@ -173,7 +163,6 @@ describe('PIPE-03.1 a pipeline proposes a notebook block', () => {
     expect(executed.status).toBe('succeeded')
     expect(executed.executed_by_user_id).toBe(OWNER)
 
-    // The block exists, on the record, and the record's structure moved.
     const blocks = await migrator.query<{ type: string }>(
       `select type from api.blocks where record_id=$1`,
       [RECORD],
@@ -200,7 +189,6 @@ describe('PIPE-03.1 a pipeline proposes a notebook block', () => {
       )
     ).rows[0].result as { id: string; status: string }
 
-    // A different change to the same record must not touch it.
     const other = (
       await owner.query(
         `select to_jsonb(api.propose_agent_operation($1,$2,$3,$4::jsonb,$5::jsonb,$6)) result`,
@@ -230,7 +218,6 @@ describe('PIPE-03.1 a pipeline proposes a notebook block', () => {
     )
     expect(stillPending.rows[0]!.status).toBe('pending')
 
-    // The same change proposed again by the next run supersedes it.
     const second = (
       await owner.query(
         `select to_jsonb(api.propose_agent_operation($1,$2,$3,$4::jsonb,$5::jsonb,$6)) result`,
@@ -255,7 +242,7 @@ describe('PIPE-03.1 a pipeline proposes a notebook block', () => {
     )
     expect(superseded.rows[0]!.status).toBe('cancelled')
     expect(superseded.rows[0]!.rejection_reason).toContain('Superseded')
-    // It stays readable: the request was made and the record says what became of it.
+
     expect(second.id).not.toBe(first.id)
   })
 

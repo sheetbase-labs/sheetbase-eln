@@ -75,8 +75,6 @@ describe('backfillFileText', () => {
     const updateFileId = z.string()
 
     const conn: BackfillConnection = {
-      // The connection contract is generic in the row type the statement
-      // returns, which no concrete fake can state.
       // SAFETY: this fake answers the backfill's own two statements, whose row types are `FileRow` for the SELECT and none for the UPDATE.
       query: (async (text: string, values: unknown[] = []) => {
         if (text.includes('SELECT')) {

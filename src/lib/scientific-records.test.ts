@@ -1,12 +1,7 @@
-/**
- * SCI-001 unit tests for the scientific-record domain library. These cover the
- * pure application-boundary validation, vocabulary and projection helpers that
- * sit on top of the database contract. PostgreSQL remains authoritative; these
- * helpers improve errors and drive the UI.
- */
 import { describe, expect, it } from 'vitest'
 
 import { DataClientError } from './data-client'
+import type { JsonValue } from './workspace-admin'
 import {
   DUPLICATE_SCIENTIFIC_LINK_MESSAGE,
   KIND_PREFIX,
@@ -69,7 +64,7 @@ describe('scientific record kinds and identifiers', () => {
     expect(identifierPattern('sample').test('SMP-0001')).toBe(true)
     expect(identifierPattern('material').test('MAT-0042')).toBe(true)
     expect(identifierPattern('protocol_template').test('PRT-007')).toBe(true)
-    // Wrong prefix, short sequence, lowercase, extra segments.
+
     expect(identifierPattern('sample').test('MAT-0001')).toBe(false)
     expect(identifierPattern('sample').test('SMP-01')).toBe(false)
     expect(identifierPattern('sample').test('smp-0001')).toBe(false)
@@ -204,7 +199,7 @@ describe('validateProperties', () => {
   })
 
   it('rejects wrong-typed values for each logical type', () => {
-    const cases: Array<[string, unknown, RegExp]> = [
+    const cases: Array<[string, JsonValue, RegExp]> = [
       ['count', '1', /whole number/],
       ['count', 1.5, /whole number/],
       ['mass', 'heavy', /number/],
@@ -255,7 +250,6 @@ describe('validateProperties', () => {
       def({ fieldName: 'material_lot', logicalType: 'text', kind: 'material' }),
     ]
 
-    // retired field is not validated; material field is not validated for sample.
     const errors = validateProperties(
       'sample',
       { required_text: 'x', legacy: 'preserved', material_lot: 9 },

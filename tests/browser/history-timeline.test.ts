@@ -1,20 +1,3 @@
-/**
- * B5 browser acceptance for the consolidated history surface.
- *
- * The dataset History tab is the screen this stands in for. It is not a frame
- * in the design-parity set — the DatasetExplorer parity state is the Data tab —
- * so, per ADR-0055 decision 4, this browser test is the panel's proof on a real
- * screen: the change-event stream renders through the shared surface
- * (`src/components/audit/history-timeline.tsx`, built on `@reui/timeline`) with
- * the relative and absolute time, the before→after chips, the deep link, the
- * `Raw event` disclosure and the continuation control, and axe reports no
- * violations with colour contrast on.
- *
- * The record-history panel and the typed audit trail share that surface; their
- * behaviour is pinned by `src/components/audit/*.test.tsx`.
- *
- * Set HISTORY_SHOTS=<dir> to keep the screenshots beside the comparison record.
- */
 import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
@@ -26,7 +9,7 @@ import { DESIGN_USER_IDS } from '../visual/design-states'
 import { signInAsDesignUser } from '../visual/sign-in'
 
 const ROUTE = '/datasets/DS-0298?view=history'
-/** The design seed gives DS-0298 88 change events; the tab asks for 50. */
+
 const FIRST_PAGE = 50
 
 test.use({
@@ -39,12 +22,10 @@ test.beforeEach(async ({ page }) => {
   await signInAsDesignUser(page, DESIGN_USER_IDS.gareth!)
 })
 
-/** The surface root, whatever state it is in. */
 function surface(page: Page): Locator {
   return page.locator('[data-slot="history-timeline"]')
 }
 
-/** The rows of the timeline list. */
 function rows(page: Page): Locator {
   return page.locator('[data-slot="timeline-item"]')
 }
@@ -71,14 +52,12 @@ async function shot(
   return file
 }
 
-/** axe with colour contrast ON, in the real engine, over one element. */
 async function axeViolations(page: Page, selector: string) {
   await page.addScriptTag({ content: axe.source })
   return page.evaluate(async (target: string) => {
     const element = document.querySelector(target)
     if (!element) throw new Error(`no ${target}`)
-    // The injected axe global is not part of the DOM lib types; the cast is the
-    // injection boundary, and it is checked before use.
+
     const runner = (
       globalThis as {
         axe?: {
@@ -107,13 +86,10 @@ test('renders the change stream with relative and absolute time', async ({
 }, testInfo) => {
   const panel = await openHistory(page)
 
-  // The first page of events is there at once; the rest follows as it scrolls.
   await expect
     .poll(async () => rows(page).count())
     .toBeGreaterThanOrEqual(FIRST_PAGE)
 
-  // Every row carries the instant it happened and both of its labels: the
-  // shared relative formatter in the <time>, the absolute date-time beside it.
   const first = rows(page).first()
   const time = first.locator('time[datetime]')
   await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/)
@@ -128,15 +104,10 @@ test('shows the captured change chips and the canonical deep link', async ({
 }) => {
   const panel = await openHistory(page)
 
-  // The chips: only rows whose event captured a change carry the content slot.
-  // Every captured change in this dataset's stream is an addition, so this
-  // asserts the "set to" form; the before→after form is pinned by the harness
-  // pair (`history-rows`) and by `object-history-timeline.test.tsx`.
   const changes = panel.locator('[data-slot="timeline-content"]')
   await expect(changes.first()).toBeVisible()
   await expect(changes.first()).toContainText('set to')
 
-  // The link resolves to the dataset's own route.
   const link = panel.getByRole('link', { name: 'Open dataset' }).first()
   await expect(link).toBeVisible()
   await expect(link).toHaveAttribute('href', /^\/datasets/)
@@ -147,8 +118,6 @@ test('folds the raw event behind a disclosure that opens by keyboard', async ({
 }) => {
   const panel = await openHistory(page)
 
-  // The disclosure is a Collapsible: a button that reports its own state and
-  // keeps the payload out of the page until it is opened.
   const triggers = panel.getByRole('button', { name: 'Raw event' })
   expect(await triggers.count()).toBeGreaterThan(0)
   const trigger = triggers.first()

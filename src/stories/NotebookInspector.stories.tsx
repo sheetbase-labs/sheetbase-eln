@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { NotebookInspector } from '#/components/notebook/notebook-inspector'
 
-/**
- * The notebook's inspector column: Properties for the selected cell, plus
- * Comments and History tabs whose content the route supplies. It is a content
- * container, so stories pass fixture panels rather than mocked reads.
- */
 const meta = {
   title: 'Notebook/Inspector',
   component: NotebookInspector,
@@ -60,25 +55,18 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A selected cell with its validation warning and provenance. */
 export const CellSelected: Story = {}
 
-/** No selection: the Properties tab states that nothing is selected. */
 export const NoSelection: Story = { args: { cell: null } }
 
-/** Opening straight onto the comments tab. */
 export const CommentsTab: Story = { args: { defaultTab: 'comments' } }
 
-/** Opening straight onto the history tab. */
 export const HistoryTab: Story = { args: { defaultTab: 'history' } }
 
-/** Without counts the tab labels carry no badge. */
 export const NoCounts: Story = {
   args: { commentsCount: undefined, historyCount: undefined },
 }
 
-/** A cell whose value could not be resolved says so rather than showing a
- * blank. */
 export const UnresolvedValue: Story = {
   args: {
     cell: {
@@ -88,7 +76,6 @@ export const UnresolvedValue: Story = {
   },
 }
 
-/** Validation actions belong to the caller and ride above the tabs. */
 export const WithActions: Story = {
   args: { actions: <p className="text-xs text-fg-muted">Value actions</p> },
 }

@@ -1,8 +1,3 @@
-/**
- * React hooks over a joined collaboration room: who else is here, my own
- * presence, and the connection state. Everything reads from the provider that
- * `CollaborationRoom` mounts; outside a room the hooks report an empty room.
- */
 import * as React from 'react'
 
 import type { CollabProvider, CollabStatus } from './provider'
@@ -12,21 +7,18 @@ export const RoomProviderContext = React.createContext<CollabProvider | null>(
   null,
 )
 
-/** The joined room's provider, or null outside a room / before it connects. */
 export function useRoomProvider(): CollabProvider | null {
   return React.useContext(RoomProviderContext)
 }
 
 export interface RoomPeer {
-  /** The Yjs client id of this connection (one person can have several). */
   connectionId: number
-  /** The signed-in user the connection belongs to. */
+
   id: string
   info: { name: string; avatar?: string; color: string }
   presence: CollaborationPresence
 }
 
-/** Everyone else in the room, one entry per open tab. */
 export function useOthers(): readonly RoomPeer[] {
   const provider = useRoomProvider()
 
@@ -82,7 +74,6 @@ export function useOthers(): readonly RoomPeer[] {
   return React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
-/** Merge fields into my presence. Safe to call before the room connects. */
 export function useUpdateMyPresence(): (
   patch: Partial<CollaborationPresence>,
 ) => void {
@@ -103,7 +94,6 @@ const OFFLINE: RoomConnection = {
   canWrite: false,
 }
 
-/** Connection state of the joined room (disconnected outside a room). */
 export function useRoomConnection(): RoomConnection {
   const provider = useRoomProvider()
   const cache = React.useRef<RoomConnection>(OFFLINE)

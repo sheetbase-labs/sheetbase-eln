@@ -1,8 +1,6 @@
 import { Icon } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-// Source (design system): where a column or value comes from.
-// Local is drawn in link blue because it's the one kind that can't be cited or read by pipelines until promoted.
 const kinds = {
   dataset: 'database',
   record: 'link',
@@ -36,7 +34,6 @@ export function Source({
   )
 }
 
-/** Before and after of one value. Omit `before` for an added value. */
 export function Diff({
   before,
   after,

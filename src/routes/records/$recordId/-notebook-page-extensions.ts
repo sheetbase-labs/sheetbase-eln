@@ -1,11 +1,3 @@
-/**
- * The notebook page's extension points and the sample extension's panel.
- *
- * EXT-02: enabled-install contributions for this caller. The hooks read the
- * workspace installs through the public client surface and resolve them through
- * the single registry; loading and failure degrade to empty points, never an
- * error surface.
- */
 import { useCallback, useState } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 
@@ -57,10 +49,6 @@ export function useNotebookExtensions({
   const [samplePanelOpen, setSamplePanelOpen] = useState(false)
   const [extensionError, setExtensionError] = useState<string | null>(null)
 
-  // EXT-02 invocation: the server-side assert gates execution (fail-closed);
-  // the sample's read-only affordance then opens its data panel. The
-  // returned audit fragment has no durable write to stamp here — writers
-  // stamp it into their canonical payload channel.
   const runExtensionContribution = (
     contribution: ResolvedExtensionContribution,
   ) => {
@@ -78,12 +66,6 @@ export function useNotebookExtensions({
       )
   }
 
-  // EXT-02 sample panel content, bound to the ordinary public contract
-  // reads this route already performs (record/activity/links queries).
-  // The panel receives only this loader — no data import of its own.
-  // Hooks discipline: this callback is registered before every early return
-  // below and reads query data with null-safety, so loading → loaded
-  // transitions never change the hook count.
   const loadSampleSummary = useCallback(async () => {
     const base = recordQuery.data ?? null
 

@@ -6,11 +6,9 @@ const pattern = (value: string | RegExp) =>
     ? new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     : value
 
-/** The picker field: a button that opens the record picker. */
 export const pickerField = (name: string | RegExp) =>
   screen.getByRole('button', { name: pattern(name) })
 
-/** Open a picker field and choose the option whose text contains `option`. */
 export async function choose(
   user: UserEvent,
   field: string | RegExp,

@@ -1,8 +1,3 @@
-/**
- * What the instrument's record page says above its tabs: Book as the one main
- * action with the rest under ⋯, and the one state
- * line (out of service, else an overdue calibration).
- */
 import { Link } from '@tanstack/react-router'
 
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
@@ -21,7 +16,6 @@ import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import type { InstrumentGateMode } from '#/lib/workspace-admin'
 import { t } from '#/copy'
 
-/** Favourite, then Book while the instrument can be booked. */
 export function InstrumentActions({
   instrument,
 }: {
@@ -45,7 +39,6 @@ export function InstrumentActions({
   )
 }
 
-/** Everything else a person may do, under ⋯. */
 export function InstrumentMoreItems({
   instrument,
   canRecord,
@@ -57,7 +50,7 @@ export function InstrumentMoreItems({
   canRecord: boolean
   canCalibrate: boolean
   onRecordCalibration: () => void
-  /** Mark out of service, or bring back in. */
+
   onServiceState: (down: boolean) => void
 }) {
   const down = isOutOfService(instrument)
@@ -70,8 +63,6 @@ export function InstrumentMoreItems({
         </DropdownMenuItem>
       ) : null}
       {canRecord ? (
-        // Upload is on every instrument, not only one whose intake has gone
-        // quiet: the import page opens with this instrument chosen.
         <DropdownMenuItem
           icon="upload"
           render={<Link to="/import" search={{ instrument: instrument.id }} />}
@@ -90,11 +81,6 @@ export function InstrumentMoreItems({
   )
 }
 
-/**
- * Out of service says since when, why and when it is back; otherwise an
- * overdue calibration says what it stops. An instrument in good standing has
- * no line.
- */
 export function InstrumentStateLine({
   instrument,
   latest,

@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   QC_ACKNOWLEDGE_TOOL,
   QC_PROPOSE_TOOL_NAMES,
@@ -10,12 +12,6 @@ import { invalid, likeValue, toolDef } from './assistant-lab-tools.server'
 import type { LabToolContext } from './assistant-lab-tools.server'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { ProviderToolDef } from './ai-providers/types'
-
-/**
- * Cards for quality control (see `assistant-qc.ts`). Each builder finds the
- * series the person named under their own access, checks what it can, and
- * returns a card saying exactly what will change. Nothing is written here.
- */
 
 export type QcOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -95,8 +91,8 @@ const limitsText = (s: { mean: number | null; sd: number | null }) =>
 
 export async function buildQcProposal(
   name: QcProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Tool arguments arrive from the model as raw JSON; every case below parses them with its own schema before reading a field.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<QcOutcome> {
   switch (name) {

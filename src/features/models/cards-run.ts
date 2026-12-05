@@ -1,10 +1,30 @@
 import type { DataClient } from '#/lib/data-client'
 import { SUPPLIER_STARTER } from '#/lib/suppliers'
+import type { JsonObject } from '#/lib/workspace-admin'
 
 import type { FeatureActionResult } from '../define'
-import type { ModelsAction } from './cards'
+import type { ModelsAction, ModelStarterField } from './cards'
 
-/** Runs the card in the person's own session, so their access applies. */
+type StarterFieldWire = {
+  field_name: string
+  label: string
+  logical_type: ModelStarterField['logical_type']
+  show_in_list: boolean
+  options: { key: string; label: string }[]
+}
+
+function starterFields(
+  fields: readonly ModelStarterField[],
+): StarterFieldWire[] {
+  return fields.map((field) => ({
+    field_name: field.field_name,
+    label: field.label,
+    logical_type: field.logical_type,
+    show_in_list: field.show_in_list,
+    options: field.options ?? [],
+  }))
+}
+
 export async function runModelsAction(
   client: Pick<DataClient, 'rpc'>,
   action: ModelsAction,
@@ -16,7 +36,7 @@ export async function runModelsAction(
         p_name: action.name,
         p_prefix: action.prefix,
         p_description: action.description,
-        p_fields: action.fields,
+        p_fields: starterFields(action.fields),
         p_key_fields: action.keyFields,
         p_sequence_field: action.sequenceField,
       })
@@ -29,7 +49,7 @@ export async function runModelsAction(
         p_name: action.name,
         p_prefix: action.prefix,
         p_description: action.description,
-        p_fields: action.fields,
+        p_fields: starterFields(action.fields),
         p_intro: action.intro,
       })
 
@@ -41,7 +61,7 @@ export async function runModelsAction(
         p_name: action.name,
         p_prefix: action.prefix,
         p_description: action.description,
-        p_fields: action.fields,
+        p_fields: starterFields(action.fields),
         p_incident_log: action.incidentLog,
       })
 
@@ -53,7 +73,11 @@ export async function runModelsAction(
         p_name: SUPPLIER_STARTER.name,
         p_prefix: SUPPLIER_STARTER.prefix,
         p_description: SUPPLIER_STARTER.description,
-        p_fields: SUPPLIER_STARTER.fields,
+        p_fields: SUPPLIER_STARTER.fields.map((field) => ({
+          field_name: field.field_name,
+          label: field.label,
+          show_in_list: field.show_in_list ?? false,
+        })),
       })
 
       return { openHref: `/models/${SUPPLIER_STARTER.key}` }
@@ -156,17 +180,19 @@ export async function runModelsAction(
 
       return { openHref: `/models/${action.modelKey}` }
 
-    case 'model_field.semantics':
-      // A value left undefined is left out of the call, so a column the person
-      // did not mention keeps what it has.
-      await client.rpc('configure_model_field_semantics', {
-        p_definition_id: action.fieldId,
-        p_quantity: action.quantity ?? undefined,
-        p_cardinality: action.cardinality ?? undefined,
-        p_relationship: action.relationship ?? undefined,
-      })
+    case 'model_field.semantics': {
+      const params: JsonObject = { p_definition_id: action.fieldId }
+
+      if (action.quantity) params.p_quantity = action.quantity
+
+      if (action.cardinality) params.p_cardinality = action.cardinality
+
+      if (action.relationship) params.p_relationship = action.relationship
+
+      await client.rpc('configure_model_field_semantics', params)
 
       return { openHref: `/models/${action.modelKey}` }
+    }
 
     case 'model_field.evolve':
       await client.rpc('apply_model_field_evolution', {

@@ -26,13 +26,6 @@ type BoxState =
   | { phase: 'applied' }
   | { phase: 'failed'; text: string }
 
-/**
- * Describe a pipeline in plain English. The draft comes back as a card: what it
- * reads, what it does and where the result goes. Nothing is written until the
- * person chooses Apply, which puts it into the draft version. Publishing is a
- * separate step the person takes. Renders nothing unless a real model is
- * connected.
- */
 export function AiPipelineBox({
   current,
   onApply,
@@ -40,7 +33,7 @@ export function AiPipelineBox({
   client = notebookDataClient,
 }: {
   current: CurrentPipelineDraft
-  /** Write the draft into the draft version; rejects with the reason if it cannot. */
+
   onApply: (proposal: PipelineDraftProposal) => Promise<void>
   pageAi?: PageAi
   client?: DataClient

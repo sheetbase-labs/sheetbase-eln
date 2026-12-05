@@ -1,15 +1,3 @@
-/**
- * Parts of an experiment (see the experiment_parts migration): one notebook split over days, each
- * part its own page.
- *
- * An experiment with no parts is a single page, as ever. Once it has parts every
- * block belongs to one, parts run in order, and each carries the day it falls on
- * (days from the start of the experiment) and who does it. A part is done when
- * all its steps are, or by hand when it has none; the current part is the first
- * that is not done. The database computes the same thing for the API, the
- * assistant and pipelines (`api.record_parts`, `api.record_steps`); keep the two
- * in step.
- */
 import type { DataClient } from '#/lib/data-client'
 import type { GateCondition, GateMode } from '#/lib/experiment-gates'
 import { notebookOutline } from '#/lib/notebook-outline'
@@ -44,22 +32,22 @@ export interface ExperimentPart {
   recordId: string
   position: number
   title: string
-  /** Days from the start of the experiment. */
+
   dayOffset: number
   assigneeUserId: string | null
   openedAt: string | null
   completedAt: string | null
   completedByUserId: string | null
-  /** The part of a template or protocol this one was made from. */
+
   sourcePartId?: string | null
-  /** The rule that opens the part (see experiment-gates.ts), if it has one. */
+
   opensWhen?: GateCondition[] | null
   gateMode?: GateMode
-  /** The steps of the part are done in order. */
+
   stepsInOrder?: boolean
-  /** The rule came from a template or protocol and stays on the experiment. */
+
   gateFromTemplate?: boolean
-  /** The part needs a signature before the next one opens. */
+
   requiresSignOff: boolean
   signedOffAt: string | null
   signedOffByUserId: string | null
@@ -69,15 +57,14 @@ export interface ExperimentPart {
 export type PartState = 'done' | 'now' | 'later'
 
 export interface PartProgress extends ExperimentPart {
-  /** Position among the parts, from 1. This is the number in the part's URL. */
   number: number
   state: PartState
   stepCount: number
   stepsDone: number
   blockCount: number
-  /** Its work is done and it only waits for a signature. */
+
   awaitingSignOff: boolean
-  /** Signed: frozen until amended. */
+
   signed: boolean
 }
 
@@ -96,7 +83,6 @@ export const partQueryKeys = {
     ['notebook', 'parts', 'range', from, to] as const,
 }
 
-/** One row of `api.record_parts`: a part with its date, who finished it and what it holds. */
 export interface PartSummary {
   partId: string
   number: number
@@ -129,7 +115,6 @@ interface PartSummaryWire {
   result_count: number
 }
 
-/** A part falling in a range of days, with the experiment it belongs to. */
 export interface DuePart {
   partId: string
   recordId: string
@@ -154,7 +139,6 @@ interface DuePartWire {
   status: PartState
 }
 
-/** The parts of running experiments whose day is from `from` up to, not including, `to` (YYYY-MM-DD). */
 export function fetchPartsInRange(
   client: DataClient,
   from: string,
@@ -237,13 +221,6 @@ export function fetchPartsForRecord(
     .then((rows) => rows.map(toExperimentPart))
 }
 
-/**
- * The parts in order with where each stands. Steps decide whether a part with
- * steps is done (live from the blocks, so the page answers a tick at once); a
- * part without steps is done when it was marked so. A part that needs a
- * signature is finished only when it is signed: until then it stays the part
- * to work on, and the next one waits.
- */
 export function partsProgress(
   parts: readonly ExperimentPart[],
   blocks: readonly PartBlockLike[],
@@ -301,14 +278,12 @@ export function partsProgress(
   })
 }
 
-/** The part to work on, or null when there are none or all are done. */
 export function currentPart(
   parts: readonly PartProgress[],
 ): PartProgress | null {
   return parts.find((part) => part.state === 'now') ?? null
 }
 
-/** The part the page shows: the one in the URL, else the current one, else the last. */
 export function shownPart(
   parts: readonly PartProgress[],
   requestedNumber: number | null,
@@ -324,7 +299,6 @@ export function shownPart(
   return currentPart(parts) ?? parts[parts.length - 1]
 }
 
-/** The blocks of one part, in page order. */
 export function blocksOfPart<T extends { partId?: string | null }>(
   blocks: readonly T[],
   part: Pick<ExperimentPart, 'id'> | null,
@@ -334,7 +308,6 @@ export function blocksOfPart<T extends { partId?: string | null }>(
   return blocks.filter((block) => block.partId === part.id)
 }
 
-/** A part number from a URL segment, or null when it is not one. */
 export function partNumberFromParam(param: string | undefined): number | null {
   if (!param || !/^[0-9]{1,3}$/.test(param)) return null
   const value = Number(param)
@@ -344,7 +317,6 @@ export function partNumberFromParam(param: string | undefined): number | null {
 
 const DAY_MS = 86_400_000
 
-/** The calendar date a part falls on: the day the experiment started plus its offset. */
 export function partDate(startedAt: string, dayOffset: number): Date {
   const start = new Date(startedAt)
 
@@ -357,7 +329,6 @@ export function partDate(startedAt: string, dayOffset: number): Date {
   )
 }
 
-/** Whole days from the day the experiment started to `now`, from 0. */
 export function daysSinceStart(
   startedAt: string,
   now: Date = new Date(),
@@ -375,14 +346,12 @@ export function daysSinceStart(
   return Math.max(0, Math.round((to - from) / DAY_MS))
 }
 
-/** The last day of the experiment: its latest part, or null with no parts. */
 export function lastDayOffset(parts: readonly ExperimentPart[]): number | null {
   if (parts.length === 0) return null
 
   return Math.max(...parts.map((part) => part.dayOffset))
 }
 
-/** Whether a part's day has passed while it is not done. Its own day is not late. */
 export function partIsLate(
   part: Pick<PartProgress, 'state' | 'dayOffset'>,
   startedAt: string,
@@ -393,7 +362,6 @@ export function partIsLate(
   )
 }
 
-/** Whether a part's day is today (or has passed) while it is not done. */
 export function partIsDue(
   part: PartProgress,
   startedAt: string,
@@ -409,11 +377,6 @@ export interface SplitPoint {
   firstBlockId: string
 }
 
-/**
- * Where an unsplit notebook would divide into parts: at each block holding a
- * level-2 heading, titled by that heading. Blocks before the first heading join
- * the first part.
- */
 export function splitPointsAtHeadings(
   blocks: ReadonlyArray<{
     id: string
@@ -436,10 +399,6 @@ export function splitPointsAtHeadings(
 
   return points
 }
-
-// ---------------------------------------------------------------------------
-// Writes: each is one database function (see the experiment_parts migration).
-// ---------------------------------------------------------------------------
 
 export function createExperimentPart(
   client: DataClient,
@@ -534,16 +493,10 @@ export function splitRecordIntoParts(
   })
 }
 
-/** "Mon 2 Nov": the date a part falls on, as the strip and the cards show it. */
 export function formatPartDate(date: Date): string {
   return formatDay(date, { weekday: true, timeZone: 'UTC' })
 }
 
-/**
- * A part's numbered title, "2. Dye dilution". A title that already numbers
- * itself ("Milestone 2: Dye dilution", "Part 2 …", "2. …") is left as it is, so
- * the number is never said twice.
- */
 export function partTitle(number: number | string, title: string): string {
   if (/^\s*((milestone|part|step|day)\s+\d+\b|\d+\s*[.:)])/i.test(title))
     return title

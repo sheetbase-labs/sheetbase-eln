@@ -1,14 +1,10 @@
-/**
- * Unit tables for the bench calculators. Every unit carries its size in the
- * base unit of its kind (grams, litres, moles per litre, moles).
- */
 export type UnitKind = 'mass' | 'volume' | 'concentration' | 'amount'
 
 export interface UnitDef {
   id: string
   label: string
   kind: UnitKind
-  /** Size of one of this unit in the base unit of its kind. */
+
   factor: number
 }
 
@@ -54,7 +50,6 @@ export function unitsOfKind(kind: UnitKind): UnitDef[] {
   return UNITS.filter((u) => u.kind === kind)
 }
 
-/** Convert a value between two units of the same kind. */
 export function convertSameKind(value: number, from: string, to: string) {
   const a = unitById(from)
   const b = unitById(to)
@@ -64,7 +59,6 @@ export function convertSameKind(value: number, from: string, to: string) {
   return (value * a.factor) / b.factor
 }
 
-/** Format a number for a bench: 4 significant figures, no float noise. */
 export function formatQuantity(value: number): string {
   if (!Number.isFinite(value)) return ''
 
@@ -77,7 +71,6 @@ export function formatQuantity(value: number): string {
   return String(Number(value.toPrecision(4)))
 }
 
-/** Pick the unit of a kind that gives the most readable number (1 to 999). */
 export function friendlyUnit(baseValue: number, kind: UnitKind) {
   const candidates = unitsOfKind(kind).sort((a, b) => b.factor - a.factor)
 

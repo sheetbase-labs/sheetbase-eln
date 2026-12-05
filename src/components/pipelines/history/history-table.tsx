@@ -22,10 +22,6 @@ const LIFECYCLE = {
   retired: { tone: 'stored', label: 'retired' },
 } as const
 
-/**
- * Every version of a pipeline, each with the mode it was written in. Older
- * versions open read-only as they were; Duplicate… makes a new pipeline from one.
- */
 export function HistoryTable({
   versions,
   names,
@@ -34,9 +30,9 @@ export function HistoryTable({
   onDuplicate,
 }: {
   versions: PipelineDefinitionVersionWire[]
-  /** User id to name, for who made each version. */
+
   names: Record<string, string>
-  /** The version that was written by converting, with who and when. */
+
   convertedVersion: Set<string>
   onOpen: (version: PipelineDefinitionVersionWire) => void
   onDuplicate: (version: PipelineDefinitionVersionWire) => void

@@ -1,8 +1,3 @@
-/**
- * A preview of rows whose columns are only known at run time (a source table,
- * a mapped file, a pipeline step's output): the app's own grid, so it sorts,
- * chooses columns and exports like every other list. Values are plain text.
- */
 import { useMemo } from 'react'
 
 import { RegistryGrid, gridHeight } from './registry-grid'
@@ -30,18 +25,17 @@ export function PreviewGrid({
   maxHeight,
   selectedRow,
 }: {
-  /** The position of the row to shade, e.g. the one a chart point came from. */
   selectedRow?: number
   label: string
   columns: readonly string[]
   rows: readonly Record<string, PreviewValue>[]
   loading?: boolean
   className?: string
-  /** Stable row keys when the rows have identity; otherwise their order is the key. */
+
   rowKeys?: readonly string[]
-  /** Columns of numbers: right-aligned, in tabular figures. */
+
   numericColumns?: readonly string[]
-  /** The tallest the preview grows, in px; a short one is only as tall as its rows. */
+
   maxHeight?: number
 }) {
   const columnKey = columns.join('\u0000')
@@ -71,9 +65,7 @@ export function PreviewGrid({
         </span>
       ),
     }))
-    // The column list is compared by content so a fresh array does not rebuild the cells.
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- the column list is read through `columnKey`, its content: a fresh array of the same names must not rebuild the cells.
-  }, [columnKey, numericKey])
+  }, [columns, columnKey, numericKey])
 
   const data = useMemo<PreviewRow[]>(
     () =>

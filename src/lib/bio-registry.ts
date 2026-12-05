@@ -1,19 +1,10 @@
-/**
- * Biological registries (migration 0070). A registry is a record model with
- * the Registry box ticked: its records get numbers that never change, a
- * duplicate check before anything is added, and lineage between entries.
- * Constructs, cell lines and antibodies are ready-made registries; any other
- * model can be ticked the same way.
- *
- * Entries are ordinary records (`api.records`), so they read under row-level
- * security like any record; changes go through RPCs.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
 import { samenessKeyFor } from '#/lib/registry-sameness'
 import { canonicalSequence } from '#/lib/sequence-fingerprint'
 import type { ParsedSequence } from '#/lib/sequence'
+import type { JsonObject } from '#/lib/workspace-admin'
 
 export const registryKeys = {
   all: ['registry'] as const,
@@ -23,15 +14,22 @@ export const registryKeys = {
   lineage: ['registry', 'lineage'] as const,
 }
 
-/**
- * A registry entry's custom fields: the field name to the JSON a record
- * stores, or nothing yet for a cell an import cleared.
- */
 export type CustomFieldValues = {
   [field: string]: z.core.util.JSONType | undefined
 }
 
-/** What an entry came from, and the part it played. */
+function definedJsonValues(values: CustomFieldValues): JsonObject {
+  const out: JsonObject = {}
+
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined) continue
+
+    out[key] = value
+  }
+
+  return out
+}
+
 export const PARENT_ROLES = [
   'parent',
   'vector',
@@ -43,11 +41,7 @@ export const PARENT_ROLES = [
 
 export type ParentRole = (typeof PARENT_ROLES)[number]
 
-/** The role an entry's link plays; link metadata is JSONB, so anything else reads as a plain parent. */
-export function asRole(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A link's `role` arrives as JSONB from the database; this is the decode boundary and `z.enum` decides what it is.
-  value: unknown,
-): ParentRole {
+export function asRole<Value>(value: Value): ParentRole {
   return z.enum(PARENT_ROLES).catch('parent').parse(value)
 }
 
@@ -79,7 +73,7 @@ export interface DuplicateMatch {
   identifier: string
   title: string
   archived: boolean
-  /** "exact": every key field matches. "name": the same name. */
+
   match: 'exact' | 'name'
 }
 
@@ -117,7 +111,6 @@ interface LineageWire {
   link_metadata: { role?: string } | null
 }
 
-/** Every "came from" link between entries of the given registries. */
 export async function fetchLineageLinks(
   client: DataClient,
   entryIds: readonly string[],
@@ -158,7 +151,7 @@ export async function findDuplicates(
   const rows = await client.rpc<DuplicateWire[]>('registry_find_duplicates', {
     p_kind: input.kind,
     p_title: input.title,
-    p_custom_fields: input.customFields,
+    p_custom_fields: definedJsonValues(input.customFields),
     p_exclude_id: input.excludeId ?? null,
   })
 
@@ -179,7 +172,7 @@ export async function createRegistryEntry<T>(
     title: string
     customFields: CustomFieldValues
     allowDuplicate: boolean
-    /** The key the model's plugin rule gave, when the caller has it already. Worked out here when left out. */
+
     samenessValue?: string | null
   },
 ): Promise<T> {
@@ -189,8 +182,7 @@ export async function createRegistryEntry<T>(
       : await samenessKeyFor(client, {
           modelKey: input.kind,
           title: input.title,
-          // The duplicate check hashes the entry's custom fields, so it needs
-          // them as the JSON a record stores; this is that boundary.
+
           customFields: z
             .record(z.string(), z.json())
             .parse(input.customFields),
@@ -200,7 +192,7 @@ export async function createRegistryEntry<T>(
     p_project_id: input.projectId,
     p_kind: input.kind,
     p_title: input.title,
-    p_custom_fields: input.customFields,
+    p_custom_fields: definedJsonValues(input.customFields),
     p_allow_duplicate: input.allowDuplicate,
     p_sameness_value: samenessValue,
   })
@@ -246,8 +238,6 @@ export async function removeParent(
     p_parent_id: parentId,
   })
 }
-
-// Ready-made registries ------------------------------------------------------
 
 export interface StarterField {
   field_name: string
@@ -345,13 +335,11 @@ export async function createStarterRegistry(
     p_name: starter.name,
     p_prefix: starter.prefix,
     p_description: starter.description,
-    p_fields: starter.fields,
+    p_fields: z.json().parse(starter.fields),
     p_key_fields: starter.keyFields,
     p_sequence_field: starter.sequenceField,
   })
 }
-
-// Duplicate fingerprints ---------------------------------------------------
 
 async function sha256(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text)
@@ -388,26 +376,16 @@ export async function readSequence(seq: ParsedSequence): Promise<SequenceInfo> {
   }
 }
 
-export function messageOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; an Error supplies its message and anything else falls back.
-  error: unknown,
-  fallback: string,
-): string {
-  return error instanceof Error && error.message ? error.message : fallback
+export function messageOf(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
-/** The database's refusal code for an entry that is already registered. */
 const DUPLICATE_REFUSAL = z.object({ code: z.literal('SB012') })
 
-/** True when the database refused because the entry is already registered. */
-export function isDuplicateError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; the refusal code it carries decides.
-  error: unknown,
-): boolean {
-  return DUPLICATE_REFUSAL.safeParse(error).success
+export function isDuplicateError(cause: unknown): boolean {
+  return DUPLICATE_REFUSAL.safeParse(cause).success
 }
 
-/** Entries reached from `start`, nearest first, each once. */
 export interface LineageNode {
   entry: RegistryEntry
   role: ParentRole

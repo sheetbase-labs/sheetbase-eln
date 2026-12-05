@@ -19,13 +19,7 @@ import type {
   PipelineStartsAction,
   PipelineStartsProposeToolName,
 } from './cards'
-
-/**
- * The start-rule card (see `cards.ts`). The builder finds the pipeline the
- * model named under the person's own access, merges what they asked for into
- * the rules it has now, and returns a card that says what changes. Nothing is
- * written here; the button runs the ordinary call as the person.
- */
+import type { ToolArguments } from '../define.server'
 
 export type StartRulesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -55,7 +49,6 @@ const DAYS = {
   weekends: 'weekends',
 } as const
 
-/** The rules as lines a person reads; the same lines show before and after. */
 interface RuleLines {
   [label: string]: string
 }
@@ -79,8 +72,8 @@ function lines(rules: StartRules): RuleLines {
 
 export async function buildStartRulesProposal(
   name: PipelineStartsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<StartRulesOutcome> {
   const parsed = proposeStartRulesSchema.safeParse(args)

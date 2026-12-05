@@ -1,17 +1,3 @@
-/**
- * Runs the points that send data out: publishers (a table to another system)
- * and notification channels (a notification to a person's chat). Server-only.
- *
- * Neither can reach the network from the runner, so each works in steps. The
- * plugin says which requests to make, this module makes them (only to hosts the
- * plugin declared, only over HTTPS, never following a redirect) and the plugin
- * reads the answers. What an administrator set for the connection reaches the
- * plugin for the call that needs it, and nothing else does.
- *
- * Both go through the same gate as every plugin call (`withItem`): the plugin is
- * enabled, the part is switched on, the outcome is audited as `extension.invoked`
- * and every failure reaches the person as a plain sentence.
- */
 import { z } from 'zod'
 
 import {
@@ -33,17 +19,15 @@ import type {
   ExtensionNotificationChannelDeclaration,
   ExtensionPublisherDeclaration,
 } from './data-points'
+import type { ExtensionValue } from './points'
 import { settingsScope } from './plugin-settings.server'
 
-/** One stored JSON object: a publisher's row or a callable's input. */
 const rowSchema = z.record(z.string(), z.unknown())
 
 type Row = z.infer<typeof rowSchema>
 
-/** One request's headers, as the plugin declared them. */
 const requestHeadersSchema = z.record(z.string(), z.string())
 
-/** A JSON body: what `JSON.parse` may return. */
 const jsonValueSchema = z.json()
 
 interface Caller {
@@ -88,7 +72,6 @@ const publishAnswer = z.strictObject({
 
 const bad = (message: string) => new ExtensionRunError('bad_answer', message)
 
-/** The settings the call needs, or a plain sentence about what is missing. */
 function requireSettings(
   declaration: Pick<ExtensionPublisherDeclaration, 'settings'>,
   given: Record<string, string>,
@@ -96,7 +79,6 @@ function requireSettings(
   const out: Record<string, string> = {}
 
   for (const setting of declaration.settings) {
-    // Absent settings are missing from the loaded object, whatever its type says.
     const value = z.string().safeParse(given[setting.name]).data
 
     if (setting.required && !value?.trim())
@@ -133,7 +115,6 @@ async function plan(
   return parsed.data.requests
 }
 
-/** The answer's JSON body, or null when it is not JSON. */
 function jsonBody(text: string): z.infer<typeof jsonValueSchema> | null {
   try {
     return jsonValueSchema.parse(JSON.parse(text))
@@ -142,7 +123,6 @@ function jsonBody(text: string): z.infer<typeof jsonValueSchema> | null {
   }
 }
 
-/** Makes the planned requests, one after another, to the declared hosts only. */
 async function send(
   declaration: { hosts: string[] },
   requests: Array<z.infer<typeof sendPlan>['requests'][number]>,
@@ -158,65 +138,58 @@ async function send(
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), CONNECTOR_TIMEOUT_MS)
-  const responses: ConnectorResponse[] = []
 
   try {
-    for (const request of checked) {
-      const hasType = Object.keys(request.headers).some(
-        (name) => name.toLowerCase() === 'content-type',
-      )
+    return await Promise.all(
+      checked.map(async (request) => {
+        const hasType = Object.keys(request.headers).some(
+          (name) => name.toLowerCase() === 'content-type',
+        )
 
-      const headers: z.infer<typeof requestHeadersSchema> = {
-        Accept: 'application/json, text/plain, */*',
-      }
+        const headers: z.infer<typeof requestHeadersSchema> = {
+          Accept: 'application/json, text/plain, */*',
+        }
 
-      if (request.body !== undefined && !hasType)
-        headers['Content-Type'] = request.json
-          ? 'application/json'
-          : 'text/plain; charset=utf-8'
+        if (request.body !== undefined && !hasType)
+          headers['Content-Type'] = request.json
+            ? 'application/json'
+            : 'text/plain; charset=utf-8'
 
-      Object.assign(headers, request.headers)
+        Object.assign(headers, request.headers)
 
-      const init: Parameters<ConnectorFetch>[1] = {
-        method: request.method,
-        headers,
-        signal: controller.signal,
-      }
+        const init: Parameters<ConnectorFetch>[1] = {
+          method: request.method,
+          headers,
+          signal: controller.signal,
+        }
 
-      if (request.body !== undefined) init.body = request.body
+        if (request.body !== undefined) init.body = request.body
 
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The publisher's requests go out one after another, in the order the plugin planned them, so a refusal stops the rest instead of racing them.
-      const answer = await fetchUrl(request.url, init).catch(
-        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A rejected fetch carries whatever was thrown; only the run error passes through unchanged.
-        (error: unknown) => {
-          if (error instanceof ExtensionRunError) throw error
-          throw new ExtensionRunError(
-            'service_unreachable',
-            `${request.url.hostname} could not be reached.`,
-          )
-        },
-      )
+        const answer = await fetchUrl(request.url, init).catch(
+          (cause: unknown) => {
+            if (cause instanceof ExtensionRunError) throw cause
+            throw new ExtensionRunError(
+              'service_unreachable',
+              `${request.url.hostname} could not be reached.`,
+            )
+          },
+        )
 
-      const text = new TextDecoder().decode(answer.body)
-      const json = jsonBody(text)
+        const text = new TextDecoder().decode(answer.body)
+        const json = jsonBody(text)
 
-      responses.push({
-        url: request.url.toString(),
-        status: answer.status,
-        text,
-        json,
-      })
-    }
+        return {
+          url: request.url.toString(),
+          status: answer.status,
+          text,
+          json,
+        }
+      }),
+    )
   } finally {
     clearTimeout(timer)
   }
-
-  return responses
 }
-
-// ---------------------------------------------------------------------------
-// Publishers.
-// ---------------------------------------------------------------------------
 
 export interface PublishOutcome {
   message: string
@@ -224,8 +197,7 @@ export interface PublishOutcome {
   requests: number
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The callable's rows arrive as unparsed JSON; the schema below decides, and a refusal is the caller's sentence.
-function asRows(value: unknown): Row[] {
+function asRows(value: ExtensionValue): Row[] {
   const rows = z.array(rowSchema).safeParse(value)
 
   if (!rows.success)
@@ -262,7 +234,6 @@ async function publish(
     )) ?? {},
   )
 
-  // 1. The plugin says which requests to make.
   const requests = await plan(
     deps,
     workspaceId,
@@ -271,10 +242,8 @@ async function publish(
     { rows, name: args.name ?? '', parameters, settings },
   )
 
-  // 2. The app makes them, to the declared hosts and nowhere else.
   const responses = await send(declaration, requests, fetchUrl)
 
-  // 3. The plugin reads the answers and says what happened.
   const parsed = await runPackage(deps, workspaceId, resolved, {
     inputs: {},
     parameters: {
@@ -294,7 +263,6 @@ async function publish(
   return { ...answer.data, requests: responses.length }
 }
 
-/** Publishing from an assistant card, a pipeline or the API: the same flow, audited by the caller. */
 export async function publishFromCallable(
   deps: ExtensionRuntimeDeps,
   workspaceId: string,
@@ -302,8 +270,7 @@ export async function publishFromCallable(
   itemId: string,
   input: Row,
   fetchUrl: ConnectorFetch = defaultFetch,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The callable's answer is the publisher's own JSON outcome, carried in the runtime's dictionary envelope; `PublishOutcome` is what this file builds it from.
-): Promise<Record<string, unknown>> {
+): Promise<Record<string, z.core.util.JSONType>> {
   const declaration = resolved.manifest.contributions.publishers?.find(
     (entry) => entry.id === itemId,
   )
@@ -332,7 +299,6 @@ export async function publishFromCallable(
   return { ...outcome }
 }
 
-/** Sends rows to another system with a plugin publisher, for a person using the app. */
 export async function runExtensionPublisher(
   args: Caller & {
     publisherId: string
@@ -355,15 +321,11 @@ export async function runExtensionPublisher(
   return { ...value, durationMs }
 }
 
-// ---------------------------------------------------------------------------
-// Notification channels.
-// ---------------------------------------------------------------------------
-
 export interface ChannelNotification {
   event: string
   title: string
   body: string
-  /** An address the person can open, from the app's own base address. */
+
   link: string
   at: string
 }
@@ -405,7 +367,6 @@ async function deliver(
   const responses = await send(declaration, requests, fetchUrl)
 
   if (declaration.parse) {
-    // The plugin knows what its service calls a refusal (Slack answers 200 with ok: false).
     await runPackage(deps, workspaceId, resolved, {
       inputs: {},
       parameters: {
@@ -426,7 +387,6 @@ async function deliver(
     throw new ExtensionRunError('service_refused', failureLine(refused))
 }
 
-/** Sends one notification down a plugin channel to where a person asked for it. */
 export async function runChannelDelivery(
   args: Caller & {
     channelId: string

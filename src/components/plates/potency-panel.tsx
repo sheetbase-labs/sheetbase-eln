@@ -1,7 +1,3 @@
-/**
- * Potency across plates: pick analysed plates and see one potency for each
- * sample, with how much the plates disagree.
- */
 import { useMemo, useState } from 'react'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'

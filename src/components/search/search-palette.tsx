@@ -40,23 +40,6 @@ import {
 import type { SearchResult, SearchResultGroup } from '#/lib/search'
 import { rich, t } from '#/copy'
 
-/**
- * UI port (roadmap-4/ui-app3): the ⌘K search palette. Mounted once in the
- * shell; opens on ⌘K / Ctrl+K and from the top-bar search box. SRCH-02 adds
- * the design's scope selector, grouped and truncated results, contextual
- * actions, and keyboard parity: ↑↓ move, ↵ open, ⌘↵ open in a new tab, Esc
- * closes and returns focus. The shell owns the Cmd-K shortcut, so this
- * component installs no global key listener.
- *
- * R5-SHELL-04 adds the archived scope (pushed to the search boundary as
- * `p_include_archived`, never filtered here) and a "Did you mean {id}?"
- * correction from `api.search_did_you_mean` when a query finds nothing.
- *
- * The list is the forward kit's Command (`src/components/ui/command.tsx`) —
- * combobox wiring, active option, group headings and the footer chrome are
- * its, not this screen's; what stays here is the search itself and its own
- * states (error, scope miss, correction).
- */
 const MAX_PER_GROUP = 3
 
 const GROUP_ICONS: Record<SearchResultGroup, IconName> = {
@@ -79,7 +62,6 @@ const GROUP_ICONS: Record<SearchResultGroup, IconName> = {
   Parsers: 'code',
 }
 
-/** Human type of a record kind, for the identifier suggestion line. */
 const SUGGESTION_KIND_LABELS = {
   sample: t('projects.searchPalette.kinds.sample'),
   material: t('projects.searchPalette.kinds.material'),
@@ -90,18 +72,14 @@ const SUGGESTION_KIND_LABELS = {
   file: t('projects.searchPalette.kinds.file'),
 }
 
-/** A row's key, and the value the kit's CommandItem tracks it by. */
 const resultKey = (result: SearchResult) =>
   `${result.resultType}-${result.recordId}`
 
-/** Every option shares the design's three-column row: icon, text, ↵ hint. */
 const optionRow =
   'group grid grid-cols-[20px_1fr_auto] items-start gap-2.5 rounded-md px-2.5 py-1.5 text-body max-md:min-h-12 max-md:py-2'
 
-/** The ↵ hint only occupies a column on the active row, as the design draws it. */
 const optionHint = 'hidden group-aria-selected:inline-flex'
 
-/** Typed queries show only the best few commands; an empty one lists them all. */
 const MAX_TYPED_COMMANDS = 4
 
 function usePaletteController({
@@ -114,9 +92,9 @@ function usePaletteController({
   open?: boolean
   onOpenChange?: (open: boolean) => void
   initialQuery?: string
-  /** The viewer's workspace role: Go to lists only pages they can open. */
+
   role?: string | null
-  /** The page behind the palette: New hands its project, sample or dataset on. */
+
   pathname?: string
 }) {
   const platform = usePlatform()
@@ -151,10 +129,6 @@ function usePaletteController({
     if (!o) reset()
   }
 
-  // Esc is owned by the Dialog primitive, which calls onOpenChange(false).
-  // Capture the previously focused element before moving focus into the
-  // search input, then restore it when the palette closes. The input has no
-  // `autoFocus` so this capture still sees the pre-open element.
   useEffect(() => {
     if (open) {
       const el = document.activeElement
@@ -168,8 +142,6 @@ function usePaletteController({
 
   const items = useMemo(() => res ?? [], [res])
 
-  // The chosen project's name, so the empty state can name the scope rather
-  // than the id it was chosen by.
   const scopeLabel =
     scope === SEARCH_SCOPE_ALL ? null : (projects.data?.get(scope) ?? null)
 
@@ -183,12 +155,6 @@ function usePaletteController({
   )
 
   const buckets = useMemo(() => {
-    // The palette is a jump list, so its rows follow relevance, not the results
-    // page's fixed section order: grouping a weak sheet or dataset hit into the
-    // second section would put it above the record that matched the query best.
-    // The list is ranked by the canonical tiers (exact identifier, then title,
-    // then structured, then text) and each section sits where its best row
-    // does, with the canonical order left as the tie-break.
     const ranked = rankByTier(scoped, (typed ? typed.q : q).trim())
     const grouped = groupSearchResults(ranked, MAX_PER_GROUP)
     const sectionAt = new Map<SearchResultGroup, number>()
@@ -208,8 +174,7 @@ function usePaletteController({
   const commandMatch = useMemo(() => {
     const all = [...goToCommands(role), ...newCommands(pathname)]
     const match = matchCommands(all, q)
-    // A plain word searches first: its commands join once the results are in,
-    // so the first row the keyboard lands on is a result, not a page link.
+
     const settled = res !== null && !searching
 
     const limited =
@@ -263,9 +228,6 @@ function usePaletteController({
       </CommandGroup>
     ) : null
 
-  // The list's own keyboard handling is the kit's (↑ ↓, Home/End, ↵, ⌘/Ctrl+↵
-  // with `newTab`). The one case left here is ↵ with nothing to open: the
-  // palette has no row to activate, so it goes to the results page.
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !entryCount && q.trim()) {
       e.preventDefault()
@@ -280,10 +242,6 @@ function usePaletteController({
       ? t('projects.searchPalette.seeAllCount', { count: totalCount })
       : t('projects.searchPalette.seeAll')
 
-  // QA3-palette-2 — the listbox only replaces the error and no-match states
-  // when it is actually rendered; `aria-controls` must not point at an id the
-  // document does not contain in those states (CommandInput reads whether a
-  // CommandList is mounted and drops both attributes when none is).
   const showList =
     !error && !(res !== null && q.trim() && entryCount === 0 && !searching)
 
@@ -368,8 +326,7 @@ export function SearchPalette(
       >
         <CommandInput
           ref={inputRef}
-          // The design's palette header is 48px (SearchPalette canvas), the
-          // kit's command row is 44px.
+
           rowClassName="h-12"
           placeholder={t('projects.searchPalette.placeholder')}
           aria-label={t('projects.searchPalette.label')}
@@ -586,7 +543,6 @@ export function SearchPalette(
   )
 }
 
-/** Retry, scope miss and identifier correction share the settled feedback area. */
 function PaletteFeedback({
   state,
 }: {

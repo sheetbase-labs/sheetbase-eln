@@ -1,8 +1,3 @@
-/**
- * The protocol versions panel's writes: submit, decide, withdraw and release,
- * each one refreshing the list the panel reads. Apart from the panel so that
- * file holds only the component.
- */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
@@ -19,12 +14,11 @@ import type { DataClient } from '#/lib/data-client'
 import type { ProtocolVersion } from '#/lib/controlled-protocols'
 import { t } from '#/copy'
 
-/** What the panel's writes need from the screen that owns them. */
 export interface VersionActionDeps {
   client: DataClient
   protocolRecordId: string
   workspaceId: string | null | undefined
-  /** Called after a successful write: the dialog closes and the list refreshes. */
+
   onCloseDialog: () => void
 }
 

@@ -5,7 +5,6 @@ import { scalarParameterValueSchema } from '#/lib/parameter'
 
 export type ScalarParameterDraft = Partial<Record<string, string>>
 
-/** A scalar parameter value the declared value type already accepted. */
 export type ScalarParameterValue = string | number | boolean
 
 type ScalarValueType = Extract<
@@ -13,7 +12,6 @@ type ScalarValueType = Extract<
   { kind: 'scalar' }
 >['valueType']
 
-/** The declared default decoded by the scalar schema its value type owns. */
 function declaredScalarDefault(
   parameter: Parameter,
 ): ScalarParameterValue | undefined {
@@ -28,7 +26,6 @@ function declaredScalarDefault(
   return decoded.success ? decoded.data : undefined
 }
 
-/** A typed draft's text turned into the representation its value type stores. */
 function coerceDraftText(
   valueType: ScalarValueType,
   text: string,
@@ -46,7 +43,6 @@ function coerceDraftText(
   return text
 }
 
-/** Display text for a scalar value: the declared default is shown as typed. */
 function scalarValueText(value: ScalarParameterValue): string {
   return String(value)
 }
@@ -141,12 +137,6 @@ export function parseScalarParameterValue(
   return parsed
 }
 
-/**
- * Visible default drafts for scalar parameters: the instantiate UI pre-fills
- * these so declared defaults are shown and overridable, never silently
- * substituted at another layer. Non-scalar parameters cannot declare
- * defaults, so they contribute nothing here.
- */
 export function defaultParameterDrafts(parameters: Parameter[]) {
   const drafts: ScalarParameterDraft = {}
 
@@ -161,7 +151,6 @@ export function defaultParameterDrafts(parameters: Parameter[]) {
   return drafts
 }
 
-/** Display text for a scalar parameter's declared default, if any. */
 export function scalarDefaultText(parameter: Parameter): string | null {
   const declared = declaredScalarDefault(parameter)
 

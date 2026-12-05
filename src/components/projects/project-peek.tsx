@@ -1,7 +1,3 @@
-/**
- * The projects list's side panel: the selected project's details, its latest
- * experiments and what changed lately, without leaving the list. Reads only.
- */
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
@@ -33,7 +29,6 @@ function Heading({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** The first few member names, then how many more there are. */
 function membersText(names: readonly string[], fallback: string): string {
   if (!names.length) return fallback
   const more = names.length - SHOWN_MEMBERS

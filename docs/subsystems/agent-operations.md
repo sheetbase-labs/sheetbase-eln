@@ -22,8 +22,7 @@ Same validation, RLS, revision, audit, and evidence as the product action
 ```
 
 The product surface is `/agent-operations`. Multi-step sequential plans are
-documented in [`agent-workflows.md`](agent-workflows.md). The decision record
-is ADR 0043.
+documented in [`agent-workflows.md`](agent-workflows.md).
 
 ## Concepts
 

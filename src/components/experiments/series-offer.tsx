@@ -10,12 +10,6 @@ import type { SeriesMembership } from '#/lib/experiment-series'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { useQueryClient } from '@tanstack/react-query'
 
-/**
- * "Add the new experiment to EXP-0142": offered by New run and Repeat when the
- * experiment being copied is in a series. Nothing shows for one that is not.
- * It is off until the person ticks it, because a repeat is not always part of
- * the same piece of work.
- */
 export function SeriesOffer({
   sourceId,
   checked,
@@ -52,10 +46,6 @@ export function SeriesOffer({
   )
 }
 
-/**
- * Put a new experiment in the series the one it was copied from is in. The
- * copy exists either way, so a refusal is said in a toast and not thrown.
- */
 export function useJoinSeries() {
   const queryClient = useQueryClient()
 

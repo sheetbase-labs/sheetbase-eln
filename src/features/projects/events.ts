@@ -1,9 +1,3 @@
-/**
- * Webhook, live feed and pipeline events for folders, the audit check and SQL
- * logins. Project and record moves already have catalogue entries
- * (`project.*`, `record.moved`); since this area's migration a record that
- * changes project or folder produces `record.moved`.
- */
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 
 const everywhere = Object.freeze({ webhook: true, sse: true, pipeline: true })
@@ -72,7 +66,6 @@ export const PROJECTS_EVENTS: readonly EventCatalogueEntry[] = Object.freeze([
   }),
 ])
 
-/** What the event pickers call each event. */
 export const PROJECTS_EVENT_LABELS: Readonly<Record<string, string>> =
   Object.freeze({
     'folder.created': 'A folder is made',

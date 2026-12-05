@@ -1,7 +1,3 @@
-/**
- * A robot instrument: how it is reached, whether its agent is running, and the
- * worklist jobs sent to it. A person presses Start on each job.
- */
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -9,16 +5,7 @@ import { z } from 'zod'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Button } from '#/components/ui/button'
-import {
-  ConfirmDialog,
-  ConfirmDialogAction,
-  ConfirmDialogCancel,
-  ConfirmDialogContent,
-  ConfirmDialogDescription,
-  ConfirmDialogFooter,
-  ConfirmDialogHeader,
-  ConfirmDialogTitle,
-} from '#/components/ui/confirm-dialog'
+import { ConfirmRemoveDialog } from '#/components/ui/confirm-dialog'
 import {
   Dialog,
   DialogBody,
@@ -251,30 +238,16 @@ export function RobotSection({
           onClose={() => setAgentOpen(false)}
         />
       ) : null}
-      {/* react-doctor-disable-next-line react-doctor/duplicate-jsx-subtree -- Robot removal and stocktake cancellation share dialog primitives, not workflow, copy or cache ownership. */}
-      <ConfirmDialog open={removing} onOpenChange={setRemoving}>
-        <ConfirmDialogContent>
-          <ConfirmDialogHeader>
-            <ConfirmDialogTitle>
-              {t('automation.robot.removeTitle')}
-            </ConfirmDialogTitle>
-            <ConfirmDialogDescription>
-              {t('automation.robot.removeBody')}
-            </ConfirmDialogDescription>
-          </ConfirmDialogHeader>
-          <ConfirmDialogFooter>
-            <ConfirmDialogCancel>
-              {t('common.actions.cancel')}
-            </ConfirmDialogCancel>
-            <ConfirmDialogAction
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              {t('automation.robot.remove')}
-            </ConfirmDialogAction>
-          </ConfirmDialogFooter>
-        </ConfirmDialogContent>
-      </ConfirmDialog>
+      <ConfirmRemoveDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={t('automation.robot.removeTitle')}
+        body={t('automation.robot.removeBody')}
+        cancelLabel={t('common.actions.cancel')}
+        confirmLabel={t('automation.robot.remove')}
+        confirming={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      />
     </Section>
   )
 }
@@ -501,7 +474,6 @@ const LABWARE_LABELS = {
   echoSourceType: 'automation.robot.sourceType',
 } as const satisfies Record<keyof RobotLabware, CopyKey>
 
-/** A volume limit typed in a box: a number above zero, or none. */
 function limitValue(text: string): number | null {
   const value = Number(text.trim())
 
@@ -821,7 +793,6 @@ function RobotAgentDialog({
   )
 }
 
-/** Instruments that are robots, for choosing where to send a worklist. */
 export function useRobotInstruments() {
   return useQuery({
     queryKey: [...robotQueryKeys.allSettings, 'with-names'],
@@ -862,7 +833,6 @@ export function useRobotInstruments() {
   })
 }
 
-/** Send a planned worklist to one of the robots. */
 export function SendToRobotDialog({
   worklistId,
   reference,
@@ -953,8 +923,6 @@ export function SendToRobotDialog({
   )
 }
 
-/** Where a worklist is on a robot, when a job for it is open. */
-/** The job a worklist is on right now, if a robot has not finished with it. */
 export function useWorklistOpenJob(worklistId: string | undefined) {
   const jobs = useQuery({
     queryKey: robotQueryKeys.jobsForWorklist(worklistId ?? ''),

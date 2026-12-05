@@ -1,18 +1,3 @@
-/**
- * LINEAGE-001 — Lineage Explorer data layer.
- *
- * Typed wrappers over the existing PostgREST resources that derive a lineage
- * graph from real record links, dataset transformations, reviews, approvals
- * and signatures. Every read goes through the same `/api/db` boundary and RLS
- * as the rest of the application; PostgreSQL remains authoritative
- * (decisions 0019/0029/0034).
- *
- * The graph is built client-side from RLS-filtered queries so permission
- * boundaries are preserved automatically: records, links, reviews and
- * signatures the caller cannot see are simply absent from the result.
- * Inaccessible targets of links (deleted, purged, or permission-restricted)
- * are rendered as honest "restricted" nodes rather than silently dropped.
- */
 import { z } from 'zod'
 
 import { createDataClient } from './data-client'
@@ -20,29 +5,14 @@ import type { DataClient } from './data-client'
 import { recordDestination } from './navigation'
 import { fetchDatasetLinkTargets } from './dataset-link-targets'
 
-// ---------------------------------------------------------------------------
-// Safe limits
-// ---------------------------------------------------------------------------
-
 export const LINEAGE_MAX_DEPTH = 4
 export const LINEAGE_MAX_NODES = 300
 export const LINEAGE_MAX_EVENTS = 200
 
-/**
- * KNOW-02 — depth bound for the per-object miniature. The full explorer
- * traverses to LINEAGE_MAX_DEPTH; embedded sections stay at 2 hops so they
- * remain a scoped preview with a deep-link to the full graph.
- */
 export const LINEAGE_MINI_DEPTH = 2
 
-// ---------------------------------------------------------------------------
-// Wire types (PostgREST snake_case)
-// ---------------------------------------------------------------------------
-
-/** A stored jsonb object, as the wire carries it: unparsed JSON values. */
 const storedJson = z.record(z.string(), z.json())
 
-/** A stored jsonb object's decoded value type. */
 export type StoredJsonObject = z.output<typeof storedJson>
 
 export interface RecordWire {
@@ -131,10 +101,6 @@ export interface ChangeEventWire {
   created_at: string
 }
 
-// ---------------------------------------------------------------------------
-// Domain types
-// ---------------------------------------------------------------------------
-
 export type LineageEntityType =
   | 'experiment'
   | 'sample'
@@ -158,12 +124,7 @@ export type LineageViewMode = 'upstream' | 'downstream' | 'both'
 export interface LineageNode {
   id: string
   recordId: string | null
-  /**
-   * KNOW-02 — pinned revision for submitted/frozen evidence nodes
-   * (review, approval/rejection, signature). Null for live record nodes.
-   * Carries the `revision_id` from the review/decision/signature wire so
-   * lineage nodes can deep-link to the frozen evidence workspace.
-   */
+
   revisionId?: string | null
   kind: string
   entityType: LineageEntityType
@@ -178,8 +139,7 @@ export interface LineageNode {
   createdByUserId: string | null
   archivedAt: string | null
   deletedAt: string | null
-  /** What kind of record this is within its kind: a sample's type ("Cell
-   * bank"), when the record carries one. */
+
   subtype?: string | null
 }
 
@@ -191,11 +151,7 @@ export interface LineageEdge {
   targetRecordId: string | null
   relationshipType: string
   label: string
-  /**
-   * LAB-03 — the human relation the derivation writer recorded in the link's
-   * metadata (e.g. "Filtered from this lot"). Null when the link carries none,
-   * in which case `label` is the only relation text available.
-   */
+
   relationLabel: string | null
   direction: LineageDirection
   targetKind: string | null
@@ -234,10 +190,6 @@ export const DEFAULT_FILTERS: LineageFilters = {
   direction: 'both',
   showExternal: false,
 }
-
-// ---------------------------------------------------------------------------
-// Entity type and label mapping
-// ---------------------------------------------------------------------------
 
 const KIND_TO_ENTITY_TYPE = new Map<string, LineageEntityType>([
   ['experiment', 'experiment'],
@@ -350,10 +302,6 @@ export function relationshipLabel(relationshipType: string): string {
   return RELATIONSHIP_LABELS.get(relationshipType) ?? relationshipType
 }
 
-// ---------------------------------------------------------------------------
-// Data client
-// ---------------------------------------------------------------------------
-
 export const lineageDataClient = createDataClient()
 
 export const lineageQueryKeys = {
@@ -365,15 +313,6 @@ export const lineageQueryKeys = {
     ['lineage-events', recordId ?? 'all'] as const,
 }
 
-// ---------------------------------------------------------------------------
-// Fetch functions
-// ---------------------------------------------------------------------------
-
-/**
- * The proxy caps a single query value at 500 characters, so a bulk `in.(...)`
- * filter must be split into chunks. `prefixLength` is the fixed part of the
- * value (for example the surrounding `or=(...)`).
- */
 const QUERY_VALUE_BUDGET = 480
 
 function chunkIdsForQuery(
@@ -403,12 +342,6 @@ function chunkIdsForQuery(
   return chunks
 }
 
-/**
- * Fetch all records visible to the caller (RLS-filtered). When a seed record
- * id is provided, fetches only that record plus the records referenced by
- * its links (and their links, up to maxDepth). Otherwise fetches all
- * non-deleted records, limited to LINEAGE_MAX_NODES.
- */
 export async function fetchLineageRecords(
   client: DataClient = lineageDataClient,
   seedRecordId: string | null = null,
@@ -426,11 +359,6 @@ export async function fetchLineageRecords(
   )
 }
 
-/**
- * Fetch record links visible to the caller (RLS-filtered). When a set of
- * record ids is provided, fetches only links whose source or target is in
- * that set.
- */
 export async function fetchLineageLinks(
   client: DataClient = lineageDataClient,
   recordIds: string[] | null = null,
@@ -465,9 +393,6 @@ export async function fetchLineageLinks(
   )
 }
 
-/**
- * Fetch review submissions for the given records (RLS-filtered).
- */
 export async function fetchLineageReviews(
   client: DataClient = lineageDataClient,
   recordIds: string[] | null = null,
@@ -496,9 +421,6 @@ export async function fetchLineageReviews(
   )
 }
 
-/**
- * Fetch review decisions for the given records (RLS-filtered).
- */
 export async function fetchLineageDecisions(
   client: DataClient = lineageDataClient,
   recordIds: string[] | null = null,
@@ -527,9 +449,6 @@ export async function fetchLineageDecisions(
   )
 }
 
-/**
- * Fetch signatures for the given records (RLS-filtered).
- */
 export async function fetchLineageSignatures(
   client: DataClient = lineageDataClient,
   recordIds: string[] | null = null,
@@ -557,10 +476,6 @@ export async function fetchLineageSignatures(
   )
 }
 
-/**
- * Fetch change events for the timeline (RLS-filtered). When record ids are
- * provided, fetches only events for those records.
- */
 export async function fetchLineageEvents(
   client: DataClient = lineageDataClient,
   recordIds: string[] | null = null,
@@ -589,29 +504,12 @@ export async function fetchLineageEvents(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Graph building (pure functions)
-// ---------------------------------------------------------------------------
-
 interface BFSNode {
   recordId: string
   depth: number
   direction: LineageDirection
 }
 
-/**
- * Build a lineage graph from fetched records, links, reviews, decisions,
- * signatures and events. This is a pure function that performs BFS traversal
- * from the seed record (or all records if no seed) up to maxDepth, detects
- * cycles, handles missing/inaccessible targets, and adds review/approval/
- * signature nodes and edges.
- *
- * The graph respects permission boundaries because all input data is already
- * RLS-filtered: records and links the caller cannot see are absent. Links
- * whose target_record_id is null or points to a record not in the fetched
- * set are rendered as "restricted" nodes with the preserved target_kind and
- * target_identifier so the UI can show them honestly.
- */
 export function buildLineageGraph(
   records: RecordWire[],
   links: RecordLinkWire[],
@@ -627,9 +525,8 @@ export function buildLineageGraph(
 
   for (const r of records) recordMap.set(r.id, r)
 
-  // Build adjacency from links.
-  const outgoing = new Map<string, RecordLinkWire[]>() // source → links
-  const incoming = new Map<string, RecordLinkWire[]>() // target → links
+  const outgoing = new Map<string, RecordLinkWire[]>()
+  const incoming = new Map<string, RecordLinkWire[]>()
 
   for (const link of links) {
     const out = outgoing.get(link.source_record_id) ?? []
@@ -643,7 +540,6 @@ export function buildLineageGraph(
     }
   }
 
-  // BFS from seed (or all records if no seed).
   const visited = new Set<string>()
   const nodeQueue: BFSNode[] = []
 
@@ -664,14 +560,12 @@ export function buildLineageGraph(
       nodeQueue.push({ recordId: seedRecordId, depth: 0, direction: 'seed' })
     }
   } else {
-    // No seed: seed with all records, limited to maxNodes.
     for (const r of records.slice(0, maxNodes)) {
       nodeRecords.set(r.id, { record: r, depth: 0, direction: 'seed' })
       nodeQueue.push({ recordId: r.id, depth: 0, direction: 'seed' })
     }
   }
 
-  // BFS traversal — follow links up to maxDepth, detecting cycles.
   while (nodeQueue.length > 0 && nodeRecords.size < maxNodes) {
     const current = nodeQueue.shift()!
 
@@ -680,7 +574,6 @@ export function buildLineageGraph(
 
     if (current.depth >= maxDepth) continue
 
-    // Downstream: follow outgoing links (source → target).
     const outLinks = outgoing.get(current.recordId) ?? []
 
     for (const link of outLinks) {
@@ -712,7 +605,6 @@ export function buildLineageGraph(
       }
     }
 
-    // Upstream: follow incoming links (target ← source).
     const inLinks = incoming.get(current.recordId) ?? []
 
     for (const link of inLinks) {
@@ -744,7 +636,6 @@ export function buildLineageGraph(
 
   const truncated = nodeRecords.size >= maxNodes
 
-  // Build nodes.
   const nodes: LineageNode[] = []
 
   for (const [, { record, depth, direction }] of nodeRecords) {
@@ -768,9 +659,6 @@ export function buildLineageGraph(
     })
   }
 
-  // Build edges from links — only edges where at least one endpoint is a
-  // node in the graph. Links whose target is missing/restricted create a
-  // "restricted" node so the edge is visible.
   const edges: LineageEdge[] = []
   const restrictedNodes = new Map<string, LineageNode>()
 
@@ -785,14 +673,11 @@ export function buildLineageGraph(
 
     const sourceId = link.source_record_id
 
-    // Handle missing/restricted target.
     let targetId: string
 
     if (link.target_record_id && targetInGraph) {
       targetId = link.target_record_id
     } else if (link.target_record_id && !targetInGraph) {
-      // Target record exists in DB but is not in our fetched set — could be
-      // permission-restricted or beyond the node limit. Create a restricted node.
       const restrictedId = `restricted:${link.target_record_id}`
 
       if (!restrictedNodes.has(restrictedId)) {
@@ -817,7 +702,6 @@ export function buildLineageGraph(
 
       targetId = restrictedId
     } else {
-      // target_record_id is null — target was hard-purged or never existed.
       const missingId = `missing:${link.target_identifier}`
 
       if (!restrictedNodes.has(missingId)) {
@@ -874,12 +758,10 @@ export function buildLineageGraph(
     })
   }
 
-  // Add restricted/missing nodes to the node list.
   for (const node of restrictedNodes.values()) {
     nodes.push(node)
   }
 
-  // Add review nodes and edges.
   const graphRecordIds = new Set(nodeRecords.keys())
 
   for (const review of reviews) {
@@ -919,7 +801,6 @@ export function buildLineageGraph(
     })
   }
 
-  // Add decision nodes and edges (approval/rejection).
   for (const decision of decisions) {
     if (!graphRecordIds.has(decision.record_id)) continue
     const isApproval = decision.decision === 'approve'
@@ -959,7 +840,6 @@ export function buildLineageGraph(
     })
   }
 
-  // Add signature nodes and edges.
   for (const sig of signatures) {
     if (!graphRecordIds.has(sig.record_id)) continue
     const sigNodeId = `signature:${sig.id}`
@@ -997,7 +877,6 @@ export function buildLineageGraph(
     })
   }
 
-  // Filter events to those related to graph records.
   const graphNodeRecordIds = new Set<string>()
 
   for (const node of nodes) {
@@ -1031,15 +910,6 @@ export function buildLineageGraph(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Graph filtering (pure)
-// ---------------------------------------------------------------------------
-
-/**
- * Filter a lineage graph by entity types, relationship types and direction.
- * Returns a new graph with only the matching nodes and edges. The seed node
- * is always retained when a seed is set.
- */
 export function filterLineageGraph(
   graph: LineageGraph,
   filters: LineageFilters,
@@ -1047,16 +917,12 @@ export function filterLineageGraph(
   const entityTypeSet = new Set(filters.entityTypes)
   const relTypeSet = new Set(filters.relationshipTypes)
 
-  // Determine which nodes to keep.
   const keepNode = (node: LineageNode): boolean => {
-    // Always keep the seed node.
     if (graph.seedRecordId && node.id === graph.seedRecordId) return true
 
-    // Entity type filter.
     if (entityTypeSet.size > 0 && !entityTypeSet.has(node.entityType))
       return false
 
-    // External filter: hide restricted/missing nodes.
     if (!filters.showExternal && !node.accessible) return false
 
     return true
@@ -1065,34 +931,24 @@ export function filterLineageGraph(
   const keptNodes = graph.nodes.filter(keepNode)
   const keptNodeIds = new Set(keptNodes.map((n) => n.id))
 
-  // Direction filter: determine which edges to keep based on direction
-  // relative to the seed.
   const keepEdge = (edge: LineageEdge): boolean => {
-    // Both endpoints must be in the kept node set.
     if (!keptNodeIds.has(edge.sourceId) || !keptNodeIds.has(edge.targetId))
       return false
 
-    // Relationship type filter.
     if (relTypeSet.size > 0 && !relTypeSet.has(edge.relationshipType))
       return false
 
-    // Direction filter.
     if (filters.direction === 'both') return true
 
     if (filters.direction === 'upstream') {
-      // Keep edges where the source is upstream of the seed (incoming).
       return edge.direction === 'upstream' || edge.direction === 'bidirectional'
     }
 
-    // filters.direction === 'downstream' (both already returned above).
-    // Keep edges where the target is downstream of the seed (outgoing).
     return edge.direction !== 'upstream' && edge.direction !== 'seed'
   }
 
   const keptEdges = graph.edges.filter(keepEdge)
 
-  // After edge filtering, some nodes may be orphaned (no edges). Remove
-  // orphaned non-seed nodes when the graph is seed-centred.
   let finalNodes = keptNodes
   let finalEdges = keptEdges
 
@@ -1122,14 +978,6 @@ export function filterLineageGraph(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Cycle detection (pure)
-// ---------------------------------------------------------------------------
-
-/**
- * Detect cycles in a lineage graph using DFS. Returns the first cycle found
- * as an array of node ids, or null if the graph is acyclic.
- */
 export function detectCycles(graph: LineageGraph): string[] | null {
   const adjacency = new Map<string, string[]>()
 
@@ -1159,7 +1007,6 @@ export function detectCycles(graph: LineageGraph): string[] | null {
       const neighborColor = color.get(neighbor)
 
       if (neighborColor === GRAY) {
-        // Found a cycle — extract it from the path.
         const cycleStart = path.indexOf(neighbor)
         cycle = path.slice(cycleStart)
 
@@ -1185,10 +1032,6 @@ export function detectCycles(graph: LineageGraph): string[] | null {
 
   return cycle
 }
-
-// ---------------------------------------------------------------------------
-// Timeline building (pure)
-// ---------------------------------------------------------------------------
 
 export interface TimelineEntry {
   id: string
@@ -1231,10 +1074,6 @@ export function buildTimeline(events: LineageEvent[]): TimelineEntry[] {
     }))
 }
 
-// ---------------------------------------------------------------------------
-// Table representation (pure)
-// ---------------------------------------------------------------------------
-
 export interface LineageTableRow {
   id: string
   identifier: string
@@ -1250,11 +1089,6 @@ export interface LineageTableRow {
   accessible: boolean
 }
 
-/**
- * Flatten the lineage graph into table rows for the accessible table
- * representation. Each row represents a node with its relationship context.
- * This is the keyboard-navigable alternative to the graph view.
- */
 export function buildTableData(graph: LineageGraph): LineageTableRow[] {
   const rows: LineageTableRow[] = []
   const nodeEdges = new Map<string, LineageEdge[]>()
@@ -1306,10 +1140,6 @@ export function buildTableData(graph: LineageGraph): LineageTableRow[] {
   return rows
 }
 
-// ---------------------------------------------------------------------------
-// Inspector helpers (pure)
-// ---------------------------------------------------------------------------
-
 export interface LineageSummary {
   upstreamCount: number
   downstreamCount: number
@@ -1317,10 +1147,6 @@ export interface LineageSummary {
   externalLinks: number
 }
 
-/**
- * Compute a lineage summary for a given node — upstream count, downstream
- * count, total links and external (restricted/missing) links.
- */
 export function getLineageSummary(
   graph: LineageGraph,
   nodeId: string,
@@ -1361,10 +1187,6 @@ export interface LinkedRecordGroup {
   records: { id: string; identifier: string; title: string }[]
 }
 
-/**
- * Group linked records by entity type for the inspector's "Linked Records"
- * section.
- */
 export function getLinkedRecordsByType(
   graph: LineageGraph,
   nodeId: string,
@@ -1403,10 +1225,6 @@ export function getLinkedRecordsByType(
   )
 }
 
-/**
- * Build a transformation history chain for a node — the sequence of dataset
- * transformations (generated → processed → visualised) connected to the node.
- */
 export function getTransformationHistory(
   graph: LineageGraph,
   nodeId: string,
@@ -1453,27 +1271,12 @@ export function getTransformationHistory(
   return chain
 }
 
-// ---------------------------------------------------------------------------
-// Top-level fetch — orchestrates all queries and builds the graph
-// ---------------------------------------------------------------------------
-
-/**
- * Fetch and build the complete lineage graph. When a seed record id is
- * provided, the graph is centred on that record; otherwise it shows the
- * full workspace lineage (limited to LINEAGE_MAX_NODES).
- *
- * All queries go through the same RLS-filtered /api/db boundary, so
- * permission boundaries are preserved automatically.
- */
 export async function fetchLineageGraph(
   client: DataClient = lineageDataClient,
   seedRecordId: string | null = null,
   maxDepth: number = LINEAGE_MAX_DEPTH,
   maxNodes: number = LINEAGE_MAX_NODES,
 ): Promise<LineageGraph> {
-  // Step 1+2: When seed-centred, fetch the seed record and its links in
-  // parallel — we already know the seed id, so the link query doesn't need
-  // to wait for the record fetch. This saves one serial round-trip.
   let records: RecordWire[]
   let links: RecordLinkWire[]
 
@@ -1518,9 +1321,6 @@ export async function fetchLineageGraph(
     )
   }
 
-  // Step 3: if seed-centred, iteratively expand the record set by following
-  // links up to maxDepth. This discovers records referenced by links that
-  // weren't in the initial fetch.
   if (seedRecordId && maxDepth > 0) {
     const knownIds = new Set<string>(records.map((r) => r.id))
 
@@ -1548,7 +1348,7 @@ export async function fetchLineageGraph(
 
       for (const id of newIds) knownIds.add(id)
       records = [...records, ...newRecords]
-      // Re-fetch links including the expanded record set.
+
       links = await fetchLineageLinks(
         client,
         records.map((r) => r.id),
@@ -1556,11 +1356,8 @@ export async function fetchLineageGraph(
     }
   }
 
-  // Step 4: fetch reviews, decisions, signatures and events for all records.
   const allRecordIds = records.map((r) => r.id)
 
-  // Dataset links address canonical Datasets by identifier, not api.records.
-  // Adapt visible targets for this graph only; never persist companion Records.
   const [reviews, decisions, signatures, events, datasetTargets] =
     await Promise.all([
       fetchLineageReviews(client, allRecordIds),
@@ -1611,7 +1408,6 @@ export async function fetchLineageGraph(
     return { ...link, target_record_id: target?.id ?? null }
   })
 
-  // Step 5: build the graph.
   return buildLineageGraph(
     records,
     links,
@@ -1625,11 +1421,6 @@ export async function fetchLineageGraph(
   )
 }
 
-// ---------------------------------------------------------------------------
-// KNOW-02 — per-object lineage destinations + explorer seed param
-// ---------------------------------------------------------------------------
-
-/** Entity types that render frozen evidence instead of a live record page. */
 const EVIDENCE_ENTITY_TYPES: Partial<Record<LineageEntityType, true>> = {
   review: true,
   approval: true,
@@ -1637,18 +1428,6 @@ const EVIDENCE_ENTITY_TYPES: Partial<Record<LineageEntityType, true>> = {
   signature: true,
 }
 
-/**
- * Resolve a lineage node to its canonical destination.
- *
- * - Submitted/frozen evidence nodes (review, approval/rejection, signature
- *   carrying a `revisionId`) link to the frozen evidence workspace
- *   (`/review/<revisionId>`) — the existing evidence route, never a live
- *   page.
- * - Live record nodes link to their canonical surface via
- *   `recordDestination` (stable UUID, kind-aware).
- * - Restricted/missing nodes (inaccessible or no record id) return null:
- *   callers render the honest restricted/missing state instead of a link.
- */
 export function lineageNodeDestination(node: LineageNode): string | null {
   if (!node.accessible || !node.recordId) return null
 
@@ -1659,16 +1438,7 @@ export function lineageNodeDestination(node: LineageNode): string | null {
   return recordDestination(node.kind, node.recordId)
 }
 
-/**
- * Parse the `/lineage?seed=<recordId>` search param. Accepts the TanStack
- * object form (`{ seed }`) or a raw query string. Returns the stable id or
- * null when absent/invalid — only plain ids are accepted, never paths or
- * URLs, so a crafted seed cannot escape the lineage route.
- */
-export function parseLineageSeedParam(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The router hands over unparsed search params; this decoder accepts the raw string or object form and yields only a plain id.
-  search: unknown,
-): string | null {
+export function parseLineageSeedParam<Value>(search: Value): string | null {
   const query = z.string().safeParse(search).data
 
   const raw =

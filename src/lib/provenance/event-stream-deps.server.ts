@@ -2,6 +2,7 @@ import { db } from '#/db/client.server'
 import { env } from '#/env.server'
 import { getCurrentContext } from '#/lib/current-user'
 import { verifyExternalCredential, readBearerToken } from '#/lib/external-token'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import { subscribeToChangeEvents } from '#/lib/sse-subscribe'
 import type {
   EventStreamDeps,
@@ -9,10 +10,8 @@ import type {
 } from './event-stream-requests.server'
 import type { StreamPage } from './event-stream'
 
-/** A session, or a token with the admin:read scope (personal or service). */
 export const eventStreamDeps: EventStreamDeps = {
   async authenticate(headers) {
-    // The workspace the person has open, not just their first membership.
     const context = await getCurrentContext(headers)
 
     if (context) {
@@ -41,20 +40,22 @@ export const eventStreamDeps: EventStreamDeps = {
 
       if (!claims.scopes.includes('admin:read')) return 'forbidden'
 
+      const streamClaims =
+        claims.role === 'authenticated'
+          ? {
+              sub: claims.sub,
+              workspace_id: claims.workspace_id,
+              role: 'authenticated',
+            }
+          : {
+              workspace_id: claims.workspace_id,
+              credential_id: claims.credential_id,
+              role: 'api_client',
+            }
+
       return {
         workspaceId: claims.workspace_id,
-        claims:
-          claims.role === 'authenticated'
-            ? {
-                sub: claims.sub,
-                workspace_id: claims.workspace_id,
-                role: 'authenticated',
-              }
-            : {
-                workspace_id: claims.workspace_id,
-                credential_id: claims.credential_id,
-                role: 'api_client',
-              },
+        claims: pipelineJsonObjectSchema.parse(streamClaims),
       } satisfies StreamCaller
     } catch {
       return null

@@ -1,20 +1,3 @@
-/**
- * EXT-01 — Extension manifest contract.
- *
- * Data-only declarations in EXT-01: the manifest states the extension's
- * identity (id, name, version, source), the authority it asks for (declared
- * capabilities + credential scopes) and the contribution points it wants
- * (object-actions, panels, commands, event-subscriptions from the EVENT-01
- * catalogue). Registration and enforcement of the points themselves is
- * EXT-02's domain — EXT-01 stores the declarations and validates them
- * fail-closed (unknown points, capabilities, scopes or event names are
- * rejected, never ignored).
- *
- * Validation lives here for callers that can run TypeScript and is mirrored
- * in the `api.install_extension` RPC for direct-SQL writers. The parity
- * tests (`manifest.test.ts` + `tests/db/ext-01-extensions.test.ts`) keep the
- * two implementations in lockstep.
- */
 import { z } from 'zod'
 
 import { CAPABILITIES } from '../capability'
@@ -32,7 +15,7 @@ import {
   parseAnalysisKinds,
   parseOperations,
 } from './points'
-import type { ExtensionRunnerContributions } from './points'
+import type { ExtensionRunnerContributions, ExtensionValue } from './points'
 import {
   EXTENSION_HOOK_POINTS,
   parseBlocks,
@@ -49,7 +32,6 @@ import type {
 import { EXTENSION_UI_POINTS, parseUiPoint } from './ui-points'
 import type { ExtensionUiContributions } from './ui-points'
 
-/** Contribution points an extension may declare. EXT-02 registers them. */
 export const EXTENSION_CONTRIBUTION_POINTS = [
   'object-actions',
   'panels',
@@ -64,25 +46,18 @@ export type ExtensionContributionPoint =
   (typeof EXTENSION_CONTRIBUTION_POINTS)[number]
 
 function isContributionPoint(
-  value: unknown,
+  value: ExtensionValue,
 ): value is ExtensionContributionPoint {
   return z.enum(EXTENSION_CONTRIBUTION_POINTS).safeParse(value).success
 }
 
-/** Workspace-scoped install key (`api.extensions.key`). */
 export const EXTENSION_KEY_PATTERN = /^[a-z][a-z0-9-]{0,48}$/
 
-/** Namespaced package identity, e.g. `acme.retest-tracker`. */
 export const EXTENSION_ID_PATTERN = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/
 
 const SEMVER_PATTERN =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 
-/**
- * Source identity: an `https:` URL or a namespaced `scheme:id` reference
- * (e.g. `registry:acme/retest-tracker`). EXT-03 tightens which sources a
- * workspace trusts; EXT-01 only pins the identity shape.
- */
 const SOURCE_PATTERN = /^[a-z][a-z0-9-]*:[^/][a-zA-Z0-9._/~?#%@!$&'()*+,;=-]+$/
 
 export interface ExtensionNamedDeclaration {
@@ -91,7 +66,6 @@ export interface ExtensionNamedDeclaration {
 }
 
 export interface ExtensionEventSubscriptionDeclaration {
-  /** Canonical EVENT-01 catalogue name (aliases normalized on validate). */
   eventType: string
 }
 
@@ -111,24 +85,15 @@ export interface ExtensionManifest {
   name: string
   version: string
   source: string
-  /**
-   * Optional app-version range this manifest supports (`*`, or
-   * space-separated `>=`/`<=`/`>`/`<`/`=` comparators, all ANDed).
-   * Absent means compatibility is unknown, never assumed. Grammar and
-   * evaluation live in `./compat` (EXT-03); this contract only pins the
-   * shape so TS and SQL validation stay in lockstep.
-   */
+
   compatibleWith?: string
-  /** What the plugin is for, in a sentence, for the administrator's list. */
+
   description?: string
   author?: string
   capabilities: Capability[]
   scopes: Scope[]
   contributions: ExtensionContributions
-  /**
-   * The Python packages the plugin installs and the hosts it may reach, as
-   * approved by the administrator who added it. Absent when it needs neither.
-   */
+
   python?: PluginPythonDeclaration
 }
 
@@ -142,11 +107,7 @@ export class ExtensionManifestError extends Error {
   }
 }
 
-function checkKey(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Workspace install keys enter here; the key schema rejects non-strings and invalid grammar before returning a key.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkKey(value: ExtensionValue, errors: string[]): string | null {
   const parsed = z.string().regex(EXTENSION_KEY_PATTERN).safeParse(value)
 
   if (!parsed.success) {
@@ -160,11 +121,7 @@ function checkKey(
   return parsed.data
 }
 
-function checkName(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This manifest-name boundary parses trimmed non-blank text with its 200-character bound.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkName(value: ExtensionValue, errors: string[]): string | null {
   const parsed = z.string().trim().min(1).max(200).safeParse(value)
 
   if (!parsed.success) {
@@ -177,8 +134,7 @@ function checkName(
 }
 
 function checkManifestId(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Package identity enters from the manifest and is checked against the namespaced grammar here.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): string | null {
   const parsed = z.string().regex(EXTENSION_ID_PATTERN).safeParse(value)
@@ -194,11 +150,7 @@ function checkManifestId(
   return parsed.data
 }
 
-function checkVersion(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw manifest versions are parsed with the existing semver grammar before becoming strings.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkVersion(value: ExtensionValue, errors: string[]): string | null {
   const parsed = z.string().regex(SEMVER_PATTERN).safeParse(value)
 
   if (!parsed.success) {
@@ -210,11 +162,7 @@ function checkVersion(
   return parsed.data
 }
 
-function checkSource(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The source boundary checks representation and length before the existing https/namespaced-source policy.
-  value: unknown,
-  errors: string[],
-): string | null {
+function checkSource(value: ExtensionValue, errors: string[]): string | null {
   const parsed = z.string().min(1).max(500).safeParse(value)
 
   if (!parsed.success) {
@@ -234,8 +182,7 @@ function checkSource(
 }
 
 function checkCompatibleWith(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Optional compatibility declarations must parse as text before the version-range owner checks their grammar.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): string | null {
   if (value === undefined) return null
@@ -259,8 +206,7 @@ function checkCompatibleWith(
 }
 
 function checkCapabilities(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Manifest authority crosses here: parse the list and each capability enum, rejecting before any value enters the typed authority set.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Capability[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
@@ -277,7 +223,6 @@ function checkCapabilities(
     const capability = z.enum(CAPABILITIES).safeParse(entry)
 
     if (!capability.success) {
-      // Invalid authority is echoed with the legacy String coercion, never authorized. manifest.test.ts fixes the diagnostic for object-valued authority.
       errors.push(`unknown capability: ${String(entry)}`)
 
       return null
@@ -289,11 +234,7 @@ function checkCapabilities(
   return [...seen]
 }
 
-function checkScopes(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Scope declarations are untrusted manifest values; list and vocabulary schemas reject them before constructing typed scope authority.
-  value: unknown,
-  errors: string[],
-): Scope[] | null {
+function checkScopes(value: ExtensionValue, errors: string[]): Scope[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
 
   if (!parsed.success) {
@@ -308,7 +249,6 @@ function checkScopes(
     const scope = z.enum(VALID_SCOPES).safeParse(entry)
 
     if (!scope.success) {
-      // Preserve the existing malformed-scope diagnostic, including object coercion; schema rejection above prevents this text from granting authority (manifest.test.ts).
       errors.push(`unknown scope: ${String(entry)}`)
 
       return null
@@ -322,8 +262,8 @@ function checkScopes(
 
 function checkNamedList(
   point: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Named contributions enter here: list, object, id and title are checked in their established error order before constructing declarations.
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionNamedDeclaration[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
@@ -371,17 +311,15 @@ function checkNamedList(
     }
 
     seen.add(id.data)
-    // Extra fields are EXT-02's domain; declarations stay forward-compatible.
+
     out.push({ id: id.data, title: title.data })
   }
 
   return out
 }
 
-/** Panels are named entries that may also carry a screen or a UI bundle and the models they show on. */
 function checkPanels(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Panels first pass the complete named-list boundary, then their original entries are parsed for screen/UI/model settings without assertions.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionPanelDeclaration[] | null {
   const named = checkNamedList('panels', value, errors)
@@ -404,8 +342,7 @@ function checkPanels(
 }
 
 function checkEventSubscriptions(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Event-subscription lists and eventType text are parsed here before the event catalogue resolves aliases and checks authority.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionEventSubscriptionDeclaration[] | null {
   const parsed = z.array(z.unknown()).safeParse(value)
@@ -428,8 +365,6 @@ function checkEventSubscriptions(
       return null
     }
 
-    // Wire aliases resolve to the canonical catalogue name; unknown names
-    // fail closed here rather than at match time.
     const canonical = resolveEventAlias(event.data.eventType)
 
     if (!eventNameEntry(canonical)) {
@@ -451,10 +386,7 @@ function checkEventSubscriptions(
   return out
 }
 
-function readExtensionManifest(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- External package manifests enter here; each field is parsed by its declaration owner before a typed manifest is constructed, while original keys remain available for fail-closed checks.
-  input: unknown,
-) {
+function readExtensionManifest(input: ExtensionValue) {
   const errors: string[] = []
 
   if (!isRecord(input))
@@ -510,7 +442,6 @@ function readExtensionManifest(
     errors.push('contributions must be an object')
   } else {
     for (const point of Object.keys(input.contributions)) {
-      // Fail closed: a typo must never silently disable a declaration.
       if (!isContributionPoint(point)) {
         errors.push(`unknown contribution point: ${point}`)
       }
@@ -607,7 +538,6 @@ function readExtensionManifest(
       }
     }
 
-    // Operations, calculators, pipeline steps and publishers share one name: plugin.<key>.<id>.
     const called = new Set<string>()
 
     for (const point of [
@@ -676,27 +606,11 @@ function readExtensionManifest(
   return { value, errors }
 }
 
-/**
- * Validate a manifest value, returning every problem found. Never throws;
- * unknown contribution points, capabilities, scopes and event names are
- * reported, never silently dropped.
- */
-export function validateExtensionManifest(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public manifest-validation boundary delegates to the same checked reader as installation; malformed-input and diagnostic-order regressions cover both paths.
-  input: unknown,
-): string[] {
+export function validateExtensionManifest<Input>(input: Input): string[] {
   return readExtensionManifest(input).errors
 }
 
-/**
- * Validate and normalize a manifest: trims strings, dedupes authority,
- * resolves event aliases to canonical catalogue names. Throws
- * ExtensionManifestError listing every problem.
- */
-export function parseExtensionManifest(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Untrusted manifest installation delegates every declaration to readExtensionManifest and rejects the entire result on any validation error.
-  input: unknown,
-): ExtensionManifest {
+export function parseExtensionManifest<Input>(input: Input): ExtensionManifest {
   const parsed = readExtensionManifest(input)
 
   if (parsed.value === null) throw new ExtensionManifestError(parsed.errors)
@@ -704,11 +618,7 @@ export function parseExtensionManifest(
   return parsed.value
 }
 
-/** Validate a workspace-scoped install key; throws ExtensionManifestError. */
-export function assertValidExtensionKey(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Install keys enter from callers as untrusted values; checkKey rejects values outside the key schema before a key is returned.
-  key: unknown,
-): string {
+export function assertValidExtensionKey<Key>(key: Key): string {
   const errors: string[] = []
   const ok = checkKey(key, errors)
 

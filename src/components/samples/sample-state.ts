@@ -3,19 +3,6 @@ import { z } from 'zod'
 
 import { formatHoldDate } from './sample-hold-data'
 
-/**
- * LAB-02 step 3 — the truthfully-derived hold / quarantine / consumed /
- * disposal state of a sample, and the role gate for the actions the design
- * places on the sample detail.
- *
- * This module is presentation-only. PostgreSQL `api.has_capability` and the
- * `api.release_sample` / `api.quarantine_sample` / `api.dispose_sample` RPCs
- * remain the authoritative gate; the role sets below mirror the accepted SQL
- * mapping (former migration 0282) so the UI does not offer an
- * action the server will refuse. Every banner field is read from stored data;
- * nothing is fabricated when a value is missing.
- */
-
 export type SampleStateKind =
   'quarantined' | 'hold_exceeded' | 'expired' | 'consumed' | 'disposed'
 
@@ -26,7 +13,6 @@ export interface SampleStateBanner {
   body: string
 }
 
-/** The terminal/attention state the design boards (Sample…) distinguish. */
 export function sampleStateKind(sample: {
   status: string
 }): SampleStateKind | null {
@@ -46,10 +32,6 @@ export function sampleStateKind(sample: {
   }
 }
 
-/**
- * Roles authorised to release a sample. Mirrors the `sample.release` case in
- * `api.has_capability` (owner/admin/steward/scientist/reviewer).
- */
 const RELEASE_ROLES: ReadonlySet<string> = new Set([
   'owner',
   'admin',
@@ -58,10 +40,6 @@ const RELEASE_ROLES: ReadonlySet<string> = new Set([
   'reviewer',
 ])
 
-/**
- * Roles authorised to quarantine or dispose of a sample. Mirrors the
- * `sample.quarantine` / `sample.dispose` case (owner/admin/steward/scientist).
- */
 const SCIENTIFIC_ROLES: ReadonlySet<string> = new Set([
   'owner',
   'admin',
@@ -69,11 +47,6 @@ const SCIENTIFIC_ROLES: ReadonlySet<string> = new Set([
   'scientist',
 ])
 
-/**
- * Roles that may edit details, record hold limits, receive stock and archive.
- * The edit/receive/archive RPCs have no dedicated capability, so this only
- * keeps read-only roles from being offered controls the server refuses.
- */
 export function canEditSample(role: string | null | undefined): boolean {
   return role ? !['viewer', 'client_viewer'].includes(role) : false
 }
@@ -90,13 +63,6 @@ export function canDisposeSample(role: string | null | undefined): boolean {
   return role ? SCIENTIFIC_ROLES.has(role) : false
 }
 
-/**
- * Whether the Withdraw action is available in the record's lifecycle state. A
- * quarantined, past-hold, expired, consumed or disposed sample cannot be
- * withdrawn through this surface; the allowed-experiment exception is
- * server-enforced against `allowedUseExperimentIds` (SB004) and is not
- * selectable here.
- */
 export function canWithdrawSample(status: string): boolean {
   return ![
     'consumed',
@@ -107,7 +73,6 @@ export function canWithdrawSample(status: string): boolean {
   ].includes(status)
 }
 
-/** A sample in a terminal state (consumed or disposed) keeps no actions. */
 export function isTerminalSampleStatus(status: string): boolean {
   return status === 'consumed' || status === 'disposed'
 }
@@ -123,12 +88,6 @@ function formatDate(iso: string | null | undefined): string | null {
 
 const DAY_MS = 86_400_000
 
-/**
- * Resolve the effective hold window from the typed sample fields. Prefers the
- * parsed `holdUntil` / `holdDurationDays` / `holdStartedAt` (which
- * `toSampleRecord` lifts out of `properties`) and falls back to the legacy
- * `properties.expiryDate` for older samples.
- */
 function resolveHoldWindow(sample: SampleRecord): {
   expiry: Date
   totalDays: number
@@ -184,17 +143,11 @@ function latestEvent(
 }
 
 export interface DescribeSampleStateOptions {
-  /** The canonical event stream, newest first (as `fetchSampleEvents` returns). */
   events?: SampleEvent[]
-  /** Resolve an actor id to a display name; null when unknown. */
+
   userName?: (userId: string) => string | null
 }
 
-/**
- * Build the design banner for a sample's attention/terminal state, or null when
- * the sample has no such state. Pure, so the exact wording and the honest
- * missing-data paths are unit tested.
- */
 export function describeSampleState(
   sample: SampleRecord,
   options: DescribeSampleStateOptions = {},
@@ -281,10 +234,6 @@ export function describeSampleState(
   }
 }
 
-/**
- * Summarise the release-check snapshot stored by `api.release_sample`, e.g.
- * "2 of 3 passed" or "All 3 passed". Returns null when no snapshot is stored.
- */
 export function describeReleaseChecks(
   checks: SampleRecord['releaseChecks'],
 ): string | null {

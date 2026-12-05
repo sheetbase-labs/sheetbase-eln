@@ -1,28 +1,19 @@
-/**
- * REV-004 data layer for anchored review comments. Comments live on the
- * same PostgREST boundary as the rest of the notebook domain: a REST
- * collection (`api.comments`, read-only for request roles) plus four
- * SECURITY DEFINER RPCs for create/reply/resolve/reopen. The wire shape
- * has the database's column names; the UI groups rows into threads by
- * `rootId` and renders unavailable targets and departed users honestly.
- */
 import { z } from 'zod'
 import type { DataClient } from './data-client'
 import { sheetCommentAnchorSchema } from './sheet-comment-anchor'
 import type { SheetCommentAnchor } from './sheet-comment-anchor'
+import { pipelineJsonObjectSchema } from './pipelines/types'
+import { toJson } from '#/lib/json'
 
-/** Stable anchor target descriptor within an immutable revision. */
 export type CommentTargetKind =
   | 'revision'
   | 'block'
   | 'table_region'
   | 'diff'
-  /** A live notebook with no review: the whole record, or one block of it. */
   | 'record'
   | SheetCommentAnchor['targetKind']
 
 export interface CommentTarget {
-  /** Present for block / table_region / diff targets. */
   blockId?: string
   tableId?: string
   rowId?: string
@@ -30,15 +21,14 @@ export interface CommentTarget {
   instanceId?: string
   rowKeys?: string[]
   fieldIds?: string[]
-  /** Present for diff targets: the other immutable revision in the comparison. */
+
   comparisonRevisionId?: string
-  /** Deterministic diff change id (from src/lib/revision-diff.ts). */
+
   changeId?: string
   area?: string
   identity?: string
 }
 
-/** The stored descriptor, tolerant of a row written before a field was added. */
 const commentTargetSchema = z
   .looseObject({
     blockId: z.string().optional(),
@@ -55,7 +45,6 @@ const commentTargetSchema = z
   })
   .catch({})
 
-/** Wire shape of a comment row, as delivered by PostgREST. */
 export interface CommentWire {
   id: string
   workspace_id: string
@@ -106,7 +95,6 @@ export interface ResolveThreadResult {
   resolvedAt: string | null
 }
 
-/** Query keys for the comments collection, scoped by revision id. */
 export const commentsQueryKeys = {
   forRevision: (revisionId: string) =>
     ['comments', 'revision', revisionId] as const,
@@ -114,7 +102,6 @@ export const commentsQueryKeys = {
   forSheet: (instanceId: string) => ['comments', 'sheet', instanceId] as const,
 }
 
-/** Fetch every comment anchored to a revision, ordered oldest-first. */
 export function fetchCommentsForRevision(
   client: DataClient,
   revisionId: string,
@@ -139,7 +126,6 @@ export function fetchCommentsForSheet(
     .then((rows) => rows.map(normaliseComment))
 }
 
-/** The server derives visible embeddings and rechecks both Instance and Record ACLs. */
 export function fetchCommentsForRecord(
   client: DataClient,
   recordId: string,
@@ -170,7 +156,6 @@ export function createSheetComment(
   })
 }
 
-/** Create a new top-level comment anchored to an immutable revision. */
 export function createComment(
   client: DataClient,
   input: CreateCommentInput,
@@ -178,17 +163,12 @@ export function createComment(
   return client.rpc('create_comment', {
     p_revision_id: input.revisionId,
     p_target_kind: input.targetKind,
-    p_target: input.target,
+    p_target: pipelineJsonObjectSchema.parse(toJson(input.target)),
     p_body: input.body,
     p_mentions: input.mentions ?? [],
   })
 }
 
-/**
- * Start a thread on a live notebook, or on one of its blocks, with no review and
- * no collaboration room. The server keeps only the mentioned ids that belong to
- * workspace members and notifies each of them.
- */
 export function createRecordComment(
   client: DataClient,
   input: {
@@ -207,7 +187,6 @@ export function createRecordComment(
   })
 }
 
-/** Reply to an existing comment, inheriting its thread root and anchor. */
 export function replyToComment(
   client: DataClient,
   parentId: string,
@@ -221,7 +200,6 @@ export function replyToComment(
   })
 }
 
-/** Resolve a comment thread (any comment id in the thread resolves the root). */
 export function resolveCommentThread(
   client: DataClient,
   commentId: string,
@@ -229,7 +207,6 @@ export function resolveCommentThread(
   return client.rpc('resolve_comment_thread', { p_comment_id: commentId })
 }
 
-/** Reopen a resolved comment thread. */
 export function reopenCommentThread(
   client: DataClient,
   commentId: string,
@@ -237,20 +214,11 @@ export function reopenCommentThread(
   return client.rpc('reopen_comment_thread', { p_comment_id: commentId })
 }
 
-// ---------------------------------------------------------------------------
-// Threading helpers.
-// ---------------------------------------------------------------------------
-
-/** A top-level comment plus its ordered replies. */
 export interface CommentThread {
   root: CommentWire
   replies: CommentWire[]
 }
 
-/**
- * Group flat comment rows into threads ordered oldest-first. Replies are
- * ordered by created_at within a thread. Roots are ordered by created_at.
- */
 export function groupCommentsIntoThreads(rows: CommentWire[]): CommentThread[] {
   const roots: CommentWire[] = []
   const repliesByRoot = new Map<string, CommentWire[]>()
@@ -277,7 +245,6 @@ export function groupCommentsIntoThreads(rows: CommentWire[]): CommentThread[] {
   }))
 }
 
-/** Thread state is the root's state; replies inherit it for display. */
 export function threadState(thread: CommentThread): 'open' | 'resolved' {
   return thread.root.state
 }

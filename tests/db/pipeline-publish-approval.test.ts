@@ -1,16 +1,3 @@
-/**
- * Publishing a pipeline version needs an admin's approval.
- *
- * Proves against a real PostgreSQL surface that:
- *  - a draft is published only by an approval: there is no direct publish;
- *  - the request names admin and owner, and callers cannot widen that;
- *  - a second person decides when one exists, and the person asking may
- *    decide only where they are the sole admin or owner;
- *  - the draft is locked while the request waits, and returning or
- *    withdrawing unlocks it;
- *  - approving publishes the exact revision that was asked for;
- *  - members cannot ask or approve.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -153,7 +140,6 @@ describe('Publishing a pipeline version', () => {
       [version.id],
     )
 
-    // Published for the person who asked; the approver is on the request.
     expect(rows[0].published_by_user_id).toBe(STEWARD)
     expect(approved.decided_by_user_id).toBe(ADMIN)
   })
@@ -173,7 +159,6 @@ describe('Publishing a pipeline version', () => {
 
     expect(await lifecycle(version.id)).toBe('draft')
 
-    // Clear the way for the next tests.
     await owner.query('select * from api.withdraw_approval_request($1::uuid)', [
       request.id,
     ])

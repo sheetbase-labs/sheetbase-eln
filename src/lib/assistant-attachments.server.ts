@@ -13,12 +13,6 @@ import type { ImportDelimiter } from './import-parse'
 import { extractDocumentText } from './file-text'
 import { isXlsxBytes, parseDelimited, readXlsxMatrices } from './import-parse'
 
-/**
- * Reads one dropped file into what the assistant can work from. Pure with
- * respect to the person and the workspace: bytes in, a reading out. Nothing is
- * stored, and nothing here writes to the lab.
- */
-
 export class AttachmentError extends Error {
   constructor(
     message: string,
@@ -57,7 +51,6 @@ function extensionOf(name: string): string {
   return dot < 0 ? '' : name.slice(dot + 1).toLowerCase()
 }
 
-/** The picture type the bytes really are, whatever the name says. */
 export function sniffImageType(
   bytes: Uint8Array,
 ): 'image/png' | 'image/jpeg' | 'image/webp' | null {
@@ -95,7 +88,6 @@ function toBase64(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('base64')
 }
 
-/** Rows and cells kept to the sizes the chat allows, with whether anything was cut. */
 export interface BoundedRows {
   rows: string[][]
   truncated: boolean
@@ -116,7 +108,6 @@ export function boundRows(rows: string[][]): BoundedRows {
     })
   })
 
-  // Trailing blank rows are padding from the spreadsheet, not data.
   while (kept.length > 0 && kept.at(-1)?.every((value) => value === '')) {
     kept.pop()
   }
@@ -124,11 +115,6 @@ export function boundRows(rows: string[][]): BoundedRows {
   return { rows: kept, truncated }
 }
 
-/**
- * The delimiter a text export uses. A reader's export opens with a title and
- * settings lines that hold no delimiter at all, so the first line says nothing:
- * look at the first fifty lines and take the delimiter on the most of them.
- */
 export function detectBodyDelimiter(text: string): ImportDelimiter {
   const lines = text
     .split(/\r?\n/)
@@ -249,8 +235,6 @@ async function read(
     )
   }
 
-  // A spreadsheet workbook: the zip signature plus the name, because docx and
-  // pptx are zips too.
   if (extension === 'xlsx' || (extension === '' && isXlsxBytes(bytes))) {
     // SAFETY: slice() of a Uint8Array's buffer copies exactly its bytes into a fresh ArrayBuffer, never a SharedArrayBuffer.
     const copy = bytes.buffer.slice(
@@ -302,9 +286,6 @@ async function read(
     const rows = parseDelimited(text, delimiter)
     const widest = rows.reduce((n, row) => Math.max(n, row.length), 0)
 
-    // Prose or a log, not a table: keep it as text. A reader's export has a
-    // header block first and then the grid, so look at the typical row, not
-    // only the first.
     const wide = rows.filter((row) => row.length > 1).length
 
     if (widest < 2 || wide < Math.min(3, rows.length)) {
@@ -323,7 +304,6 @@ async function read(
   )
 }
 
-/** One file, read. Throws `AttachmentError` for a file it will not take. */
 export async function readAttachmentFile(
   bytes: Uint8Array,
   name: string,

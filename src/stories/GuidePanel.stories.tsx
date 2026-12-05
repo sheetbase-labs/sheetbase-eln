@@ -8,13 +8,6 @@ import {
   evaluateSubmissionReadiness,
 } from '#/lib/assist-guide'
 
-/**
- * Step-aware guidance (ASSIST-03): the steps with their done, current and
- * blocked states, why a step is blocked, and next-action buttons that navigate
- * to or invoke the surface's own accept path. The panel never changes anything
- * itself. `SubmissionReadinessGuide` and `AnalysisFigureGuide` are the two
- * mounts that derive the workflow from live state.
- */
 const SUBMISSION = {
   recordId: 'exp-1',
   hasUnsavedWork: false,
@@ -51,10 +44,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Ready to check the snapshot: the first open step offers its action. */
 export const SubmissionReady: Story = {}
 
-/** Unsaved work blocks the snapshot, with the reason shown. */
 export const SubmissionBlocked: Story = {
   args: {
     workflow: evaluateSubmissionReadiness({
@@ -67,7 +58,6 @@ export const SubmissionBlocked: Story = {
 
 export const Accepting: Story = { args: { accepting: true } }
 
-/** The submission mount, wired to the submit dialog's own handlers. */
 export const SubmissionMount: Story = {
   render: () => (
     <SubmissionReadinessGuide
@@ -79,7 +69,6 @@ export const SubmissionMount: Story = {
   ),
 }
 
-/** The analysis-to-figure workflow with no compare view configured yet. */
 export const AnalysisNotConfigured: Story = {
   args: {
     workflow: evaluateAnalysisToFigure({
@@ -93,7 +82,6 @@ export const AnalysisNotConfigured: Story = {
   },
 }
 
-/** The analysis mount with a valid compare view, ready to propose a chart. */
 export const AnalysisMount: Story = {
   render: () => (
     <AnalysisFigureGuide

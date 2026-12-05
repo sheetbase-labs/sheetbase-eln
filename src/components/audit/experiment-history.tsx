@@ -48,7 +48,6 @@ function actor(event: AuditEventWire) {
   )
 }
 
-/** Payload values are captured evidence: only the string ones are stated. */
 const capturedText = z.string()
 
 function captured(event: AuditEventWire, key: string) {
@@ -76,7 +75,6 @@ export function ExperimentHistory({
     queryFn: () => fetchWorkspaceGeneral(),
   })
 
-  // The person's own zone; the workspace's only when they have not set one.
   const displayZone = useDisplayTimeZone(workspace.data?.timezone)
 
   if (history.isPending || workspace.isPending)
@@ -129,7 +127,7 @@ export function ExperimentHistoryView({
   events: AuditEventWire[]
   snapshotBefore: number
   timeZone: string
-  /** Shown between the filters and the table, e.g. the saved trails. */
+
   extra?: React.ReactNode
 }) {
   const [category, setCategory] = useState<AuditHistoryCategory>('all')

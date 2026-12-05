@@ -24,8 +24,7 @@ describe('REL-001 immutable deployment artifact contract', () => {
     const work = mkdtempSync(join(tmpdir(), 'sheetbase-deploy-gate-'))
     const bin = join(work, 'bin')
     mkdirSync(bin)
-    // Only the Docker transport is substituted. The real deploy controller,
-    // backup producer, gzip completion and manifest validation all execute.
+
     writeFileSync(
       join(bin, 'docker'),
       `#!/bin/sh
@@ -61,7 +60,7 @@ esac
       POSTGRES_DB: 'sheetbase',
       SHEETBASE_BACKUP_DIR: join(work, 'backups'),
       SHEETBASE_METRICS_TEXTFILE_DIR: '',
-      // These bypass attempts must not affect the deployment's backup requirements.
+
       SHEETBASE_BACKUP_INCLUDE_OBJECTS: 'false',
       SHEETBASE_BACKUP_LOCAL: 'true',
       TEST_COMMAND_LOG: join(work, 'commands'),
@@ -94,7 +93,7 @@ esac
       expect(readFileSync(env.TEST_COMMAND_LOG, 'utf8')).not.toContain(
         'run --rm migrate',
       )
-      // Different store avoids a same-second set collision with the failed run.
+
       const completeEnv = {
         ...env,
         SHEETBASE_BACKUP_DIR: join(work, 'complete'),
@@ -104,7 +103,7 @@ esac
         ['--import', 'tsx', 'scripts/deploy.ts', '--apply'],
         { env: completeEnv, encoding: 'utf8' },
       )
-      expect(complete.status).toBe(1) // Deliberate migrate transport failure, AFTER backup.
+      expect(complete.status).toBe(1)
       expect(complete.stderr).toContain('run --rm migrate failed')
       expect(
         existsSync(join(completeEnv.SHEETBASE_BACKUP_DIR, 'latest.json')),
@@ -118,8 +117,6 @@ esac
   })
 
   it('requires the build caller to supply a pinned Node base image', () => {
-    // The ARG has a mutable default only to satisfy Dockerfile lint; CI
-    // always overrides it with an immutable @sha256 digest via --build-arg.
     expect(dockerfile).toMatch(/^ARG NODE_IMAGE=/m)
     expect(dockerfile).toMatch(/^FROM \$\{NODE_IMAGE\}/m)
     expect(dockerfile).not.toMatch(/^FROM node:/m)
@@ -151,7 +148,7 @@ esac
 
   it('keeps migration explicit and gates the app on PostgREST readiness', () => {
     expect(deployCompose.services.migrate.profiles).toContain('deployment')
-    // PLAT-01: the runner owns both the lock and Drizzle migration session.
+
     expect(deployCompose.services.migrate.command.join(' ')).toContain(
       'scripts/migrate-once.mjs',
     )

@@ -23,7 +23,6 @@ const SAMPLE_STATUSES = [
   label: value.charAt(0).toUpperCase() + value.slice(1).replaceAll('_', ' '),
 }))
 
-/** What the sample list can be filtered by (see `SAMPLE_FILTER_COLUMNS`). */
 export function useSampleFilterFields(): readonly SheetbaseField[] {
   const { project, owner } = useRecordFilterFields()
 

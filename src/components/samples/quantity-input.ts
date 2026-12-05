@@ -47,17 +47,15 @@ export function validateQuantity(
   return { error: null, remainingAfter: free - quantity, valid: true }
 }
 
-/** JavaScript can throw non-Error values too; they use the generic refusal. */
 export function describeWithdrawError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Arbitrary thrown values enter here: DataClientError codes and native Error messages are preserved; non-Errors use the generic refusal.
-  error: unknown,
+  cause: unknown,
   unit: string | null,
 ): string {
-  if (error instanceof DataClientError) {
-    if (error.code === 'SB006') {
+  if (cause instanceof DataClientError) {
+    if (cause.code === 'SB006') {
       const match =
-        /available ([\d.]+)/i.exec(error.message) ??
-        /have ([\d.]+)/i.exec(error.message)
+        /available ([\d.]+)/i.exec(cause.message) ??
+        /have ([\d.]+)/i.exec(cause.message)
 
       const amount = match ? Number(match[1]) : null
 
@@ -70,17 +68,17 @@ export function describeWithdrawError(
       return t('library.samples.withdrawDialog.notEnoughFreeVolumeFor')
     }
 
-    if (error.code === 'SB001')
+    if (cause.code === 'SB001')
       return t('library.samples.withdrawDialog.thisSampleWasEditedBy')
 
-    if (error.code === 'SB004')
+    if (cause.code === 'SB004')
       return t('library.samples.withdrawDialog.thisSampleCannotBeWithdrawn')
 
-    if (error.code === '42501')
+    if (cause.code === '42501')
       return t('library.samples.withdrawDialog.youDoNotHavePermission')
   }
 
-  if (error instanceof Error) return error.message
+  if (cause instanceof Error) return cause.message
 
   return t('library.samples.withdrawDialog.couldNotCompleteTheSample')
 }

@@ -1,11 +1,3 @@
-/**
- * Shipments (migration 0077): a box leaving the lab or arriving at it, with a
- * manifest of what is in it. Manifest lines name records of any kind or free
- * text.
- *
- * Reads go straight to the tables under row-level security; every change goes
- * through an RPC so the steps and who may take them stay in the database.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -34,7 +26,6 @@ export function asShipmentStatus(value: string): ShipmentStatus {
   return shipmentStatusSchema.safeParse(value).data ?? 'draft'
 }
 
-/** A shipment still on its way to being finished. */
 export function isOpenShipment(status: ShipmentStatus): boolean {
   return status === 'draft' || status === 'in_transit'
 }
@@ -109,7 +100,6 @@ export async function fetchShipmentItems(
   )
 }
 
-/** One manifest line as it is typed in before the shipment is saved. */
 export interface ManifestLine {
   key: string
   record_id: string | null
@@ -206,15 +196,10 @@ export async function cancelShipment(
   })
 }
 
-export function messageOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed shipment write is a caught throw, untyped by definition; an Error supplies its message and anything else falls back.
-  error: unknown,
-  fallback: string,
-): string {
+export function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
-/** How many manifest lines each shipment carries, for the list. */
 export async function fetchManifestCounts(
   client: DataClient,
 ): Promise<Map<string, number>> {

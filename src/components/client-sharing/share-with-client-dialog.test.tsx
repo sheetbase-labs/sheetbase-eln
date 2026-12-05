@@ -3,7 +3,15 @@ import { createServer } from 'node:http'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { z } from 'zod'
 
 import { Toaster, toast } from '#/components/ui/sonner'
@@ -152,17 +160,17 @@ server.listen(0, '127.0.0.1')
 await once(server, 'listening')
 
 const { port } = z.object({ port: z.number() }).parse(server.address())
-const originalFetch = globalThis.fetch
+const nativeFetch = globalThis.fetch
 
-// Keep the real transport and production module-level DataClient; adapt relative URLs only.
-globalThis.fetch = (input, init) =>
-  originalFetch(
+vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+  nativeFetch(
     new URL(
       input instanceof Request ? input.url : input,
       `http://127.0.0.1:${port}`,
     ),
     init,
-  )
+  ),
+)
 
 const { ShareWithClientDialog } = await import('./share-with-client-dialog')
 
@@ -192,7 +200,6 @@ afterEach(async () => {
 })
 
 afterAll(async () => {
-  globalThis.fetch = originalFetch
   server.closeAllConnections()
   await new Promise<void>((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()))

@@ -1,10 +1,5 @@
-/**
- * Add an Allotrope converter for an instrument's files: pick the instrument
- * software, and its files are converted to the vendor-neutral document and
- * kept with the run.
- */
 import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
@@ -25,9 +20,10 @@ export function ConverterPicker({
 }: {
   instrumentId: string
   canManage: boolean
-  /** The new parser's key, once it exists. */
+
   onAdded: (key: string) => void | Promise<void>
 }) {
+  const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [vendor, setVendor] = useState('')
 
@@ -39,11 +35,11 @@ export function ConverterPicker({
     retry: false,
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- IntakeSetupDialog awaits workspace-scoped parser-list invalidation in onAdded before selecting the new parser.
   const add = useMutation({
     mutationFn: () => addConverterParser({ vendor, instrumentId }),
     onSuccess: async (created) => {
       toast.success(t('quality.instrumentData.picker.added'))
+      await queryClient.invalidateQueries({ queryKey: ['converters'] })
       await onAdded(created.key)
       setOpen(false)
       setVendor('')

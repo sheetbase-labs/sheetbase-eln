@@ -1,20 +1,10 @@
-/**
- * ASSIST-03 — Guide panel.
- *
- * Step-aware guidance display: step list with done/current/blocked states,
- * missing-prerequisite explanations (ASSIST-01 grounded explanations where
- * they fit), and next-action buttons that navigate to or invoke the existing
- * surface/accept path. The panel never mutates anything itself — accept
- * actions call the host's `onAccept` (which executes the ordinary canonical
- * operation) and navigation is plain links. Marked as assistance throughout.
- */
 import { t } from '#/copy'
 import type {
   GuideAcceptKey,
   GuideStepState,
   GuidedWorkflow,
 } from '#/lib/assist-guide'
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 
 import { ExplainPanel } from './explain-panel'
 
@@ -85,19 +75,18 @@ export function GuidePanel({
                 {step.nextActions.map((action) => {
                   if (action.target.kind === 'navigate') {
                     return (
-                      <Button
+                      <a
                         key={action.label}
-                        size="sm"
-                        variant="secondary"
-                        nativeButton={false}
+                        href={action.target.href}
+                        aria-label={action.label}
                         title={action.target.hint}
-                        render={
-                          // react-doctor-disable-next-line react-doctor/no-redundant-roles, react-doctor/anchor-has-content -- Base UI's Button puts role="button" on a non-native element, so this anchor keeps role="link" for its navigation semantics; Button forwards the action's visible label as its children.
-                          <a href={action.target.href} role="link" />
-                        }
+                        className={buttonVariants({
+                          variant: 'secondary',
+                          size: 'sm',
+                        })}
                       >
                         {action.label}
-                      </Button>
+                      </a>
                     )
                   }
 

@@ -1,12 +1,3 @@
-/**
- * One event list behind the Inbox, notification preferences and email
- * (migration 0035).
- *
- * Proves: the database list equals the code list; muting an event hides its
- * Inbox items and bell notifications; email follows a notification unless the
- * person turned it off; the digest carries only ticked events; inbox-only
- * events are emailed by the sweep without a backlog.
- */
 import type { Client } from 'pg'
 import { Client as PgClient } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -42,7 +33,7 @@ beforeAll(async () => {
        ($1,$3,'reviewer')`,
     [WS, SUBMITTER, APPROVER],
   )
-  // The email sweep runs as the application role, which can act as a person.
+
   const url = new URL(process.env.DATABASE_URL!)
   url.pathname = `/${testDatabaseName()}`
   appClient = new PgClient({ connectionString: url.toString() })
@@ -80,7 +71,6 @@ async function savePreference(
   ])
 }
 
-/** A pending approval the reviewer role is asked to decide. */
 async function requestApproval(key: string): Promise<string> {
   const submitter = await actor(SUBMITTER)
   const { rows } = await submitter.query<{

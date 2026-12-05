@@ -1,14 +1,3 @@
-/**
- * LIVE-001 contract proof: durable workspace change events are emitted
- * transactionally with notebook and project mutations, ordered by a
- * per-workspace gapless sequence, scoped to the caller's workspace, and
- * impossible for request roles to write or forge directly.
- *
- * Covers: create/update/move/delete/archive/restore/link event semantics,
- * transactional rollback (no event on a failed RPC), per-workspace ordering
- * and isolation, client_id passthrough via claims, read access for members
- * and api_client, and rejection of direct client writes.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -184,7 +173,7 @@ describe('LIVE-001 change events — emission', () => {
   it('emits a block move event when move_block reorders', async () => {
     const owner = await asAuthenticated(OWNER, WS)
     const created = await createRecord(owner, 'Emit move')
-    // Move the first block after the second (swap): after=block2, before=null.
+
     await rpc(
       owner,
       `move_block(
@@ -266,7 +255,6 @@ describe('LIVE-001 change events — emission', () => {
     expect(linkEvent!.entity_uuid).toBe(link.id)
     expect(linkEvent!.record_id).toBe(a.record.id)
 
-    // Direct DELETE under RLS fires the unlink trigger.
     await owner.query(`DELETE FROM api.record_links WHERE id = '${link.id}'`)
     const eventsAfterUnlink = await readEvents(owner, WS)
     const unlinkEvent = eventsAfterUnlink.find(
@@ -300,8 +288,6 @@ describe('LIVE-001 change events — transactional rollback', () => {
     const created = await createRecord(owner, 'Rollback base')
     const before = await readEvents(owner, WS)
 
-    // Stale structure_version aborts the whole move_block transaction, so no
-    // move event and no record update event is emitted.
     await expect(
       rpc(
         owner,

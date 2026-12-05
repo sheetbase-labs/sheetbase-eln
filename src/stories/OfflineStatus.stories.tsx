@@ -7,13 +7,6 @@ import {
 } from '#/components/offline/offline-status'
 import { EDITS, SCOPE, seededStore } from './offline-fixtures'
 
-/**
- * The connected offline surfaces the notebook mounts. The status banner reads
- * the live-event status, and with no stream mounted the status is the initial
- * `offline` snapshot, so these stories show the banner a person sees while the
- * connection is down. It renders nothing before mount, so server markup never
- * claims "offline".
- */
 const meta = {
   title: 'Offline/Status',
   component: OfflineStatusBanner,
@@ -25,7 +18,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Offline with two drafts waiting on the device. */
 export const OfflineWithDrafts: Story = {
   decorators: [
     (Story) => (
@@ -39,15 +31,12 @@ export const OfflineWithDrafts: Story = {
   ],
 }
 
-/** Offline with nothing waiting. */
 export const OfflineNothingWaiting: Story = {}
 
-/** The workspace has offline editing off: no capabilities note, and the copy says edits are not kept. */
 export const OfflineEditingOff: Story = {
   args: { offlineEditingAllowed: false },
 }
 
-/** The inspector's list, fed from the device store. */
 export const InspectorSection: Story = {
   parameters: { layout: 'centered' },
   decorators: [
@@ -62,7 +51,6 @@ export const InspectorSection: Story = {
   render: () => <UnsyncedChangesSection />,
 }
 
-/** With nothing waiting the section renders nothing at all. */
 export const InspectorSectionSilent: Story = {
   parameters: { layout: 'centered' },
   decorators: [

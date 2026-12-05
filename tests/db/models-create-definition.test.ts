@@ -42,12 +42,6 @@ afterAll(async () => {
   await migrator?.end()
 })
 
-/**
- * The board's create flow goes through `api.create_dataset_schema_definition`.
- * A unit test proves the dialog and the route wire that call; this proves the
- * definition actually exists afterwards, and that the two refusals the UI is
- * built around are the server's real ones.
- */
 describe('QA4 · creating a model from the board', () => {
   it('stores the definition, its draft v1 and its fields', async () => {
     const owner = await actor(OWNER)

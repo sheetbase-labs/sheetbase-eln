@@ -32,7 +32,6 @@ const dataClient = createDataClient()
 
 const DAYS_PER_YEAR = 365
 
-/** Whole years a retention of `days` covers, never below one. */
 function retentionYears(days: number): number {
   return Math.max(1, Math.round(days / DAYS_PER_YEAR))
 }
@@ -43,8 +42,6 @@ function formatRetention(days: number): string {
   return `${years} ${years === 1 ? 'year' : 'years'}`
 }
 
-/** The audit log's integrity line: when the nightly check last passed, that
- * entries can't be changed, and how long they are kept. */
 export function AuditIntegrityLine({ workspaceId }: { workspaceId: string }) {
   const settings = useQuery({
     queryKey: adminQueryKeys.settings(workspaceId),
@@ -52,7 +49,6 @@ export function AuditIntegrityLine({ workspaceId }: { workspaceId: string }) {
     enabled: Boolean(workspaceId),
   })
 
-  // The nightly check writes a System entry carrying its result.
   const check = useQuery({
     queryKey: auditVerificationKeys.status,
     queryFn: () => fetchAuditVerificationStatus(dataClient),
@@ -80,8 +76,6 @@ export function AuditIntegrityLine({ workspaceId }: { workspaceId: string }) {
   return <>{parts.join(' · ')}</>
 }
 
-/** Checks the audit trail and signed records now, instead of waiting for the
- * daily check, and says what it found. */
 export function CheckNowButton({ workspaceId }: { workspaceId: string }) {
   const queryClient = useQueryClient()
 
@@ -120,7 +114,6 @@ export function CheckNowButton({ workspaceId }: { workspaceId: string }) {
   )
 }
 
-/** The retention policy: how long audit entries are kept. */
 export function RetentionDialog({
   workspaceId,
   canManage,

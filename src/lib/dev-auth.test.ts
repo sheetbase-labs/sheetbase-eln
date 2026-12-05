@@ -26,8 +26,6 @@ function stubEnv() {
 
 describe('auth-free development session', () => {
   beforeEach(() => {
-    // env.server parses once per module load, so each case re-imports it with
-    // its own SHEETBASE_DEV_USER_ID stub.
     vi.resetModules()
     stubEnv()
   })
@@ -35,8 +33,6 @@ describe('auth-free development session', () => {
   afterAll(() => vi.unstubAllEnvs())
 
   it('names the configured identity from its internal.user row', async () => {
-    // The data-driven surfaces (Members) read this same row, so the chrome must
-    // not present a second name for one person.
     vi.stubEnv('SHEETBASE_DEV_USER_ID', devUserId)
 
     const findIdentity: FindDevIdentity = () =>

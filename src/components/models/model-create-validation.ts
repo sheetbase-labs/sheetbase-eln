@@ -1,7 +1,6 @@
 import { DataClientError } from '#/lib/data-client'
 import { t } from '#/copy'
 
-/** The key contract the create RPC enforces (`SB071`). */
 const MODEL_KEY_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
 export const MODEL_NAME_MAX = 200
 export const MODEL_DESCRIPTION_MAX = 2000
@@ -20,7 +19,6 @@ interface ModelCreateErrors {
   description?: string
 }
 
-/** Check metadata locally; the create RPC remains authoritative. */
 export function modelCreateErrors(input: {
   key: string
   name: string
@@ -50,7 +48,6 @@ export function modelCreateErrors(input: {
   return errors
 }
 
-/** Map the RPC's refusal to a short, true reason. */
 export function describeModelCreateError(
   error: Error | null | undefined,
 ): string | null {

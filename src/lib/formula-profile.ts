@@ -1,50 +1,15 @@
-/**
- * The server's formula profile.
- *
- * The server evaluates formulas with the `@sheetbase-labs/sheetbase-table`
- * engine (ADR-0048 option (b)). This module owns the *declared* profile: the
- * function allow-list the formula IR accepts and the persisted profile
- * identifiers the trusted SQL writer validates.
- *
- * The persisted identifiers are frozen. `api.formula_definitions`,
- * `internal.formula_result_cache` and `internal.sheet_instance_calculation_results`
- * carry CHECK constraints on these exact strings, and
- * `internal.apply_trusted_calculation` rejects any other profile fingerprint, so
- * changing them is a migration rather than a code change.
- */
-
-/** Persisted syntax profile id. Frozen by the `chk_formula_profiles` constraint. */
 export const SHEETBASE_SYNTAX_PROFILE = 'sheetbase-hf-en-us-v1' as const
 
-/** Persisted function profile id. Frozen by the `chk_formula_profiles` constraint. */
 export const SHEETBASE_FUNCTION_PROFILE = 'scientific-core-v2' as const
 
-/**
- * Persisted engine identity. Frozen by the result-cache and sheet-calculation
- * profile constraints; it still records the engine that first produced the
- * stored values, not the engine now evaluating them.
- */
 export const SHEETBASE_ENGINE_VERSION = '3.3.0' as const
 
-/**
- * Persisted semantic profile fingerprint. Frozen because
- * `internal.apply_trusted_calculation` compares it literally; a new engine must
- * ship with a migration that moves the constraint and invalidates the cache.
- */
 export const SHEETBASE_PROFILE_FINGERPRINT = 'fnv1a32-dcfa915f' as const
 
-/** Engine that now evaluates formulas on the server. */
 export const SHEETBASE_TABLE_ENGINE = '@sheetbase-labs/sheetbase-table' as const
 export const SHEETBASE_TABLE_ENGINE_VERSION = '0.12.5' as const
 
-/**
- * The closed function allow-list. A formula call outside this list persists as
- * `unsupported` and is never evaluated; the list also drives function
- * autocomplete. Every id is implemented by the `sheetbase-table` engine (or is
- * an engine special form: IF, IFERROR, ISERROR, TRUE, FALSE).
- */
 export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
-  // --- v1: aggregation / statistics ---
   'SUM',
   'PRODUCT',
   'SUMSQ',
@@ -58,7 +23,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'STDEV.P',
   'VAR.S',
   'VAR.P',
-  // --- v1: numeric / scientific ---
+
   'ABS',
   'SIGN',
   'MOD',
@@ -82,7 +47,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'ATAN2',
   'DEGREES',
   'RADIANS',
-  // --- v1: logical / error ---
+
   'IF',
   'IFS',
   'AND',
@@ -91,7 +56,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'IFERROR',
   'IFNA',
   'NA',
-  // --- v1: inspection / lookup ---
+
   'ISBLANK',
   'ISERROR',
   'ISNA',
@@ -100,7 +65,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'INDEX',
   'MATCH',
   'XLOOKUP',
-  // --- v1: deterministic date parts ---
+
   'DATE',
   'TIME',
   'YEAR',
@@ -109,7 +74,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'HOUR',
   'MINUTE',
   'SECOND',
-  // --- v2: statistics (scientific) ---
+
   'STDEV',
   'STDEVA',
   'STDEVP',
@@ -158,7 +123,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'GEOMEAN',
   'HARMEAN',
   'RSQ',
-  // --- v2: math (scientific) ---
+
   'MROUND',
   'CEILING',
   'CEILING.MATH',
@@ -176,7 +141,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'DECIMAL',
   'ROMAN',
   'ARABIC',
-  // --- v2: lookup / reference ---
+
   'VLOOKUP',
   'HLOOKUP',
   'CHOOSE',
@@ -186,7 +151,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'TRANSPOSE',
   'FILTER',
   'SEQUENCE',
-  // --- v2: text ---
+
   'LEFT',
   'RIGHT',
   'MID',
@@ -205,7 +170,7 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'TEXT',
   'VALUE',
   'REPT',
-  // --- v2: date / time ---
+
   'DATEDIF',
   'DATEVALUE',
   'TIMEVALUE',
@@ -216,12 +181,12 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'WEEKDAY',
   'WEEKNUM',
   'ISOWEEKNUM',
-  // --- v2: logical ---
+
   'TRUE',
   'FALSE',
   'XOR',
   'SWITCH',
-  // --- v2: information ---
+
   'ISLOGICAL',
   'ISNONTEXT',
   'ISODD',
@@ -230,7 +195,6 @@ export const SCIENTIFIC_CORE_FUNCTIONS = Object.freeze([
   'N',
 ] as const)
 
-/** The declared profile and runtime contain only named string properties. */
 interface FingerprintProperties {
   [property: string]: string | undefined | FingerprintProperties
 }
@@ -254,10 +218,6 @@ function hash(value: string) {
   return `fnv1a32-${(h >>> 0).toString(16).padStart(8, '0')}`
 }
 
-/**
- * Describes what produces a stored value: the declared profile, the package
- * engine, and the process runtime. It is recorded alongside every calculation.
- */
 const semanticProfile = {
   syntax: SHEETBASE_SYNTAX_PROFILE,
   functions: SHEETBASE_FUNCTION_PROFILE,

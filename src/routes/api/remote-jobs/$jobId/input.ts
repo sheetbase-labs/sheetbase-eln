@@ -1,8 +1,3 @@
-/**
- * Remote jobs: the rows of the step before the job, for the job to read. The
- * job proves itself with the key made for it alone; there is no session here.
- * A thin wrapper around the handler in src/lib/pipeline-hpc.server.ts.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 const handler = async ({

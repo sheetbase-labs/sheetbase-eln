@@ -1,11 +1,3 @@
-/**
- * Asking to be qualified on an instrument.
- *
- * Booking is refused until an owner grants a qualification. A request tells the
- * owners (an Inbox item) and, once granted, the requester, so neither side has
- * to message the other. The server owns the rules: one open request per person
- * and instrument, and no request from someone already qualified.
- */
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -26,7 +18,6 @@ export function qualificationRequestsQueryKey(instrumentId: string) {
   return ['ui-port', 'instrument-qualification-requests', instrumentId] as const
 }
 
-/** Ask to be qualified. Asking again while a request is open is harmless. */
 export async function requestInstrumentQualification(
   client: DataClient,
   input: { instrumentId: string; note?: string },
@@ -39,10 +30,6 @@ export async function requestInstrumentQualification(
   )
 }
 
-/**
- * The open requests for an instrument that the caller may see: their own, or
- * everyone's for an owner (the table's policy decides, not this call).
- */
 export async function fetchOpenQualificationRequests(
   client: DataClient,
   instrumentId: string,

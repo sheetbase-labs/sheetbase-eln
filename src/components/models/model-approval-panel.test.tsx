@@ -1,11 +1,3 @@
-/**
- * R5-CONFIG-03 — submitting a Dataset Schema draft for approval from the model
- * editor, and the locked state it produces.
- *
- * The editor's header action raises `submitToken`; the panel owns the dialog,
- * the approver roles, the reason and the RPC. Submission never forks the draft:
- * the request points at the same draft version and its current revision.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,

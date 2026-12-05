@@ -6,10 +6,8 @@ import { useScrollLoad } from '#/lib/use-scroll-load'
 import { z } from 'zod'
 
 import { ObjectLink } from '#/components/ui/object-link'
-import {
-  FillFromText,
-  addedFillFields,
-} from '#/components/assist/fill-from-text'
+import { FillFromText } from '#/components/assist/fill-from-text'
+import { addedFillFields } from '#/lib/assist-fill-fields'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
 import { Select } from '#/components/ui/select'
@@ -139,7 +137,6 @@ const tabLabel: Record<SampleTab, string> = {
   archived: t('library.samples.list.archived'),
 }
 
-/** What the samples list reads from the URL. */
 interface SamplesSearch {
   q?: string
   filter?: FilterParam
@@ -152,32 +149,16 @@ interface SamplesSearch {
   returnTo?: string
 }
 
-/** A URL value as it arrives: any text, or nothing. */
 const textParam = z.string().optional().catch(undefined)
 
-/** A URL value that names something: non-empty text, or nothing. */
 const namedParam = z.string().min(1).optional().catch(undefined)
 
-function pickSampleContext(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values; parseCreateContext decodes every one it reads.
-  search: Record<string, unknown>,
-) {
-  const { project, experiment, returnTo } = parseCreateContext(search)
-
-  return { project, experiment, returnTo }
-}
-
-/** UI port (roadmap-4/ui-app3): the sample registry list, wired to real sample
- * records. The detail route and the custody dialogs follow. */
 export const Route = createFileRoute('/samples')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; every value is decoded by the schemas below or by parseCreateContext before use.
-  validateSearch: (search: Record<string, unknown>): SamplesSearch => ({
-    // The shared create-context params: the project or experiment the sample
-    // is registered for, and where closing the dialog goes back to.
-    ...pickSampleContext(search),
+  validateSearch: (search): SamplesSearch => ({
+    ...parseCreateContext(search),
     q: textParam.parse(search.q),
     ...filterSearch(search.filter),
-    // The project in view travels in, so a registration starts on it.
+
     project: namedParam.parse(search.project),
     selected: textParam.parse(search.selected),
     tab:
@@ -212,7 +193,6 @@ function SamplesRoute() {
   return isIndex ? <SamplesList /> : <Outlet />
 }
 
-/** What the register dialog hands over: the fields the person filled in. */
 interface RegisterSampleInput {
   projectId: string
   title: string
@@ -225,11 +205,6 @@ interface RegisterSampleInput {
   typeFields?: ModelFieldRecordValues['customFields']
 }
 
-/**
- * Register one sample, then put it where the person asked and link it to the
- * experiment it was registered for. A refused link is reported back rather
- * than thrown: the sample itself was created and must not be lost.
- */
 async function registerSample(
   input: RegisterSampleInput,
   experimentId: string | undefined,
@@ -250,8 +225,6 @@ async function registerSample(
   })
 
   if (input.place?.kind === 'position') {
-    // A new tube goes straight into its position, so its first line of
-    // history already says where it is.
     const placed = await moveSampleToPosition(notebookDataClient, {
       recordId: created.id,
       positionId: input.place.position.id,
@@ -262,7 +235,6 @@ async function registerSample(
   }
 
   if (input.typeKey) {
-    // A subtype gives the sample its own ID, so the link below uses it.
     const typed = await saveNewObjectFields(
       notebookDataClient,
       SAMPLE_MODEL,
@@ -296,7 +268,6 @@ async function registerSample(
   return { created, linkError }
 }
 
-/** The sample list's columns: identity, quantity, status and the workspace's own fields. */
 function sampleColumns({
   selectedUuid,
   openSample,
@@ -346,7 +317,7 @@ function sampleColumns({
       id: 'quantity',
       header: t('library.samples.list.quantity'),
       accessorFn: (s) => s.quantity,
-      // "15 mL" and "12.5 mg" have no common order.
+
       enableSorting: false,
       meta: rightAligned<SampleListRow>().meta,
     },
@@ -376,7 +347,6 @@ function sampleColumns({
   ]
 }
 
-/** The empty list's headline: access first, then search, then the tab. */
 function emptyTitle({
   query,
   searchQuery,
@@ -401,7 +371,6 @@ function emptyTitle({
   return t('library.samples.list.nothingIn', { tab: tabName })
 }
 
-/** The list's empty state: why nothing is listed, and the way back to In stock. */
 function SamplesEmpty({
   query,
   searchQuery,
@@ -437,8 +406,6 @@ function SamplesEmpty({
                 : t('library.samples.list.registerASampleOrImport')
         }
         action={
-          // On the in-stock tab with nothing searched, there is nowhere to go
-          // back to.
           query || tab !== 'instock' ? (
             <Button
               nativeButton={false}
@@ -460,7 +427,6 @@ function SamplesEmpty({
   )
 }
 
-/** The list's header actions: scan, import, register and the phone's More menu. */
 function SamplesListActions({
   canWrite,
   onRegisterFromList,
@@ -521,7 +487,6 @@ function SamplesListActions({
   )
 }
 
-/** What a finished registration tells the person, and where it leaves them. */
 function reportRegisteredSample(
   {
     created,
@@ -529,13 +494,13 @@ function reportRegisteredSample(
   }: { created: SampleRecordValue; linkError: string | null },
   {
     queryClient,
-    navigate,
+    goTo,
     experimentId,
     experimentLabel,
     returnTo,
   }: {
     queryClient: QueryClient
-    navigate: SamplesNavigate
+    goTo: SamplesNavigate
     experimentId: string | undefined
     experimentLabel: string | undefined
     returnTo: string | undefined
@@ -570,12 +535,8 @@ function reportRegisteredSample(
         : undefined,
   )
 
-  // Registered for an experiment: go back to its samples, where the new
-  // sample now sits. Otherwise land on the new sample, not back on the
-  // list it was registered from.
   if (experimentId && !linkError) {
-    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- This runs from the create mutation's own callback, never while the page renders.
-    void navigate({
+    void goTo({
       href:
         returnTo ?? `/experiments/${encodeURIComponent(experimentId)}/samples`,
     })
@@ -583,14 +544,12 @@ function reportRegisteredSample(
     return
   }
 
-  // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- This runs from the create mutation's own callback, never while the page renders.
-  void navigate({
+  void goTo({
     to: '/samples/$sampleId',
     params: { sampleId: created.id },
   })
 }
 
-/** Follow `?selected=<sample>`: switch to the tab that holds it, even when it sits past the loaded rows. */
 function useLinkedSampleTab({
   selectedId,
   tab,
@@ -604,9 +563,6 @@ function useLinkedSampleTab({
   userId: string
   navigate: SamplesNavigate
 }) {
-  // `?selected=<sample>` names a sample, not a tab: move to the tab that holds
-  // it rather than selecting the first row of the wrong list. The sample may
-  // sit past the loaded rows, so it is read by itself.
   const linkedQuery = useQuery({
     queryKey: ['ui-port', 'samples', 'linked', selectedId],
     queryFn: () => fetchSample(notebookDataClient, selectedId ?? ''),
@@ -637,10 +593,6 @@ function useLinkedSampleTab({
   }, [linkedTab, navigate])
 }
 
-/**
- * The list header's counts, its phone-friendly actions, and the tabs the whole
- * list is filtered by. `counts` is undefined until the tab totals answer.
- */
 function SamplesListHeader({
   counts,
   tab,
@@ -689,11 +641,6 @@ function SamplesListHeader({
   )
 }
 
-/**
- * How many of the tab's samples a search or filter hides: the tab counted with
- * neither applied, less the count the list shows. The list is paged, so the
- * rows on screen cannot say it.
- */
 function useHiddenSamples({
   userId,
   searching,
@@ -715,10 +662,10 @@ function useHiddenSamples({
 function SamplesList() {
   const { context } = Route.useRouteContext()
   const search = Route.useSearch()
-  const navigate = Route.useNavigate()
+  const goTo = Route.useNavigate()
 
   const openSample = useOpenRow<SampleListRow>(
-    navigate,
+    goTo,
     (row) => samplePath(row.uuid),
     (row) => row.name,
   )
@@ -731,8 +678,7 @@ function SamplesList() {
   const bulk = useBulkSelection()
   const [limit, setLimit] = useState(SAMPLE_LIST_PAGE_SIZE)
   const q = (search.q ?? '').trim()
-  // The database applies the open tab and the search, so the list and the tab
-  // numbers cover every sample, not just the ones loaded.
+
   const view = useListView('samples')
 
   const filter = useListFilter(useSampleFilterFields())
@@ -770,7 +716,6 @@ function SamplesList() {
     onLoad: () => setLimit((current) => current + SAMPLE_LIST_PAGE_SIZE),
   })
 
-  // The list is already newest first from the database.
   const rows = useMemo(
     () =>
       (page.data ?? []).map((r) =>
@@ -805,7 +750,7 @@ function SamplesList() {
     tab,
     projects: projects.data,
     userId: context.user.id,
-    navigate,
+    navigate: goTo,
   })
 
   const columns = useMemo<RegistryColumn<SampleListRow>[]>(
@@ -827,8 +772,6 @@ function SamplesList() {
     setSelected,
   )
 
-  // A sample registered for an experiment goes into that experiment's project
-  // and is linked to it.
   const forExperiment = useQuery({
     queryKey: ['ui-port', 'samples', 'register-for', search.experiment],
     queryFn: () =>
@@ -862,18 +805,17 @@ function SamplesList() {
     onSuccess: (result) =>
       reportRegisteredSample(result, {
         queryClient,
-        navigate,
+        goTo,
         experimentId: search.experiment,
         experimentLabel: forExperiment.data?.identifier,
         returnTo: search.returnTo,
       }),
   })
 
-  // The top bar's New registers a sample from here, keeping the tab and filters.
   usePageCreate(
     'sample',
-    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- Only the top bar's New button calls this, from its click handler.
-    () => navigate({ to: '/samples', search: (s) => ({ ...s, new: true }) }),
+
+    () => goTo({ to: '/samples', search: (s) => ({ ...s, new: true }) }),
     canWrite,
   )
 
@@ -887,7 +829,7 @@ function SamplesList() {
           filterParam={search.filter}
           canWrite={canWrite}
           onRegisterFromList={() =>
-            navigate({ to: '/samples', search: (s) => ({ ...s, bulk: true }) })
+            goTo({ to: '/samples', search: (s) => ({ ...s, bulk: true }) })
           }
         />
         <SamplesListBody
@@ -907,7 +849,7 @@ function SamplesList() {
           tabName={tabLabel[tab]}
           hasProjectAccess={hasProjectAccess}
           onSearch={(next) =>
-            void navigate({
+            void goTo({
               to: '/samples',
               search: (s) => ({ ...s, q: next || undefined }),
               replace: true,
@@ -927,7 +869,7 @@ function SamplesList() {
       <SamplesOverlays
         selectedSample={sel ? recordsById.get(sel.uuid) : undefined}
         search={search}
-        navigate={navigate}
+        navigate={goTo}
         projectOptions={projectOptions}
         defaultProjectId={defaultProjectId}
         locations={locations}
@@ -940,7 +882,6 @@ function SamplesList() {
   )
 }
 
-/** The list itself: the search box, the bulk bar, the grid and its phone rows. */
 function SamplesListBody({
   filter,
   page,
@@ -1032,7 +973,7 @@ function SamplesListBody({
             key: s.uuid,
             id: s.id,
             title: s.name,
-            // A phone row has room for the box and position, not the rack.
+
             sub: `${s.quantity} · ${shortLocation(s.location, 2)}`,
             status: <Status tone={s.status.tone}>{s.status.label}</Status>,
             link: {
@@ -1057,27 +998,20 @@ function SamplesListBody({
   )
 }
 
-/** The route's own search, as the overlays read it. */
 type SamplesSearchValue = ReturnType<typeof Route.useSearch>
 
-/** Where the overlays send the page. */
 type SamplesNavigate = ReturnType<typeof Route.useNavigate>
 
-/** The registered sample the inspector shows. */
 type SampleRecordValue = Parameters<typeof SampleInspector>[0]['sample']
 
-/** The project names the register dialog offers. */
 type ProjectNames = NonNullable<ReturnType<typeof useProjectNames>['data']>
 
-/** The workspace the samples belong to. */
 type CurrentWorkspace = ReturnType<
   typeof Route.useRouteContext
 >['context']['workspace']
 
-/** What registering a sample hands over. */
 type RegisterSampleInputHandler = (input: RegisterSampleInput) => void
 
-/** The pane's overlays: the selected sample's inspector and the three dialogs the search opens. */
 function SamplesOverlays({
   selectedSample,
   search,
@@ -1115,7 +1049,6 @@ function SamplesOverlays({
         onOpenChange={(open) => {
           if (open) return
 
-          // Cancel goes back to the page the dialog was opened from.
           if (search.returnTo) {
             void navigate({ href: search.returnTo })
 
@@ -1164,7 +1097,7 @@ function RegisterSampleDialog({
 }: {
   open: boolean
   busy: boolean
-  /** The project the sample is being registered for, when a page named one. */
+
   initialProjectId?: string
   locations: readonly string[]
   canManageStorage?: boolean
@@ -1189,19 +1122,12 @@ function RegisterSampleDialog({
   const projectId =
     chosenProjectId || soleProjectId(projects.map((p) => p.id)) || ''
 
-  // The project can arrive after the dialog opens (an experiment's project is
-  // read from the experiment); never overwrite a choice the person made. The
-  // adjustment is made while rendering, so the dialog never paints the old
-  // project first.
   const [lastProjectId, setLastProjectId] = useState(initialProjectId)
 
   if (initialProjectId !== lastProjectId) {
     setLastProjectId(initialProjectId)
 
     if (initialProjectId) setProjectId((current) => current || initialProjectId)
-
-    // A state adjustment made while rendering: React re-renders this dialog
-    // before it paints, so no effect and no stale project.
   }
 
   const [title, setTitle] = useState('')

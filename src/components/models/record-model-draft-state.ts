@@ -24,9 +24,6 @@ type DraftAction =
   | { type: 'received'; version: RecordModelVersion }
   | { type: 'conflict' }
 
-/** A working copy belongs to one draft id. Its owner remounts on id changes.
- * Clean copies follow newer revisions; dirty copies retain the author's edits
- * and require explicit conflict resolution rather than silently rebasing them. */
 export function draftCopyReducer(
   state: DraftCopy,
   action: DraftAction,

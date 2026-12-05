@@ -1,8 +1,3 @@
-/**
- * Journey: a timer on a checklist item starts from a real notebook, and on a
- * template the same item only says how long it runs, because a template is not
- * a run and has nothing to time.
- */
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
@@ -120,7 +115,7 @@ test.describe('phone', () => {
     expect(box?.y ?? 0).toBeGreaterThanOrEqual(
       (text?.y ?? 0) + (text?.height ?? 0) - 1,
     )
-    // The text keeps the width of the row rather than a narrow column.
+
     expect(text?.width ?? 0).toBeGreaterThan(200)
   })
 })

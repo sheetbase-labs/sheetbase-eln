@@ -38,11 +38,6 @@ import { t } from '#/copy'
 
 const client = createDataClient()
 
-/**
- * Shown once, over Home, to the first admin of a new workspace. Every choice
- * starts on a sensible default so Finish setup takes one click; Skip for now
- * leaves the checklist on Home to come back to.
- */
 export function LabSetupDialog({
   workspaceId,
   workspaceName,

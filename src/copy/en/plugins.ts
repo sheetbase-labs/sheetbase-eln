@@ -1,4 +1,3 @@
-/** Plugins: Settings → Plugins, and what plugins add where people work. */
 export const plugins = {
   admin: {
     title: 'Plugins',

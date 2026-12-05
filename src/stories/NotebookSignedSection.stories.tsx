@@ -5,11 +5,6 @@ import { NotebookSignedSection } from '#/components/notebook/notebook-viewer-act
 import { signatureQueryKeys } from '#/lib/signatures'
 import type { SignatureWire } from '#/lib/signatures'
 
-/**
- * The signatures footer of a signed notebook. It reads the record's
- * signatures, so stories seed that read (or refuse it) — the table below is
- * the same `SignaturesTable` the review surface uses.
- */
 const RECORD_ID = '0198d970-e266-4000-8000-0000000000a1'
 
 function signature(overrides: Partial<SignatureWire> = {}): SignatureWire {
@@ -91,10 +86,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The recorded signatures, oldest first. */
 export const Default: Story = {}
 
-/** A record with no signatures yet. */
 export const None: Story = {
   decorators: [
     (Story) => (
@@ -114,8 +107,6 @@ export const None: Story = {
   ],
 }
 
-/** While the read is in flight the table must not read as “none”. */
 export const Loading: Story = { decorators: [withClient('loading')] }
 
-/** A refused read is reported as a failure. */
 export const ReadError: Story = { decorators: [withClient('error')] }

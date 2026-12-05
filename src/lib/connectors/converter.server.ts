@@ -1,9 +1,3 @@
-/**
- * Converts an instrument file to the Allotrope Simple Model in the isolated
- * Python runtime, which carries the pinned `allotropy` package and has no
- * network. The app only sends the file bytes and the converter's name, and
- * reads one document back; nothing in the file is run or trusted.
- */
 import { z } from 'zod'
 
 import {
@@ -20,10 +14,8 @@ import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type { ResolvedParser } from './parser-resolution'
 import type { ParsedInstrumentPayload } from './registry'
 
-/** The package the runtime must provide. The converter list comes from it. */
 export const ALLOTROPY_REQUIREMENT = 'allotropy==0.1.151'
 
-/** Why a file could not be converted, in a code the intake maps to words. */
 export class ConverterError extends Error {
   constructor(
     readonly code:
@@ -52,26 +44,24 @@ function converterSource(): Promise<string> {
 const textSchema = z.string().catch('')
 const objectSchema = pipelineJsonObjectSchema.catch({})
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JavaScript rejection reasons are untrusted; only the two checked error classes are translated.
-function fail(error: unknown): never {
-  if (error instanceof ConverterError) throw error
+function fail(cause: unknown): never {
+  if (cause instanceof ConverterError) throw cause
 
-  if (error instanceof PipelinePythonError) {
+  if (cause instanceof PipelinePythonError) {
     if (
-      error.code === 'runner_unavailable' ||
-      error.code === 'transform_timed_out'
+      cause.code === 'runner_unavailable' ||
+      cause.code === 'transform_timed_out'
     )
-      throw new ConverterError('converter_unavailable', error.message)
+      throw new ConverterError('converter_unavailable', cause.message)
 
-    if (error.code === 'input_too_large' || error.code === 'output_too_large')
-      throw new ConverterError('converter_too_large', error.message)
-    throw new ConverterError('converter_failed', cleanMessage(error.message))
+    if (cause.code === 'input_too_large' || cause.code === 'output_too_large')
+      throw new ConverterError('converter_too_large', cause.message)
+    throw new ConverterError('converter_failed', cleanMessage(cause.message))
   }
 
-  throw error
+  throw cause
 }
 
-/** The converter's own words for what it could not read, without the exception name. */
 function cleanMessage(message: string): string {
   return message
     .replace(/^[A-Za-z]+(Error|Exception): /, '')
@@ -82,7 +72,6 @@ function cleanMessage(message: string): string {
 
 let vendorCache: { at: number; vendors: ConverterVendor[] } | null = null
 
-/** The converters this install offers: read from the runtime, not written down here. */
 export async function listConverters(
   now: () => number = Date.now,
 ): Promise<ConverterVendor[]> {
@@ -118,7 +107,6 @@ export interface ConvertedFile {
   asm: AsmCapture
 }
 
-/** Convert one file with the chosen converter (or let the converter recognise it). */
 export async function convertFile(input: {
   fileName: string
   bytes: Uint8Array
@@ -205,7 +193,6 @@ export async function convertFile(input: {
   }
 }
 
-/** The reader the intake hands a converter parser: it converts this file. */
 export function converterReader(input: {
   fileName: string
   bytes: Uint8Array

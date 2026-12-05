@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { CitationList } from '#/components/viz/citation-list'
 import type { AnalysisViewCitation } from '#/lib/analysis-studio-data'
 
-/**
- * R5-STUDIO-03 citation read model. Rows link to `/records/$recordId`; the
- * Storybook TanStack framework mounts every story inside its router, so the
- * citations render as real destinations with no wrapper here.
- */
 function citation(
   overrides: Partial<AnalysisViewCitation> = {},
 ): AnalysisViewCitation {
@@ -55,8 +50,6 @@ const meta = {
   parameters: {
     tanstack: {
       router: {
-        // A `path` alone moves the URL; `route` puts the record route in the
-        // sandbox router so every citation's `Link` resolves.
         route: { path: '/records/$recordId' },
         path: '/records/$recordId',
         params: { recordId: 'record-1' },
@@ -70,7 +63,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Draft, signed and locked citations in one list. */
 export const Default: Story = {}
 
 export const Loading: Story = { args: { loading: true } }
@@ -79,7 +71,6 @@ export const ReadError: Story = {
   args: { error: 'The citation read model is unavailable.' },
 }
 
-/** Callers state why nothing cites the analysis. */
 export const Empty: Story = {
   args: {
     citations: [],

@@ -133,7 +133,7 @@ describe('import mapping', () => {
       )
 
     expect(map('mg/mL').rows[0]?.values[field.id]).toBe(0.125)
-    // The same kind of unit is sent as typed, for the database to convert.
+
     expect(map('µg/mL').rows[0]?.values[field.id]).toBe('0.125 µg/mL')
     expect(map('mg/ml').rows[0]?.values[field.id]).toBe(0.125)
 
@@ -145,7 +145,6 @@ describe('import mapping', () => {
       )
     }
 
-    // g/L and mg/mL are the same size, so nothing needs converting.
     expect(map(null, 'Concentration (g/L)').rows[0]?.values[field.id]).toBe(
       0.125,
     )

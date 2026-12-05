@@ -1,7 +1,3 @@
-/**
- * Chemistry blocks: the read view shows the drawing and the worked-out table,
- * and the editor saves a payload the boundary validator accepts.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -11,8 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BlockEditor } from './block-editor'
 import { BlockPreview } from './block-preview'
 import { ReactionTable } from './chemistry-block'
-import type { ReactionPayload } from '#/lib/chemistry'
+import type { ReactionPayload, StructurePayload } from '#/lib/chemistry'
 import { loadOcl } from '#/lib/chemistry-draw'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 
 afterEach(() => cleanup())
@@ -31,13 +28,13 @@ function wrap(ui: ReactNode) {
 
 function block(
   type: 'structure' | 'reaction',
-  payload: NotebookBlock['payload'],
+  payload: StructurePayload | ReactionPayload,
 ): NotebookBlock {
   return {
     id: 'b1',
     recordId: 'r1',
     type,
-    payload,
+    payload: parseNotebookBlockPayload(payload),
     payloadSchemaVersion: 1,
     order: 1,
     version: 1,
@@ -133,10 +130,10 @@ describe('reaction block', () => {
     wrap(<BlockPreview block={block('reaction', reaction)} />)
     const table = screen.getByRole('table', { name: 'Reaction table' })
     const anhydride = within(table).getByText('Acetic anhydride').closest('tr')!
-    // 1.5 equivalents of 7.24 mmol: 10.86 mmol and 1,109 mg.
+
     expect(within(anhydride).getByText('10.86')).toBeTruthy()
     expect(within(anhydride).getByText('1,109')).toBeTruthy()
-    // 900 mg isolated of 1,304 mg possible.
+
     expect(within(table).getByText('69%')).toBeTruthy()
     expect(within(table).getByText('1,304')).toBeTruthy()
   })

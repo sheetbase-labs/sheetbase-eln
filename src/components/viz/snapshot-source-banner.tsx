@@ -1,9 +1,3 @@
-/**
- * Says that a chart or analysis is reading a snapshot, not the live rows, and
- * offers the way back. A snapshot is fixed: the figure on screen will not move
- * when the dataset does, which is the reason to choose one and the thing a
- * reader must not have to guess.
- */
 import { useQuery } from '@tanstack/react-query'
 
 import { rich, t } from '#/copy'

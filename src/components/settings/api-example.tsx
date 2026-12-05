@@ -7,10 +7,6 @@ import { apiExampleCommand } from './api-example-data'
 
 export { apiExampleCommand } from './api-example-data'
 
-/**
- * A request to try a new token with, ready to paste. The token itself is shown
- * once, when it is created, so the example names it by variable.
- */
 export function ApiExample() {
   const [origin, setOrigin] = useState('https://your-workspace.example')
   useEffect(() => setOrigin(window.location.origin), [])

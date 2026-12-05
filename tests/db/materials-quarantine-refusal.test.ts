@@ -1,9 +1,3 @@
-/**
- * LAB-04 — a quarantined material cannot be referenced as used.
- *
- * Quarantine is the QC gate that stops a lot being used, so a materials block
- * refuses a quarantined sample or reagent while an available one is accepted.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -1,4 +1,3 @@
-/** Words for pipeline connections and the web call step, read as `t('features.pipelineConnections.…')`. */
 export const copy = {
   config: {
     needsSettings: 'A web call step needs its settings.',

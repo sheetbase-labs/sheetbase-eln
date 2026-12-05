@@ -1,15 +1,3 @@
-/**
- * Convert the vendored UI system v3 tokens to the OKLCH values used in
- * `src/styles.css`, so the implementation is generated from the design source
- * rather than hand-typed (DSYS-02, ADR-0007 keeps OKLCH as the format).
- *
- *   pnpm tsx scripts/design-tokens.mts            # every colour token
- *   pnpm tsx scripts/design-tokens.mts --theme dark
- *   pnpm tsx scripts/design-tokens.mts --token accent-strong
- *
- * The design source is `design/ui-system-v3/design-system/tokens.json`. Re-run
- * this whenever the design snapshot changes, then update `src/styles.css`.
- */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'

@@ -1,23 +1,3 @@
-/**
- * GOV-03 — Audit & History data layer.
- *
- * Read model over the authoritative `api.change_events` stream, exposed to
- * the browser through the SECURITY DEFINER `api.audit_events` RPC. The RPC
- * enforces workspace membership (any role, including viewer), keeps
- * credential/invitation/settings/access event classes owner/admin/steward-
- * only, and paginates deterministically by the per-workspace gapless
- * sequence — so counts and rows of inaccessible objects can never leak.
- *
- * This module owns three pure concerns the UI composes:
- *  1. wire types + fetch for `api.audit_events`;
- *  2. semantic before/after rendering (`describeAuditEvent`) that turns
- *     trigger payloads into human phrases without fabricating values the
- *     event did not capture;
- *  3. explicit correlation grouping (`groupAuditEvents`) — events are only
- *     ever grouped through identity links recorded in payloads (credential
- *     rotation pairs), never through timestamp proximity.
- */
-
 import { z } from 'zod'
 import { t } from '#/copy'
 import type { DataClient } from './data-client'
@@ -27,10 +7,6 @@ import { datasetPath, recordPath, sheetPath } from './navigation'
 import { csvEscape } from './export/delimited'
 import { isRichTextPayload, richTextToPlainText } from './blocks/rich-text-data'
 import { dateTimeFormat } from '#/lib/intl-cache'
-
-// ---------------------------------------------------------------------------
-// Wire shapes (snake_case-free: the RPC returns jsonb keys we control).
-// ---------------------------------------------------------------------------
 
 export const auditEventsPageSchema = z
   .object({
@@ -74,11 +50,7 @@ const numberInput = z.union([
   z.literal(-Infinity),
 ])
 
-const objectInput = z.custom<object>(
-  (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Audit evidence includes native objects and arrays; inspecting their category must not copy them or invoke captured getters.
-    typeof value === 'object' && value !== null,
-)
+const objectInput = z.custom<object>((value) => Object(value) === value)
 
 function isString<Value>(value: Value): value is Value & string {
   return stringInput.safeParse(value).success
@@ -109,7 +81,6 @@ export const auditHistoryCategories = [
 
 export type AuditHistoryCategory = (typeof auditHistoryCategories)[number]
 
-/** Classify captured event facts; an event can contain both text and status changes. */
 export function auditEventMatchesCategory(
   event: AuditEventWire,
   category: AuditHistoryCategory,
@@ -157,21 +128,17 @@ export interface AuditEventsFilter {
   entityType?: string
   operation?: string
   actorUserId?: string
-  /** Only entries about this project. */
+
   projectId?: string
   from?: string
   to?: string
   search?: string
-  /** Related object id: matches entity_uuid, record hint or payload ids. */
+
   object?: string
-  /** Exclusive upper sequence cursor (descending pagination). */
+
   beforeSequence?: number
   limit?: number
 }
-
-// ---------------------------------------------------------------------------
-// Query keys + fetch.
-// ---------------------------------------------------------------------------
 
 export const auditHistoryQueryKeys = {
   events: (filter: AuditEventsFilter) => ['audit-events', filter] as const,
@@ -179,10 +146,6 @@ export const auditHistoryQueryKeys = {
 
 export const auditHistoryDataClient: DataClient = notebookDataClient
 
-/**
- * Fetch one deterministic page of audit events. The RPC denies non-members
- * and api credentials outright; callers surface the permission error.
- */
 export async function fetchAuditEvents(
   client: DataClient,
   filter: AuditEventsFilter,
@@ -192,18 +155,8 @@ export async function fetchAuditEvents(
   )
 }
 
-/** The page size the RPC clamps to; a full-history walk uses it per request. */
 export const AUDIT_PAGE_SIZE = 200
 
-/**
- * Every event one selection matches, paging the RPC's cursor internally. This
- * is the export's read: the CSV carries the whole matching history, not
- * whatever the caller happens to have scrolled into view.
- *
- * The cursor is the smallest sequence on the page and is exclusive, so it must
- * strictly decrease: a cursor that stalls or repeats would loop forever, and is
- * refused rather than silently emitting duplicate or missing entries.
- */
 export async function fetchAllAuditEvents(
   client: DataClient,
   filter: AuditEventsFilter = {},
@@ -237,11 +190,6 @@ export async function fetchAllAuditEvents(
   }
 }
 
-/**
- * Load a stable prefix completely so category/actor counts and CSV share one
- * selection. `snapshotBefore` is the exclusive upper sequence the load started
- * from, so a live tail can be identified without re-reading the prefix.
- */
 export async function fetchRecordAuditHistory(
   client: DataClient,
   recordId: string,
@@ -259,7 +207,6 @@ export async function fetchRecordAuditHistory(
   return { events, snapshotBefore }
 }
 
-/** Only explicit source-event identities establish scientific knock-on effects. */
 export function auditKnockOnEvents(
   event: AuditEventWire,
   events: AuditEventWire[],
@@ -288,11 +235,6 @@ export function auditEventsRpcArgs(filter: AuditEventsFilter) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Semantic rendering.
-// ---------------------------------------------------------------------------
-
-/** One human-readable field-level change extracted from an event payload. */
 export interface FieldChange {
   label: string
   kind: 'changed' | 'added' | 'removed' | 'info'
@@ -302,22 +244,17 @@ export interface FieldChange {
 
 export interface DescribedAuditEvent {
   event: AuditEventWire
-  /** Short verb phrase, e.g. "renamed" / "submitted for review". */
+
   action: string
-  /** What the operation acted on, e.g. "Dataset" / "File run1.csv". */
+
   subject: string
-  /** The subject without a UUID fragment, for places people read ("Protocol version"). */
+
   readableSubject: string
-  /**
-   * The subject as it reads after the verb in a sentence: "locked record
-   * EXP-0001", "signed as reviewed and approved". `readableSubject` keeps its
-   * capital for places where it stands alone, such as a table cell.
-   */
+
   sentenceSubject: string
   changes: FieldChange[]
 }
 
-/** Public catalogue lookups accept future entity names without inventing labels. */
 interface AuditEntityLabels {
   [entityType: string]: string | undefined
 }
@@ -407,7 +344,6 @@ const OPERATION_LABELS = {
   reopen: 'Reopened',
 }
 
-/** An entity type in plain words ("Project access", not `project_access`). */
 export function entityLabel(entityType: string): string {
   const known = ENTITY_LABELS[entityType]
 
@@ -417,7 +353,6 @@ export function entityLabel(entityType: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase()
 }
 
-/** An audit operation in plain words ("Updated", not `update`). */
 export function operationLabel(operation: string): string {
   return (
     (hasKey(OPERATION_LABELS, operation)
@@ -426,9 +361,6 @@ export function operationLabel(operation: string): string {
   )
 }
 
-/** Block kinds, named the way the Notebook surfaces name them. A block event
- * carries no title — only its `type` — so this is the one readable descriptor
- * it has (the block's internal id names nothing to a reader). */
 export const BLOCK_TYPE_LABELS = {
   rich_text: 'Text',
   checklist: 'Checklist',
@@ -479,7 +411,6 @@ interface FieldStyle {
   render?: <Value>(value: Value) => string
 }
 
-/** Per-field display styling; unknown fields fall back to String(value). */
 const FIELD_STYLES = {
   title: { label: 'Title' },
   name: { label: 'Name' },
@@ -506,7 +437,6 @@ function humanizeToken<Value>(value: Value): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-/** Preserve captured values in the inspector and exported audit trail. */
 export function formatChangeValue<Value>(value: Value): string {
   if (value === null || value === undefined) return '—'
 
@@ -523,7 +453,6 @@ export function formatChangeValue<Value>(value: Value): string {
   return String(value)
 }
 
-/** A captured value that is a JSON object or list: data to keep, not text to read. */
 export function isStructuredChangeValue(value: string | undefined): boolean {
   return value !== undefined && /^\s*[[{]/.test(value)
 }
@@ -531,9 +460,6 @@ export function isStructuredChangeValue(value: string | undefined): boolean {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** A changed value as the history table shows it: a bare id says nothing to a
- * scientist, so it reads as a plain word. The inspector and the export keep
- * the captured value. */
 export function readableChangeValue(value: string | undefined): string {
   if (value === undefined) return '—'
 
@@ -542,8 +468,6 @@ export function readableChangeValue(value: string | undefined): string {
     : value
 }
 
-/** Subject noun with a stable identifier where the payload carries one. */
-/** "API client" keeps its capitals; "Record" reads "record" mid-sentence. */
 function lowerFirstWord(text: string): string {
   return /^[A-Z][a-z]/.test(text)
     ? text.charAt(0).toLowerCase() + text.slice(1)
@@ -552,8 +476,6 @@ function lowerFirstWord(text: string): string {
 
 function sentenceSubjectFor(event: AuditEventWire): string {
   if (event.entityType === 'signature') {
-    // "signed as reviewed and approved", not "signed Signature (Reviewed And
-    // Approved)": the verb already says it is a signature.
     const meaning = event.payload['signatureMeaning']
 
     return meaning
@@ -589,23 +511,15 @@ function sentenceSubjectFor(event: AuditEventWire): string {
   const subject = subjectFor(event)
   const label = entityLabel(event.entityType)
 
-  // A thing with no name of its own takes an article: "created a template
-  // version", not "created template version".
   return subject === label
     ? `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${lowerFirstWord(label)}`
     : lowerFirstWord(subject)
 }
 
-/** The scheduled audit-chain check records its result as a `system` event. */
 function isAuditVerification(event: AuditEventWire): boolean {
   return event.entityType === 'system' && 'chain' in event.payload
 }
 
-/**
- * The scheduled check that the audit trail is intact, when it found nothing.
- * It runs on its own and changes nothing anyone made, so activity feeds leave
- * it out; a check that found a problem is news and stays.
- */
 export function isRoutineAuditCheck(event: AuditEventWire): boolean {
   return isAuditVerification(event) && event.payload['ok'] !== false
 }
@@ -651,13 +565,10 @@ function subjectFor(event: AuditEventWire): string {
       : label
   }
 
-  // An internal id names nothing to a reader: a subject with no name of its
-  // own is its kind alone, never "Project access aa404192".
   return label
 }
 
 function actionFor(event: AuditEventWire): string {
-  // A failed check must not read as routine: say what it found.
   if (isAuditVerification(event))
     return event.payload['ok'] === false ? 'found a problem in' : 'verified'
 
@@ -666,7 +577,6 @@ function actionFor(event: AuditEventWire): string {
       ? ACTION_LABELS[event.operation]
       : undefined) ?? humanizeToken(event.operation).toLowerCase()
 
-  // Review decisions carry their own verb in the payload decision value.
   if (event.entityType === 'review_decision') {
     const decision = event.payload['decision']
 
@@ -728,7 +638,6 @@ function actionFor(event: AuditEventWire): string {
 
   if (event.entityType === 'signature') return 'signed'
 
-  // A link is made or removed, never "created" or "linked a link".
   if (event.entityType === 'record_link') {
     if (event.operation === 'create' || event.operation === 'link')
       return 'linked'
@@ -778,11 +687,6 @@ function hasChange(event: AuditEventWire, key: string): boolean {
   return key in changesOf(event)
 }
 
-/**
- * Extract field-level before/after values. Only values the trigger actually
- * captured are surfaced — an absent `changes` object never produces a fake
- * diff (the summary line still describes what happened).
- */
 export function describeAuditEvent(event: AuditEventWire): DescribedAuditEvent {
   const changes = changesOf(event)
   const fields: FieldChange[] = []
@@ -840,32 +744,22 @@ export function describeAuditEvent(event: AuditEventWire): DescribedAuditEvent {
   }
 }
 
-/** Entities whose events are housekeeping behind a person's real work. */
 export const BOOKKEEPING_ENTITIES: ReadonlySet<string> = new Set([
   'project_access',
   'workspace_group_membership',
 ])
 
 export interface CollapsedActivity extends DescribedAuditEvent {
-  /** How many consecutive entries this row stands for. */
   count: number
-  /**
-   * How many other things of the same kind the same person did the same to in
-   * that run ("Mei L. signed EXP-0142 and 2 more"); 0 when it was one thing.
-   */
+
   others: number
 }
 
-/**
- * Collapses runs of the same person doing the same thing to the same kind of
- * object ("You updated Protocol Version" five times) into one row with a count,
- * so a burst of edits does not fill the Home activity list.
- */
 export function collapseActivity(
   items: readonly DescribedAuditEvent[],
 ): CollapsedActivity[] {
   const rows: CollapsedActivity[] = []
-  // The things each row has named so far, to count the others once each.
+
   const subjects = new Map<CollapsedActivity, Set<string>>()
 
   for (const item of items) {
@@ -882,16 +776,12 @@ export function collapseActivity(
       last.readableSubject === item.readableSubject &&
       (last.event.entityUuid === item.event.entityUuid ||
         !item.event.entityUuid ||
-        // Bookkeeping rows ("updated Project Access") name no particular
-        // thing, so a run of them is one row however many were touched.
         BOOKKEEPING_ENTITIES.has(item.event.entityType))
     ) {
       last.count += 1
       continue
     }
 
-    // The same person doing the same thing to several things of one kind
-    // ("signed" three experiments) reads as one row naming the first.
     if (
       sameDoer &&
       item.event.entityUuid &&
@@ -919,7 +809,6 @@ export function collapseActivity(
   return rows
 }
 
-/** Group already-ordered events by the workspace's calendar day, not UTC. */
 export function groupAuditEventsByDay(
   events: AuditEventWire[],
   timeZone: string,
@@ -944,7 +833,6 @@ export function groupAuditEventsByDay(
   return Array.from(days, ([label, entries]) => ({ label, events: entries }))
 }
 
-/** Serialize the same selected events as the history view, without live reads. */
 export function auditEventsCsv(events: AuditEventWire[]): string {
   const lines = [
     'time,sequence,actor,action,object,field,old_value,new_value,reason,client_id,payload',
@@ -964,8 +852,7 @@ export function auditEventsCsv(events: AuditEventWire[]): string {
             event.actorCredentialId ??
             'System',
           described.action,
-          // The export is for auditors: a nameless object keeps its id here,
-          // though the app's own lists never show one.
+
           described.subject === entityLabel(event.entityType) &&
           event.entityUuid
             ? `${described.subject} ${event.entityUuid.slice(0, 8)}`
@@ -986,14 +873,9 @@ export function auditEventsCsv(events: AuditEventWire[]): string {
   return `${lines.join('\r\n')}\r\n`
 }
 
-// ---------------------------------------------------------------------------
-// Correlation grouping (explicit identities only).
-// ---------------------------------------------------------------------------
-
 export interface AuditGroup {
-  /** Primary event that represents the group in the timeline. */
   primary: AuditEventWire
-  /** Additional events explicitly correlated to the primary. */
+
   related: AuditEventWire[]
 }
 
@@ -1005,13 +887,6 @@ function isCredentialRotationHalf(event: AuditEventWire): boolean {
   )
 }
 
-/**
- * Group multi-object operations when — and only when — payloads record the
- * correlation identity. Credential rotation writes revoke(old)+create(new)
- * with rotatedFromCredentialId/rotatedToCredentialId linking the pair; those
- * two halves collapse into one group. Everything else stays standalone:
- * timestamp proximity is never treated as correlation.
- */
 export function groupAuditEvents(events: AuditEventWire[]): AuditGroup[] {
   const groups: AuditGroup[] = []
   const consumed = new Set<string>()
@@ -1058,20 +933,11 @@ export function groupAuditEvents(events: AuditEventWire[]): AuditGroup[] {
   return groups
 }
 
-// ---------------------------------------------------------------------------
-// Deep links (canonical routes only).
-// ---------------------------------------------------------------------------
-
 export interface AuditLink {
   href: string
   label: string
 }
 
-/**
- * Resolve the canonical deep link for an event's subject, using existing
- * product routes. Returns null when no canonical surface exists — history
- * never invents destinations.
- */
 export function auditLinkFor(event: AuditEventWire): AuditLink | null {
   switch (event.entityType) {
     case 'record':
@@ -1124,16 +990,6 @@ export function auditLinkFor(event: AuditEventWire): AuditLink | null {
   }
 }
 
-// ---------------------------------------------------------------------------
-// SIGN-002 record timeline adapter.
-// ---------------------------------------------------------------------------
-
-/**
- * Map `api.record_timeline` rows (the authoritative per-record aggregate of
- * change events, revisions, submissions, decisions, checks, signatures and
- * comments) onto the shared audit-event shape so the record History surface
- * renders through the same semantic component as every other object class.
- */
 export function timelineToAuditEvents(
   events: TimelineEventWire[],
 ): AuditEventWire[] {

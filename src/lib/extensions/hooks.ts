@@ -1,20 +1,3 @@
-/**
- * Extension points that put a plugin into the app's screens and tables:
- * notebook blocks, record panels, table cell displays, computed columns,
- * row actions and model field types.
- *
- * Like `points.ts`, every declaration is strict and anything unknown is
- * rejected, never ignored. What a declaration points at is either a Python
- * function (a screen, a column, a row action) or a declarative spec that the
- * app draws itself (a cell display, a field type's look and checks); nothing a
- * plugin ships ever runs inside a table cell or in the app's own page. A plugin
- * UI bundle (`ui`) runs only in a sandboxed frame (see `ui-frame.ts`).
- *
- * The stored form uses `runner` objects, like operations; the package author
- * writes `run` and `screen` as `module:function` and `package.ts` converts.
- *
- * Browser safe, no server imports.
- */
 import { z } from 'zod'
 
 import { parseCellDisplay } from './cell-display'
@@ -26,7 +9,7 @@ import {
   head as declarationHead,
   list,
 } from './points'
-import type { ExtensionRunner } from './points'
+import type { ExtensionFields, ExtensionRunner, ExtensionValue } from './points'
 
 export const EXTENSION_HOOK_POINTS = [
   'blocks',
@@ -38,7 +21,6 @@ export const EXTENSION_HOOK_POINTS = [
 
 export type ExtensionHookPoint = (typeof EXTENSION_HOOK_POINTS)[number]
 
-/** The screen of a block or panel: a Python function that describes it, or a UI bundle in a sandboxed frame. */
 export type ExtensionScreenSource =
   | { screen: ExtensionRunner; ui?: undefined }
   | { ui: string; screen?: undefined }
@@ -49,12 +31,11 @@ export type ExtensionBlockDeclaration = {
   id: string
   title: string
   description: string
-  /** A name from the app's icon set; unknown names fall back to the plug icon. */
+
   icon?: string
 } & ExtensionScreenSource
 
 export type ExtensionPanelSettings = {
-  /** Model keys the panel shows on; absent means every record. */
   models?: string[]
 } & (ExtensionScreenSource | { screen?: undefined; ui?: undefined })
 
@@ -66,19 +47,16 @@ export type ExtensionPanelDeclaration = {
 export interface ExtensionTableCellDeclaration {
   id: string
   title: string
-  /** Which cells it draws: fields of these logical types, in these models, or named plugin field types. */
+
   appliesTo: {
     fieldTypes?: string[]
     models?: string[]
     fields?: string[]
     pluginTypes?: string[]
   }
-  /** A declared look (text, number, badge, bar, sparkline, svg). */
+
   display?: CellDisplaySpec
-  /**
-   * Or code the plugin ships: a UI bundle that draws each cell as an image
-   * (SVG or PNG) or text, in a sandboxed frame. Takes over from `display`.
-   */
+
   render?: string
 }
 
@@ -94,16 +72,16 @@ export interface ExtensionColumnDeclaration {
   id: string
   title: string
   description?: string
-  /** Model keys the column shows in; absent means every model's record list. */
+
   models?: string[]
-  /** What each row gets back. */
+
   value: ExtensionColumnValueType
   display?: CellDisplaySpec
-  /** The Python function: rows in (one object per row), one value per row out. */
+
   runner: ExtensionRunner
-  /** Field names the function reads; absent sends all of them. */
+
   inputs?: string[]
-  /** Entries in the column's header menu. */
+
   actions?: ExtensionColumnAction[]
 }
 
@@ -112,7 +90,7 @@ export interface ExtensionRowActionDeclaration {
   title: string
   description: string
   models?: string[]
-  /** `one` offers it for a single chosen row, `many` for any selection. */
+
   selection: 'one' | 'many'
   runner: ExtensionRunner
   inputs?: string[]
@@ -124,11 +102,11 @@ export interface ExtensionFieldTypeDeclaration {
   id: string
   title: string
   description?: string
-  /** What the database stores it as. */
+
   base: ExtensionFieldTypeBase
-  /** Anchored pattern a text value has to match (stored as the field's own regex check). */
+
   pattern?: string
-  /** Said when a value does not match. */
+
   patternMessage?: string
   minLength?: number
   maxLength?: number
@@ -136,7 +114,7 @@ export interface ExtensionFieldTypeDeclaration {
   max?: number
   placeholder?: string
   display?: CellDisplaySpec
-  /** A UI bundle that is the field's input in forms (a structure drawer, a sequence editor). */
+
   input?: string
 }
 
@@ -165,8 +143,8 @@ const ICON_RE = /^[a-z][a-z0-9-]{0,39}$/
 
 function head(
   point: ExtensionHookPoint,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Manifest identity is parsed immediately by declarationHead; keys must be inspected on the original object to reject unknown JSON keys such as __proto__, covered in hooks.test.ts. No raw values are returned.
-  entry: Record<string, unknown>,
+
+  entry: ExtensionFields,
   seen: Set<string>,
   errors: string[],
   allowed: readonly string[],
@@ -195,8 +173,8 @@ function head(
 
 function runnerOf(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Hook screen/runner objects arrive from plugin manifests; both literal kind and entry grammar are parsed before returning a runner.
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionRunner | null {
   const parsed = z
@@ -219,8 +197,8 @@ function runnerOf(
 
 function modelKeys(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The manifest's optional model selector is parsed as 1-25 model keys before deduplication.
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
 ): string[] | undefined | null {
   if (value === undefined) return undefined
@@ -242,8 +220,8 @@ function modelKeys(
 
 function fieldNames(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The manifest's optional input selector is parsed as 1-24 field names before deduplication.
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
 ): string[] | undefined | null {
   if (value === undefined) return undefined
@@ -263,11 +241,10 @@ function fieldNames(
   return [...new Set(parsed.data)]
 }
 
-/** A block's or panel's screen: exactly one of a Python function or a UI bundle file. */
 function screenSource(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This screen-source boundary first parses the settings object, then rejects ambiguous sources and validates the Python runner or UI path before returning a typed source.
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
   optional: boolean,
 ): ExtensionScreenSource | 'none' | null {
@@ -318,8 +295,7 @@ function screenSource(
 }
 
 export function parseBlocks(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This manifest boundary parses the bounded object list, identity, icon and exactly one checked screen/UI source before constructing blocks. hooks.test.ts covers invalid identity and unknown raw JSON keys.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionBlockDeclaration[] | null {
   const entries = list('blocks', value, errors)
@@ -366,10 +342,8 @@ export function parseBlocks(
   return out
 }
 
-/** Panels keep their older `{ id, title }` shape; a screen, a ui and model keys are optional. */
 export function parsePanelDetails(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This panel-settings boundary checks the object, mutually exclusive screen/UI and optional model keys before returning typed details; hooks.test.ts covers malformed objects, sources and selectors.
-  value: unknown,
+  value: ExtensionValue,
   where: string,
   errors: string[],
 ): ExtensionPanelSettings | null {
@@ -396,8 +370,7 @@ export function parsePanelDetails(
 }
 
 export function parseTableCells(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw manifest table-cell declarations are parsed here, including strict appliesTo selectors and display/render contracts; package fixtures and hooks.test.ts cover malformed declarations.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionTableCellDeclaration[] | null {
   const entries = list('table-cells', value, errors)
@@ -548,8 +521,7 @@ export const EXTENSION_COLUMN_VALUE_TYPES = [
 ] as const
 
 export function parseColumns(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the manifest column boundary: list, identity, value type, runner, selectors, display and header actions are checked before constructing columns. hooks.test.ts checks malformed selectors.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionColumnDeclaration[] | null {
   const entries = list('columns', value, errors)
@@ -672,8 +644,7 @@ export function parseColumns(
 }
 
 export function parseRowActions(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw row-action declarations enter from manifests; this parser checks identity, selection, runner and model/input selectors before returning actions. Shared package fixtures exercise rejection.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionRowActionDeclaration[] | null {
   const entries = list('row-actions', value, errors)
@@ -751,8 +722,7 @@ const fieldTypeOptions = z.object({
 })
 
 export function parseFieldTypes(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This manifest boundary parses identity, base, bounded options, display and UI path before constructing field types. hooks.test.ts covers malformed patterns, numeric limits, path traversal and error precedence.
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionFieldTypeDeclaration[] | null {
   const entries = list('field-types', value, errors)
@@ -880,7 +850,6 @@ export function parseFieldTypes(
   return out
 }
 
-/** The reference a model field keeps to a plugin field type: `<plugin key>/<type id>`. */
 export function pluginFieldTypeRef(pluginKey: string, typeId: string): string {
   return `${pluginKey}/${typeId}`
 }
@@ -895,7 +864,6 @@ export function parseFieldTypeRef(
   return match ? { key: match[1], id: match[2] } : null
 }
 
-/** How the app would check a value against a declared field type, before it reaches the database. */
 export function checkFieldTypeValue(
   type: ExtensionFieldTypeDeclaration,
   value: string,

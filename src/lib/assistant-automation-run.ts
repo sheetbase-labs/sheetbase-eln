@@ -6,7 +6,6 @@ import type {
   AutomationActionResult,
 } from './assistant-automation'
 
-/** Runs an automation card's action. Loaded only in the browser, when a button is pressed. */
 export async function runAutomationAction(
   client: DataClient,
   action: AutomationAction,

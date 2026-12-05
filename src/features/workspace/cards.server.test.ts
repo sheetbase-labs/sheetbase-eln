@@ -41,7 +41,7 @@ describe('workspace cards', () => {
     for (const name of WORKSPACE_PROPOSE_TOOL_NAMES) {
       if (!isWorkspaceProposalTool(name))
         throw new Error(`Unknown tool ${name}`)
-      expect((await buildWorkspaceProposal(name, null, context({}))).ok).toBe(
+      expect((await buildWorkspaceProposal(name, {}, context({}))).ok).toBe(
         false,
       )
     }

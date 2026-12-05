@@ -24,12 +24,10 @@ export function statusLabel(status: StocktakeStatus): string {
   return t(`library.stocktake.status.${status}`)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; an Error supplies its message and anything else falls back.
-export function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+export function messageOf(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
-/** A box's place, without the part the count already names. */
 export function relativePath(scopePath: string, path: string): string {
   return path.startsWith(`${scopePath} / `)
     ? path.slice(scopePath.length + 3)

@@ -1,14 +1,3 @@
-/**
- * Failed-attempt lockout for credential exchange. Tracks failures per
- * credential prefix; after `maxFailures` failures the prefix is locked for
- * `lockMs`. A success clears the prefix. In memory, because the deployment
- * runs one server process.
- *
- * The prefix comes from the caller, so a stream of made-up prefixes would
- * otherwise leave one entry each for the life of the process. Expired entries
- * are swept out once the store passes `sweepAbove` entries, at most once per
- * `sweepEveryMs`, so memory is bounded by the failures inside one window.
- */
 export interface CredentialRateLimitOptions {
   maxFailures?: number
   windowMs?: number
@@ -18,11 +7,10 @@ export interface CredentialRateLimitOptions {
 }
 
 export interface CredentialRateLimiter {
-  /** True when the prefix is locked out right now. */
   isLocked: (prefix: string, now?: number) => boolean
   recordFailure: (prefix: string, now?: number) => void
   clear: (prefix: string) => void
-  /** Entries currently held; for tests and diagnostics. */
+
   size: () => number
 }
 

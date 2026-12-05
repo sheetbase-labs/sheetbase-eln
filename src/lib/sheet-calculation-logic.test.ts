@@ -61,7 +61,6 @@ const column = (
   provenance: { id },
 })
 
-/** Step yield = Titre out / Titre in * 100, as the Clarification sheet has it. */
 function stepYield(out: number, titreIn: number) {
   return evaluateSheetCalculation({
     calculationId: YIELD,
@@ -74,7 +73,6 @@ function stepYield(out: number, titreIn: number) {
   })
 }
 
-/** Meets criteria = IF(step yield >= threshold, "Pass", "Fail"). */
 function meets(yieldValue: number, threshold: number) {
   return evaluateSheetCalculation({
     calculationId: MEETS,

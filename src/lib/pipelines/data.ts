@@ -1,13 +1,3 @@
-/**
- * AUTO-01/02/03 — typed DataClient surface for Pipelines.
- *
- * All writes go through the api.* RPCs so capability checks, idempotency
- * digests and change events fire server-side; the tables themselves are
- * read-only for request roles. Executing a run is a server-only operation
- * (src/lib/pipeline-execute.server.ts) because the transform SQL runs inside
- * a low-privilege pipeline_worker session role — the browser starts the run
- * and then calls the same-origin execute route.
- */
 import { z } from 'zod'
 import type { DataClient } from '../data-client'
 import {
@@ -31,10 +21,6 @@ import type {
 import { t } from '#/copy'
 import { now as appNow } from '#/lib/clock'
 import { runNumbers } from './run-steps'
-
-// ---------------------------------------------------------------------------
-// Definitions + versions.
-// ---------------------------------------------------------------------------
 
 export async function createPipelineDefinition(
   client: DataClient,
@@ -114,10 +100,6 @@ export async function retirePipelineDefinitionVersion(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Runs.
-// ---------------------------------------------------------------------------
-
 export interface StartPipelineRunInput {
   workspaceId: string
   definitionVersionId: string
@@ -125,13 +107,9 @@ export interface StartPipelineRunInput {
   parameters?: Record<string, z.core.util.JSONType>
   inputVersions?: Record<string, string>
   retryOfRunId?: string | null
-  /**
-   * Stable identity for scheduled/event trigger occurrences
-   * (`sched:<id>:<due_at>` / `evt:<change_event_id>`); null for manual.
-   * The canonical input_digest is computed server-side, never supplied here.
-   */
+
   triggerOccurrenceId?: string | null
-  /** The schedule that triggered this run (scheduled/event runs only). */
+
   scheduleId?: string | null
 }
 
@@ -161,7 +139,6 @@ export async function cancelPipelineRun(
   })
 }
 
-/** How long a client follows a run before giving up and pointing at the run page. */
 const RUN_FOLLOW_LIMIT_MS = 30 * 60_000
 
 async function readRunError(
@@ -185,10 +162,6 @@ async function readRunError(
   return new Error(message)
 }
 
-/**
- * Follow a queued run to the end: poll the run and its queue state until no job
- * is open (a worker finished with it) and return the run as it then stands.
- */
 async function followRun(runId: string): Promise<PipelineRunWire> {
   const deadline = Date.now() + RUN_FOLLOW_LIMIT_MS
   let delay = 750
@@ -233,11 +206,6 @@ async function followRun(runId: string): Promise<PipelineRunWire> {
   }
 }
 
-/**
- * Queue a started run through the same-origin server route and follow it to the
- * end. A worker executes it on the sandboxed pipeline connection and completes
- * or fails it; nothing runs inside the request. Returns the finished run row.
- */
 export async function executePipelineRun(
   runId: string,
 ): Promise<PipelineRunWire> {
@@ -256,10 +224,6 @@ export async function executePipelineRun(
   return followRun(runId)
 }
 
-/**
- * Try a draft: run the configuration the editor holds on the chosen inputs and
- * get a preview back. Nothing is saved, published or recorded.
- */
 export async function tryPipelineDraft(input: {
   workspaceId: string
   configuration: unknown
@@ -278,15 +242,6 @@ export async function tryPipelineDraft(input: {
   return pipelineTrialSchema.parse(await response.json())
 }
 
-// ---------------------------------------------------------------------------
-// Reproductions.
-// ---------------------------------------------------------------------------
-
-/**
- * Reproduce a finished run: run it again from the version, parameters and
- * inputs it pinned, into scratch, and get the verdict back. Nothing is added to
- * the workspace except the reproduction record.
- */
 export async function reproducePipelineRun(input: {
   runId: string
   tolerance?: number
@@ -306,7 +261,6 @@ export async function reproducePipelineRun(input: {
 const REPRODUCTION_FIELDS =
   'id,workspace_id,source_run_id,definition_version_id,status,tolerance,compared,summary,changes,error_code,error_message,duration_ms,requested_by_user_id,created_at'
 
-/** A run's reproductions, newest first. */
 export async function listPipelineReproductions(
   client: DataClient,
   runId: string,
@@ -317,7 +271,6 @@ export async function listPipelineReproductions(
   )
 }
 
-/** The newest verdict for each of these runs, for the run history. */
 export async function listLatestReproductions(
   client: DataClient,
   runIds: string[],
@@ -337,10 +290,6 @@ export async function listLatestReproductions(
 
   return latest
 }
-
-// ---------------------------------------------------------------------------
-// Schedules.
-// ---------------------------------------------------------------------------
 
 export async function createPipelineSchedule(
   client: DataClient,
@@ -389,10 +338,6 @@ export async function deletePipelineSchedule(
     p_schedule_id: input.scheduleId,
   })
 }
-
-// ---------------------------------------------------------------------------
-// Reads.
-// ---------------------------------------------------------------------------
 
 const DEFINITION_FIELDS =
   'id,workspace_id,key,display_id,name,description,lifecycle,revision,created_at,updated_at,created_by_user_id,updated_by_user_id'
@@ -469,7 +414,6 @@ export async function listPipelineRuns(
   )
 }
 
-/** Recent workspace runs, newest first — the notebook picker surface. */
 export async function listRecentPipelineRuns(
   client: DataClient,
   limit = 20,
@@ -512,7 +456,6 @@ export async function listPipelineRunOutputs(
   )
 }
 
-/** The run that made a Dataset Version, with the pipeline it belongs to, if any. */
 export async function getRunForDatasetVersion(
   client: DataClient,
   datasetVersionId: string,
@@ -575,7 +518,6 @@ export async function getRunForDatasetVersion(
   }
 }
 
-/** Which Pipeline runs produced a given Dataset (Dataset page integration). */
 export async function listPipelineOutputsForDataset(
   client: DataClient,
   datasetId: string,
@@ -586,11 +528,6 @@ export async function listPipelineOutputsForDataset(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Waiting runs (PIPE-02).
-// ---------------------------------------------------------------------------
-
-/** Every prompt a run has raised, oldest first. */
 export async function listPipelineRunPrompts(
   client: DataClient,
   runId: string,
@@ -601,19 +538,12 @@ export async function listPipelineRunPrompts(
   )
 }
 
-/** The answer a person gives to a waiting run's prompt. */
 export interface PipelineRunPromptAnswer {
   decision: 'confirm' | 'skip' | 'stop'
   values?: Record<string, z.core.util.JSONType>
   reason?: string
 }
 
-/**
- * Answer a waiting run's prompt through the same-origin execute route. The
- * route resumes the run from the paused step with the same pinned inputs and
- * records the decision under the answering person's name; only the people the
- * prompt asked may answer.
- */
 export async function answerPipelineRunPrompt(
   runId: string,
   answer: PipelineRunPromptAnswer,
@@ -647,7 +577,6 @@ export async function listPipelineSchedules(
   )
 }
 
-/** Runs one trigger started, newest first: the trigger's run history. */
 export async function listScheduleRuns(
   client: DataClient,
   scheduleId: string,
@@ -659,7 +588,6 @@ export async function listScheduleRuns(
   )
 }
 
-/** The newest run each of these triggers started, keyed by trigger id. */
 export async function listLatestScheduleRuns(
   client: DataClient,
   scheduleIds: string[],
@@ -682,7 +610,6 @@ export async function listLatestScheduleRuns(
   return latest
 }
 
-/** What one trigger did instead of running (skips, unresolved inputs). */
 export async function listScheduleActivity(
   client: DataClient,
   scheduleId: string,
@@ -694,7 +621,6 @@ export async function listScheduleActivity(
   )
 }
 
-/** Everything the pipeline's starts did over the last `days`, newest first. */
 export async function listDefinitionActivity(
   client: DataClient,
   definitionId: string,
@@ -709,27 +635,17 @@ export async function listDefinitionActivity(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Dataset product integration (AUTO-03): which Pipelines can run against a
-// Dataset, and their run-compatible surface.
-// ---------------------------------------------------------------------------
-
 export interface RunCompatiblePipeline {
   definitionId: string
   definitionName: string
   definitionKey: string
   versionId: string
   versionNumber: number
-  /** The single input name v1-compatible Pipelines expose. */
+
   inputName: string
   hasParameters: boolean
 }
 
-/**
- * Published Pipelines with exactly one input — the surface the Dataset page
- * offers for "run a Pipeline against this Dataset" (the run pre-fills the
- * input with the Dataset's latest Version id).
- */
 export async function listRunCompatiblePipelines(
   client: DataClient,
 ): Promise<RunCompatiblePipeline[]> {

@@ -7,7 +7,6 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 })
 
-/** The payload each block type renders, keyed by the type name. */
 const payloads = {
   rich_text: {
     doc: {

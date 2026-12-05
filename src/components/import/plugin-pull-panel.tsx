@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { FieldForm, readFieldValues } from '#/components/plugins/field-form'
@@ -21,12 +21,6 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-/**
- * Connectors that installed plugins add, on the import page. The person fills
- * in what the connector asks for and presses Pull; the data arrives as a table
- * and is handed to the import flow as a file, so mapping, checks and the
- * receipt are the ones every import has.
- */
 export function PluginPullPanel({
   connectors,
   onFile,
@@ -37,6 +31,7 @@ export function PluginPullPanel({
   const [name, setName] = useState(connectors[0]?.name ?? '')
   const [values, setValues] = useState<FieldValues>({})
   const [missing, setMissing] = useState<string | null>(null)
+  const queryClient = useQueryClient()
   const active = connectors.find((c) => c.name === name) ?? connectors[0]
   const declaration = active.declaration
 
@@ -51,7 +46,6 @@ export function PluginPullPanel({
 
   const parameterFields = declaration.parameters
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Pull produces a browser File and awaits caller-owned onFile; this handoff owns no canonical cache key to invalidate.
   const pull = useMutation({
     mutationFn: async () => {
       const parameters = readFieldValues(parameterFields, values)
@@ -90,6 +84,9 @@ export function PluginPullPanel({
       await onFile(file)
 
       return file
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['plugins', 'import'] })
     },
   })
 

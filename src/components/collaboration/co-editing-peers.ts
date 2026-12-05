@@ -1,4 +1,3 @@
-/** Minimal structural shape of a peer the co-editing badge reads. */
 export interface CoEditingPeer {
   connectionId?: number
   info?: { name?: string }
@@ -8,7 +7,6 @@ export interface CoEditingPeer {
   }
 }
 
-/** Names of peers actively editing the given block, never a lock decision. */
 export function coEditingPeerNames(
   peers: readonly CoEditingPeer[],
   blockId: string,

@@ -1,15 +1,3 @@
-/**
- * REV-02.3 — Signatures table for a signed record.
- *
- * Renders the immutable signatures bound to a record's revisions as the
- * `NbSigned` canvas shows them: name, meaning, signed time and signature ID,
- * with a binding note naming the revision version each signature attests.
- *
- * The table never reports a load failure as success and never renders an empty
- * table shell in place of an honest empty state; both the failure and the empty
- * case are stated in words.
- */
-
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { z } from 'zod'
 
@@ -25,28 +13,25 @@ import type { SignatureWire } from '#/lib/signatures'
 import { t } from '#/copy'
 import { signatureBindingNote } from './signature-binding'
 
-const revisionVersion = z.custom<number>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native version gate: keep NaN/Infinity, reject inherited prototype functions, and do not reinterpret frozen version metadata.
-  (value) => typeof value === 'number',
-)
+const revisionVersion = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+])
 
 export interface SignaturesTableProps {
   signatures: SignatureWire[]
-  /** A load is in flight: the table must not claim there are no signatures. */
+
   isLoading?: boolean
-  /** The load failed: never presented as an empty or successful table. */
+
   isError?: boolean
-  /**
-   * Revision id → structure version. Used only to name the version in the
-   * binding note; a signature whose revision is absent is never given a
-   * guessed version.
-   */
+
   revisionVersions?: Readonly<Record<string, number>>
-  /** A heading for the section; the info icon sits beside it. */
+
   heading?: string
 }
 
-/** Oldest-first, then by id — matches the canonical record query ordering. */
 function inChronologicalOrder(signatures: SignatureWire[]): SignatureWire[] {
   return [...signatures].sort(
     (a, b) =>

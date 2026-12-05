@@ -1,9 +1,3 @@
-/**
- * API-005 contract proof: credential creation, exchange, revocation,
- * wrong-secret, wrong-scope and rate-limiting behaviour. Runs against a
- * freshly migrated sheetbase_test database. Token minting is stubbed so the
- * test asserts the exchange logic, not JWT signing (covered by AUTH-003).
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { and, eq } from 'drizzle-orm'
 import type { Client } from 'pg'
@@ -104,7 +98,6 @@ describe('createCredential', () => {
     expect(created.scopes).toEqual(['projects:read'])
     expect(created.displayPrefix).toHaveLength(8)
 
-    // The stored hash is not the secret.
     const row = await db.query.apiCredentials.findFirst({
       where: (table, { eq }) => eq(table.id, created.id),
     })
@@ -201,7 +194,6 @@ describe('exchangeCredential', () => {
   })
 
   it('rejects a scope the credential does not have', async () => {
-    // Create a read-only credential and request write.
     const readOnly = await createCredential(db, {
       workspaceId: WS,
       createdByUserId: OWNER,
@@ -257,7 +249,6 @@ describe('revokeCredential', () => {
   })
 
   it('does not revoke a credential from another workspace', async () => {
-    // A second workspace + owner.
     await db.insert(schema.workspaces).values({
       id: '00000000-0000-4000-8000-00000000050b',
       slug: 'cred-ws-2',
@@ -275,13 +266,11 @@ describe('revokeCredential', () => {
       scopes: ['projects:read'],
     })
 
-    // Attempt revoke from the wrong workspace: the update matches 0 rows.
     await revokeCredential(db, {
       workspaceId: '00000000-0000-4000-8000-00000000050b',
       credentialId: created.id,
     })
 
-    // The credential still works.
     const token = await exchangeCredential(
       db,
       created.secret,
@@ -294,14 +283,13 @@ describe('revokeCredential', () => {
 
 describe('rate limiting', () => {
   it('locks the prefix after 5 failed attempts', async () => {
-    // Use a prefix that won't exist so every attempt is a failure.
     const bad = 'sb_deadbeef_ffffffffffffffffffffffffffffffff'
     for (let i = 0; i < 5; i++) {
       await expect(
         exchangeCredential(db, bad, ['projects:read'], mintDeps),
       ).rejects.toMatchObject({ code: 'invalid_credential' })
     }
-    // 6th attempt is rate-limited, not invalid_credential.
+
     await expect(
       exchangeCredential(db, bad, ['projects:read'], mintDeps),
     ).rejects.toMatchObject({ code: 'rate_limited' })
@@ -595,8 +583,7 @@ describe('credential audit events', () => {
     ).rejects.toThrow('rollback after emit')
 
     expect(credentialId!).toBeTruthy()
-    // Neither the credential nor its audit event exists: they rolled back
-    // together.
+
     expect(await eventsFor(credentialId!)).toHaveLength(0)
     const row = await db.query.apiCredentials.findFirst({
       where: eq(schema.apiCredentials.id, credentialId!),
@@ -655,7 +642,6 @@ describe('credential audit events', () => {
       rotatedFromCredentialId: original.id,
     })
 
-    // The revoke(old) event precedes create(new) in the workspace stream.
     expect(oldRows[0].sequence < newRows[0].sequence).toBe(true)
   })
 })
@@ -680,13 +666,12 @@ describe('SET-04.2 token expiry window and refusals', () => {
     )
     const id = ok.rows[0]!.id
 
-    // A refusal is recorded and surfaces as needing a replacement once expired.
     await migrator.query('select internal.record_credential_refusal($1)', [id])
     await migrator.query(
       `update internal.api_credentials set expires_at = now() - interval '1 hour' where id=$1`,
       [id],
     )
-    // The settings read is admin-scoped, so it is called with the owner's claims.
+
     await migrator.query("select set_config('request.jwt.claims',$1,false)", [
       JSON.stringify({ role: 'authenticated', sub: OWNER, workspace_id: WS }),
     ])

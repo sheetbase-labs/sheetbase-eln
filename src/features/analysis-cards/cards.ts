@@ -1,7 +1,6 @@
 import { isRpcActionOf } from '#/lib/assistant-rpc-cards'
 import type { RpcAction, RpcCardInfo } from '#/lib/assistant-rpc-cards'
 
-/** Analysis and chart cards (see `#/lib/assistant-rpc-cards`). */
 export const ANALYSIS_CARDS = [
   {
     tool: 'sheetbase.analysis.save_view',

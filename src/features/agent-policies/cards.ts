@@ -5,17 +5,6 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
 import { AGENT_POLICY_OPERATIONS } from './operations'
 
-/**
- * Agent permissions from the assistant: set what agents may do with an action,
- * switch an agent on or off, turn off an operation policy, switch an AI
- * feature on or off, and approve or reject what an agent asked to do.
- *
- * Every one is a card. Nothing happens until the person presses its button,
- * which calls the ordinary RPC in their own browser session, so the person
- * (not the assistant) is the one acting: giving agents more room is allowed
- * there, as it is on the settings page, and refused anywhere else.
- */
-
 export const AGENT_PERMISSION_SET_TOOL = 'sheetbase.agent_permission.set'
 export const AGENT_SWITCH_TOOL = 'sheetbase.agent.switch'
 

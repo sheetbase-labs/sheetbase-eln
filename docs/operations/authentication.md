@@ -339,7 +339,7 @@ the same-origin `/api/db/*` boundary (`src/routes/api/db/$.ts`), which:
 The session cookie never leaves the application boundary. The minted JWT
 carries the minimal claim set only — `sub`, `workspace_id`, `session_id`,
 `role` (`authenticated`), `iat`/`exp` — and expires within ~120s. See
-decision record 0005 and `src/lib/postgrest-token.ts`.
+`src/lib/postgrest-token.ts`.
 
 The proxy rejects missing sessions (401), users with no workspace (403),
 workspace-mismatched requests (403), disallowed paths (400) and upstream

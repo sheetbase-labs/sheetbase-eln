@@ -6,21 +6,14 @@ import {
   formatInstrumentDay,
 } from '#/components/instruments/instruments-data'
 
-/**
- * How an instrument's calibration stands, as the registry's calibration column
- * and the Calibration tab read it.
- */
-
 export type CalibrationState = 'ok' | 'soon' | 'overdue' | 'na'
 
-/** How an instrument's calibration stands, as the registry column and Calibration tab show it. */
 export interface CalibrationStanding {
   state: CalibrationState
   label: string
   tone: 'ok' | 'warn' | 'bad' | 'none'
 }
 
-/** The registry's calibration due column and its Calibration tab. */
 export function calibrationState(
   dueAt: string | null | undefined,
   now: Date = appNow(),

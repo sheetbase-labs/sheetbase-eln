@@ -5,18 +5,12 @@ import type {
 import { formatDate } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-/** Where a template stands: a status and a short note beside it. */
 export interface TemplateState {
   tone: 'ok' | 'draft' | 'stored'
   label: string
   note: string | null
 }
 
-/**
- * Where a template stands, in one status and a short note: published and
- * which version, a draft waiting to be published, or retired. "Active" said
- * nothing a reader could use, and sat oddly beside "Draft v1".
- */
 export function templateState(
   item: Pick<NotebookTemplate, 'lifecycle'>,
   published: NotebookTemplateVersion | undefined,

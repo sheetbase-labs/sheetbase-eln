@@ -47,12 +47,6 @@ import {
 } from './pipeline-schedule'
 import type { PipelineScheduleWire } from './pipelines/types'
 
-/**
- * Cards for pipelines and plugins (see `assistant-pipelines.ts`). Each builder
- * finds what the person named under their own access, checks what it can, and
- * returns a card saying exactly what will happen. Nothing is written here.
- */
-
 export type PipelinesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -215,7 +209,6 @@ async function versions(
   )
 }
 
-/** The pipeline's newest version, whatever its state. */
 async function newestVersion(
   context: LabToolContext,
   definitionId: string,
@@ -226,7 +219,6 @@ async function newestVersion(
   )
 }
 
-/** The pipeline's runs with these statuses, newest first. */
 async function runs(
   context: LabToolContext,
   definitionId: string,
@@ -293,14 +285,12 @@ async function findPlugin(
   )
 }
 
-/** A spec value as the sentence states it; absent reads as the em dash. */
 const SPEC_TEXT = z.coerce.string()
 
 function specText(value: z.core.util.JSONType | undefined): string {
   return value === undefined ? '—' : SPEC_TEXT.parse(value)
 }
 
-/** "every 60 minutes", "daily at 06:00", "on dataset.versioned". */
 export function describeSchedule(schedule: {
   kind: string
   spec: PipelineScheduleWire['spec']
@@ -347,8 +337,8 @@ function card(
 
 export async function buildPipelinesProposal(
   name: PipelinesProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; each tool parses them with its own schema before reading a field.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PipelinesOutcome> {
   switch (name) {

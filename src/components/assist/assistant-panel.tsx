@@ -13,25 +13,10 @@ import {
 } from '#/lib/assistant-context'
 import { pageFromPathname } from './assistant-page'
 
-// The chat library loads when the panel first opens, not with the shell.
 const AssistantChat = lazy(() => import('./assistant-chat'))
 
-/** The payload `openAssistant` may attach; a plain Event carries none. */
 const openAssistantDetail = z.looseObject({ prompt: z.string().optional() })
 
-/**
- * ASSIST-04 — the global assistant surface.
- *
- * One panel, available on every page: a chat. It sends the conversation and
- * the current page's stable id, never page text; canonical reads and RLS
- * happen server-side. Answers stream in, are explicitly labelled as generated,
- * carry their sources, and offer no write action: a draft is copied or applied
- * through the ordinary product operation, never by the assistant.
- *
- * The chat body mounts only while the panel is open. The shell
- * renders this component on every page, including tests that intentionally
- * have no QueryClient, so closed must stay inert.
- */
 export function AssistantPanel({
   workspaceId,
   role,
@@ -40,8 +25,7 @@ export function AssistantPanel({
   role: string | null
 }) {
   const [open, setOpen] = useState(false)
-  // The shortcut is the one way in from the top bar, so it follows the same
-  // rule as a button would: nothing opens while the workspace has no AI.
+
   const { available } = usePageAi()
   const availableRef = useRef(available)
 
@@ -49,7 +33,6 @@ export function AssistantPanel({
     availableRef.current = available
   }, [available])
 
-  // A question the opener asked for, sent once the chat is ready.
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null)
 
   const pathname = useRouterState({

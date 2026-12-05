@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
@@ -6,6 +7,10 @@ import { parseNotebookTemplateConfiguration } from './notebook-template'
 import { parseNotebookTemplateUpgradePreviewFromWire } from './notebook-template-upgrade'
 import type { NotebookTemplateConfiguration } from './notebook-template'
 import { parameterUuidSchema, rfc3339TimestampSchema } from './parameter'
+import {
+  pipelineJsonObjectSchema,
+  pipelineJsonValueSchema,
+} from './pipelines/types'
 
 const uuid = parameterUuidSchema
 const timestamp = rfc3339TimestampSchema
@@ -95,21 +100,14 @@ export type NotebookTemplateParameterInput =
       datasetVersionId: string
     }
 
-/**
- * REUSE-02: per-placement composition pins stored on the instantiation
- * result. Governed pins (`templateVersionId`, `definitionVersionId`) name
- * the exact published versions composed; working-state IDs (`instanceId`,
- * `blockId`) name the independent local state each part received. Upgrade
- * detection reads these pins without starting an upgrade flow.
- */
 export interface NotebookTemplateInstantiationComposition {
   placementId: string
   kind: string
-  /** Governed pin: exact published Sheet Definition Version composed. */
+
   definitionVersionId?: string
-  /** Independent working state created for this part. */
+
   instanceId?: string
-  /** Notebook block hosting this part's working state. */
+
   blockId?: string
   blockType?: string
 }
@@ -123,10 +121,7 @@ export interface NotebookTemplateInstantiationResult {
 
 export const notebookTemplateDataClient = createDataClient()
 
-export function notebookTemplateFromWire(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the wire decode boundary: a PostgREST row arrives untyped and notebookTemplateWireSchema below is the parse that gives it its contract.
-  wire: unknown,
-): NotebookTemplate {
+export function notebookTemplateFromWire<Value>(wire: Value): NotebookTemplate {
   const parsed = notebookTemplateWireSchema.parse(wire)
 
   return {
@@ -144,9 +139,8 @@ export function notebookTemplateFromWire(
   }
 }
 
-export function notebookTemplateVersionFromWire(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the wire decode boundary: a PostgREST row arrives untyped and notebookTemplateVersionWireSchema below is the parse that gives it its contract.
-  wire: unknown,
+export function notebookTemplateVersionFromWire<Value>(
+  wire: Value,
 ): NotebookTemplateVersion {
   const parsed = notebookTemplateVersionWireSchema.parse(wire)
 
@@ -261,7 +255,9 @@ export async function createNotebookTemplate(
       p_key: input.key,
       p_name: input.name,
       p_description: input.description ?? null,
-      p_configuration: input.configuration,
+      p_configuration: pipelineJsonObjectSchema.parse(
+        toJson(input.configuration),
+      ),
     },
   )
 
@@ -295,7 +291,7 @@ export async function createNotebookTemplateVersion(
   const row = await client.rpc<unknown>('create_notebook_template_version', {
     p_template_id: templateId,
     p_expected_template_revision: expectedTemplateRevision,
-    p_configuration: configuration,
+    p_configuration: pipelineJsonObjectSchema.parse(toJson(configuration)),
   })
 
   return notebookTemplateVersionFromWire(row)
@@ -317,7 +313,9 @@ export async function instantiateNotebookTemplateVersion(
       p_version_id: input.versionId,
       p_target_project_id: input.targetProjectId,
       p_title: input.title ?? null,
-      p_parameter_inputs: input.parameterInputs ?? [],
+      p_parameter_inputs: pipelineJsonValueSchema.parse(
+        toJson(input.parameterInputs ?? []),
+      ),
       p_idempotency_key: input.idempotencyKey,
     },
   )
@@ -371,8 +369,10 @@ export async function applyNotebookTemplateUpgrade(
     p_record_id: input.recordId,
     p_expected_structure_version: input.expectedStructureVersion,
     p_target_version_id: input.targetVersionId,
-    p_decisions: input.decisions ?? [],
-    p_parameter_inputs: input.parameterInputs ?? [],
+    p_decisions: pipelineJsonValueSchema.parse(toJson(input.decisions ?? [])),
+    p_parameter_inputs: pipelineJsonValueSchema.parse(
+      toJson(input.parameterInputs ?? []),
+    ),
   })
 }
 

@@ -1,11 +1,3 @@
-/**
- * INT-01 — the run history's detail row is a disclosure.
- *
- * It used to be a quiet `Show`/`Hide` button with no `aria-expanded` at all, so
- * the only signal of what the control would do was its own label; the detail row
- * was rendered by a hand-rolled ternary. It is now a Collapsible, and each run
- * is its own row group so the trigger row and its detail row can be siblings.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -15,26 +7,26 @@ import { RunHistory } from './run-history'
 import type { ConnectorRunWire } from '#/lib/connectors/types'
 
 const runs = vi.hoisted(() => {
-  const current: ConnectorRunWire[] = []
+  // SAFETY: the fixture starts empty and tests replace it with wire rows.
+  const state = { current: [] as ConnectorRunWire[] }
 
-  return { current }
+  const fetchStub: typeof fetch = async (input) => {
+    const url =
+      input instanceof Request
+        ? input.url
+        : input instanceof URL
+          ? input.href
+          : input
+
+    return url.includes('connector_run_logs')
+      ? Response.json([])
+      : Response.json(state.current)
+  }
+
+  vi.stubGlobal('fetch', fetchStub)
+
+  return state
 })
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The component reads connector runs and logs through the shared connector client; the suite drives its own run list through this module boundary.
-vi.mock('#/lib/connectors/client', () => ({
-  connectorQueryKeys: {
-    runs: (id: string) => ['connector-runs', id],
-    runLogs: (id: string) => ['connector-run-logs', id],
-  },
-  describeConnectorsError: (error: Error) => error.message,
-  listConnectorRuns: async () => runs.current,
-  listRunLogs: async () => [],
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The connector client is built from the shared data client at import time; the suite replaces that constructor so no transport is created.
-vi.mock('#/lib/data-client', () => ({
-  createDataClient: () => ({}),
-}))
 
 const RUN: ConnectorRunWire = {
   id: 'run-1',
@@ -89,7 +81,7 @@ describe('RunHistory detail rows', () => {
       ).toBe('true'),
     )
     expect(screen.getByText(/3142 rows/)).toBeTruthy()
-    // The detail row is a row of the same table, in its own row group.
+
     const detail = screen.getByText(/3142 rows/).closest('tr')
     expect(detail?.parentElement?.tagName).toBe('TBODY')
   })

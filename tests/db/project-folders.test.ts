@@ -1,6 +1,3 @@
-/**
- * UI port — project folders: create and move, gated to project editors.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -46,8 +43,7 @@ beforeAll(async () => {
       ('${PROJECT}', '${WS}', 'pf', 'Folders project', '${LEAD}'),
       ('${OTHER_PROJECT}', '${OTHER_WS}', 'pfx', 'Other project', NULL)`,
   )
-  // Explicit flag-based rules (SET-02 / ADR-0050); a bare access_level is no
-  // longer authority.
+
   await grantProjectAccess(migrator, {
     workspaceId: WS,
     projectId: PROJECT,
@@ -168,7 +164,7 @@ describe('project folders', () => {
     await expect(
       lead.query(`SELECT api.delete_project_folder($1)`, [child[0]!.id]),
     ).rejects.toMatchObject({ code: '23503' })
-    // The outer folder holds no records itself, so it goes and the inner one moves up.
+
     await lead.query(`SELECT api.delete_project_folder($1)`, [parent[0]!.id])
     const up = await lead.query<{ parent_id: string | null }>(
       `SELECT parent_id FROM api.folders WHERE id = $1`,

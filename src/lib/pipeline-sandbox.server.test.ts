@@ -10,8 +10,6 @@ import {
 } from './pipeline-sandbox.server'
 import type { SandboxConnection } from './pipeline-sandbox.server'
 
-// The deployment environment is validated when `env.server` is first imported.
-// No sandbox login is configured here, which is what the first test is about.
 vi.hoisted(() => {
   process.env.DATABASE_URL = 'postgresql://app:app@localhost:5432/sheetbase'
   process.env.FORMULA_DATABASE_URL =
@@ -22,7 +20,7 @@ vi.hoisted(() => {
 })
 
 // SAFETY: each fake below answers exactly the statements its test makes, and the
-// rows it returns are the columns those statements select.
+
 const rowsOf = <T extends QueryResultRow>(rows: QueryResultRow[]): T[] =>
   rows as T[]
 

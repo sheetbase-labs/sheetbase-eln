@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { Icon } from '#/components/icons'
@@ -23,14 +23,6 @@ import {
 } from './extension-analysis-result'
 import type { ExtensionAnalysisOutcome } from './extension-analysis-result'
 
-/**
- * Analyses an installed extension adds, offered beside the built-in ones in the
- * analysis studio. The person matches each input the extension declared to a
- * column of the chosen dataset and runs it; the rows go to the isolated Python
- * runner and the declared result comes back as a table and, when the extension
- * says how, a chart. Nothing is saved: it is a way to look at the data.
- */
-
 type Kind = RunnerItem<ExtensionAnalysisKindDeclaration>
 
 const NUMERIC = new Set(['decimal', 'integer'])
@@ -43,10 +35,9 @@ export function ExtensionAnalysisSection({
   truncated,
   dataClient = sciDataClient,
 }: {
-  /** The chosen dataset's columns, or null before one is chosen. */
   dataset: CanonicalDatasetSource | null
   rows: ResolvedDataset['rows'] | undefined
-  /** Values the lab flagged; they are left out, as in the built-in analyses. */
+
   flags?: DatasetValueFlag[]
   truncated: boolean
   dataClient?: DataClient
@@ -62,12 +53,16 @@ export function ExtensionAnalysisSection({
     [installs.data],
   )
 
+  const queryClient = useQueryClient()
   const [activeName, setActiveName] = useState<string | null>(null)
   const [bindings, setBindings] = useState<Record<string, string>>({})
   const active: Kind | undefined = kinds.find((k) => k.name === activeName)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- This runs an ephemeral Python calculation and audits it; no dataset or saved analysis changes, so no dataset/analysis query becomes stale. HTTP success/refusal tests cover the returned action state.
   const run = useMutation<ExtensionAnalysisOutcome, Error, void>({
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...extensionQueryKeys.extensions, 'analysis'],
+      }),
     mutationFn: async () => {
       if (!active || !rows) throw new Error(t('plugins.analysis.needsDataset'))
 
@@ -75,7 +70,7 @@ export function ExtensionAnalysisSection({
         kind: 'analysis',
         extensionKey: active.extensionKey,
         kindId: active.id,
-        // The declared input names, so the extension never sees the dataset's own column ids.
+
         rows: filterRowsByFlags(
           rows,
           flags ?? [],

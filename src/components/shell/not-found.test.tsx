@@ -20,7 +20,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** A minimal root that renders its outlet, so a matched splat is visible. */
 function rootWithShell() {
   return createRootRoute({
     component: () => (
@@ -74,7 +73,7 @@ describe('NotFound — unmatched URL', () => {
       screen.getByRole('heading', { level: 1, name: 'Not found' }),
     ).toBeTruthy()
     expect(screen.getByTestId('shell')).toBeTruthy()
-    // The address that failed is shown, and the screen offers a next step.
+
     expect(screen.getByText('/definitely/not/here')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Go to Home' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy()
@@ -130,8 +129,6 @@ describe('NotFound — unknown record id inside a record layout', () => {
   it('renders without a duplicate h1', async () => {
     const root = createRootRoute()
 
-    // Mimic a record layout: it owns the page header (and its h1) and renders
-    // its children through an outlet.
     const layout = createRoute({
       getParentRoute: () => root,
       path: '/datasets/$datasetId',
@@ -165,7 +162,7 @@ describe('NotFound — unknown record id inside a record layout', () => {
     await waitFor(() =>
       expect(screen.getByText('Not found in this workspace')).toBeTruthy(),
     )
-    // The layout's h1 is the only one; the nested screen adds none.
+
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(
       screen.getByRole('heading', { level: 1, name: 'Dataset' }),

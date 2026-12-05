@@ -1,7 +1,3 @@
-/**
- * Reagent ordering screens: the Orders list on the Materials page and the
- * dialogs that move an order along (request, mark ordered, receive, cancel).
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { Link, useRouteContext } from '@tanstack/react-router'
@@ -83,7 +79,6 @@ export function useReagentOrders() {
   })
 }
 
-/** What each order cost; empty for anyone who may not read prices. */
 export function useReagentOrderPrices(enabled: boolean) {
   return useQuery({
     queryKey: reagentOrderQueryKeys.prices,
@@ -109,26 +104,9 @@ function quantityLabel(order: ReagentOrder): string {
   return order.unit ? `${amount} ${order.unit}` : amount
 }
 
-function useRefreshOrders() {
-  const queryClient = useQueryClient()
-
-  return () => {
-    void queryClient.invalidateQueries({
-      queryKey: reagentOrderQueryKeys.all,
-    })
-    void queryClient.invalidateQueries({
-      queryKey: materialListQueryKeys.page,
-    })
-  }
-}
-
 function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
-
-// ---------------------------------------------------------------------------
-// Request
-// ---------------------------------------------------------------------------
 
 export interface ReorderMaterial {
   uuid: string
@@ -146,7 +124,7 @@ export function RequestReorderDialog({
   onOpenChange: (open: boolean) => void
   material: ReorderMaterial | undefined
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const [quantity, setQuantity] = useState('')
   const [unit, setUnit] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -161,7 +139,12 @@ export function RequestReorderDialog({
         note: note.trim() || null,
       }),
     onSuccess: (order) => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
       toast(
         t('library.materials.orders.requested', {
           reference: `RO-${String(order.number).padStart(4, '0')}`,
@@ -260,13 +243,8 @@ export function RequestReorderDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Mark ordered
-// ---------------------------------------------------------------------------
-
 const OTHER_SUPPLIER = '__other__'
 
-/** The price and currency fields shared by placing an order and editing its price. */
 function PriceFields({
   price,
   currency,
@@ -320,7 +298,6 @@ function PriceFields({
   )
 }
 
-/** A price typed in a form: empty means none, otherwise zero or more. */
 function parsePrice(text: string): number | null | 'invalid' {
   if (text.trim() === '') return null
   const value = Number(text)
@@ -337,7 +314,7 @@ function MarkOrderedDialog({
   onClose: () => void
   canSetUpSuppliers: boolean
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const list = useSuppliers()
   const [reference, setReference] = useState('')
   const [expectedOn, setExpectedOn] = useState('')
@@ -349,8 +326,6 @@ function MarkOrderedDialog({
 
   const hasList = list.suppliers.length > 0
 
-  // With a supplier list the order starts on the supplier whose name matches
-  // what the material says; without one it is a plain name.
   const matching = hasList
     ? list.suppliers.find(
         (s) =>
@@ -376,7 +351,6 @@ function MarkOrderedDialog({
     setPriceError(null)
   }
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The mutation's onSuccess calls refresh(), which invalidates the order and material list queries.
   const mark = useMutation({
     mutationFn: () => {
       const parsed = parsePrice(price)
@@ -392,7 +366,12 @@ function MarkOrderedDialog({
       })
     },
     onSuccess: () => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
 
       if (parsePrice(price) !== null) rememberCurrency(currency)
       toast(
@@ -525,11 +504,6 @@ function MarkOrderedDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Price
-// ---------------------------------------------------------------------------
-
-/** Enter, change or remove what an order cost. */
 export function OrderPriceDialog({
   order,
   current,
@@ -539,7 +513,7 @@ export function OrderPriceDialog({
   current: OrderPrice | undefined
   onClose: () => void
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const [price, setPrice] = useState<string | null>(null)
   const [currency, setCurrency] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -547,7 +521,6 @@ export function OrderPriceDialog({
   const shownPrice = price ?? (current ? String(current.totalPrice) : '')
   const shownCurrency = currency ?? current?.currency ?? lastCurrency()
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The mutation's onSuccess calls refresh(), which invalidates the order and material list queries.
   const save = useMutation({
     mutationFn: (value: number | null) =>
       setReagentOrderPrice(client, {
@@ -556,7 +529,12 @@ export function OrderPriceDialog({
         currency: value === null ? null : shownCurrency,
       }),
     onSuccess: (_result, value) => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
 
       if (value !== null) rememberCurrency(shownCurrency)
       toast(value === null ? t('spend.price.removed') : t('spend.price.saved'))
@@ -577,12 +555,10 @@ export function OrderPriceDialog({
           }
         />
         <DialogBody>
-          {/* react-doctor-disable-next-line react-doctor/no-prevent-default -- The dialog is a client form with no server action to post to; Enter submits it in place. */}
           <form
             id="order-price-form"
             className="flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault()
+            action={() => {
               const parsed = parsePrice(shownPrice)
 
               if (parsed === null || parsed === 'invalid') {
@@ -643,10 +619,6 @@ export function OrderPriceDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Receive
-// ---------------------------------------------------------------------------
-
 function ReceiveOrderDialog({
   order,
   onClose,
@@ -654,7 +626,7 @@ function ReceiveOrderDialog({
   order: ReagentOrder | null
   onClose: () => void
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const [lot, setLot] = useState('')
   const [expiry, setExpiry] = useState('')
   const [quantity, setQuantity] = useState<string | null>(null)
@@ -665,7 +637,6 @@ function ReceiveOrderDialog({
     quantity?: string
   }>({})
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The mutation's onSuccess calls refresh(), which invalidates the order and material list queries.
   const receive = useMutation({
     mutationFn: () =>
       receiveReagentOrder(client, {
@@ -675,7 +646,12 @@ function ReceiveOrderDialog({
         quantity: Number(quantity ?? order!.quantity),
       }),
     onSuccess: (done) => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
       toast(
         t('library.materials.orders.received', {
           reference: order!.reference,
@@ -793,10 +769,6 @@ function ReceiveOrderDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Cancel
-// ---------------------------------------------------------------------------
-
 function CancelOrderDialog({
   order,
   onClose,
@@ -804,14 +776,18 @@ function CancelOrderDialog({
   order: ReagentOrder | null
   onClose: () => void
 }) {
-  const refresh = useRefreshOrders()
+  const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The mutation's onSuccess calls refresh(), which invalidates the order and material list queries.
   const cancel = useMutation({
     mutationFn: () => cancelReagentOrder(client, order!.id, reason.trim()),
     onSuccess: () => {
-      refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reagentOrderQueryKeys.all,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: materialListQueryKeys.page,
+      })
       toast(
         t('library.materials.orders.cancelled', {
           reference: order!.reference,
@@ -863,13 +839,8 @@ function CancelOrderDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// The Orders list
-// ---------------------------------------------------------------------------
-
 type OrderFilter = 'open' | ReagentOrderStatus | 'all'
 
-/** Whether a tab's key names one of the order filters. */
 function isOrderFilter(value: string): value is OrderFilter {
   return FILTERS.some((filter) => filter === value)
 }

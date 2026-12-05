@@ -5,12 +5,6 @@ import { ModeBadge, PaneHeader } from '#/components/workspace/pane-header'
 import { paneKind } from '#/lib/workspace-state'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The header of one workspace pane: its number, kind, mode, the page's own
- * breadcrumb, history controls and the menu of things to do with the pane.
- * Link-group membership shows as a coloured chip, and a pane whose record has a
- * newer revision names it.
- */
 const client = screenQueryClient()
 const href = '/experiments/exp-1'
 
@@ -76,7 +70,6 @@ type Story = StoryObj<typeof meta>
 
 export const Editing: Story = {}
 
-/** A pane that is not the primary one is read-only and offers to take over. */
 export const ReadOnlyCopy: Story = {
   args: {
     primary: false,
@@ -97,7 +90,6 @@ export const Signed: Story = {
 
 export const OnShelf: Story = { args: { onShelf: true, maximized: true } }
 
-/** Every mode badge the header can show. */
 export const Badges: Story = {
   render: () => (
     <div className="flex flex-wrap gap-3">

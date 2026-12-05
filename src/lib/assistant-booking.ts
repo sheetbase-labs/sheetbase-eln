@@ -22,27 +22,15 @@ import type { InstrumentsAction } from './assistant-instruments'
 import { isQcAction } from './assistant-qc'
 import type { QcAction } from './assistant-qc'
 import { FEATURE_ASSISTANTS } from '../features/assistant.gen'
-import type { FeatureActions, FeatureAssistant } from '../features/define'
+import type { FeatureActions, FeatureActionResult } from '../features/define'
 import { isUpkeepAction } from './assistant-upkeep'
 import type { UpkeepAction } from './assistant-upkeep'
 import type { PlanningAction, PlanningActionResult } from './assistant-planning'
-
-/**
- * Booking an instrument from the assistant.
- *
- * The model names an instrument and a time in the person's own words and
- * clock; the server finds the instrument, checks the slot and the instrument's
- * rules, and sends back a card. Nothing is booked until the person presses
- * Book: the card then calls the same booking RPCs the Schedule page calls, as
- * the signed-in person, so the database still refuses an overlap, a missing
- * qualification or a booking that breaks a rule.
- */
 
 export const BOOKING_CREATE_TOOL = 'sheetbase.booking.create'
 export const BOOKING_MOVE_TOOL = 'sheetbase.booking.move'
 export const BOOKING_CANCEL_TOOL = 'sheetbase.booking.cancel'
 
-/** "2026-11-06T09:30": a wall-clock time on the person's own clock. */
 export const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
 
 const localDateTime = z
@@ -108,10 +96,6 @@ export const proposeBookingCancelSchema = z.strictObject({
   bookingId: z.string().uuid().describe('The booking, from a schedule lookup.'),
 })
 
-/**
- * What a booking card does when the person presses its button. Plain data,
- * built and checked on the server, run in the browser as the person.
- */
 export type AssistantAction =
   | BenchAction
   | {
@@ -151,9 +135,22 @@ export type AssistantAction =
 
 export type AssistantActionKind = AssistantAction['kind']
 
-const FEATURES_WITH_CARDS: readonly FeatureAssistant[] = FEATURE_ASSISTANTS
+interface CardFeature {
+  readonly isAction: (action: { kind: string }) => action is never
+  readonly run: (
+    client: DataClient,
+    action: never,
+  ) => Promise<FeatureActionResult | undefined | void>
+}
 
-/** Run a card's action through the ordinary booking RPCs. */
+const FEATURES_WITH_CARDS: readonly CardFeature[] = FEATURE_ASSISTANTS.map(
+  (feature) => ({
+    isAction: (action: { kind: string }): action is never =>
+      feature.isAction(action),
+    run: feature.run,
+  }),
+)
+
 export async function runAssistantAction(
   client: DataClient,
   action: AssistantAction,
@@ -190,7 +187,6 @@ export async function runAssistantAction(
       return
     default: {
       if (isPlanningAction(action)) {
-        // Planning jobs load only when a card's button is pressed.
         const { runPlanningAction } = await loadChunk(
           () => import('./assistant-planning-run'),
         )
@@ -199,7 +195,6 @@ export async function runAssistantAction(
       }
 
       if (isLabworkAction(action)) {
-        // Lab-work jobs load only when a card's button is pressed.
         const { runLabworkAction } = await loadChunk(
           () => import('./assistant-labwork-run'),
         )
@@ -208,7 +203,6 @@ export async function runAssistantAction(
       }
 
       if (isExtensionToolAction(action)) {
-        // Extension tools load only when a card's button is pressed.
         const { runExtensionToolAction } = await loadChunk(
           () => import('./assistant-extensions-run'),
         )
@@ -233,7 +227,6 @@ export async function runAssistantAction(
       }
 
       if (isStudiesAction(action)) {
-        // Planning and reporting jobs load only when a card's button is pressed.
         const { runStudiesAction } = await loadChunk(
           () => import('./assistant-studies-run'),
         )
@@ -258,7 +251,6 @@ export async function runAssistantAction(
       }
 
       if (isPlatesAction(action)) {
-        // Plate jobs load only when a card's button is pressed.
         const { runPlatesAction } = await loadChunk(
           () => import('./assistant-plates-run'),
         )
@@ -266,7 +258,6 @@ export async function runAssistantAction(
         return runPlatesAction(client, action)
       }
 
-      // Each feature folder's cards (`src/features/<name>/assistant.ts`).
       for (const feature of FEATURES_WITH_CARDS) {
         if (feature.isAction(action)) {
           return (await feature.run(client, action)) ?? undefined
@@ -274,7 +265,6 @@ export async function runAssistantAction(
       }
 
       if (isUpkeepAction(action)) {
-        // Upkeep jobs load only when a card's button is pressed.
         const { runUpkeepAction } = await loadChunk(
           () => import('./assistant-upkeep-run'),
         )
@@ -282,8 +272,6 @@ export async function runAssistantAction(
         return runUpkeepAction(client, action)
       }
 
-      // Bench jobs load only when a card's button is pressed. Every other
-      // kind was handled above, feature cards included.
       const { runBenchAction } = await loadChunk(
         () => import('./assistant-bench-run'),
       )
@@ -293,11 +281,6 @@ export async function runAssistantAction(
     }
   }
 }
-
-// ---------------------------------------------------------------------------
-// Wall-clock helpers. The person thinks in their own zone; the database stores
-// instants. Kept free of the browser so the server can use them.
-// ---------------------------------------------------------------------------
 
 function offsetMs(instant: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -328,19 +311,17 @@ function offsetMs(instant: Date, timeZone: string): number {
   )
 }
 
-/** The instant a wall-clock "YYYY-MM-DDTHH:MM" names in `timeZone`. */
 export function instantFromLocal(local: string, timeZone: string): Date {
   const [date, time] = local.split('T')
   const [y, m, d] = date.split('-').map(Number)
   const [hh, mm] = time.split(':').map(Number)
   const wall = Date.UTC(y, m - 1, d, hh, mm)
-  // Two passes settle the offset either side of a clock change.
+
   const first = wall - offsetMs(new Date(wall), timeZone)
 
   return new Date(wall - offsetMs(new Date(first), timeZone))
 }
 
-/** "2026-11-06T09:30" for an instant on `timeZone`'s clock. */
 export function localFromInstant(instant: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -360,7 +341,6 @@ export function localFromInstant(instant: Date, timeZone: string): string {
   return `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}`
 }
 
-/** "Fri 6 Nov, 09:30–11:00" for the card and the model. */
 export function describeSlot(start: Date, end: Date, timeZone: string): string {
   const day = new Intl.DateTimeFormat('en-GB', {
     timeZone,
@@ -395,12 +375,6 @@ export interface BusyInterval {
   end: Date
 }
 
-/**
- * Free stretches of at least `minutes` inside each day's working hours,
- * earliest first, never in the past. A stretch is the whole gap ("free
- * 08:00–12:30"), so the person can pick any start inside it. Starts snap to
- * the next quarter hour so a suggestion reads like a person would book it.
- */
 export function findFreeGaps(input: {
   busy: readonly BusyInterval[]
   days: readonly string[]

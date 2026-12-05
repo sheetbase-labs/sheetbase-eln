@@ -1,11 +1,3 @@
-/**
- * Pipeline authoring helpers: the parameter and step lists the Steps editor
- * edits, as pure functions over the configuration's own shapes. The shared
- * validator (`validatePipelineConfig`) stays the judge of what is acceptable;
- * these only keep an edit from producing something it can never accept (a
- * required parameter with a default, a skip pointing at a step that was
- * removed).
- */
 import {
   DEFAULT_SQL_STATEMENT,
   isStarterStatement,
@@ -42,7 +34,6 @@ export function addParameter(list: PipelineParameter[]): PipelineParameter[] {
   ]
 }
 
-/** A parameter's default as the type's value, or undefined for blank/invalid. */
 export function parseDefault(
   type: ParameterType,
   text: string,
@@ -80,7 +71,6 @@ export function updateParameter(
     if (position !== index) return parameter
     const next = { ...parameter, ...patch }
 
-    // A required parameter has no default, and a default belongs to a type.
     if (next.required || patch.type !== undefined) delete next.default
 
     if (next.default === undefined) delete next.default
@@ -110,12 +100,6 @@ export function addStep(list: PipelineStep[]): PipelineStep[] {
   ]
 }
 
-/**
- * Change a step's language. An untouched starter statement is swapped for the
- * other language's starter, so choosing Python never leaves SQL in the editor
- * (and the reverse); anything the person has written is kept as it is, and a
- * Python-only data contract goes with the language.
- */
 export function setStepLanguage(
   list: PipelineStep[],
   index: number,
@@ -125,8 +109,6 @@ export function setStepLanguage(
   return list.map((step, position) => {
     if (position !== index || step.language === language) return step
 
-    // A plugin step has no code or data contract; a pause for a person carries
-    // over, and the plugin it runs starts empty.
     if (language === 'plugin' || language === 'web_call') {
       const { contract: _contract, ...rest } = step
 
@@ -152,7 +134,6 @@ export function setStepLanguage(
   })
 }
 
-/** Choose which plugin step a plugin step runs; its settings start empty. */
 export function setStepPlugin(
   list: PipelineStep[],
   index: number,
@@ -166,10 +147,6 @@ export function setStepPlugin(
   })
 }
 
-/**
- * The statement to show after a language change: an untouched starter becomes
- * the new language's starter; code the person wrote is left alone.
- */
 export function statementForLanguage(
   statement: string,
   language: 'sql' | 'python',
@@ -192,7 +169,6 @@ export function updateStep(
   return list.map((step, position) => {
     if (position === index) return { ...step, ...patch }
 
-    // A rename follows the skips that pointed at the old name.
     if (
       renamed &&
       newName !== undefined &&
@@ -213,7 +189,6 @@ export function updateStep(
   })
 }
 
-/** Set or clear a Python step's data contract. */
 export function setStepContract(
   list: PipelineStep[],
   index: number,
@@ -266,7 +241,6 @@ export function removeStep(
   })
 }
 
-/** The confirm a step starts with: one optional note, 24 hours, ask again. */
 export function defaultConfirm(askedUserIds: string[]): PipelineStepConfirm {
   return {
     fields: [{ key: 'note', label: 'Note', type: 'text', required: false }],
@@ -301,11 +275,6 @@ export function setConfirmPatch(
   return setStepConfirm(list, index, { ...confirm, ...patch })
 }
 
-/**
- * A pipeline key suggested from its name: lower-case words joined by `_`, in
- * the shape the database accepts (a letter first, then letters, digits and
- * underscores, at most 60 characters). Empty when the name has nothing to use.
- */
 export function suggestPipelineKey(name: string): string {
   const slug = name
     .normalize('NFKD')
@@ -320,8 +289,6 @@ export function suggestPipelineKey(name: string): string {
   return lettered.slice(0, 60).replace(/_+$/, '')
 }
 
-/** The result column feeding a schema field, or '' when the column is called
- * the same as the field (the default). */
 export function columnForField(
   mapping: Record<string, string> | null | undefined,
   fieldKey: string,
@@ -333,8 +300,6 @@ export function columnForField(
   return ''
 }
 
-/** Feed a schema field from a differently named result column; an empty or
- * identical column clears the mapping. Returns null when nothing is mapped. */
 export function setFieldColumn(
   mapping: Record<string, string> | null | undefined,
   fieldKey: string,
@@ -354,15 +319,11 @@ export function setFieldColumn(
 }
 
 export interface OutputFit {
-  /** Required schema fields no result column feeds. */
   missing: string[]
-  /** Result columns that no schema field takes. */
+
   unmatched: string[]
 }
 
-/** How a known set of result columns lines up with a schema's fields, using
- * the same rule as the executor: a column feeds the field its mapping names,
- * or the field with its own name. */
 export function checkOutputFit(
   fields: ReadonlyArray<{ key: string; required: boolean }>,
   mapping: Record<string, string> | null | undefined,

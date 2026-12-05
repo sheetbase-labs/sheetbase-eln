@@ -16,27 +16,12 @@ import { OverflowTabs } from '#/components/ui/overflow-tabs'
 import { TabsRoot, TabsPanel } from '#/components/ui/tabs'
 import { cn } from '#/lib/utils'
 
-/**
- * EXP-04.4 — the Notebook inspector tabs. The right-hand panel switches
- * between Properties (the selected cell), Comments and History. It is
- * presentational: it renders the facts it is given and names the facts it does
- * not have, so a missing instrument, capture or edit record reads as
- * unavailable rather than as a blank placeholder.
- *
- * Properties content is built from facts that already exist (the sheet
- * column's `FieldDefinition`, the bound value and its `BoundValueState`
- * provenance). Comments and History are supplied by the route so it can reuse
- * the existing `CommentPanel`/`ThreadPanel` (block and row threads) and
- * `NotebookHistoryPanel` (record history) unchanged.
- */
-
 export type NotebookInspectorTab = 'properties' | 'comments' | 'history'
 
 export interface NotebookInspectorCellValue {
-  /** Formatted display text of the stored value; `null` when none is stored. */
   display: string | null
   unit?: string | null
-  /** Honest note when the value could not be resolved or formatted. */
+
   note?: string | null
 }
 
@@ -47,14 +32,14 @@ export interface NotebookInspectorCellValidation {
   state: NotebookInspectorValidationState
   headline?: string | null
   detail?: string | null
-  /** The rule the value was measured against, when one is known. */
+
   rule?: string | null
 }
 
 export interface NotebookInspectorProvenance {
   dataset?: {
     label: string
-    /** Stable-UUID route target; the label is shown as-is. */
+
     datasetId?: string | null
     rowLabel?: string | null
   } | null
@@ -74,7 +59,6 @@ export interface NotebookInspectorColumn {
 }
 
 export interface NotebookInspectorCellFacts {
-  /** Dotted context line, e.g. "Clarification runs · row 9 · Turbidity out". */
   subject?: string | null
   value: NotebookInspectorCellValue
   validation?: NotebookInspectorCellValidation | null
@@ -83,7 +67,6 @@ export interface NotebookInspectorCellFacts {
 }
 
 function FactRow({ label, value }: { label: string; value?: React.ReactNode }) {
-  // A fact nobody recorded isn't worth a row of "Not available".
   if (value == null) return null
 
   return (
@@ -194,8 +177,6 @@ function ColumnSection({ column }: { column: NotebookInspectorColumn | null }) {
   )
 }
 
-// Notice has no success tone. Valid and unevaluated values remain neutral;
-// their headlines distinguish the states without inventing a validation result.
 const VALIDATION_PRESENTATION = {
   valid: {
     tone: 'info',
@@ -225,7 +206,6 @@ function ValidationSection({
   validation: NotebookInspectorCellValidation | null
   actions?: React.ReactNode
 }) {
-  // A cell with no rule and nothing to do has nothing to say here.
   if (!validation && !actions) return null
   const presentation = VALIDATION_PRESENTATION[validation?.state ?? 'unknown']
 
@@ -246,7 +226,6 @@ function ValidationSection({
   )
 }
 
-/** The Properties tab — the selected cell's value, validation, provenance and column. */
 export function NotebookCellProperties({
   cell,
   actions,
@@ -297,13 +276,12 @@ export function NotebookCellProperties({
 }
 
 export interface NotebookInspectorProps {
-  /** Selected-cell facts for the Properties tab; `null` when nothing is selected. */
   cell?: NotebookInspectorCellFacts | null
-  /** Validation actions (for example the dataset `ValueActions`). */
+
   actions?: React.ReactNode
-  /** Comments content — reuse `CommentPanel`/`ThreadPanel` (block and row threads). */
+
   comments?: React.ReactNode
-  /** History content — reuse `NotebookHistoryPanel` (record history). */
+
   history?: React.ReactNode
   commentsCount?: number
   historyCount?: number
@@ -386,7 +364,6 @@ export function NotebookInspector({
   )
 }
 
-/** Where a cell's value comes from: a dataset as a link, else its label. */
 function SourceFact({
   dataset,
 }: {
@@ -411,8 +388,6 @@ function SourceFact({
   )
 }
 
-/** The dataset a bound cell comes from, named the way people know it: its
- * DS- number as a link and its name. An internal row key is never shown. */
 function DatasetSource({
   datasetId,
   label,

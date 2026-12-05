@@ -1,9 +1,3 @@
-/**
- * The current step of an experiment (migration 0103): finishing a step stamps
- * who and when, results land beside their step, status comes from the evidence,
- * and the change feed hears about all of it.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -38,7 +32,6 @@ async function experimentWithSteps(
   title: string,
   texts: string[],
 ): Promise<{ recordId: string; stepIds: string[] }> {
-  // The steps are copied into the experiment when its protocol is pinned.
   const protocol = crypto.randomUUID()
   await migrator.query(
     `insert into api.records(id,workspace_id,kind,identifier,title,status,created_by_user_id)
@@ -310,7 +303,7 @@ describe('events', () => {
     await owner.query(`select api.add_step_result($1,'OD','0.4')`, [stepIds[0]])
     await owner.query(`select api.set_step_done($1)`, [stepIds[0]])
     await owner.query(`select api.set_step_done($1, false)`, [stepIds[0]])
-    // Saving a note on a finished step is not a new event.
+
     await owner.query(`select api.set_step_done($1, true, 'noted')`, [
       stepIds[0],
     ])
@@ -359,7 +352,7 @@ describe('events', () => {
         ]),
       ],
     )
-    // The result needs a label and a value, the finish needs only the step.
+
     expect(errors.rows[0].errors).toHaveLength(2)
   })
 })

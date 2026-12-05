@@ -1,11 +1,3 @@
-/**
- * INT-02 — instrument file pickup endpoint.
- *
- * POST /api/connectors/pickup?connector=<key>&fileName=<name>[&parser=<id>]
- * with the raw file as the request body and a personal API token as
- * `Authorization: Bearer`. See src/lib/connectors/pickup.server.ts and
- * scripts/instrument-agent.mjs.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { db } from '#/db/client.server'

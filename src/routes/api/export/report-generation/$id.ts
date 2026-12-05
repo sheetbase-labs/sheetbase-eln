@@ -1,7 +1,3 @@
-/**
- * A generated report as a Word document, a PDF or the stored HTML
- * (`?format=docx|pdf|html`).
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleReportGenerationExport } from '#/lib/export/routes'

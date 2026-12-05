@@ -15,34 +15,24 @@ import {
 import type { DataClient } from './data-client'
 import type { ScientificColumnWire } from './scientific-sheet-data'
 
-/** The row a fake `insert` receives. */
 type InsertRow = Parameters<DataClient['insert']>[1]
 
-/** The arguments a fake `rpc` receives. */
 type RpcArgs = Parameters<DataClient['rpc']>[1]
 
-/** What the catalogue answers a Dataset create with in these tests. */
 interface CreatedDatasetReply {
   id: string
   name?: string
   revision?: number
 }
 
-/** What a Dataset RPC answers with in these tests. */
 interface RpcReply {
   ok?: boolean
   id?: string
   datasetRevision?: number
 }
 
-/** Either reply a fake answers with. */
 type FakeReply = CreatedDatasetReply | RpcReply
 
-/**
- * The DataClient these tests work against: only the methods a test supplies
- * answer, and every other method refuses, so a call the test did not plan fails
- * loudly instead of reaching the network.
- */
 function fakeDataClient(overrides: Partial<DataClient> = {}): DataClient {
   const refuse = () =>
     Promise.reject(new Error('This test answers no other client method.'))
@@ -58,7 +48,6 @@ function fakeDataClient(overrides: Partial<DataClient> = {}): DataClient {
   }
 }
 
-/** An `insert` that records each call and answers with the fixed reply. */
 function insertReturning(reply: FakeReply) {
   const calls: Array<Parameters<DataClient['insert']>> = []
 
@@ -75,7 +64,6 @@ function insertReturning(reply: FakeReply) {
   return { calls, insert }
 }
 
-/** An `rpc` that records each call and answers with the fixed reply. */
 function rpcReturning(reply: FakeReply) {
   const calls: Array<Parameters<DataClient['rpc']>> = []
 
@@ -195,8 +183,7 @@ describe('createDataset', () => {
           name: 'HPLC results',
           description: 'live',
           primary_project_id: null,
-          // The catalogue has no database-side default for the creator, so a
-          // create that is given no person records none rather than guessing.
+
           created_by_user_id: null,
         },
       ],

@@ -1,7 +1,3 @@
-/**
- * In linked panes a grid reports the row it has selected and takes the row the
- * pane it follows selects, when it has that row.
- */
 import {
   act,
   cleanup,
@@ -42,7 +38,6 @@ const columns: RegistryColumn<Row>[] = [
 
 afterEach(cleanup)
 
-/** A list shows no tick boxes until a row is ticked; Space on the focused row ticks it. */
 async function startTicking(cell: HTMLElement) {
   const tr = cell.closest('tr')
 

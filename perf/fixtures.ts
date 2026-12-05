@@ -1,21 +1,3 @@
-/**
- * PLAT-05 — deterministic performance fixtures.
- *
- * Creates a fixed-ID benchmark workspace with:
- *   - canonical Records (samples) for reference targets and search;
- *   - Dataset Schemas in three shapes (narrow / medium / wide);
- *   - Datasets at 1k / 10k / 50k / 100k rows on the medium schema, plus
- *     narrow@50k and wide@10k;
- *   - Dataset Versions seeded directly (set-based) so version reads and
- *     Pipeline inputs do not pay the snapshot cost in every harness run;
- *   - one published Pipeline Definition (with an input Dataset Version) and
- *     an optional schedule population for scheduler-scale runs.
- *
- * Fixture setup is privileged local SQL (like the CORE-02.6 benchmark).
- * Product-facing measurements always go through canonical RPCs.
- *
- * Run: `pnpm perf:seed` (all sizes) or `pnpm perf:seed --sizes 1k,10k`.
- */
 import type { Client } from 'pg'
 
 import { adminClient, assertPerfEnvironment, elapsed } from './lib/common'
@@ -81,7 +63,6 @@ export interface BenchField {
 const fid = (prefix: string, ordinal: number) =>
   `${prefix}${String(ordinal).padStart(12, '0')}`
 
-/** Reference fields must declare model relationship metadata to publish. */
 const REFERENCE_FIELD = {
   target: { kind: 'model', modelKey: 'sample' },
   cardinality: 'one',
@@ -338,7 +319,6 @@ function valueColumn(logicalType: string): string {
   }
 }
 
-/** Deterministic per-(row-index, ordinal) value expression for the typed column. */
 function valueExpr(
   field: BenchField,
   ordinal: number,
@@ -360,7 +340,7 @@ function valueExpr(
     case 'timestamp':
       return `timestamptz '2024-01-01 00:00:00+00' + make_interval(secs => (${i} + ${ordinal} * 7) % 31536000)`
     case 'category':
-      return `('${CATEGORY_OPTIONS[0].id}'::uuid)` // fixed option 0 for stable selectivity
+      return `('${CATEGORY_OPTIONS[0].id}'::uuid)`
     case 'text':
     default:
       return `'W-'||lpad(${i}::text,8,'0')||'-'||${ordinal}`
@@ -523,7 +503,6 @@ async function seedDataset(
     [fixture.rowPrefix, datasetId, FIXTURE.workspace, fixture.rows],
   )
 
-  // One INSERT with per-typed-column CASE expressions, keyed by display order.
   const ordinalExpr = (matching: Array<[number, string]>) => {
     if (matching.length === 0) return 'NULL'
 
@@ -586,7 +565,7 @@ async function seedDataset(
       and f.cardinality = 'one'`
 
   await admin.query(sql, [datasetId, fixture.schemaVersionId])
-  // Single-value rows for `many` fields (v1 pipelines expose the first value).
+
   const manyFields = fields.filter((f) => f.cardinality === 'many')
 
   if (manyFields.length > 0) {
@@ -608,7 +587,6 @@ async function seedDataset(
   }
 }
 
-/** Direct, set-based seeding of a Dataset Version (mirrors snapshot shape). */
 async function seedVersion(
   admin: Client,
   fixture: DatasetFixture,
@@ -642,7 +620,6 @@ async function seedVersion(
 }
 
 async function seedPipeline(admin: Client): Promise<void> {
-  // Definition + published version with a single 'measurements' input.
   await admin.query(
     `insert into api.pipeline_definitions(
        id,workspace_id,key,name,lifecycle,created_by_user_id
@@ -697,7 +674,6 @@ export interface SchedulePopulation {
   eventScheduleIds: string[]
 }
 
-/** Seed N interval schedules (not yet due) plus a few event schedules. */
 export async function seedSchedules(
   admin: Client,
   count: number,
@@ -786,9 +762,7 @@ export async function cleanup(admin: Client): Promise<void> {
     [FIXTURE.workspace],
   )
   const versionIds = Object.values(FIXTURE.versions)
-  // Immutable version tables require the mutation triggers disabled for
-  // privileged cleanup of disposable benchmark objects (migrator owns the
-  // tables, so trigger disable is authoritative).
+
   await admin.query(
     `alter table api.dataset_versions disable trigger prevent_dataset_version_mutation`,
   )
@@ -800,9 +774,6 @@ export async function cleanup(admin: Client): Promise<void> {
   )
 
   try {
-    // Leftover snapshot/benchmark versions may exist; clear children for EVERY
-    // workspace version before any version row is deleted (the RI constraint
-    // triggers stay enabled and reject a parent delete with live children).
     await admin.query(
       `delete from api.dataset_version_values
         where dataset_version_id in (select id from api.dataset_versions where workspace_id=$1)`,
@@ -893,9 +864,7 @@ export async function cleanup(admin: Client): Promise<void> {
   await admin.query(`delete from api.records where workspace_id=$1`, [
     FIXTURE.workspace,
   ])
-  // Sheet artifacts guard deletes via user triggers; disable them for
-  // privileged cleanup of disposable benchmark objects, like the dataset
-  // version mutation triggers above.
+
   await admin.query(
     `alter table api.sheet_instances disable trigger guard_sheet_instance`,
   )
@@ -934,8 +903,6 @@ export async function cleanup(admin: Client): Promise<void> {
   await admin.query(`delete from api.projects where workspace_id=$1`, [
     FIXTURE.workspace,
   ])
-  // The workspace, user and membership persist across runs (the seed is
-  // idempotent); everything above is recreated from scratch each time.
 }
 
 async function main(): Promise<void> {

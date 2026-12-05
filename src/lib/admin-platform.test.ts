@@ -1,4 +1,3 @@
-/** ADMIN-03 — platform health attention builders and quota context. */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -204,7 +203,7 @@ describe('R5-CONFIG-01 configured plan limits', () => {
     expect(usageWarnLevel(89, 100)).toBe('warning')
     expect(usageWarnLevel(90, 100)).toBe('danger')
     expect(usageWarnLevel(150, 100)).toBe('danger')
-    // Unmeasured / unlimited figures never get a threshold.
+
     expect(usageWarnLevel(5, null)).toBeNull()
     expect(usageWarnLevel(5, 0)).toBeNull()
   })

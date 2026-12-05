@@ -9,28 +9,20 @@ const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const
 const FREQUENCIES = ['none', 'daily', 'weekly', 'monthly'] as const
 const END_MODES = ['count', 'date'] as const
 
-/** The frequency a selected option names; anything else does not repeat. */
 function frequencyOf(optionValue: string): RepeatForm['frequency'] {
   return FREQUENCIES.find((frequency) => frequency === optionValue) ?? 'none'
 }
 
-/** The end mode a selected option names; anything else ends after a count. */
 function endModeOf(optionValue: string): RepeatForm['endMode'] {
   return END_MODES.find((mode) => mode === optionValue) ?? 'count'
 }
 
-/** The copy key for a repeat's unit; the fields render it only while repeating. */
 function repeatUnitOf(
   frequency: RepeatForm['frequency'],
 ): 'daily' | 'weekly' | 'monthly' {
   return frequency === 'none' ? 'daily' : frequency
 }
 
-/**
- * How often something repeats and when it stops: the fields a booking and an
- * experiment schedule share. Controlled; the owner keeps the `RepeatForm` and
- * checks it with `repeatFormError` before it asks the database.
- */
 export function RepeatFields({
   value,
   onChange,
@@ -39,9 +31,9 @@ export function RepeatFields({
 }: {
   value: RepeatForm
   onChange: (next: RepeatForm) => void
-  /** The day the first one falls on; weekly repeats start from its weekday. */
+
   firstDay: string
-  /** A booking can also not repeat; an experiment schedule always does. */
+
   allowNone?: boolean
 }) {
   const set = (patch: Partial<RepeatForm>) => onChange({ ...value, ...patch })
@@ -56,7 +48,7 @@ export function RepeatFields({
             const frequency = frequencyOf(e.target.value)
             set({
               frequency,
-              // A weekly repeat starts on the day it was first set for.
+
               weekdays:
                 frequency === 'weekly' && value.weekdays.length === 0
                   ? [isoWeekday(firstDay)]

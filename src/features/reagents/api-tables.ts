@@ -1,6 +1,5 @@
 import type { LabTable } from '#/lib/lab-api-surface'
 
-/** Material stock tables tokens may read (`lab:read`). */
 export const REAGENT_LAB_TABLES = {
   reagent_movements: {
     summary:

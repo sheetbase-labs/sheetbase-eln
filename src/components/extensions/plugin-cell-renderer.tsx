@@ -1,17 +1,3 @@
-/**
- * Table cells drawn by a plugin's own code.
- *
- * A cell renderer is a UI bundle (a table cell point's `render`). One hidden
- * sandboxed frame per renderer is started the first time a cell needs it; the
- * cells on screen are sent to it in batches and it hands back, for each, SVG
- * markup, a `data:image/…;base64,` picture or plain text. Sheetbase draws what
- * comes back: SVG goes through the same sanitizer as every plugin SVG and a
- * picture is only ever shown as an image, so no plugin code runs in a cell.
- *
- * Answers are remembered for the page's lifetime, per renderer and value, and
- * dropped when the theme changes, because a renderer can draw in the app's
- * colours.
- */
 import * as React from 'react'
 import { z } from 'zod'
 
@@ -28,12 +14,10 @@ export interface RenderedCell {
   tone?: keyof typeof TONE_CLASSES
 }
 
-/** A cell value as the sheet holds it: the same JSON a block payload carries. */
 type PluginCellValue = z.core.util.JSONType
 
 const IMAGE_RE = /^data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/
 
-/** One cell of a renderer's answer, decoded from the frame's message. */
 const renderedAnswerSchema = z.looseObject({
   key: z.number(),
   svg: z.string().optional().catch(undefined),
@@ -44,7 +28,6 @@ const renderedAnswerSchema = z.looseObject({
 
 type RenderedAnswer = z.infer<typeof renderedAnswerSchema>
 
-/** A message from a renderer's frame: the frame protocol's own envelope. */
 const frameMessageSchema = z.looseObject({
   sb: z.literal(1),
   type: z.string(),
@@ -57,7 +40,6 @@ function isTone(key: string): key is keyof typeof TONE_CLASSES {
   return Object.hasOwn(TONE_CLASSES, key)
 }
 
-/** What a renderer sent back for one cell, kept only if it is one of the shapes Sheetbase draws. */
 function checked(answer: RenderedAnswer): RenderedCell | null {
   const out: RenderedCell = {}
 
@@ -220,7 +202,6 @@ function hostFor(extensionKey: string, itemId: string): RendererHost {
   return host
 }
 
-/** One cell, drawn by a plugin's renderer. Shows a dash until the renderer has answered, and again if it cannot. */
 export function PluginCell({
   extensionKey,
   itemId,
@@ -237,18 +218,26 @@ export function PluginCell({
   )
 
   const key = JSON.stringify(value ?? null)
+  const valueRef = React.useRef(value)
+
+  React.useEffect(() => {
+    valueRef.current = value
+  }, [value])
+
   React.useEffect(() => {
     let live = true
     setCell(undefined)
 
-    if (value === null || value === undefined || value === '') {
+    const current = valueRef.current
+
+    if (current === null || current === undefined || current === '') {
       setCell(null)
 
       return
     }
 
     void hostFor(extensionKey, itemId)
-      .render(value)
+      .render(current)
       .then((answer) => {
         if (live) setCell(answer)
       })
@@ -256,8 +245,6 @@ export function PluginCell({
     return () => {
       live = false
     }
-    // `key` stands for the value, so an unchanged value is not drawn again.
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- The value is read through `key`, which is its JSON form: listing `value` would re-run the effect for a new object with the same contents.
   }, [extensionKey, itemId, key])
 
   if (cell === undefined || cell === null)

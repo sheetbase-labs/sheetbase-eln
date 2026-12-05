@@ -1,4 +1,3 @@
-/** Words on the sheet cards, read as `t('features.sheetComposition.…')`. */
 export const copy = {
   cards: {
     materialize: {

@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterContextProvider,
+} from '@tanstack/react-router'
+import {
   act,
   cleanup,
   fireEvent,
@@ -23,64 +30,98 @@ import {
 
 import { AppShell } from './app-shell'
 import { getShellCounts } from '#/lib/shell-counts.server'
-import {
-  fetchUserPreferences,
-  setActiveWorkspace,
-  setNavFolded,
-  setUserPreference,
-} from '#/lib/user-preferences'
+import type { ShellCountClient } from '#/lib/shell-counts.server'
+import type { DataClient } from '#/lib/data-client'
+import type { JsonObject } from '#/lib/workspace-admin'
 import type { UserPreferences } from '#/lib/user-preferences'
 import type { Notification } from '#/components/types'
 import { registerWorkspaceLeave } from '#/components/workspace/workspace-navigation'
 
-const { signOut, navigate, invalidate, cancelQueries, clearQueries, goBack } =
-  vi.hoisted(() => ({
-    signOut: vi.fn(),
-    navigate: vi.fn(),
-    invalidate: vi.fn(),
-    cancelQueries: vi.fn(),
-    clearQueries: vi.fn(),
-    goBack: vi.fn(),
-  }))
+const signOut = vi.fn<
+  () => Promise<{
+    data?: { success?: boolean } | null
+    error?: { message?: string } | null
+  }>
+>()
 
-/** SHELL-02: the bell's write. Mocked so the test can prove it happens. */
-const { markNotificationsRead } = vi.hoisted(() => ({
-  markNotificationsRead: vi.fn(async () => 1),
-}))
+let preferences: UserPreferences | null | Promise<UserPreferences | null> = null
+let notificationsFail = false
+let switchReject = false
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The shell calls this module's write directly and takes no transport parameter; the double records the call the bell makes so the test can prove it happened.
-vi.mock('#/lib/notifications-data', () => ({ markNotificationsRead }))
+interface PreferenceWire {
+  appearance: UserPreferences['appearance']
+  nav_collapsed: boolean
+  nav_folded: string[]
+}
 
-/**
- * QA4-Shell-Badge: the reads the real server count runs, so one test can drive
- * a failed Inbox read all the way into the badge.
- */
-const { shellConnect, shellQuery } = vi.hoisted(() => ({
-  shellConnect: vi.fn(),
-  shellQuery: vi.fn(),
-}))
+interface ProfileWire {
+  initials: string
+  job_title: string
+}
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The badge read runs a server count on the shared database client, which needs a live PostgreSQL that a unit test has no process for; the double answers that one query.
-vi.mock('#/db/client.server', () => ({
-  db: { $client: { connect: shellConnect, query: shellQuery } },
-}))
+const list = vi.fn(
+  async (resource: string): Promise<Array<PreferenceWire | ProfileWire>> => {
+    if (resource === 'user_preferences') {
+      const value = await preferences
 
-/** The path the mocked router reports; MOB-01.1's back button depends on it. */
+      return value
+        ? [
+            {
+              appearance: value.appearance,
+              nav_collapsed: value.navCollapsed,
+              nav_folded: value.navFolded,
+            },
+          ]
+        : []
+    }
+
+    if (resource === 'rpc/my_profile')
+      return [{ initials: 'GP', job_title: 'Scientist' }]
+
+    return []
+  },
+)
+
+const rpc = vi.fn(
+  async (name: string, _args: JsonObject): Promise<number | null> => {
+    if (name === 'mark_notifications_read') {
+      if (notificationsFail) throw new Error('offline')
+
+      return 1
+    }
+
+    if (name === 'set_active_workspace' && switchReject)
+      throw new Error('denied')
+
+    return null
+  },
+)
+
+const client: DataClient = {
+  // SAFETY: the fixture list is the wire row array the caller's T names.
+  list: async <T,>(resource: string) => (await list(resource)) as T[],
+  // SAFETY: the fixture RPC value is the JSON answer the caller's T names.
+  rpc: async <T,>(name: string, args: JsonObject) =>
+    (await rpc(name, args)) as T,
+  count: async () => 0,
+  // SAFETY: every write in this suite is unused; the empty wire value is the result type T.
+  insert: async <T,>() => ({}) as T,
+  // SAFETY: every write in this suite is unused; the empty row list is the result type T[].
+  patch: async <T,>() => [] as T[],
+  remove: async () => [],
+}
+
 const routerPath = { current: '/' }
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Signing out is a Better Auth browser call to a live server; the double records the call the account menu makes.
-vi.mock('#/lib/auth-client', () => ({ authClient: { signOut } }))
 
 beforeEach(() => {
   vi.clearAllMocks()
-  // The collapse preference is mirrored in localStorage; clear it so a test that
-  // toggles the rail cannot decide the starting state of the next one.
+  preferences = null
+  notificationsFail = false
+  switchReject = false
   localStorage.clear()
   signOut.mockResolvedValue({ data: { success: true }, error: null })
 })
 
-// `mod` is ⌘ on macOS, Ctrl elsewhere; pin the platform so the ⌘B binding is
-// exercised deterministically.
 beforeAll(() => {
   Object.defineProperty(window.navigator, 'platform', {
     value: 'MacIntel',
@@ -88,88 +129,9 @@ beforeAll(() => {
   })
 })
 
-// Files share a worker, and a later one would go on running as a Mac: the
-// notebook editor then reads Ctrl+A as a plain key and never selects its text.
 afterAll(() => {
   Reflect.deleteProperty(window.navigator, 'platform')
 })
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The app shell is built from the generated route tree and renders inside the root route; this suite renders it alone and needs only the router context and navigation the shell reads, with every other export real.
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    params,
-    children,
-    className,
-    onClick,
-    'aria-label': ariaLabel,
-    activeProps,
-    inactiveProps,
-  }: {
-    to?: string
-    params?: Record<string, string>
-    children?: React.ReactNode
-    className?: string
-    onClick?: React.MouseEventHandler<HTMLAnchorElement>
-    'aria-label'?: string
-    activeOptions?: { exact?: boolean }
-    activeProps?: React.AnchorHTMLAttributes<HTMLAnchorElement>
-    inactiveProps?: React.AnchorHTMLAttributes<HTMLAnchorElement>
-  }) => (
-    <a
-      href={
-        to?.replace(
-          /\$([A-Za-z]+)/g,
-          (segment, key: string) => params?.[key] ?? segment,
-        ) ?? '#'
-      }
-      className={className}
-      aria-label={ariaLabel}
-      onClick={onClick}
-      {...(to === routerPath.current ? activeProps : inactiveProps)}
-    >
-      {children}
-    </a>
-  ),
-  useNavigate: () => navigate,
-  useRouter: () => ({
-    invalidate,
-    navigate,
-    history: { back: goBack },
-    options: {
-      context: { queryClient: { cancelQueries, clear: clearQueries } },
-    },
-  }),
-  useRouterState: <Selected,>({
-    select,
-  }: {
-    select: (state: { location: { pathname: string } }) => Selected
-  }) => select({ location: { pathname: routerPath.current } }),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The shell's keybinding is what this suite proves, not the palette's contents; the double reports whether the shell reached it.
-vi.mock('#/components/search/search-palette', () => ({
-  // The shell's binding is what is under test here, not the palette's
-  // contents: the mock reports `open` so a test can see ⌘K reach it.
-  SearchPalette: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog" aria-label="Search palette" /> : null,
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The shell creates its data client at import time; the double keeps those reads off the network so the suite exercises the shell itself.
-vi.mock('#/lib/data-client', () => ({
-  createDataClient: () => ({}),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Preferences are read and written through server functions that need a signed-in session on a live server; the double supplies the shell's own preference reads.
-vi.mock('#/lib/user-preferences', () => ({
-  fetchUserPreferences: vi.fn(async () => ({ navCollapsed: false })),
-  setUserPreference: vi.fn(async () => {}),
-  setNavFolded: vi.fn(async () => {}),
-  setUserAppearance: vi.fn(async () => {}),
-  setActiveWorkspace: vi.fn(async () => {}),
-  myProfileQueryKey: ['my-profile'],
-  fetchMyProfile: vi.fn(async () => ({ initials: '', jobTitle: '' })),
-}))
 
 afterEach(cleanup)
 
@@ -177,29 +139,74 @@ function renderShell(
   overrides: Partial<React.ComponentProps<typeof AppShell>['data']> = {},
   children: React.ReactNode = <p>Content</p>,
 ) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AppShell
-        data={{
-          me: { id: 'u-1', name: 'Gareth P.', initials: 'GP', role: 'Member' },
-          notifications: [],
-          pinned: [],
-          counts: { inbox: '3', datasets: '2', pipelines: '1' },
-          workspace: { id: 'ws-1', name: 'Process Development' },
-          workspaces: [
-            { id: 'ws-1', name: 'Process Development' },
-            { id: 'ws-2', name: 'Analytical' },
-          ],
-          ...overrides,
-        }}
-      >
-        {children}
-      </AppShell>
-    </QueryClientProvider>,
+  const queryClient = new QueryClient()
+  const cancelQueries = vi.spyOn(queryClient, 'cancelQueries')
+  const clear = vi.spyOn(queryClient, 'clear')
+
+  const root = createRootRoute()
+
+  const splat = createRoute({
+    getParentRoute: () => root,
+    path: '$',
+    component: () => null,
+  })
+
+  const signIn = createRoute({
+    getParentRoute: () => root,
+    path: '/sign-in',
+    component: () => null,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([splat, signIn]),
+    history: createMemoryHistory({ initialEntries: [routerPath.current] }),
+    context: { queryClient },
+  })
+
+  const navigate = vi.spyOn(router, 'navigate')
+  const invalidate = vi.spyOn(router, 'invalidate')
+
+  const result = render(
+    <RouterContextProvider router={router}>
+      <QueryClientProvider client={queryClient}>
+        <AppShell
+          data={{
+            me: {
+              id: 'u-1',
+              name: 'Gareth P.',
+              initials: 'GP',
+              role: 'Member',
+            },
+            notifications: [],
+            pinned: [],
+            counts: { inbox: '3', datasets: '2', pipelines: '1' },
+            workspace: { id: 'ws-1', name: 'Process Development' },
+            workspaces: [
+              { id: 'ws-1', name: 'Process Development' },
+              { id: 'ws-2', name: 'Analytical' },
+            ],
+            ...overrides,
+          }}
+          client={client}
+          signOutRequest={signOut}
+        >
+          {children}
+        </AppShell>
+      </QueryClientProvider>
+    </RouterContextProvider>,
   )
+
+  return {
+    ...result,
+    router,
+    queryClient,
+    navigate,
+    invalidate,
+    cancelQueries,
+    clear,
+  }
 }
 
-/** One notification in the shape the shell's server snapshot delivers. */
 function notification(overrides: Partial<Notification> = {}): Notification {
   return {
     id: 'n-1',
@@ -219,7 +226,6 @@ const PIN = {
   to: '/projects/p-1',
 }
 
-/** The switcher in the full sidebar; the icon rail carries one more, compact. */
 function fullSwitch(): HTMLElement {
   return within(
     document.querySelector<HTMLElement>('nav[class*="w-nav"]')!,
@@ -271,9 +277,9 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
         .getAttribute('aria-expanded'),
     ).toBe('false')
     await waitFor(() =>
-      expect(vi.mocked(setNavFolded)).toHaveBeenCalledWith(expect.anything(), [
-        'methods',
-      ]),
+      expect(rpc).toHaveBeenCalledWith('set_nav_folded', {
+        p_groups: ['methods'],
+      }),
     )
   })
 
@@ -286,7 +292,7 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
 
     const settings = within(sidebar).getByRole('link', { name: 'Settings' })
     expect(settings.closest('[role="group"]')).toBeNull()
-    // The rule is a thematic break, whose implicit role is the separator.
+
     expect(settings.previousElementSibling?.tagName).toBe('HR')
   })
 
@@ -328,12 +334,12 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
     await waitFor(() =>
       expect(within(sidebar).queryByText('Plate reader 2')).toBeNull(),
     )
-    // Folding one page's pins leaves the others alone.
+
     expect(within(sidebar).getByText('Assay development')).toBeTruthy()
     await waitFor(() =>
-      expect(vi.mocked(setNavFolded)).toHaveBeenCalledWith(expect.anything(), [
-        'pins-instruments',
-      ]),
+      expect(rpc).toHaveBeenCalledWith('set_nav_folded', {
+        p_groups: ['pins-instruments'],
+      }),
     )
   })
 
@@ -396,13 +402,13 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
     await waitFor(() =>
       expect(screen.queryByText('Assay development')).toBeNull(),
     )
-    // The rail keeps Settings reachable.
+
     expect(screen.getAllByRole('link', { name: 'Settings' }).length).toBe(1)
-    // SHELL-02: the collapse is a per-user preference, not just local state.
+
     await waitFor(() =>
-      expect(vi.mocked(setUserPreference)).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ navCollapsed: true }),
+      expect(rpc).toHaveBeenCalledWith(
+        'set_user_preference',
+        expect.objectContaining({ p_nav_collapsed: true }),
       ),
     )
   })
@@ -430,9 +436,7 @@ describe('SHELL-01 one sidebar at every width', () => {
     const { container } = renderShell()
     const rail = container.querySelector('nav[class*="w-12"]')!
     const full = container.querySelector<HTMLElement>('nav[class*="w-nav"]')!
-    // The rail is the sidebar from tablet width to the wide breakpoint, and the
-    // full navigation is what appears when there is room. On a phone it gives
-    // way to the drawer, because a 48px rail costs an eighth of the screen.
+
     expect(rail.className).toContain('md:flex')
     expect(rail.className).toContain('xl:hidden')
     expect(full.className).toContain('hidden')
@@ -472,7 +476,7 @@ describe('SHELL-01 one sidebar at every width', () => {
     const user = userEvent.setup()
     renderShell()
     const open = screen.getByRole('button', { name: 'Open navigation' })
-    // Only a phone needs the drawer; from tablet width the rail is the sidebar.
+
     expect(open.className).toContain('md:hidden')
     expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull()
     await user.click(open)
@@ -493,8 +497,6 @@ describe('SHELL-01 one sidebar at every width', () => {
   })
 
   it('renders no number for an inbox count it could not read, and the counts it has', () => {
-    // QA4: a failed read states `null` (unknown), never zero — the badge must
-    // not answer "0 there is nothing waiting" for a read that never landed.
     const { container } = renderShell({
       counts: { inbox: null, datasets: '2 errors', pipelines: '1 failed' },
     })
@@ -504,7 +506,7 @@ describe('SHELL-01 one sidebar at every width', () => {
     expect(inbox.textContent).not.toContain('0')
     expect(inbox.textContent).not.toMatch(/\d/)
     expect(inbox.textContent).toBe('Inbox')
-    // The counts that did read are untouched by the one that did not.
+
     expect(
       within(full).getByRole('link', { name: /Datasets/ }).textContent,
     ).toContain('2 errors')
@@ -524,10 +526,9 @@ describe('SHELL-01 one sidebar at every width', () => {
       await screen.findByRole('menuitem', { name: 'Analytical' }),
     )
     await waitFor(() =>
-      expect(setActiveWorkspace).toHaveBeenCalledWith(
-        expect.anything(),
-        'ws-2',
-      ),
+      expect(rpc).toHaveBeenCalledWith('set_active_workspace', {
+        p_workspace_id: 'ws-2',
+      }),
     )
   })
 
@@ -538,7 +539,7 @@ describe('SHELL-01 one sidebar at every width', () => {
     expect(
       within(header).queryByRole('button', { name: 'Switch workspace' }),
     ).toBeNull()
-    // The sidebar names the workspace in full, and the icon rail by its initial.
+
     expect(fullSwitch().className).toContain('w-full')
 
     const rail = screen
@@ -557,8 +558,7 @@ describe('SHELL-01 one sidebar at every width', () => {
 
   it('offers the minimise control only where the full sidebar can render', () => {
     renderShell()
-    // Below `xl` the rail is the only navigation, so the control is hidden
-    // rather than flipping a state the frame cannot show.
+
     expect(
       screen.getByRole('button', { name: 'Minimise navigation' }).className,
     ).toContain('max-xl:hidden')
@@ -567,24 +567,18 @@ describe('SHELL-01 one sidebar at every width', () => {
   it('reflows the top bar at phone width instead of clipping a control', () => {
     const { container } = renderShell()
     const header = container.querySelector('header')!
-    // At 320 the controls measured 356px in a 320px bar and the account menu sat
-    // outside the viewport with no ancestor able to scroll to it (WCAG 1.4.10),
-    // so below `md` the brand link shrinks to its mark (its name stays for
-    // screen readers) and the workspace name truncates; the bar stays one row:
-    // it neither wraps nor grows past its fixed height.
+
     expect(header.className).not.toContain('flex-wrap')
     expect(header.className).not.toContain('h-auto')
     const brand = within(header).getByRole('link', { name: 'Sheetbase' })
 
     expect(brand.className).not.toContain('max-md:hidden')
     expect(brand.querySelector('.max-md\\:sr-only')).not.toBeNull()
-    // Reflow, not removal: the account control stays in the bar.
+
     expect(
       within(header).getByRole('button', { name: 'Account: Gareth P.' }),
     ).toBeTruthy()
 
-    // The phone search control takes the room the other controls leave, so it
-    // is pushed to the bar's end rather than squeezed over its neighbours.
     const search = within(header).getByRole('button', {
       name: 'Search',
     }).parentElement!
@@ -595,8 +589,7 @@ describe('SHELL-01 one sidebar at every width', () => {
   it('declares no sidebar styles for frames that never render', () => {
     const { container } = renderShell()
     const full = container.querySelector<HTMLElement>('nav[class*="w-nav"]')!
-    // The full navigation only renders from `xl` up, so `max-lg:*` on it or
-    // its rows can never apply.
+
     expect(full.className).not.toContain('max-lg:')
     expect(full.innerHTML).not.toContain('max-lg:')
   })
@@ -611,7 +604,8 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
   it('marks every unread notification read through the API, clearing the bell', async () => {
     const user = userEvent.setup()
-    renderShell({
+
+    const { invalidate } = renderShell({
       notifications: [
         notification({ id: 'n-1' }),
         notification({ id: 'n-2', html: 'Material lot expiring' }),
@@ -625,13 +619,10 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
       await screen.findByRole('button', { name: 'Mark all seen' }),
     )
 
-    // The action is a write, not a local flag: the ids go to the same RPC the
-    // legacy bell uses, and the shell re-resolves so the rows stay read.
     await waitFor(() =>
-      expect(markNotificationsRead).toHaveBeenCalledWith(expect.anything(), [
-        'n-1',
-        'n-2',
-      ]),
+      expect(rpc).toHaveBeenCalledWith('mark_notifications_read', {
+        p_ids: ['n-1', 'n-2'],
+      }),
     )
     expect(invalidate).toHaveBeenCalled()
     await waitFor(() =>
@@ -639,8 +630,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
         screen.getByRole('button', { name: 'Notifications' }),
       ).toBeTruthy(),
     )
-    // SHELL-02: the navigation's Inbox badge labels the inbox destination, not
-    // the bell, so clearing notifications must not move it.
+
     const nav = document.querySelector<HTMLElement>('nav[class*="w-nav"]')!
     expect(
       within(nav).getByRole('link', { name: /Inbox/ }).textContent,
@@ -670,12 +660,11 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
     await user.click(row)
     await waitFor(() =>
-      expect(markNotificationsRead).toHaveBeenCalledWith(expect.anything(), [
-        'n-9',
-      ]),
+      expect(rpc).toHaveBeenCalledWith('mark_notifications_read', {
+        p_ids: ['n-9'],
+      }),
     )
-    // The popover dismisses once the read has been written, which is after the
-    // call above starts: wait for it rather than racing it.
+
     await waitFor(() =>
       expect(
         screen.queryByRole('button', { name: 'Mark all seen' }),
@@ -685,7 +674,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
   it('keeps the bell open with the reason when the write fails', async () => {
     const user = userEvent.setup()
-    markNotificationsRead.mockRejectedValueOnce(new Error('offline'))
+    notificationsFail = true
     renderShell({ notifications: [notification({ id: 'n-1' })] })
     await user.click(
       screen.getByRole('button', { name: 'Notifications, 1 unread' }),
@@ -703,19 +692,18 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
   it('switches workspace and re-resolves the shell when the switch succeeds', async () => {
     const user = userEvent.setup()
-    renderShell()
+    const { invalidate, navigate } = renderShell()
     await openWorkspaceMenu(user)
     await user.click(
       await screen.findByRole('menuitem', { name: 'Analytical' }),
     )
     await waitFor(() =>
-      expect(setActiveWorkspace).toHaveBeenCalledWith(
-        expect.anything(),
-        'ws-2',
-      ),
+      expect(rpc).toHaveBeenCalledWith('set_active_workspace', {
+        p_workspace_id: 'ws-2',
+      }),
     )
     expect(invalidate).toHaveBeenCalled()
-    // The page open belongs to the workspace just left: land on Home.
+
     expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/' }))
   })
 
@@ -724,7 +712,7 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
     try {
       const user = userEvent.setup()
-      renderShell()
+      const { clear } = renderShell()
       await openWorkspaceMenu(user)
       await user.click(
         await screen.findByRole('menuitem', { name: 'Analytical' }),
@@ -732,8 +720,11 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
       expect((await screen.findByRole('alert')).textContent).toContain(
         'couldn’t be opened',
       )
-      expect(setActiveWorkspace).not.toHaveBeenCalled()
-      expect(clearQueries).not.toHaveBeenCalled()
+      expect(rpc).not.toHaveBeenCalledWith(
+        'set_active_workspace',
+        expect.anything(),
+      )
+      expect(clear).not.toHaveBeenCalled()
     } finally {
       unregister()
     }
@@ -741,8 +732,8 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 
   it('reports a refused switch instead of re-resolving onto it', async () => {
     const user = userEvent.setup()
-    vi.mocked(setActiveWorkspace).mockRejectedValueOnce(new Error('denied'))
-    renderShell()
+    switchReject = true
+    const { invalidate, navigate } = renderShell()
     await openWorkspaceMenu(user)
     await user.click(
       await screen.findByRole('menuitem', { name: 'Analytical' }),
@@ -756,11 +747,11 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
   })
 
   it('applies the stored collapse preference when the user has not touched it', async () => {
-    vi.mocked(fetchUserPreferences).mockResolvedValueOnce({
+    preferences = {
       appearance: 'system',
       navCollapsed: true,
       navFolded: [],
-    })
+    }
     renderShell({
       pinned: [PIN],
     })
@@ -770,14 +761,11 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
   })
 
   it('never lets a late preference response undo a collapse the user made', async () => {
-    // Executor form: tsconfig lib predates Promise.withResolvers (ES2024).
     let release: (value: UserPreferences) => void = () => {}
 
-    vi.mocked(fetchUserPreferences).mockReturnValueOnce(
-      new Promise<UserPreferences>((resolve) => {
-        release = resolve
-      }),
-    )
+    preferences = new Promise<UserPreferences>((resolve) => {
+      release = resolve
+    })
     renderShell({
       pinned: [PIN],
     })
@@ -788,7 +776,6 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
       expect(screen.queryByText('Assay development')).toBeNull(),
     )
 
-    // The response that arrives after the toggle must not reopen the sidebar.
     release({ appearance: 'system', navCollapsed: false, navFolded: [] })
     await act(async () => {
       await Promise.resolve()
@@ -800,14 +787,16 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
 describe('v3 AccountMenu native signout', () => {
   async function chooseSignOut() {
     const user = userEvent.setup()
-    renderShell()
+    const result = renderShell()
     screen.getByRole('button', { name: 'Account: Gareth P.' }).focus()
     await user.keyboard('{ArrowDown}')
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+
+    return result
   }
 
   it('clears authenticated cache and navigates only after native success', async () => {
-    await chooseSignOut()
+    const { navigate, cancelQueries, clear, invalidate } = await chooseSignOut()
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -818,12 +807,12 @@ describe('v3 AccountMenu native signout', () => {
     )
     expect(signOut).toHaveBeenCalledOnce()
     expect(cancelQueries).toHaveBeenCalledOnce()
-    expect(clearQueries).toHaveBeenCalledOnce()
+    expect(clear).toHaveBeenCalledOnce()
     expect(invalidate).toHaveBeenCalledOnce()
     expect(signOut.mock.invocationCallOrder[0]).toBeLessThan(
-      clearQueries.mock.invocationCallOrder[0],
+      clear.mock.invocationCallOrder[0],
     )
-    expect(clearQueries.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(clear.mock.invocationCallOrder[0]).toBeLessThan(
       navigate.mock.invocationCallOrder[0],
     )
   })
@@ -838,11 +827,14 @@ describe('v3 AccountMenu native signout', () => {
           data: null,
           error: failure === 'denial' ? { message: 'Denied' } : null,
         })
-      await chooseSignOut()
+
+      const { navigate, cancelQueries, clear, invalidate } =
+        await chooseSignOut()
+
       await screen.findByRole('alert')
       expect(navigate).not.toHaveBeenCalled()
       expect(cancelQueries).not.toHaveBeenCalled()
-      expect(clearQueries).not.toHaveBeenCalled()
+      expect(clear).not.toHaveBeenCalled()
       expect(invalidate).not.toHaveBeenCalled()
     },
   )
@@ -852,13 +844,13 @@ describe('v3 AccountMenu native signout', () => {
     window.addEventListener('beforeunload', guard)
 
     try {
-      await chooseSignOut()
+      const { navigate, clear } = await chooseSignOut()
       expect((await screen.findByRole('alert')).textContent).toContain(
         'Your edits haven’t been discarded',
       )
       expect(signOut).not.toHaveBeenCalled()
       expect(navigate).not.toHaveBeenCalled()
-      expect(clearQueries).not.toHaveBeenCalled()
+      expect(clear).not.toHaveBeenCalled()
       expect(screen.getByText('Content')).toBeTruthy()
     } finally {
       window.removeEventListener('beforeunload', guard)
@@ -866,16 +858,13 @@ describe('v3 AccountMenu native signout', () => {
   })
 
   it('signs out while offline, keeping unsynced work on the device (EXP-05.5)', async () => {
-    // Being offline is no longer a reason to refuse sign-out: the device store
-    // keeps the drafts, and signing back in as the same user restores them. The
-    // only thing that blocks sign-out is an editor with work it has not saved.
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
 
     try {
-      await chooseSignOut()
+      const { clear } = await chooseSignOut()
       await waitFor(() => expect(signOut).toHaveBeenCalled())
-      // The server cache is cleared; the device store is not, and is not touched.
-      expect(clearQueries).toHaveBeenCalled()
+
+      expect(clear).toHaveBeenCalled()
     } finally {
       online.mockRestore()
     }
@@ -895,15 +884,13 @@ describe('v3 AccountMenu native signout', () => {
   })
 })
 
-// Ported from the deleted legacy shell suite (SHELL-01): the landmarks and the
-// global shortcuts its tests covered, now asserted against the adopted shell.
 describe('SHELL-01 landmarks in the v3 shell', () => {
   it('renders a skip link that lands on the shell main landmark', () => {
     renderShell()
     const skip = screen.getByRole('link', { name: 'Skip to content' })
     expect(skip.getAttribute('href')).toBe('#main')
     expect(screen.getByRole('main').id).toBe('main')
-    // The skip link has to land on the content the route rendered.
+
     expect(screen.getByRole('main').contains(screen.getByText('Content'))).toBe(
       true,
     )
@@ -934,11 +921,13 @@ describe('SHELL-03 global shortcuts reach the v3 shell', () => {
   it('opens the ⌘K palette from anywhere in the shell', async () => {
     const user = userEvent.setup()
     renderShell()
-    expect(screen.queryByRole('dialog', { name: 'Search palette' })).toBeNull()
-    await user.keyboard('{Meta>}k{/Meta}')
-    // The palette's code loads on first open.
     expect(
-      await screen.findByRole('dialog', { name: 'Search palette' }),
+      screen.queryByRole('dialog', { name: 'Search Sheetbase' }),
+    ).toBeNull()
+    await user.keyboard('{Meta>}k{/Meta}')
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Search Sheetbase' }),
     ).toBeTruthy()
   })
 
@@ -946,12 +935,16 @@ describe('SHELL-03 global shortcuts reach the v3 shell', () => {
     const user = userEvent.setup()
     renderShell()
     await user.keyboard('c')
-    // The New menu's destinations, in the order the shell lists them.
+
     const menu = await screen.findByRole('menu')
     expect(
       within(menu)
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('href')),
+        .getAllByRole('menuitem')
+        .map(
+          (link) =>
+            new URL(link.getAttribute('href') ?? '', 'http://localhost')
+              .pathname,
+        ),
     ).toEqual([
       '/experiments/new',
       '/samples',
@@ -975,7 +968,7 @@ describe('SHELL-03 global shortcuts reach the v3 shell', () => {
     renderShell()
     await user.keyboard('c')
     const menu = await screen.findByRole('menu')
-    await user.click(within(menu).getByRole('link', { name: /Template/ }))
+    await user.click(within(menu).getByRole('menuitem', { name: /Template/ }))
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
 
@@ -984,36 +977,39 @@ describe('SHELL-03 global shortcuts reach the v3 shell', () => {
     const first = renderShell()
     await user.keyboard('g')
     await user.keyboard('p')
-    expect(navigate).toHaveBeenCalledWith({ to: '/projects' })
+    expect(first.navigate).toHaveBeenCalledWith({ to: '/projects' })
     first.unmount()
 
-    navigate.mockClear()
+    first.navigate.mockClear()
     renderShell({}, <input aria-label="Route note" />)
     await user.click(screen.getByRole('textbox', { name: 'Route note' }))
     await user.keyboard('g')
     await user.keyboard('p')
-    expect(navigate).not.toHaveBeenCalled()
+    expect(first.navigate).not.toHaveBeenCalled()
   })
 })
 
 describe('QA4 · the shell badge and a count it could not read', () => {
   it('renders no number for a rejected inbox count, and the counts that did read', async () => {
-    // The real server count, with the Inbox read rejecting: what reaches the
-    // badge must be unknown, not a zero the read never landed on.
-    shellConnect.mockResolvedValue({
-      query: vi.fn(async (sql: string) => {
-        if (sql.includes('inbox_needs_action_counts')) throw new Error('down')
+    const countsClient: ShellCountClient = {
+      connect: async () => ({
+        query: async <Row,>(sql: string) => {
+          if (sql.includes('inbox_needs_action_counts')) throw new Error('down')
 
-        return { rows: [] }
+          // SAFETY: the connection query result is unused; the generic row type owns the empty list.
+          return { rows: [] as Row[] }
+        },
+        release: () => {},
       }),
-      release: vi.fn(),
-    })
-    shellQuery.mockImplementation(async (sql: string) =>
-      sql.includes('dataset_value_flags')
-        ? { rows: [{ n: '2' }] }
-        : { rows: [{ n: '1' }] },
-    )
-    const counts = await getShellCounts('ws-1', 'u-1')
+      query: async <Row extends { n: string }>(sql: string) => ({
+        // SAFETY: both fixtures carry the `n` column the count query selects into Row.
+        rows: (sql.includes('dataset_value_flags')
+          ? [{ n: '2' }]
+          : [{ n: '1' }]) as Row[],
+      }),
+    }
+
+    const counts = await getShellCounts('ws-1', 'u-1', countsClient)
     expect(counts.inbox).toBeNull()
 
     const { container } = renderShell({ counts })
@@ -1021,7 +1017,7 @@ describe('QA4 · the shell badge and a count it could not read', () => {
     const inbox = within(full).getByRole('link', { name: /Inbox/ })
     expect(inbox.textContent).not.toContain('0')
     expect(inbox.textContent).not.toMatch(/\d/)
-    // The two counts that read are untouched by the one that did not.
+
     expect(
       within(full).getByRole('link', { name: /Datasets/ }).textContent,
     ).toContain('2 errors')

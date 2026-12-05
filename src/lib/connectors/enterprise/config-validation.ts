@@ -1,13 +1,6 @@
-/**
- * INT-03 — pure config + identifier validation for enterprise adapters.
- *
- * Kept free of server-only imports so it is unit-testable and importable
- * from anywhere. The server adapters re-export these helpers and use them
- * at runtime; the browser may use them for pre-flight UI feedback, but the
- * server always re-validates.
- */
 import { z } from 'zod'
 
+import type { ConnectorWire } from '../types'
 import type { PostgresConnectorConfig, S3ConnectorConfig } from './types'
 import { ConnectorExecutionError } from './errors'
 import {
@@ -16,8 +9,7 @@ import {
 } from './host-policy.server'
 
 export function parseS3Config(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored connector settings are untrusted and decoded immediately below.
-  config: unknown,
+  config: ConnectorWire['config'],
 ): S3ConnectorConfig {
   const input = z
     .object({
@@ -60,8 +52,7 @@ export const POSTGRES_SYSTEM_SCHEMAS = new Set([
 ])
 
 export function parsePostgresConfig(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Stored connector settings are untrusted and decoded immediately below.
-  config: unknown,
+  config: ConnectorWire['config'],
 ): PostgresConnectorConfig {
   const input = z
     .object({
@@ -126,7 +117,6 @@ export function parsePostgresConfig(
   }
 }
 
-/** Quote a validated identifier; non-conforming names are refused outright. */
 export function quoteIdentifier(identifier: string): string {
   if (!PG_IDENTIFIER.test(identifier)) {
     throw new ConnectorExecutionError(

@@ -1,8 +1,3 @@
-/**
- * The statuses of a workflow, grouped by what they mean. An editable list
- * lets a person rename, reorder, move and remove them; a read-only one just
- * shows what a kind follows.
- */
 import { Dot } from '#/components/ui/status'
 import { Button } from '#/components/ui/button'
 import { IconButton } from '#/components/ui/icon-button'
@@ -61,10 +56,10 @@ export function StatusList({
   onAdd,
 }: {
   draft: WorkflowDraft
-  /** Records per status key; undefined until counted. */
+
   counts: Record<string, number> | undefined
   editable: boolean
-  /** A status just added, whose name takes focus. */
+
   focusUid: string | null
   onRename: (uid: string, label: string) => void
   onMove: (uid: string, by: -1 | 1) => void

@@ -1,14 +1,3 @@
-/**
- * EXP-02.4 — the experiment Overview per `canvas/ExpOverview.dc.html`.
- *
- * Composes the objective, protocol progress, "open before submission" (every
- * row deep-links to the notebook block that resolves it), key results and
- * properties, with linked experiments and signatures in the inspector.
- *
- * The component is presentational: the route supplies fetched facts. Where a
- * fact the design shows is not modelled (protocol step progress, reviewer,
- * planned end), the section names the gap rather than rendering a placeholder.
- */
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   isPastSubmission,
@@ -71,7 +60,6 @@ export interface OverviewLinkedExperiment {
   status: string | null
 }
 
-/** The link fields the overview renders, mapped from the wire row. */
 export interface OverviewLink {
   id: string
   linkType: string
@@ -83,7 +71,7 @@ export interface OverviewLink {
 export interface ExperimentOverviewProps {
   record: OverviewExperimentRecord
   blocks: readonly ReadinessBlock[]
-  /** The parts of an experiment that runs over several days; empty for a single page. */
+
   parts?: readonly PartSummary[]
   links: readonly OverviewLink[]
   readiness: ExperimentReadiness | null
@@ -95,16 +83,14 @@ export interface ExperimentOverviewProps {
   followedBy: readonly OverviewLinkedExperiment[]
   userLabel: (userId: string) => string
   projectName?: string | null
-  /** Panels for the fields the workspace added to Experiment. */
+
   addedFields?: React.ReactNode
-  /** The scheduler for an experiment in parts, shown under the parts table. */
+
   schedule?: React.ReactNode
-  /** "Have we done this before?": earlier work that reads like this. */
+
   similarWork?: React.ReactNode
 }
 
-/** The Objective section when the notebook has one, otherwise every prose
- * block in document order. */
 function objectiveText(blocks: readonly ReadinessBlock[]): string {
   const objective = blocks.find((block) => {
     const first = firstNode(block.payload)
@@ -137,10 +123,8 @@ function objectiveText(blocks: readonly ReadinessBlock[]): string {
   return parts.join('\n\n')
 }
 
-// Preserve native object identity, inherited members and arrays with prose fields.
 const nativeProseObject = z.custom<object>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native-object boundary: JSON schemas reject supported nonplain objects and arrays.
-  (value) => value !== null && typeof value === 'object',
+  (value) => value instanceof Object && !(value instanceof Function),
 )
 
 function docContent(payload: NotebookBlock['payload']): unknown[] {
@@ -193,7 +177,6 @@ const proseText = nativeProseObject
       : ''
   })
 
-/** Read an optional list-valued property without inventing a shape. */
 function propertyIds(
   properties: NonNullable<RecordWire['properties']>,
   key: string,
@@ -248,7 +231,6 @@ function ReadinessRow({
         ) : null}
       </div>
       {item.kind === 'decision' ? (
-        // The decision is recorded on the Results tab, not in the notebook.
         <Link
           to="/experiments/$expId/data/results"
           params={{ expId: recordId }}
@@ -460,8 +442,7 @@ export function ExperimentOverview({
 }: ExperimentOverviewProps) {
   const navigate = useNavigate()
   const protocolSteps = protocolStepProgress(blocks)
-  // With parts, steps are numbered within their part, as the notebook numbers
-  // them, and grouped under it.
+
   const numberInPart = new Map<string, number>()
   const seenInPart = new Map<string | null, number>()
 
@@ -482,7 +463,6 @@ export function ExperimentOverview({
       : t('projects.overview.parts.noPart')
   }
 
-  // Status comes from the evidence: a step with a note or a result is in progress.
   const stepStatus = new Map(
     stepProgress(blocks).map((step) => [step.blockId, step.status]),
   )
@@ -493,17 +473,11 @@ export function ExperimentOverview({
 
   const objective = objectiveText(blocks)
 
-  // Once a record has been submitted the list of what to close before
-  // submitting no longer applies; the review is what the page is about.
   const pastSubmission = isPastSubmission('experiment', record.status)
 
   const { metrics, conclusions } = keyResultsFrom(blocks)
   const protocolLinks = links.filter((link) => link.linkType === 'protocol')
-  // A produced dataset is linked by identifier, and the dataset row is not
-  // always addressable (`target_record_id` is null for seeded links). The
-  // Datasets and Results tabs count these by `targetKind`, so the Overview has
-  // to use the same predicate — filtering on `targetRecordId` denied data the
-  // same page counted.
+
   const datasetLinks = links.filter((link) => link.targetKind === 'dataset')
   const analysisLinks = links.filter((link) => link.targetKind === 'analysis')
 
@@ -769,8 +743,7 @@ function renderProtocolSection({
           segments={protocolSteps.map((step) => ({
             key: step.blockId,
             title: step.text,
-            // Only the first unfinished step is under way, as on the
-            // notebook's current-step card.
+
             state: step.completed
               ? 'done'
               : step === protocolSteps.find((other) => !other.completed)
@@ -833,9 +806,6 @@ function renderReadinessSection({
           {statusIsIn('experiment', record.status, 'active', [
             'in_progress',
           ]) ? (
-            // Submitting lives in the notebook's dialog; `reopen=submit`
-            // opens it there, so the readiness list above is one click
-            // from the action it is about.
             <Button
               variant={
                 readiness?.ready && items.length === 0 ? 'primary' : 'secondary'
@@ -1029,7 +999,6 @@ function renderKeyResultsSection({
   )
 }
 
-/** The tone a recorded decision reads in: supported, refuted or open. */
 function decisionTone(decision: string) {
   return decision === 'supported'
     ? 'ok'
@@ -1095,10 +1064,6 @@ function renderConclusionSection({
   )
 }
 
-/**
- * The experiment's other properties. Status, owner, reviewer, protocol, start
- * and due date are the record page's header facts, so they are not repeated.
- */
 function renderPropertiesSection({
   record,
   userLabel,

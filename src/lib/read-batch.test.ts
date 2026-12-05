@@ -15,7 +15,6 @@ const sentBatch = z.object({
   ),
 })
 
-/** A fake server: single reads answer with their path, a batch answers each read. */
 function fakeServer(options: { batch?: Response | 'missing' } = {}) {
   return vi.fn<typeof fetch>(async (input, init) => {
     const url = urlOf(input)
@@ -45,8 +44,7 @@ function urlOf(input: Parameters<typeof fetch>[0]): string {
 }
 
 function bodyText(init: RequestInit | undefined): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the fake server is only sent JSON text
-  return typeof init?.body === 'string' ? init.body : ''
+  return z.string().safeParse(init?.body).data ?? ''
 }
 
 afterEach(() => {

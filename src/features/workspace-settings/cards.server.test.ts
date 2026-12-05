@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
 import { ASSISTANT_PROPOSE_TOOL_NAMES } from '#/lib/agent-tool-catalogue'
 import { plainProposal, plainWords } from '#/lib/assistant-proposals'
 import { context } from '#/lib/assistant-admin-cards.fixture'
+import { createDataClient } from '#/lib/data-client'
 
 import {
   GROUP_ROLE_ADOPT_TOOL,
@@ -230,31 +232,27 @@ describe('the workspace settings cards', () => {
   it('runs the roles card as one RPC per role, and stops at the first refusal', async () => {
     const calls: string[] = []
 
-    const client = {
-      rpc: (_name: string, args: { p_role: string }) => {
-        calls.push(args.p_role)
+    const request: typeof fetch = async (_input, init) => {
+      const args = JSON.parse(z.string().parse(init?.body))
 
-        return args.p_role === 'member'
-          ? Promise.reject(new Error('refused'))
-          : Promise.resolve(undefined)
-      },
+      calls.push(args.p_role)
+
+      if (args.p_role === 'member') throw new Error('refused')
+
+      return new Response(null, { status: 204 })
     }
 
     await expect(
-      runWorkspaceSettingsAction(
-        // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- SAFETY: the runner only calls `rpc`.
-        client as unknown as Parameters<typeof runWorkspaceSettingsAction>[0],
-        {
-          kind: 'workspace_settings.access',
-          params: {
-            p_workspace_id: 'ws',
-            p_area: 'ai',
-            p_level: 'view',
-            roles: ['analyst', 'member', 'scientist'],
-          },
-          openHref: null,
+      runWorkspaceSettingsAction(createDataClient(request), {
+        kind: 'workspace_settings.access',
+        params: {
+          p_workspace_id: 'ws',
+          p_area: 'ai',
+          p_level: 'view',
+          roles: ['analyst', 'member', 'scientist'],
         },
-      ),
+        openHref: null,
+      }),
     ).rejects.toThrow('refused')
 
     expect(calls).toEqual(['analyst', 'member'])

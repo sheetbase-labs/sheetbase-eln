@@ -1,25 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { PluginStepError, runPluginStep } from './pipeline-plugin-step.server'
-import type { PluginStepScope } from './pipeline-plugin-step.server'
+import type {
+  PluginStepRuntime,
+  PluginStepScope,
+} from './pipeline-plugin-step.server'
 import type {
   PipelinePluginDataStep as PipelineStep,
   PipelinePluginStep,
 } from './pipelines/config'
 
-const invoke = vi.fn()
-const open = vi.fn()
+const invoke = vi.fn<NonNullable<PluginStepRuntime['invokeWithHostCalls']>>()
+const open = vi.fn<NonNullable<PluginStepRuntime['openCallable']>>()
+const personClient = vi.fn<NonNullable<PluginStepRuntime['personClient']>>()
 
-// The extension runtime resolves installs from the database and runs the plugin
-// as a sandboxed Python subprocess; `runPluginStep` takes no seam for either,
-// so this harness replaces that one module and exercises the step's wiring.
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The runtime module opens the plugin sandbox and reads installs from the database; the step takes no seam for `openCallable`, so this harness replaces the module and exercises the step's table and setting wiring around it.
-vi.mock('./extensions/runtime.server', () => ({
-  ExtensionRunError: class ExtensionRunError extends Error {},
-  defaultDeps: () => ({}),
-  invokeExtension: (...args: unknown[]) => invoke(...args),
-  openCallable: (...args: unknown[]) => open(...args),
-}))
+const runtime: PluginStepRuntime = {
+  openCallable: open,
+  invokeWithHostCalls: invoke,
+  personClient,
+}
 
 const step = (args: PipelinePluginStep['arguments']): PipelineStep => ({
   name: 'join',
@@ -38,12 +38,22 @@ const scope = (over: Partial<PluginStepScope> = {}): PluginStepScope => ({
 })
 
 const run = (s: PipelineStep, sc: PluginStepScope) =>
-  runPluginStep({ workspaceId: 'w', actorUserId: 'u', step: s }, sc)
+  runPluginStep({ workspaceId: 'w', actorUserId: 'u', step: s, runtime }, sc)
 
 beforeEach(() => {
-  invoke.mockReset().mockResolvedValue({ output: { rows: [{ ok: 1 }] } })
+  invoke.mockReset().mockResolvedValue({
+    kind: 'done',
+    result: {
+      output: { rows: [{ ok: 1 }] },
+      runner: 'python',
+      durationMs: 0,
+    },
+  })
   open.mockReset().mockResolvedValue({
     callable: { point: 'pipeline-steps', tableNames: ['left', 'right'] },
+  })
+  personClient.mockReset().mockImplementation(async () => {
+    throw new Error('The plugin step does not use a person client.')
   })
 })
 
@@ -60,7 +70,22 @@ describe('runPluginStep', () => {
     )
 
     expect(result.rows).toEqual([{ ok: 1 }])
-    const call = invoke.mock.calls[0][0]
+
+    const call = z
+      .object({
+        workspaceId: z.string(),
+        actorUserId: z.string(),
+        extensionKey: z.string(),
+        itemId: z.string(),
+        input: z.object({
+          left: z.array(z.unknown()),
+          right: z.array(z.unknown()),
+          key: z.string(),
+          suffix: z.string(),
+        }),
+      })
+      .parse(invoke.mock.calls[0][0])
+
     expect(call).toMatchObject({
       workspaceId: 'w',
       actorUserId: 'u',
@@ -75,7 +100,12 @@ describe('runPluginStep', () => {
 
   it('fills a table the step does not name with the result so far', async () => {
     await run(step({ right: { $ref: 'inputs.plates' } }), scope())
-    expect(invoke.mock.calls[0][0].input.left).toHaveLength(2)
+
+    const call = z
+      .object({ input: z.object({ left: z.array(z.unknown()) }) })
+      .parse(invoke.mock.calls[0][0])
+
+    expect(call.input.left).toHaveLength(2)
   })
 
   it('says so when a table has nowhere to come from', async () => {

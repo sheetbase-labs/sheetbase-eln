@@ -5,12 +5,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { AdHocSheetWorkspace } from '#/components/sheet/ad-hoc-sheet-workspace'
 import type { SheetInstance } from '#/lib/sheet-instance-data'
 
-/**
- * DSET-04 ad-hoc worksheet. It wraps `CanonicalSheetEditor` with the
- * instance's own project, so the editor's reachable static state is what the
- * stories show: local fields and values render from the instance's working
- * state with no Dataset binding, hence no reads.
- */
 const FIELD_ID = '0198d970-e266-4000-8000-00000000f001'
 const ROW_KEY = '0198d970-e266-4000-8000-00000000r001'.replace('r', 'a')
 
@@ -101,5 +95,4 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = { render: () => <Harness /> }
 
-/** A read-only worksheet: selection and copy stay live, writing does not. */
 export const ReadOnly: Story = { render: () => <Harness readOnly /> }

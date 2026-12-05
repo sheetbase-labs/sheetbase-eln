@@ -28,14 +28,6 @@ import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 import type { SavedQuery } from '#/lib/search'
 
-/**
- * The parts of the Saved searches page that own their own markup: the row
- * actions menu and the two confirmation dialogs. The page keeps the list, the
- * filters and the write state, so each part stays a plain view of what it is
- * given.
- */
-
-/** The row menu: rename, share or stop sharing, delete. */
 export function SavedSearchActions({
   search,
   canShare,
@@ -90,7 +82,6 @@ export function SavedSearchActions({
   )
 }
 
-/** Rename one saved search; the typed name is held by the page. */
 export function RenameSavedSearchDialog({
   search,
   name,
@@ -150,7 +141,6 @@ export function RenameSavedSearchDialog({
   )
 }
 
-/** Confirm deleting one saved search. */
 export function DeleteSavedSearchDialog({
   search,
   onClose,

@@ -1,7 +1,3 @@
-/**
- * INT-01 integrations route tests: the connector registry lists registered
- * connectors and shows the steward-only registration affordance.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {

@@ -1,10 +1,3 @@
-/**
- * Sheets and sheet layouts from the assistant: make a sheet, fill its columns
- * and rows, add a calculation or a comment, put it in a notebook, and keep a
- * sheet layout (what the database calls a sheet definition). The calls
- * themselves are declared with the schema and notebook features; this folder
- * holds the cards.
- */
 import { defineFeature } from '../define'
 import { SHEET_CARDS } from './cards'
 

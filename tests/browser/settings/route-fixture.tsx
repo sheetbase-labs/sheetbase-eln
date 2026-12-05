@@ -21,8 +21,6 @@ import { Route as Profile } from '#/routes/settings/account/profile'
 import { Route as Signature } from '#/routes/settings/account/signature'
 import '#/styles.css'
 
-// This page tests compiled clients and actual components, not the app's
-// server bootstrap or authorization. Playwright owns every network fixture.
 const params = new URLSearchParams(location.search)
 
 const role = z
@@ -80,8 +78,6 @@ const root = createRootRoute({
   },
 })
 
-// The application route declares this loader without context arguments. Parse
-// that callable contract before attaching it beneath the fixture root.
 const signatureLoader = z
   .function({
     input: [],

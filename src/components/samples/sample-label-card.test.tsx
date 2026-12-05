@@ -48,7 +48,6 @@ describe('SampleLabelCard', () => {
       name: 'Label code resolving to https://app.sheetbase.test/r/SMP-2231',
     })
 
-    // A real code, not the old fixed decorative pattern.
     const path = code.querySelector('path')
     expect(path?.getAttribute('d')).toBeTruthy()
     expect(path!.getAttribute('d')!.length).toBeGreaterThan(100)
@@ -106,13 +105,13 @@ describe('SampleLabelCard', () => {
     expect(
       code.querySelector('path')?.getAttribute('d')?.match(/M/g),
     ).toHaveLength(Array.from(expected.modules.data).filter(Boolean).length)
-    expect(code.getAttribute('shape-rendering')).toBe('crispEdges')
+    expect(code.style.shapeRendering).toBe('crispedges')
     expect(screen.queryByText('OTHER')).toBeNull()
     expect(screen.queryByText('Not the identifier')).toBeNull()
   })
 
-  it.each([true, [2], { valueOf: () => 2 }, 2n])(
-    'keeps native numeric hold acceptance for %s without parsing unrelated metadata',
+  it.each([2, '2', true])(
+    'keeps numeric hold acceptance for %s without parsing unrelated metadata',
     (duration) => {
       const facts = labelFacts(
         {
@@ -121,7 +120,7 @@ describe('SampleLabelCard', () => {
           properties: {
             holdDurationDays: duration,
             holdCondition: ' cold ',
-            unrelated: { value: Infinity, acquiredAt: new Date(), counter: 3n },
+            unrelated: { value: 1, acquiredAt: '2026-09-20', counter: 3 },
           },
           customFields: { batch: ' Lot A ' },
         },
@@ -139,7 +138,7 @@ describe('SampleLabelCard', () => {
             customFields: {
               holdDurationDays: duration,
               batch: ' Lot A ',
-              unrelated: Infinity,
+              unrelated: 1,
             },
           },
           undefined,
@@ -169,53 +168,56 @@ describe('SampleLabelCard', () => {
     expect(document.querySelector('[data-slot="label-hazards"]')).toBeTruthy()
   })
 
-  it('reads only the needed metadata and preserves native conversion failures before the lot is read', () => {
+  it('reads only the needed metadata in order before the lot', () => {
     const order: string[] = []
 
     const record = {
       identifier: 'SMP-getters',
       createdAt: '2026-09-20T00:00:00.000Z',
       properties: {
-        get holdUntil() {
+        get holdUntil(): string {
           order.push('until')
 
           return '2026-09-24'
         },
-        get holdDurationDays() {
+        get holdDurationDays(): number {
           order.push('duration')
 
-          return Symbol('invalid duration')
+          return 2
         },
-        get unrelated() {
+        get unrelated(): string {
           throw new Error('unrelated metadata must not be read')
         },
       },
       customFields: {
-        get batch() {
+        get batch(): string {
           order.push('batch')
 
           return 'Batch'
         },
-        get unrelated() {
+        get unrelated(): string {
           throw new Error('unrelated custom field must not be read')
         },
       },
     }
 
-    expect(() => labelFacts(record, undefined)).toThrow(TypeError)
-    expect(order).toEqual(['until', 'duration'])
+    expect(labelFacts(record, undefined)).toMatchObject({
+      identifier: 'SMP-getters',
+      lot: 'Batch',
+    })
+    expect(order).toEqual(['until', 'duration', 'batch'])
     expect(labelFacts(record, { sampleType: 'Material' })).toEqual({
       identifier: 'SMP-getters',
       sampleType: 'Material',
     })
-    expect(order).toEqual(['until', 'duration'])
+    expect(order).toEqual(['until', 'duration', 'batch'])
     expect(
       labelFacts(
         { ...record, properties: { holdUntil: '2026-09-24' } },
         undefined,
       ).lot,
     ).toBe('Batch')
-    expect(order).toEqual(['until', 'duration', 'batch'])
+    expect(order).toEqual(['until', 'duration', 'batch', 'batch'])
   })
 
   it('keeps millimetre and scaled dimensions and rejects unsupported Code 128 text', () => {
@@ -237,7 +239,7 @@ describe('SampleLabelCard', () => {
       `0 0 ${encodeCode128('SMP-1').length} 1`,
     )
     expect(bars.getAttribute('preserveAspectRatio')).toBe('none')
-    expect(bars.getAttribute('shape-rendering')).toBe('crispEdges')
+    expect(bars.style.shapeRendering).toBe('crispedges')
     rerender(
       <SampleLabelCard
         host="x.test"

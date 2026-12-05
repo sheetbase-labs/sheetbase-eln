@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
-import type { DataClient } from './data-client'
+import { createDataClient } from './data-client'
 import { saveTrailEvidence, trailEvidenceSteps } from './trail-evidence'
 
 describe('trailEvidenceSteps', () => {
@@ -43,15 +44,25 @@ describe('trailEvidenceSteps', () => {
 
 describe('saveTrailEvidence', () => {
   it('calls the single server procedure', async () => {
-    const rpc = vi.fn(async () => ({ id: 't1' }))
-    // SAFETY: `saveTrailEvidence` only issues the one RPC; the double supplies that method alone, and its answer is the row the procedure returns.
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- The spy fixes its own zero-argument answer, so neither it nor `DataClient` is assignable to the other.
-    await saveTrailEvidence({ rpc } as unknown as DataClient, {
+    const calls: Array<{ url: string; body: string }> = []
+
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : input.toString()
+
+      calls.push({ url, body: z.string().safeParse(init?.body).data ?? '' })
+
+      return Response.json({ id: 't1' })
+    }
+
+    await saveTrailEvidence(createDataClient(fetchImpl), {
       recordId: 'r1',
       steps: [{ href: '/a', title: 'A', at: '2026-10-26T10:00:00Z' }],
       note: 'why',
     })
-    expect(rpc).toHaveBeenCalledWith('save_trail_evidence', {
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.url).toContain('/rpc/save_trail_evidence')
+    expect(JSON.parse(calls[0]?.body ?? '{}')).toEqual({
       p_record_id: 'r1',
       p_steps: [{ href: '/a', title: 'A', at: '2026-10-26T10:00:00Z' }],
       p_note: 'why',

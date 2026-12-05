@@ -13,10 +13,6 @@ import { Spinner } from '#/components/ui/spinner'
 import { t } from '#/copy'
 import type { PendingEdit } from '#/lib/pending-edits'
 
-/**
- * Asked when a pane with unsaved edits is closed or left: Save keeps them,
- * Discard throws them away, Cancel stays on the page.
- */
 export function PendingEditsDialog({
   edits,
   onResolve,

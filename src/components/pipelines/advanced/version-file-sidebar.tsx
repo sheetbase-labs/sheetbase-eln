@@ -10,7 +10,8 @@ import { useWorkspaceMemberNames } from '#/components/pipelines/pipelines-data'
 import { usePipelineEditor } from '#/components/pipelines/step-list/use-pipeline-editor'
 import { formatNotebookDateTime } from '#/lib/notebook-data'
 import { applyFix } from '#/lib/pipelines/version-file'
-import type { FileBlock } from '#/lib/pipelines/version-file-facts'
+import type { FileProblem } from '#/lib/pipelines/version-file'
+import type { FileBlock, FileFacts } from '#/lib/pipelines/version-file-facts'
 import { readFileFacts } from '#/lib/pipelines/version-file-facts'
 
 async function copy(text: string) {
@@ -30,7 +31,6 @@ const span = (block: FileBlock) =>
         to: block.to,
       })
 
-/** The board's `.pls-cn` row: an icon, what it is, and where it is. */
 function Row({
   icon,
   children,
@@ -49,42 +49,101 @@ function Row({
   )
 }
 
-/**
- * Beside the version file, as the board draws it: the problems in one list,
- * what only the file holds, where starts and secrets are written, and how to
- * push the file from git or the command line.
- */
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- five sections of the version file's own facts read from one editor.
-function SidebarSections() {
-  const editor = usePipelineEditor()
-  const { fileCheck, definition, fileText, setFileText, draft } = editor
-  const members = useWorkspaceMemberNames()
-  const problems = fileCheck?.problems ?? []
-  const facts = useMemo(() => readFileFacts(fileText), [fileText])
-  const pipeline = definition.data?.display_id ?? definition.data?.key ?? ''
-  const file = `${definition.data?.key ?? 'pipeline'}.yaml`
-  const command = `sheetbase push ${pipeline} ${file}`
+function lastPushLabel(
+  draft: ReturnType<typeof usePipelineEditor>['draft'],
+  members: ReturnType<typeof useWorkspaceMemberNames>,
+): string | null {
+  if (!draft?.pushed_at) return null
 
-  // The draft's last push, as the board says it.
-  const lastPush = draft?.pushed_at
-    ? t(
-        draft.push_commit
-          ? draft.pushed_by_user_id && members.data?.[draft.pushed_by_user_id]
-            ? 'features.pipelineVersionFile.sidebar.lastPushCommit'
-            : 'features.pipelineVersionFile.sidebar.lastPushNobodyCommit'
-          : draft.pushed_by_user_id && members.data?.[draft.pushed_by_user_id]
-            ? 'features.pipelineVersionFile.sidebar.lastPush'
-            : 'features.pipelineVersionFile.sidebar.lastPushNobody',
-        {
-          who: draft.pushed_by_user_id
-            ? (members.data?.[draft.pushed_by_user_id] ?? '')
-            : '',
-          when: formatNotebookDateTime(draft.pushed_at, { zone: true }),
-          commit: draft.push_commit?.slice(0, 7) ?? '',
-        },
-      )
-    : null
+  const who = draft.pushed_by_user_id
+    ? (members.data?.[draft.pushed_by_user_id] ?? '')
+    : ''
 
+  const key = draft.push_commit
+    ? who
+      ? 'features.pipelineVersionFile.sidebar.lastPushCommit'
+      : 'features.pipelineVersionFile.sidebar.lastPushNobodyCommit'
+    : who
+      ? 'features.pipelineVersionFile.sidebar.lastPush'
+      : 'features.pipelineVersionFile.sidebar.lastPushNobody'
+
+  return t(key, {
+    who,
+    when: formatNotebookDateTime(draft.pushed_at, { zone: true }),
+    commit: draft.push_commit?.slice(0, 7) ?? '',
+  })
+}
+
+function ProblemsSection({
+  problems,
+  fileText,
+  setFileText,
+  jump,
+}: {
+  problems: readonly FileProblem[]
+  fileText: string
+  setFileText: (text: string) => void
+  jump: ((line: number, column: number) => void) | undefined
+}) {
+  return (
+    <div>
+      <div className="pls-hrow">
+        <b className="pls-h3">
+          {t('features.pipelineVersionFile.sidebar.problems')}
+        </b>
+        <span className="pls-st">
+          <i className={`pls-dot ${problems.length ? 'bad' : 'ok'}`} />
+          {problems.length
+            ? t('features.pipelineVersionFile.sidebar.errors', {
+                count: problems.length,
+              })
+            : t('features.pipelineVersionFile.sidebar.noProblems')}
+        </span>
+      </div>
+      {problems.length ? (
+        <>
+          <ul className="pls-cn pls-first">
+            {problems.map((problem) => {
+              const fix = problem.fix
+
+              return (
+                <li key={`${problem.line}:${problem.column}`}>
+                  <Icon name="warn" size={12} />
+                  <button
+                    type="button"
+                    className="pls-jump"
+                    onClick={() => jump?.(problem.line, problem.column)}
+                  >
+                    {t('features.pipelineVersionFile.sidebar.problemRow', {
+                      line: problem.line,
+                      message: problem.message,
+                    })}
+                  </button>
+                  {fix ? (
+                    <button
+                      type="button"
+                      className="pls-fix"
+                      onClick={() => setFileText(applyFix(fileText, fix))}
+                    >
+                      {fix.label}
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <p className="sd pls-first">
+            {t('features.pipelineVersionFile.sidebar.problemsNote')}
+          </p>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+function OnlyInFile({ facts }: { facts: FileFacts }) {
   const only = [
     facts.outputs && facts.outputs.count > 1 ? (
       <Row key="o" icon="download" where={span(facts.outputs)}>
@@ -110,138 +169,120 @@ function SidebarSections() {
   ].filter(Boolean)
 
   return (
-    <>
+    <div>
+      <h4 className="pls-h4">
+        {t('features.pipelineVersionFile.sidebar.onlyInFile')}
+      </h4>
+      {only.length ? (
+        <ul className="pls-cn">{only}</ul>
+      ) : (
+        <p className="sd m-0">
+          {t('features.pipelineVersionFile.sidebar.onlyNone')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function AboutSection({
+  facts,
+  command,
+  lastPush,
+}: {
+  facts: FileFacts
+  command: string
+  lastPush: string | null
+}) {
+  return (
+    <div className="pls-about">
+      <p className="pls-kick">
+        {t('features.pipelineVersionFile.sidebar.about')}
+      </p>
+
+      <OnlyInFile facts={facts} />
+
       <div>
-        <div className="pls-hrow">
-          <b className="pls-h3">
-            {t('features.pipelineVersionFile.sidebar.problems')}
-          </b>
-          <span className="pls-st">
-            <i className={`pls-dot ${problems.length ? 'bad' : 'ok'}`} />
-            {problems.length
-              ? t('features.pipelineVersionFile.sidebar.errors', {
-                  count: problems.length,
-                })
-              : t('features.pipelineVersionFile.sidebar.noProblems')}
-          </span>
-        </div>
-        {problems.length ? (
-          <>
-            <ul className="pls-cn pls-first">
-              {problems.map((problem) => (
-                <li key={`${problem.line}:${problem.column}`}>
-                  <Icon name="warn" size={12} />
-                  <button
-                    type="button"
-                    className="pls-jump"
-                    onClick={() =>
-                      editor.fileJump.current?.(problem.line, problem.column)
-                    }
-                  >
-                    {t('features.pipelineVersionFile.sidebar.problemRow', {
-                      line: problem.line,
-                      message: problem.message,
-                    })}
-                  </button>
-                  {problem.fix ? (
-                    <button
-                      type="button"
-                      className="pls-fix"
-                      onClick={() =>
-                        problem.fix &&
-                        setFileText(applyFix(fileText, problem.fix))
-                      }
-                    >
-                      {problem.fix.label}
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-                </li>
-              ))}
-            </ul>
-            <p className="sd pls-first">
-              {t('features.pipelineVersionFile.sidebar.problemsNote')}
-            </p>
-          </>
-        ) : null}
-      </div>
-
-      <div className="pls-about">
-        <p className="pls-kick">
-          {t('features.pipelineVersionFile.sidebar.about')}
-        </p>
-
-        <div>
-          <h4 className="pls-h4">
-            {t('features.pipelineVersionFile.sidebar.onlyInFile')}
-          </h4>
-          {only.length ? (
-            <ul className="pls-cn">{only}</ul>
-          ) : (
-            <p className="sd m-0">
-              {t('features.pipelineVersionFile.sidebar.onlyNone')}
-            </p>
-          )}
-        </div>
-
-        <div>
-          <h4 className="pls-h4">
-            {t('features.pipelineVersionFile.sidebar.starts')}
-          </h4>
-          <p className="sd m-0">
-            {facts.starts
-              ? t('features.pipelineVersionFile.sidebar.startsHere', {
-                  lines: span(facts.starts),
-                })
-              : t('features.pipelineVersionFile.sidebar.startsNone')}
-          </p>
-        </div>
-
-        <div>
-          <h4 className="pls-h4">
-            {t('features.pipelineVersionFile.sidebar.secrets')}
-          </h4>
-          <p className="sd m-0">
-            {facts.secrets.length
-              ? t('features.pipelineVersionFile.sidebar.secretsNames', {
-                  name: facts.secrets[0],
-                })
-              : t('features.pipelineVersionFile.sidebar.secretsNone')}
-          </p>
-        </div>
-
-        <div>
-          <h4 className="pls-h4">
-            {t('features.pipelineVersionFile.sidebar.push')}
-          </h4>
-          <div className="pls-code">
-            <span>{command}</span>
-            <BoardButton
-              variant="quiet"
-              size="sm"
-              iconOnly
-              icon="copy"
-              aria-label={t('features.pipelineVersionFile.sidebar.copyCommand')}
-              onClick={() => void copy(command)}
-            />
-          </div>
-          <p className="sd pls-first">
-            {lastPush ? `${lastPush} ` : ''}
-            {t('features.pipelineVersionFile.sidebar.pushNote')}
-          </p>
-        </div>
-
-        <p className="sd pls-never">
-          <Icon name="lock" size={12} />
-          <span>{t('features.pipelineVersionFile.sidebar.neverSteps')}</span>
+        <h4 className="pls-h4">
+          {t('features.pipelineVersionFile.sidebar.starts')}
+        </h4>
+        <p className="sd m-0">
+          {facts.starts
+            ? t('features.pipelineVersionFile.sidebar.startsHere', {
+                lines: span(facts.starts),
+              })
+            : t('features.pipelineVersionFile.sidebar.startsNone')}
         </p>
       </div>
+
+      <div>
+        <h4 className="pls-h4">
+          {t('features.pipelineVersionFile.sidebar.secrets')}
+        </h4>
+        <p className="sd m-0">
+          {facts.secrets.length
+            ? t('features.pipelineVersionFile.sidebar.secretsNames', {
+                name: facts.secrets[0],
+              })
+            : t('features.pipelineVersionFile.sidebar.secretsNone')}
+        </p>
+      </div>
+
+      <div>
+        <h4 className="pls-h4">
+          {t('features.pipelineVersionFile.sidebar.push')}
+        </h4>
+        <div className="pls-code">
+          <span>{command}</span>
+          <BoardButton
+            variant="quiet"
+            size="sm"
+            iconOnly
+            icon="copy"
+            aria-label={t('features.pipelineVersionFile.sidebar.copyCommand')}
+            onClick={() => void copy(command)}
+          />
+        </div>
+        <p className="sd pls-first">
+          {lastPush ? `${lastPush} ` : ''}
+          {t('features.pipelineVersionFile.sidebar.pushNote')}
+        </p>
+      </div>
+
+      <p className="sd pls-never">
+        <Icon name="lock" size={12} />
+        <span>{t('features.pipelineVersionFile.sidebar.neverSteps')}</span>
+      </p>
+    </div>
+  )
+}
+
+function SidebarSections() {
+  const editor = usePipelineEditor()
+  const { fileCheck, definition, fileText, setFileText, draft } = editor
+  const members = useWorkspaceMemberNames()
+  const problems = fileCheck?.problems ?? []
+  const facts = useMemo(() => readFileFacts(fileText), [fileText])
+  const pipeline = definition.data?.display_id ?? definition.data?.key ?? ''
+  const file = `${definition.data?.key ?? 'pipeline'}.yaml`
+  const command = `sheetbase push ${pipeline} ${file}`
+
+  return (
+    <>
+      <ProblemsSection
+        problems={problems}
+        fileText={fileText}
+        setFileText={setFileText}
+        jump={editor.fileJump.current ?? undefined}
+      />
+      <AboutSection
+        facts={facts}
+        command={command}
+        lastPush={lastPushLabel(draft, members)}
+      />
     </>
   )
 }
 
-/** Beside the file on a wide screen. */
 export function VersionFileSidebar() {
   return (
     <Inspector
@@ -255,7 +296,6 @@ export function VersionFileSidebar() {
   )
 }
 
-/** Under the file below a wide screen, so nothing sits behind a button. */
 export function VersionFileStacked() {
   return (
     <div

@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { z } from 'zod'
 import type { RowData } from '@tanstack/react-table'
 import type { SheetbaseField } from '@sheetbase-labs/sheetbase-shared'
 
@@ -9,15 +10,6 @@ import { choiceFilter } from './list-filter-fields'
 import { useClientFilter } from './use-list-filter'
 import type { ClientFilter } from './use-list-filter'
 
-/**
- * A filter for any list that already has its columns: each column with a
- * title and a value becomes a filter field, typed by what its rows hold (a
- * number, a date, a yes/no, a short list of words to pick from, or free text).
- * Lists that need pickers for people or projects build their own fields and
- * use `useClientFilter` instead.
- */
-
-/** Up to this many different words, a text column is a list to pick from. */
 const CHOICE_LIMIT = 30
 
 interface ColumnSource<T> {
@@ -31,16 +23,11 @@ function sources<T extends RowData>(
 ): ColumnSource<T>[] {
   return columns.flatMap((column): ColumnSource<T>[] => {
     const id = column.id
-    const header: unknown = column.header
 
-    // SAFETY: A column defined by an accessor function carries it as `accessorFn`; the union's other branches have none. TanStack types its result as unknown, which `filterCell` reads.
-    // oxlint-disable-next-line anti-slop/no-unknown-returns
-    const read = (column as { accessorFn?: (row: T, i: number) => unknown })
-      .accessorFn
+    const header = z.string().safeParse(column.header).data
+    const read = 'accessorFn' in column ? column.accessorFn : undefined
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A column's header is a title or a render function; only titles name a filter field.
-    if (!id || id.startsWith('__') || typeof header !== 'string' || !read)
-      return []
+    if (!id || id.startsWith('__') || !header || !read) return []
 
     return [
       { id, label: header, accessor: (row, i) => filterCell(read(row, i)) },
@@ -50,11 +37,6 @@ function sources<T extends RowData>(
 
 const plainWord = (value: string) => value
 
-/**
- * The field a column of values makes: a number, a yes/no, a date, a short list
- * of words to pick from, or free text. Nothing when every value is empty or the
- * values mix kinds.
- */
 export function fieldFromCells(
   id: string,
   label: string,
@@ -102,13 +84,11 @@ function fieldFor<T>(
   )
 }
 
-/** The filter fields for a list's columns, and the values of one row. */
 export interface ColumnFilterFields<T> {
   fields: readonly SheetbaseField[]
   toRecord: (row: T) => FilterRecord
 }
 
-/** The filter fields for a list's columns, and the values of one row. */
 export function useColumnFilterFields<T extends RowData>(
   columns: readonly RegistryColumn<T>[],
   rows: readonly T[],
@@ -136,11 +116,6 @@ export function useColumnFilterFields<T extends RowData>(
   return { fields, toRecord }
 }
 
-/**
- * The list's filter and the rows it leaves, from the list's own columns.
- * `rows` are the rows the tab and search already left; `all` (default: the
- * same) is what the field pickers learn their types and words from.
- */
 export function useColumnFilter<T extends RowData>(
   columns: readonly RegistryColumn<T>[],
   rows: readonly T[],

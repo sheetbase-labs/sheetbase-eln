@@ -1,11 +1,3 @@
-/**
- * Web Push, with nothing but Node's own crypto: VAPID (RFC 8292) to identify
- * this server to the push service and aes128gcm content encryption (RFC 8291)
- * so only the person's device can read the message.
- *
- * `sendWebPush` is the whole sender; the rest are its parts, exported so the
- * tests can check them against a device they build themselves.
- */
 import {
   createCipheriv,
   createECDH,
@@ -19,17 +11,16 @@ import {
 import type { JsonWebKey } from 'node:crypto'
 
 export interface VapidKeys {
-  /** Uncompressed P-256 point, base64url: what browsers subscribe with. */
   publicKey: string
-  /** The matching private key as a JWK. Never leaves the server. */
+
   privateJwk: JsonWebKey
 }
 
 export interface PushTarget {
   endpoint: string
-  /** The device's public key (base64url, 65 bytes). */
+
   p256dh: string
-  /** The device's auth secret (base64url, 16 bytes). */
+
   auth: string
 }
 
@@ -49,7 +40,6 @@ const toBase64Url = (bytes: Uint8Array): string =>
 
 const fromBase64Url = (value: string): Buffer => Buffer.from(value, 'base64url')
 
-/** Make a fresh server key pair. */
 export function generateVapidKeys(): VapidKeys {
   const { publicKey, privateKey } = generateKeyPairSync('ec', {
     namedCurve: 'prime256v1',
@@ -69,7 +59,6 @@ export function generateVapidKeys(): VapidKeys {
   }
 }
 
-/** The `Authorization` value that proves this server owns the key (RFC 8292). */
 export function vapidAuthorization(
   endpoint: string,
   subject: string,
@@ -100,10 +89,6 @@ export function vapidAuthorization(
 
 const RECORD_SIZE = 4096
 
-/**
- * Encrypt a message for one device (RFC 8291, a single aes128gcm record). The
- * ephemeral key and salt are injectable for tests and otherwise random.
- */
 export function encryptPayload(
   plaintext: Buffer,
   target: Pick<PushTarget, 'p256dh' | 'auth'>,
@@ -163,14 +148,13 @@ export function encryptPayload(
 
 export interface SendOptions {
   subject: string
-  /** How long the push service keeps it for a device that is off, seconds. */
+
   ttlSeconds?: number
   urgency?: 'very-low' | 'low' | 'normal' | 'high'
   fetchImpl?: typeof fetch
   timeoutMs?: number
 }
 
-/** Send one message to one device and say what became of it. */
 export async function sendWebPush(
   target: PushTarget,
   message: PushMessage,
@@ -202,7 +186,6 @@ export async function sendWebPush(
 
     if (response.ok) return { kind: 'sent' }
 
-    // 404 and 410 are the push service saying the device has unsubscribed.
     if (response.status === 404 || response.status === 410) {
       return { kind: 'gone' }
     }
@@ -216,7 +199,6 @@ export async function sendWebPush(
   }
 }
 
-/** Is this a usable device key? Checked before a subscription is trusted. */
 export function isValidDeviceKey(p256dh: string): boolean {
   try {
     const bytes = fromBase64Url(p256dh)

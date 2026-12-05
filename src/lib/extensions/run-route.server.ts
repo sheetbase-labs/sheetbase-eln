@@ -1,13 +1,3 @@
-/**
- * POST /api/plugins/run: run a plugin operation (after a person
- * presses its card, or approves an agent's request) or one of its analysis
- * kinds on rows the person already reads.
- *
- * The server checks everything again: who is asking, that the extension is
- * installed, enabled and has the point switched on, that it still declares the
- * item, and that a write tool is run by someone who can write. Pipeline actions
- * are not run from here: they only run inside a published pipeline.
- */
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -25,6 +15,7 @@ import {
   defaultDeps,
 } from './runtime.server'
 import type { ExtensionRuntimeDeps } from './runtime.server'
+import type { ExtensionValue } from './points'
 import { resolveLimits } from './runtime-config'
 import { invokeWithHostCalls } from './operation-host.server'
 import type { HostBridge } from './operation-host.server'
@@ -74,7 +65,7 @@ const bodySchema = z.discriminatedUnion('kind', [
     extensionKey: z.string().regex(idPattern),
     operationId: z.string().regex(idPattern),
     input: z.record(z.string(), z.unknown()),
-    /** Answers to the calls the operation made into the app so far, handed back by the screen that was told to ask the person. */
+
     hostResults: z
       .array(
         z.strictObject({
@@ -85,14 +76,14 @@ const bodySchema = z.discriminatedUnion('kind', [
         }),
       )
       .optional(),
-    /** Which calls (by position) the person said yes to. */
+
     approved: z.array(z.number().int().nonnegative()).optional(),
   }),
   z.strictObject({
     kind: z.literal('analysis'),
     extensionKey: z.string().regex(idPattern),
     kindId: z.string().regex(idPattern),
-    // How many rows a plugin takes is that plugin's own setting, checked below.
+
     rows: z.array(z.record(z.string(), z.json())),
   }),
 ])
@@ -104,12 +95,12 @@ export type HostAccess = { client: DataClient } & Pick<
 
 export interface ExtensionRunRouteDeps {
   getSession: (headers: Headers) => Promise<{ user: { id: string } } | null>
-  /** The person's active workspace and role, or null when they have none or are suspended. */
+
   getMember: (
     userId: string,
   ) => Promise<{ workspaceId: string; role: string } | null>
   runtime: ExtensionRuntimeDeps
-  /** What an operation needs to call into the app as the person; the real ones by default. */
+
   host?: (
     request: Request,
     workspaceId: string,
@@ -118,7 +109,6 @@ export interface ExtensionRunRouteDeps {
 }
 
 async function defaultHostDeps(request: Request): Promise<HostAccess | null> {
-  // Loaded when an operation first runs, so the other kinds of run never pull these in.
   const [{ realSessionAuthDeps, resolveSessionAuth }, execution] =
     await Promise.all([
       import('../request-auth'),
@@ -132,10 +122,6 @@ async function defaultHostDeps(request: Request): Promise<HostAccess | null> {
   return { client: execution.createServerDataClient(auth.context.token) }
 }
 
-/**
- * Calls per person per minute are a per-plugin setting (none by default), so a
- * limiter exists only for plugins whose administrator set one.
- */
 const limiters = new Map<number, RateLimiter>()
 
 export function rateDecision(
@@ -156,7 +142,6 @@ export function rateDecision(
 export const tooMuchData = (limitMb: number) =>
   `That is more data than this plugin is set up to take (${limitMb} MB). An administrator can raise this in Settings → Plugins.`
 
-/** The largest data limit among the workspace's plugins: the most any one request may carry. */
 export async function largestDataLimitBytes(
   deps: ExtensionRuntimeDeps,
   workspaceId: string,
@@ -172,31 +157,26 @@ export async function largestDataLimitBytes(
   return Math.round(mb * 1024 * 1024)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A response body is whatever a plugin route serialises; this helper only sets the status and no-store header.
-export const reply = (body: unknown, status = 200) =>
+export const reply = <Body>(body: Body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
 export const refuse = (status: number, message: string) =>
   reply({ error: message }, status)
 
-/** How a failed run reaches the person: a plain message and a fitting status. */
-export function failure(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught error is untyped by definition; a run's typed error is mapped below and anything else becomes a generic refusal.
-  error: unknown,
-): Response {
-  if (error instanceof ExtensionRunError) {
+export function failure(cause: unknown): Response {
+  if (cause instanceof ExtensionRunError) {
     const status =
-      error.code === 'not_installed' || error.code === 'not_declared'
+      cause.code === 'not_installed' || cause.code === 'not_declared'
         ? 404
-        : error.code === 'not_enabled' || error.code === 'point_off'
+        : cause.code === 'not_enabled' || cause.code === 'point_off'
           ? 409
-          : error.code === 'bad_input'
+          : cause.code === 'bad_input'
             ? 400
-            : error.code === 'environment_not_ready'
+            : cause.code === 'environment_not_ready'
               ? 503
               : 502
 
-    return refuse(status, error.message)
+    return refuse(status, cause.message)
   }
 
   return refuse(500, 'The plugin could not do that.')
@@ -212,14 +192,13 @@ export async function handleExtensionRun(
   const member = await deps.getMember(session.user.id)
 
   if (!member) return refuse(403, 'You need a workspace to use plugins.')
-  let raw: unknown
+  let raw: ExtensionValue
   let size = 0
 
   try {
     const text = await request.text()
     size = text.length
 
-    // The most any plugin here takes; the plugin's own limit is checked once we know which.
     if (size > (await largestDataLimitBytes(deps.runtime, member.workspaceId)))
       return refuse(413, 'That is too much data to send to a plugin.')
     raw = JSON.parse(text)
@@ -233,7 +212,6 @@ export async function handleExtensionRun(
   const body = parsed.data
 
   try {
-    // Which plugin it is decides the limits; whether it may do this is checked by the run itself.
     const install = await deps.runtime.loadInstall(
       member.workspaceId,
       body.extensionKey,
@@ -275,13 +253,9 @@ export async function handleExtensionRun(
 
       const operation = callable.declaration
 
-      // The writer set: anyone but the read-only viewer.
       if (operation.access === 'write' && member.role === 'viewer')
         return refuse(403, 'Running this needs a workspace you can edit.')
-      // An operation may call into the app (see `sheetbase_plugin.host_call`):
-      // it stops, the calls are made here as the person, and it runs again
-      // with the answers. A call that changes something waits for the person.
-      // The person's own data access is only opened if the operation calls in.
+
       let hostPromise: ReturnType<NonNullable<typeof deps.host>> | null = null
 
       const getHost = () =>

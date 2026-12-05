@@ -1,12 +1,3 @@
-/**
- * Notebook comments with no review and no collaboration room: a new thread is
- * anchored to the record (or one block), @mentions travel as member ids, and
- * authors are named.
- *
- * The panel is driven through the app's own data client and the real comments,
- * members and user-name modules: `fetch` is answered here, so every read and
- * write below is checked as the request the app actually sends.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -15,10 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CommentWire } from '#/lib/comments-data'
 import { CommentPanel } from './comment-panel'
 
-/**
- * Answers the app's data requests from fixtures. Hoisted so the stub is in
- * place before the data client module captures `fetch`.
- */
 const api = vi.hoisted(() => {
   const requests: Array<{ path: string; method: string; body: string }> = []
 
@@ -89,7 +76,6 @@ const api = vi.hoisted(() => {
   return { requests, state }
 })
 
-/** The bodies sent to one RPC, decoded as the JSON the data client posted. */
 function sentTo(name: string): unknown[] {
   return api.requests
     .filter((request) => request.path === `/api/db/rpc/${name}`)
@@ -131,11 +117,6 @@ const NAMES = {
   'u-bo': 'Bo Peep',
 }
 
-/**
- * The names `useUserNames` resolves through its server function, seeded where
- * its query reads them: authors first, then the workspace's members, one entry
- * each, exactly as the panel asks for them.
- */
 function seedNames(
   client: QueryClient,
   comments: readonly CommentWire[],

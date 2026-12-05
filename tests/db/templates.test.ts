@@ -1,9 +1,3 @@
-/**
- * SCI-006 integration proof: template identity, lifecycle transitions,
- * instantiation deep-copy + revision + provenance link, archived-template
- * behaviour, later-edit independence, cross-workspace isolation, actor
- * attribution and durable change events.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -469,7 +463,7 @@ describe('SCI-006 template identity, lifecycle and instantiation', () => {
       { text: 'Mix gently', stepNumber: 1 },
       1,
     )
-    // Activate the protocol template.
+
     const {
       rows: [active],
     } = await owner.query(
@@ -509,7 +503,7 @@ describe('SCI-006 template identity, lifecycle and instantiation', () => {
       'experiment',
       'Link check run',
     )
-    // A template link without template_revision_id must be rejected.
+
     await expect(
       owner.query(
         `INSERT INTO api.record_links
@@ -562,7 +556,6 @@ describe('SCI-006 template identity, lifecycle and instantiation', () => {
     expect(create).toBeTruthy()
     expect(create.actor_user_id).toBe(OWNER_A)
 
-    // Instantiation emitted a record_link link event for the new record.
     const { rows: linkEvents } = await owner.query(
       `SELECT entity_type, operation, actor_user_id FROM api.change_events
        WHERE record_id = $1 AND entity_type = 'record_link'`,
@@ -572,7 +565,6 @@ describe('SCI-006 template identity, lifecycle and instantiation', () => {
     expect(linkEvents.every((e: any) => e.operation === 'link')).toBe(true)
     expect(linkEvents.every((e: any) => e.actor_user_id === OWNER_A)).toBe(true)
 
-    // Archive emitted an archive event.
     const archive = events.find(
       (e: any) => e.entity_type === 'record' && e.operation === 'archive',
     )

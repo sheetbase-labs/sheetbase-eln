@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import {
   AGENT_OPERATION_TOOL_NAMES,
@@ -6,6 +7,7 @@ import {
 } from './agent-tool-catalogue'
 import type { AgentToolMode } from './agent-tool-catalogue'
 import type { DataClient } from './data-client'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import type {
   AgentOperation,
   AgentOperationImpact,
@@ -16,12 +18,6 @@ import type {
   AgentProvenance,
 } from './agent-operations'
 
-/**
- * Allowlisted workflow tools. Single authority: the AUTO-PLUS-01 tool
- * catalogue (`AGENT_OPERATION_TOOL_NAMES`); re-exported here so existing
- * imports keep working. The drift test in `agent-tool-catalogue.test.ts`
- * pins the agreement with the AI gateway allowlist.
- */
 export const AGENT_WORKFLOW_TOOLS = AGENT_OPERATION_TOOL_NAMES
 
 export type AgentWorkflowTool = (typeof AGENT_WORKFLOW_TOOLS)[number]
@@ -132,6 +128,10 @@ export interface AgentWorkflowEvent {
   created_at: string
 }
 
+function jsonValue<Value>(value: Value): z.core.util.JSONType {
+  return pipelineJsonValueSchema.parse(toJson(value))
+}
+
 const WORKFLOW_FIELDS =
   'id,workspace_id,goal,status,revision,plan,plan_digest,provenance,idempotency_key,max_operations,max_tokens,max_cost_microusd,used_operations,used_tokens,used_cost_microusd,current_step,created_by_user_id,created_by_credential_id,cancelled_by_user_id,cancelled_by_credential_id,cancelled_at,cancellation_reason,completed_at,created_at,updated_at'
 
@@ -150,10 +150,10 @@ export async function createAgentWorkflow(
   return client.rpc('create_agent_workflow', {
     p_workspace_id: input.workspaceId,
     p_goal: input.goal,
-    p_plan: input.plan,
-    p_budget: input.budget,
-    p_initial_usage: input.initialUsage,
-    p_provenance: input.provenance,
+    p_plan: jsonValue(input.plan),
+    p_budget: jsonValue(input.budget),
+    p_initial_usage: jsonValue(input.initialUsage),
+    p_provenance: jsonValue(input.provenance),
     p_idempotency_key: input.idempotencyKey,
   })
 }
@@ -241,23 +241,6 @@ export function workflowCostUsd(workflow: AgentWorkflow): string {
   return (Number(workflow.used_cost_microusd) / 1_000_000).toFixed(4)
 }
 
-/**
- * AUTO-PLUS-02 — Plans, approval & safe execution.
- *
- * Everything below is a read-only derived view over the AUTO-04/05
- * canonical state. There is no second engine and no new RPC: dry-run
- * previews join stored proposal preview/impact rows, approval gates
- * observe the AUTO-04 decide/policy decision on each step's proposal, and
- * resume/retry/cancellation reuse the existing workflow RPCs. Approval
- * itself stays human-only (`decide_agent_operation`); agents cannot
- * sign or attest.
- */
-
-/**
- * Approval-gate state of one workflow step. `pending-approval`,
- * `approved`, and `rejected` mirror the human decide path; `flowing`
- * covers safe drafts and delegated writes moving without a human click.
- */
 export type AgentWorkflowStepGate =
   | 'planned'
   | 'flowing'
@@ -268,13 +251,6 @@ export type AgentWorkflowStepGate =
   | 'cancelled'
   | 'succeeded'
 
-/**
- * Risk class of a workflow step's pinned operation, as the server maps it in
- * `internal.agent_operation_policy_evaluate_core` (tests/db/app-database-parity.test.ts
- * compares the two): Dataset row
- * commits and notebook block inserts are consequential writes; every other
- * allowlisted operation drafts reversible configuration.
- */
 export function workflowStepRiskClass(step: {
   operation: AgentOperation
 }): AgentOperationRiskClass {
@@ -303,17 +279,10 @@ export function workflowStepRiskClass(step: {
     : 'safe_draft'
 }
 
-/** Catalogue mode of a workflow tool (`read` never mutates, `draft` proposes, `mutate` writes). */
 export function workflowStepMode(tool: AgentWorkflowTool): AgentToolMode {
   return describeAgentTool(tool)?.mode ?? 'mutate'
 }
 
-/**
- * Whether a step needs explicit human approval through the decide path.
- * With a live proposal this observes the stored AUTO-04 policy decision;
- * without one it predicts from the risk class (consequential writes stay
- * human-required unless a delegation policy matches at propose time).
- */
 export function requiresExplicitApproval(
   step: { operation: AgentOperation },
   proposal?: Pick<AgentOperationProposal, 'approval_policy'> | null,
@@ -323,15 +292,6 @@ export function requiresExplicitApproval(
   return workflowStepRiskClass(step) === 'consequential_write'
 }
 
-/**
- * Derive a step's approval gate from its stored proposal. The proposal is
- * the gate: `pending` + `human_required` waits for a human click,
- * `approved`/`executing` has passed the gate and awaits execution,
- * `rejected` is terminal for that attempt (resume retries, never revives).
- * Without proposal data the gate fails closed from the step status: a
- * proposed-but-unloaded step reads as `pending-approval` until its
- * proposal proves otherwise.
- */
 export function workflowStepGate(
   step: Pick<AgentWorkflowStep, 'status'>,
   proposal?: Pick<AgentOperationProposal, 'status' | 'approval_policy'> | null,
@@ -369,7 +329,6 @@ export function workflowStepGate(
   }
 }
 
-/** One step of a plan dry-run: static prediction joined with live proposal state. */
 export interface AgentWorkflowStepDryRun {
   position: number
   stepKey: string
@@ -382,19 +341,12 @@ export interface AgentWorkflowStepDryRun {
   gate: AgentWorkflowStepGate
   proposalId: string | null
   attempt: number
-  /** Stored PostgreSQL preview where the step has been proposed; null for planned steps. */
+
   preview: AgentOperationPreview | null
-  /** Stored PostgreSQL impact where the step has been proposed; null for planned steps. */
+
   impact: AgentOperationImpact | null
 }
 
-/**
- * Preview every step of a plan WITHOUT advancing state. Pure join over
- * already-loaded workflow steps and proposals — it issues no RPC and
- * touches no revision, budget, or proposal. Steps already proposed carry
- * their stored PostgreSQL preview/impact/risk; planned steps carry the
- * catalogue prediction (mode, risk, predicted gate).
- */
 export function dryRunAgentWorkflow(
   steps: AgentWorkflowStep[],
   proposalsById:
@@ -430,24 +382,22 @@ export function dryRunAgentWorkflow(
     })
 }
 
-/** Plan-level approval rollup: per-step gates plus the consequential set. */
 export interface AgentWorkflowApprovalSummary {
   total: number
-  /** Step keys awaiting an explicit human decide (per-step gate). */
+
   pendingApproval: string[]
-  /** Step keys the human has approved and not yet executed. */
+
   approved: string[]
-  /** Step keys the human rejected (resume retries; the rejection stands). */
+
   rejected: string[]
-  /** Step keys flowing via automatic/delegated policy or already terminal. */
+
   flowing: string[]
-  /** Step keys not yet proposed. */
+
   planned: string[]
-  /** Every step requiring explicit approval, decided or not (per-plan gate). */
+
   consequential: string[]
 }
 
-/** Roll up a dry-run into per-step and per-plan approval gates. */
 export function summarizeWorkflowApprovals(
   dryRun: AgentWorkflowStepDryRun[],
 ): AgentWorkflowApprovalSummary {
@@ -486,13 +436,6 @@ export function summarizeWorkflowApprovals(
   return summary
 }
 
-/**
- * Step-execution idempotency key. Parity with
- * `internal.agent_workflow_propose_step`: each attempt proposes under
- * `workflow:{workflowId}:{stepKey}:{attempt}` with a 1-based attempt, so
- * resume (attempt + 1) never reuses — and never double-executes — a prior
- * attempt's key. Reusing a key with different content fails 23505.
- */
 export function workflowStepIdempotencyKey(
   workflowId: string,
   stepKey: string,
@@ -501,22 +444,10 @@ export function workflowStepIdempotencyKey(
   return `workflow:${workflowId}:${stepKey}:${attempt}`
 }
 
-/**
- * Bounded retry budget: every proposal attempt consumes one operation, so
- * retries are bounded by the remaining operation budget. No separate
- * retry counter — the durable budget is the bound. Resume proposes the
- * next attempt as `step.attempt + 1` under a fresh idempotency key.
- */
 export function workflowRetriesRemaining(workflow: AgentWorkflow): number {
   return Math.max(0, workflow.max_operations - workflow.used_operations)
 }
 
-/**
- * Whether a human resume may retry this step: the workflow is paused on a
- * failed or rejected step and the operation budget still has room for a
- * new attempt. Completed steps are never retried; cancelled workflows are
- * terminal.
- */
 export function canRetryWorkflowStep(
   workflow: AgentWorkflow,
   step: Pick<AgentWorkflowStep, 'status'>,
@@ -528,23 +459,15 @@ export function canRetryWorkflowStep(
   )
 }
 
-/** Resume-after-partial-failure snapshot: what survives, what is retryable. */
 export interface AgentWorkflowRecoverySummary {
-  /** Steps already succeeded — results kept, never re-executed. */
   completed: { stepKey: string; proposalId: string | null }[]
-  /** Step keys marked failed/rejected and retryable by human resume. */
+
   retryable: string[]
-  /** Cancellation or budget exhaustion is terminal: resume is refused. */
+
   terminal: boolean
   retriesRemaining: number
 }
 
-/**
- * Summarize recovery state. Completed steps keep their canonical results;
- * the failed step is retryable as a new attempt of the same pinned
- * operation; cancelled/budget-exhausted workflows stay inspectable but
- * terminal — continue with a new plan.
- */
 export function summarizeWorkflowRecovery(
   workflow: AgentWorkflow,
   steps: AgentWorkflowStep[],
@@ -566,23 +489,12 @@ export function summarizeWorkflowRecovery(
   }
 }
 
-/**
- * AUTO-PLUS-03 — workflow run cost/latency rollup.
- *
- * Metrics decision: run-level rollups live here, on the workflow usage
- * reporting already stored per run (budgets, used tokens/cost, step
- * states, wall-clock timestamps) — not in the AI-03 gateway registry,
- * which stays scoped to per-model-call telemetry (calls, cost, latency
- * histograms). Gateway usage reaches a run through
- * `reportAgentWorkflowUsage`; this summary only reads stored run state,
- * so it never disagrees with the durable counters.
- */
 export interface AgentWorkflowRunMetrics {
   operations: { used: number; max: number; remaining: number }
   tokens: { used: string; max: string }
   costMicrousd: { used: string; max: string }
   costUsd: { used: string; max: string }
-  /** Wall latency completed_at − created_at; null until the run completes. */
+
   wallLatencyMs: number | null
   steps: {
     total: number

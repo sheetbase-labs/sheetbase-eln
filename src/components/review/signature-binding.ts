@@ -11,7 +11,6 @@ function formatVersionList(versions: number[]): string {
   })
 }
 
-/** Name only the frozen revision versions that are actually known. */
 export function signatureBindingNote(versions: number[]): string {
   if (versions.length === 0) return t('projects.signatures.bindingNone')
 

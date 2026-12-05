@@ -1,16 +1,3 @@
-/**
- * LIVE-002 real deps for the SSE handler: a bounded replay reader and a
- * Postgres LISTEN subscription against `api.change_events`. Server-only.
- *
- * `readEvents` queries durable events directly (the server is trusted; the
- * workspace filter is applied here, not via RLS) and maps the snake_case
- * rows to the camelCase `ChangeEventWire`.
- *
- * `subscribe` opens a dedicated `pg` connection, `LISTEN`s on the
- * `sheetbase_change` channel, and for each notification whose
- * `workspace_id` matches, fetches the full event row and calls `onEvent`.
- * The unsubscribe releases the listener and ends the connection.
- */
 import { Client } from 'pg'
 import { z } from 'zod'
 
@@ -35,8 +22,8 @@ export interface ChangeEventRow {
   actor_user_id: string | null
   actor_credential_id: string | null
   client_id: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- `payload` is the `change_events.payload` JSONB column; its keys vary by entity type and the wire type already declares this same boundary.
-  payload: Record<string, unknown>
+
+  payload: Record<string, z.core.util.JSONType>
   created_at: string
 }
 
@@ -58,12 +45,6 @@ export function mapChangeEventRow(row: ChangeEventRow): ChangeEventWire {
   }
 }
 
-/**
- * Read retained durable events for the workspace after `afterSeq`, bounded
- * to `limit`. `earliestAvailableSeq` is the minimum retained sequence (0
- * when none retained), which lets the handler detect a `Last-Event-ID`
- * pointing into cleaned-up history.
- */
 export async function readChangeEvents(
   workspaceId: string,
   afterSeq: number,
@@ -90,14 +71,13 @@ export async function readChangeEvents(
       : 0
 
     const events = rows.rows.map(mapChangeEventRow)
-    // hasMore when we filled the limit and there is at least one more.
+
     const hasMore = events.length === limit
 
     return { events, hasMore, earliestAvailableSeq }
   }
 }
 
-/** The newest retained sequence for the workspace, or 0 when none. */
 export async function latestChangeEventSequence(
   workspaceId: string,
   connectionString: string = env.DATABASE_URL,
@@ -110,7 +90,6 @@ export async function latestChangeEventSequence(
   return result.rows[0].max ? Number(result.rows[0].max) : 0
 }
 
-/** The NOTIFY payload our own `sheetbase_change` trigger writes. */
 const notificationPayloadSchema = z.object({
   workspace_id: z.string(),
   sequence: z.number(),
@@ -121,11 +100,6 @@ const notificationPayloadSchema = z.object({
 
 type NotificationPayload = z.infer<typeof notificationPayloadSchema>
 
-/**
- * One LISTEN connection per database serves every open stream. Opening a
- * connection per tab used up the database's connection slots after a few
- * minutes of normal browsing.
- */
 interface Listener {
   subscribers: Set<{
     workspaceId: string
@@ -150,8 +124,6 @@ async function deliver(
 
   if (interested.length === 0) return
 
-  // Fetch the full durable row by id. The NOTIFY payload is intentionally a
-  // lightweight pointer; the durable row is the source of truth.
   const { rows } = await getPool(connectionString).query<ChangeEventRow>(
     `SELECT * FROM api.change_events WHERE id = $1`,
     [payload.id],
@@ -230,12 +202,6 @@ function ensureConnected(
   return listener.connecting
 }
 
-/**
- * Subscribe to live change notifications for the workspace. Streams share one
- * LISTEN connection that reconnects by itself. Notifications whose
- * `workspace_id` does not match are ignored, so a shared channel never leaks
- * cross-workspace metadata to the callback.
- */
 export async function subscribeToChangeEvents(
   workspaceId: string,
   onEvent: (event: ChangeEventWire) => void,

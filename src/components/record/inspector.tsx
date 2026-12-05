@@ -8,45 +8,21 @@ import type { InspectorState } from './inspector-content'
 import { InspectorHeader } from './inspector-header'
 import type { InspectorTab } from './inspector-tabs'
 
-/** The four honest states, and their words, are the content's own. */
 export type { InspectorState } from './inspector-content'
 
-/** A tab's shape belongs to the strip that renders it. */
 export type { InspectorTab } from './inspector-tabs'
 
-/**
- * Contextual inspector — the right-hand panel that shows properties, linked
- * records, files, checks, activity and comments for the selected record.
- *
- * The inspector is a content container only; it does not fetch data. Routes
- * pass typed tab content. It owns:
- *   - a stable identity header (record type + title) that stays visible;
- *   - a close control;
- *   - independently scrolling tab content (the header and tabs stay pinned);
- *   - four honest states: skeleton, no-selection, unavailable-record and
- *     permission-denied.
- *
- * Width and the narrow-screen Sheet conversion belong to the surface that
- * renders the column; the inspector itself is a plain column so it works in
- * tests and in any slot. The three parts it is made of live beside it:
- * `inspector-header.tsx`, `inspector-content.tsx` (the states) and
- * `inspector-tabs.tsx`.
- */
-
 export interface InspectorProps {
-  /** Record kind shown above the title. */
   recordType?: string
   title: string
-  /** Semantic detail shown beside the title, typically a status Badge. */
+
   status?: React.ReactNode
   tabs: InspectorTab[]
   defaultTab?: string
   state?: InspectorState
   onClose?: () => void
   className?: string
-  /** Skip the identity header entirely — tabs are the first element.
-   * Used by the notebook inspector where the title is already in the
-   * sticky record header above the canvas. */
+
   hideHeader?: boolean
 }
 

@@ -1,33 +1,7 @@
-/**
- * SCI-005 — Plate map specification model and validation (decision 0030).
- *
- * A `plate_map` notebook block carries a `PlateMapSpec` on its JSONB payload.
- * This module is the application-boundary source of truth for the spec shape:
- * the block validator (`src/lib/blocks`) delegates plate-map-payload
- * validation here, the DB trigger (`validate_scientific_block`) enforces the
- * structural rules too (tests/db/plate-map-blocks.test.ts runs both on the same
- * plates) and enforces reference integrity, and the renderer/preview
- * consume the typed shapes.
- *
- * The spec is intentionally generic: it stores well assignments with generic
- * roles (sample, positive control, negative control, blank, empty), optional
- * sample record links, replicates, and volumes with structured units. No
- * biotech-specific assay semantics are baked into global infrastructure.
- */
-
 import { z } from 'zod'
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
 
 export const PLATE_MAP_SPEC_VERSION = 1 as const
 
-/**
- * Approved plate formats: the standard SBS microplates from 6 to 1536 wells.
- * Adding a format means adding its dimensions here and in the DB format
- * guards (migration 0105 holds the current list).
- */
 export const PLATE_FORMATS = [
   '6_well',
   '12_well',
@@ -40,10 +14,6 @@ export const PLATE_FORMATS = [
 
 export type PlateFormat = (typeof PLATE_FORMATS)[number]
 
-/**
- * Format dimensions lookup. Adding a format requires adding its dimensions
- * here, in the DB trigger, and in the application validator.
- */
 export const FORMAT_DIMENSIONS: Record<
   PlateFormat,
   { rows: number; cols: number }
@@ -57,14 +27,12 @@ export const FORMAT_DIMENSIONS: Record<
   '1536_well': { rows: 32, cols: 48 },
 }
 
-/** Number of wells in a format. */
 export function plateWellCount(format: PlateFormat): number {
   const { rows, cols } = FORMAT_DIMENSIONS[format]
 
   return rows * cols
 }
 
-/** The format whose dimensions match, or null for a non-standard plate. */
 export function plateFormatFor(rows: number, cols: number): PlateFormat | null {
   return (
     PLATE_FORMATS.find(
@@ -75,9 +43,6 @@ export function plateFormatFor(rows: number, cols: number): PlateFormat | null {
   )
 }
 
-/**
- * Generic, extensible assignment roles. No biotech-specific assay semantics.
- */
 export const ASSIGNMENT_ROLES = [
   'sample',
   'positive_control',
@@ -89,15 +54,11 @@ export const ASSIGNMENT_ROLES = [
 
 export type AssignmentRole = (typeof ASSIGNMENT_ROLES)[number]
 
-/**
- * Assignment-role display metadata: label and Tailwind colour classes for
- * the presentational PlateMap component and legend.
- */
 export interface RoleStyle {
   label: string
-  /** Background colour class for the well cell. */
+
   cellClass: string
-  /** Badge colour class for the inspector. */
+
   badgeClass: string
 }
 
@@ -134,17 +95,6 @@ export const ROLE_STYLES: Record<AssignmentRole, RoleStyle> = {
   },
 }
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-/**
- * Stable, honest snapshot of a sample record reference. The `recordId` is
- * authoritative; `identifier` and `title` are observed display values captured
- * at assignment time so archived, renamed, or soft-deleted samples remain
- * historically resolvable. The `archived` flag is a snapshot of the record's
- * archived state at observation time.
- */
 export interface SampleRef {
   recordId: string
   identifier: string
@@ -152,52 +102,38 @@ export interface SampleRef {
   archived?: boolean
 }
 
-/**
- * Structured volume with a numeric value and string unit (e.g. µL, mL).
- */
 export interface Volume {
   value: number
   unit: string
 }
 
-/**
- * A single well assignment on a plate.
- */
 export interface WellAssignment {
-  /** Canonical well code, e.g. "A1", "B12". */
   wellCode: string
-  /** 0-based row index. */
+
   row: number
-  /** 0-based column index. */
+
   col: number
   role: AssignmentRole
-  /** Optional link to a sample record (required for `sample` role). */
+
   sampleRef?: SampleRef
-  /** Optional 1-based replicate index. */
+
   replicate?: number
-  /** Optional volume with structured unit. */
+
   volume?: Volume
-  /** Optional free-text notes. */
+
   notes?: string
 }
 
-/**
- * Optional validation configuration for the plate.
- */
 export interface PlateValidationConfig {
-  /** Roles that must be present on the plate (e.g. positive_control). */
   requiredRoles?: AssignmentRole[]
-  /** Minimum volume value when configured. */
+
   volumeMin?: number
-  /** Maximum volume value when configured. */
+
   volumeMax?: number
-  /** Expected volume unit for constraint checking. */
+
   volumeUnit?: string
 }
 
-/**
- * The plate map specification stored in the block payload.
- */
 export interface PlateMapSpec {
   specVersion: number
   format: PlateFormat
@@ -207,18 +143,11 @@ export interface PlateMapSpec {
   validation: PlateValidationConfig
 }
 
-/**
- * The full plate_map block payload. An empty draft `{}` is valid.
- */
 export interface PlateMapBlockPayload {
   title?: string
   spec?: PlateMapSpec
   provenance?: string
 }
-
-// ---------------------------------------------------------------------------
-// Validation errors
-// ---------------------------------------------------------------------------
 
 export type PlateMapSpecError = {
   code:
@@ -240,15 +169,6 @@ export type PlateMapSpecError = {
   message: string
 }
 
-// ---------------------------------------------------------------------------
-// Coordinate helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Convert a 0-based row index to a row label (A, B, C, …).
- * Uses bijective base-26 labels past Z (26 → "AA", 27 → "AB", …) so large
- * plate formats (e.g. 32-row 1536-well) keep canonical, parseable codes.
- */
 export function rowLabel(row: number): string {
   let label = ''
   let n = row
@@ -261,10 +181,6 @@ export function rowLabel(row: number): string {
   return label
 }
 
-/**
- * Convert a row label back to a 0-based row index. Returns null when the
- * label is not a non-empty run of A–Z.
- */
 export function rowIndex(label: string): number | null {
   if (!/^[A-Z]+$/.test(label)) return null
   let row = 0
@@ -274,18 +190,10 @@ export function rowIndex(label: string): number | null {
   return row - 1
 }
 
-/**
- * Build the canonical well code from 0-based row and column indices.
- * e.g. (0, 0) → "A1", (1, 11) → "B12".
- */
 export function wellCode(row: number, col: number): string {
   return `${rowLabel(row)}${col + 1}`
 }
 
-/**
- * Parse a canonical well code into 0-based row and column indices.
- * Returns null if the code is malformed.
- */
 export function parseWellCode(
   code: string,
 ): { row: number; col: number } | null {
@@ -299,9 +207,6 @@ export function parseWellCode(
   return { row, col: parseInt(match[2], 10) - 1 }
 }
 
-/**
- * Check if a well code is valid for the given dimensions.
- */
 export function isValidWellCode(
   code: string,
   rows: number,
@@ -316,14 +221,39 @@ export function isValidWellCode(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Validators
-// ---------------------------------------------------------------------------
-
 const objectInput = z.custom<object>(
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Plate validation accepts native objects without enumerating properties or reading getters; permission errors also historically accept arrays, but not functions.
-  (value) => typeof value === 'object' && value !== null,
+  (value) => value instanceof Object && !(value instanceof Function),
 )
+
+const stringifiableInput = z.custom<{ toString: () => string }>(
+  (value) => value instanceof Object,
+)
+
+const nativeTextInput = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.symbol(),
+  stringifiableInput,
+])
+
+function nativeText<Value>(value: Value, fallback: string): string {
+  const parsed = nativeTextInput.safeParse(value)
+
+  if (!parsed.success) return fallback
+
+  const primitive = z
+    .union([z.string(), z.number(), z.boolean()])
+    .safeParse(parsed.data)
+
+  if (primitive.success) return String(primitive.data)
+
+  const object = stringifiableInput.safeParse(parsed.data)
+
+  if (object.success) return String(object.data)
+
+  throw new TypeError('Cannot convert a Symbol value to a string')
+}
 
 const nonArrayObjectInput = objectInput.refine((value) => !Array.isArray(value))
 const arrayInput = z.custom<unknown[]>(Array.isArray)
@@ -352,8 +282,6 @@ function isInput<Schema extends z.ZodType, Value>(
   return schema.safeParse(value).success
 }
 
-// Each stage inspects its original object. Optional unknown fields retain
-// malformed evidence for the canonical diagnostics without reading ahead.
 const specInput = z.custom<{
   specVersion?: unknown
   format?: unknown
@@ -422,11 +350,6 @@ function isNumber<Value>(v: Value): v is Value & number {
   return isInput(numberInput, v)
 }
 
-/**
- * Validate a `PlateMapSpec` structurally. Does NOT query the database;
- * reference integrity (same-workspace sample existence) is enforced by the
- * DB trigger. Returns all discoverable errors.
- */
 export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
   const errors: PlateMapSpecError[] = []
 
@@ -434,7 +357,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     return [{ code: 'invalid_shape', message: 'spec must be an object' }]
   }
 
-  // specVersion
   const specVersion = spec.specVersion
 
   if (specVersion !== PLATE_MAP_SPEC_VERSION) {
@@ -445,7 +367,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     })
   }
 
-  // format
   const format = spec.format
 
   if (!isInput(formatInput, format)) {
@@ -455,12 +376,11 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       message: `format must be one of: ${PLATE_FORMATS.join(', ')}`,
     })
 
-    return errors // Can't validate dimensions without a known format
+    return errors
   }
 
   const expectedDims = FORMAT_DIMENSIONS[format]
 
-  // rows
   const rows = spec.rows
 
   if (
@@ -475,7 +395,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     })
   }
 
-  // cols
   const cols = spec.cols
 
   if (
@@ -490,7 +409,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     })
   }
 
-  // Can't validate wells without valid dimensions
   if (errors.some((e) => e.field === 'spec.rows' || e.field === 'spec.cols')) {
     return errors
   }
@@ -498,7 +416,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
   const actualRows = expectedDims.rows
   const actualCols = expectedDims.cols
 
-  // wells
   const wells = spec.wells
 
   if (!isInput(arrayInput, wells)) {
@@ -511,7 +428,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     return errors
   }
 
-  // Well-count vs dimensions
   if (wells.length > actualRows * actualCols) {
     errors.push({
       code: 'invalid_value',
@@ -520,7 +436,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     })
   }
 
-  // validation config
   const validation = spec.validation
 
   if (!isInput(validationInput, validation)) {
@@ -532,7 +447,7 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
   }
 
   const seenWellCodes = new Map<string, number>()
-  const assignmentMap = new Map<string, number[]>() // key: recordId:role:replicate → well indices
+  const assignmentMap = new Map<string, number[]>()
 
   wells.forEach((well, i) => {
     const prefix = `spec.wells[${i}]`
@@ -547,7 +462,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       return
     }
 
-    // wellCode
     const code = well.wellCode
 
     if (!isString(code)) {
@@ -564,7 +478,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       })
     }
 
-    // row
     const r = well.row
 
     if (!isNumber(r) || !Number.isInteger(r) || r < 0 || r >= actualRows) {
@@ -575,7 +488,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       })
     }
 
-    // col
     const c = well.col
 
     if (!isNumber(c) || !Number.isInteger(c) || c < 0 || c >= actualCols) {
@@ -586,7 +498,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       })
     }
 
-    // Cross-check wellCode ↔ row/col
     if (
       isString(code) &&
       isNumber(r) &&
@@ -609,7 +520,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       }
     }
 
-    // Duplicate well codes
     if (isString(code)) {
       if (seenWellCodes.has(code)) {
         errors.push({
@@ -622,7 +532,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       }
     }
 
-    // role
     const role = well.role
 
     if (!isInput(roleInput, role)) {
@@ -633,7 +542,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       })
     }
 
-    // sampleRef
     const sampleRef = well.sampleRef
 
     if (sampleRef !== undefined && sampleRef !== null) {
@@ -673,7 +581,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       }
     }
 
-    // replicate
     if (well.replicate !== undefined && well.replicate !== null) {
       if (!isPositiveInteger(well.replicate)) {
         errors.push({
@@ -684,7 +591,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       }
     }
 
-    // volume
     if (well.volume !== undefined && well.volume !== null) {
       const vol = well.volume
 
@@ -713,7 +619,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       }
     }
 
-    // notes
     if (well.notes !== undefined && well.notes !== null) {
       if (!isString(well.notes)) {
         errors.push({
@@ -724,16 +629,15 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       }
     }
 
-    // Track assignments for duplicate detection
     if (
       isString(role) &&
       isInput(sampleRefInput, sampleRef) &&
       isString(sampleRef.recordId)
     ) {
-      const ref = sampleRef
-      const repKey = well.replicate ?? 0
-      // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions -- Malformed replicates still participate in ordered duplicate diagnostics using native template coercion, including its string hint and symbol failures.
-      const key = `${ref.recordId}:${role}:${repKey}`
+      const recordId = z.string().safeParse(sampleRef.recordId).data ?? ''
+      const repKey = nativeText(well.replicate, '0')
+
+      const key = `${recordId}:${role}:${repKey}`
 
       const indices = assignmentMap.get(key)
 
@@ -745,7 +649,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     }
   })
 
-  // Duplicate assignment detection: same sample + role + replicate in multiple wells
   for (const [key, indices] of assignmentMap) {
     if (indices.length > 1) {
       errors.push({
@@ -756,7 +659,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
     }
   }
 
-  // Required roles check
   if (isInput(validationInput, validation)) {
     const requiredRoles = validation.requiredRoles
 
@@ -781,7 +683,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       }
     }
 
-    // Volume constraints
     const volMin = validation.volumeMin
     const volMax = validation.volumeMax
 
@@ -809,20 +710,20 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
       })
     }
 
-    // Check volumes against constraints
     if (isNumber(volMin) || isNumber(volMax)) {
       wells.forEach((well, i) => {
         if (!isInput(wellInput, well)) return
         const vol = well.volume
 
         if (!isInput(volumeInput, vol) || !isNumber(vol.value)) return
+        const unit = nativeText(vol.unit, '')
 
         if (isNumber(volMin) && vol.value < volMin) {
           errors.push({
             code: 'invalid_volume',
             field: `spec.wells[${i}].volume`,
-            // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions -- Preserve native unit coercion in diagnostics for malformed volumes; JSON formatting changes reported evidence and symbol failures.
-            message: `volume ${vol.value} ${vol.unit ?? ''} is below minimum ${volMin}`,
+
+            message: `volume ${vol.value} ${unit} is below minimum ${volMin}`,
           })
         }
 
@@ -830,8 +731,8 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
           errors.push({
             code: 'invalid_volume',
             field: `spec.wells[${i}].volume`,
-            // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions -- Preserve native unit coercion in diagnostics for malformed volumes; JSON formatting changes reported evidence and symbol failures.
-            message: `volume ${vol.value} ${vol.unit ?? ''} exceeds maximum ${volMax}`,
+
+            message: `volume ${vol.value} ${unit} exceeds maximum ${volMax}`,
           })
         }
       })
@@ -841,10 +742,6 @@ export function validatePlateMapSpec<Value>(spec: Value): PlateMapSpecError[] {
   return errors
 }
 
-/**
- * Validate a `PlateMapBlockPayload`. An empty draft `{}` is valid. A
- * populated payload requires a non-empty title and a valid spec.
- */
 export function validatePlateMapPayload<Value>(
   payload: Value,
 ): PlateMapSpecError[] {
@@ -856,7 +753,6 @@ export function validatePlateMapPayload<Value>(
 
   const errors: PlateMapSpecError[] = []
 
-  // title
   if (!isNonEmptyString(payload.title)) {
     errors.push({
       code: 'missing_field',
@@ -865,7 +761,6 @@ export function validatePlateMapPayload<Value>(
     })
   }
 
-  // spec
   if (payload.spec === undefined || payload.spec === null) {
     errors.push({
       code: 'missing_field',
@@ -876,7 +771,6 @@ export function validatePlateMapPayload<Value>(
     errors.push(...validatePlateMapSpec(payload.spec))
   }
 
-  // provenance (optional, must be string if present)
   if (payload.provenance !== undefined && payload.provenance !== null) {
     if (!isString(payload.provenance)) {
       errors.push({
@@ -890,15 +784,6 @@ export function validatePlateMapPayload<Value>(
   return errors
 }
 
-// ---------------------------------------------------------------------------
-// Render helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Convert a `PlateMapSpec` into the `PlateWell[]` shape the presentational
- * `PlateMap` component expects. Each well gets a label combining its well
- * code, role label, and sample identifier (if any).
- */
 export function wellsToPlateWells(spec: PlateMapSpec): Array<{
   row: number
   col: number
@@ -934,9 +819,6 @@ export function wellsToPlateWells(spec: PlateMapSpec): Array<{
   })
 }
 
-/**
- * Create a default 96-well plate spec with no well assignments.
- */
 export function defaultPlateMapSpec(): PlateMapSpec {
   return {
     specVersion: PLATE_MAP_SPEC_VERSION,
@@ -948,15 +830,6 @@ export function defaultPlateMapSpec(): PlateMapSpec {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Well → record binding resolution
-// ---------------------------------------------------------------------------
-
-/**
- * A caller's live observation of one linked sample record, or undefined when
- * the caller renders without live reads (frozen/historical mode — the stored
- * `SampleRef` snapshot is the only evidence).
- */
 export type LiveSampleObservation =
   | { status: 'loading' }
   | { status: 'found'; archivedAt: string | null }
@@ -964,12 +837,6 @@ export type LiveSampleObservation =
   | { status: 'restricted' }
   | { status: 'error' }
 
-/**
- * Honest display state of a well's sample link. `missing` covers records that
- * are deleted or otherwise unresolvable; `restricted` covers reads the caller
- * is not permitted to see. Both stay distinct from `error` (the read itself
- * failed) and from `archived` (resolved, but the sample is archived).
- */
 export type WellSampleState =
   | 'unassigned'
   | 'loading'
@@ -982,15 +849,10 @@ export type WellSampleState =
 export interface WellSampleResolution {
   state: WellSampleState
   recordId: string
-  /** True when resolved from the stored snapshot only (no live read). */
+
   snapshotOnly: boolean
 }
 
-/**
- * Resolve a well's sample link to an honest display state. The well binds by
- * stable record ID (`sampleRef.recordId`); identifier/title are observed
- * display values and never identity. Returns null for unassigned wells.
- */
 export function resolveWellSample(
   well: WellAssignment,
   live?: LiveSampleObservation,
@@ -1029,12 +891,6 @@ export function resolveWellSample(
   }
 }
 
-/**
- * Map a record query result to a live observation. A settled query with
- * `data: null` means the record did not resolve (deleted or filtered);
- * transport/permission failures surface as `error`. Callers that know a
- * failure is a 403/permission denial pass `restricted: true` explicitly.
- */
 export function liveSampleObservationFromQuery(query: {
   data: { archivedAt: string | null } | null | undefined
   error: unknown
@@ -1066,16 +922,6 @@ function isForbiddenError<Value>(error: Value): boolean {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Selection model
-// ---------------------------------------------------------------------------
-
-/**
- * Linked-record context for a selected well: the well's canonical code and
- * assignment plus the stable record identity when the well links a sample.
- * Clicking a well yields this context; renderers turn it into a record
- * summary with an open action built from the record ID (never the label).
- */
 export interface WellSelectionContext {
   wellCode: string
   row: number
@@ -1086,10 +932,6 @@ export interface WellSelectionContext {
   resolution: WellSampleResolution | null
 }
 
-/**
- * Build the selection context for a well code on a spec. Returns null when
- * the code is malformed or outside the spec dimensions.
- */
 export function wellSelectionContext(
   spec: PlateMapSpec,
   code: string,

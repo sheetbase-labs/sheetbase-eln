@@ -1,7 +1,3 @@
-/**
- * The schedule of an experiment that runs in parts: what each part needs, a
- * proposed plan the server works out, and accepting it to book the instruments.
- */
 import { useCallback, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -67,9 +63,8 @@ function useInstrumentOptions() {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A mutation failure is a caught throw, untyped by definition; Error supplies its message and anything else falls back.
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+function messageOf(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
 export function SchedulePanel({
@@ -303,7 +298,6 @@ const DECIDED_STATUSES = ['accepted', 'dismissed', 'superseded'] as const
 
 type DecidedStatus = (typeof DECIDED_STATUSES)[number]
 
-/** The outcome a decided proposal states; nothing until it is decided. */
 function decidedStatus(
   status: ScheduleProposalWire['status'],
 ): DecidedStatus | null {
@@ -535,7 +529,6 @@ function ProposalView({
   )
 }
 
-/** One editable instrument need in the plan dialog; the id keys the row. */
 interface PlanRow {
   id: string
   resourceId: string

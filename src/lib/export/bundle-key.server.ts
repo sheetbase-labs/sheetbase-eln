@@ -1,11 +1,3 @@
-/**
- * The workspace's key for signing export bundles.
- *
- * The pair is made the first time a bundle is downloaded. The private half
- * stays in internal.workspace_signing_keys and never leaves the server; the
- * public half goes into every bundle and is shown in Settings > Audit so
- * people can compare its fingerprint with the one inside a bundle.
- */
 import { sql } from 'drizzle-orm'
 
 import { db } from '#/db/client.server'

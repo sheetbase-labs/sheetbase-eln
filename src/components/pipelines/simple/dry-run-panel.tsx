@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { z } from 'zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { cn } from '#/lib/utils'
 import { Avatar } from '#/components/ui/avatar'
@@ -37,17 +37,97 @@ import type {
 } from '#/lib/pipelines/simple/recipe'
 import type { ResultPreview } from '#/lib/pipelines/result-preview'
 import { useLatestSnapshot } from './use-simple-data'
+import type { LatestSnapshot } from './use-simple-data'
 
 const d = words('dry')
 
+function itemKeys<T>(items: readonly T[]): string[] {
+  const seen = new Map<string, number>()
+
+  return items.map((item) => {
+    const base = JSON.stringify(item)
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
+}
+
+async function runDryRun({
+  workspaceId,
+  recipe,
+  recipeKey,
+  snapshot,
+}: {
+  workspaceId: string
+  recipe: PipelineRecipe
+  recipeKey: string
+  snapshot: LatestSnapshot
+}): Promise<DryRunResult> {
+  const inputVersions = { [RECIPE_SOURCE_INPUT]: snapshot.id }
+  const matchConfig = matchOnlyConfig(recipe)
+
+  const parameters = Object.fromEntries(
+    matchConfig.parameters.flatMap((parameter) =>
+      parameter.default === undefined
+        ? []
+        : [[parameter.name, parameter.default]],
+    ),
+  )
+
+  const strip = stripConfig(recipe)
+
+  const [matched, all, points] = await Promise.all([
+    tryPipelineDraft({
+      workspaceId,
+      configuration: matchConfig,
+      inputVersions,
+      parameters,
+    }),
+    tryPipelineDraft({
+      workspaceId,
+      configuration: allRowsConfig(),
+      inputVersions,
+      parameters: {},
+    }),
+    strip
+      ? tryPipelineDraft({
+          workspaceId,
+          configuration: strip,
+          inputVersions,
+          parameters,
+        })
+      : Promise.resolve(null),
+  ])
+
+  if (!matched.ok)
+    return {
+      recipeKey,
+      snapshotLabel: snapshot.label,
+      matched: { columns: [], rows: [], rowCount: 0, truncated: false },
+      total: 0,
+      failure: matched.errorMessage || explainRunError(matched.errorCode).title,
+      strip: [],
+    }
+
+  return {
+    recipeKey,
+    snapshotLabel: snapshot.label,
+    matched: matched.preview,
+    total: all.ok ? all.preview.rowCount : matched.preview.rowCount,
+    failure: null,
+    strip: points?.ok ? stripPoints(points.preview) : [],
+  }
+}
+
 interface DryRunResult {
-  /** The recipe, as JSON, that this answer is for. */
   recipeKey: string
   snapshotLabel: string
   matched: ResultPreview
   total: number
   failure: string | null
-  /** Points for the strip: where each row sits in the snapshot, its value and whether it matched. */
+
   strip: StripPoint[]
 }
 
@@ -60,13 +140,12 @@ interface StripPoint {
 
 interface Would {
   icon: IconName
-  /** A person this line is about; shown as their avatar. */
+
   person?: string
   text: string
   policy: string
 }
 
-/** What each line of the recipe would do with the rows that matched. Nothing runs. */
 function wouldList(
   recipe: PipelineRecipe,
   matched: number,
@@ -164,7 +243,6 @@ function wouldList(
   })
 }
 
-/** The rows that matched, a few columns wide; the column the condition is about stands out. */
 function MatchTable({
   preview,
   hitColumn,
@@ -174,6 +252,9 @@ function MatchTable({
   hitColumn: string
   unit?: string
 }) {
+  const rowKeys = itemKeys(preview.rows)
+  const columnKeys = itemKeys(preview.columns)
+
   return (
     <div className="mt-2 overflow-hidden rounded-md border border-border">
       <Table>
@@ -191,11 +272,10 @@ function MatchTable({
         </TableHeader>
         <TableBody>
           {preview.rows.map((row, index) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a preview row has no id of its own; the rows are a fixed sample, never reordered.
-            <TableRow key={index}>
+            <TableRow key={rowKeys[index]}>
               {row.map((cell, cellIndex) => (
                 <TableCell
-                  key={cellIndex}
+                  key={columnKeys[cellIndex]}
                   className={cn(
                     preview.columns[cellIndex] === hitColumn &&
                       'text-right font-semibold text-warning-text',
@@ -223,7 +303,6 @@ function MatchTable({
   )
 }
 
-/** The strip's points out of the sampled rows: value, place in the snapshot, hit or not. */
 function stripPoints(preview: ResultPreview): StripPoint[] {
   const at = (name: string) => preview.columns.indexOf(name)
   const [v, hit, rn, n] = ['v', 'hit', 'rn', 'n'].map(at)
@@ -239,7 +318,6 @@ function stripPoints(preview: ResultPreview): StripPoint[] {
   })
 }
 
-/** The condition value the strip draws its reference line at. */
 function thresholdOf(
   recipe: PipelineRecipe,
 ): { value: number; label: string } | null {
@@ -256,7 +334,6 @@ function thresholdOf(
   return null
 }
 
-/** Every sampled row as a dot in order, the matching ones in the warning colour, with the limit as a dashed line. */
 function Strip({
   points,
   threshold,
@@ -315,14 +392,12 @@ function Strip({
   )
 }
 
-/** A few columns and rows: the ones the conditions are about, then the first ones. */
 function trimmed(
   preview: ResultPreview,
   recipe: PipelineRecipe,
 ): ResultPreview {
   const wanted = new Set(recipe.conditions.map((c) => c.column))
 
-  // The run's own bookkeeping columns say nothing to a person reading the rows.
   const shown = preview.columns
     .map((column, index) => ({ column, index }))
     .filter(({ column }) => !column.startsWith('_sb_'))
@@ -343,12 +418,6 @@ function trimmed(
   }
 }
 
-/**
- * A dry run of the draft on the dataset's latest snapshot: which rows match
- * the conditions and what each line would then do. It reads a temporary copy,
- * flags, saves and sends nothing, and never counts as a run.
- */
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the panel owns the run, its result and every line it draws from the one result.
 export function DryRunPanel({
   workspaceId,
   recipe,
@@ -360,7 +429,7 @@ export function DryRunPanel({
 }: {
   workspaceId: string
   recipe: PipelineRecipe
-  /** The recipe has every choice made. */
+
   complete: boolean
   datasetLabel: string
   people: Record<string, string>
@@ -374,72 +443,20 @@ export function DryRunPanel({
 
   const [result, setResult] = useState<DryRunResult | null>(null)
   const recipeKey = JSON.stringify(recipe)
+  const queryClient = useQueryClient()
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- a dry run reads a temporary copy and writes nothing, so no cached read changes.
   const run = useMutation({
-    mutationFn: async (): Promise<DryRunResult> => {
+    mutationFn: () => {
       const latest = snapshot.data
 
       if (!latest) throw new Error(d('noSnapshot'))
-      const inputVersions = { [RECIPE_SOURCE_INPUT]: latest.id }
 
-      const matchConfig = matchOnlyConfig(recipe)
-
-      // The values the recipe set are the parameters' defaults; a try is told them.
-      const parameters = Object.fromEntries(
-        matchConfig.parameters.flatMap((parameter) =>
-          parameter.default === undefined
-            ? []
-            : [[parameter.name, parameter.default]],
-        ),
-      )
-
-      const strip = stripConfig(recipe)
-
-      const [matched, all, points] = await Promise.all([
-        tryPipelineDraft({
-          workspaceId,
-          configuration: matchConfig,
-          inputVersions,
-          parameters,
-        }),
-        tryPipelineDraft({
-          workspaceId,
-          configuration: allRowsConfig(),
-          inputVersions,
-          parameters: {},
-        }),
-        strip
-          ? tryPipelineDraft({
-              workspaceId,
-              configuration: strip,
-              inputVersions,
-              parameters,
-            })
-          : Promise.resolve(null),
-      ])
-
-      if (!matched.ok)
-        return {
-          recipeKey,
-          snapshotLabel: latest.label,
-          matched: { columns: [], rows: [], rowCount: 0, truncated: false },
-          total: 0,
-          failure:
-            matched.errorMessage || explainRunError(matched.errorCode).title,
-          strip: [],
-        }
-
-      return {
-        recipeKey,
-        snapshotLabel: latest.label,
-        matched: matched.preview,
-        total: all.ok ? all.preview.rowCount : matched.preview.rowCount,
-        failure: null,
-        strip: points?.ok ? stripPoints(points.preview) : [],
-      }
+      return runDryRun({ workspaceId, recipe, recipeKey, snapshot: latest })
     },
-    onSuccess: setResult,
+    onSuccess: (next) => {
+      setResult(next)
+      void queryClient.invalidateQueries({ queryKey: ['ui-port', 'pipelines'] })
+    },
   })
 
   if (recipe.when.event)
@@ -457,35 +474,114 @@ export function DryRunPanel({
   const conditionColumn = recipe.conditions.at(0)?.column ?? ''
 
   return (
+    <DryRunView
+      result={result}
+      pending={run.isPending}
+      error={run.error}
+      complete={complete}
+      snapshotReady={Boolean(snapshot.data)}
+      snapshotLoaded={snapshot.isSuccess}
+      snapshotAt={snapshot.data?.createdAt ?? null}
+      stale={stale}
+      threshold={threshold}
+      conditionColumn={conditionColumn}
+      recipe={recipe}
+      datasetLabel={datasetLabel}
+      people={people}
+      destinations={destinations}
+      datasetName={datasetName}
+      onRun={() => run.mutate()}
+    />
+  )
+}
+
+function DryRunHeader({
+  result,
+  pending,
+  complete,
+  snapshotReady,
+  onRun,
+}: {
+  result: DryRunResult | null
+  pending: boolean
+  complete: boolean
+  snapshotReady: boolean
+  onRun: () => void
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <h2
+        id="simple-dry"
+        className="m-0 min-w-0 grow truncate font-sans text-[14px] font-semibold"
+      >
+        {result ? d('title', { snapshot: result.snapshotLabel }) : d('start')}
+      </h2>
+      <Button
+        size="sm"
+        variant="quiet"
+        icon="play"
+        disabled={!complete || pending || !snapshotReady}
+        onClick={onRun}
+      >
+        {pending ? d('trying') : result ? d('tryAgain') : d('start')}
+      </Button>
+    </div>
+  )
+}
+
+function DryRunView({
+  result,
+  pending,
+  error,
+  complete,
+  snapshotReady,
+  snapshotLoaded,
+  snapshotAt,
+  stale,
+  threshold,
+  conditionColumn,
+  recipe,
+  datasetLabel,
+  people,
+  destinations,
+  datasetName,
+  onRun,
+}: {
+  result: DryRunResult | null
+  pending: boolean
+  error: unknown
+  complete: boolean
+  snapshotReady: boolean
+  snapshotLoaded: boolean
+  snapshotAt: string | null
+  stale: boolean
+  threshold: { value: number; label: string } | null
+  conditionColumn: string
+  recipe: PipelineRecipe
+  datasetLabel: string
+  people: Record<string, string>
+  destinations: (id: string) => string
+  datasetName: (id: string) => string
+  onRun: () => void
+}) {
+  return (
     <>
       <section aria-labelledby="simple-dry" className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <h2
-            id="simple-dry"
-            className="m-0 min-w-0 grow truncate font-sans text-[14px] font-semibold"
-          >
-            {result
-              ? d('title', { snapshot: result.snapshotLabel })
-              : d('start')}
-          </h2>
-          <Button
-            size="sm"
-            variant="quiet"
-            icon="play"
-            disabled={!complete || run.isPending || !snapshot.data}
-            onClick={() => run.mutate()}
-          >
-            {run.isPending ? d('trying') : result ? d('tryAgain') : d('start')}
-          </Button>
-        </div>
+        <DryRunHeader
+          result={result}
+          pending={pending}
+          complete={complete}
+          snapshotReady={snapshotReady}
+          onRun={onRun}
+        />
         {!complete ? <Muted>{d('empty')}</Muted> : null}
-        {complete && snapshot.isSuccess && !snapshot.data ? (
+        {complete && snapshotLoaded && !snapshotReady ? (
           <Muted>{d('noSnapshot')}</Muted>
         ) : null}
-        {run.isError ? (
+        {error ? (
           <Notice tone="warn" icon="warn">
             {d('failed', {
-              message: run.error instanceof Error ? run.error.message : '',
+              message: error instanceof Error ? error.message : '',
             })}
           </Notice>
         ) : null}
@@ -495,40 +591,15 @@ export function DryRunPanel({
           </Notice>
         ) : null}
         {result && !result.failure ? (
-          <>
-            {stale ? (
-              <Muted className="text-warn-text">{d('stale')}</Muted>
-            ) : null}
-            <div>
-              <p className="mx-0 mb-0.5 mt-1 font-heading text-[20px] font-semibold leading-[26px] tabular-nums">
-                {d('matchOf', {
-                  matched: result.matched.rowCount,
-                  total: result.total,
-                })}
-              </p>
-              <Muted>
-                {d('latest')} {result.snapshotLabel}
-                {snapshot.data
-                  ? `, ${formatTime(snapshot.data.createdAt)}`
-                  : ''}{' '}
-                · {datasetLabel}
-              </Muted>
-            </div>
-            {threshold ? (
-              <Strip
-                points={result.strip}
-                threshold={threshold}
-                column={conditionColumn}
-              />
-            ) : null}
-            {result.matched.columns.length ? (
-              <MatchTable
-                preview={trimmed(result.matched, recipe)}
-                hitColumn={conditionColumn}
-                unit={recipe.conditions.at(0)?.unit}
-              />
-            ) : null}
-          </>
+          <DryRunReport
+            result={result}
+            stale={stale}
+            threshold={threshold}
+            conditionColumn={conditionColumn}
+            recipe={recipe}
+            snapshotAt={snapshotAt}
+            datasetLabel={datasetLabel}
+          />
         ) : null}
       </section>
       {result && !result.failure ? (
@@ -548,7 +619,60 @@ export function DryRunPanel({
   )
 }
 
-/** What each line of the recipe would do with the rows that matched; nothing runs. */
+function DryRunReport({
+  result,
+  stale,
+  threshold,
+  conditionColumn,
+  recipe,
+  snapshotAt,
+  datasetLabel,
+}: {
+  result: DryRunResult
+  stale: boolean
+  threshold: { value: number; label: string } | null
+  conditionColumn: string
+  recipe: PipelineRecipe
+  snapshotAt: string | null
+  datasetLabel: string
+}) {
+  const preview = result.matched.columns.length
+    ? trimmed(result.matched, recipe)
+    : null
+
+  return (
+    <>
+      {stale ? <Muted className="text-warn-text">{d('stale')}</Muted> : null}
+      <div>
+        <p className="mx-0 mb-0.5 mt-1 font-heading text-[20px] font-semibold leading-[26px] tabular-nums">
+          {d('matchOf', {
+            matched: result.matched.rowCount,
+            total: result.total,
+          })}
+        </p>
+        <Muted>
+          {d('latest')} {result.snapshotLabel}
+          {snapshotAt ? `, ${formatTime(snapshotAt)}` : ''} · {datasetLabel}
+        </Muted>
+      </div>
+      {threshold ? (
+        <Strip
+          points={result.strip}
+          threshold={threshold}
+          column={conditionColumn}
+        />
+      ) : null}
+      {preview ? (
+        <MatchTable
+          preview={preview}
+          hitColumn={conditionColumn}
+          unit={recipe.conditions.at(0)?.unit}
+        />
+      ) : null}
+    </>
+  )
+}
+
 function WouldHappen({
   result,
   recipe,
@@ -562,6 +686,17 @@ function WouldHappen({
   destinations: (id: string) => string
   datasetName: (id: string) => string
 }) {
+  const items = wouldList(
+    recipe,
+    result.matched,
+    result.total,
+    people,
+    destinations,
+    datasetName,
+  )
+
+  const keys = itemKeys(items)
+
   return (
     <section aria-labelledby="simple-would">
       <h3
@@ -571,17 +706,9 @@ function WouldHappen({
         {d('would')}
       </h3>
       <ul className="m-0 flex list-none flex-col p-0">
-        {wouldList(
-          recipe,
-          result.matched,
-          result.total,
-          people,
-          destinations,
-          datasetName,
-        ).map((item, index) => (
+        {items.map((item, index) => (
           <li
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a line of what would happen has no id; the list is rebuilt whole from the recipe.
-            key={index}
+            key={keys[index]}
             className="grid min-h-8 grid-cols-[22px_1fr_auto] items-center gap-2 border-b border-border-subtle text-[12px] last:border-b-0"
           >
             {item.person ? (
@@ -612,7 +739,6 @@ function WouldHappen({
   )
 }
 
-/** A recipe that starts on an event has no snapshot to try; it says what it would do when the event comes. */
 function EventPreview({
   recipe,
   people,

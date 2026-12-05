@@ -14,8 +14,6 @@ function renderWithClient(ui: React.ReactElement) {
 }
 
 describe('BenchCalculatorDialog', () => {
-  // Unmount and let any scheduled React work run now, so none outlives the
-  // test environment on a loaded runner.
   afterEach(async () => {
     cleanup()
     await new Promise((resolve) => setTimeout(resolve, 20))
@@ -75,8 +73,7 @@ describe('BenchCalculatorDialog', () => {
 
   it('offers no insert action outside a notebook', async () => {
     renderWithClient(<BenchCalculatorDialog open onOpenChange={() => {}} />)
-    // Let the dialog finish opening before the test ends, so no scheduled
-    // update outlives the test environment.
+
     await screen.findByRole('tab', { name: 'Dilution' })
     expect(
       screen.queryByRole('button', { name: 'Insert into notebook' }),

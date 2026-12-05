@@ -1,8 +1,3 @@
-/**
- * The report page's header: what it is, the two things a person can do with it
- * from here, its status line and its tabs. Split from the route so the page
- * keeps the body and the inspector.
- */
 import { Link } from '@tanstack/react-router'
 import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
@@ -23,7 +18,6 @@ import { t } from '#/copy'
 import { REPORT_TABS } from './-report-tabs'
 import type { ReportTab } from './-report-tabs'
 
-/** The next steps a report offers, as the status they lead to. */
 function nextStatuses(status: ReportStatus): ReportStatus[] {
   switch (status) {
     case 'draft':
@@ -70,7 +64,6 @@ export function ReportHeader({
   const status = reportStatus(report.status)
   const workflow = useRecordWorkflow('report')
 
-  // A lab's own workflow moves from its status menu, which keeps its rules.
   const ownWorkflow = workflow.data
     ? workflow.data.source !== 'built_in'
     : false
@@ -177,7 +170,6 @@ export function ReportHeader({
   )
 }
 
-/** The report when there is none yet: still loading, unreadable, or absent. */
 export function ReportMissing({
   loading,
   failed,

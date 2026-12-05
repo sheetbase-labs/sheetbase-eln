@@ -17,20 +17,14 @@ import {
   memberPhotosQueryKey,
   removeMyPhoto,
   uploadMyPhoto,
-} from '#/lib/avatar-photos'
+} from '#/lib/avatar-photos-data'
 import { t } from '#/copy'
 
-/** Side of the square the cropped photo is saved at. */
 const OUTPUT_PX = 512
 
-/** Side of the crop area on screen. */
 const STAGE_PX = 280
 const MAX_ZOOM = 4
 
-/**
- * Your avatar on the Profile page: upload a photo, position and zoom it in a
- * round frame, or remove it to go back to your initials.
- */
 export function ProfilePhoto({
   userId,
   initials,
@@ -43,15 +37,22 @@ export function ProfilePhoto({
   const queryClient = useQueryClient()
   const current = useAvatarPhotoUrl(userId)
   const inputRef = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File | null>(null)
   const [source, setSource] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
 
-  useEffect(
-    () => () => {
-      if (source) URL.revokeObjectURL(source)
-    },
-    [source],
-  )
+  useEffect(() => {
+    if (!file) {
+      setSource(null)
+
+      return
+    }
+
+    const url = URL.createObjectURL(file)
+    setSource(url)
+
+    return () => URL.revokeObjectURL(url)
+  }, [file])
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: memberPhotosQueryKey })
@@ -68,11 +69,10 @@ export function ProfilePhoto({
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
-            const file = event.target.files?.[0]
+            const picked = event.target.files?.[0]
             event.target.value = ''
 
-            // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke -- The source-keyed effect above revokes this exact URL on replacement and on unmount, including cancelling the crop dialog.
-            if (file) setSource(URL.createObjectURL(file))
+            if (picked) setFile(picked)
           }}
         />
         <Button
@@ -115,10 +115,10 @@ export function ProfilePhoto({
       {source ? (
         <PhotoCropDialog
           source={source}
-          onClose={() => setSource(null)}
+          onClose={() => setFile(null)}
           onSaved={async () => {
             await refresh()
-            setSource(null)
+            setFile(null)
             toast(t('settings.profile.photo.savedToast'))
           }}
         />
@@ -132,12 +132,10 @@ interface Offset {
   y: number
 }
 
-/** The scale that makes the image just cover the crop area. */
 function coverScale(width: number, height: number): number {
   return Math.max(STAGE_PX / width, STAGE_PX / height)
 }
 
-/** Keeps the image covering the whole crop area. */
 function clampOffset(
   offset: Offset,
   natural: { width: number; height: number },
@@ -153,7 +151,6 @@ function clampOffset(
   }
 }
 
-/** Draws the framed part of the image into a square and encodes it. */
 async function renderCrop(
   image: HTMLImageElement,
   zoom: number,
@@ -180,7 +177,6 @@ async function renderCrop(
   const encode = (type: string) =>
     new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9))
 
-  // Browsers that cannot write WebP hand back a PNG; JPEG is smaller then.
   const webp = await encode('image/webp')
 
   if (webp && webp.type === 'image/webp') return webp

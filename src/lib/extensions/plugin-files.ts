@@ -1,13 +1,3 @@
-/**
- * What a plugin's importers, connectors, exporters and previews hand to the
- * rest of the app, and the browser side of calling them.
- *
- * An importer or a connector makes a table; the table becomes a CSV file and
- * goes through the same upload, mapping and check steps as any file the person
- * picked, so a plugin never has its own way of writing to a dataset. An
- * exporter makes a file the person saves. Browser safe: server work happens in
- * `data-route.server.ts`.
- */
 import { z } from 'zod'
 
 import { csvEscape } from '../export/delimited'
@@ -17,10 +7,8 @@ import type {
   ExtensionInstrumentParserDeclaration,
 } from './data-points'
 
-/** A value a plugin hands over or receives: JSON, and only JSON. */
 type PluginJson = z.core.util.JSONType
 
-/** One plugin row: a column name to the JSON it holds. */
 export type PluginRow = Record<string, PluginJson>
 
 export interface PluginTable {
@@ -34,7 +22,6 @@ export function fileExtension(name: string): string {
   return dot < 0 ? '' : name.slice(dot).toLowerCase()
 }
 
-/** A table as a CSV file the import flow reads like any other. */
 export function tableToCsvFile(table: PluginTable, filename: string): File {
   const lines = [
     table.columns.map((column) => csvEscape(column, ',')).join(','),
@@ -50,7 +37,6 @@ export function tableToCsvFile(table: PluginTable, filename: string): File {
   return new File([lines.join('\n') + '\n'], filename, { type: 'text/csv' })
 }
 
-/** A plugin cell as CSV text: empty for nothing, JSON for a nested value, its own text otherwise. */
 function pluginCellText(value: PluginJson | undefined): string {
   if (value === null || value === undefined) return ''
 
@@ -69,19 +55,25 @@ function pluginCellText(value: PluginJson | undefined): string {
   return JSON.stringify(value)
 }
 
-/** `sequences.fasta` becomes `sequences.csv`. */
 export function csvNameFor(filename: string): string {
   const dot = filename.lastIndexOf('.')
 
   return `${dot > 0 ? filename.slice(0, dot) : filename}.csv`
 }
 
+const pluginParametersSchema = z.record(z.string(), z.unknown())
+
+type PluginParameters = z.infer<typeof pluginParametersSchema>
+
+const pluginRequestSchema = z.looseObject({ kind: z.string() })
+
+type PluginRequest = z.input<typeof pluginRequestSchema>
+
 const stringValue = z.string()
 const numberValue = z.number()
 const booleanValue = z.boolean()
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A plugin call's body is serialised straight to the plugin route; connector parameters arrive as the values the connector's own fields produced.
-async function post<T>(body: unknown): Promise<T> {
+async function post<T>(body: PluginRequest): Promise<T> {
   const response = await fetch('/api/plugins/data', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -94,7 +86,6 @@ async function post<T>(body: unknown): Promise<T> {
   return (await response.json()) as T
 }
 
-/** A file's bytes as text, or base64 for a format that is not text. */
 export async function readFileContent(
   file: File,
   encoding: 'text' | 'base64',
@@ -126,7 +117,6 @@ export async function readWithImporter(args: {
   return tableToCsvFile(table, csvNameFor(args.file.name))
 }
 
-/** The instrument parser that reads a file, if one of the installed plugins does. */
 export function pickInstrumentParser<
   T extends { declaration: ExtensionInstrumentParserDeclaration },
 >(parsers: readonly T[], filename: string, text: string | null): T | undefined {
@@ -135,7 +125,6 @@ export function pickInstrumentParser<
   return parsers.find(({ declaration }) => {
     if (!declaration.extensions.includes(extension)) return false
 
-    // A parser that names text to look for only takes a text file that has it.
     if (!declaration.contains) return true
 
     if (declaration.encoding !== 'text' || text === null) return true
@@ -144,7 +133,6 @@ export function pickInstrumentParser<
   })
 }
 
-/** Reads an instrument's file with a plugin parser; the table goes through the usual import steps. */
 export async function readWithInstrumentParser(args: {
   extensionKey: string
   parserId: string
@@ -165,7 +153,6 @@ export async function readWithInstrumentParser(args: {
 export type PluginBarcodeDrawing =
   { kind: 'bars'; modules: string } | { kind: 'grid'; rows: string[] }
 
-/** The code a plugin barcode format draws for a value. */
 export async function drawPluginBarcode(args: {
   extensionKey: string
   formatId: string
@@ -174,7 +161,6 @@ export async function drawPluginBarcode(args: {
   return post<PluginBarcodeDrawing>({ kind: 'barcode', ...args })
 }
 
-/** What a scanned text stands for, by a plugin barcode format; null when it is not one of its codes. */
 export async function parseWithPluginBarcode(args: {
   extensionKey: string
   formatId: string
@@ -188,7 +174,6 @@ export async function parseWithPluginBarcode(args: {
   return answer.value
 }
 
-/** The lines a plugin label layout prints for a record. */
 export async function layOutPluginLabel(args: {
   extensionKey: string
   formatId: string
@@ -208,8 +193,8 @@ export async function pullWithConnector(args: {
   extensionKey: string
   connectorId: string
   name: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Connector parameters are the values the connector's own declared fields produced; this module only forwards them to the plugin route.
-  parameters: Record<string, unknown>
+
+  parameters: PluginParameters
   settings: Record<string, string>
 }): Promise<File> {
   const table = await post<PluginTable>({
@@ -230,7 +215,6 @@ export interface PluginExportedFile {
   content: string
 }
 
-/** Runs an exporter and hands the browser the file to save. */
 export async function exportWithPlugin(args: {
   extensionKey: string
   exporterId: string
@@ -291,7 +275,6 @@ export async function runPluginCheck(args: {
   })
 }
 
-/** Runs a plugin check for a gate: the app reads the table and keeps the answer. */
 export async function runPluginGateCheck(args: {
   recordId: string
   blockId: string
@@ -302,7 +285,6 @@ export async function runPluginGateCheck(args: {
   return post({ kind: 'gate-check', ...args })
 }
 
-/** The key a plugin's same-thing rule gives for an entry's values. */
 export async function runSamenessKey(args: {
   extensionKey: string
   keyId: string

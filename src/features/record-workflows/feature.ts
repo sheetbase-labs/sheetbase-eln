@@ -1,11 +1,3 @@
-/**
- * Record workflows: the statuses each kind of record moves through, chosen by
- * the workspace, each in one of five fixed categories, and the rules before a
- * record is done (review, signature). Read on the API, MCP, the assistant and
- * in pipelines; changed in Settings → Workflows and, with the same checks, by
- * assistant cards, tokens and pipelines. Moving records by them and the board
- * view build on it.
- */
 import { RECORD_WORKFLOW_LAB_TABLES } from './api-tables'
 import { RECORD_WORKFLOW_EVENT_LABELS, RECORD_WORKFLOW_EVENTS } from './events'
 import {

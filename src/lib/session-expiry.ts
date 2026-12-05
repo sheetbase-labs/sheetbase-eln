@@ -1,12 +1,5 @@
 import { useSyncExternalStore } from 'react'
 
-/**
- * A tiny store for "the session ended while this tab was open" (J-SET-05).
- *
- * The data client marks it on any 401 from the data boundary, and the live
- * stream reports it as a reset reason. The shell reads it to say so and offer
- * sign-in, instead of each screen showing its own generic load error.
- */
 let expired = false
 const listeners = new Set<() => void>()
 
@@ -38,7 +31,6 @@ export function useSessionExpired(): boolean {
   )
 }
 
-/** The sign-in URL that returns to the page the person was on. */
 export function signInHrefFor(path: string): string {
   const next = path.startsWith('/sign-in') ? '/' : path
 

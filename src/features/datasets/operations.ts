@@ -1,28 +1,9 @@
-/**
- * Datasets, measurement tables and data intake. Declared once, so the public
- * API, the Python and TypeScript SDKs, MCP (`sheetbase.lab.act`), the
- * assistant, pipeline actions and the webhook events all come from these
- * entries.
- *
- * Everything here acts as the person (or the personal token) that calls it,
- * so every permission, revision check and audit entry is the page's own. The
- * database still checks the person's own rights: building a measurement table
- * needs `schema.edit`, publishing one (and changing a dataset's unit or
- * intended use) `schema.publish`, retiring one `schema.retire`. A token also
- * needs the matching scope: `schema:write` to build, `schema:publish` to
- * publish, `datasets:*` for dataset data and `lab:*` for intake.
- *
- * Imports, parsers, connectors and connector runs are declared with the
- * instruments. The older SCI-010 schema and scientific-table calls are not
- * here on purpose (see `integration-exemptions.ts`).
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type {
   OperationEvent,
   OperationInput,
 } from '#/lib/operations/descriptor'
 
-/** The workspace of the call: a pipeline step fills it in itself. */
 const workspace = (): OperationInput => ({
   ...input('p_workspace_id', 'uuid'),
   server: 'workspace',
@@ -59,7 +40,6 @@ const measurementTableEvents: readonly OperationEvent[] = [
 ]
 
 export const DATASET_OPERATIONS = defineOperations([
-  // -- Measurement tables -----------------------------------------------------
   {
     name: 'create_dataset_schema_definition',
     label: 'Create a measurement table',
@@ -346,7 +326,6 @@ export const DATASET_OPERATIONS = defineOperations([
     docsPage: 'datasets-api.md',
   },
 
-  // -- Dataset values and snapshots ------------------------------------------
   {
     name: 'dataset_list_summary',
     label: 'List datasets with their counts',
@@ -658,7 +637,6 @@ export const DATASET_OPERATIONS = defineOperations([
     docsPage: 'datasets-api.md',
   },
 
-  // -- Intake problems --------------------------------------------------------
   {
     name: 'record_intake_failure',
     label: 'Report a file that could not be brought in',
@@ -779,9 +757,7 @@ export const DATASET_OPERATIONS = defineOperations([
     ],
     docsPage: 'datasets-api.md',
   },
-  // -- Promoting a sheet column: requests, calculations and applying ----------
-  // (`preview_local_field_promotion` and `promote_local_field` are declared
-  // with record types, in `src/features/schema`.)
+
   {
     name: 'preview_calculation_promotion',
     label: 'Check a sheet calculation can be promoted',
@@ -868,7 +844,7 @@ export const DATASET_OPERATIONS = defineOperations([
     pipeline: {},
     docsPage: 'datasets-api.md',
   },
-  // -- Plate readings ---------------------------------------------------------
+
   {
     name: 'create_plate_snapshot',
     label: 'Keep a plate reading',

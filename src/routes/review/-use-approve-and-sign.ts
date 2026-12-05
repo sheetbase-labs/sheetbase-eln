@@ -6,12 +6,6 @@ import { signatureMeaningEnabled } from '#/lib/signatures'
 
 type SigningPolicy = Parameters<typeof signatureMeaningEnabled>[0]
 
-/**
- * Approving and signing are one step for a reviewer who may sign: one dialog
- * records the decision and then the signature. Without it (no certified
- * signature, or the policy switches the meaning off) Approve keeps its own
- * confirmation.
- */
 export function useApproveAndSign({
   canReview,
   state,

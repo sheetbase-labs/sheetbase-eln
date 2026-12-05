@@ -11,7 +11,7 @@ import type { ProposalChange } from '#/lib/assistant-proposals'
 import { pick } from '#/lib/assistant-upkeep.server'
 import { SETTINGS_AREA_LABELS, settingsLevelFor } from '#/lib/settings-access'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   GROUP_ROLE_ADOPT_TOOL,
   ONTOLOGY_LOOKUP_TOOL,
@@ -41,12 +41,6 @@ import {
   proposeWorkspaceRulesSchema,
 } from './cards'
 import type { WorkspaceSettingsProposeToolName } from './cards'
-
-/**
- * The workspace settings cards (see `cards.ts`). Each builder reads the
- * current setting under the signed-in person's own access and returns a card
- * that shows it before and after. Nothing is written here.
- */
 
 export function isWorkspaceSettingsProposalTool(
   name: string,
@@ -150,7 +144,6 @@ async function settingsRow(
   ).at(0)
 }
 
-/** Lines that changed, in the card's before and after. */
 function diff(
   rows: ReadonlyArray<
     readonly [
@@ -187,8 +180,8 @@ const dayNames = (days: readonly number[]): string =>
 
 export async function buildWorkspaceSettingsProposal(
   name: WorkspaceSettingsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client, workspaceId } = context
@@ -499,7 +492,6 @@ export async function buildWorkspaceSettingsProposal(
         level: string
       }>('settings_access', '?select=area,role,level')
 
-      // The scientist column also holds the plain member role.
       const roles = [
         ...new Set(
           input.roles.flatMap((role) =>

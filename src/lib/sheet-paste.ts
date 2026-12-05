@@ -1,23 +1,16 @@
 import { detectDelimiter, parseDelimited } from '#/lib/import-parse'
 
-/** A sheet takes at most this many new local columns in one change. */
 export const PASTE_MAX_COLUMNS = 32
 
-/** Rows kept from one paste; a sheet is for trying things, not for bulk data. */
 export const PASTE_MAX_ROWS = 1_000
 
 export interface PastedTable {
   headers: string[]
   rows: string[][]
-  /** Columns or rows beyond the limits that were left out. */
+
   clipped: { columns: number; rows: number }
 }
 
-/**
- * Read text pasted from a spreadsheet or a CSV/TSV file as a table: the first
- * row names the columns, the rest are rows. Returns null when there is no
- * header and at least one row to bring in.
- */
 export function parsePastedTable(text: string): PastedTable | null {
   const source = text.replace(/^\uFEFF/, '')
 

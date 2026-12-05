@@ -18,19 +18,6 @@ import { JSON_RPC_ERRORS, failure } from '#/lib/mcp/protocol'
 import type { JsonRpcResponse } from '#/lib/mcp/protocol'
 import { createServerDataClient } from '#/lib/server-data-client.server'
 
-/**
- * MCP endpoint — POST /api/mcp.
- *
- * Auth is the existing personal/service credential, verified by the same
- * function that serves `/api/token`. The credential's scopes bound discovery
- * and every call; PostgreSQL RLS still bounds the data. The endpoint returns
- * JSON responses (Streamable HTTP permits JSON) and supports no server-
- * initiated SSE stream, so GET is refused rather than left ambiguous.
- *
- * Nothing here writes directly: draft and mutate tools go through
- * `propose_agent_operation`. Signing, approval and execution stay human-only.
- */
-
 const MAX_BODY_BYTES = 1_000_000
 
 function jsonResponse(
@@ -66,7 +53,6 @@ function bearerToken(request: Request): string | null {
   return match?.[1] ?? null
 }
 
-/** The routing fields of a JSON-RPC body: all this endpoint reads before dispatch and logs. */
 const ENVELOPE_METHOD = z.object({ method: z.string() })
 const ENVELOPE_TOOL = z.object({ params: z.object({ name: z.string() }) })
 
@@ -180,7 +166,6 @@ async function handleMcp(request: Request): Promise<Response> {
   try {
     flags = await readAiFeatureFlags(client, credential.workspaceId)
   } catch (error) {
-    // Fail closed: a transient settings read must not leave AI tools open.
     flags = noAiFeatureFlags()
     logger.warn(
       'ai.mcp.flags_unavailable',

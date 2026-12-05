@@ -8,7 +8,6 @@ import {
   revisionFixture,
 } from './revision-diff.test-fixtures'
 
-/** The stored columns of one scientific table, as the revision envelope carries them. */
 const storedTableColumns = z.array(
   z.looseObject({ unit: z.string().optional() }),
 )
@@ -38,7 +37,7 @@ describe('buildPreSignReview', () => {
 
     envelope.scientificTables[0] = {
       ...table,
-      // The second column is stored with no unit at all.
+
       columns: columns.map((column, index) =>
         index === 0 ? column : { ...column, unit: undefined },
       ),

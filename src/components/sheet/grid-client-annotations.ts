@@ -52,8 +52,6 @@ export function useGridAnnotations(
       ]),
     )
 
-    // The installed engine's annotation methods capture their render's array.
-    // Apply one change per acknowledgment, yielding between large ranges.
     for (const previous of current) {
       if (desired.has(JSON.stringify([previous.recordId, previous.fieldId])))
         continue
@@ -64,7 +62,6 @@ export function useGridAnnotations(
           ? undefined
           : layout.columnIndex.get(previous.fieldId)
 
-      // Never move a deleted identity's old annotation to its former address.
       if (row !== undefined && column !== undefined) {
         handle.removeAnnotation(cellAddress(row, column))
 

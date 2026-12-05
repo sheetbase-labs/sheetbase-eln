@@ -1,52 +1,9 @@
-/**
- * R5-NOTE-02 — the sign-and-attach blocks: a signature request and a
- * corrective-actions (CAPA) list.
- *
- * Both are ordinary `api.blocks` rows — `type` + versioned jsonb `payload` +
- * fractional `order` — so identity, ordering and concurrency are the block
- * row's, exactly like every other block. This module owns the payload shapes,
- * the application-boundary validators and the pure derivations the reading
- * surface and the outline use; it adds no second structure.
- *
- * Decision recorded (R5-NOTE-02): these blocks DECLARE intent, they do not
- * raise a live signature request. Signature evidence is still written only
- * through the REV-03 flow (`request_signature_witness` / `sign_revision` at
- * submission and review), which stays the single writer of `api.signatures`.
- * The declaration therefore stores the requested signer as a captured label
- * (`requestedUserId` when the chooser resolved one, `requestedUserName`
- * always) rather than a foreign key, so a later membership change can never
- * silently drop the request — it shows as "no longer a member" instead. An
- * owner may overrule this and wire the block to a live request; nothing here
- * would prevent that.
- *
- * Who may add them: the same rule as every other block — an authenticated
- * workspace writer, enforced by `api.blocks` RLS and the record's lifecycle
- * (a locked or archived record refuses writes); the client shows the picker
- * only on an editable notebook. There is no block-type-specific grant, and the
- * real request/signature remains subject to `api.has_capability`.
- *
- * What happens when the referenced revision changes: neither block stores a
- * revision. The "referenced revision" is the revision the reading surface is
- * showing, passed in as `ActionBlockContext`. Reading an amended (superseded)
- * revision marks the declaration rather than re-pointing it at the newer
- * revision: a request that collected a signature against a revision that is no
- * longer current says so and must be re-requested, and a CAPA list raised
- * against a superseded revision says which revision superseded it.
- */
 import { z } from 'zod'
 
 import type { SignatureMeaning, SignatureWire } from './signatures'
 import { notebookOutline } from './notebook-outline'
 import type { NotebookBlock } from './notebook-data'
 
-// ---------------------------------------------------------------------------
-// Signature request
-// ---------------------------------------------------------------------------
-
-/**
- * The meanings a request may ask for. tests/db/app-database-parity.test.ts
- * compares them with the list in internal.assert_signature_target.
- */
 const signatureMeaningSchema = z.enum([
   'reviewed',
   'reviewed-and-approved',
@@ -57,9 +14,8 @@ export const SIGNATURE_REQUEST_MEANINGS: readonly SignatureMeaning[] =
   signatureMeaningSchema.options
 
 export interface SignatureRequestPayload {
-  /** Resolved when the chooser picked a member; null when only a label exists. */
   requestedUserId: string | null
-  /** Captured label. Never inferred from today's user profile. */
+
   requestedUserName: string | null
   meaning: SignatureMeaning
   note: string
@@ -71,10 +27,6 @@ export const EMPTY_SIGNATURE_REQUEST_PAYLOAD: SignatureRequestPayload = {
   meaning: 'reviewed',
   note: '',
 }
-
-// ---------------------------------------------------------------------------
-// Corrective actions
-// ---------------------------------------------------------------------------
 
 const correctiveActionStatusSchema = z.enum([
   'open',
@@ -103,10 +55,10 @@ export const CORRECTIVE_ACTION_STATUS_LABEL: Record<
 export interface CorrectiveActionItem {
   id: string
   action: string
-  /** Resolved member when chosen; null means the owner is not assigned. */
+
   ownerUserId: string | null
   ownerName: string | null
-  /** ISO date (YYYY-MM-DD). Null when no due date is set. */
+
   due: string | null
   status: CorrectiveActionStatus
 }
@@ -119,11 +71,6 @@ export const EMPTY_CORRECTIVE_ACTIONS_PAYLOAD: CorrectiveActionsPayload = {
   items: [],
 }
 
-// ---------------------------------------------------------------------------
-// Boundary validators. Returned in the shape `src/lib/blocks/index.ts` uses so
-// the block registry stays the single validation entry point.
-// ---------------------------------------------------------------------------
-
 export interface ActionBlockFieldError {
   code:
     'invalid_payload_shape' | 'missing_required_field' | 'invalid_field_value'
@@ -131,7 +78,6 @@ export interface ActionBlockFieldError {
   message: string
 }
 
-/** The fields of a block payload, decoded as JSON values before its shape is known. */
 const payloadFields = z.record(z.string(), z.unknown())
 
 const textValue = z.string()
@@ -262,11 +208,6 @@ export function validateCorrectiveActions(
   return errors
 }
 
-// ---------------------------------------------------------------------------
-// Guards for the reading surface; a malformed payload renders honestly rather
-// than throwing.
-// ---------------------------------------------------------------------------
-
 export function isSignatureRequestPayload(
   payload: z.input<z.ZodUnknown>,
 ): payload is SignatureRequestPayload {
@@ -279,16 +220,11 @@ export function isCorrectiveActionsPayload(
   return validateCorrectiveActions(payload).length === 0
 }
 
-// ---------------------------------------------------------------------------
-// Reference state, derived from the revision the surface is reading.
-// ---------------------------------------------------------------------------
-
 export interface ActionBlockContext {
-  /** Revision being read; null for a live (unsubmitted) notebook. */
   revisionId: string | null
-  /** Set when `revisionId` has been superseded by an amendment. */
+
   supersededByRevisionId?: string | null
-  /** Signatures already recorded for the record (any revision). */
+
   signatures?: readonly SignatureWire[]
 }
 
@@ -312,11 +248,6 @@ function signatureMatchesRequest(
   )
 }
 
-/**
- * The request's state against the revision being read. `unassigned` is the
- * missing-reference state: no signer label was captured, so the block shows
- * that nothing has been requested rather than inventing a person.
- */
 export function signatureRequestState(
   payload: SignatureRequestPayload,
   context: ActionBlockContext = { revisionId: null },
@@ -352,7 +283,6 @@ export const SIGNATURE_REQUEST_STATE_LABEL: Record<
   superseded: 'Revision amended — request again',
 }
 
-/** One-line explanation for the honest states; empty for the plain ones. */
 export function signatureRequestExplanation(
   state: SignatureRequestState,
   context: ActionBlockContext = { revisionId: null },
@@ -373,12 +303,6 @@ export function signatureRequestExplanation(
   }
 }
 
-/**
- * A corrective-actions row's owner reference. `missing` is the
- * missing-reference state — the design flags an unowned action in warning
- * tone, which is exactly the honest reading of "no owner".
- */
-/** A corrective action's owner label, or the honest missing-reference state. */
 export interface CorrectiveActionOwner {
   label: string
   missing: boolean
@@ -425,23 +349,11 @@ export function correctiveActionsSummary(
   return summary
 }
 
-// ---------------------------------------------------------------------------
-// Outline projections. Both read the same block rows the document renders, so
-// the checklist and the requested-signature table can never drift from the
-// blocks they describe.
-// ---------------------------------------------------------------------------
-
 export interface RequiredSectionEntry {
   label: string
   state: 'present' | 'missing'
 }
 
-/**
- * Which of the record type's named sections the document actually carries. A
- * section counts as present when a heading (or a block title) matches its
- * label, case-insensitively. The catalogue of required labels comes from the
- * record's notebook template; see the deferral note where the outline wires it.
- */
 export function requiredSectionChecklist(
   blocks: ReadonlyArray<NotebookBlock>,
   requiredLabels: readonly string[],
@@ -473,12 +385,6 @@ export interface RequestedSignatureRow {
   statusLabel: string
 }
 
-/**
- * The requested-signature table, built from the signature-request blocks and
- * their state against the revision being read. Empty when the document has no
- * request blocks — the surface then says so rather than showing a header with
- * nothing under it.
- */
 export function requestedSignatureRows(
   blocks: ReadonlyArray<NotebookBlock>,
   context: ActionBlockContext = { revisionId: null },

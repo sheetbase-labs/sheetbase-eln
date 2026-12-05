@@ -43,7 +43,7 @@ function pgRows(rows: z.infer<typeof fixtureResultSchema>['rows']) {
 
   const fields = columns.map((name) => {
     const metadata = Buffer.alloc(18)
-    metadata.writeInt32BE(3802, 6) // jsonb, decoded by pg's real type parser.
+    metadata.writeInt32BE(3802, 6)
     metadata.writeInt16BE(-1, 10)
     metadata.writeInt32BE(-1, 12)
 
@@ -76,7 +76,6 @@ function pgRows(rows: z.infer<typeof fixtureResultSchema>['rows']) {
   ])
 }
 
-/** In-memory PostgreSQL wire transport. No socket, database, or asserted generic rows. */
 async function decodeFixtureRows<Row extends QueryResultRow>(
   rows: z.infer<typeof fixtureResultSchema>['rows'],
 ) {

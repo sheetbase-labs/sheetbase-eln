@@ -1,10 +1,3 @@
-/**
- * The quality side of the demo: release limits on the vector lots, an incident
- * log, legal holds, retention rules, a sample release workflow, the lab
- * watchers and their findings, QC control charts, experiment series, and the
- * comments and follows that make the lab read as worked in by several people.
- * Everything goes through the RPC a page calls, as the person who would use it.
- */
 import { sql } from 'drizzle-orm'
 
 import {
@@ -20,8 +13,6 @@ import type { SeedStep } from './run'
 type Db = Parameters<SeedStep['run']>[0]
 
 const AAV9 = '00000000-0000-4000-8000-000000000320'
-
-// Release limits, incident log, legal holds, retention -------------------------
 
 const INCIDENT_MODEL = {
   key: 'incident',
@@ -167,7 +158,6 @@ export async function seedDesignQuality(db: Db): Promise<void> {
   const ids: string[] = []
 
   await inTransaction(db, PEOPLE.gareth, async (client) => {
-    // Release limits on the vector lots' numbers: pass, alert or fail live.
     await client.query('select api.set_spec_limits_enabled($1,true)', [PROCESS])
     await client.query(
       'select api.set_field_spec_limits($1,$2,$3,null,$4,null,$5)',
@@ -188,7 +178,6 @@ export async function seedDesignQuality(db: Db): Promise<void> {
       ['vector_lot', 'titre_vg_per_ml', 1e13, 2e13, 'Minimum working titre.'],
     )
 
-    // Incident log.
     await client.query(
       'select api.create_starter_model($1,$2,$3,$4,$5::jsonb,true)',
       [
@@ -209,7 +198,6 @@ export async function seedDesignQuality(db: Db): Promise<void> {
       ids.push(required(made.rows[0]?.id, 'row'))
     }
 
-    // Retention for the models that gather volume.
     await client.query('select api.set_retention_enabled($1,true)', [PROCESS])
     await client.query('select api.set_retention_rule($1,$2,$3)', [
       'analysis_request',
@@ -239,9 +227,6 @@ export async function seedDesignQuality(db: Db): Promise<void> {
     await db.execute(sql`alter table api.records enable trigger set_updated_at`)
   }
 
-  // Legal holds: one released after an inspection, one on named documents. A
-  // hold on a live project would stop the seed rewriting its records on a
-  // reseed, so the active hold sits on documents the seed leaves alone.
   const reports = await recordIds(db, ['RPT-2026-0001', 'RPT-2026-0002'])
 
   await inTransaction(db, PEOPLE.gareth, async (client) => {
@@ -269,8 +254,6 @@ export async function seedDesignQuality(db: Db): Promise<void> {
     ])
   })
 }
-
-// Sample release workflow ----------------------------------------------------
 
 export async function seedDesignSampleWorkflows(db: Db): Promise<void> {
   const done = await db.execute(sql`
@@ -413,8 +396,6 @@ export async function seedDesignSampleWorkflows(db: Db): Promise<void> {
   })
 }
 
-// Watchers -------------------------------------------------------------------
-
 export async function seedDesignWatchers(db: Db): Promise<void> {
   const done = await db.execute(sql`
     select 1 from api.lab_watchers where workspace_id = ${PROCESS} limit 1`)
@@ -440,8 +421,6 @@ export async function seedDesignWatchers(db: Db): Promise<void> {
     }
   })
 }
-
-// Control charts ---------------------------------------------------------------
 
 const QC_SERIES: ReadonlyArray<{
   name: string
@@ -510,8 +489,6 @@ export async function seedDesignQcSeries(db: Db): Promise<void> {
   })
 }
 
-// Comments, follows and series -------------------------------------------------
-
 export async function seedDesignCollaboration(db: Db): Promise<void> {
   const done = await db.execute(sql`
     select 1 from api.comments where workspace_id = ${PROCESS} limit 1`)
@@ -539,7 +516,6 @@ export async function seedDesignCollaboration(db: Db): Promise<void> {
     return id
   }
 
-  // Threads on live notebooks, with a reply, a mention and a resolved one.
   const threads: Array<[string, string, string, string, string, string?]> = [
     [
       PEOPLE.priya,
@@ -596,7 +572,6 @@ export async function seedDesignCollaboration(db: Db): Promise<void> {
       ])
     })
 
-    // Two of the five are settled.
     if (key === 'EXP-0129' || key === 'EXP-0128') {
       await inTransaction(db, author, async (client) => {
         await client.query('select api.resolve_comment_thread($1)', [rootId])
@@ -604,7 +579,6 @@ export async function seedDesignCollaboration(db: Db): Promise<void> {
     }
   }
 
-  // Who follows what.
   const follows: Array<[string, string]> = [
     [PEOPLE.priya, 'EXP-0140'],
     [PEOPLE.priya, 'EXP-0126'],
@@ -627,8 +601,6 @@ export async function seedDesignCollaboration(db: Db): Promise<void> {
     })
   }
 
-  // The repeat-2 downstream checks as one series: the feed titre check is the
-  // series record, the TFF and AEX repeats are its members on planned days.
   await inTransaction(db, PEOPLE.gareth, async (client) => {
     await client.query('select api.start_experiment_series($1)', [
       need('EXP-2007'),
@@ -648,9 +620,6 @@ export async function seedDesignCollaboration(db: Db): Promise<void> {
     }
   })
 
-  // A planned absence, with the cover. The RPC only takes dates from today on,
-  // so it is made for next week and then placed on the design's own calendar,
-  // which the clock sweep carries forward with everything else.
   await inTransaction(db, PEOPLE.priya, async (client) => {
     const soon = (days: number) =>
       new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)

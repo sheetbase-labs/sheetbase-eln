@@ -60,7 +60,6 @@ function InspectorSection({
   )
 }
 
-/** Settings for the selected step: what it reads and writes, what happens if it fails, what the last try showed. */
 export function StepInspector() {
   const editor = usePipelineEditor()
   const { config, selected } = editor
@@ -87,7 +86,6 @@ export function StepInspector() {
   )
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the panel answers what a step reads, writes and does from one set of facts; splitting it would pass the same facts through several files.
 function SelectedStep({ step, index }: { step: PipelineStep; index: number }) {
   const editor = usePipelineEditor()
   const { config, setConfig } = editor
@@ -182,67 +180,15 @@ function SelectedStep({ step, index }: { step: PipelineStep; index: number }) {
       </InspectorSection>
 
       {data ? (
-        <InspectorSection title={t('data.stepList.readsAndWrites')}>
-          <BoardIo
-            rows={[
-              {
-                label: t('data.stepList.ioReads'),
-                value: before ? (
-                  <>
-                    <span className="ref mono text-[11px]">previous</span>{' '}
-                    {t('data.stepList.ioPrevious', { name: before.name })}
-                  </>
-                ) : (
-                  t('data.stepList.ioInputs')
-                ),
-                count:
-                  rowsIn === undefined
-                    ? undefined
-                    : t('data.stepList.rowCount', { count: rowsIn }),
-              },
-              ...(used.length
-                ? [
-                    {
-                      label: t('data.stepList.ioUses'),
-                      value: (
-                        <span className="mono text-[11px]">
-                          {used.join(', ')}
-                        </span>
-                      ),
-                      count: columnsBefore
-                        ? t('data.stepList.ioOf', {
-                            used: used.length,
-                            all: columnsBefore.length,
-                          })
-                        : undefined,
-                    },
-                  ]
-                : []),
-              {
-                label: t('data.stepList.ioWrites'),
-                mine: true,
-                value: written.length
-                  ? t('data.stepList.ioNewColumns', {
-                      names: written.join(', '),
-                    })
-                  : t('data.stepList.ioRowsOnly'),
-                count:
-                  rowsOut === undefined
-                    ? undefined
-                    : t('data.stepList.rowCount', { count: rowsOut }),
-              },
-              {
-                label: t('data.stepList.ioNext'),
-                value: next
-                  ? t('data.stepList.ioNextStep', {
-                      name: next.name,
-                      kind: KIND_META[next.kind].label,
-                    })
-                  : t('data.stepList.ioOutput'),
-              },
-            ]}
-          />
-        </InspectorSection>
+        <StepReadsWrites
+          before={before}
+          used={used}
+          written={written}
+          rowsIn={rowsIn}
+          rowsOut={rowsOut}
+          columnsBefore={columnsBefore}
+          next={next}
+        />
       ) : null}
 
       <InspectorSection title={t('data.stepList.temporaryOrKept')}>
@@ -258,6 +204,86 @@ function SelectedStep({ step, index }: { step: PipelineStep; index: number }) {
         </p>
       </InspectorSection>
     </>
+  )
+}
+
+function StepReadsWrites({
+  before,
+  used,
+  written,
+  rowsIn,
+  rowsOut,
+  columnsBefore,
+  next,
+}: {
+  before: PipelineStep | undefined
+  used: readonly string[]
+  written: readonly string[]
+  rowsIn: number | undefined
+  rowsOut: number | undefined
+  columnsBefore: readonly string[] | undefined
+  next: PipelineStep | undefined
+}) {
+  return (
+    <InspectorSection title={t('data.stepList.readsAndWrites')}>
+      <BoardIo
+        rows={[
+          {
+            label: t('data.stepList.ioReads'),
+            value: before ? (
+              <>
+                <span className="ref mono text-[11px]">previous</span>{' '}
+                {t('data.stepList.ioPrevious', { name: before.name })}
+              </>
+            ) : (
+              t('data.stepList.ioInputs')
+            ),
+            count:
+              rowsIn === undefined
+                ? undefined
+                : t('data.stepList.rowCount', { count: rowsIn }),
+          },
+          ...(used.length
+            ? [
+                {
+                  label: t('data.stepList.ioUses'),
+                  value: (
+                    <span className="mono text-[11px]">{used.join(', ')}</span>
+                  ),
+                  count: columnsBefore
+                    ? t('data.stepList.ioOf', {
+                        used: used.length,
+                        all: columnsBefore.length,
+                      })
+                    : undefined,
+                },
+              ]
+            : []),
+          {
+            label: t('data.stepList.ioWrites'),
+            mine: true,
+            value: written.length
+              ? t('data.stepList.ioNewColumns', {
+                  names: written.join(', '),
+                })
+              : t('data.stepList.ioRowsOnly'),
+            count:
+              rowsOut === undefined
+                ? undefined
+                : t('data.stepList.rowCount', { count: rowsOut }),
+          },
+          {
+            label: t('data.stepList.ioNext'),
+            value: next
+              ? t('data.stepList.ioNextStep', {
+                  name: next.name,
+                  kind: KIND_META[next.kind].label,
+                })
+              : t('data.stepList.ioOutput'),
+          },
+        ]}
+      />
+    </InspectorSection>
   )
 }
 
@@ -341,7 +367,6 @@ function DraftSection() {
 
   if (!config) return null
 
-  // A step's own problems show on its row; the rest belong to the pipeline.
   const aboutPipeline = editor.errors.filter(
     (error) => !error.field.startsWith('steps['),
   )

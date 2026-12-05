@@ -1,11 +1,3 @@
-/**
- * The plate run block: one plate run shown in the notebook, live. It carries
- * the plate map, how the plate did against its controls (Z′, signal to
- * background), the hits and the fitted potencies, so the experiment reads the
- * result without leaving the page. The block holds only the run's id; the
- * database keeps a small pinned copy of the result so a submitted revision
- * shows what the run said when it was submitted.
- */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -48,7 +40,6 @@ function useRun(runId: string | undefined) {
   })
 }
 
-/** The result as the block pinned it, for when the run can't be read. */
 function PinnedResult({
   pinned,
 }: {
@@ -109,10 +100,6 @@ function PinnedResult({
   )
 }
 
-/**
- * The block as a reader sees it. In a frozen revision it never reads the run:
- * it shows the pinned result it was submitted with.
- */
 export function PlateRunBlockPreview({
   payload,
   frozen = false,
@@ -161,7 +148,6 @@ export function PlateRunBlockPreview({
   )
 }
 
-/** Runs that can go in this notebook: its own, and any that no experiment has. */
 function useRunOptions(recordId: string) {
   const runs = useQuery({
     queryKey: plateRunKeys.list,
@@ -187,10 +173,6 @@ function useRunOptions(recordId: string) {
   return { options, loading: runs.isPending }
 }
 
-/**
- * The block while it is being edited. With no run it offers the two ways to
- * get one: drop the reader's file, or pick a run that is already in Sheetbase.
- */
 export function PlateRunBlockEditor({
   block,
   save,

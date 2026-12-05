@@ -1,4 +1,3 @@
-/** The agent is a standalone plain-JavaScript script; its shape is declared here for its tests. */
 import type { z } from 'zod'
 
 export declare const SCOPES: string[]

@@ -1,13 +1,3 @@
-/**
- * EXP-04.5 — view-only and signed notebook presentation.
- *
- * The read-only path (a project viewer, an archived or signed record) must
- * offer exactly what a reader can still do: copy, comment, and ask for edit
- * access through the existing SET-02 RPC. A signed record additionally shows
- * the signatures it is bound to. Every action is asserted against its real
- * effect — the RPC call, the clipboard write, the block's own comment
- * affordance — not merely its button's presence.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -232,7 +222,7 @@ describe('NotebookDocument — view-only mode (EXP-04.5)', () => {
         }),
       ),
     )
-    // Pending approval — never reported as granted.
+
     expect(
       await screen.findByText(/Edit access requested — waiting for approval/),
     ).toBeTruthy()
@@ -294,8 +284,7 @@ describe('NotebookDocument — view-only mode (EXP-04.5)', () => {
     fireEvent.click(copy)
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('4.1 NTU'))
-    // The label changes once the clipboard's promise settles, a tick after the
-    // call: on a busy runner the check above can see the call first.
+
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy()
   })
 
@@ -303,7 +292,6 @@ describe('NotebookDocument — view-only mode (EXP-04.5)', () => {
     const user = userEvent.setup()
     renderDocument({ readOnly: true, collaborationWorkspaceId: 'w1' })
 
-    // No block selected yet: the action is offered but not yet usable.
     const comment = screen.getByRole('button', { name: 'Comment' })
     expect(comment.hasAttribute('disabled')).toBe(true)
 
@@ -370,7 +358,6 @@ describe('NotebookDocument — signed mode (EXP-04.5)', () => {
     ]
     renderDocument({ record: signedRecord, readOnly: true })
 
-    // Read-only: no insert affordance.
     expect(screen.queryByRole('button', { name: /Add block/ })).toBeNull()
 
     const table = await screen.findByRole('table', { name: 'Signatures' })

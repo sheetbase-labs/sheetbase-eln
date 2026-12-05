@@ -13,7 +13,6 @@ export type LiteralCodecResult =
 
 const DAY = 86_400_000
 
-/** Excel serial epoch (`nullDate` 1899-12-30) shared with the package engine. */
 export const SCIENTIFIC_SERIAL_EPOCH_MS = Date.UTC(1899, 11, 30)
 const NULL_DATE = SCIENTIFIC_SERIAL_EPOCH_MS
 const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -31,18 +30,6 @@ const numberInput = z.union([
   z.literal(Infinity),
   z.literal(-Infinity),
 ])
-
-function isString(value: unknown): value is string {
-  return stringInput.safeParse(value).success
-}
-
-function isBoolean(value: unknown): value is boolean {
-  return booleanInput.safeParse(value).success
-}
-
-function isNumber(value: unknown): value is number {
-  return numberInput.safeParse(value).success
-}
 
 function utc(
   year: number,
@@ -94,9 +81,9 @@ function timestampSerial(value: string) {
 
   if (!match)
     throw new Error('Timestamp must be RFC 3339 with an explicit offset.')
-  // RegExpExecArray does not model optional capture groups accurately.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  const milliseconds = Number((match[7] ?? '').padEnd(3, '0'))
+
+  const fraction = z.string().safeParse(match[7]).data ?? ''
+  const milliseconds = Number(fraction.padEnd(3, '0'))
 
   let instant = utc(
     Number(match[1]),
@@ -144,11 +131,10 @@ function safeNumber(text: string, integer: boolean) {
   return number
 }
 
-/** Converts authoritative values to the engine's scalar input. Dates and timestamps become serials. */
-export function encodeScientificLiteral(
+export function encodeScientificLiteral<Value>(
   type: ScientificLogicalType,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw literal codec boundary: each logical type below applies its historical native String coercion or exact Boolean check without restricting scientific input beforehand.
-  value: unknown,
+
+  value: Value,
 ): ScientificScalar {
   if (value === null || value === undefined) return null
 
@@ -164,10 +150,14 @@ export function encodeScientificLiteral(
       return safeNumber(literalTextInput.parse(value), true)
     case 'decimal':
       return safeNumber(literalTextInput.parse(value), false)
-    case 'boolean':
-      if (!isBoolean(value)) throw new Error('Boolean input must be a Boolean.')
+    case 'boolean': {
+      const parsed = booleanInput.safeParse(value)
 
-      return value
+      if (!parsed.success) throw new Error('Boolean input must be a Boolean.')
+
+      return parsed.data
+    }
+
     case 'date':
       return dateSerial(literalTextInput.parse(value))
     case 'timestamp':
@@ -179,7 +169,6 @@ export function encodeScientificLiteral(
   }
 }
 
-/** A time of day is a fraction of a day, as spreadsheets count it. */
 function timeSerial(value: string) {
   const canonical = parseTimeOfDay(value)
 
@@ -189,18 +178,15 @@ function timeSerial(value: string) {
   return (hours * 3_600 + minutes * 60 + seconds) / 86_400
 }
 
-/** A duration enters formulas as its seconds. */
-function durationSeconds(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw literal boundary; anything other than a stored seconds value is refused.
-  value: unknown,
-) {
-  if (!isNumber(value) || parseDuration(value) === null)
+function durationSeconds<Value>(value: Value) {
+  const seconds = numberInput.safeParse(value)
+
+  if (!seconds.success || parseDuration(seconds.data) === null)
     throw new Error('Duration must be a number of seconds, zero or more.')
 
-  return value
+  return seconds.data
 }
 
-/** HH:MM:SS for a fraction of a day; whole days wrap round the clock. */
 function timeFromSerial(serial: number) {
   const total = Math.round((((serial % 1) + 1) % 1) * 86_400) % 86_400
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -208,11 +194,6 @@ function timeFromSerial(serial: number) {
   return `${pad(Math.floor(total / 3_600))}:${pad(Math.floor((total % 3_600) / 60))}:${pad(total % 60)}`
 }
 
-/**
- * Normalizes an engine scalar to the persisted scalar shape. The engine carries
- * constructed dates as `Date`; storage and citation carry the Excel serial, so
- * the adapter converts at this boundary and never changes the persisted value.
- */
 export function normalizeEngineScalar(
   value: ScientificScalar | Date,
 ): ScientificScalar
@@ -229,11 +210,10 @@ const isoDate = (serial: number) =>
 const isoTimestamp = (serial: number) =>
   new Date(NULL_DATE + serial * DAY).toISOString()
 
-/** Validates a derived scalar against its logical SQL target; never implicitly casts. */
-export function decodeScientificResult(
+export function decodeScientificResult<Value>(
   type: ScientificLogicalType,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Engine outputs enter here before logical SQL-target validation; schema-backed scalar checks below preserve ordered type-specific VALUE diagnostics for malformed native results.
-  value: unknown,
+
+  value: Value,
   categoryOptionIds?: readonly string[],
 ): LiteralCodecResult {
   if (value === null) return { ok: true, value: null }
@@ -241,71 +221,111 @@ export function decodeScientificResult(
   try {
     switch (type) {
       case 'text':
-      case 'person':
-        if (!isString(value)) throw new Error('Expected text result.')
+      case 'person': {
+        const text = stringInput.safeParse(value)
 
-        return { ok: true, value }
+        if (!text.success) throw new Error('Expected text result.')
+
+        return { ok: true, value: text.data }
+      }
+
       case 'well': {
-        const well = isString(value) ? parseWellPosition(value) : null
+        const text = stringInput.safeParse(value)
+        const well = text.success ? parseWellPosition(text.data) : null
 
         if (well === null) throw new Error('Expected a well position.')
 
         return { ok: true, value: well }
       }
 
-      case 'reference':
-        if (!isString(value)) throw new Error('Expected reference UUID result.')
+      case 'reference': {
+        const text = stringInput.safeParse(value)
 
-        return { ok: true, value }
-      case 'category':
-        if (!isString(value)) throw new Error('Expected category UUID result.')
+        if (!text.success) throw new Error('Expected reference UUID result.')
 
-        if (!categoryOptionIds?.includes(value))
+        return { ok: true, value: text.data }
+      }
+
+      case 'category': {
+        const text = stringInput.safeParse(value)
+
+        if (!text.success) throw new Error('Expected category UUID result.')
+
+        if (!categoryOptionIds?.includes(text.data))
           throw new Error('Expected an active option of the target category.')
 
-        return { ok: true, value }
-      case 'boolean':
-        if (!isBoolean(value)) throw new Error('Expected Boolean result.')
+        return { ok: true, value: text.data }
+      }
 
-        return { ok: true, value }
-      case 'integer':
-        if (!isNumber(value) || !Number.isSafeInteger(value))
+      case 'boolean': {
+        const parsed = booleanInput.safeParse(value)
+
+        if (!parsed.success) throw new Error('Expected Boolean result.')
+
+        return { ok: true, value: parsed.data }
+      }
+
+      case 'integer': {
+        const number = numberInput.safeParse(value)
+
+        if (!number.success || !Number.isSafeInteger(number.data))
           throw new Error('Expected a safe integer result.')
 
-        return { ok: true, value }
-      case 'decimal':
+        return { ok: true, value: number.data }
+      }
+
+      case 'decimal': {
+        const number = numberInput.safeParse(value)
+
         if (
-          !isNumber(value) ||
-          !Number.isFinite(value) ||
-          String(value).replace(/\D/g, '').length > 15
+          !number.success ||
+          !Number.isFinite(number.data) ||
+          String(number.data).replace(/\D/g, '').length > 15
         )
           throw new Error('Expected a safe decimal result.')
 
-        return { ok: true, value }
-      case 'date':
+        return { ok: true, value: number.data }
+      }
+
+      case 'date': {
+        const number = numberInput.safeParse(value)
+
         if (
-          !isNumber(value) ||
-          !Number.isFinite(value) ||
-          !Number.isInteger(value)
+          !number.success ||
+          !Number.isFinite(number.data) ||
+          !Number.isInteger(number.data)
         )
           throw new Error('Expected an integral date serial.')
 
-        return { ok: true, value: isoDate(value) }
-      case 'timestamp':
-        if (!isNumber(value) || !Number.isFinite(value))
+        return { ok: true, value: isoDate(number.data) }
+      }
+
+      case 'timestamp': {
+        const number = numberInput.safeParse(value)
+
+        if (!number.success || !Number.isFinite(number.data))
           throw new Error('Expected a timestamp serial.')
 
-        return { ok: true, value: isoTimestamp(value) }
-      case 'time':
-        if (!isNumber(value) || !Number.isFinite(value))
+        return { ok: true, value: isoTimestamp(number.data) }
+      }
+
+      case 'time': {
+        const number = numberInput.safeParse(value)
+
+        if (!number.success || !Number.isFinite(number.data))
           throw new Error('Expected a time of day serial.')
 
-        return { ok: true, value: timeFromSerial(value) }
-      case 'duration':
-        if (!isNumber(value) || parseDuration(value) === null)
+        return { ok: true, value: timeFromSerial(number.data) }
+      }
+
+      case 'duration': {
+        const number = numberInput.safeParse(value)
+
+        if (!number.success || parseDuration(number.data) === null)
           throw new Error('Expected a duration of zero or more seconds.')
 
-        return { ok: true, value }
+        return { ok: true, value: number.data }
+      }
     }
   } catch (error) {
     return {

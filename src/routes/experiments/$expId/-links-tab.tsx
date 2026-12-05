@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Button } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { sampleStatus } from '#/components/samples/samples-data'
@@ -30,15 +30,10 @@ const LINK_SECTIONS: { kind: string; title: string }[] = [
   { kind: 'file', title: t('projects.expLinks.files') },
 ]
 
-/** A link's `target_kind` is a record kind or an object family; records that
- * have no page of their own kind open as records. */
 function linkObjectKind(targetKind: string): string {
   return objectPath(targetKind, 'x') ? targetKind : 'record'
 }
 
-/** The instrument bookings made for this experiment, and the way to make one
- * that comes back here. A booking is not a record, so it is read from the
- * booking itself rather than from `record_links`. */
 export function ExperimentBookings({ expId }: { expId: string }) {
   const bookings = useQuery({
     queryKey: ['ui-port', 'experiment-bookings', expId],
@@ -72,21 +67,16 @@ export function ExperimentBookings({ expId }: { expId: string }) {
       title={t('projects.expLinks.bookings')}
       count={rows.length}
       action={
-        <Button
-          size="sm"
-          nativeButton={false}
-          render={
-            <Link
-              to="/schedule"
-              search={{
-                experiment: expId,
-                returnTo: `/experiments/${expId}/data/links`,
-              }}
-            />
-          }
+        <Link
+          to="/schedule"
+          search={{
+            experiment: expId,
+            returnTo: `/experiments/${expId}/data/links`,
+          }}
+          className={buttonVariants({ size: 'sm' })}
         >
           {t('projects.expLinks.book')}
-        </Button>
+        </Link>
       }
     >
       {bookings.isError ? (
@@ -116,9 +106,6 @@ export function ExperimentBookings({ expId }: { expId: string }) {
   )
 }
 
-/** "Link a sample": pick samples and write one link each. The experiment's
- * Samples list refreshes in place, so the tab that shows the links is also
- * the tab that makes them. */
 export function LinkSamplesAction({ expId }: { expId: string }) {
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()
@@ -127,13 +114,14 @@ export function LinkSamplesAction({ expId }: { expId: string }) {
     mutationFn: async (
       items: { id: string; identifier: string }[],
     ): Promise<number> => {
-      for (const item of items) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Links are written one at a time so the first refusal stops the rest and a partial count is never reported.
-        await linkExperimentToSample(notebookDataClient, expId, {
-          identifier: item.identifier,
-          recordId: item.id,
-        })
-      }
+      await Promise.all(
+        items.map((item) =>
+          linkExperimentToSample(notebookDataClient, expId, {
+            identifier: item.identifier,
+            recordId: item.id,
+          }),
+        ),
+      )
 
       return items.length
     },
@@ -178,7 +166,6 @@ export function LinkSamplesAction({ expId }: { expId: string }) {
   )
 }
 
-/** A record property as the list projection returns it: a stored JSON scalar. */
 type PropertyScalar = string | number | boolean | null
 
 interface LinkedSampleWire {
@@ -190,7 +177,6 @@ interface LinkedSampleWire {
   properties: Record<string, PropertyScalar> | null
 }
 
-/** A property shown as text: numbers as written, anything else as a dash. */
 const textProperty = z.union([z.string(), z.number()])
 
 function propertyText(sample: LinkedSampleWire, key: string): string {
@@ -199,8 +185,6 @@ function propertyText(sample: LinkedSampleWire, key: string): string {
   return value.success ? String(value.data) : '—'
 }
 
-/** The samples this experiment uses, as a table of what each one is, where it
- * sits and what state it is in. */
 function LinkedSamplesTable({ rows }: { rows: RecordLinkWire[] }) {
   const ids = [
     ...new Set(
@@ -296,14 +280,12 @@ function LinkedSamplesTable({ rows }: { rows: RecordLinkWire[] }) {
   )
 }
 
-/** Everything linked to the experiment, grouped by what it is: Samples,
- * Datasets, Files, then any other kind. */
 export function LinksPanel({
   expId,
   only,
 }: {
   expId: string
-  /** Show a single kind's section (the Samples, Datasets and Files tabs). */
+
   only?: 'sample' | 'dataset' | 'file'
 }) {
   const links = useExperimentLinks(expId)

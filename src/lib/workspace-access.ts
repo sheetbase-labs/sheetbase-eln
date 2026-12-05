@@ -65,13 +65,6 @@ const memberStatusSchema = z.object({
 
 export type WorkspaceMemberStatus = z.infer<typeof memberStatusSchema>
 
-/**
- * SET-02.3 — one project access request as the audit needs it. Read straight
- * from `api.project_access_requests`: the table's SELECT policy scopes rows to
- * project managers and the requester's own, and carries the decision
- * attribution (`decided_by_user_id`, `updated_at`) that the RPC projection
- * omits. Requester and decider display names are resolved at the call site.
- */
 const accessRequestSchema = z.object({
   id: z.uuid(),
   project_id: z.uuid(),
@@ -138,11 +131,6 @@ export async function fetchMyProjectAssignments(
     .parse(await client.rpc('my_project_permissions', {}))
 }
 
-/**
- * What the signed-in person may do in every project they can open, in one
- * read. Screens that list many projects use this instead of asking
- * `project_permissions` once per project.
- */
 export async function fetchMyProjectPermissions(
   client: DataClient,
 ): Promise<Map<string, ProjectPermissions>> {

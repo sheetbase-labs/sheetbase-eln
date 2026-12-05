@@ -15,13 +15,12 @@ export type CollabLog = (
 ) => void
 
 export interface CollabHost {
-  /** Returns false when the request is not for the co-editing server. */
   handleUpgrade: (
     request: IncomingMessage,
     socket: Duplex,
     head: Buffer,
   ) => boolean
-  /** Live counts for the diagnostics page. */
+
   stats: () => { rooms: number; connections: number }
   close: () => void
 }

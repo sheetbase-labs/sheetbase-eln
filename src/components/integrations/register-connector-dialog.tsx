@@ -1,4 +1,3 @@
-/** INT-01 — register a connector (steward-gated). UI port: app-3's v3 kit. */
 import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -24,13 +23,12 @@ import { getParser, listParsers } from '#/lib/connectors/registry'
 import { CONNECTOR_DIRECTIONS, CONNECTOR_TYPES } from '#/lib/connectors/types'
 import type { ConnectorDirection, ConnectorType } from '#/lib/connectors/types'
 import { t } from '#/copy'
-// Ensure instrument parsers are registered before the catalogue renders.
+
 import '#/lib/connectors/plate-reader'
 import '#/lib/connectors/instrument-parsers'
 
 const dataClient = createDataClient()
 
-/** A connector key from a name: lowercase letters, digits and single dashes. */
 function slugKey(name: string): string {
   return name
     .toLowerCase()
@@ -52,8 +50,7 @@ export function RegisterConnectorDialog({
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [key, setKey] = useState('')
-  // The key follows the name until a person types their own; nothing renders
-  // it, so a ref keeps the handlers' bookkeeping out of the render pass.
+
   const keyEdited = useRef(false)
 
   const [connectorType, setConnectorType] =
@@ -90,7 +87,7 @@ export function RegisterConnectorDialog({
       setKey('')
       keyEdited.current = false
       void queryClient.invalidateQueries({ queryKey: ['connectors'] })
-      // Land on the new connector, where credentials and activation are set.
+
       void navigate({
         to: '/settings/workspace/integrations/$connectorId',
         params: { connectorId: created.id },

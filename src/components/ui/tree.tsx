@@ -4,7 +4,6 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-// Folders inside a project. Two levels at most; the current folder gets aria-current like the main navigation.
 export function Tree({
   label = 'Folders',
   className,

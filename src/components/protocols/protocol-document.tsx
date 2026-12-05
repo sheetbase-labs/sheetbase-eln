@@ -8,13 +8,11 @@ import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import { formatDuration, stepDurationSeconds } from '#/lib/step-timers'
 
-/** The fields a procedure-step payload carries that this document renders. */
 const procedureStepSchema = z.object({
   text: z.string(),
   stepNumber: z.number(),
 })
 
-/** Render canonical document payloads without flattening scientific notation. */
 export function ProtocolDocument({
   blocks,
 }: {

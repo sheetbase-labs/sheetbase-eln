@@ -5,22 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFileUpload } from './use-file-upload'
 import type { FileWithPreview } from './use-file-upload'
 
-/**
- * The hook's own contract, as `src/components/ui/file-drop.tsx` consumes it:
- * every change to the selection is reported to the caller exactly once, with the
- * selection that resulted, and the object URLs the hook mints are released when
- * their entry goes.
- *
- * The first test is the regression: the callback used to be invoked from inside
- * a React state updater, which StrictMode runs twice, so one pick reported twice.
- *
- * Local suite, not a registry file: `use-file-upload` itself is copy-and-own
- * source (ADR-0055), and these tests are ours. Strict-lint pass, 2026-11-10
- * (ADR-0057): `setup` keeps its inferred return type instead of an anonymous
- * one, and the removal test reads `files().at(0)` and fails loudly when there is
- * no entry, instead of guarding a value the array type called non-null.
- */
-
 afterEach(cleanup)
 
 let createObjectURL: ReturnType<typeof vi.fn>
@@ -28,7 +12,6 @@ let revokeObjectURL: ReturnType<typeof vi.fn>
 let originalCreate: PropertyDescriptor | undefined
 let originalRevoke: PropertyDescriptor | undefined
 
-/** jsdom implements neither, so the hook's previews need both supplied. */
 beforeEach(() => {
   originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL')
   originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL')
@@ -78,7 +61,6 @@ function csv(name: string): File {
   return new File(['sample,value\nA,1.2\n'], name, { type: 'text/csv' })
 }
 
-/** Render the hook inside StrictMode, so a doubled updater would show. */
 function setup(options: Partial<Parameters<typeof useFileUpload>[0]> = {}) {
   const onFilesChange = vi.fn()
 
@@ -177,7 +159,7 @@ describe('useFileUpload', () => {
     unmount()
 
     expect(revokeObjectURL).toHaveBeenCalledWith(preview)
-    // The caller hears about adds, not about the hook going away.
+
     expect(onFilesChange).toHaveBeenCalledTimes(1)
   })
 
@@ -192,8 +174,7 @@ describe('useFileUpload', () => {
     })
 
     expect(files().map((entry) => entry.file.name)).toEqual(['plate-02.csv'])
-    // The registry form's own order, once per call: an empty clear before each
-    // pick, then the selection itself.
+
     expect(onFilesChange.mock.calls.map(([entries]) => entries.length)).toEqual(
       [0, 1, 0, 1],
     )

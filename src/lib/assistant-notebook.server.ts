@@ -55,13 +55,6 @@ import type { ProviderToolDef } from './ai-providers/types'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { DataClient } from './data-client'
 
-/**
- * Notebook work from the assistant (see `assistant-notebook.ts`). Reads answer
- * from what the person can see. Each card builder finds what the person named
- * under their own access and returns a card saying exactly what will change.
- * Nothing is written here.
- */
-
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
@@ -185,10 +178,6 @@ export function notebookProposalDefs(): ProviderToolDef[] {
     ),
   ]
 }
-
-// ---------------------------------------------------------------------------
-// Lookups.
-// ---------------------------------------------------------------------------
 
 function pick<T>(
   rows: readonly T[],
@@ -366,16 +355,12 @@ const fail = (message: string): NotebookOutcome => ({ ok: false, message })
 const recordLink = (id: string) => `/records/${id}`
 const when = (iso: string | null) => (iso ? iso.slice(0, 10) : null)
 
-// ---------------------------------------------------------------------------
-// Reads.
-// ---------------------------------------------------------------------------
-
 type ReadResult = { text: string; isError: boolean }
 
 export async function runNotebookReadTool(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each read below parses them with its own schema before use.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   try {
@@ -394,10 +379,6 @@ export async function runNotebookReadTool(
   }
 }
 
-/**
- * What the three training tools share. Each schema below declares its own
- * subset; this is the union the card builder reads either way.
- */
 interface TrainingRequest {
   title: string
   summary: string
@@ -409,8 +390,7 @@ interface TrainingRequest {
 }
 
 async function readComments(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; commentsReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   const parsed = commentsReadSchema.safeParse(args)
@@ -456,8 +436,7 @@ async function readComments(
 }
 
 async function readProtocols(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; protocolsReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   const parsed = protocolsReadSchema.safeParse(args)
@@ -536,8 +515,7 @@ async function readProtocols(
 }
 
 async function readFiles(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; filesReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   const parsed = filesReadSchema.safeParse(args)
@@ -601,8 +579,7 @@ async function readFiles(
 }
 
 async function readApprovals(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments; approvalsReadSchema decodes them before use.
-  args: unknown,
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ReadResult> {
   const parsed = approvalsReadSchema.safeParse(args)
@@ -651,10 +628,6 @@ async function readApprovals(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Cards.
-// ---------------------------------------------------------------------------
-
 function card(
   name: NotebookProposeToolName,
   input: { title: string; summary: string },
@@ -682,8 +655,8 @@ const names = (people: readonly { name: string }[]) =>
 
 export async function buildNotebookProposal(
   name: NotebookProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each case parses them with its own proposal schema before use.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<NotebookOutcome> {
   const client = context.client

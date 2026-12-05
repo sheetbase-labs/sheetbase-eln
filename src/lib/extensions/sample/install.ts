@@ -1,11 +1,3 @@
-/**
- * EXT-02 sample extension — dev install helper.
- *
- * Installs + enables the sample manifest in a dev workspace through the
- * public EXT-01 client surface (`install_extension` / `enable_extension`
- * RPCs). Distribution and trust UI belong to EXT-03; this helper exists
- * so the sample's contribution path can be exercised without either.
- */
 import type { DataClient } from '../../data-client'
 import { enableExtension, installExtension } from '../client'
 import type { ExtensionWire } from '../client'
@@ -21,8 +13,7 @@ export async function installSampleExtension(
     name: SAMPLE_EXTENSION_MANIFEST.name,
     version: SAMPLE_EXTENSION_MANIFEST.version,
     source: SAMPLE_EXTENSION_MANIFEST.source,
-    // The sample ships from a `dev:` source, untrusted under the EXT-03
-    // policy: the acknowledgement is explicit here, never silent.
+
     acknowledgeUntrusted: true,
     manifest: {
       id: SAMPLE_EXTENSION_MANIFEST.id,

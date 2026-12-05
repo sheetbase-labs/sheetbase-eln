@@ -6,9 +6,6 @@ import {
 } from './experiment-lifecycle'
 import { recordPath } from './navigation'
 
-/**
- * Runs an experiment, alias or label template card's action as the person. Loaded only in the browser, when a button is pressed.
- */
 export async function runExperimentAction(
   client: DataClient,
   action: ExperimentAction,

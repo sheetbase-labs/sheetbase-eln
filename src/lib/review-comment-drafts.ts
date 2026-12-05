@@ -1,23 +1,10 @@
-/**
- * REV-01.3 — private reviewer comment drafts.
- *
- * While a review is active, a reviewer's comments are drafted privately: they
- * are held against the revision the reviewer is reading (never written to
- * `api.comments`) so the author cannot see them, and are only published in the
- * same action as the return decision ("Return with N comments"). Once the
- * submission is returned, the author sees the sent comments and can resolve or
- * reply to them like any other anchored thread.
- *
- * Drafts are per (revision, reviewer) and survive a reload via `localStorage`,
- * but they are never sent to the database until the return. The decision RPC
- * is taken first so a refused return (stale digest, superseded revision, lost
- * permission) can never publish a private draft to the author.
- */
 import * as React from 'react'
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { CommentTarget, CommentTargetKind } from './comments-data'
 import type { DataClient } from './data-client'
+import { pipelineJsonValueSchema } from './pipelines/types'
 import type {
   ReviewDecisionInput,
   ReviewDecisionResult,
@@ -34,11 +21,6 @@ const COMMENT_TARGET_KINDS = [
   'sheet_range',
 ] as const satisfies readonly CommentTargetKind[]
 
-/**
- * A draft as `localStorage` holds it. Unknown target kinds are dropped with the
- * rest of the corrupt entries rather than handed to a screen that cannot place
- * them; every field below is what a saved draft carries.
- */
 const storedDraftSchema = z.object({
   id: z.string(),
   targetKind: z.enum(COMMENT_TARGET_KINDS),
@@ -59,9 +41,7 @@ const storedDraftSchema = z.object({
   createdAt: z.string(),
 })
 
-/** A reviewer's private comment that has not been sent to the author yet. */
 export interface ReviewCommentDraft {
-  /** Client-generated id, stable while the draft is edited or deleted. */
   id: string
   targetKind: CommentTargetKind
   target: CommentTarget
@@ -69,22 +49,16 @@ export interface ReviewCommentDraft {
   createdAt: string
 }
 
-/** The number of drafts a return would carry. */
 export function draftCommentCount(drafts: ReviewCommentDraft[]): number {
   return drafts.length
 }
 
-/**
- * The decision-button label for returning: "Return with 1 comment",
- * "Return with 3 comments", or the bare "Return with comments" when empty.
- */
 export function returnWithCommentsLabel(count: number): string {
   if (count <= 0) return 'Return with comments'
 
   return `Return with ${count} comment${count === 1 ? '' : 's'}`
 }
 
-/** Create a new draft for a target the reviewer picked. */
 export function newDraft(
   input: {
     targetKind: CommentTargetKind
@@ -103,7 +77,6 @@ export function newDraft(
   }
 }
 
-/** Append a draft, ignoring an empty body. */
 export function addDraft(
   drafts: ReviewCommentDraft[],
   draft: ReviewCommentDraft,
@@ -113,7 +86,6 @@ export function addDraft(
   return [...drafts, draft]
 }
 
-/** Replace a draft's body (empty bodies are kept so the reviewer can keep editing). */
 export function updateDraftBody(
   drafts: ReviewCommentDraft[],
   id: string,
@@ -122,7 +94,6 @@ export function updateDraftBody(
   return drafts.map((draft) => (draft.id === id ? { ...draft, body } : draft))
 }
 
-/** Remove a draft by id. */
 export function removeDraft(
   drafts: ReviewCommentDraft[],
   id: string,
@@ -137,11 +108,6 @@ function defaultDraftId(): string {
     return `draft-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
   }
 }
-
-// ---------------------------------------------------------------------------
-// Persistence. The reviewer's drafts outlive a reload but never leave the
-// reviewer's browser until the return publishes them.
-// ---------------------------------------------------------------------------
 
 export interface DraftStorage {
   getItem: (key: string) => string | null
@@ -161,7 +127,6 @@ function resolveDraftStorage(): DraftStorage | null {
   }
 }
 
-/** Read the reviewer's drafts for a revision, tolerating corrupt storage. */
 export function loadDrafts(
   storage: DraftStorage | null,
   revisionId: string,
@@ -181,7 +146,6 @@ export function loadDrafts(
   }
 }
 
-/** Persist the reviewer's drafts for a revision. */
 export function saveDrafts(
   storage: DraftStorage | null,
   revisionId: string,
@@ -192,7 +156,6 @@ export function saveDrafts(
   storage.setItem(draftStorageKey(revisionId, userId), JSON.stringify(drafts))
 }
 
-/** Drop the reviewer's drafts once they have been published. */
 export function clearDrafts(
   storage: DraftStorage | null,
   revisionId: string,
@@ -202,23 +165,11 @@ export function clearDrafts(
   storage.removeItem(draftStorageKey(revisionId, userId))
 }
 
-// ---------------------------------------------------------------------------
-// Publishing. Publishing happens in the same action as the return decision.
-// ---------------------------------------------------------------------------
-
 export interface ReturnWithCommentsResult {
   decision: ReviewDecisionResult
   publishedCommentIds: string[]
 }
 
-/**
- * Return a submission carrying the reviewer's private drafts.
- *
- * One server call does both, in one transaction: `return_revision_with_comments`
- * takes the return decision and then publishes the drafts as ordinary anchored
- * comments the author can resolve or reply to. A refused return therefore leaves
- * the drafts private, and a returned review can never be missing its comments.
- */
 export async function returnWithDraftComments(
   client: DataClient,
   input: {
@@ -235,11 +186,15 @@ export async function returnWithDraftComments(
     p_note: input.decision.note ?? null,
     p_expected_state: input.decision.expectedState ?? 'submitted',
     p_expected_revision_digest: input.decision.expectedRevisionDigest,
-    p_comments: input.drafts.map((draft) => ({
-      targetKind: draft.targetKind,
-      target: draft.target,
-      body: draft.body,
-    })),
+    p_comments: pipelineJsonValueSchema.parse(
+      toJson(
+        input.drafts.map((draft) => ({
+          targetKind: draft.targetKind,
+          target: draft.target,
+          body: draft.body,
+        })),
+      ),
+    ),
   })
 
   return {
@@ -247,10 +202,6 @@ export async function returnWithDraftComments(
     publishedCommentIds: result.commentIds,
   }
 }
-
-// ---------------------------------------------------------------------------
-// React binding used by the review workspace.
-// ---------------------------------------------------------------------------
 
 export interface ReviewCommentDrafts {
   drafts: ReviewCommentDraft[]
@@ -265,11 +216,6 @@ export interface ReviewCommentDrafts {
   clear: () => void
 }
 
-/**
- * Hold a reviewer's private drafts for one revision. Effects that persist are
- * skipped entirely when `enabled` is false, so an author or an inactive review
- * never writes the reviewer's draft key.
- */
 export function useReviewCommentDrafts({
   revisionId,
   userId,
@@ -283,8 +229,6 @@ export function useReviewCommentDrafts({
   const storageKey = draftStorageKey(revisionId, userId)
   const hydratedKey = React.useRef<string | null>(null)
 
-  // Persist runs before hydration so the first commit (still holding the empty
-  // initial list) cannot overwrite stored drafts for this reviewer.
   React.useEffect(() => {
     if (!enabled || hydratedKey.current !== storageKey) return
     saveDrafts(resolveDraftStorage(), revisionId, userId, drafts)

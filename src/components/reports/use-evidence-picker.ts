@@ -15,12 +15,6 @@ export interface SourceRecord {
   kind: string
 }
 
-/**
- * What the Add Evidence dialog knows while a person picks their way down: the
- * submitted records to choose from, the versions of the chosen record, the
- * blocks of the chosen version, and which of each is selected. It reads; it does
- * not write. The dialog renders what this returns and commits the choice.
- */
 export function useEvidencePicker({
   open,
   recordId,
@@ -83,14 +77,12 @@ export function useEvidencePicker({
     setTitle('')
   }
 
-  /** A different record makes the version and block chosen from it meaningless. */
   const chooseSource = (id: string) => {
     setSourceId(id)
     setVersionId('')
     setBlockId('')
   }
 
-  /** A different version makes the block chosen from it meaningless. */
   const chooseVersion = (id: string) => {
     setVersionId(id)
     setBlockId('')

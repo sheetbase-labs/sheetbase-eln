@@ -1,10 +1,6 @@
 import type { CatalogueTree, Message } from './types'
 import { isMessage, isPlural } from './format'
 
-/**
- * The copy house rules (docs/development/copy.md) that a machine can check.
- * Each rule carries the fix, so a failure says what to type instead.
- */
 export interface HouseRule {
   readonly id: string
   readonly pattern: RegExp
@@ -61,7 +57,6 @@ export interface Leaf {
   readonly text: string
 }
 
-/** Every message in a catalogue, plural forms as `key#category`. */
 export function catalogueLeaves(tree: CatalogueTree, prefix = ''): Leaf[] {
   return Object.entries(tree).flatMap(([name, value]): Leaf[] => {
     const key = `${prefix}${name}`
@@ -81,7 +76,6 @@ function messageLeaves(key: string, message: Message): Leaf[] {
   }))
 }
 
-/** Rule ids a message breaks, in rule order. */
 export function brokenRules(text: string): HouseRule[] {
   return HOUSE_RULES.filter((rule) => rule.pattern.test(text))
 }

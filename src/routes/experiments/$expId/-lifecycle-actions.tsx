@@ -73,14 +73,12 @@ import { t } from '#/copy'
 
 type ExperimentRow = NonNullable<ReturnType<typeof useExperimentRecord>['data']>
 
-/** What the notebook offers only to the person who wrote it. */
 const AUTHOR_ACTIONS: ReadonlySet<string> = new Set([
   'link-records',
   'withdraw',
   'duplicate',
 ])
 
-/** The ⋯ menu's three groups: things you do, ways to share, and upkeep. */
 function groupOfOffered(action: RecordAction): 'do' | 'share' | 'manage' {
   if (['open-review', 'link-records', 'withdraw'].includes(action.id))
     return 'do'
@@ -101,17 +99,10 @@ type DialogKind =
   | 'dissolve'
   | null
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused transition is a caught throw, untyped by definition; an Error supplies its message and anything else falls back.
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : t('projects.lifecycle.failed')
+function errorText(cause: unknown): string {
+  return cause instanceof Error ? cause.message : t('projects.lifecycle.failed')
 }
 
-/**
- * The experiment's lifecycle in its header: the one next step as a button
- * (Start, Put on hold, Resume) and the rest in a menu (New run, Move,
- * Archive, Delete draft). Every transition is decided by the server, so a
- * refusal arrives as its message in a toast rather than a disabled control.
- */
 export function ExperimentLifecycleActions({
   experiment: e,
   canWrite = true,
@@ -119,18 +110,16 @@ export function ExperimentLifecycleActions({
   reviewRevisionId,
 }: {
   experiment: ExperimentRow
-  /** A viewer still gets Print and the exports, but none of the changes. */
+
   canWrite?: boolean
-  /** The one primary button, and who it is for. */
+
   nextStep: NextStep
-  /** The submitted version a reviewer decides on. */
+
   reviewRevisionId?: string
 }) {
   const allOffered = useOfferedRecordActions()
   const custom = customFinish(useRecordWorkflow('experiment').data)
 
-  // A reviewer reads the submitted version: the author's own actions on the
-  // notebook (link records, withdraw, duplicate) are not theirs.
   const offered = nextStep.authoring
     ? allOffered
     : allOffered.filter((action) => !AUTHOR_ACTIONS.has(action.id))
@@ -182,16 +171,12 @@ export function ExperimentLifecycleActions({
   const archived = Boolean(e.archived_at)
   const isDraft = statusIsIn('experiment', e.status, 'not_started', ['draft'])
 
-  // Hold and resume are the built-in workflow's moves; a lab's own workflow moves from its status menu.
   const isActive =
     !isCustomStatus('experiment', e.status) && e.status === 'in_progress'
 
   const locked = Boolean(e.locked_at)
   const { primary, secondary } = nextStep
 
-  // Submit is the main step of a running experiment. The notebook owns the
-  // dialog, so it puts the button here itself while it is open; on the other
-  // tabs this one takes you to the notebook with the dialog open.
   const submitFromHere =
     !hosted && !locked && (primary === 'submit' || secondary.includes('submit'))
 
@@ -286,10 +271,6 @@ export function ExperimentLifecycleActions({
   )
 }
 
-/**
- * The lifecycle's writes. Each one closes its dialog, refreshes the record the
- * header and the notebook both read, and says what happened.
- */
 function useLifecycleMutations({
   experiment: e,
   reason,
@@ -309,7 +290,7 @@ function useLifecycleMutations({
   membership: ReturnType<typeof useSeriesMembership>
   moveTo: string
   close: () => void
-  /** The status Finish moves to in a lab's own workflow; null for the built-in one. */
+
   finishStatus: string | null
 }) {
   const navigate = useNavigate()
@@ -319,8 +300,7 @@ function useLifecycleMutations({
     await queryClient.invalidateQueries({
       queryKey: experimentQueryKeys.record(e.id),
     })
-    // The notebook reads the same record under its own key; a stale status
-    // there would put the old lifecycle into the next submission.
+
     await queryClient.invalidateQueries({
       queryKey: notebookQueryKeys.record(e.id),
     })
@@ -376,7 +356,6 @@ function useLifecycleMutations({
     onError: (error) => toast.error(errorText(error)),
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The success path navigates to the run it just created, whose notebook reads itself; this header holds no cached notebook or work-item entry to invalidate.
   const run = useMutation({
     mutationFn: () =>
       createNewRun(notebookDataClient, {
@@ -393,6 +372,9 @@ function useLifecycleMutations({
       close()
 
       if (joinOnRun) await joinSeries(membership.data, record.id)
+      await queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'experiments'],
+      })
       toast(t('projects.lifecycle.created', { identifier: record.identifier }))
       await navigate({
         to: '/experiments/$expId/notebook',
@@ -473,7 +455,6 @@ function useLifecycleMutations({
   return { start, hold, run, makeSeries, endSeries, move, archive, remove }
 }
 
-/** The header's own buttons: decisions for a reviewer, and the one next step. */
 function LifecycleHeaderButtons({
   experiment,
   nextStep,
@@ -496,17 +477,13 @@ function LifecycleHeaderButtons({
   const e = experiment
   const { primary, secondary } = nextStep
 
-  // On the review page the side panel already offers the decisions, so a wide
-  // header does not repeat them. A narrower screen keeps both here, since its panel
-  // sits behind the Details button.
   const onReviewPage = useLocation({
     select: (location) => location.pathname.includes('/review/'),
   })
 
   const submitLink = (variant: 'primary' | 'secondary') => {
     // SAFETY: the notebook route declares no search schema for one-shot
-    // commands; its page reads `reopen` from the raw search with
-    // `reopenTaskFromSearch`, which is the only key this link sets.
+
     return (
       <Button
         variant={variant}
@@ -602,7 +579,6 @@ function LifecycleHeaderButtons({
   )
 }
 
-/** The actions menu: what the header's More button offers, by group. */
 function LifecycleMenu({
   experiment,
   nextStep,
@@ -716,7 +692,6 @@ function LifecycleMenu({
   )
 }
 
-/** The menu's Manage group: favourites, the series and the record's own states. */
 function LifecycleManageItems({
   recordId,
   items,
@@ -801,7 +776,6 @@ function LifecycleManageItems({
   )
 }
 
-/** The dialogs the menu opens: hold, new run, dissolve, move, archive, delete. */
 function LifecycleDialogs({
   experiment,
   dialog,

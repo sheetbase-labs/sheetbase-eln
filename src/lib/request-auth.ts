@@ -1,12 +1,5 @@
-/**
- * Shared session auth + workspace resolution for byte/multipart API routes
- * that do not proxy through `/api/db` (today: `/api/files/*`). These routes
- * are session-authenticated; they resolve the Better Auth session, the
- * caller's workspace, and a short-lived PostgREST JWT so every metadata
- * mutation goes through the same RLS + change-event + audit path as the rest
- * of the application.
- */
 import { pickActiveMembership } from '#/lib/active-membership'
+import type { z } from 'zod'
 import { db } from '#/db/client.server'
 import { verifyExternalCredential, readBearerToken } from '#/lib/external-token'
 import type { Scope } from '#/lib/api-credential-scopes'
@@ -41,10 +34,7 @@ export interface SessionAuthDeps {
     sessionId: string
     clientId?: string | null
   }) => Promise<string>
-  /**
-   * Checks a personal API token for the file routes: live, a person's own, and
-   * holding `scope`. Absent in tests that only use sessions.
-   */
+
   verifyBearer?: (
     token: string,
     scope: Scope,
@@ -55,12 +45,6 @@ export interface SessionAuthDeps {
   } | null>
 }
 
-/**
- * Server-side audit receipt writer for the DATA-02 export routes. Receipts
- * never flow through /api/db: request roles hold no INSERT grant on
- * api.data_exports, and workspace/actor are taken from the verified session
- * (resolveSessionAuth), never from arguments a browser could craft.
- */
 export async function recordDataExportReceipt(input: {
   workspaceId: string
   actorUserId: string
@@ -90,7 +74,6 @@ export async function recordDataExportReceipt(input: {
   })
 }
 
-/** Real production deps: Better Auth session + DB workspace + JWT mint. */
 export const realSessionAuthDeps: SessionAuthDeps = {
   getSession: getAppSession,
   getWorkspaceForUser: async (userId) => {
@@ -103,7 +86,6 @@ export const realSessionAuthDeps: SessionAuthDeps = {
       }),
     ])
 
-    // SHELL-01.4: prefer the chosen workspace while the user is a member.
     const membership = pickActiveMembership(
       memberships,
       preference?.activeWorkspaceId,
@@ -122,8 +104,6 @@ export const realSessionAuthDeps: SessionAuthDeps = {
         env.PGRST_JWT_SECRET,
       )
 
-      // Uploading and downloading act as a person, so only a personal token
-      // (one that names its owner) can do it.
       if (!('sub' in claims) || !claims.scopes.includes(scope)) return null
 
       return {
@@ -195,12 +175,6 @@ export async function resolveSessionAuth(
   }
 }
 
-/**
- * Auth for the file byte routes: a signed-in session, or a personal API token
- * with the file scope the call needs (`files:read` to download, `files:write`
- * to upload). Only these routes accept a token; exports and the rest stay
- * session-only.
- */
 export async function resolveFileAuth(
   headers: Headers,
   scope: Extract<Scope, 'files:read' | 'files:write'>,
@@ -209,12 +183,6 @@ export async function resolveFileAuth(
   return resolvePersonalAuth(headers, scope, deps)
 }
 
-/**
- * A signed-in session, or a personal API token holding `scope`. For the few
- * routes that take a body the `/api/db` proxy cannot (file bytes, a plugin
- * package): the token acts as its owner, and the database checks what that
- * person may do, exactly as for a session.
- */
 export async function resolvePersonalAuth(
   headers: Headers,
   scope: Scope,
@@ -251,13 +219,12 @@ export async function resolvePersonalAuth(
       userId: verified.userId,
       workspaceId: verified.workspaceId,
       sessionId: verified.credentialId,
-      // The token is already a database login for this person and workspace.
+
       token: bearer,
     },
   }
 }
 
-/** JSON error response in the same envelope as the `/api/db` proxy. */
 export function requestErrorResponse(
   status: number,
   code: string,
@@ -271,16 +238,15 @@ export function requestErrorResponse(
   })
 }
 
-/**
- * One PostgREST request with the minted token: the JSON body PostgREST answers
- * with, or its plain-text refusal under `error`.
- */
 async function postgrestRequest<T>(
   path: string,
   init: RequestInit,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
-  // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check -- This is the transport primitive: it hands the status back with the body so every caller can judge it, which they do before decoding a row.
   const response = await fetch(`${env.POSTGREST_URL}${path}`, init)
+
+  if (!response.ok)
+    return { status: response.status, body: { error: await response.text() } }
+
   const text = await response.text()
 
   if (!text) {
@@ -296,14 +262,10 @@ async function postgrestRequest<T>(
   }
 }
 
-/**
- * Calls PostgREST with the minted token. Used by the authorize route to create
- * the file record and file_objects row through RLS so events + audit fire.
- */
 export async function postgrestRpc<T = unknown>(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- an RPC's argument object is the caller's own JSON body; PostgREST validates it against the function's signature.
-  args: Record<string, unknown>,
+
+  args: Record<string, z.core.util.JSONType>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
   return postgrestRequest<T>(`/rpc/${name}`, {
@@ -318,11 +280,10 @@ export async function postgrestRpc<T = unknown>(
   })
 }
 
-/** PostgREST table POST (insert) with the minted token. */
 export async function postgrestInsert<T = unknown>(
   resource: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a row is the caller's own JSON body; PostgREST's table constraints validate it.
-  row: Record<string, unknown>,
+
+  row: Record<string, z.core.util.JSONType>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
   return postgrestRequest<T>(`/${resource}`, {
@@ -337,7 +298,6 @@ export async function postgrestInsert<T = unknown>(
   })
 }
 
-/** PostgREST table GET (filtered select) with the minted token. */
 export async function postgrestSelect<T = unknown>(
   resource: string,
   query: string,
@@ -352,12 +312,11 @@ export async function postgrestSelect<T = unknown>(
   })
 }
 
-/** PostgREST table PATCH (filtered update) with the minted token. */
 export async function postgrestPatch<T = unknown>(
   resource: string,
   query: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- a partial row is the caller's own JSON body; PostgREST's table constraints validate it.
-  patch: Record<string, unknown>,
+
+  patch: Record<string, z.core.util.JSONType>,
   token: string,
 ): Promise<{ status: number; body: T | { error: unknown } }> {
   return postgrestRequest<T>(`/${resource}?${query}`, {

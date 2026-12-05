@@ -1,7 +1,3 @@
-/**
- * Open tables, ontology lookup and publishing as the app reads and changes
- * them. Each function is a thin wrapper over one RPC or one table read.
- */
 import { z } from 'zod'
 
 import { DataClientError } from '#/lib/data-client'
@@ -84,7 +80,6 @@ export interface OntologyTermHit {
   description?: string | null
 }
 
-/** A term as the ontology search endpoint sends it. */
 const ontologyTermHitSchema = z.object({
   iri: z.string(),
   label: z.string(),
@@ -93,12 +88,10 @@ const ontologyTermHitSchema = z.object({
   description: z.string().nullish(),
 })
 
-/** The endpoint's answer: the terms that matched, in its order. */
 const ontologySearchResponse = z.object({
   terms: z.array(ontologyTermHitSchema),
 })
 
-/** The proxy's failure envelope, when it sent one. */
 const failureBodySchema = z.object({ message: z.string().optional() })
 
 export type RepositoryKind = 'zenodo' | 'invenio' | 'figshare' | 'dataverse'
@@ -334,7 +327,6 @@ export const discardPublication = (c: Rpc, id: string) =>
 export const retryPublication = (c: Rpc, id: string) =>
   c.rpc<Publication>('retry_publication', { p_id: id })
 
-/** Connection snippets for the three common engines. Data-access roles only. */
 export function lakeSnippets(input: {
   workspaceId: string
   appUrl: string
@@ -379,26 +371,20 @@ df = spark.read.parquet("/tmp/<table>.parquet")`
   return { duckdb, polars, spark, filesUrl }
 }
 
-/**
- * What went wrong, in words a scientist can act on. The database's own
- * messages for these calls are already plain; only a raw constraint failure
- * needs rewording.
- */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught failure is untyped by definition: TypeScript's catch binding is unknown, and the checks below decide what it is.
-export function describeOpenDataError(error: unknown): string {
-  if (!(error instanceof DataClientError)) {
-    return error instanceof Error
-      ? error.message
+export function describeOpenDataError(cause: unknown): string {
+  if (!(cause instanceof DataClientError)) {
+    return cause instanceof Error
+      ? cause.message
       : 'That didn’t work. Try again.'
   }
 
-  if (/duplicate key/i.test(error.message)) {
+  if (/duplicate key/i.test(cause.message)) {
     return 'A repository with that name already exists.'
   }
 
-  if (error.code === '42501' && error.message.trim() === '') {
+  if (cause.code === '42501' && cause.message.trim() === '') {
     return 'You don’t have access to do that.'
   }
 
-  return error.message
+  return cause.message
 }

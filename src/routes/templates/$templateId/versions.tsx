@@ -31,14 +31,6 @@ import {
 import type { StalePublish } from './-versions-data'
 import { VersionInspector } from './-versions-inspector'
 
-/**
- * UI port (roadmap-4/ui-app3): the Versions tab. Publish and Retire run the
- * CORE-06 RPCs, so the revision checks, the reason, the retire e-signature
- * (the caller must be signature-certified) and the unsigned-records block all
- * stay server-side. R5-CONFIG-04 adds the per-version change set read from the
- * stored definitions, the signature list, and the stale-publish refusal. With
- * `?state=denied` the screen is view-only.
- */
 export const Route = createFileRoute('/templates/$templateId/versions')({
   validateSearch: (search) => versionsSearch.parse(search),
   component: TemplateVersions,

@@ -1,17 +1,3 @@
-/**
- * GOV-03 contract proofs: authoritative events exist for every governed
- * object class the audit/history experience surfaces, payloads carry narrow
- * before/after values where humans need them, and `api.audit_events` is
- * permission-aware, workspace-isolated, deterministic in pagination and
- * honest about deleted/archived objects.
- *
- * Covers: dataset / dataset_version / sheet_instance / template /
- * definition triggers; record metadata and file rename before/after;
- * review_submission / signature / review_decision events; audit_events RPC
- * role gating for sensitive classes; cross-workspace isolation; cursor
- * pagination determinism; deleted/archived history honesty.
- */
-// @requirement VAL-AUD-01
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -152,9 +138,7 @@ describe('GOV-03 trigger coverage', () => {
       `INSERT INTO api.dataset_schema_versions (id, schema_id, version)
        VALUES ('${schemaVersionId}', '${schemaId}', 1)`,
     )
-    // Datasets are created by trusted paths running outside request claims;
-    // seed-style inserts stay quiet by design. Emit through a claims-scoped
-    // transaction to prove trigger behaviour under a real session.
+
     await migrator.query("SELECT set_config('request.jwt.claims', $1, false)", [
       claims(OWNER, WS),
     ])
@@ -284,8 +268,7 @@ describe('GOV-03 trigger coverage', () => {
       },
       provenance: { createdFrom: 'definition_version' },
     })
-    // INSERT + UPDATE must share one transaction: the controlled-write GUC
-    // and the claims GUC are transaction-scoped.
+
     const instanceIdLiteral = `'${instanceId}'::uuid`
     const wsLiteral = `'${WS}'::uuid`
     const v1Literal = `'${created.version.id}'::uuid`
@@ -477,7 +460,6 @@ describe('api.audit_events permissions and isolation', () => {
     const outsiderPage = await callAuditEvents(viewerB, {})
     expect(outsiderPage.events).toHaveLength(0)
 
-    // Filtering by an object that only exists in WS must not leak rows.
     const { rows: dsRows } = await migrator.query<{ id: string }>(
       `SELECT id FROM api.datasets WHERE workspace_id = $1 LIMIT 1`,
       [WS],
@@ -523,12 +505,6 @@ describe('same-workspace access differentials (review pass)', () => {
   const SUSPENDED = 'gov03-suspended'
 
   beforeAll(async () => {
-    // Owner-owned project + record in WS. Under Sheetbase's canonical rules
-    // every governed object's SELECT policy is workspace membership
-    // (verified across migrations: 0004/0009/0025/0035/0072/0074/0099), so a
-    // second member CAN read them — and therefore their history. The only
-    // authoritative intra-workspace visibility differential today is the
-    // admin/security event-class gate, pinned here from the member side.
     await migrator.query(
       `INSERT INTO api.projects (id, workspace_id, key, title)
        VALUES ('${PROJECT_D}', '${WS}', 'gov03-d', 'Differential Proj')`,
@@ -558,8 +534,6 @@ describe('same-workspace access differentials (review pass)', () => {
   })
 
   it('never exposes admin/security classes to plain members via filters, search or pagination', async () => {
-    // A real project_access grant through its canonical RPC — this emits an
-    // authoritative change event of the sensitive class.
     const ownerClient = await asAuthenticated(OWNER, WS)
     const grants = (
       await ownerClient.query<{ id: string }>(
@@ -569,8 +543,6 @@ describe('same-workspace access differentials (review pass)', () => {
     ).rows as Array<{ id: string }>
     expect(grants).toHaveLength(1)
 
-    // Owner sees it; the granted member does not see it even though they are
-    // its subject.
     const ownerPage = await callAuditEvents(ownerClient, {
       p_entity_type: 'project_access',
     })
@@ -589,8 +561,6 @@ describe('same-workspace access differentials (review pass)', () => {
       false,
     )
 
-    // Exhaustive pagination walk: no sensitive class ever materialises and
-    // hasMore/cursor arithmetic never counts hidden rows back into view.
     let before: number | null = null
     const seen: string[] = []
     for (let guard = 0; guard < 40; guard += 1) {
@@ -619,8 +589,6 @@ describe('same-workspace access differentials (review pass)', () => {
     const everything = await callAuditEvents(memberClient, {})
     expect(everything.events.length).toBeGreaterThan(0)
 
-    // '%' would match everything as a wildcard; escaped literally it must
-    // only match payloads containing a literal percent sign — none exist.
     const percent = await callAuditEvents(memberClient, { p_search: '%' })
     expect(percent.events.length).toBeLessThan(everything.events.length)
 
@@ -665,7 +633,6 @@ describe('api.audit_events pagination and filtering', () => {
     expect(merged).toEqual([...merged].sort((a, b) => b - a))
     expect(new Set(merged).size).toBe(4)
 
-    // Cursor pages must reassemble the exact full ordering.
     const tail = await callAuditEvents(client, {
       p_limit: 200,
       p_before_sequence: page2.nextCursor,

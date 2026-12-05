@@ -4,14 +4,6 @@ import type {
   ObjectDependency,
 } from '#/lib/object-dependencies'
 
-/**
- * MODEL-04 — per-model impact report. Server authority is
- * `api.discover_model_dependencies`: field definitions, host rows carrying
- * custom values, MODEL-03 rules referencing the model, Sheet Definition
- * Versions whose record parameters name the model, Sheet Instances binding
- * a record of the model, and Notebook Template Versions with a record
- * parameter (or a placement pinning a dependent Sheet version).
- */
 export interface ModelImpactReport extends DependencyDiscovery {
   truncated?: boolean
 }
@@ -46,7 +38,6 @@ const GROUP_ORDER: ModelImpactGroup[] = [
   'other',
 ]
 
-/** Classify a dependency kind into its impact-panel group. */
 export function classifyModelImpactKind(kind: string): ModelImpactGroup {
   if (kind === 'model_field') return 'fields'
 
@@ -77,7 +68,6 @@ export interface ModelImpactGroupView {
   items: ObjectDependency[]
 }
 
-/** Order dependencies into their panel groups, dropping empty groups. */
 export function groupModelImpact(
   dependencies: ObjectDependency[],
 ): ModelImpactGroupView[] {
@@ -103,7 +93,6 @@ export function groupModelImpact(
   return groups
 }
 
-/** Count of dependents that require steward handling (non-informational). */
 export function countActionableModelImpact(
   dependencies: ObjectDependency[],
 ): number {

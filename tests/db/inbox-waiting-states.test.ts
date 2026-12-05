@@ -1,10 +1,3 @@
-/**
- * Phase 4: every state where one person waits on another is a work item.
- * `my_work_items` exposes the returned review, the unsigned approval, access
- * requests and their decisions, accepted invitations, quarantined and
- * past-hold samples and overdue calibrations, each to the person who is
- * waiting or who has to act, and to nobody else.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -88,7 +81,6 @@ beforeAll(async () => {
     [RECORD_APPROVED, 'EXP-IW2'],
   ]) {
     await migrator.query(
-      // A draft experiment is private to its author, so these are in progress.
       `insert into api.records(id,workspace_id,project_id,kind,identifier,title,status,created_by_user_id)
        values($1,$2,$3,'experiment',$4,'Waiting record','in_progress',$5)`,
       [id, WS, PROJECT, identifier, AUTHOR],
@@ -221,8 +213,7 @@ describe('my_work_items waiting states', () => {
     const { rows } = await client.query<{ total: number; reviews: number }>(
       'select total, reviews from api.inbox_needs_action_counts()',
     )
-    // The approved review awaiting this reviewer's signature, and the
-    // resubmitted review awaiting their decision.
+
     expect(rows[0]!.reviews).toBeGreaterThanOrEqual(2)
     expect(rows[0]!.total).toBeGreaterThanOrEqual(rows[0]!.reviews)
   })

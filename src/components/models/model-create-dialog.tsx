@@ -16,18 +16,6 @@ import { t } from '#/copy'
 import { modelCreateErrors } from './model-create-validation'
 import type { ModelCreateInput } from './model-create-validation'
 
-/**
- * The Models board's create affordance, ported from the design: the reference
- * board has a primary "New model" header action
- * (`tests/visual/design-reference/SchemasList-light.png`) opening a "New model"
- * dialog whose primary action is "Create draft"
- * (`sheetbase-app-ui-only/src/routes/_app/models/index.tsx`, `NewModel`).
- *
- * The capture choice selects a canonical creation RPC, not a cosmetic tag:
- * record types require their own identifier prefix; measurement tables create
- * Dataset Schema definitions. Both require schema.edit and begin as drafts.
- */
-
 interface ModelCreateDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -45,8 +33,7 @@ function useModelCreateDraft(onCreate: ModelCreateDialogProps['onCreate']) {
   const [submitted, setSubmitted] = useState(false)
 
   const errors = modelCreateErrors({ key, name, description })
-  // A field stays quiet until it holds something or a create was attempted, so
-  // the dialog does not open shouting at an empty form.
+
   const showKey = submitted || key.length > 0
   const showName = submitted || name.length > 0
   const showDescription = submitted || description.length > 0

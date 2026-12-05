@@ -1,14 +1,3 @@
-/**
- * PLAT-02 — server-side connector run observability. Injected into
- * `executeConnectorRun` by the server execution path (enterprise S3 /
- * PostgreSQL imports), so connector runs surface in the process metrics and
- * structured logs with their durable run id.
- *
- * Metric labels are bounded (see src/lib/metrics.ts): connector type and a
- * bounded error code — never run ids, workspace ids or payloads. Structured
- * logs carry `connector_run_id` so a failure in the product run history
- * correlates to its log line without reproducing it.
- */
 import { boundedConnectorErrorCode, metrics } from '#/lib/metrics'
 import type { ConnectorType } from '#/lib/metrics'
 import { logger } from '#/lib/logger'

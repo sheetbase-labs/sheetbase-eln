@@ -1,9 +1,3 @@
-/**
- * SCI-001 ScientificRecordLinker component tests: open/close, search-driven
- * picker, link creation via the create_record_link RPC, error display, and
- * archived/unavailable summary rendering. The DataClient is mocked so no
- * PostgREST is required.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -14,18 +8,10 @@ import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import type { NotebookLink } from '#/lib/notebook-data'
 
-// jsdom polyfills for cmdk.
 import type { ModelRelationshipRule } from '#/lib/model-relationships'
-
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
 
 Element.prototype.scrollIntoView = () => {}
 
-/** The record wire the picker reads, as PostgREST answers it. */
 interface SampleWire {
   id: string
   project_id: string
@@ -167,7 +153,7 @@ describe('ScientificRecordLinker', () => {
   it('renders a collapsed "Link record" button by default', () => {
     mount()
     expect(screen.getByRole('button', { name: /link record/i })).toBeTruthy()
-    // Picker is not mounted until opened.
+
     expect(screen.queryByPlaceholderText(/search samples/i)).toBeNull()
   })
 
@@ -182,7 +168,7 @@ describe('ScientificRecordLinker', () => {
     )
 
     expect(input).toBeTruthy()
-    // The sample result is fetched and rendered.
+
     await waitFor(() => {
       expect(screen.getByText('Virus stock A')).toBeTruthy()
     })
@@ -206,7 +192,7 @@ describe('ScientificRecordLinker', () => {
     const rpc = vi.fn().mockResolvedValue({})
     mount({ client: mockClient({ list, rpc }) })
     await user.click(screen.getByRole('button', { name: /link record/i }))
-    // Switch to the Protocol kind tab.
+
     await user.click(screen.getByRole('tab', { name: 'Protocol' }))
     await screen.findByText('Virus stability protocol')
     await user.click(screen.getByText('Virus stability protocol'))
@@ -265,7 +251,6 @@ describe('ScientificRecordLinker', () => {
     const list = vi.fn().mockImplementation((resource: string) => {
       if (resource === 'record_field_definitions') return Promise.resolve([])
 
-      // fetchRecordById
       return Promise.resolve([sampleWire()])
     })
 

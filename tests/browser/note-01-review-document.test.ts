@@ -1,17 +1,7 @@
-/**
- * R5-NOTE-01 browser check: the annotated document at phone width.
- *
- * The review workspace's data is mocked at the same-origin `/api/db` boundary
- * so the check is deterministic: one frozen revision with an insertion, a
- * deletion, unchanged content and one comment anchored to a block. The check
- * asserts the review reading surface does not overflow the phone width and that
- * the comment anchors stay usable there.
- */
 import { expect, test } from 'playwright/test'
 
 import { signInAsDesignUser } from '../visual/sign-in'
 
-/** The design's workspace owner; the review read below is mocked at /api/db. */
 const DESIGN_USER = '00000000-0000-4000-8000-000000000310'
 
 const WORKSPACE = '00000000-0000-4000-8000-0000000000aa'
@@ -222,9 +212,8 @@ test('the annotated document fits the phone width and keeps its comment anchors 
   await expect(document.locator('del').first()).toBeVisible()
   await expect(document.locator('[data-doc-gutter]')).toHaveCount(3)
 
-  // Comment ↔ location at desktop width.
   await page.getByRole('button', { name: /Show 1 comment on/ }).click()
-  // The thread sits in the margin; the page opens it a moment after the click.
+
   await expect
     .poll(() =>
       page.evaluate(
@@ -235,7 +224,6 @@ test('the annotated document fits the phone width and keeps its comment anchors 
 
   await page.setViewportSize({ width: PHONE_WIDTH, height: 844 })
 
-  // No horizontal overflow anywhere on the page, and none inside the document.
   const overflow = await page.evaluate(() => ({
     body: document.body.scrollWidth,
     root: document.documentElement.scrollWidth,
@@ -247,11 +235,10 @@ test('the annotated document fits the phone width and keeps its comment anchors 
   )
   expect(documentOverflow).toBeLessThanOrEqual(1)
 
-  // The anchors stay usable at phone width.
   const card = page.locator(`[data-comment-id="${COMMENT}"]`)
   await expect(card).toBeVisible()
   await page.getByRole('button', { name: /Show 1 comment on/ }).click()
-  // The thread sits in the margin; the page opens it a moment after the click.
+
   await expect
     .poll(() =>
       page.evaluate(

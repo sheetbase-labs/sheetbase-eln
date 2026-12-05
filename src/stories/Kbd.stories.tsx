@@ -2,15 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Kbd } from '#/components/ui/kbd'
 
-/**
- * The forward kit's key cap. It sets a key's name in mono at caption size; the
- * surrounding sentence carries the meaning, so the element stays a plain
- * `<kbd>` with no role of its own.
- *
- * The legacy `UI/Kbd` story in `Kbd.stories.tsx` covers
- * `src/components/ui/kbd.tsx`, a same-named Radix-era file with zero call
- * sites. This is the one screens compose.
- */
 const meta = {
   title: 'UI/Kbd',
   component: Kbd,
@@ -23,7 +14,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = { args: { children: '⌘K' } }
 
-/** Modifier combinations, written as the prompt line writes them. */
 export const Combinations: Story = {
   render: () => (
     <div className="flex flex-col gap-2 text-body">
@@ -43,7 +33,6 @@ export const Combinations: Story = {
   ),
 }
 
-/** The one-word form used inside a menu row. */
 export const InAMenuRow: Story = {
   render: () => (
     <div className="w-64 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay">

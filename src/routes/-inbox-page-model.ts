@@ -1,12 +1,5 @@
-/**
- * The Inbox's state, rows and actions.
- *
- * The route's component used to read the page, derive the due-date sections and
- * hold four pieces of selection state in one function. Each of those now has a
- * hook of its own here, composed by the route, which only renders.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
+import type { useNavigate, useRouter } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
@@ -43,53 +36,32 @@ import {
 } from './-inbox-model'
 import type { InboxSearch, InboxType } from './-inbox-model'
 
-/** The tab and the type chip, read from the address bar. */
-export function useInboxFilters() {
-  const search = useSearch({ from: '/inbox' })
-
+export function useInboxFilters(search: InboxSearch) {
   return { tab: search.tab ?? 'needs-action', type: search.type }
 }
 
-/**
- * The selection state and the URL that mirrors it: the open row, the checked
- * rows, the repeat groups the person opened, and whether Later is expanded.
- */
-export function useInboxViewState() {
-  const search = useSearch({ from: '/inbox' })
-
-  // QA3-lists-inbox-2 — `later` is the person's explicit choice: null means
-  // "follow the default", which expands the bucket when it holds every row the
-  // tab would render.
+export function useInboxViewState({
+  search,
+  navigate,
+}: {
+  search: InboxSearch
+  navigate: ReturnType<typeof useNavigate>
+}) {
   const [later, setLater] = useState<boolean | null>(null)
 
-  const [selectedKey, setSelectedKeyState] = useState<string | null>(
-    () => search.item ?? null,
-  )
+  const selectedKey = search.item ?? null
 
   const [selection, setSelection] = useState<Set<string>>(() => new Set())
 
-  // Repeat groups the person has opened to see each item.
   const [expandedRepeats, setExpandedRepeats] = useState<Set<string>>(
     () => new Set(),
   )
 
-  // Back and Forward move the selection with the address.
-  useEffect(() => {
-    setSelectedKeyState(search.item ?? null)
-  }, [search.item])
-
-  const navigate = useNavigate()
-
-  // QA3-inbox-4 — the tab and the type chips write the URL, so a reload and
-  // Back agree with the list on screen. The URL was only ever read: clicking
-  // Following left `?type=reviews` in the address bar and a reload restored
-  // the old filter.
   const updateSearch = useCallback(
     (patch: InboxSearch) => {
       void navigate({
         to: '/inbox',
-        // The router hands the updater every route's search; this page reads
-        // its own three keys and passes nothing else on.
+
         search: (previous) => {
           const current = inboxSearchSchema.parse(previous)
 
@@ -104,15 +76,12 @@ export function useInboxViewState() {
     [navigate],
   )
 
-  // Choosing a row writes it to the URL; a replace keeps J/K from filling the
-  // history with one entry per row.
   const selectedKeyRef = useRef<string | null>(selectedKey)
 
   const setSelectedKey = useCallback(
     (key: string | null) => {
       if (key === selectedKeyRef.current) return
       selectedKeyRef.current = key
-      setSelectedKeyState(key)
       void navigate({
         to: '/inbox',
         search: (previous) => ({
@@ -162,10 +131,6 @@ export function useInboxViewState() {
 
 export type InboxViewState = ReturnType<typeof useInboxViewState>
 
-/**
- * The page of work items and the due-date sections it draws, with the Later
- * bucket's own collapse rule.
- */
 export function useInboxRows({
   tab,
   type,
@@ -178,8 +143,6 @@ export function useInboxRows({
   const query = useInboxPage(tab, type)
   const page = query.data?.pages.at(0)
 
-  // The reviews waiting on the person lead the Needs action list. They are read
-  // on their own, so a review that sorts onto a later page still leads.
   const leadsWithReviews =
     tab === 'needs-action' && (type === undefined || type === 'reviews')
 
@@ -195,8 +158,6 @@ export function useInboxRows({
   const reviewItems = useMemo(() => {
     if (!leadsWithReviews) return []
 
-    // Until the review read answers, the page's own review rows stand in, so
-    // the group does not blink in after the list.
     const source = reviewQuery.data
       ? reviewQuery.data.pages.flatMap((p) => p.items)
       : pageItems
@@ -204,7 +165,6 @@ export function useInboxRows({
     return source.filter(isWaitingOnReview)
   }, [leadsWithReviews, pageItems, reviewQuery.data])
 
-  // Everything else is listed by due date, without the reviews above it.
   const items = useMemo(
     () =>
       leadsWithReviews
@@ -260,10 +220,6 @@ export function useInboxRows({
 
 export type InboxRows = ReturnType<typeof useInboxRows>
 
-/**
- * The list as it is drawn: repeat groups unfold on request, so the sections the
- * person sees are derived from the state that owns which groups are open.
- */
 export function useInboxList(
   rows: InboxRows,
   expandedRepeats: ReadonlySet<string>,
@@ -278,7 +234,6 @@ export function useInboxList(
   return { sections, orderedRows }
 }
 
-/** The open row, and what the toolbar and bulk actions count from it. */
 export function useInboxSelection({
   orderedRows,
   visible,
@@ -302,27 +257,23 @@ export function useInboxSelection({
   return { selected, ...counts }
 }
 
-/**
- * SHELL-03.3 — the List scope through the single shortcut registry, plus the one
- * way a row opens. The ordered rows and the current selection live in refs so
- * the registered handlers stay stable and the provider does not re-register
- * every render.
- */
 export function useInboxShortcuts({
   orderedRows,
   selectedKey,
   selectedKeyRef,
   setSelectedKey,
   setSelection,
+  navigate,
+  router,
 }: {
   orderedRows: readonly WorkItem[]
   selectedKey: string | null
   selectedKeyRef: React.RefObject<string | null>
   setSelectedKey: (key: string | null) => void
   setSelection: React.Dispatch<React.SetStateAction<Set<string>>>
+  navigate: ReturnType<typeof useNavigate>
+  router: Pick<ReturnType<typeof useRouter>, 'buildLocation'>
 }) {
-  const navigate = useNavigate()
-  const router = useRouter()
   const workspace = useWorkspaceNavigation()
   const filterRef = useRef<HTMLDivElement>(null)
   const rowsRef = useRef<WorkItem[]>([...orderedRows])
@@ -346,8 +297,6 @@ export function useInboxShortcuts({
   )
 
   const openItem = useCallback(
-    // Like any other link an item opens in this pane; Alt-click opens beside
-    // and Alt+Shift-click below.
     async (item: WorkItem, where?: 'beside' | 'below') => {
       const runId =
         item.kind === 'run_failed' || item.kind === 'run_waiting'
@@ -417,10 +366,12 @@ export function useInboxShortcuts({
   return { filterRef, openItem }
 }
 
-/** Marking work items seen, and the reads a successful mark has to refresh. */
-export function useMarkInboxSeen() {
+export function useMarkInboxSeen({
+  router,
+}: {
+  router: Pick<ReturnType<typeof useRouter>, 'invalidate'>
+}) {
   const queryClient = useQueryClient()
-  const router = useRouter()
 
   return useMutation({
     mutationFn: (keys: string[]) =>
@@ -428,14 +379,13 @@ export function useMarkInboxSeen() {
     onSuccess: () => {
       toast(t('projects.inbox.markedSeen'))
       void queryClient.invalidateQueries({ queryKey: ['work-items'] })
-      // The Inbox badge and Home counts come from the router context, which
-      // only a route re-resolution refreshes.
+
       void router.invalidate()
     },
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A refused mark-seen is a caught throw, so it reaches this callback untyped; Error supplies its message.
-    onError: (error: unknown) =>
+
+    onError: (cause: unknown) =>
       toast.error(
-        error instanceof Error ? error.message : t('projects.inbox.markFailed'),
+        cause instanceof Error ? cause.message : t('projects.inbox.markFailed'),
       ),
   })
 }

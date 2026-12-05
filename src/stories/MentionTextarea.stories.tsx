@@ -4,10 +4,6 @@ import { userEvent, within } from 'storybook/test'
 
 import { MentionTextarea } from '#/components/comments/mention-textarea'
 
-/**
- * A comment box that offers workspace members when the caret is in an `@word`.
- * The members are a literal list, so the story needs no workspace.
- */
 const candidates = [
   { userId: 'user-1', name: 'Ava Chen' },
   { userId: 'user-2', name: 'Priya Shah' },
@@ -40,10 +36,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Empty: nothing is offered until someone types an `@`. */
 export const Empty: Story = { render: () => <Box /> }
 
-/** Typing `@` offers the members who match. */
 export const Suggesting: Story = {
   render: () => <Box />,
   play: async ({ canvasElement }) => {
@@ -52,7 +46,6 @@ export const Suggesting: Story = {
   },
 }
 
-/** With no members to offer, it is a plain text box. */
 export const NoMembers: Story = {
   render: () => (
     <MentionTextarea

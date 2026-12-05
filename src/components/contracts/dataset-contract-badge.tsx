@@ -8,7 +8,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { ContractStatusBadge } from './contract-status'
 import { useDatasetContractStatus } from './contract-data'
 
-/** A dataset's standing under its schema's contract, linking to the contract. */
 export function DatasetContractBadge({ datasetId }: { datasetId: string }) {
   const standing = useDatasetContractStatus(datasetId)
   const contractId = standing.data?.contractId

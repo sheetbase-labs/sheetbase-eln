@@ -203,8 +203,7 @@ describe('SET-02 canonical group access', () => {
       PROJECT,
       MEMBER,
     ])
-    // Both download and upload routes resolve this relation before touching
-    // ObjectStorage. A removed rule cannot obtain a storage key or file bytes.
+
     expect(
       (
         await member.query(
@@ -502,7 +501,7 @@ describe('SET-02 canonical group access', () => {
       reviewGroup,
       MEMBER,
     ])
-    // A group without a project rule grants nothing.
+
     expect(await visible(member)).toBe(false)
     await lead.query(
       `SELECT api.set_project_access_rule($1,NULL,$2,false,true,false,false,false)`,

@@ -1,10 +1,3 @@
-/**
- * The plugin points a manifest may declare are listed in
- * `src/lib/extensions/points.ts` and again in the database check
- * `internal.validate_extension_runner_points`. A point on one side only is
- * either silently ignored by the database or refused by the page. This reads
- * the list out of the function as installed and compares.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 

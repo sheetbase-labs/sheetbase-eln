@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -9,8 +10,12 @@ import {
 } from './pipeline-python-test.server'
 import type { PythonTestRunDeps } from './pipeline-python-test.server'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route module imports the auth module, which reads the server environment at import time; every session answer here comes through the handler's own `getSession` dependency.
-vi.mock('#/lib/auth', () => ({ getAppSession: vi.fn() }))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 type ExecuteInput = Parameters<PythonTestRunDeps['execute']>[0]
 
@@ -31,10 +36,8 @@ function deps(over: Partial<PythonTestRunDeps> = {}): PythonTestRunDeps {
   }
 }
 
-/** The body a case posts: raw text (for malformed JSON), or a JSON value. */
 type PostedBody = string | z.core.util.JSONType
 
-/** The answer a truncated run returns. */
 const pythonRunResult = z.object({
   rows: z.array(z.unknown()),
   rowCount: z.number(),
@@ -121,7 +124,7 @@ describe('handlePythonTestRun', () => {
       runtime,
       durationMs: 40,
     })
-    // No artefact key: a test run keeps no files.
+
     expect(execute.mock.calls[0][0]).not.toHaveProperty('artefactKey')
     expect(execute.mock.calls[0][0]).toMatchObject({
       requirements: ['numpy==2.2.6'],

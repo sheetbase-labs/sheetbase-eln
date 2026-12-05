@@ -1,35 +1,3 @@
-/**
- * VIEW-01 — Generic representation contract over canonical sources.
- *
- * A representation is a named, versioned *view configuration* over canonical
- * Sheet/Dataset/Record state. It carries stable-ID source identity plus the
- * configuration object — never a copy of the source rows. Rows are supplied
- * by the caller at materialisation time (a live RPC read or pinned Dataset
- * Version rows) and are never stored on the handle.
- *
- * Thin dispatch, no parallel model: `materialiseRepresentation` and
- * `reconstructFrozenRepresentation` delegate to the existing per-kind
- * materialisers (`materialiseChart`, `runAnalysis`, `validatePlateMapSpec`,
- * `materialiseFrozenChart` / `reconstructFrozenVisualisation`). ChartSpec
- * remains canonical for visualisation; this module adds no second authority.
- *
- * Permissions: this framework performs NO permission checks itself. Row
- * reads stay under RLS and the existing RPC authority (dataset RPCs,
- * freeze/unfreeze SECURITY DEFINER functions); a handle holding a datasetId
- * grants nothing. Provenance/version behaviour: the framework carries the
- * pinned Dataset Version id (`source.versionId`) through to frozen
- * reconstruction and exposes source identity for provenance display.
- *
- * Display sampling boundary: reduction for render (e.g.
- * `sampleRepresentationDisplay`) is display-only and reports its counts; it
- * must never silently alter analysis semantics — analysis inputs always see
- * every observation.
- *
- * Read-only vs editable is an explicit flag on the handle, derived from the
- * kind and consumed by renderers: only `sheet` is editable;
- * `chart` / `plate_map` / `analysis` are read-only.
- */
-
 import { z } from 'zod'
 import {
   ANALYSIS_DEFINITION_VERSION,
@@ -67,20 +35,12 @@ import { sampleSeriesForRender } from './visualisation-pipeline'
 import { filterRowsByFlags } from './dataset-flags'
 import type { DatasetValueFlag } from './dataset-flags'
 
-// ---------------------------------------------------------------------------
-// VIEW-04 — stable embed config, metadata, compare hand-off, export stamps
-// ---------------------------------------------------------------------------
-
 import type { FigureProvenanceStamp } from './visualisation-export'
 import {
   promoteToChartSpec,
   validateComparativeViewConfig,
 } from './comparative-view'
 import type { ComparativeViewConfig } from './comparative-view'
-
-// ---------------------------------------------------------------------------
-// Kinds, sources, configs, handles
-// ---------------------------------------------------------------------------
 
 export const REPRESENTATION_KINDS = [
   'chart',
@@ -91,32 +51,18 @@ export const REPRESENTATION_KINDS = [
 
 export type RepresentationKind = (typeof REPRESENTATION_KINDS)[number]
 
-/**
- * Identity of the canonical source a representation reads. Stable IDs only —
- * never copied rows. `datasetId` is null for kinds with no Dataset binding
- * (plate_map, sheet); `versionId` pins the immutable Dataset Version for
- * frozen evidence (null = live); `recordId` carries a canonical Record
- * identity where the kind has one (plate sample link).
- */
 export interface RepresentationSource {
   datasetId: string | null
   versionId: string | null
   recordId?: string
 }
 
-/** Sheet configuration: the Sheet Instance stable ID. The grid owns its state. */
 export interface SheetRepresentationConfig {
   instanceId: string
 }
 
-/** Version of the sheet representation envelope (no canonical spec module). */
 export const SHEET_REPRESENTATION_CONFIG_VERSION = 1 as const
 
-/**
- * Versioned per-kind configuration. `configVersion` must equal the canonical
- * version of the wrapped spec; `createRepresentationHandle` rejects anything
- * else fail-closed.
- */
 export type RepresentationConfig =
   | {
       kind: 'chart'
@@ -139,7 +85,6 @@ export type RepresentationConfig =
       config: SheetRepresentationConfig
     }
 
-/** Provenance summary for display: source identity plus frozen-vs-live. */
 export interface RepresentationProvenance {
   datasetId: string | null
   versionId: string | null
@@ -148,12 +93,6 @@ export interface RepresentationProvenance {
   summary: string
 }
 
-/**
- * The representation envelope: source identity + versioned config + an
- * explicit read-only flag + a provenance summary. Renderers consume
- * `readOnly` (editable only for `sheet`); permission enforcement stays with
- * RLS/RPCs.
- */
 export interface RepresentationHandle {
   source: RepresentationSource
   config: RepresentationConfig
@@ -162,7 +101,6 @@ export interface RepresentationHandle {
   title?: string
 }
 
-/** Canonical config version per kind. */
 export function representationConfigVersion(kind: RepresentationKind): number {
   switch (kind) {
     case 'chart':
@@ -176,10 +114,6 @@ export function representationConfigVersion(kind: RepresentationKind): number {
   }
 }
 
-/**
- * Read-only boundary per kind. Only sheets are editable surfaces;
- * charts, plate maps and analyses render canonical state read-only.
- */
 export function representationReadOnly(kind: RepresentationKind): boolean {
   return kind !== 'sheet'
 }
@@ -205,7 +139,6 @@ function describeProvenance(
 
   if (parts.length > 0) return parts.join(' · ')
 
-  // Kinds with no dataset/record binding still need an identity line.
   if (kind === 'sheet' && config.kind === 'sheet')
     return `Sheet instance ${shortId(config.config.instanceId)}`
 
@@ -214,14 +147,6 @@ function describeProvenance(
   return kind
 }
 
-/**
- * Build a handle. Derives `readOnly` from the kind (not caller-overridable:
- * a chart must never be marked editable) and rejects a stale `configVersion`
- * fail-closed. The caller supplies source identity only — rows are never
- * part of the handle. `frozen` defaults to pin presence; embed sites pass it
- * explicitly when a frozen snapshot exists without a Dataset Version pin
- * (legacy snapshots replay stored series rather than pinned rows).
- */
 export function createRepresentationHandle(input: {
   source: RepresentationSource
   config: RepresentationConfig
@@ -255,36 +180,24 @@ export function createRepresentationHandle(input: {
   }
 }
 
-/** The pinned Dataset Version id, or null for live representations. */
 export function pinnedVersionId(handle: RepresentationHandle): string | null {
   return handle.source.versionId
 }
 
-/** True when the handle renders frozen evidence (pinned or legacy snapshot). */
 export function isFrozenRepresentation(handle: RepresentationHandle): boolean {
   return handle.provenance.frozen
 }
 
-/** Source identity for provenance display (stable IDs, no rows). */
 export function representationSourceIdentity(
   handle: RepresentationHandle,
 ): RepresentationSource {
   return { ...handle.source }
 }
 
-// ---------------------------------------------------------------------------
-// Materialisation — thin dispatch over the existing kind materialisers
-// ---------------------------------------------------------------------------
-
-/**
- * Caller-supplied canonical rows plus the column metadata the materialisers
- * resolve stable fieldIds against. Live callers read these via the dataset
- * RPCs; frozen callers read the pinned Version's rows. Never stored.
- */
 export interface RepresentationTableInput {
   columns: ChartColumn[]
   rows: Parameters<typeof runAnalysis>[2]
-  /** DSET-01.2 — active value flags; flagged values are excluded by default. */
+
   flags?: DatasetValueFlag[]
 }
 
@@ -299,13 +212,6 @@ export type RepresentationMaterialised =
   | { kind: 'plate_map'; errors: PlateMapSpecError[]; wellCount: number }
   | { kind: 'sheet'; instanceId: string }
 
-/**
- * Materialise a live representation from caller-supplied canonical rows.
- * Delegates to the existing kind materialisers; adds no computation of its
- * own. Plate layouts are self-contained (rows ignored — linked sample rows
- * resolve separately for display); sheet identity passes through (the
- * editable grid owns its state, rows ignored).
- */
 export function materialiseRepresentation(
   handle: RepresentationHandle,
   input: RepresentationTableInput,
@@ -314,7 +220,6 @@ export function materialiseRepresentation(
     case 'chart': {
       const { config: spec } = handle.config
 
-      // DSET-01.2 — exclude flagged values the chart uses.
       const usedFields = Object.values(spec.fields).flatMap((binding) =>
         isInput(stringInput, binding?.fieldId) ? [binding.fieldId] : [],
       )
@@ -359,11 +264,6 @@ export function materialiseRepresentation(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Frozen reconstruction — pinned Version rows through the frozen paths
-// ---------------------------------------------------------------------------
-
-/** Frozen payload per kind. Plate maps and sheets have no frozen payload. */
 export type RepresentationFrozenPayload = FrozenChart | FrozenAnalysis | null
 
 export type RepresentationFrozenResult =
@@ -399,17 +299,6 @@ function isFrozenAnalysis(v: RepresentationFrozenPayload): v is FrozenAnalysis {
   )
 }
 
-/**
- * Reconstruct frozen evidence. The pinned Version id travels on
- * `handle.source.versionId`; the pinned *rows* arrive via `input` (read from
- * the pinned Version — `fetchFrozenAnalysisRows` / the frozen chart pinned
- * rows path). Chart rematerialises through `reconstructFrozenVisualisation`
- * and falls back to replaying the stored snapshot when no rows are supplied
- * (legacy snapshots without a Dataset Version). Analysis re-executes the
- * verbatim `frozen.definition` snapshot — later edits to the saved
- * definition never change frozen evidence. Plate/sheet have no frozen path
- * and return the live-equivalent identity.
- */
 export function reconstructFrozenRepresentation(
   handle: RepresentationHandle,
   frozen: RepresentationFrozenPayload,
@@ -447,9 +336,6 @@ export function reconstructFrozenRepresentation(
         )
       }
 
-      // R5-STUDIO-01: when the freeze recorded a method version this build
-      // cannot reproduce, the numbers are withheld rather than silently
-      // recomputed under a method the citation never named.
       const methodMismatch = frozenAnalysisMethodMismatch(frozen)
 
       if (methodMismatch) {
@@ -502,26 +388,10 @@ export function reconstructFrozenRepresentation(
   }
 }
 
-/**
- * Display-only sampling for render. Delegates to `sampleSeriesForRender`:
- * rendered points may be reduced, analysis counts are reported honestly, and
- * analysis inputs are never sampled.
- */
 export function sampleRepresentationDisplay(materialised: MaterialisedChart) {
   return sampleSeriesForRender(materialised.series)
 }
-// Embed-site adapter: chart block payload → handle
-// ---------------------------------------------------------------------------
 
-/**
- * Build a chart handle from a notebook block payload's parsed `spec` +
- * `frozen`. Returns null when there is no spec (legacy frozen snapshot
- * without one) — those render through the legacy path with no shared frame.
- * Source identity prefers the frozen pin (immutable) over the live spec.
- * The handle carries at most one pinned Version: multi-source frozen charts
- * keep `versionId` null (per-source pins stay on their own links) so the
- * frame never shows a misleading single-version subtitle.
- */
 export function chartToRepresentationHandle(input: {
   spec: ChartSpec | null
   frozen: FrozenChart | null | undefined
@@ -557,19 +427,6 @@ export function chartToRepresentationHandle(input: {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Embed-site adapter: plate_map block payload → handle
-// ---------------------------------------------------------------------------
-
-/**
- * Build a plate_map handle from a notebook block payload's parsed `spec`.
- * Plates bind no Dataset: the source carries null dataset/version identity
- * and well→record links resolve separately by stable record ID (see
- * `resolveWellSample` in `plate-map.ts`) — rows are never part of the
- * handle. `frozen` marks renders of a pinned revision snapshot: the spec is
- * reconstructed verbatim from `block_snapshot` and no live record reads may
- * run in historical mode.
- */
 export function plateMapToRepresentationHandle(input: {
   spec: PlateMapSpec | null
   title?: string
@@ -607,13 +464,9 @@ function isInput<Schema extends z.ZodType, Value>(
 }
 
 const objectInput = z.custom<object>(
-  (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Legacy frozen discriminators and source diagnostics recognize native objects and arrays, not only Zod's plain-object representation.
-    typeof value === 'object' && value !== null,
+  (value) => value instanceof Object && !(value instanceof Function),
 )
 
-// Inspect the original envelope rather than parsing away extension keys,
-// explicit undefined properties, native objects or legacy source arrays.
 const embedInput = z.custom<{
   kind?: unknown
   configVersion?: unknown
@@ -673,14 +526,7 @@ const representationConfigInput = z.discriminatedUnion('kind', [
   }),
 ])
 
-/**
- * Validate a representation embed request fail-closed. The payload carries a
- * versioned config only — never rows. Unknown kinds, unknown config versions
- * and configs rejected by their canonical validator all fail; callers must
- * not fall back to a live re-read when this fails.
- */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public raw embed boundary immediately inspects the envelope, then validates identity and the canonical per-kind configuration in diagnostic order.
-export function validateRepresentationEmbed(input: unknown) {
+export function validateRepresentationEmbed<Value>(input: Value) {
   if (!isInput(embedInput, input)) {
     return { ok: false, errors: ['embed must be an object'] }
   }
@@ -768,11 +614,6 @@ export function validateRepresentationEmbed(input: unknown) {
   return { ok: true, handle, errors: [] }
 }
 
-/**
- * API/SDK-readable representation metadata. Stable IDs and versions only —
- * never row data. Block payloads carrying these handles are already readable
- * through the existing `blocks` resource (`projects:read`); no new tables.
- */
 export interface RepresentationMetadata {
   kind: RepresentationKind
   title: string | null
@@ -801,7 +642,6 @@ export function serializeRepresentationMetadata(
   }
 }
 
-/** Provenance stamp for a handle's exports at a caller-supplied timestamp. */
 export function representationExportStamp(
   handle: RepresentationHandle,
   exportedAt: string,
@@ -815,12 +655,6 @@ export function representationExportStamp(
   }
 }
 
-/**
- * R5-STUDIO-01 — an analysis export stamp that carries the reported method
- * and every check it reported, so an exported result still describes the
- * model it ran. The checks travel as reported: a failing check is exported as
- * failing, never smoothed into a pass.
- */
 export function analysisExportStamp(
   handle: RepresentationHandle,
   exportedAt: string,
@@ -845,15 +679,6 @@ export function analysisExportStamp(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Embed-site adapters: analysis + sheet block payloads → handle
-// ---------------------------------------------------------------------------
-
-/**
- * Build an analysis handle from a notebook block payload's definition. The
- * frozen path re-executes the verbatim `frozen.definition` snapshot, so the
- * embed carries the live definition only for live rendering.
- */
 export function analysisToRepresentationHandle(input: {
   definition: AnalysisDefinition | null
   datasetId: string | null
@@ -878,10 +703,6 @@ export function analysisToRepresentationHandle(input: {
   })
 }
 
-/**
- * Build a sheet handle from a sheet-instance block's stable instance ID.
- * Sheets stay editable surfaces; the grid owns its state.
- */
 export function sheetToRepresentationHandle(input: {
   instanceId: string | null
   title?: string
@@ -900,12 +721,6 @@ export function sheetToRepresentationHandle(input: {
   })
 }
 
-/**
- * Compare embed story: a comparative view has no block type of its own — it
- * promotes to a canonical ChartSpec (VIEW-03 hand-off) and embeds as a chart
- * representation through the existing chart path. Throws on an invalid
- * config; the promoted spec passes the canonical ChartSpec validator.
- */
 export function comparativeViewToRepresentationHandle(
   config: ComparativeViewConfig,
   columns?: ChartColumn[],

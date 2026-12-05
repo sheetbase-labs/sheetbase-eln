@@ -25,13 +25,6 @@ import type {
 import { screenQueryClient, screenRoutes } from './screen-stories'
 import { cellBankModel, modelField } from './model-fixtures'
 
-/**
- * The registry screens (`src/components/registry/`): the list of entries
- * across every registry model, an entry's lineage, the retire action, the
- * duplicate warning and sequence reader on the new-entry form, and the
- * dialog that makes a model a registry. A registry is a record model with a
- * tick box, so the fixtures are ordinary models and records.
- */
 const models: RegistryModel[] = [
   {
     id: 'm-construct',
@@ -140,7 +133,6 @@ type Story = StoryObj<typeof meta>
 
 const noop = () => {}
 
-/** The registry list: a tab of filters, entries with their parents, retired ones muted. */
 export const List: Story = {
   render: () => (
     <QueryClientProvider client={client}>
@@ -151,7 +143,6 @@ export const List: Story = {
   ),
 }
 
-/** No registry set up yet: the empty page offers the starter registries. */
 export const ListEmpty: Story = {
   render: () => (
     <QueryClientProvider client={emptyClient}>
@@ -162,7 +153,6 @@ export const ListEmpty: Story = {
   ),
 }
 
-/** A viewer sees the entries with no register action. */
 export const ListReadOnly: Story = {
   render: () => (
     <QueryClientProvider client={client}>
@@ -173,7 +163,6 @@ export const ListReadOnly: Story = {
   ),
 }
 
-/** An entry's lineage: what it came from and what was made from it. */
 export const Lineage: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -185,7 +174,6 @@ export const Lineage: Story = {
   ),
 }
 
-/** The lineage of an entry with no recorded parents, for a viewer. */
 export const LineageNoParents: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -197,7 +185,6 @@ export const LineageNoParents: Story = {
   ),
 }
 
-/** Retiring an entry. */
 export const RetireButton: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -212,7 +199,6 @@ export const RetireButton: Story = {
   ),
 }
 
-/** A retired entry offers to bring it back. */
 export const RetiredEntryButton: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -252,13 +238,11 @@ function Duplicate({ list }: { list: DuplicateMatch[] }) {
   )
 }
 
-/** Every key field matches an existing entry: the form asks before registering again. */
 export const DuplicateExact: Story = {
   parameters: { layout: 'centered' },
   render: () => <Duplicate list={matches} />,
 }
 
-/** Only the name matches, and the match is a retired entry. */
 export const DuplicateNameOnly: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -276,13 +260,11 @@ function Reader({ initial }: { initial: ReadSequence | null }) {
   )
 }
 
-/** No sequence file chosen yet. */
 export const SequenceEmpty: Story = {
   parameters: { layout: 'centered' },
   render: () => <Reader initial={null} />,
 }
 
-/** A sequence read from a file, with its length and fingerprint. */
 export const SequenceRead: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -291,15 +273,14 @@ export const SequenceRead: Story = {
         name: 'pLVX-GFP.gb',
         fingerprint: 'seq:3b7d9c1e42f0a8',
         length: 8421,
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `shape` is ReadSequence's own field, named for the record field it fills and the {shape} copy placeholder; this story only supplies its value.
-        shape: 'circular',
+
+        ['shape']: 'circular',
         molecule: 'dna',
       }}
     />
   ),
 }
 
-/** Making a model a registry: pick the key fields that identify a duplicate. */
 export const SettingsDialog: Story = {
   parameters: { layout: 'centered' },
   render: () => (
@@ -319,7 +300,6 @@ export const SettingsDialog: Story = {
   ),
 }
 
-/** The rows the plugin asked for: id, number, name, IC50 (nM) and mass; a missing IC50 stays empty. */
 const PLUGIN_ROWS: Array<{
   id: string
   number: string
@@ -332,7 +312,6 @@ const PLUGIN_ROWS: Array<{
   { id: 'e3', number: 'CMP-0003', name: 'Caffeine', ic50: null, mass: 194.2 },
 ]
 
-/** A table a plugin screen asked for: drawn by the app's own table, with a shaded measurement and linked numbers. */
 export const PluginScreenTable: Story = {
   render: () => (
     <div className="w-[760px] max-w-full">

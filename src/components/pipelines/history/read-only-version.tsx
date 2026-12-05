@@ -20,7 +20,6 @@ interface ShownStep {
   note?: string
 }
 
-/** One version as it was written: a recipe for a Simple one, its steps for the rest. */
 export function ReadOnlyVersion({
   version,
 }: {
@@ -48,6 +47,17 @@ export function ReadOnlyVersion({
   if (steps.length === 0)
     return <Muted>{t('features.pipelineSimple.history.none')}</Muted>
 
+  const counts = new Map<string, number>()
+
+  const keyedSteps = steps.map((step) => {
+    const base = `${step.name ?? ''}:${step.kind ?? ''}:${step.statement ?? step.note ?? ''}`
+    const occurrence = counts.get(base) ?? 0
+
+    counts.set(base, occurrence + 1)
+
+    return { step, key: `${base}:${occurrence}` }
+  })
+
   return (
     <TableBox>
       <Table caption={t('features.pipelineSimple.history.steps')}>
@@ -59,9 +69,8 @@ export function ReadOnlyVersion({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {steps.map((step, index) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- a stored step list may repeat a name; the place keeps the key unique.
-            <TableRow key={`${step.name}-${index}`}>
+          {keyedSteps.map(({ step, key }) => (
+            <TableRow key={key}>
               <TableCell className="font-medium">{step.name}</TableCell>
               <TableCell className="text-fg-muted">{step.kind}</TableCell>
               <TableCell className="font-mono text-caption text-fg-muted">

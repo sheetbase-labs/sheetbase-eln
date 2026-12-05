@@ -14,7 +14,6 @@ import { t } from '#/copy'
 
 const dataClient = createDataClient()
 
-/** The steward's switch for SQL steps over the open tables. */
 export function LakehouseSqlSection({
   workspaceId,
   canManage,

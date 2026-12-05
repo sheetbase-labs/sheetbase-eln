@@ -2,17 +2,12 @@ import { createServerFn } from '@tanstack/react-start'
 
 export const twoFactorQueryKey = ['two-factor-status'] as const
 
-/**
- * Whether the caller has two-factor on, and whether this deployment can offer it
- * at all. The auth-free development identity has no sign-in to protect, so the
- * panel says that instead of offering a control that cannot work.
- */
 export interface TwoFactorStatus {
   available: boolean
   enabled: boolean
-  /** Whether the account has a signing password, which enrolment then asks for. */
+
   needsPassword: boolean
-  /** Whether an emailed sign-in link is offered, which is what two-factor protects. */
+
   emailLinkEnabled: boolean
 }
 

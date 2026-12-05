@@ -1,9 +1,3 @@
-/**
- * COLLAB-01 browser acceptance. Two browsers open the same notebook block and
- * type at the same time through the bundled co-editing server: each sees the
- * other's text as it is typed, both converge on the same text, and the merged
- * text is what ends up saved in PostgreSQL, which stays the only authority.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
@@ -14,10 +8,6 @@ import { signInAsDesignUser } from '../visual/sign-in'
 
 config({ path: ['.env.local', '.env'] })
 
-// The first visit to a page makes the dev server compile it, which on a cold
-// CI runner can take most of the default 30 seconds before anything is typed.
-// The compile is warmed in beforeAll (below) and the test gets the same room
-// the other journey specs have, so a slow runner cannot end it half way.
 test.setTimeout(90_000)
 
 const PROJECT = '68000000-0000-4000-8000-000000000011'
@@ -43,7 +33,6 @@ async function savedText(): Promise<string> {
   return JSON.stringify(saved.rows[0]?.payload ?? {})
 }
 
-/** The block, back to its saved starting text. */
 async function seedBlock() {
   await admin.query(`DELETE FROM api.blocks WHERE record_id=$1`, [RECORD])
   await admin.query(
@@ -60,8 +49,6 @@ async function clean() {
   await admin.query(`DELETE FROM api.projects WHERE id=$1`, [PROJECT])
 }
 
-// The fixture user's active workspace is shared state (see NOTE-01): own it
-// for the run and put it back afterwards.
 let previousActiveWorkspace: string | null = null
 
 test.beforeAll(async () => {
@@ -88,7 +75,6 @@ test.beforeAll(async () => {
   )
 })
 
-// Compile the sign-in and record routes once, outside the timed test.
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000)
   await seedBlock()
@@ -103,13 +89,8 @@ test.beforeAll(async ({ browser }) => {
   await context.close()
 })
 
-// Every test starts from the same saved text, so one test's edits never leak
-// into the next.
 test.beforeEach(seedBlock)
 
-// Each person is a browser of their own. They are all closed when the test
-// ends: a browser left open stays in the shared room and would be a
-// collaborator the next test did not ask for.
 const people: BrowserContext[] = []
 async function newPerson(browser: Browser) {
   const context = await browser.newContext()
@@ -135,7 +116,6 @@ test.afterAll(async () => {
   await admin.end()
 })
 
-/** The block's text, without the other person's caret label inside it. */
 function plainText(editor: Locator): Promise<string> {
   return editor.evaluate((element) => {
     const copy = element.cloneNode(true) as HTMLElement
@@ -171,8 +151,6 @@ test.describe('COLLAB-01 live co-editing', () => {
     const a = await openBlock(first)
     const b = await openBlock(second)
 
-    // Both have joined the shared text before either types: each shows the
-    // other's presence on the block.
     await expect(a.block.getByRole('status').first()).toContainText(
       'Editing here',
       {
@@ -191,16 +169,12 @@ test.describe('COLLAB-01 live co-editing', () => {
     await b.editor.pressSequentially(' Filter 0.22 um.')
     await expect(a.editor).toContainText('Filter 0.22 um.')
 
-    // They converge on the same text, with nothing lost and nothing doubled.
     const expected = 'Buffer: 50 mM Tris. Adjust to pH 7.4. Filter 0.22 um.'
-    // (The other person's caret label sits inside the text, so read the text
-    // without it.)
+
     for (const { editor } of [a, b]) {
       await expect.poll(() => plainText(editor)).toBe(expected)
     }
 
-    // The database holds the merged text, and neither browser is left asking
-    // the person to resolve a conflict between halves of the same text.
     await expect.poll(savedText, { timeout: 15_000 }).toContain(expected)
     await expect(first.locator('[data-conflict-banner]')).toHaveCount(0)
     await expect(second.locator('[data-conflict-banner]')).toHaveCount(0)
@@ -223,10 +197,6 @@ test.describe('COLLAB-01 live co-editing', () => {
       'Editing here',
     )
 
-    // A second block that nobody has opened yet. The person opening it finds
-    // the room already busy, so its editor is swapped for the shared one a
-    // moment after the click. They must still be left in it, ready to type,
-    // rather than looking at an editor that has lost the focus.
     const other = '68000000-0000-4000-8000-000000000015'
     await admin.query(
       `INSERT INTO api.blocks(id,record_id,type,payload,"order",created_by_user_id) VALUES ($1,$2,'rich_text',$3,2,$4)`,
@@ -247,15 +217,9 @@ test.describe('COLLAB-01 live co-editing', () => {
     const page = await newPerson(browser)
     const { editor } = await openBlock(page)
 
-    // The person is part way through an edit, so the editor holds changes of
-    // its own. (An editor with nothing of its own to lose simply takes up a
-    // change that lands first, which is not what this is about, and which
-    // would make the order of the steps below a race.)
     await editor.press('Control+End')
     await editor.pressSequentially(' My')
 
-    // Something other than a collaborator (an import, the API, an assistant
-    // action) changes the block behind the editor's back.
     await admin.query(
       `UPDATE api.blocks SET payload=$2, version=version+1 WHERE id=$1`,
       [BLOCK, richText('Rewritten by an import.')],

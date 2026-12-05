@@ -7,19 +7,6 @@ import { DataClientError } from '#/lib/data-client'
 import { StubDataClient } from './screen-stories'
 import type { DataClientStub } from './screen-stories'
 
-/**
- * WORK-04.2 — the book-instrument dialog (`src/components/schedule/`).
- *
- * It collects the instrument, a label and a wall-clock range, and submits
- * through `create_booking`; availability, qualification and calibration stay
- * the server's authority, so the stories below show the states the dialog
- * actually has: open with the workspace's instruments, an empty registry, the
- * client-side input refusal, and the server's own refusal of a clashing slot.
- *
- * The dialog reads the workspace time zone imperatively through the shared
- * data client, so every story stubs that read (and the booking RPC) — no
- * request leaves the page.
- */
 const INSTRUMENTS: ScheduleInstrument[] = [
   {
     id: '0198d970-e266-4000-8000-0000000a0001',
@@ -35,7 +22,7 @@ const INSTRUMENTS: ScheduleInstrument[] = [
 
 const ZONE: DataClientStub = {
   // SAFETY: the dialog reads the workspace's time zone from this one list
-  // answer; the story's row is what it hands back.
+
   list: async <T,>() => [{ timezone: 'Europe/London' }] as T[],
 }
 
@@ -84,7 +71,6 @@ function Dialog({
   )
 }
 
-/** Open with the workspace's instruments; the zone names the clock From/To mean. */
 export const Open: Story = {
   render: () => <Dialog instruments={INSTRUMENTS} stub={ZONE} />,
   play: async () => {
@@ -93,7 +79,6 @@ export const Open: Story = {
   },
 }
 
-/** A registry with nothing in it says what is missing instead of a dead picker. */
 export const NoInstruments: Story = {
   render: () => <Dialog instruments={[]} stub={ZONE} />,
   play: async () => {
@@ -101,7 +86,6 @@ export const NoInstruments: Story = {
   },
 }
 
-/** Submitting an empty form is refused in the dialog; nothing is written. */
 export const IncompleteRefusal: Story = {
   render: () => <Dialog instruments={INSTRUMENTS} stub={ZONE} />,
   play: async () => {
@@ -112,7 +96,6 @@ export const IncompleteRefusal: Story = {
   },
 }
 
-/** The server's clash refusal is surfaced, not guessed at in the dialog. */
 export const RefusedByServer: Story = {
   render: () => <Dialog instruments={INSTRUMENTS} stub={CLASHING} />,
   play: async () => {
@@ -129,7 +112,6 @@ export const RefusedByServer: Story = {
   },
 }
 
-/** An unreadable workspace zone refuses the booking rather than writing an instant. */
 export const TimeZoneUnavailable: Story = {
   render: () => <Dialog instruments={INSTRUMENTS} stub={ZONE_UNAVAILABLE} />,
   play: async () => {

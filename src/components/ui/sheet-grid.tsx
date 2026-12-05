@@ -3,9 +3,6 @@ import { Source } from './source'
 import type { SourceKind } from './source'
 import { cn } from '#/lib/utils'
 
-// Sheet grid (.g): 28px rows, visible grid lines, row numbers, derived cells tinted, a Source label in each header.
-// This is the read-and-navigate version: arrow keys move a single roving focus, Home/End jump within a row.
-// Editing, selection ranges and virtualisation (TanStack Table + Virtual) come next.
 export type GridColumn<TRow> = {
   key: string
   label: string
@@ -14,6 +11,19 @@ export type GridColumn<TRow> = {
   align?: 'right'
   derived?: boolean
   cell: (row: TRow) => React.ReactNode
+}
+
+function rowKeys<TRow>(rows: TRow[]): string[] {
+  const seen = new Map<string, number>()
+
+  return rows.map((row) => {
+    const base = JSON.stringify(row)
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
 }
 
 export function SheetGrid<TRow>({
@@ -31,6 +41,7 @@ export function SheetGrid<TRow>({
 }) {
   const [active, setActive] = useState({ row: 0, col: 0 })
   const ref = useRef<HTMLTableElement>(null)
+  const keys = rowKeys(rows)
 
   const move = (row: number, col: number) => {
     const r = Math.max(0, Math.min(rows.length - 1, row)),
@@ -112,8 +123,7 @@ export function SheetGrid<TRow>({
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- This grid addresses rows by position: `active` is a row/column index pair, and the roving focus and `data-cell` names are positional too, so the key matches the component's own model.
-            <tr key={i}>
+            <tr key={keys[i]}>
               <th
                 scope="row"
                 className="sticky left-0 z-[1] h-7 w-9 min-w-9 border-b border-r border-grid-line bg-surface-muted text-center text-label font-normal text-fg-faint"

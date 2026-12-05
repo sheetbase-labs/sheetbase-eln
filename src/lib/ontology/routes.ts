@@ -1,10 +1,3 @@
-/**
- * Ontology lookup route: `GET /api/ontology/search?q=...&ontology=obi,chebi`.
- *
- * Session-authenticated. The workspace has to have turned ontology lookup on
- * (Settings > Open data); until then nothing is sent to the ontology service
- * and the route says so.
- */
 import {
   postgrestRpc,
   requestErrorResponse,

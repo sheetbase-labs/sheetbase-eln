@@ -1,10 +1,15 @@
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { DataClient } from './data-client'
 import { createDataClient } from './data-client'
 import type { ComposedSheetSnapshot } from './sheet-composition-data'
 import type { SheetWriteTarget } from './sheet-write-back'
 import { resolveSheetWriteTarget } from './sheet-write-back'
+import {
+  pipelineJsonObjectSchema,
+  pipelineJsonValueSchema,
+} from './pipelines/types'
 
 type WithoutColumnId<T> = T extends unknown ? Omit<T, 'columnId'> : never
 
@@ -100,7 +105,7 @@ export function createAndLinkSheetRecord(
     projectId: string
     modelKey: string
     title: string
-    /** Text, number, boolean or empty values the create form sends for the new Record. */
+
     customFields?: Record<string, string | number | boolean | null>
     writeTarget: SheetRecordWriteTarget
   },
@@ -111,7 +116,7 @@ export function createAndLinkSheetRecord(
     p_model_key: input.modelKey,
     p_title: input.title,
     p_custom_fields: input.customFields ?? {},
-    p_write_target: input.writeTarget,
+    p_write_target: pipelineJsonObjectSchema.parse(toJson(input.writeTarget)),
   })
 }
 
@@ -127,7 +132,7 @@ export function commitSheetRecordBatch(
   return client.rpc('commit_sheet_record_batch', {
     p_project_id: input.projectId,
     p_model_key: input.modelKey,
-    p_rows: input.rows,
+    p_rows: pipelineJsonValueSchema.parse(toJson(input.rows)),
     p_idempotency_key: input.idempotencyKey,
   })
 }

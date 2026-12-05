@@ -1,10 +1,3 @@
-/**
- * The path a visitor takes on the open demo: the auth-free person opens the
- * app on a freshly seeded first-run database. Their one workspace is empty and
- * not yet set up; skipping or finishing setup never fills it; asking for the
- * demo creates a separate Demo workspace carrying the full demonstration seed
- * (the same data as `pnpm db:seed --design`) and leaves their own untouched.
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -30,11 +23,6 @@ async function numbers(workspaceId: string) {
   }
 }
 
-/**
- * Floors from the full seed (registries, shipments, requests, reports, ...).
- * The small Lentivector sample had one project and a handful of records, so
- * any of these failing means the Demo workspace is not carrying the full seed.
- */
 const FULL_SEED_FLOORS = {
   projects: 20,
   records: 300,
@@ -107,8 +95,6 @@ describe('first run on the open demo', () => {
 
     let result = await addSampleData({ userId: DEV_USER.id }, db, 1000)
 
-    // The load outlives one request: until it finishes the person is told to
-    // ask again, and the demo does not count as loaded.
     let asks = 1
 
     while (!result.ok && result.reason === 'loading') {
@@ -137,7 +123,6 @@ describe('first run on the open demo', () => {
       ).toBeGreaterThanOrEqual(floor)
     }
 
-    // They can open the projects: access is what lists are built from.
     const { rows: visible } = await migrator.query<{ n: string }>(
       `SELECT count(DISTINCT project_id)::text AS n FROM api.project_access
         WHERE workspace_id = $1 AND user_id = $2 AND can_view`,
@@ -146,7 +131,6 @@ describe('first run on the open demo', () => {
 
     expect(Number(visible[0]?.n)).toBeGreaterThanOrEqual(15)
 
-    // Registry entries (the 42 from the full seed) are records with a registry model.
     const { rows: registry } = await migrator.query<{ n: string }>(
       `SELECT count(*)::text AS n FROM api.records r
          JOIN api.record_models m ON m.workspace_id = r.workspace_id AND m.key = r.kind
@@ -163,7 +147,6 @@ describe('first run on the open demo', () => {
     expect(owned.find((w) => w.id === own!.id)?.setup).toBe(false)
     expect(owned.find((w) => w.id === result.workspaceId)?.setup).toBe(true)
 
-    // Asking again opens the same Demo rather than making another.
     const again = await addSampleData({ userId: DEV_USER.id }, db)
 
     expect(again).toEqual({ ok: true, workspaceId: result.workspaceId })

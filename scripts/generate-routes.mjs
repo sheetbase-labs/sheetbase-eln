@@ -1,18 +1,3 @@
-/**
- * Generate the committed route tree, then restore the SSR registration block.
- *
- * `tsr generate` writes `src/routeTree.gen.ts` without the
- * `declare module '@tanstack/react-start'` block: that block is added by the
- * TanStack Start vite plugin, not by the standalone generator. Running the
- * generator on its own therefore deletes it from the committed file — which is
- * what `pnpm generate-routes` used to do, silently breaking the route tree for
- * the next person.
- *
- * This wrapper runs the generator and re-appends the block when it is missing,
- * so `pnpm generate-routes` is safe to run and its output is what we commit.
- * See docs/development/migrations.md's neighbourhood for migrations; this file
- * is the route-tree equivalent.
- */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 

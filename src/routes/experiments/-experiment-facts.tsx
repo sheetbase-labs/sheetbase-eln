@@ -1,9 +1,3 @@
-/**
- * The experiment's header facts and tabs as data for the shared record page:
- * who owns and reviews it, the protocol it runs on and when it is due (when
- * it started stays in the side panel), and its sections from Notebook to
- * History.
- */
 import type { RecordFact } from '#/components/record-page/record-page'
 import { statusIsInAny } from '#/lib/workflow-words'
 import type { Crumb } from '#/components/ui/breadcrumb'
@@ -24,7 +18,7 @@ export function experimentFacts({
   experiment: ExperimentRecordRow
   ownerName: string
   reviewerName: string | null
-  /** The signed-in reader: as reviewer, their name reads "You" beside their face. */
+
   viewerId: string
   protocolLink: RecordLinkWire | undefined
 }): RecordFact[] {
@@ -71,10 +65,6 @@ export function experimentFacts({
 
 const NOT_YET_SUBMITTED = ['draft', 'planned', 'in_progress'] as const
 
-/**
- * Notebook first, then Summary (or Series for a series' parent), Samples,
- * Data and Review, and History at the far end.
- */
 export function experimentTabs({
   expId,
   seriesHead,
@@ -86,7 +76,7 @@ export function experimentTabs({
   seriesHead: boolean
   links: readonly RecordLinkWire[]
   plateRunCount: number
-  /** The experiment's status: Review appears once it has been submitted. */
+
   status: string
 }): TabsProps {
   const params = { expId }
@@ -124,7 +114,7 @@ export function experimentTabs({
         count: dataCount,
         link: { to: '/experiments/$expId/data', params },
       },
-      // Before it is sent for review there is nothing to read here.
+
       ...(statusIsInAny(
         'experiment',
         status,
@@ -147,7 +137,6 @@ export function experimentTabs({
   }
 }
 
-/** Project (when there is one), Experiments, then the experiment's ID. */
 export function experimentTrail(
   experiment: ExperimentRecordRow,
   projectTitle: string | undefined,

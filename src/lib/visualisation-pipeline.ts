@@ -1,12 +1,3 @@
-/**
- * SCI-04 visualisation pipeline: filters, transforms, summaries, error
- * bars, sampling and point provenance. Pure TypeScript. Never mutates the
- * source Dataset.
- *
- * Transforms here are a bounded visualisation set. They are not a second
- * formula engine; the Sheet calculation engine remains the mechanism.
- */
-
 import { z } from 'zod'
 import { chartRowSchema } from './chart-spec'
 import {
@@ -165,9 +156,22 @@ function strParam(params: ChartRow, key: string, fallback: string): string {
   return isInput(textInput, params[key]) ? params[key] : fallback
 }
 
+const stringifiableInput = z.custom<{ toString: () => string }>(
+  (value) => value instanceof Object,
+)
+
 function groupLabel(value: ChartValue): string {
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- Group identity historically uses native String coercion for arrays and object-valued categories; JSON encoding would split or rename existing groups.
-  return String(value)
+  if (value === null || value === undefined) return ''
+
+  const stringifiable = stringifiableInput.safeParse(value)
+
+  if (stringifiable.success) return String(stringifiable.data)
+
+  const primitive = z
+    .union([z.string(), z.number(), z.boolean()])
+    .safeParse(value)
+
+  return primitive.success ? String(primitive.data) : ''
 }
 
 function applyAggregate(

@@ -1,18 +1,12 @@
 import { cn } from '#/lib/utils'
 
-/** One segment of a progress rail: a step, part or stage of a run. */
 export interface RailSegment {
   key: string
   state: 'done' | 'now' | 'todo'
-  /** Shown on hover, so a segment can be matched to its step. */
+
   title?: string
 }
 
-/**
- * A run's progress at a glance: one bar per step, green when done, blue for
- * the one under way, empty for the rest. It repeats what the list beside it
- * says, so it is hidden from assistive technology.
- */
 export function ProgressRail({
   segments,
   className,

@@ -2,10 +2,8 @@ import { z } from 'zod'
 
 import type { StepCall, StepState } from '#/lib/assistant-steps'
 
-/** What a finished call sent back to the browser besides "it worked". */
 const outputSchema = z.looseObject({ refs: z.array(z.string()).optional() })
 
-/** The step list's view of one tool part of a streamed message. */
 export function stepCallOf(part: {
   toolName: string
   input?: unknown

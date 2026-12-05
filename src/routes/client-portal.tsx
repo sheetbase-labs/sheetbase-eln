@@ -59,16 +59,6 @@ const tabs = ['projects', 'reports', 'messages'] as const
 
 type PortalTab = (typeof tabs)[number]
 
-/** UI port (roadmap-4/ui-app3): the client portal (ADR-0049). A client viewer
- * sees only approved records explicitly shared to their client, read through
- * the portal RPCs — there is no app shell and no internal read access. The
- * shell mirrors `canvas/ClientPortal.dc.html`: Projects (milestones and
- * approved records), Reports, Messages, the CDMO message and the access
- * explanation. PDFs are serialised by the guarded byte route.
- *
- * Each section is a URL: `?tab=` selects it, so a portal section can be
- * linked, reloaded and reached with the browser's Back button. */
-/** The one search field the portal reads; anything else in the URL is ignored. */
 const portalSearch = z.object({ tab: z.enum(tabs).optional() })
 
 export const Route = createFileRoute('/client-portal')({
@@ -101,12 +91,10 @@ const tabIcon: Record<PortalTab, 'folder' | 'protocol' | 'inbox'> = {
   messages: 'inbox',
 }
 
-/** The readable name of every workspace role, by the role key the database stores. */
 const ROLE_LABELS = new Map<string, string>(
   Object.entries(WORKSPACE_ROLE_LABELS),
 )
 
-/** How one project or milestone status is painted and named. */
 interface PortalStatus {
   tone: Tone
   label: string
@@ -140,7 +128,6 @@ const PROJECT_STATUS = new Map<string, PortalStatus>([
 ])
 
 const MILESTONE_STATUS = new Map<string, PortalStatus>([
-  // The project page calls these Planned and Delivered; so does the portal.
   [
     'not_started',
     {
@@ -169,7 +156,6 @@ const MILESTONE_STATUS = new Map<string, PortalStatus>([
   ],
 ])
 
-/** The project page calls a milestone past its date and not done Overdue; so does the portal. */
 function portalMilestoneState(
   status: string,
   dueAt: string | null,
@@ -521,7 +507,6 @@ function PortalMessages({ isClient }: { isClient: boolean }) {
   )
 }
 
-/** The lab's logo in the portal's top bar; the table icon when it has none. */
 function PortalMark() {
   const version = useLabLogoVersion()
 
@@ -537,12 +522,9 @@ function PortalMark() {
   )
 }
 
-/** Signing out of the portal: clear the session, the cache, then leave. */
 function usePortalSignOut({
-  navigate,
   router,
 }: {
-  navigate: ReturnType<typeof Route.useNavigate>
   router: ReturnType<typeof useRouter>
 }) {
   const [signingOut, setSigningOut] = useState(false)
@@ -558,8 +540,8 @@ function usePortalSignOut({
       if (result.error || !result.data.success) throw new Error('sign out')
       await router.options.context.queryClient.cancelQueries()
       router.options.context.queryClient.clear()
-      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- This is the sign-out handler's own call, made after the awaited sign-out, not during render.
-      await navigate({ to: '/sign-in', search: { state: 'signed-out' } })
+
+      await router.navigate({ to: '/sign-in', search: { state: 'signed-out' } })
       await router.invalidate()
     } catch {
       setSignOutError(t('projects.clientPortal.signOutFailed'))
@@ -571,7 +553,6 @@ function usePortalSignOut({
   return { signingOut, signOutError, signOut }
 }
 
-/** What the selected section shows: projects, reports or messages. */
 function PortalMain({
   tab,
   projects,
@@ -585,8 +566,6 @@ function PortalMain({
     <main id="main" className="min-h-0 min-w-0 flex-1 overflow-auto">
       {tab === 'projects' ? (
         projects.isPending ? (
-          // Placeholder chrome only: the page's single H1 sits in the
-          // topbar, so the loading state must not emit an empty one.
           <div role="status">
             <span className="sr-only">{t('common.states.loading')}</span>
             <div
@@ -631,7 +610,6 @@ function PortalMain({
   )
 }
 
-/** The portal's aside: the latest message from the lab, and what access means. */
 function PortalAside({
   latestTeamMessage,
   isClient,
@@ -716,7 +694,6 @@ function PortalAside({
   )
 }
 
-/** The portal's section links, with how much each holds. */
 function PortalNav({
   tab,
   counts,
@@ -760,7 +737,6 @@ function PortalNav({
   )
 }
 
-/** The portal's topbar: brand, whose portal it is, the preview mark, and sign-out. */
 function PortalHeader({
   clientCode,
   userName,
@@ -838,7 +814,6 @@ function ClientPortal() {
   const router = useRouter()
 
   const { signingOut, signOutError, signOut } = usePortalSignOut({
-    navigate,
     router,
   })
 
@@ -861,11 +836,7 @@ function ClientPortal() {
   })
 
   const isClient = Boolean(identity.data)
-  // The portal is reachable by any signed-in member, so the account's own role
-  // comes from the session, not from the page: only a `client_viewer` is a
-  // client account, and everyone else is looking at the client view as a
-  // preview. Claiming "Client viewer" for an internal member made this page
-  // disagree with /settings/workspace/members about the same account.
+
   const workspaceRole = context.workspace?.role ?? null
   const isClientAccount = workspaceRole === 'client_viewer'
 

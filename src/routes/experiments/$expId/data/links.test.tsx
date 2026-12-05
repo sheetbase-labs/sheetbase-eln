@@ -1,22 +1,20 @@
-/**
- * The experiment Links tab lists the instrument bookings made for the
- * experiment, and offers a booking that comes back here.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import * as React from 'react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-
-import type * as router from '@tanstack/react-router'
 
 import { dropSharedReads } from '#/lib/data-client'
 import { ExperimentBookings, LinksPanel } from '../-links-tab'
 
-/** The bookings the fake database answers with, per test. */
 const bookings = vi.hoisted<{ rows: unknown[] }>(() => ({ rows: [] }))
 
-/** Every `/api/db` URL this suite asked for. */
 const reads = vi.hoisted<{ urls: string[] }>(() => ({ urls: [] }))
 
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
@@ -26,26 +24,17 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `Link` needs a mounted router and this suite renders one tab on its own; the mock keeps the real module's other exports and renders a plain anchor.
-vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof router>()),
-  Link: ({
-    to,
-    search,
-    children,
-  }: {
-    to?: string
-    search?: Record<string, string>
-    children?: React.ReactNode
-  }) => (
-    <a href={`${to ?? '#'}?${new URLSearchParams(search ?? {}).toString()}`}>
-      {children}
-    </a>
-  ),
-}))
+function renderInRouter(ui: ReactNode) {
+  const root = createRootRoute({ component: () => <>{ui}</> })
 
-// The one boundary this suite fakes: the same-origin `/api/db` transport. It is
-// installed before the modules that capture `fetch` are imported.
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  return render(<RouterProvider router={router} />)
+}
+
 vi.hoisted(() => {
   const transport: typeof fetch = async (input) => {
     const url = new URL(
@@ -72,7 +61,7 @@ vi.hoisted(() => {
     )
   }
 
-  globalThis.fetch = transport
+  vi.stubGlobal('fetch', transport)
 })
 
 function renderBookings() {
@@ -80,7 +69,7 @@ function renderBookings() {
     defaultOptions: { queries: { retry: false } },
   })
 
-  return render(
+  return renderInRouter(
     <QueryClientProvider client={client}>
       <ExperimentBookings expId="exp-1" />
     </QueryClientProvider>,
@@ -88,7 +77,6 @@ function renderBookings() {
 }
 
 beforeEach(() => {
-  // Identical reads are shared for a moment; each test starts from its own.
   dropSharedReads()
   bookings.rows = []
   reads.urls = []
@@ -136,7 +124,7 @@ describe('LinksPanel samples', () => {
       defaultOptions: { queries: { retry: false } },
     })
 
-    render(
+    renderInRouter(
       <QueryClientProvider client={client}>
         <LinksPanel expId="exp-1" />
       </QueryClientProvider>,

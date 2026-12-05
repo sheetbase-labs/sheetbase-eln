@@ -3,17 +3,6 @@ import { z } from 'zod'
 import { PROJECTS_OPERATIONS } from './operations'
 import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
-/**
- * Projects, folders, following, the audit check and SQL logins from the
- * assistant: edit, archive, restore or copy a project, make, rename or delete a
- * folder and file work in it, move a record to another project, follow a
- * record, check the audit log now, revoke a SQL login.
- *
- * Like the other cards, the model names things the way the lab does, the
- * server finds them and sends back a card, and nothing happens until the
- * person presses the button, which calls the ordinary RPC as them.
- */
-
 export const PROJECT_UPDATE_TOOL = 'sheetbase.project.update'
 export const PROJECT_DESCRIBE_TOOL = 'sheetbase.project.describe'
 export const PROJECT_ARCHIVE_TOOL = 'sheetbase.project.archive'
@@ -31,7 +20,6 @@ export const RECORD_UNFOLLOW_TOOL = 'sheetbase.record.unfollow'
 export const AUDIT_VERIFY_TOOL = 'sheetbase.audit.verify'
 export const SQL_LOGIN_REVOKE_TOOL = 'sheetbase.sql_login.revoke'
 
-/** The tool names come from the operation declarations, so they cannot drift. */
 export const PROJECTS_PROPOSE_TOOL_NAMES: readonly string[] =
   assistantToolsFrom(PROJECTS_OPERATIONS, 'propose')
 
@@ -307,6 +295,5 @@ export function isProjectsAction(action: {
   return KINDS.includes(action.kind)
 }
 
-/** The read tool: projects, folders, follows, the audit log and SQL logins. */
 export const PROJECTS_READ_TOOL = 'sheetbase.projects.read'
 export const PROJECTS_READ_TOOL_NAMES = [PROJECTS_READ_TOOL] as const

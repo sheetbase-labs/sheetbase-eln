@@ -428,10 +428,6 @@ describe('Home exact totals', () => {
       urls.push(url.pathname + url.search)
 
       if (url.pathname.endsWith('/rpc/inbox_needs_action_counts')) {
-        // The Inbox total is the server's count over every row the caller can
-        // see, seen state included. Reading the list instead — as Home did —
-        // returns at most `limit=200` rows, so a workspace past that cap
-        // stated 200 where the sidebar stated more.
         expect(url.searchParams.has('limit')).toBe(false)
 
         return new Response(JSON.stringify([{ total: 250, reviews: 41 }]))
@@ -476,8 +472,6 @@ describe('Home exact totals', () => {
         end: '2026-09-25T23:00:00.000Z',
       }),
     ).toEqual({
-      // The server states 250 needs-action items and 41 of them reviews; the
-      // 200-row preview Home used to measure would have capped this at 200.
       reviews: 41,
       datasetsWithErrors: 7,
       experimentsInProgress: 1403,

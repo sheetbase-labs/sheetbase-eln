@@ -1,21 +1,8 @@
-/**
- * A reviewer's suggested edit is a comment whose body carries the words it
- * would replace and the words it would put there, so it travels through the
- * same drafts, threads, API, MCP and webhook paths as every other comment.
- *
- * The body is plain text a person can read anywhere:
- *
- *   Suggested edit
- *   - the words as submitted
- *   + the words suggested
- *   Optional note from the reviewer
- */
 export interface ReviewSuggestion {
-  /** The words (or cell value) the reviewer selected. */
   quote: string
-  /** What they suggest instead. May be empty to suggest removing the words. */
+
   replacement: string
-  /** An optional word of explanation. */
+
   note: string
 }
 
@@ -23,7 +10,6 @@ const HEADER = 'Suggested edit'
 const MARK_OLD = '- '
 const MARK_NEW = '+ '
 
-/** One line each: a line break inside a quote becomes a space. */
 function flat(value: string) {
   return value.replace(/\s*\r?\n\s*/g, ' ').trim()
 }
@@ -40,7 +26,6 @@ export function encodeSuggestion(input: ReviewSuggestion): string {
   return lines.join('\n')
 }
 
-/** The suggestion a comment body carries, or null for an ordinary comment. */
 export function parseSuggestion(body: string): ReviewSuggestion | null {
   const lines = body.split('\n')
 

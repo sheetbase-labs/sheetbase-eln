@@ -1,7 +1,3 @@
-/**
- * The Python runner is a standalone plain-JavaScript service (it runs as its own process, not
- * as part of the app bundle), so its shape is declared here for the tests that import it.
- */
 import type { Server } from 'node:http'
 import type { z } from 'zod'
 
@@ -93,7 +89,6 @@ export type DockerCommand = (
   },
 ) => Promise<{ code: number; stdout: string; stderr: string }>
 
-/** What one job runs with: a plugin call's own limits, or the fixed pipeline limits. */
 export interface JobLimits {
   custom: boolean
   bytes: number

@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { FileList } from '#/components/record/inspector-sections'
 import type { FileItem } from '#/components/record/inspector-sections'
 
-/** One row per media type the icon picker distinguishes. */
 const items: FileItem[] = [
   {
     id: 'f1',
@@ -55,12 +54,10 @@ export const Default: Story = {}
 
 export const Empty: Story = { args: { items: [] } }
 
-/** A row without a size or a media type still renders, with the fallback icon. */
 export const SparseMetadata: Story = {
   args: { items: [{ id: 'f5', name: 'Attachment' }] },
 }
 
-/** Long file names truncate; the size stays right-aligned. */
 export const LongName: Story = {
   args: {
     items: [

@@ -17,11 +17,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { addTextSection, reportKeys } from '#/lib/reports'
 import { t } from '#/copy'
 
-/**
- * Write a section of the report by hand: a title and the words under it. The
- * title is required, and says so once the person has tried to add the section
- * rather than before they have typed anything.
- */
 export function AddTextDialog({
   open,
   onOpenChange,

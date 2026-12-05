@@ -23,7 +23,6 @@ interface RpcCall {
   token: string | null
 }
 
-/** What the RPC answers next: a status and the response body PostgREST sends. */
 interface RpcReply {
   status: number
   body: z.infer<ReturnType<typeof z.json>>
@@ -32,7 +31,6 @@ interface RpcReply {
 const rpcCalls: RpcCall[] = []
 let rpcReply: RpcReply = { status: 200, body: null }
 
-/** PostgREST, as the parser route reaches it: the compiled transport, not a stub. */
 const fixtureFetch: typeof fetch = async (input, init) => {
   const sent = new Request(
     new URL(input instanceof Request ? input.url : input, 'http://localhost'),

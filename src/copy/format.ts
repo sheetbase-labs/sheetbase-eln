@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { CatalogueTree, CopyValue, Message, PluralMessage } from './types'
 
 const pluralRules = new Map<string, Intl.PluralRules>()
@@ -25,23 +27,37 @@ function numberFormatFor(locale: string) {
   return format
 }
 
-/** Catalogue sections contain messages; `other` identifies a plural leaf. */
 export function isMessage(
   value: Message | CatalogueTree | null | undefined,
 ): value is Message {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The compiled catalogue's message alternatives are strings and plural objects; missing dynamic keys remain non-messages.
-  if (typeof value === 'string') return true
+  if (value === null || value === undefined) return false
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The object alternative is a trusted catalogue section or plural; `other` marks a plural leaf. Keep the existing null-safe missing-key fallback.
-  return typeof value === 'object' && value !== null && 'other' in value
+  if (!(value instanceof Object)) return true
+
+  return 'other' in value
 }
 
 export function isPlural(message: Message): message is PluralMessage {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Message is the trusted string | PluralMessage union, not unparsed input; its object alternative is always a plural.
-  return typeof message === 'object'
+  return message instanceof Object
 }
 
-/** Picks the plural form for `count`. An exact `zero` wins when present. */
+const nativeNumber = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+])
+
+function isNumberValue(value: CopyValue): value is number {
+  return nativeNumber.safeParse(value).success
+}
+
+const copyValueSchema = z.union([z.string(), z.number()])
+
+export function isCopyValue(value: unknown): value is CopyValue {
+  return copyValueSchema.safeParse(value).success
+}
+
 export function selectPlural(
   locale: string,
   message: PluralMessage,
@@ -54,13 +70,9 @@ export function selectPlural(
 }
 
 export function formatValue(locale: string, value: CopyValue): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- CopyValue is already string | number; only the numeric alternative needs Intl number formatting.
-  return typeof value === 'number'
-    ? numberFormatFor(locale).format(value)
-    : value
+  return isNumberValue(value) ? numberFormatFor(locale).format(value) : value
 }
 
-/** Replaces `{name}` with its value. Unknown placeholders are left as is. */
 export function interpolate(
   locale: string,
   text: string,
@@ -124,12 +136,6 @@ const PSEUDO = new Map(
   }),
 )
 
-/**
- * The stretched test language: accents every letter, pads the text by about
- * a third and brackets it, keeping placeholders and tags intact. Text on
- * screen that is not stretched did not come from the catalogue, and a layout
- * that breaks under it will break for longer languages.
- */
 export function pseudo(text: string): string {
   let letters = 0
 

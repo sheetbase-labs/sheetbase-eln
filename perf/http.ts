@@ -1,12 +1,3 @@
-/**
- * PLAT-05 — API-layer concurrency benchmark against PostgREST.
- *
- * Mimics the same-origin proxy's request pattern: each request mints a fresh
- * short-lived JWT (as the proxy does per proxied request) and calls a mixed
- * product workload (read Dataset page, list Records, global search, commit
- * Dataset rows) directly against the local PostgREST endpoint. This measures
- * the authoritative DB + REST API layer; the app proxy adds one thin hop.
- */
 import './lib/loadenv'
 import type { Client } from 'pg'
 import { z } from 'zod'
@@ -76,8 +67,7 @@ async function context(): Promise<HttpContext> {
     titreFieldId: fields[1].id,
     dateFieldId: fields[2].id,
     categoryFieldId: fields[3].id,
-    // Force the loopback IPv4 literal: the dev Vite server also binds
-    // localhost (IPv6) on the same ports and must not be measured.
+
     postgrestUrl: env.postgrestUrl.replace('localhost', '127.0.0.1'),
     workspaceId: FIXTURE.workspace,
     userId: FIXTURE.user,
@@ -89,11 +79,6 @@ async function closeContext(ctx: HttpContext): Promise<void> {
 }
 
 async function mintToken(secret: string, ctx: HttpContext): Promise<string> {
-  // PostgREST rejects JWTs with `iat` in the future and its default clock
-  // safety is 0s, so a container clock a few minutes behind the host makes
-  // fresh tokens look future-dated. Backdate `iat` to absorb local clock
-  // skew; the benchmark measures the API layer, not host/container clock
-  // sync. TTL stays short.
   return new (await import('jose')).SignJWT({
     sub: ctx.userId,
     workspace_id: ctx.workspaceId,
@@ -106,10 +91,8 @@ async function mintToken(secret: string, ctx: HttpContext): Promise<string> {
     .sign(new TextEncoder().encode(secret))
 }
 
-// Unique per process so a rerun never collides with a prior run's rows.
 let writeSerial = Math.floor(Math.random() * 1_000_000) + 1
 
-/** Execute one mixed-workload request; returns duration ms or throws. */
 async function oneRequest(ctx: HttpContext, secret: string): Promise<number> {
   const token = await mintToken(secret, ctx)
   const kind = pickKind()
@@ -178,9 +161,6 @@ async function oneRequest(ctx: HttpContext, secret: string): Promise<number> {
   } else {
     writeSerial += 1
 
-    // The canonical commit RPC requires the expected Dataset revision; read it
-    // fresh so concurrent writers exercise real optimistic-concurrency
-    // behaviour (a stale reader conflicts, exactly like the product).
     const revRes = await fetch(
       `${url}/datasets?id=eq.${ctx.datasetId}&select=revision`,
       {
@@ -292,7 +272,7 @@ export async function runHttpBenchmarks(): Promise<ScenarioReport[]> {
 
   try {
     const secret = ctx.env.pgrstJwtSecret
-    // Warm the filter/sort paths + search once.
+
     await oneRequest(ctx, secret).catch(() => {})
 
     for (const concurrency of [1, 5, 20]) {

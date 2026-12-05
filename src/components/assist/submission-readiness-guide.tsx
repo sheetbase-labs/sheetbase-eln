@@ -1,15 +1,3 @@
-/**
- * ASSIST-03 — submission-readiness guide mount for the submit dialog.
- *
- * Derives guide state from the same canonical inputs the NOTE-04 readiness
- * checklist uses (unsaved-work signal, lifecycle state, reviewer selection,
- * verified digest) and wires next actions to the dialog's own canonical
- * mutations: the snapshot accept runs the same check the dialog's
- * “Check snapshot” button runs, and the submit accept runs the same guarded
- * submit the dialog confirms. Review-decision accepts belong to the review
- * workspace, so they navigate there. The wrapper never mutates anything
- * itself.
- */
 import { evaluateSubmissionReadiness } from '#/lib/assist-guide'
 import type { GuideAcceptKey } from '#/lib/assist-guide'
 
@@ -44,9 +32,6 @@ export function SubmissionReadinessGuide({
   onSubmitRevision,
   onOpenReviews,
 }: SubmissionReadinessGuideProps) {
-  // The dialog is the pre-submit surface: no submission or decision exists
-  // yet, so the review step stays blocked on 'Submitted' until the dialog's
-  // own submit succeeds (which navigates to the review workspace).
   const workflow = evaluateSubmissionReadiness({
     recordId,
     hasUnsavedWork,
@@ -74,8 +59,6 @@ export function SubmissionReadinessGuide({
       return
     }
 
-    // Review decisions belong to the review workspace, not the submit
-    // dialog: navigate there. Guidance only navigates — nothing is changed.
     onOpenReviews?.()
   }
 

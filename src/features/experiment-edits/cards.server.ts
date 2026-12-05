@@ -22,7 +22,7 @@ import { pick } from '#/lib/assistant-upkeep.server'
 import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { DataClient } from '#/lib/data-client'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   BLOCK_DELETE_TOOL,
   BLOCK_MOVE_TOOL,
@@ -92,12 +92,6 @@ import type {
   ExperimentEditKind,
   ExperimentEditsProposeToolName,
 } from './cards'
-
-/**
- * The experiment edit cards (see `cards.ts`). Each builder finds what the
- * model named, by ID or by name, under the signed-in person's own access, and
- * returns a card that says exactly what will change. Nothing is written here.
- */
 
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
@@ -211,10 +205,6 @@ export function experimentEditsProposalDefs(): ProviderToolDef[] {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Lookups by the names people use.
-// ---------------------------------------------------------------------------
-
 type Failure = { ok: false; message: string }
 
 const failure = (message: string): Failure => ({ ok: false, message })
@@ -224,7 +214,6 @@ const recordLabel = (row: { identifier: string; title: string }): string =>
 
 const recordLink = (id: string): string => `/records/${id}`
 
-/** The experiment named by ID or name, with its parts. */
 async function experimentWithParts(
   client: DataClient,
   wanted: string,
@@ -251,7 +240,6 @@ interface BlockRow {
 }
 
 function blockLabel(row: BlockRow, position: number): string {
-  // The words in the payload: its string values, without ids and kinds.
   const text = [
     ...JSON.stringify(row.payload).matchAll(
       /"(?:text|title|label|name)":"([^"]+)"/g,
@@ -266,7 +254,6 @@ function blockLabel(row: BlockRow, position: number): string {
   return `${position}. ${row.type.replaceAll('_', ' ')}${text ? `: ${text}` : ''}`
 }
 
-/** The notebook page of a record, top to bottom. */
 function blocksOf(client: DataClient, recordId: string): Promise<BlockRow[]> {
   return client.list<BlockRow>(
     'blocks',
@@ -274,7 +261,6 @@ function blocksOf(client: DataClient, recordId: string): Promise<BlockRow[]> {
   )
 }
 
-/** The block a person means: its place on the page, or words from its text or type. */
 function pickBlock(
   rows: readonly BlockRow[],
   wanted: string,
@@ -413,10 +399,6 @@ async function versionsOf(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Builders: each returns what the card says and does, or why it cannot.
-// ---------------------------------------------------------------------------
-
 interface Built {
   ok: true
   target: string
@@ -461,11 +443,7 @@ interface Headed extends Built {
   summary: string
 }
 
-type Tool = (
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
-  env: Env,
-) => Promise<Headed | Failure>
+type Tool = (args: ToolArguments, env: Env) => Promise<Headed | Failure>
 
 type Builder<S extends z.ZodType> = (
   input: z.infer<S>,
@@ -488,7 +466,6 @@ function define<S extends z.ZodType<{ title: string; summary: string }>>(
   }
 }
 
-/** A part of an experiment, by words; its experiment comes with it. */
 async function partOf(
   client: DataClient,
   experimentWanted: string,
@@ -1690,8 +1667,8 @@ const BUILDERS: Record<ExperimentEditsProposeToolName, Tool> = {
 
 export async function buildExperimentEditsProposal(
   name: ExperimentEditsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const built = await BUILDERS[name](args, {

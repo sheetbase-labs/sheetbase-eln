@@ -1,4 +1,3 @@
-/** Words for the analysis card and block, read as `t('features.resultsAnalysis.…')`. */
 export const copy = {
   cards: {
     addToNotebook: {

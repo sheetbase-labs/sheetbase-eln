@@ -1,15 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Notebook work from the assistant: comments, files, protocols and approval
- * requests. Reads answer in the reply; writes are cards. As with the other
- * cards, the model names things the way people do, the server finds them and
- * sends back a card, and nothing happens until the person presses the button,
- * which calls the ordinary RPC as them. Signing, approving or returning an
- * approval request, acknowledging a protocol for yourself and deleting a file
- * stay with people and have no tool here.
- */
-
 export const COMMENTS_READ_TOOL = 'sheetbase.comments.read'
 export const PROTOCOLS_READ_TOOL = 'sheetbase.protocols.read'
 export const FILES_READ_TOOL = 'sheetbase.files.read'
@@ -260,7 +250,6 @@ export const proposeApprovalWithdrawSchema = z.strictObject({
   reason: z.string().min(1).max(500).optional(),
 })
 
-/** What a notebook card does when its button is pressed. */
 export type NotebookAction =
   | {
       kind: 'notebook.comment_add'

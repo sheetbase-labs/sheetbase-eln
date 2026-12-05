@@ -1,15 +1,3 @@
-/**
- * The "why" read: what stands between a record and its next step, said the
- * way the record page says it. For an experiment that is what stops it being
- * submitted (the readiness list the Overview and the submit dialog show, from
- * `experiment_readiness`), the gates that hold a part, the next open step, the
- * review it is waiting on and what is overdue, plus open flags on its
- * datasets. For a dataset it is its open flags and missing units. With no
- * record it does the same for the person's own open experiments.
- *
- * Every date, person and status is written as the app writes it, so the model
- * can quote the result without turning ids or ISO dates into prose itself.
- */
 import { z } from 'zod'
 
 import { BLOCKERS_READ_TOOL } from './tool'
@@ -35,6 +23,7 @@ import type { RecordRow } from '#/lib/assistant-planning.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 import type { DataClient } from '#/lib/data-client'
 import { formatDate } from '#/lib/format-date'
+import type { ToolArguments } from '../define.server'
 
 export const blockersReadSchema = z.strictObject({
   record: z
@@ -66,10 +55,8 @@ function answered<T>(body: T): Result {
   return { text: JSON.stringify(body), isError: false }
 }
 
-/** Statuses after which nothing is left to submit. */
 const SETTLED = new Set(['approved', 'completed', 'locked', 'archived'])
 
-/** Statuses an experiment is worked on in. */
 const OPEN_STATUSES = ['draft', 'planned', 'in_progress', 'returned', 'on_hold']
 
 const MY_EXPERIMENTS = 5
@@ -90,10 +77,6 @@ const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`
 
 const link = (identifier: string) => `[${identifier}](/records/${identifier})`
-
-// ---------------------------------------------------------------------------
-// Experiments.
-// ---------------------------------------------------------------------------
 
 interface ExperimentRow extends RecordRow {
   planned_end: string | null
@@ -139,7 +122,6 @@ interface FlagRow {
 const EXPERIMENT_COLUMNS =
   'id,identifier,title,kind,status,project_id,metadata_version,archived_at,assignee_user_id,planned_end,decision,created_by_user_id'
 
-/** A read that may fail on its own without spoiling the rest of the answer. */
 async function maybe<T>(read: Promise<T>, fallback: T): Promise<T> {
   try {
     return await read
@@ -185,7 +167,6 @@ async function datasetIssues(client: DataClient, filter: string, say: Say) {
   }))
 }
 
-/** Open flags on the datasets an experiment links to, as its page lists them. */
 async function linkedDatasetIssues(
   client: DataClient,
   recordId: string,
@@ -246,8 +227,6 @@ async function experimentBlockers(
     (id) => person(id, say) ?? 'Someone',
   )
 
-  // The server refuses a submission while a comment thread is open, though the
-  // list shows the thread as a warning; say what the submit itself does.
   const stopsIt = (item: ReadinessItem) =>
     item.severity === 'blocking' || item.kind === 'comment'
 
@@ -260,7 +239,7 @@ async function experimentBlockers(
 
   const latest = submissions.at(0)
   const inReview = latest?.state === 'submitted'
-  // A lab's own workflow settles by category; the built-in words by key.
+
   const workflow = await maybe(fetchRecordWorkflow(client, 'experiment'), null)
 
   const category =
@@ -359,10 +338,6 @@ const REVIEW_WORDS = new Map([
   ['withdrawn', 'Withdrawn'],
 ])
 
-// ---------------------------------------------------------------------------
-// Datasets.
-// ---------------------------------------------------------------------------
-
 async function findDataset(
   client: DataClient,
   text: string,
@@ -407,14 +382,10 @@ async function datasetBlockers(
   }
 }
 
-// ---------------------------------------------------------------------------
-// The tool.
-// ---------------------------------------------------------------------------
-
 export async function runBlockersReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is checked by blockersReadSchema before use.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<Result> {
   const parsed = blockersReadSchema.safeParse(args)

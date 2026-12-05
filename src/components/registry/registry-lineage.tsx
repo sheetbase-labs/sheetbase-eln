@@ -1,8 +1,3 @@
-/**
- * What a registry entry came from and what has been made from it, plus the
- * Retire / Restore action. Shown on the record page of any model that is a
- * registry.
- */
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -353,7 +348,6 @@ function AddParentDialog({
   )
 }
 
-/** Retire hides nothing and keeps the number; it only marks the entry. */
 export function RegistryRetireButton({
   recordId,
   identifier,

@@ -1,8 +1,3 @@
-/**
- * Settings > AI > Checks: run a fixed set of everyday tasks against a small
- * practice lab and see which pass. Without a model the tools are checked; with
- * a connected model it also checks what the model picks and proposes.
- */
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
@@ -80,7 +75,6 @@ async function startRun(toolsOnly: boolean): Promise<AiEvalRunRow> {
   return runSchema.parse(await response.json())
 }
 
-/** The history table's columns: when, how, the result, and the detail toggle. */
 function runColumnsFor(
   open: string | null,
   setOpen: (id: string | null) => void,
@@ -152,7 +146,6 @@ function runColumnsFor(
   ]
 }
 
-/** Run the tools alone, or the tools and the connected model. */
 function RunButtons({
   aiOn,
   pending,
@@ -176,7 +169,6 @@ function RunButtons({
   )
 }
 
-/** Earlier runs, with the chosen run's results below. */
 function RunHistory({
   runs,
   open,

@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { CheckList } from '#/components/record/inspector-sections'
 import type { CheckItem } from '#/components/record/inspector-sections'
 
-/** Every check state the badge map knows, with and without detail. */
 const items: CheckItem[] = [
   { id: 'c1', label: 'Units are canonical', state: 'pass' },
   {
@@ -47,14 +46,12 @@ type Story = StoryObj<typeof meta>
 
 export const AllStates: Story = {}
 
-/** Every check passing — the state a submitted revision aims for. */
 export const AllPassing: Story = {
   args: { items: items.filter((item) => item.state === 'pass') },
 }
 
 export const Empty: Story = { args: { items: [] } }
 
-/** Long labels truncate rather than pushing the badge off the row. */
 export const LongLabels: Story = {
   args: {
     items: [

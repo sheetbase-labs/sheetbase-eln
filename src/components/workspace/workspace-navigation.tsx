@@ -14,9 +14,9 @@ export interface WorkspaceOpenOptions {
   below?: boolean
   title?: string
   identifier?: string
-  /** Open a second pane on a page that is already open. */
+
   duplicate?: boolean
-  /** Which side of the target the new pane goes (default: after it). */
+
   before?: boolean
 }
 
@@ -36,10 +36,6 @@ type ClickLike = Pick<
   'button' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'
 >
 
-/**
- * A click the browser keeps for itself: another tab, a window, a download.
- * Shift is the browser's, except together with Alt, which opens a pane below.
- */
 export function isBrowserClick(
   event: Omit<ClickLike, 'altKey'> & { altKey?: boolean },
 ) {
@@ -51,14 +47,6 @@ export function isBrowserClick(
   )
 }
 
-/**
- * The one rule for activating an object (a registry row, an identifier such as
- * EXP-0142, a block's source link): it opens in the pane you are in, like any
- * other link, and Alt-click (or ⌥↵) opens it beside instead; Alt+Shift-click
- * opens it in a pane below. Returns true only when it opened a pane beside or
- * below; otherwise the caller lets the link run, or
- * navigates itself for a row or keyboard activation that has no link.
- */
 export function openBesideOnAlt(
   workspace: WorkspaceNavigation | null,
   href: string,
@@ -76,20 +64,13 @@ export function openBesideOnAlt(
   return true
 }
 
-/**
- * The click rule for a registry row, once: the row opens in the pane it was
- * clicked in, Alt-click opens it beside, Alt+Shift-click below, and the browser
- * keeps Ctrl, Meta, Shift and middle clicks. The returned handler serves both the name link
- * (which passes its event, so the link runs) and `RegistryGrid`'s `onRowClick`
- * (no event, so it navigates itself).
- */
 export function useOpenRow<T>(
   navigate: (options: { href: string }) => void,
   hrefFor: (row: T) => string | null,
   titleFor: (row: T) => string,
 ) {
   const workspace = useWorkspaceNavigation()
-  // Callers pass inline arrows; the handler stays stable so column memos do too.
+
   const latest = useRef({ hrefFor, titleFor })
 
   useEffect(() => {
@@ -114,30 +95,22 @@ export function useOpenRow<T>(
   )
 }
 
-/**
- * What a pane is allowed to do. Exactly one pane in a workspace is primary and
- * may edit; every other pane is read-only and pinned to the revision it shows.
- * A page outside a workspace (or a pane that is primary) is editable.
- */
 export interface PaneContextValue {
   paneId: string | null
   readOnly: boolean
-  /** Report that a newer revision than the pinned one exists (`S-16`). */
+
   reportNewer: (revision: string | undefined) => void
-  /** Report that the record on show is frozen, and why when it is known. */
+
   reportFrozen: (frozen: FrozenState) => void
-  /** Report that the record this page addresses doesn't exist. */
+
   reportMissing?: (missing: boolean) => void
-  /** Report the row this pane has selected, for panes linked to follow it. */
+
   reportSelection: (rowId: string | undefined) => void
-  /** Make this pane the one that edits; a no-op outside the workspace. */
+
   makePrimary?: () => void
-  /** The row the pane this one follows has selected, if it has one. */
+
   followedSelection?: string
-  /**
-   * The pane that edits while this one is read-only: its record's identifier
-   * when it has one, and whether it shows this same record.
-   */
+
   editingPane?: { identifier?: string; sameRecord: boolean }
 }
 
@@ -155,8 +128,6 @@ export function usePaneContext() {
   return useContext(PaneContext)
 }
 
-/** Tell the pane header that the record on show is frozen, so it reads
- * "Read-only · in review" or "Approved · locked" rather than "Editing". */
 export function useReportFrozen(frozen: FrozenState, skip = false) {
   const { reportFrozen } = useContext(PaneContext)
   useEffect(() => {
@@ -165,29 +136,19 @@ export function useReportFrozen(frozen: FrozenState, skip = false) {
   }, [reportFrozen, frozen, skip])
 }
 
-/**
- * A record page whose record isn't there reports it, so the pane header stops
- * calling the page "Editing" when there is nothing to edit.
- */
 export function useReportMissing(missing: boolean) {
   const { reportMissing } = useContext(PaneContext)
   useEffect(() => {
     reportMissing?.(missing)
 
-    // A page that goes away (or finds its record after all) stops claiming it.
     return () => reportMissing?.(false)
   }, [reportMissing, missing])
 }
 
-/** True when this page is shown in a pane that may not edit. */
 export function usePaneReadOnly() {
   return useContext(PaneContext).readOnly
 }
 
-/**
- * For a link in the shell, which sits outside the workspace: Alt-click opens
- * its page in a pane beside, Alt+Shift-click below. Anything else runs the link.
- */
 export function openAnchorBesideOnAlt(
   event: ClickLike & {
     currentTarget: Element
@@ -207,7 +168,6 @@ export function openAnchorBesideOnAlt(
 
 const BESIDE_EVENT = 'sheetbase:workspace-open-beside'
 
-/** For surfaces outside the workspace (the search palette): open a pane beside. */
 export function requestOpenBeside(
   href: string,
   title?: string,
@@ -225,7 +185,7 @@ export function registerOpenBeside(
     if (!(event instanceof CustomEvent)) return
 
     // SAFETY: `openBesideInPane` above is the only dispatcher of
-    // `BESIDE_EVENT`, and its detail is exactly `{ href, title, below }`.
+
     const { href, title, below } = event.detail as {
       href: string
       title?: string
@@ -242,7 +202,6 @@ export function registerOpenBeside(
 
 const LEAVE_EVENT = 'sheetbase:workspace-leave'
 
-/** Shell actions must obtain approval before changing the session/workspace. */
 export async function requestWorkspaceLeave(): Promise<boolean> {
   const approvals: Promise<boolean>[] = []
   window.dispatchEvent(

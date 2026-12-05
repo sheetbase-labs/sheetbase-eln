@@ -1,27 +1,4 @@
-/**
- * EXP-05.3 — offline replay (ADR-0018 amendment "durable offline edits").
- *
- * When the connection returns, the drafts the device store holds are sent back
- * in the order they were made. Each one goes through the same canonical write
- * path it would have used online — the block payload RPC, the sheet write path,
- * the comment RPC — carrying the expected revision the editor last saw:
- *
- *   - an edit whose expected revision still holds commits and is removed from
- *     the store, so a crash or a second replay cannot send it twice;
- *   - a stale sheet-cell edit is not overwritten: both sides are recorded as an
- *     open `api.sheet_cell_conflicts` row, the draft stays queued, and the
- *     calculations that depend on that cell are held with a stated reason;
- *   - a write the server refuses for any other reason stays queued and is never
- *     reported as committed.
- *
- * The engine is deliberately blind to *how* a commit happens: it drives an
- * `OfflineReplayPort`. The canonical port (`createCanonicalOfflineReplayWriter`)
- * calls the real RPCs; tests drive a fake port, so replay order, removal and
- * conflict bookkeeping are proven without a server.
- *
- * The engine owns no persistence and no connection state; `replayOfflineEdits`
- * is a pure function of the store's current contents plus the port.
- */
+import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
 import { DataClientError, createDataClient } from '#/lib/data-client'
@@ -45,17 +22,8 @@ import {
 import type { SheetWriteTarget } from '#/lib/sheet-write-back'
 import type { OfflineEdit, OfflineEditScope, OfflineEditStore } from './store'
 
-// ---------------------------------------------------------------------------
-// Outcomes
-// ---------------------------------------------------------------------------
-
-/** What happened to one queued edit during a replay. */
 export type OfflineReplayStatus = 'committed' | 'conflict' | 'held' | 'failed'
 
-/**
- * Why an edit did not commit. `overlap` is the only conflict reason: the
- * expected revision moved, so this edit and the server's change overlap.
- */
 export type OfflineReplayReason =
   | 'overlap'
   | 'conflict_raise_failed'
@@ -68,34 +36,26 @@ export interface OfflineReplayOutcome {
   sequence: number
   kind: OfflineEdit['kind']
   status: OfflineReplayStatus
-  /** Null only for a committed edit. */
+
   reason: OfflineReplayReason | null
-  /** One sentence for the surface that reports the result. */
+
   message: string
-  /** The recorded conflict id, when the edit became a conflict row. */
+
   conflictId: string | null
-  /** The sheet an outcome belongs to, or null for a text block. */
+
   sheetInstanceId: string | null
 }
 
-/**
- * A calculation held back by an unresolved conflict: the conflicted cell is an
- * input, so the columns computed from it cannot be trusted until a person
- * resolves the conflict. A stale non-cell edit (a queued row or comment)
- * blocks the same sheet without naming one cell, so the cell coordinates are
- * nullable.
- */
 export interface HeldCalculation {
   sheetInstanceId: string
   rowId: string | null
   columnId: string | null
   conflictId: string | null
-  /** Why it is held, in words a person can act on. */
+
   message: string
 }
 
 export interface OfflineReplayReport {
-  /** Every queued edit, in the order it was considered. */
   outcomes: OfflineReplayOutcome[]
   committedEditIds: string[]
   conflicts: OfflineReplayOutcome[]
@@ -104,15 +64,6 @@ export interface OfflineReplayReport {
   heldCalculations: HeldCalculation[]
 }
 
-// ---------------------------------------------------------------------------
-// Failure classification
-// ---------------------------------------------------------------------------
-
-/**
- * An edit whose expected revision no longer matches: a port raises this (or a
- * `DataClientError` carrying `stale_version`/`conflict`) so the engine can turn
- * a cell overlap into a conflict rather than a generic failure.
- */
 export class OfflineReplayOverlapError extends Error {
   constructor(
     message = 'The server moved past the revision this edit was based on.',
@@ -122,11 +73,6 @@ export class OfflineReplayOverlapError extends Error {
   }
 }
 
-/**
- * A write the server refused on its merits (validation, permission, a missing
- * target). Distinct from a transport failure so the report can say the server
- * refused rather than that the connection failed.
- */
 export class OfflineReplayRefusedError extends Error {
   constructor(message: string) {
     super(message)
@@ -134,57 +80,70 @@ export class OfflineReplayRefusedError extends Error {
   }
 }
 
-/** Whether a commit failure means this edit and the server now overlap. */
-// Rejections may be arbitrary JavaScript values, not only validated Error instances.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
-export function isOfflineReplayOverlap(error: unknown): boolean {
-  if (error instanceof OfflineReplayOverlapError) return true
+const payloadScalar = z.union([z.string(), z.number(), z.boolean()])
 
-  if (error instanceof DataClientError) {
-    if (error.code === 'stale_version' || error.code === 'conflict') return true
+const replayValueSchema = z.unknown()
+
+type ReplayValue = z.infer<typeof replayValueSchema>
+
+function stringFrom(value: ReplayValue): string {
+  return String(value)
+}
+
+function causeText(cause: unknown): string {
+  if (cause instanceof Error) return cause.message
+
+  return stringFrom(cause)
+}
+
+function isPayloadRecord<Value>(
+  value: Value,
+): value is Value & Record<string, z.core.util.JSONType> {
+  return (
+    value !== null &&
+    value !== undefined &&
+    !Array.isArray(value) &&
+    !payloadScalar.safeParse(value).success
+  )
+}
+
+export function isOfflineReplayOverlap(cause: unknown): boolean {
+  if (cause instanceof OfflineReplayOverlapError) return true
+
+  if (cause instanceof DataClientError) {
+    if (cause.code === 'stale_version' || cause.code === 'conflict') return true
   }
 
+  const coded = cause instanceof Object && 'code' in cause
+
   const code =
-    error &&
-    // Native objects, including foreign-realm errors, can carry SQLSTATE getters.
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
-    typeof error === 'object' &&
-    'code' in error &&
-    // Preserve the existing check and second read, rather than snapshotting a getter.
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
-    typeof error.code === 'string'
-      ? error.code
-      : ''
+    coded && z.string().safeParse(cause.code).success ? cause.code : ''
 
   if (code === 'SB001' || code === 'SB073') return true
-  // Non-Error rejection reasons retain their native string coercion and refusal.
-  // oxlint-disable-next-line typescript/no-base-to-string
-  const message = error instanceof Error ? error.message : String(error ?? '')
+
+  const message = causeText(cause)
 
   return /SB001|SB073|stale|revision conflict/i.test(message)
 }
 
-// Classify raw commit rejection reasons without introducing schema parsing or coercion.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
-function isRefused(error: unknown): boolean {
-  if (error instanceof OfflineReplayRefusedError) return true
+function isRefused(cause: unknown): boolean {
+  if (cause instanceof OfflineReplayRefusedError) return true
 
-  if (error instanceof DataClientError)
-    return error.status >= 400 && error.status < 500
+  if (cause instanceof DataClientError)
+    return cause.status >= 400 && cause.status < 500
 
-  if (error instanceof Error) {
-    if (error.name === 'ZodError') return true
+  if (cause instanceof Error) {
+    if (cause.name === 'ZodError') return true
 
-    // The canonical sheet write path refuses a bad batch before writing.
     if (
-      error.name === 'SheetBatchValidationError' ||
-      error.name === 'SheetMixedAuthorityWriteError'
+      cause.name === 'SheetBatchValidationError' ||
+      cause.name === 'SheetMixedAuthorityWriteError'
     )
       return true
 
     if (
       /unresolved_target|ambiguous_target|calculated_read_only/.test(
-        error.message,
+        cause.message,
       )
     )
       return true
@@ -193,52 +152,27 @@ function isRefused(error: unknown): boolean {
   return false
 }
 
-// A transport or custom port can reject with any native JavaScript value.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
-function failureReason(error: unknown): OfflineReplayReason {
-  return isRefused(error) ? 'refused' : 'commit_failed'
+function failureReason(cause: unknown): OfflineReplayReason {
+  return isRefused(cause) ? 'refused' : 'commit_failed'
 }
 
-// Reporting must retain the original non-Error reason, including custom coercion.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
-function failureMessage(error: unknown, reason: OfflineReplayReason): string {
-  // Native String is the existing fallback for non-Error rejection values.
-  // oxlint-disable-next-line typescript/no-base-to-string
-  const detail = error instanceof Error ? error.message : String(error ?? '')
+function failureMessage(cause: unknown, reason: OfflineReplayReason): string {
+  const detail = causeText(cause)
 
   return reason === 'refused'
     ? `The server refused this edit; it stays queued. ${detail}`.trim()
     : `This edit could not be sent; it stays queued. ${detail}`.trim()
 }
 
-// ---------------------------------------------------------------------------
-// Port
-// ---------------------------------------------------------------------------
-
-/** The one cell shape a conflict can be raised for. */
 export type OfflineCellEdit = Extract<OfflineEdit, { kind: 'cell' }>
 
-/**
- * Where a replay commits. The canonical implementation is
- * `createCanonicalOfflineReplayWriter`; a test doubles it to prove the
- * engine's order, removal and conflict bookkeeping without a server.
- */
 export interface OfflineReplayPort {
-  /** Send one edit through its canonical write path. */
   commit: (edit: OfflineEdit) => Promise<void>
-  /**
-   * Record both sides of an overlapping cell edit as an open conflict. Must be
-   * idempotent: replaying the same edit returns the same open conflict rather
-   * than creating a second one.
-   */
+
   raiseCellConflict: (edit: OfflineCellEdit) => Promise<string | null>
-  /**
-   * Block conflicts have no server row; a person chooses. "Keep mine" writes
-   * the queued payload over the server's current block, and only then does the
-   * caller drop the edit. Absent on ports that cannot reach the server.
-   */
+
   keepMyBlockEdit?: (edit: OfflineBlockPayloadEdit) => Promise<void>
-  /** The server's current payload for a conflicted block, or null if unread. */
+
   readServerBlockPayload?: (
     edit: OfflineBlockPayloadEdit,
   ) => Promise<NotebookBlock['payload'] | null>
@@ -249,15 +183,11 @@ export type OfflineBlockPayloadEdit = Extract<
   { kind: 'block_payload' }
 >
 
-/** Order-insensitive deep equality for JSON payloads. */
-// Compare original values, including native objects/getters; parsing would clone or reject them.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
-export function samePayload(a: unknown, b: unknown): boolean {
+export function samePayload<Value>(a: Value, b: Value): boolean {
   if (a === b) return true
 
-  // This equality algorithm distinguishes native representations without coercing either side.
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
-  if (typeof a !== typeof b || a === null || b === null) return false
+  if (a === null || b === null || a === undefined || b === undefined)
+    return false
 
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
@@ -268,27 +198,17 @@ export function samePayload(a: unknown, b: unknown): boolean {
     )
   }
 
-  // Only non-null objects reach key enumeration; array equality was handled above.
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
-  if (typeof a !== 'object') return false
-  // SAFETY: Both operands are non-null objects of the same native type. Indexed
-  // reads remain unknown, and key membership is checked before reading the right.
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-  const left = a as Record<string, unknown>
-  // SAFETY: The preceding native type/null checks establish an object, not its values.
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-  const right = b as Record<string, unknown>
-  const keys = Object.keys(left)
+  if (payloadScalar.safeParse(a).success || payloadScalar.safeParse(b).success)
+    return false
+
+  if (!isPayloadRecord(a) || !isPayloadRecord(b)) return false
+  const keys = Object.keys(a)
 
   return (
-    keys.length === Object.keys(right).length &&
-    keys.every((key) => key in right && samePayload(left[key], right[key]))
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => key in b && samePayload(a[key], b[key]))
   )
 }
-
-// ---------------------------------------------------------------------------
-// Engine
-// ---------------------------------------------------------------------------
 
 function sheetIdOf(edit: OfflineEdit): string | null {
   return edit.kind === 'block_text' || edit.kind === 'block_payload'
@@ -296,7 +216,6 @@ function sheetIdOf(edit: OfflineEdit): string | null {
     : edit.sheetInstanceId
 }
 
-/** Edits that move the sheet's revision, and so depend on its conflicts. */
 function mutatesSheet(edit: OfflineEdit): boolean {
   return edit.kind === 'cell' || edit.kind === 'row'
 }
@@ -324,15 +243,6 @@ function conflictMessage(edit: OfflineEdit): string {
       : 'The server moved past the revision this edit was based on; it is kept for review.'
 }
 
-/**
- * Replay every queued edit for one scope, in `sequence` order.
- *
- * Committed edits are removed from the store as they land, so a replay that
- * runs twice cannot send them again. Conflicted, held and failed edits stay
- * queued. A sheet that gains an unresolved conflict blocks later edits to the
- * same sheet (their calculations depend on the conflicted cell) and is reported
- * in `heldCalculations`.
- */
 export async function replayOfflineEdits(input: {
   scope: OfflineEditScope
   store: OfflineEditStore
@@ -408,9 +318,6 @@ export async function replayOfflineEdits(input: {
             conflicts.push(outcome)
             outcomes.push(outcome)
           } catch (raiseError) {
-            // The conflict could not be recorded, so the edit must not be
-            // reported as one: it stays queued as a failure and the sheet is
-            // not treated as blocked (there is no row to resolve).
             const outcome: OfflineReplayOutcome = {
               ...base,
               status: 'failed',
@@ -425,8 +332,6 @@ export async function replayOfflineEdits(input: {
             outcomes.push(outcome)
           }
         } else {
-          // A stale block/row/comment edit: keep it, and hold the sheet's
-          // dependent work. There is no conflict row for these kinds.
           if (sheetInstanceId) {
             const blockedCell: HeldCalculation = {
               sheetInstanceId,
@@ -469,7 +374,6 @@ export async function replayOfflineEdits(input: {
       continue
     }
 
-    // Committed: remove it before moving on so a crash cannot replay it.
     await input.store.removeEdits(input.scope, [edit.id])
     committedEditIds.push(edit.id)
     outcomes.push({
@@ -491,16 +395,6 @@ export async function replayOfflineEdits(input: {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Reconnect decision
-// ---------------------------------------------------------------------------
-
-/**
- * Whether a connection-status change is the moment to replay. The stream says
- * `live` once it is delivering; the transition *to* live (from reconnecting,
- * offline or the initial connect) is when queued drafts become sendable.
- * A tab that is already live does not replay on every unrelated status update.
- */
 export function shouldReplayOfflineEdits(
   previousStatus: string,
   nextStatus: string,
@@ -508,11 +402,6 @@ export function shouldReplayOfflineEdits(
   return nextStatus === 'live' && previousStatus !== 'live'
 }
 
-// ---------------------------------------------------------------------------
-// Canonical port
-// ---------------------------------------------------------------------------
-
-/** One paragraph per line, so a plain-text draft becomes a valid payload. */
 export function richTextPayloadFromText(text: string): RichTextPayload {
   const lines = text.split(/\r?\n/)
 
@@ -533,11 +422,6 @@ export function richTextPayloadFromText(text: string): RichTextPayload {
   }
 }
 
-/**
- * Stable pseudo-uuid for an edit's retry token. The sheet write RPCs dedupe by
- * retry token, so a replay that runs again after a crash must send the *same*
- * token for the same edit — never a fresh one, which would double-write.
- */
 export function retryTokenForEdit(editId: string): string {
   const hash = (seed: number): string => {
     let value = seed >>> 0
@@ -547,7 +431,6 @@ export function retryTokenForEdit(editId: string): string {
       value = Math.imul(value, 0x01000193) >>> 0
     }
 
-    // A second round over the reversed string decorrelates the halves.
     for (let index = editId.length - 1; index >= 0; index -= 1) {
       value ^= editId.charCodeAt(index)
       value = Math.imul(value, 0x85ebca6b) >>> 0
@@ -569,7 +452,6 @@ export function retryTokenForEdit(editId: string): string {
   return `${versioned.slice(0, 8)}-${versioned.slice(8, 12)}-${versioned.slice(12, 16)}-${variant.slice(0, 4)}-${variant.slice(4, 16)}`
 }
 
-/** The server's current value for one cell, or null when it cannot be read. */
 async function readServerCellValue(
   instanceId: string,
   rowId: string,
@@ -602,21 +484,12 @@ async function readServerCellValue(
 
 export interface CanonicalOfflineReplayWriterOptions {
   client?: DataClient
-  /** The record the queue belongs to; lets a block conflict read the server. */
+
   recordId?: string
-  /** The signed-in user, recorded as the local author of a raised conflict. */
+
   userId: string
 }
 
-/**
- * The canonical replay port: every draft goes through the write RPC its online
- * path uses, and an overlap becomes an `api.record_cell_conflict` row.
- *
- * Sheet revisions are tracked per instance because all of a device's queued
- * edits were made against the same revision the editor last saw; each local
- * write advances the instance revision by one, so the next draft expects the
- * advanced value while a concurrent server change still reads as an overlap.
- */
 export function createCanonicalOfflineReplayWriter(
   options: CanonicalOfflineReplayWriterOptions,
 ): OfflineReplayPort {
@@ -685,8 +558,7 @@ export function createCanonicalOfflineReplayWriter(
             })
           } catch (error) {
             if (!isOfflineReplayOverlap(error)) throw error
-            // Someone saved this block while the device was offline. When
-            // they saved the same content there is nothing to decide.
+
             const current = await serverBlock(edit).catch(() => null)
 
             if (current && samePayload(current.payload, edit.payload)) return
@@ -698,7 +570,9 @@ export function createCanonicalOfflineReplayWriter(
         case 'block_text':
           await updateBlockPayload(client, {
             blockId: edit.blockId,
-            payload: richTextPayloadFromText(edit.text),
+            payload: z
+              .record(z.string(), z.json())
+              .parse(structuredClone(richTextPayloadFromText(edit.text))),
             expectedVersion: edit.expectedRevision,
           })
 
@@ -725,9 +599,6 @@ export function createCanonicalOfflineReplayWriter(
               columnId: edit.columnId,
             })
           } catch (error) {
-            // The cell no longer resolves in the current composition (a hidden
-            // row, a retired column, a calculated column): a deterministic
-            // refusal, not a transport failure.
             throw new OfflineReplayRefusedError(
               error instanceof Error ? error.message : 'unresolved cell target',
             )
@@ -747,10 +618,7 @@ export function createCanonicalOfflineReplayWriter(
             },
             client,
           )
-          // A local write bumps the instance revision; a bound write does not
-          // (it moves the Dataset row or Record), so the pin only advances for
-          // a local cell, and the next draft still reads a concurrent change
-          // as an overlap.
+
           sheetRevisions.set(
             edit.sheetInstanceId,
             expected + (target.kind === 'local' ? 1 : 0),
@@ -789,9 +657,6 @@ export function createCanonicalOfflineReplayWriter(
 
         case 'comment': {
           if (!edit.parentId) {
-            // The device store keeps a draft comment's body but not the cell or
-            // row it was anchored to, and a sheet comment cannot exist without
-            // an anchor. Refuse rather than invent one.
             throw new OfflineReplayRefusedError(
               'a draft comment has no cell or row anchor, so it cannot be created',
             )

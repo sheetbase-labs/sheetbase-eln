@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { FieldForm, readFieldValues } from '#/components/plugins/field-form'
@@ -19,25 +18,18 @@ import type { RunnerItem } from '#/lib/extensions/runner-points'
 
 export type PublisherItem = RunnerItem<ExtensionPublisherDeclaration>
 
-/** What the publishing server answers once the other system has taken the rows. */
 const sentSchema = z.object({
   message: z.string(),
   link: z.string().optional(),
   rows: z.number(),
 })
 
-/** A refusal the publishing server states, before the other system has taken anything. */
 const refusalSchema = z.object({
   error: z.object({ message: z.string().optional() }).optional(),
 })
 
 type Sent = z.infer<typeof sentSchema>
 
-/**
- * Sends a dataset to another system with a plugin publisher. It says where the
- * data will go before anything leaves, asks for whatever the publisher needs,
- * and reports exactly what the other system answered.
- */
 export function PublishDialog({
   publisher,
   datasetName,
@@ -52,16 +44,21 @@ export function PublishDialog({
   const declaration = publisher.declaration
   const [values, setValues] = useState<FieldValues>({})
   const [missing, setMissing] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+  const [sent, setSent] = useState<Sent | null>(null)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Publishing sends a dataset to another system and changes no local query, so there is nothing here to invalidate.
-  const send = useMutation({
-    mutationFn: async (): Promise<Sent | undefined> => {
+  async function send() {
+    setPending(true)
+    setError(null)
+
+    try {
       const parameters = readFieldValues(declaration.parameters, values)
 
       if (!parameters.ok) {
         setMissing(parameters.missing[0])
 
-        return undefined
+        return
       }
 
       setMissing(null)
@@ -90,15 +87,23 @@ export function PublishDialog({
         )
       }
 
-      const sent = sentSchema.safeParse(await response.json().catch(() => null))
+      const parsed = sentSchema.safeParse(
+        await response.json().catch(() => null),
+      )
 
-      if (!sent.success) throw new Error(t('plugins.publish.couldNotSend'))
+      if (!parsed.success) throw new Error(t('plugins.publish.couldNotSend'))
 
-      return sent.data
-    },
-  })
-
-  const sent = send.data
+      setSent(parsed.data)
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause
+          : new Error(t('plugins.publish.couldNotSend')),
+      )
+    } finally {
+      setPending(false)
+    }
+  }
 
   return (
     <Dialog
@@ -125,7 +130,7 @@ export function PublishDialog({
               fields={declaration.parameters}
               values={values}
               onChange={setValues}
-              disabled={send.isPending || Boolean(sent)}
+              disabled={pending || Boolean(sent)}
             />
           ) : null}
           {missing ? (
@@ -133,9 +138,9 @@ export function PublishDialog({
               {t('plugins.import.needs', { name: missing })}
             </p>
           ) : null}
-          {send.error ? (
+          {error ? (
             <Banner tone="bad" title={t('plugins.publish.notSent')}>
-              {send.error.message}
+              {error.message}
             </Banner>
           ) : null}
           {sent ? (
@@ -168,10 +173,10 @@ export function PublishDialog({
             <Button
               type="button"
               variant="primary"
-              disabled={send.isPending}
-              onClick={() => send.mutate()}
+              disabled={pending}
+              onClick={() => void send()}
             >
-              {send.isPending
+              {pending
                 ? t('plugins.publish.sending')
                 : t('plugins.publish.send')}
             </Button>

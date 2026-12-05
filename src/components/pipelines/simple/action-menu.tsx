@@ -9,18 +9,11 @@ import type { CatalogueContext } from '#/lib/pipelines/simple/catalogue'
 import { KEEP_KINDS } from '#/lib/pipelines/simple/recipe'
 import type { RecipeAction } from '#/lib/pipelines/simple/recipe'
 
-/** The board lists these in two columns: asking and flagging on the left, what it can change on the right. */
 const COLUMNS = [
   ['flag', 'ask', 'notify'],
   ['eln', 'keep'],
 ] as const
 
-/**
- * The "and…" menu: everything Simple can do, in groups. Run code is listed so
- * a person sees where Simple stops, with the way to Standard beside it. The
- * actions that are never offered (signing, approving, deleting) are said once
- * at the bottom.
- */
 export function ActionMenu({
   context,
   hasKeep,
@@ -29,9 +22,9 @@ export function ActionMenu({
   onConvert,
 }: {
   context: CatalogueContext
-  /** A recipe keeps its results once, so the keep lines go when one is there. */
+
   hasKeep: boolean
-  /** A recipe that starts on an event has no rows: it can tell people, not work on rows. */
+
   withoutSnapshot?: boolean
   onPick: (action: RecipeAction) => void
   onConvert: () => void
@@ -54,8 +47,11 @@ export function ActionMenu({
   const groupLabel = (group: string) => words('catalogue.groups')(group)
 
   return (
-    // react-doctor-disable-next-line react-doctor/prefer-html-dialog -- this is the body of a popover the recipe opens beside its chip, not a modal.
-    <div role="dialog" aria-label={t('features.pipelineSimple.catalogue.aria')}>
+    <dialog
+      open
+      aria-label={t('features.pipelineSimple.catalogue.aria')}
+      className="static m-0 w-full max-w-none border-0 bg-transparent p-0 text-inherit"
+    >
       <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
         <Icon name="search" size={14} className="text-fg-muted" />
         <input
@@ -118,11 +114,10 @@ export function ActionMenu({
         <Icon name="lock" size={12} />
         {t('features.pipelineSimple.catalogue.never')}
       </div>
-    </div>
+    </dialog>
   )
 }
 
-/** Where Simple stops: running code needs Standard, with the way there beside it. */
 function CodeRows({ onConvert }: { onConvert: () => void }) {
   const groupLabel = words('catalogue.groups')
 

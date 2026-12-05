@@ -1,18 +1,40 @@
-/**
- * The experiment Samples tab shows each sample's parent and volume, and the
- * Files tab shows what each file fed.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen } from '@testing-library/react'
-import * as React from 'react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-import type * as router from '@tanstack/react-router'
 
 import { ExperimentFiles } from './-files-tab'
 import { ExperimentSamples } from './-samples-tab'
 
-const dataClient = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn() }))
+const reads = vi.hoisted(() => {
+  const urls: string[] = []
+  let rows: (url: URL) => unknown[] = () => []
+
+  vi.stubGlobal(
+    'fetch',
+    async (input: RequestInfo | URL): Promise<Response> => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        'http://localhost',
+      )
+
+      urls.push(url.pathname)
+
+      return Response.json(rows(url))
+    },
+  )
+
+  return {
+    urls,
+    respond: (next: (url: URL) => unknown[]) => void (rows = next),
+  }
+})
 
 for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   Object.defineProperty(HTMLElement.prototype, prop, {
@@ -21,45 +43,46 @@ for (const prop of ['offsetHeight', 'clientHeight'] as const) {
   })
 }
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The router's Link needs a navigation context a lone tab has none of; every other export stays the library's own.
-vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof router>()),
-  Link: ({ to, children }: { to?: string; children?: React.ReactNode }) => (
-    <a href={to ?? '#'}>{children}</a>
-  ),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Both tabs read through the shared client, which opens over the app's transport at import time; the double answers the rows the assertions describe.
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  notebookDataClient: dataClient,
-}))
-
-function renderTab(node: React.ReactNode) {
+function renderTab(node: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 
+  const root = createRootRoute({ component: () => <>{node}</> })
+
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
   return render(
-    <QueryClientProvider client={client}>{node}</QueryClientProvider>,
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
   )
 }
 
-beforeEach(() => dataClient.list.mockReset())
+beforeEach(() => {
+  reads.urls.length = 0
+  reads.respond(() => [])
+})
 
 afterEach(cleanup)
 
 describe('ExperimentSamples', () => {
   it('lists each sample with its parent and volume', async () => {
-    dataClient.list.mockImplementation(async (resource: string, q: string) => {
-      if (resource === 'record_links' && q.includes('source_record_id=eq.')) {
+    reads.respond((url) => {
+      if (
+        url.pathname.endsWith('/record_links') &&
+        url.search.includes('source_record_id=eq.')
+      ) {
         return [
           { id: 'l1', target_kind: 'sample', target_record_id: 's1' },
           { id: 'l2', target_kind: 'sample', target_record_id: 's2' },
         ]
       }
 
-      if (resource === 'record_links') {
+      if (url.pathname.endsWith('/record_links')) {
         return [
           {
             source_record_id: 's1',
@@ -69,7 +92,7 @@ describe('ExperimentSamples', () => {
         ]
       }
 
-      if (resource === 'records') {
+      if (url.pathname.endsWith('/records')) {
         return [
           {
             id: 's1',
@@ -99,7 +122,7 @@ describe('ExperimentSamples', () => {
 
 describe('ExperimentFiles', () => {
   it('shows the empty state when the experiment has no files', async () => {
-    dataClient.list.mockResolvedValue([])
+    reads.respond(() => [])
     renderTab(<ExperimentFiles expId="exp-1" />)
     expect(await screen.findAllByText(/file/i)).not.toHaveLength(0)
   })

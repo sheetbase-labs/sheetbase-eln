@@ -3,25 +3,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ObjectStorage } from './file-storage'
 import { WopiLocks, signWopiToken } from './office-editor'
-
-const select = vi.fn()
-const store = vi.fn()
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `wopi-routes` imports this read directly and takes no transport parameter for it; the double answers the two tables this suite needs, and the assertions are on the WOPI statuses and headers that read produces.
-vi.mock('#/lib/request-auth', () => ({ postgrestSelect: select }))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The save path is imported directly by `wopi-routes`; this suite proves what the WOPI PUT returns and what it asks the shared version path to store, so the double records that one call.
-vi.mock('#/lib/file-routes', () => ({ storeFileVersion: store }))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The route falls back to the process-wide storage client, which needs real object storage; every call here passes its own storage double, so this module only has to load.
-vi.mock('#/lib/file-storage', () => ({ getObjectStorage: vi.fn() }))
-
-const {
+import {
   handleCheckFileInfo,
   handleGetFile,
   handleLockOperation,
   handlePutFile,
-} = await import('./wopi-routes')
+} from './wopi-routes'
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
+  process.env.FORMULA_DATABASE_URL =
+    'postgresql://test:test@localhost:5432/test'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-thirty-two-characters'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
+})
+
+const select = vi.fn()
+const store = vi.fn()
 
 const SECRET = 's'.repeat(40)
 
@@ -64,6 +62,8 @@ function deps(locks = new WopiLocks()) {
     locks,
     storage,
     mintToken: async () => 'pg-token',
+    select,
+    store,
   }
 }
 

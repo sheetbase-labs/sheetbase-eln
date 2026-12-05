@@ -1,15 +1,9 @@
 import { CodeEditor } from '#/components/code-editor/code-editor'
 import { sqlTokens } from '#/lib/pipelines/code-tokens'
 
-/** A line of the editor, in px, and what the box adds around its lines. */
 const LINE = 19
 const FRAME = 18
 
-/**
- * The editor for a SQL statement: the shared code editor with keywords,
- * strings, numbers, comments and {{parameters}} coloured. The colouring is
- * cosmetic: the server checks the statement.
- */
 export function SqlEditor({
   value,
   onChange,

@@ -1,14 +1,3 @@
-/**
- * INT-03 — server-side enterprise connector operations endpoint.
- *
- * POST /api/connectors/source with an `operation` discriminator:
- *   test | discover | preview | import
- *
- * The browser never reaches the external system directly and never receives
- * decrypted credentials; every operation resolves the session server-side
- * and returns bounded, safe payloads. Errors use the same envelope as the
- * rest of the API (`{ error: { code, message } }`).
- */
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'

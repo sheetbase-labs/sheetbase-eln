@@ -1,8 +1,3 @@
-/**
- * How many flagged values the analysis's charts use, for the strip above the
- * charts. Kept apart from `analysis-document.tsx` because it is a calculation,
- * not a screen.
- */
 import { chartUsedFieldIds } from '#/lib/chart-data'
 import type { ResolvedDataset } from '#/lib/chart-data'
 import type { ChartSpec } from '#/lib/chart-spec'
@@ -12,7 +7,6 @@ export interface ExclusionCounts {
   rows: number
 }
 
-/** Flagged values across every field the charts use. */
 export function exclusionCounts(
   dataset: ResolvedDataset | null,
   charts: readonly ChartSpec[],

@@ -4,16 +4,10 @@ import { pictogramName } from '#/lib/material-safety'
 import type { GhsPictogram as GhsCode } from '#/lib/material-safety'
 import { cn } from '#/lib/utils'
 
-/**
- * The nine GHS hazard pictograms, drawn as the standard red-bordered diamond with
- * the black symbol. The diamond stays white in the dark theme because it is a
- * physical label: its colours carry the meaning.
- */
 const RED = '#d4001a'
 const INK = '#111'
 
 const SYMBOLS: Record<GhsCode, ReactNode> = {
-  // Exploding bomb.
   GHS01: (
     <>
       <circle cx="46" cy="62" r="13" fill={INK} />
@@ -29,14 +23,14 @@ const SYMBOLS: Record<GhsCode, ReactNode> = {
       />
     </>
   ),
-  // Flame.
+
   GHS02: (
     <path
       d="M50 24 C52 34 62 40 62 54 C62 62 58 70 50 71 C42 70 38 62 38 54 C38 48 41 44 44 41 C44 47 47 49 49 49 C47 42 48 32 50 24 Z"
       fill={INK}
     />
   ),
-  // Flame over a circle.
+
   GHS03: (
     <>
       <circle cx="50" cy="63" r="10" fill="none" stroke={INK} strokeWidth="5" />
@@ -47,7 +41,7 @@ const SYMBOLS: Record<GhsCode, ReactNode> = {
       <path d="M34 78 H66" stroke={INK} strokeWidth="4" strokeLinecap="round" />
     </>
   ),
-  // Gas cylinder.
+
   GHS04: (
     <>
       <rect x="41" y="38" width="18" height="38" rx="8" fill={INK} />
@@ -56,7 +50,7 @@ const SYMBOLS: Record<GhsCode, ReactNode> = {
       <rect x="42" y="49" width="16" height="3.5" fill="#fff" />
     </>
   ),
-  // Corrosion: two vessels dripping on a hand and a bar.
+
   GHS05: (
     <>
       <path d="M32 28 H46 L44 42 H34 Z" fill={INK} />
@@ -78,7 +72,7 @@ const SYMBOLS: Record<GhsCode, ReactNode> = {
       <rect x="28" y="76" width="44" height="4" rx="1" fill={INK} />
     </>
   ),
-  // Skull and crossbones.
+
   GHS06: (
     <>
       <path
@@ -108,14 +102,14 @@ const SYMBOLS: Record<GhsCode, ReactNode> = {
       />
     </>
   ),
-  // Exclamation mark.
+
   GHS07: (
     <>
       <path d="M45.5 26 H54.5 L53 58 H47 Z" fill={INK} />
       <circle cx="50" cy="68" r="5" fill={INK} />
     </>
   ),
-  // Health hazard: a figure with a star in the chest.
+
   GHS08: (
     <>
       <circle cx="50" cy="31" r="7" fill={INK} />
@@ -129,7 +123,7 @@ const SYMBOLS: Record<GhsCode, ReactNode> = {
       />
     </>
   ),
-  // Environment: a dead tree and a fish.
+
   GHS09: (
     <>
       <path
@@ -161,10 +155,10 @@ export function GhsPictogram({
   decorative = false,
 }: {
   code: GhsCode
-  /** Width and height in pixels. */
+
   size?: number
   className?: string
-  /** True when the name is already shown beside the pictogram. */
+
   decorative?: boolean
 }) {
   const name = pictogramName(code)

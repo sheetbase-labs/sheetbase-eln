@@ -1,6 +1,6 @@
 # External API OpenAPI (API-03)
 
-Use [`external-api-v0.json`](./external-api-v0.json) with this
+Use `external-api-v0.json` with this
 README. You do not need to read application source to integrate.
 
 This file is generated from source and is not committed (it is git-ignored), so

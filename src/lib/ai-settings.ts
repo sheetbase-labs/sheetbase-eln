@@ -5,14 +5,6 @@ import { defaultAiFeatureFlags } from './ai-feature-flags'
 import type { AiFeatureFlags } from './ai-feature-flags'
 import { MODEL_NAMES } from './metrics'
 
-/**
- * AI-04 — workspace AI policy wire contract.
- *
- * The policy selects a deployment provider profile and bounds every call. It
- * carries no secret: a profile names an environment variable, and the key
- * never leaves the server. `enabled` is the workspace kill switch.
- */
-
 export const AI_SETTINGS_MAX_TOKENS_CEILING = 5_000_000
 export const AI_SETTINGS_MAX_COST_CEILING = 500_000_000
 export const AI_SETTINGS_DEFAULT_MAX_TOKENS = 1_000_000
@@ -51,7 +43,7 @@ export interface AiSettingsView {
   profiles: PublicProviderProfile[]
   providerConfigError: string | null
   canManage: boolean
-  /** Why the assistant will or will not serve a request right now. */
+
   readiness: AiReadiness
 }
 
@@ -126,7 +118,6 @@ export function defaultWorkspaceAiSettings(): WorkspaceAiSettings {
   }
 }
 
-/** Resolve the assistant's current operating mode without calling anything. */
 export function aiReadiness(
   settings: WorkspaceAiSettings,
   profiles: PublicProviderProfile[],
@@ -165,7 +156,6 @@ export function aiReadiness(
   }
 }
 
-/** Human-readable readiness, used by settings and the assistant panel. */
 export function aiReadinessMessage(readiness: AiReadiness): string {
   if (readiness.ready) {
     return readiness.mode === 'built-in'

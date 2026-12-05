@@ -1,8 +1,3 @@
-/**
- * What a plate run would be, shown before it is saved: how many wells, the
- * headline numbers and the plate itself, plus the inputs that name its control
- * columns.
- */
 import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 import type { AssayWell, PlateAnalysis, PlateReadout } from '#/lib/plate-assay'
@@ -10,7 +5,6 @@ import type { PlateFormat } from '#/lib/plate-map'
 
 import { PlateMapPanel, PlateStats } from './plate-run-summary'
 
-/** Which columns hold the controls, when the file has no roles. */
 export function ControlColumns({
   negative,
   positive,
@@ -20,7 +14,7 @@ export function ControlColumns({
 }: {
   negative: string
   positive: string
-  /** The columns were worked out from the plate, not typed. */
+
   guessed: boolean
   onNegative: (value: string) => void
   onPositive: (value: string) => void
@@ -54,7 +48,6 @@ export function ControlColumns({
   )
 }
 
-/** The one line under the plate: what was read, and in what shape. */
 function previewLine(input: {
   readCount: number
   controls: number
@@ -97,7 +90,7 @@ export function PlatePreview({
   wells: AssayWell[]
   readout: PlateReadout
   skipped: string[]
-  /** The plate is read off a standard curve, so its wells are standards, not controls. */
+
   quantify?: boolean
 }) {
   const standards = wells.filter((w) => w.role === 'standard').length

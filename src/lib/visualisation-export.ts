@@ -1,7 +1,3 @@
-/**
- * SCI-04 figure export. Serialises the plotted SVG, not application chrome.
- */
-
 export const EXPORT_PRESETS = {
   notebook: { width: 720, height: 420, scale: 1 },
   presentation: { width: 1280, height: 720, scale: 2 },
@@ -35,7 +31,7 @@ export function serialiseChartSvg(
 ): string {
   if (!svgEl) return '<!-- Sheetbase: no chart rendered at export time -->'
   // SAFETY: cloneNode(true) of an SVGSVGElement returns an SVGSVGElement; the DOM
-  // signature widens it to Node because the same method serves every element.
+
   const clone = svgEl.cloneNode(true) as SVGSVGElement
   clone.setAttribute('width', String(settings.width))
   clone.setAttribute('height', String(settings.height))
@@ -56,49 +52,40 @@ export function svgContainsFigure(svg: string): boolean {
   return svg.includes('<svg') && !svg.includes('no chart rendered')
 }
 
-/** Rasterise an SVG string to a PNG blob. Browser-only. */
 export async function rasteriseSvgToPng(
   svg: string,
   settings: FigureExportSettings,
 ): Promise<Blob> {
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-  // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke -- The `finally` below revokes this URL on both the success and failure paths.
-  const url = URL.createObjectURL(blob)
+  const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 
-  try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image()
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new Error('SVG rasterisation failed'))
-      img.src = url
-    })
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('SVG rasterisation failed'))
+    img.src = source
+  })
 
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(settings.width * settings.scale)
-    canvas.height = Math.round(settings.height * settings.scale)
-    const ctx = canvas.getContext('2d')
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(settings.width * settings.scale)
+  canvas.height = Math.round(settings.height * settings.scale)
+  const ctx = canvas.getContext('2d')
 
-    if (!ctx) throw new Error('Canvas is unavailable')
+  if (!ctx) throw new Error('Canvas is unavailable')
 
-    if (settings.background === 'opaque') {
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-    }
-
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
-
-    const png = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (result) =>
-          result ? resolve(result) : reject(new Error('PNG encoding failed')),
-        'image/png',
-      )
-    })
-
-    return png
-  } finally {
-    URL.revokeObjectURL(url)
+  if (settings.background === 'opaque') {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
   }
+
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) =>
+        result ? resolve(result) : reject(new Error('PNG encoding failed')),
+      'image/png',
+    )
+  })
 }
 
 export async function copySvgToClipboard(svg: string): Promise<boolean> {
@@ -111,13 +98,6 @@ export async function copySvgToClipboard(svg: string): Promise<boolean> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// VIEW-04 — provenance-stamped representation export. String-based (no DOM)
-// so frozen evidence bytes are deterministic and testable in Node. Reuses
-// EXPORT_PRESETS / FigureExportSettings above — no new export engine.
-// ---------------------------------------------------------------------------
-
-/** R5-STUDIO-01: the statistical method an analysis export reports. */
 export interface FigureProvenanceMethod {
   id: string
   version: number
@@ -125,27 +105,21 @@ export interface FigureProvenanceMethod {
   runner: string
 }
 
-/** One assumption check as reported, including a failing one. */
 export interface FigureProvenanceCheck {
   id: string
   status: string
   detail: string
 }
 
-/** Source identity stamped into every representation export. */
 export interface FigureProvenanceStamp {
   kind: string
   datasetId: string | null
   versionId: string | null
-  /** Pinned-config version (ChartSpec / PlateMapSpec / analysis definition). */
+
   configVersion: number
-  /** Export wall-clock time, ISO-8601. Callers pin this for byte-identical rebuilds. */
+
   exportedAt: string
-  /**
-   * R5-STUDIO-01: analysis exports name the method they ran and every
-   * assumption check they reported — a citation still describes its model.
-   * Other kinds omit both.
-   */
+
   method?: FigureProvenanceMethod
   checks?: FigureProvenanceCheck[]
 }
@@ -162,11 +136,6 @@ function escapeXmlComment(text: string): string {
   return text.replace(/--/g, '—')
 }
 
-/**
- * Human-readable provenance line for figure footers and CSV headers.
- * Live exports (no version pin) say `live` explicitly so a reader never
- * mistakes them for frozen evidence.
- */
 export function buildFigureProvenanceLine(
   stamp: FigureProvenanceStamp,
 ): string {
@@ -186,7 +155,6 @@ export function buildFigureProvenanceLine(
   return parts.join(' · ')
 }
 
-/** Resolve an export preset into figure settings (dimensions + scale). */
 export function presetFigureExport(
   preset: ExportPresetId,
   overrides?: Partial<FigureExportSettings>,
@@ -202,12 +170,6 @@ export function presetFigureExport(
   }
 }
 
-/**
- * Stamp a serialised SVG figure with provenance: an XML comment carrying the
- * full identity plus a visible `<text>` footer line. Pure string surgery —
- * deterministic for a fixed stamp. When `includeProvenance` is false the SVG
- * passes through untouched.
- */
 export function stampFigureSvg(
   svg: string,
   stamp: FigureProvenanceStamp,
@@ -229,7 +191,6 @@ export function stampFigureSvg(
   return `${withComment.slice(0, closeAt)}${footer}${withComment.slice(closeAt)}`
 }
 
-/** `#`-prefixed header block for data (CSV) exports. */
 export function buildDataExportHeaderLines(
   stamp: FigureProvenanceStamp,
 ): string[] {
@@ -262,10 +223,6 @@ function csvEscapeCell(value: string | number | null): string {
   return /[",\n#]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-/**
- * Serialise materialised rows to CSV under a provenance header block.
- * Deterministic for fixed inputs: same stamp + columns + rows → same bytes.
- */
 export function serialiseRepresentationCsv(input: {
   columns: string[]
   rows: Array<Array<string | number | null>>

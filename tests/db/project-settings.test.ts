@@ -1,8 +1,3 @@
-/**
- * PROJ-03.2 — the project's require_independent_reviewer setting is enforced
- * by a signature trigger: when set, the approving reviewer must not be the
- * author, and only admins can change the setting.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -99,9 +94,7 @@ async function asAuthenticated(userId: string): Promise<Client> {
 }
 
 let signatureSeq = 0
-// Signatures are written through api.sign_revision (SECURITY DEFINER); the
-// independence trigger is exercised here by inserting directly as the
-// migrator, which still fires BEFORE INSERT triggers.
+
 async function sign(_client: Client, signerUserId: string) {
   signatureSeq += 1
   const id = `00000000-0000-4000-8000-0000000091${String(signatureSeq).padStart(2, '0')}`
@@ -145,7 +138,7 @@ describe('project settings', () => {
       `SELECT api.update_project_settings('${PROJECT}', NULL, true, NULL)`,
     )
     await expect(sign(admin, AUTHOR)).rejects.toMatchObject({ code: 'SB008' })
-    // A different reviewer is allowed.
+
     await expect(sign(admin, REVIEWER)).resolves.toBeTruthy()
   })
 })

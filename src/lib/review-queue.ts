@@ -1,12 +1,3 @@
-/**
- * The review queue: what the Inbox's "Waiting on your review" group says about
- * each review, and the step that opens the next one after a decision.
- *
- * Both read what the database already holds. The round is the position of a
- * submission among the record's submissions, the author is who submitted it,
- * and the checks line comes from the latest `review_check_results` row for the
- * revision. Nothing here writes.
- */
 import { useCallback, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -22,16 +13,14 @@ import { itemLink } from './work-items/destination'
 import { fetchWorkItems, workItemsQueryKeys } from './work-items/data'
 import type { WorkItem } from './work-items/data'
 
-/** What the queue row says about one review. */
 export interface ReviewQueueFact {
-  /** Who submitted it. */
   submittedBy: string
   submittedAt: string
-  /** 1 for the first submission of the record, 2 for the one after changes. */
+
   round: number
-  /** The failed checks the author still has to put right; 0 when they passed. */
+
   failedChecks: number
-  /** Whether a check run exists for this revision at all. */
+
   checked: boolean
 }
 
@@ -50,7 +39,6 @@ interface CheckRunWire {
   run_at: string
 }
 
-/** The round a submission is, counting the record's submissions oldest first. */
 export function roundOf(
   submissions: readonly Pick<SubmissionWire, 'revision_id' | 'submitted_at'>[],
   revisionId: string,
@@ -64,14 +52,12 @@ export function roundOf(
   return index < 0 ? 1 : index + 1
 }
 
-/** The failed checks a run leaves, blocking and warning alike. */
 export function failedChecksOf(run: CheckRunWire | undefined): number {
   if (!run || run.overall_status === 'pass') return 0
 
   return run.blocking_failure_count + run.warning_failure_count
 }
 
-/** The facts for the listed reviews, keyed by revision. */
 export async function fetchReviewQueueFacts(
   client: Pick<DataClient, 'list'>,
   reviews: readonly { recordId: string; revisionId: string }[],
@@ -92,7 +78,6 @@ export async function fetchReviewQueueFacts(
     ),
   ])
 
-  // Newest run first, so the first run seen for a revision is the latest.
   const latestRun = new Map<string, CheckRunWire>()
 
   for (const run of runs) {
@@ -133,7 +118,6 @@ export async function fetchReviewQueueFacts(
   return facts
 }
 
-/** The queue facts for a set of review rows, and the names the row writes. */
 export function useReviewQueueFacts(items: readonly WorkItem[]) {
   const reviews = useMemo(
     () =>
@@ -167,16 +151,6 @@ export function useReviewQueueFacts(items: readonly WorkItem[]) {
 
 export type ReviewDecision = 'approved' | 'returned' | 'rejected'
 
-/**
- * Open the next review waiting on the reader once a decision is saved.
- *
- * Call the returned function after the decision has gone through (approve and
- * sign, request changes, reject). It reads the Inbox fresh, says what was
- * decided, and opens the next review still to decide; with none left it says
- * so and stays on the decided review, where the reader's comments are. A
- * record waiting for a signature never opens by itself. No decision can be
- * taken back, so the toast offers no Undo.
- */
 export function useOpenNextReview() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -189,7 +163,7 @@ export function useOpenNextReview() {
     }: {
       revisionId: string
       decision: ReviewDecision
-      /** The decided record's ID, so the toast names it. */
+
       identifier?: string | null
     }): Promise<WorkItem | null> => {
       const items = await queryClient
@@ -200,9 +174,6 @@ export function useOpenNextReview() {
         })
         .catch((): WorkItem[] => [])
 
-      // Only another review to decide opens by itself. A record waiting for a
-      // signature is not what was just done, so landing on it reads as if the
-      // decision had been an approval: stay where the decision was taken.
       const next = nextReviewItem(items, revisionId, true)
       const decided = t(`projects.reviewQueue.decided.${decision}`)
 

@@ -7,11 +7,6 @@ import { ReasonDialog } from '#/components/models/model-approval-panel'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 import type { PublishApproval } from './use-publish-approval'
 
-/**
- * The one way to publish: "Publish v5…" asks an admin to approve. While the
- * request waits it says so, and an approver is taken to the request on the
- * Activity tab, where the diff is.
- */
 export function PublishButton({
   pipelineId,
   version,
@@ -23,9 +18,9 @@ export function PublishButton({
   variant = 'primary',
 }: {
   pipelineId: string
-  /** The number the version being published will have. */
+
   version: number
-  /** The saved draft, when there is one; the page saves its edits when there is not. */
+
   draftId?: string
   versions: readonly PipelineDefinitionVersionWire[]
   approval: PublishApproval

@@ -30,13 +30,6 @@ import { recordPath } from './navigation'
 import { fetchRecordWorkflow } from './record-workflows'
 import type { RecordWorkflow } from './record-workflows'
 
-/**
- * Experiments, record aliases and label templates from the
- * assistant (see `assistant-experiments.ts`). Each builder finds what the
- * person named under their own access and returns a card saying exactly what
- * will change. Nothing is written here.
- */
-
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
@@ -45,7 +38,6 @@ export type ExperimentOutcome =
 
 type Lookup<T> = { ok: true; value: T } | { ok: false; message: string }
 
-/** The proposal tools, as a set the dispatcher can test raw tool names against. */
 const experimentProposeToolNames = new Set<string>(
   EXPERIMENT_PROPOSE_TOOL_NAMES,
 )
@@ -93,10 +85,6 @@ export function experimentProposalDefs(): ProviderToolDef[] {
     ),
   ]
 }
-
-// ---------------------------------------------------------------------------
-// Lookups, as the person.
-// ---------------------------------------------------------------------------
 
 interface RecordRow {
   id: string
@@ -157,10 +145,6 @@ async function findRecord(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Cards.
-// ---------------------------------------------------------------------------
-
 const fail = (message: string): ExperimentOutcome => ({ ok: false, message })
 
 function card(
@@ -191,7 +175,6 @@ const statusWord = (status: string, workflow?: OwnWorkflow) =>
   STATUS_WORDS.get(status) ??
   status
 
-/** The lab's own workflow, or null when the experiment follows the built-in one. */
 type OwnWorkflow = Pick<RecordWorkflow, 'statuses'>
 
 async function ownWorkflow(client: DataClient): Promise<OwnWorkflow | null> {
@@ -207,12 +190,6 @@ async function ownWorkflow(client: DataClient): Promise<OwnWorkflow | null> {
 const categoryOf = (workflow: OwnWorkflow, key: string) =>
   workflow.statuses.find((s) => s.key === key)?.category
 
-/**
- * The status key a lab's own workflow gives one of the three words: its first
- * active step for "in progress", its first step with a `done` category for
- * "completed", a step called on_hold (or an active one with that word) for a
- * pause. Null when the workflow has no such step.
- */
 function ownStatusFor(
   workflow: OwnWorkflow,
   word: 'on_hold' | 'in_progress' | 'completed',
@@ -243,8 +220,8 @@ const label = (row: RecordRow) => `${row.identifier} · ${row.title}`
 
 function parse<T extends z.ZodType>(
   schema: T,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; this is the decoder that runs the tool's own schema before anything else reads them.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
 ): { ok: true; data: z.infer<T> } | { ok: false; message: string } {
   const parsed = schema.safeParse(args)
 
@@ -253,7 +230,6 @@ function parse<T extends z.ZodType>(
     : { ok: false, message: invalid(parsed.error) }
 }
 
-/** What a model sends when it means "make one from a template" but names the draft tool. */
 const templateStartMistake = z
   .looseObject({
     experiment: z.undefined().optional(),
@@ -266,17 +242,14 @@ const templateStartMistake = z
 
 export async function buildExperimentProposal(
   name: ExperimentProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; every case below decodes them with its own experiment schema before building a proposal.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<ExperimentOutcome> {
   const client = context.client
 
   switch (name) {
     case EXPERIMENT_START_TOOL: {
-      // A model that means "start one from a template" sometimes uses this
-      // tool, which starts a draft that already exists. Route it to the
-      // template card instead of failing on keys this tool does not take.
       if (templateStartMistake.safeParse(args).success) {
         const { buildPlanningProposal } =
           await import('./assistant-planning.server')

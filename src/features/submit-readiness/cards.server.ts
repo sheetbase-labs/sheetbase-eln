@@ -14,12 +14,7 @@ import type {
   SubmitReadinessMode,
   SubmitReadinessProposeToolName,
 } from './cards'
-
-/**
- * The readiness card (see `cards.ts`). The builder reads the rule now in force
- * under the person's own access and returns a card that says what changes.
- * Nothing is written here; the button runs the ordinary call as the person.
- */
+import type { ToolArguments } from '../define.server'
 
 export type SubmitReadinessOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -51,8 +46,8 @@ export function submitReadinessProposalDefs(): ProviderToolDef[] {
 
 export async function buildSubmitReadinessProposal(
   name: SubmitReadinessProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<SubmitReadinessOutcome> {
   const parsed = proposeSubmitReadinessSchema.safeParse(args)

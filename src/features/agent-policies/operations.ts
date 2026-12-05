@@ -1,13 +1,3 @@
-/**
- * Agent permissions as operations: one declaration each gives the token API
- * entry, the MCP action, the assistant card name, the pipeline action and the
- * webhook events (see `docs/development/adding-an-operation.md`).
- *
- * Away from the app (a token, MCP, a pipeline) these can only tighten what
- * agents may do. Widening is refused by the database, and an agent asks for it
- * with `request_agent_action`, which always waits for a person: see
- * `feature.ts` and migration `20261109171939_agent_policy_integrations.sql`.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 
@@ -97,8 +87,7 @@ export const AGENT_POLICY_OPERATIONS = defineOperations([
     assistant: card('sheetbase.agent_operation_policy.disable'),
     pipeline: {},
   },
-  // Cards only. Deciding stays a person's act: the button runs in their own
-  // browser session, and tokens and pipelines are refused.
+
   {
     name: 'decide_agent_action',
     label: 'Approve or reject what an agent asked to do',
@@ -129,8 +118,7 @@ export const AGENT_POLICY_OPERATIONS = defineOperations([
     result: 'row:workspace_settings',
     assistant: card('sheetbase.ai_features.set'),
   },
-  // Already on the API (lab-api-surface.ts); declared here for the pipeline
-  // action and the assistant card.
+
   {
     name: 'request_agent_action',
     label: 'Ask a person to approve an agent action',

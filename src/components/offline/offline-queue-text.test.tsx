@@ -8,10 +8,14 @@ import {
   createOfflineEditStore,
 } from '#/lib/offline/store'
 import { richTextPayloadFromText } from '#/lib/offline/replay'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import { OfflineEditsProvider, useOfflineEdits } from './offline-edits'
 import { losslessPlainText } from './offline-edit-model'
 
 const scope = { userId: 'u1', recordId: 'r1' }
+
+const richText = (text: string) =>
+  parseNotebookBlockPayload(richTextPayloadFromText(text))
 
 function setup() {
   const store = createOfflineEditStore(createInMemoryStorage())
@@ -27,7 +31,7 @@ function setup() {
 
 describe('losslessPlainText', () => {
   it('keeps plain paragraphs', () => {
-    expect(losslessPlainText(richTextPayloadFromText('a\nb'))).toBe('a\nb')
+    expect(losslessPlainText(richText('a\nb'))).toBe('a\nb')
   })
   it('refuses formatting that plain text would lose', () => {
     const bold = {
@@ -52,13 +56,13 @@ describe('queueBlockText', () => {
     await act(async () => {
       await result.current.queueBlockText(
         { id: 'b1', version: 3 },
-        richTextPayloadFromText('one'),
+        richText('one'),
       )
     })
     await act(async () => {
       await result.current.queueBlockText(
         { id: 'b1', version: 3 },
-        richTextPayloadFromText('two'),
+        richText('two'),
       )
     })
     const edits = await store.listEdits(scope)

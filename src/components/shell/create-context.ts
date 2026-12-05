@@ -1,7 +1,3 @@
-/**
- * The record the person is looking at, read from the URL, so the shell's New
- * menu can hand it to the create routes instead of making them ask again.
- */
 export interface CreateContext {
   project?: string
   experiment?: string
@@ -16,20 +12,16 @@ const SEGMENT_TO_KEY = new Map<string, keyof CreateContext>([
   ['datasets', 'dataset'],
 ])
 
-/** Pull the open project, experiment, sample or Dataset out of a pathname. */
 export function createContextFromPath(pathname: string): CreateContext {
   const [segment, id] = pathname.split('/').filter(Boolean)
 
   const key = SEGMENT_TO_KEY.get(segment)
 
-  // `/experiments/new` and the like are routes, not records.
   if (!key || !id || id === 'new') return {}
 
   return { [key]: decodeURIComponent(id) }
 }
 
-/** The search each New-menu destination gets: what the open page is about, and
- * the page itself as `returnTo`, so Cancel and a finished detour come back. */
 export function createMenuSearch(pathname: string) {
   const context = createContextFromPath(pathname)
   const returnTo = Object.keys(context).length > 0 ? pathname : undefined

@@ -55,18 +55,12 @@ const STATUS: Record<
   },
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed mutation carries whatever the transport threw; its message is shown only when it is an Error.
-function errorText(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
+function errorText(cause: unknown): string {
+  return cause instanceof Error && cause.message
+    ? cause.message
     : t('library.protocols.trainingRoster.failed')
 }
 
-/**
- * Who is expected to keep up with the protocol and where each person stands.
- * Standing is read from the acknowledgements, the same fact that decides
- * whether an experiment may start, so this table can never disagree with it.
- */
 export function ProtocolTrainingRoster({
   protocolId,
   members,

@@ -1,8 +1,3 @@
-/**
- * SCI-02 — analysis definition correctness, determinism and honest
- * execution errors. All fixtures are hand-computed so the numbers pin the
- * contract shared with the SQL materialisers.
- */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
@@ -50,8 +45,6 @@ const COLUMNS: ChartColumn[] = [
   { id: COL_G, label: 'Condition', logicalType: 'text' },
 ]
 
-// Runtime rows are keyed by the stable schema-version fieldId.
-// y = 2x + 1 exactly for the 20C group; y = x for the 4C group.
 const row = (x: number, y: number | string | null, g: string) => ({
   [COL_X]: x,
   [COL_Y]: y,
@@ -88,7 +81,6 @@ const regression: RegressionDefinition = {
 
 describe('stats kernel', () => {
   it('computes hand-checked summary statistics', () => {
-    // sorted [1,3,5,7]: mean 4, sd sqrt((9+1+1+9)/3)=sqrt(20/3), q1=2.5, med=4, q3=5.5
     const stats = summaryStats([7, 1, 5, 3])!
     expect(stats.n).toBe(4)
     expect(stats.mean).toBe(4)
@@ -126,8 +118,6 @@ describe('stats kernel', () => {
   })
 
   it('recovers an exact line over large-magnitude predictors (x ≈ 1e5)', () => {
-    // Centre-and-scale keeps the normal equations well conditioned even
-    // when raw x⁴ columns would overflow the condition number.
     const xs = Array.from({ length: 10 }, (_, i) => 100000 + i)
     const ys = xs.map((x) => 2.5 * x + 1234)
     const fit = olsFit(xs, ys, 1)!
@@ -143,22 +133,20 @@ describe('stats kernel', () => {
     const xs = [100000, 150000, 200000, 250000, 300000]
     const ys = xs.map((x) => x ** 3 - 2 * x ** 2 + 5 * x - 3)
     const fit = olsFit(xs, ys, 3)!
-    // Relative residuals stay at machine-precision level of |y|.
+
     xs.forEach((x, i) => {
       const predicted = polyEval(fit.coefficients, x)
       expect(Math.abs(predicted - ys[i])).toBeLessThanOrEqual(
         1e-12 * Math.abs(ys[i]),
       )
     })
-    // The leading raw-space coefficient is recovered to ≤1e-9 relative error.
+
     expect(Math.abs(fit.coefficients[3] - 1)).toBeLessThanOrEqual(1e-9)
     const quality = fitQuality(xs, ys, fit.coefficients)
     expect(quality.r2).toBeGreaterThan(0.999999)
   })
 
   it('fits a quartic through tiny-variance predictors', () => {
-    // Predictor spread is O(1e-6) — variance ~1e-11 — so centring and
-    // scaling must absorb the near-singular raw-space system.
     const xs = Array.from({ length: 40 }, (_, i) => i * 1e-6)
 
     const ys = xs.map((x) => {
@@ -247,7 +235,7 @@ describe('validateAnalysisDefinition', () => {
         field: 'value.fieldId',
       }),
     )
-    // A well-formed fieldId binding carries no other required keys.
+
     expect(validateAnalysisDefinition({ ...descriptive, group: null })).toEqual(
       [],
     )
@@ -623,8 +611,6 @@ describe('runAnalysis', () => {
   })
 
   it('resolves bindings strictly by column id with no name fallback', () => {
-    // Another column now wears the retired binding's label; the fieldId is
-    // what resolves, so the execution reports missing_field honestly.
     const impostorColumns: ChartColumn[] = [
       { id: COL_X, label: 'Time (h)', logicalType: 'integer' },
       {
@@ -673,7 +659,6 @@ describe('runAnalysis', () => {
   })
 
   it('linearises exponential data through an outcome log transform', () => {
-    // y = 10·e^x ⇒ ln y = ln 10 + x exactly.
     const rows = [0, 1, 2, 3].map((x) => row(x, 10 * Math.exp(x), 'all'))
 
     const result = runAnalysis(
@@ -831,10 +816,6 @@ describe('flagged-value exclusion (DSET-01.2)', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// R5-STUDIO-01 — sampling distributions, linear-model inference, methods
-// ---------------------------------------------------------------------------
-
 describe('sampling distributions', () => {
   it('computes log-gamma at hand-known points', () => {
     expect(logGamma(1)).toBeCloseTo(0, 12)
@@ -846,26 +827,23 @@ describe('sampling distributions', () => {
   it('computes the incomplete beta in closed-form cases', () => {
     expect(regularizedIncompleteBeta(1, 1, 0.3)).toBeCloseTo(0.3, 12)
     expect(regularizedIncompleteBeta(1, 3, 0.5)).toBeCloseTo(0.875, 12)
-    // I_x(½, ½) = (2/π)·asin(√x) → x = ¼ gives exactly 1/3.
+
     expect(regularizedIncompleteBeta(0.5, 0.5, 0.25)).toBeCloseTo(1 / 3, 12)
     expect(regularizedIncompleteBeta(0.5, 0.5, 0.5)).toBeCloseTo(0.5, 12)
   })
 
   it('matches t-table critical values', () => {
-    // df = 2 has the closed form P(|T| > t) = 1 − t/√(t² + 2).
     expect(tTwoSidedP(2, 2)).toBeCloseTo(1 - 2 / Math.sqrt(6), 12)
     expect(tTwoSidedP(1, 1)).toBeCloseTo(0.5, 12)
     expect(tTwoSidedP(0, 7)).toBe(1)
-    // 2.306 is the two-sided 5% critical value at 8 df.
+
     expect(tTwoSidedP(2.306, 8)).toBeCloseTo(0.05, 3)
   })
 
   it('matches F-table critical values and the t identity', () => {
-    // 5.143 is the 5% critical value for F(2, 6).
     expect(fUpperP(5.143, 2, 6)).toBeCloseTo(0.05, 3)
     expect(fUpperP(0, 3, 4)).toBe(1)
 
-    // F(1, df) is exactly t(df)², so the two tails must agree.
     for (const t of [0.5, 1.4, 2.9])
       expect(fUpperP(t * t, 1, 9)).toBeCloseTo(tTwoSidedP(t, 9), 12)
   })
@@ -877,8 +855,6 @@ describe('sampling distributions', () => {
 })
 
 describe('linear model inference', () => {
-  // x̄ = 3, ȳ = 4, Sxx = 10, Sxy = 6 → intercept 2.2, slope 0.6.
-  // Residuals −0.8, 0.6, 1.0, −0.6, −0.2 → SSE 2.4 on 3 residual df.
   const XS = [1, 2, 3, 4, 5]
   const YS = [2, 4, 5, 4, 5]
 
@@ -890,16 +866,16 @@ describe('linear model inference', () => {
     expect(fit.sigma!).toBeCloseTo(Math.sqrt(0.8), 10)
     expect(fit.r2).toBeCloseTo(0.6, 10)
     expect(fit.adjR2!).toBeCloseTo(1 - 0.4 * (4 / 3), 10)
-    // SE² = σ²·(XᵀX)⁻¹ in raw x: slope 0.8/10; intercept 0.8·(1/5 + 9/10).
+
     expect(fit.covariance[1][1]).toBeCloseTo(0.08, 10)
     expect(fit.covariance[0][0]).toBeCloseTo(0.8 * 1.1, 10)
-    // Leverage h_i = 1/n + (x_i − x̄)²/Sxx.
+
     expect(fit.leverage[0]).toBeCloseTo(0.6, 10)
     expect(fit.leverage[2]).toBeCloseTo(0.2, 10)
-    // F = t² for a degree-1 fit: 0.6²/(0.8/10) = 4.5.
+
     expect(fit.f!).toBeCloseTo(4.5, 10)
     expect(fit.fP!).toBeCloseTo(tTwoSidedP(0.6 / Math.sqrt(0.08), 3), 12)
-    // Cook's distance at the end point is 0.8²/(2·0.8)·0.6/0.4² = 1.5.
+
     expect(fit.maxCooksDistance!).toBeCloseTo(1.5, 10)
     expect(
       fit.residuals.map((residual) => Number(residual.toPrecision(6))),
@@ -935,7 +911,7 @@ describe('linear model inference', () => {
       tTwoSidedP(0.6 / Math.sqrt(0.08), 3),
       12,
     )
-    // The overall F and the slope's t are the same test at degree 1.
+
     expect(fit.fP!).toBeCloseTo(fit.terms[1].p!, 12)
 
     expect(checks.map((check) => check.id)).toEqual([
@@ -946,14 +922,14 @@ describe('linear model inference', () => {
       'influence',
       'residual_df',
     ])
-    // Five residuals is below Jarque–Bera's floor: the check must say so.
+
     expect(checks[0].status).toBe('not_checked')
     expect(checks[2].status).toBe('not_checked')
-    // One observation per predictor value, and Cook's distance is 1.5.
+
     expect(checks[3].status).toBe('warn')
     expect(checks[4].status).toBe('warn')
     expect(checks[4].statistic).toBeCloseTo(1.5, 10)
-    // 3 residual df for 2 terms.
+
     expect(checks[5].status).toBe('warn')
   })
 
@@ -967,8 +943,6 @@ describe('linear model inference', () => {
       row(2, 12, '4C'),
     ]
 
-    // The `regression` fixture groups by condition, so two models run and
-    // each carries its own six checks — no duplicate keys, no lost attribution.
     const result = runAnalysis(regression, COLUMNS, rows)
 
     if (!result.ok || result.result.kind !== 'regression')
@@ -1012,8 +986,6 @@ describe('linear model inference', () => {
 
 describe('one-way ANOVA', () => {
   it('computes hand-checked sums of squares and the F test', () => {
-    // Three groups of 1–3, 4–6, 7–9: grand mean 5, SS_between 54,
-    // SS_within 6, df (2, 6), F 27, η² 54/60.
     const groups = [
       { group: 'A', values: [1, 2, 3] },
       { group: 'B', values: [4, 5, 6] },
@@ -1033,7 +1005,7 @@ describe('one-way ANOVA', () => {
     expect(anova.p).toBeCloseTo(fUpperP(27, 2, 6), 12)
     expect(anova.etaSquared).toBeCloseTo(0.9, 10)
     expect(anova.groups.map((group) => group.mean)).toEqual([2, 5, 8])
-    // Group A: sd 1, so the mean's 95% interval is 2 ± t(2)·1/√3.
+
     expect(anova.groups[0].sd!).toBeCloseTo(1, 10)
     expect(anova.groups[0].ci95!.lo).toBeCloseTo(
       2 - tCritical95(2) / Math.sqrt(3),
@@ -1047,7 +1019,6 @@ describe('one-way ANOVA', () => {
       { group: 'B', values: [7, 8, 9] },
     ])!
 
-    // Means 2 and 8, pooled sd 1, so F = 54 = t² with 4 residual df.
     expect(anova.f).toBeCloseTo(54, 10)
     expect(anova.dfWithin).toBe(4)
     expect(anova.p).toBeCloseTo(tTwoSidedP(Math.sqrt(54), 4), 12)
@@ -1061,7 +1032,7 @@ describe('one-way ANOVA', () => {
         { group: 'B', values: [3, 3] },
       ]),
     ).not.toBeNull()
-    // Every group constant: no within-group variance, so no F test.
+
     expect(
       oneWayAnova([
         { group: 'A', values: [2, 2] },
@@ -1103,8 +1074,6 @@ describe('one-way ANOVA', () => {
 
 describe('violated assumptions are reported, not corrected', () => {
   it('fails the constant-variance check on deliberately fanning residuals', () => {
-    // By construction the residual spread is 80× larger in the second half
-    // (±0.1 versus ±8), so squared residuals track the fitted values.
     const noise = [0.1, -0.1, 0.1, -0.1, 0.1, -0.1, 8, -8, 8, -8, 8, -8]
     const rows = noise.map((d, index) => row(index + 1, index + 1 + d, 'all'))
     const result = runAnalysis({ ...regression, group: null }, COLUMNS, rows)
@@ -1119,16 +1088,12 @@ describe('violated assumptions are reported, not corrected', () => {
     expect(check.status).toBe('fail')
     expect(check.pValue!).toBeLessThan(0.05)
     expect(check.remedy).toBeTruthy()
-    // The fit itself is reported unchanged: a failed check never silently
-    // transforms or drops the data.
+
     expect(result.result.rows[0].n).toBe(12)
     expect(result.result.rows[0].terms).toHaveLength(2)
   })
 
   it('fails the normality check when within-group residuals are far from normal', () => {
-    // Group B is four flat values plus one outlier, so the within-group
-    // residuals are 5 zeros, four −20s and one 80: strongly skewed and
-    // heavy-tailed, which Jarque–Bera must reject.
     const rows = [
       row(0, 0, 'A'),
       row(1, 0, 'A'),
@@ -1155,20 +1120,18 @@ describe('violated assumptions are reported, not corrected', () => {
     expect(check.pValue!).toBeLessThan(0.01)
     expect(check.statistic!).toBeGreaterThan(10)
     expect(check.remedy).toBeTruthy()
-    // The ANOVA is still reported: a failed check never suppresses the model.
+
     expect(result.result.anova).not.toBeNull()
   })
 
   it('computes Jarque–Bera at a hand-worked sample', () => {
-    // Nine −10s and one 90: m₂ = 900, m₃ = 72000, m₄ = 6570000 →
-    // skewness 8/3, excess kurtosis 46/9, JB = 40/6·(8/3)² … = 22.736625…
     const sample = [...Array<number>(9).fill(-10), 90]
     const jb = jarqueBeraTest(sample)!
     expect(jb.skewness).toBeCloseTo(8 / 3, 10)
     expect(jb.excessKurtosis).toBeCloseTo(46 / 9, 10)
     expect(jb.statistic).toBeCloseTo(22.736625, 5)
     expect(jb.p).toBeCloseTo(chiSquare2UpperP(jb.statistic), 12)
-    // Below the floor the kernel refuses to test rather than guessing.
+
     expect(jarqueBeraTest([1, 2, 3])).toBeNull()
   })
 })
@@ -1190,13 +1153,11 @@ describe('analysis method reporting', () => {
     expect(text).toContain('overall F(1, 3) = 4.5')
     expect(text).toContain('Intercept 2.2')
     expect(text).toContain('Residuals are normal — not checked')
-    // Deterministic: the same result always produces the same sentence.
+
     expect(analysisMethodsText(result.result)).toBe(text)
   })
 
   it('stamps the same method version the freeze RPC records', () => {
-    // The freeze RPC is the only writer of a frozen payload, so the recorded
-    // version lives in SQL. This guards the two against drifting apart.
     const migration = readFileSync('drizzle/0000_baseline.sql', 'utf8')
     expect(migration).toMatch(
       new RegExp(`'methodVersion',\\s*${ANALYSIS_METHOD_VERSION},`),
@@ -1218,7 +1179,6 @@ describe('dose-response curve analysis', () => {
     { id: COL_PLATE, label: 'Plate', logicalType: 'text' },
   ]
 
-  // A rising 4PL: A 0.05, B 1.4, C 20, D 2.4.
   const truth = (x: number) => 2.4 + (0.05 - 2.4) / (1 + (x / 20) ** 1.4)
   const DOSES = [0.5, 1.5, 5, 15, 50, 150, 500, 1500]
 
@@ -1335,7 +1295,7 @@ describe('dose-response curve analysis', () => {
     const fit = result.result.rows[0]
     expect(fit.ecLabel).toBe('IC50')
     expect(fit.falling).toBe(true)
-    // 99.9 sits almost on the top plateau, so it reads far below the lowest dose.
+
     expect(fit.readBack.find((r) => r.label === 'High')!.status).toBe(
       'below_range',
     )

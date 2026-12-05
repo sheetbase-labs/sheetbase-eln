@@ -9,10 +9,6 @@ import { t } from '#/copy'
 
 import { RecordStateLine } from './record-state-line'
 
-/**
- * A record locked by its approval says so once, in the page's state line,
- * with the way to change it: an amendment, which unlocks it for editing.
- */
 export function RecordLockedLine({
   recordId,
   lockedAt,
@@ -22,7 +18,7 @@ export function RecordLockedLine({
   recordId: string
   lockedAt: string
   canAmend: boolean
-  /** Anything else the page reads about the record that the amendment changes. */
+
   onAmended?: () => void
 }) {
   const [amending, setAmending] = useState(false)

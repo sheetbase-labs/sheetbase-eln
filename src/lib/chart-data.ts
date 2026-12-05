@@ -1,23 +1,3 @@
-/**
- * SCI data layer — bridges ChartSpec / analysis definitions to canonical
- * Datasets (decision 0037).
- *
- * Every read goes through CORE-02 RPCs over the same-origin `/api/db`
- * boundary: `query_dataset_rows` for live rows and
- * `query_dataset_version_rows` for immutable Version evidence. Rows come
- * back keyed by stable Dataset Schema Version `field_id`, so runtime row
- * keys are exactly the `ChartColumn.id` values specs bind to. No generated
- * physical resource and no legacy scientific-table surface is consulted.
- *
- * Client-side analysis reads up to SCI_ANALYSIS_ROW_LIMIT rows. Display
- * sampling (`SCI_RENDER_POINT_CAP`) is applied after statistics. Above the
- * analysis limit the chart reports `dataset_too_large`.
- *
- * Lifecycle helpers (`freezeChart`, `unfreezeChart`) are thin typed
- * wrappers around the transactional SECURITY DEFINER RPCs. Binding frozen
- * evidence to submitted revisions happens server-side inside submission,
- * not through client calls.
- */
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -45,10 +25,8 @@ import type {
   MaterialisedChart,
 } from './chart-spec'
 
-/** Maximum rows fetched for live/frozen analysis. Display may sample. */
 export const SCI_ANALYSIS_ROW_LIMIT = 100_000
 
-/** query_dataset_rows / query_dataset_version_rows accept ≤1000 per call. */
 const ROW_PAGE_SIZE = 1000
 
 export const sciDataClient = createDataClient()
@@ -80,22 +58,17 @@ interface DatasetVersionFieldWire {
   quantity: unknown
 }
 
-/** A canonical Dataset resolved to chart-ready column metadata. */
 export interface CanonicalDatasetSource {
   datasetId: string
   name: string
   workspaceId: string
-  /** UUID of the Dataset Schema Version the dataset currently pins. */
+
   schemaVersionId: string
   schemaVersionNumber: number
   revision: number
   columns: ChartColumn[]
 }
 
-/**
- * Adapt an explorer-style canonical dataset wire (columns already keyed by
- * field_id) into the source shape SCI components consume.
- */
 export function toCanonicalDatasetSource(dataset: {
   id: string
   name?: string
@@ -131,18 +104,13 @@ export function toCanonicalDatasetSource(dataset: {
 export interface ResolvedDataset {
   source: CanonicalDatasetSource
   rows: DatasetRowInput[]
-  /** True when totalCount exceeded SCI_ANALYSIS_ROW_LIMIT and rows were cut. */
+
   truncated: boolean
   totalCount: number
-  /** DSET-01.2 — active value flags; flagged values are excluded by default. */
+
   flags?: DatasetValueFlag[]
 }
 
-/**
- * Resolve one canonical Dataset plus its pinned schema-version fields.
- * Returns null when the dataset does not exist or is archived so callers
- * can surface a missing-dataset state.
- */
 export async function fetchCanonicalDataset(
   client: DataClient,
   datasetId: string,
@@ -202,7 +170,6 @@ export async function fetchCanonicalDataset(
   }
 }
 
-/** Fetch every page of live rows up to the hard client-side ceiling. */
 async function fetchRowsPaged(
   fetchPage: (
     limit: number,
@@ -247,10 +214,6 @@ async function fetchRowsPaged(
   }
 }
 
-/**
- * Fetch a canonical Dataset's live rows (fieldId-keyed) up to
- * SCI_ANALYSIS_ROW_LIMIT. Shared by chart and analysis surfaces.
- */
 export async function fetchDatasetRows(
   client: DataClient,
   datasetId: string,
@@ -287,11 +250,6 @@ export async function fetchDatasetRows(
   )
 }
 
-/**
- * Resolve a spec's referenced dataset. The spec supports a single dataset;
- * only the first `datasetId` is resolved. Returns null when the spec has no
- * dataset yet so the caller can surface a missing-dataset state.
- */
 export async function resolveChartDataset(
   client: DataClient,
   spec: ChartSpec | null | undefined,
@@ -301,12 +259,20 @@ export async function resolveChartDataset(
   return resolveDatasetRef(client, spec.datasets[0])
 }
 
-/**
- * The rows a Dataset reference names: the live rows, or the frozen rows of the
- * snapshot when it pins a Dataset Version. Snapshot columns come from that
- * Version's schema. The existing snapshot exploration policy includes all
- * values, not current live flags; freeze records this policy explicitly.
- */
+async function fetchLiveDatasetSnapshot(
+  client: DataClient,
+  datasetId: string,
+  flags: Awaited<ReturnType<typeof fetchActiveDatasetFlags>>,
+) {
+  const [paged, currentFlags, current] = await Promise.all([
+    fetchDatasetRows(client, datasetId),
+    fetchActiveDatasetFlags(client, datasetId),
+    fetchCanonicalDataset(client, datasetId),
+  ])
+
+  return { flags, paged, currentFlags, current }
+}
+
 export async function resolveDatasetRef(
   client: DataClient,
   ref: DatasetRef,
@@ -325,15 +291,13 @@ export async function resolveDatasetRef(
     return { source, ...paged, flags: [] }
   }
 
-  // Flags do not increment Dataset revision. Read them around the rows, then
-  // recheck metadata so all presented values, exclusions and units coexisted.
-  // react-doctor-disable-next-line react-doctor/async-parallel -- This sequence brackets rows with flag reads, then rechecks schema/revision; parallel reads cannot establish that order.
   const flags = await fetchActiveDatasetFlags(client, source.datasetId)
-  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await -- Rows must follow the first flag read and preserve its first failure.
-  const paged = await fetchDatasetRows(client, source.datasetId)
-  const currentFlags = await fetchActiveDatasetFlags(client, source.datasetId)
-  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await -- Metadata must be rechecked after the second flag read, not concurrently with the population read.
-  const current = await fetchCanonicalDataset(client, source.datasetId)
+
+  const { paged, currentFlags, current } = await fetchLiveDatasetSnapshot(
+    client,
+    source.datasetId,
+    flags,
+  )
 
   if (
     !current ||
@@ -349,7 +313,6 @@ export async function resolveDatasetRef(
   return { source, ...paged, flags }
 }
 
-/** A snapshot's rows (fieldId-keyed) up to SCI_ANALYSIS_ROW_LIMIT. */
 export async function fetchDatasetVersionRows(
   client: DataClient,
   datasetVersionId: string,
@@ -371,11 +334,6 @@ export async function fetchDatasetVersionRows(
   )
 }
 
-/**
- * The field ids a spec binds. A flagged value in any of them excludes the row
- * from the chart (DSET-01.2), so every materialisation path shares this list
- * rather than re-deriving it.
- */
 export function chartUsedFieldIds(spec: ChartSpec): string[] {
   return [
     ...new Set([
@@ -387,12 +345,6 @@ export function chartUsedFieldIds(spec: ChartSpec): string[] {
   ]
 }
 
-/**
- * Materialise a live chart from a spec + resolved canonical dataset.
- * Surfaces `missing_dataset`, `missing_field`, `empty_dataset`,
- * `log_scale_invalid` and `dataset_too_large` states honestly instead of
- * plotting.
- */
 export function materialiseLiveChart(
   spec: ChartSpec,
   dataset: ResolvedDataset | null,
@@ -429,7 +381,6 @@ export function materialiseLiveChart(
     }
   }
 
-  // DSET-01.2 — exclude a row when any field the chart uses is flagged.
   const rows = filterRowsByFlags(
     dataset.rows,
     dataset.flags ?? [],
@@ -439,11 +390,6 @@ export function materialiseLiveChart(
   return materialiseChart(spec, dataset.source.columns, rows)
 }
 
-/**
- * Materialise a frozen chart. Legacy snapshots (no Dataset Version) replay
- * stored series. SCI-04 evidence rematerialises from pinned Version rows
- * through the same `materialiseChart` pipeline as live rendering.
- */
 export function materialiseFrozenChart(frozen: FrozenChart): MaterialisedChart {
   const columns: ChartColumn[] = frozen.data.columns.map((c) => ({
     id: c.fieldId,
@@ -511,11 +457,6 @@ export function reconstructFrozenVisualisation(input: {
   return { chart, facets }
 }
 
-/**
- * Build the facet panels for a frozen faceted chart from its pinned series.
- * Returns null when the snapshot is not faceted; the base materialisation
- * supplies shared labels/columns so each panel renders like the live one.
- */
 export function materialiseFrozenFacets(
   frozen: FrozenChart,
 ): { panels: FacetedChart[]; total: number } | null {
@@ -533,12 +474,6 @@ export function materialiseFrozenFacets(
   }
 }
 
-/**
- * Fetch the pinned input rows of a frozen analysis from its immutable
- * Dataset Version, verifying the pinned row count. Throws when the Version
- * outgrew the client ceiling — frozen reconstruction then reports an honest
- * failure rather than partial statistics.
- */
 export async function fetchFrozenAnalysisRows(
   client: DataClient,
   datasetVersionId: string,
@@ -585,11 +520,6 @@ export async function fetchFrozenAnalysisRows(
   }
 }
 
-/**
- * React hook that resolves a live chart's canonical dataset and returns the
- * materialised result. Frozen charts should use `materialiseFrozenChart`
- * directly (no live re-read). Enabled only when a spec references a dataset.
- */
 export function useLiveChartDataset(spec: ChartSpec | null | undefined) {
   const datasetId = spec?.datasets[0]?.datasetId ?? ''
   const datasetVersionId = spec?.datasets[0]?.datasetVersionId ?? null
@@ -629,11 +559,6 @@ export function useFrozenPinnedRows(frozen: FrozenChart | null) {
 
   return query
 }
-
-// ---------------------------------------------------------------------------
-// Lifecycle RPCs — transactional SECURITY DEFINER functions. Each returns
-// the updated block so the caller can reconcile; the route bumps the cache.
-// ---------------------------------------------------------------------------
 
 export interface FreezeChartArgs {
   blockId: string

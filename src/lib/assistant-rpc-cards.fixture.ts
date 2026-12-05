@@ -7,11 +7,6 @@ import type { RpcCard } from './assistant-rpc-cards.server'
 import type { RpcAction } from './assistant-rpc-cards'
 import { createDataClient } from './data-client'
 
-/**
- * Test support for the RPC cards: a lab whose tables answer from a fixture, and
- * a way to ask a family for a card and read the action it would run.
- */
-
 type Rows = core.util.JSONType[]
 
 export type Tables = Record<string, Rows | ((url: URL) => Rows)>
@@ -19,7 +14,6 @@ export type Tables = Record<string, Rows | ((url: URL) => Rows)>
 const urlOf = (input: Parameters<typeof fetch>[0]): URL =>
   input instanceof Request ? new URL(input.url) : new URL(input, 'http://x')
 
-/** Answers each table by name; anything not listed is empty. */
 export function context(
   tables: Tables,
   attachments: ChatAttachment[] = [],
@@ -52,7 +46,6 @@ export interface Asked {
   target?: string
 }
 
-/** Asks the family for one card the way the model would, and reads the outcome. */
 export async function ask(
   cards: readonly RpcCard[],
   tool: string,

@@ -1,7 +1,3 @@
-/**
- * Provenance database proof: reproducing a Pipeline run, the lineage outbox
- * and the event stream, against a real PostgreSQL surface.
- */
 import { Client as PgClient } from 'pg'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -19,7 +15,6 @@ import {
 } from './helpers'
 import { publishPipelineVersion } from './support/publish-pipeline'
 
-// Manifests are signed with a key the deployment supplies.
 vi.hoisted(() => {
   const crypto = process.getBuiltinModule('node:crypto')
   const { privateKey } = crypto.generateKeyPairSync('ed25519')
@@ -121,7 +116,6 @@ function config(statement: string): Record<string, unknown> {
   }
 }
 
-/** Define, publish, start and execute a run; returns its id. */
 async function finishedRun(key: string, statement: string): Promise<string> {
   const owner = await actor(OWNER, WS)
   const definition = await rpcRow<{ id: string }>(
@@ -262,7 +256,7 @@ describe('reproducing a pipeline run', () => {
       reproducedRows: 3,
       changedRows: 0,
     })
-    // The re-run left no run, dataset version or output behind.
+
     const runs = await migrator.query(
       `select count(*)::int n from api.pipeline_runs where workspace_id = $1`,
       [WS],
@@ -349,7 +343,7 @@ describe('reproducing a pipeline run', () => {
     expect(seen.rows).toHaveLength(0)
     const owner = await actor(OWNER, WS)
     const mine = await owner.query(`select id from api.pipeline_reproductions`)
-    // One row per request: the first test made one, the second one, the third none.
+
     expect(mine.rows).toHaveLength(2)
   })
 })
@@ -431,7 +425,7 @@ describe('lineage events', () => {
       [targetId],
     )
     expect(rows.rows).toEqual([{ status: 'delivered', n: result.queued }])
-    // Nothing is sent twice.
+
     const again = await sweepLineage({ connect: superuser, fetch: fake })
     expect(again.queued).toBe(0)
   })
@@ -513,8 +507,7 @@ describe('event stream', () => {
       [WS],
     )
     expect(Number(days.days ?? days)).toBe(1)
-    // Age the early events beyond the window; the log itself is append-only,
-    // so the test steps around it with a session setting the table allows.
+
     const aged = await migrator
       .query(
         `update api.change_events set created_at = now() - interval '5 days'
@@ -554,7 +547,7 @@ describe('reproduce from a pipeline step', () => {
       [runId],
     )
     expect(request.status).toBe('pending')
-    // Asking twice while one waits gives the same request.
+
     const again = await rpcRow<{ id: string }>(
       owner,
       `select * from api.request_pipeline_reproduction($1::uuid)`,

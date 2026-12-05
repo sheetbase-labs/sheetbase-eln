@@ -1,15 +1,3 @@
-/**
- * Which plugin work is available right now.
- *
- * Operations and analysis kinds a plugin declares only exist while the plugin
- * is enabled and the administrator has not switched that point off. Everything
- * else resolves to nothing, never to an error, so disabling or removing a
- * plugin removes each one cleanly.
- *
- * Pure and browser-safe: the server runtime (`runtime.server.ts`) calls the
- * same resolver before it runs anything, so what a person sees and what the
- * server allows can never disagree.
- */
 import type { OperationDescriptor } from '../operations/descriptor'
 import type {
   ExtensionBlockDeclaration,
@@ -38,7 +26,6 @@ import type {
   ExtensionRunnerPoint,
 } from './points'
 
-/** The part of an install the resolver needs. Accepts `ExtensionWire`. */
 export interface RunnerInstallLike {
   id: string
   key: string
@@ -55,14 +42,13 @@ export interface RunnerItem<TDeclaration> {
   manifestId: string
   manifestVersion: string
   point: ExtensionRunnerPoint
-  /** Declaration id, unique within the plugin and point. */
+
   id: string
-  /** `plugin.<key>.<id>`, the name a pipeline step, the assistant or MCP uses. */
+
   name: string
   declaration: TDeclaration
 }
 
-/** The points whose items the app looks up by what they do, not by name. */
 export const DATA_ITEM_POINTS = [
   'checks',
   'search-providers',
@@ -88,26 +74,25 @@ type DataDeclaration<TPoint extends DataItemPoint> = NonNullable<
 >[number]
 
 export interface ResolvedRunnerPoints {
-  /** Everything called by name: operations, calculators and pipeline steps. */
   operations: Array<RunnerItem<ExtensionOperationDeclaration>>
-  /** Which of those each is, by item name. */
+
   callables: Map<string, CallableItem>
   analysisKinds: Array<RunnerItem<ExtensionAnalysisKindDeclaration>>
   blocks: Array<RunnerItem<ExtensionBlockDeclaration>>
-  /** Panels that bring a screen or a UI bundle; the older plain panels stay with the sample. */
+
   panels: Array<RunnerItem<ExtensionPanelDeclaration>>
   tableCells: Array<RunnerItem<ExtensionTableCellDeclaration>>
   columns: Array<RunnerItem<ExtensionColumnDeclaration>>
   rowActions: Array<RunnerItem<ExtensionRowActionDeclaration>>
   fieldTypes: Array<RunnerItem<ExtensionFieldTypeDeclaration>>
-  /** The other data and search points, by point. */
+
   data: { [P in DataItemPoint]: Array<RunnerItem<DataDeclaration<P>>> }
-  /** Sidebar pages, settings pages, Home widgets and report sections: screens a plugin draws itself. */
+
   pages: Array<RunnerItem<ExtensionUiDeclaration>>
   settingsPages: Array<RunnerItem<ExtensionUiDeclaration>>
   dashboardWidgets: Array<RunnerItem<ExtensionWidgetDeclaration>>
   reportSections: Array<RunnerItem<ExtensionUiDeclaration>>
-  /** The generated descriptors of `operations`, ready for the surface generators. */
+
   descriptors: OperationDescriptor[]
 }
 
@@ -221,7 +206,6 @@ export function resolveRunnerPoints(
 
       return (declarations ?? [])
         .filter((declaration) => {
-          // A plain panel (no screen, no bundle) belongs to the older sample slot.
           return (
             point !== 'panels' || 'screen' in declaration || 'ui' in declaration
           )
@@ -279,7 +263,6 @@ export function resolveRunnerPoints(
   return out
 }
 
-/** How an item is labelled in the administrator's list: a key of `plugins.admin.access`. */
 export type ExtensionAddDetail =
   | 'read'
   | 'write'
@@ -299,14 +282,14 @@ export type ExtensionAddDetail =
   | 'before'
   | 'after'
 
-/** What a manifest adds, point by point, for the administrator's list. */
 export interface ExtensionAdds {
   point: ExtensionRunnerPoint
   items: Array<{ id: string; title: string; detail: string }>
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Administrator previews receive raw uploaded manifests; parseExtensionManifest rejects malformed declarations before any items are described.
-export function describeRunnerAdds(manifest: unknown): ExtensionAdds[] {
+export function describeRunnerAdds<Manifest>(
+  manifest: Manifest,
+): ExtensionAdds[] {
   let parsed
 
   try {

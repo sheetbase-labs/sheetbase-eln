@@ -61,16 +61,10 @@ import { HistorySection } from '#/components/pipelines/history/history-section'
 import { ScheduleDialog } from '#/components/pipelines/schedule-dialog'
 import { ScheduleHistoryDialog } from '#/components/pipelines/schedule-history'
 
-/** UI port (roadmap-4/ui-app3): pipeline triggers. A trigger starts runs of
- * the published version on a schedule or when something happens. It can be
- * added, edited, paused, resumed and deleted, and each one shows when it last
- * ran, when it runs next and, in its history, why it did not run. */
 export const Route = createFileRoute('/pipelines/$pipelineId/triggers')({
   component: PipelineTriggers,
 })
 
-/** Dataset id → name, for the Datasets a trigger names. Only read when a
- * caller actually has an id to resolve. */
 function useDatasetNames(enabled: boolean) {
   const query = useQuery({
     queryKey: ['ui-port', 'pipelines', 'trigger-datasets'],
@@ -110,8 +104,6 @@ function WebhookSection({ definitionId }: { definitionId: string }) {
   )
 }
 
-/** What the version being worked on does with its results: where they go, the
- * ELN actions it takes and who it tells. */
 function OutputsSection({
   pipelineId,
   version,
@@ -168,10 +160,7 @@ function useTriggerEditor() {
   const [editing, setEditing] = useState<PipelineScheduleWire | null>(null)
   const [adding, setAdding] = useState(false)
   const [history, setHistory] = useState<PipelineScheduleWire | null>(null)
-  // The sweep starts a triggered run on the latest PUBLISHED version, so a
-  // trigger on a pipeline that has none is enabled but cannot fire. The row
-  // must not keep advertising a next run in that state; `null` means the
-  // answer is not known yet, so no inert claim is made while it loads.
+
   const versions = usePipelineVersions(pipelineId)
 
   const hasPublishedVersion = versions.isSuccess
@@ -240,8 +229,6 @@ function useTriggerEditor() {
       }),
   })
 
-  // A timed trigger whose stored spec this build cannot read has no next run:
-  // nothing will schedule it, so the page says so rather than leaving a blank.
   const uninterpretable = rows.filter(
     (s) =>
       s.kind !== 'event' &&

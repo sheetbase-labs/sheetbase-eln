@@ -1,9 +1,3 @@
-/**
- * Every read and write the reagent lot page makes, bound to one lot: the lot
- * itself, its ledger, the certificate, the solution its stock came from and
- * went into, and the three stock moves. The page owns the dialogs; this module
- * owns the transport and the refresh they share.
- */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
@@ -29,14 +23,21 @@ import { failureMessage } from '../-materials-page-model'
 
 import { lotLedgerQueryKey, lotQueryKey } from './-lot-page-model'
 
-/** What the page does when a dialog's write answers. */
 export interface LotPageAfterWrite {
   onStockUsed: () => void
   onLotHeld: () => void
   onReplacementRegistered: () => void
 }
 
-export function useLotPageData(lotId: string, after: LotPageAfterWrite) {
+export function useLotPageData(
+  lotId: string,
+  after: LotPageAfterWrite,
+  {
+    resolveUserNames,
+  }: {
+    resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>
+  } = {},
+) {
   const queryClient = useQueryClient()
 
   const lot = useQuery({
@@ -87,6 +88,8 @@ export function useLotPageData(lotId: string, after: LotPageAfterWrite) {
 
   const { userLabel } = useUserNames(
     (ledger.data ?? []).map((m) => m.actorUserId ?? '').filter(Boolean),
+    undefined,
+    resolveUserNames,
   )
 
   const refresh = () => {
@@ -117,7 +120,6 @@ export function useLotPageData(lotId: string, after: LotPageAfterWrite) {
       ),
   })
 
-  // A quarantined lot is isolated, not gone: the same call restores it.
   const hold = useMutation({
     mutationFn: (input: {
       operation: 'quarantine' | 'restore'

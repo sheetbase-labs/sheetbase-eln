@@ -139,8 +139,7 @@ describe('record workflow cards', () => {
       if (!isWorkflowSettingsProposalTool(name))
         throw new Error(`Unknown ${name}`)
       expect(
-        (await buildWorkflowSettingsProposal(name, null, context(answers())))
-          .ok,
+        (await buildWorkflowSettingsProposal(name, {}, context(answers()))).ok,
       ).toBe(false)
     }
   })
@@ -199,7 +198,7 @@ describe('record workflow cards', () => {
       'Approved',
       'Cancelled',
     ])
-    // The renamed status keeps its key, the new one has none.
+
     expect(action.payload.statuses[1]).toMatchObject({ key: 'in_progress' })
     expect(action.payload.statuses[3]).not.toHaveProperty('key')
   })
@@ -267,7 +266,6 @@ describe('record workflow cards', () => {
       expect(JSON.stringify(built)).toContain('Workflows setting')
     }
 
-    // A role with no access to the area at all cannot even read the overview.
     const none = await buildWorkflowSettingsProposal(
       CHANGE,
       { ...base, kind: 'report', needsReview: false },
@@ -328,7 +326,6 @@ describe('record workflow cards', () => {
       proposal: { action: { reason: 'Process development only' } },
     })
 
-    // Review alone is only guarded in a regulated lab.
     const plain = await buildWorkflowSettingsProposal(
       CHANGE,
       { ...base, kind: 'report', needsReview: false },

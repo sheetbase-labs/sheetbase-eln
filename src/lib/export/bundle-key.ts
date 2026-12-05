@@ -1,7 +1,3 @@
-/**
- * Keys for signing export bundles (Ed25519). Pure helpers; the stored pair is
- * read and made by bundle-key.server.ts.
- */
 import {
   createHash,
   createPrivateKey,
@@ -16,7 +12,6 @@ export interface WorkspaceKey {
   createdAt: string
 }
 
-/** SHA-256 of the DER public key, hex, in groups of two for reading aloud. */
 export function keyFingerprint(publicKeyPem: string): string {
   const der = createHash('sha256')
     .update(
@@ -38,7 +33,6 @@ export function generateWorkspaceKeyPair() {
   }
 }
 
-/** Raw Ed25519 signature over the bytes. */
 export function signWithKey(
   privateKeyPem: string,
   data: Uint8Array,

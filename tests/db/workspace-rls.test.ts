@@ -1,11 +1,3 @@
-/**
- * AUTH-004 integration proof: row-level security isolates workspaces. Two
- * workspaces, three users (owner of A, owner of B, member of A) and projects
- * in each. Reads, inserts, updates and deletes are exercised as the
- * `authenticated` role with real claim GUCs, plus the missing-claim and anon
- * failure paths.
- */
-// @requirement VAL-ACC-01
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -155,8 +147,7 @@ describe('project writes', () => {
 
   it('makes project deletion owner-only', async () => {
     const member = await asAuthenticated(MEMBER_A, WS_A)
-    // Member cannot delete: the DELETE policy's owner-only USING excludes the
-    // row, so the statement silently affects zero rows.
+
     await member.query(`DELETE FROM api.projects WHERE id = '${PROJ_A}'`)
     const { rows } = await migrator.query<{ id: string }>(
       `SELECT id::text FROM api.projects WHERE id = '${PROJ_A}'`,
@@ -173,7 +164,7 @@ describe('project writes', () => {
 
   it('cannot delete or update a project in another workspace', async () => {
     const a = await asAuthenticated(OWNER_A, WS_A)
-    // projB belongs to WS_B and is invisible to owner A: updates affect 0 rows.
+
     await a.query(
       `UPDATE api.projects SET title = 'Hijacked' WHERE id = '${PROJ_B}'`,
     )
@@ -211,8 +202,7 @@ describe('membership writes are owner-only', () => {
 describe('workspace metadata writes are owner-only', () => {
   it('rejects a member renaming the workspace', async () => {
     const member = await asAuthenticated(MEMBER_A, WS_A)
-    // The UPDATE policy's owner-only USING excludes the row for a member, so
-    // the statement silently affects zero rows — the name must not change.
+
     await member.query(
       `UPDATE api.workspaces SET name = 'Hijacked' WHERE id = '${WS_A}'`,
     )

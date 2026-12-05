@@ -9,14 +9,6 @@ import {
 } from '#/components/ui/confirm-dialog'
 import { t } from '#/copy'
 
-/**
- * The app's own "are you sure?", for the places that used the browser's
- * `window.confirm`. The browser's box blocks the whole tab, ignores the theme
- * and cannot be styled or tested; this one is a dialog like every other.
- *
- * Render it while the question is open and call `onClose` however it ends;
- * `onConfirm` runs only on the confirm button.
- */
 export function ConfirmPrompt({
   message,
   confirmLabel,

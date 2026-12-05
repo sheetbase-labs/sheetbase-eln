@@ -1,8 +1,3 @@
-/**
- * Preview as the client: an internal writer sees the approved records and
- * projects a client's portal would list, using the same rules as the portal
- * readers. Clients and people outside the workspace are denied.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

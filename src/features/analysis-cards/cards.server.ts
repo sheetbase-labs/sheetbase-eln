@@ -20,12 +20,6 @@ import type { DataClient } from '#/lib/data-client'
 import { ANALYSIS_CARDS } from './cards'
 import type { AnalysisCardsProposeToolName } from './cards'
 
-/**
- * The analysis and chart cards (see `cards.ts`). Chart and analysis
- * specifications are passed through as the analysis tools write them; the
- * database checks them when the button is pressed.
- */
-
 const covers = (tool: AnalysisCardsProposeToolName): readonly string[] =>
   ANALYSIS_CARDS.find((card) => card.tool === tool)?.covers ?? []
 
@@ -64,8 +58,6 @@ const jsonObject = z.record(z.string(), json)
 
 const viewRef = (what: string) =>
   z.string().min(1).max(200).describe(`${what}, by its name or ID.`)
-
-// ---------------------------------------------------------------------------
 
 const saveViewSchema = cardSchema({
   name: z.string().min(1).max(100).describe('The view’s name.'),
@@ -120,8 +112,6 @@ const saveView = rpcCard({
   },
 })
 
-// ---------------------------------------------------------------------------
-
 const saveDefinitionSchema = cardSchema({
   name: z.string().min(1).max(100).describe('The analysis’s name.'),
   definition: jsonObject.describe(
@@ -167,8 +157,6 @@ const saveDefinition = rpcCard({
   },
 })
 
-// ---------------------------------------------------------------------------
-
 const composeSchema = cardSchema({
   view: viewRef('The saved chart view'),
   statistic: viewRef('The saved analysis whose statistic to combine it with'),
@@ -211,8 +199,6 @@ const compose = rpcCard({
     })
   },
 })
-
-// ---------------------------------------------------------------------------
 
 const resolveSchema = cardSchema({
   view: viewRef('The analysis view whose data has moved on'),
@@ -265,8 +251,6 @@ const resolveSources = rpcCard({
     })
   },
 })
-
-// ---------------------------------------------------------------------------
 
 const notebook = z
   .string()
@@ -343,8 +327,6 @@ const freeze = rpcCard({
     })
   },
 })
-
-// ---------------------------------------------------------------------------
 
 const bindSchema = cardSchema({
   notebook,

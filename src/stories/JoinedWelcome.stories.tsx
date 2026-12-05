@@ -5,12 +5,6 @@ import { JoinedWelcome } from '#/components/shell/joined-welcome'
 import { joinDomainKeys } from '#/lib/join-domains'
 import { screenQueryClient } from './screen-stories'
 
-/**
- * Tells a colleague who got in through their email domain what happened and who
- * can change it. Shown on Home for people the lab's domain list covers; owners
- * and admins, who set the list up, never see it. The domain list is seeded in
- * the query cache.
- */
 const WORKSPACE_ID = '0198d970-e266-4000-8000-0000000000e1'
 
 function withDomains(domains: Array<{ domain: string; role: string }>) {
@@ -49,10 +43,8 @@ export const Scientist: Story = {}
 
 export const Reviewer: Story = { args: { role: 'reviewer' } }
 
-/** Owners and admins set the list up, so they are never welcomed by it. */
 export const SilentForAdmins: Story = { args: { role: 'admin' } }
 
-/** An address the lab's domain list does not cover: nothing to explain. */
 export const SilentWhenNotCovered: Story = {
   args: { email: 'dana@elsewhere.org' },
 }

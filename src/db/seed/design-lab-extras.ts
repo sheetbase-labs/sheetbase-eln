@@ -1,10 +1,3 @@
-/**
- * The rest of a working lab, so no page opens empty: a fuller materials shelf
- * with the suppliers behind it and a prepared reagent made from others,
- * instrument service history and rates, a calendar with bookings and standing
- * schedules, pending invitations and access requests, and the assistant's
- * saved preferences and past conversations.
- */
 import { randomUUID } from 'node:crypto'
 
 import { sql } from 'drizzle-orm'
@@ -23,8 +16,6 @@ import type { SeedStep } from './run'
 type Db = Parameters<SeedStep['run']>[0]
 
 const AAV9 = '00000000-0000-4000-8000-000000000320'
-
-// Suppliers and materials ------------------------------------------------------
 
 const SUPPLIER_MODEL = {
   key: 'supplier',
@@ -528,7 +519,6 @@ export async function seedDesignSuppliersAndMaterials(db: Db): Promise<void> {
     await db.execute(sql`alter table api.records enable trigger set_updated_at`)
   }
 
-  // A prepared reagent made from stock on the shelf.
   const stock = await db.execute<{
     id: string
     identifier: string
@@ -587,8 +577,6 @@ export async function seedDesignSuppliersAndMaterials(db: Db): Promise<void> {
               ${row.title}, ${row.lot}, ${i}, ${PEOPLE.tom})`)
   }
 }
-
-// Instruments, calendar --------------------------------------------------------
 
 export async function seedDesignInstrumentExtras(db: Db): Promise<void> {
   const done = await db.execute(sql`
@@ -733,7 +721,7 @@ interface BookingSeed {
   by: string
   resource: string
   title: string
-  /** Days from the design day: negative is earlier. */
+
   day: number
   start: number
   hours: number
@@ -959,9 +947,6 @@ export async function seedDesignCalendar(db: Db): Promise<void> {
 
     if (!resource) throw new Error(`resource ${b.resource}`)
 
-    // Written directly: booking an instrument checks today's calibration and
-    // qualification, and the design's instruments are dated to the design day,
-    // so the rule would refuse a day the design treats as perfectly normal.
     const experiment = b.experiment ? refs.get(b.experiment) : null
 
     const created = await db.execute<{ id: string }>(sql`
@@ -998,8 +983,6 @@ export async function seedDesignCalendar(db: Db): Promise<void> {
     }
   }
 }
-
-// People and the assistant -----------------------------------------------------
 
 const PREFERENCES: ReadonlyArray<[string, string, string, string | null]> = [
   [
@@ -1088,7 +1071,6 @@ export async function seedDesignPeopleAndAssistant(db: Db): Promise<void> {
       invited.push(required(made.rows[0]?.id, 'row'))
     }
 
-    // One was sent in error and taken back.
     await client.query('select api.revoke_invitation($1,$2)', [
       PROCESS,
       invited[2],

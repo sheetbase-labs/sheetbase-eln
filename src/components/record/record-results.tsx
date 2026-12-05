@@ -1,8 +1,3 @@
-/**
- * The Results tab of a record: every dataset row whose link column holds the
- * record, one table per measurement table. A row opens the exact row in its
- * dataset; its dataset and any linked record are links with peek.
- */
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -39,7 +34,6 @@ import { displayTimeOrDuration } from '#/lib/time-duration'
 import { personName } from '#/lib/well-person'
 import { usePersonNames } from '#/components/models/person-names'
 
-/** What a column sorts and exports by: the plain value, never an object. */
 const SCALAR = z.union([z.string(), z.number(), z.boolean()])
 
 function sortText(cell: RecordResultValue | undefined): string {
@@ -130,7 +124,6 @@ function useGroupColumns(group: RecordResultGroup, labels: RecordLinkLabels) {
     ]
 
     const fields: RegistryColumn<RecordResultRow>[] = groupColumns(group)
-      // The column that holds this record says nothing new on its page.
       .filter((column) => !column.linksHere)
       .map((column) => ({
         id: `field:${column.key}`,
@@ -193,7 +186,7 @@ function ResultsTable({
             `${row.source}:${row.snapshotId ?? ''}:${row.rowId}`
           }
           selectable={false}
-          // Every value stays; a wide table scrolls rather than drop columns.
+
           fit={false}
           onRowClick={(row) => openRow(row)}
         />
@@ -208,9 +201,9 @@ export function RecordResults({
   variant = 'page',
 }: {
   recordId: string
-  /** A button the page keeps beside the results, such as Record reading. */
+
   action?: React.ReactNode
-  /** `panel` sits inside an inspector: no page padding or heading. */
+
   variant?: 'page' | 'panel'
 }) {
   const [includeSnapshots, setIncludeSnapshots] = useState(false)

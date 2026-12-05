@@ -1,13 +1,3 @@
-/**
- * Better Auth server instance. Sign-in methods activate from configuration:
- * GitHub OAuth (both credentials), company OIDC single sign-on (issuer, client
- * id and secret) and email sign-in by one-time link (EMAIL_LOGIN_ENABLED plus
- * SMTP). Without any, the handler still mounts and the sign-in screen explains
- * that sign-in is not configured (docs/operations/authentication.md).
- *
- * Two-factor (TOTP) is available to every account and enforced on email-link
- * sign-in; GitHub and OIDC sign-ins rely on the provider's own MFA.
- */
 import { authOutcome } from './auth-outcome'
 import { logger } from './logger'
 import { annotateRequest } from './request-log'
@@ -70,23 +60,18 @@ import {
 import { getDevSession, isDevAuthFreeEnabled } from '#/lib/dev-auth'
 import type { AppSession } from '#/lib/dev-auth'
 
-/** The reply a passkey endpoint answers with, when it names the passkey. */
 const passkeyReplySchema = z.object({
   id: z.string().optional(),
   name: z.string().optional(),
   userId: z.string().optional(),
 })
 
-/** The id a passkey delete request carries. */
 const passkeyRequestBodySchema = z.object({ id: z.string().optional() })
 
-/** The error reply a Better Auth endpoint returns instead of its value. */
 const failedReplySchema = z.object({ statusCode: z.unknown() })
 
-/** The body of the SSO sign-in call the allow-list inspects. */
 const ssoSignInBodySchema = z.object({ providerId: z.string().optional() })
 
-/** What a hook handler answers when it is asked for its headers too. */
 const returnedHeadersSchema = z.object({ headers: z.instanceof(Headers) })
 
 const authSchema = {
@@ -99,16 +84,12 @@ const authSchema = {
   ssoProvider,
 }
 
-// Only a spent independent authorization can establish this server-only scope.
-// Better Auth generates and consumes its own reset token; no token reaches HTTP,
-// an administrator, an outbox, or an application-owned password implementation.
 const passwordRecovery = new AsyncLocalStorage<{
   userId: string
   email: string
   redeem: (token: string) => Promise<void>
 }>()
 
-/** Seams for tests and alternative deployments; production reads configuration. */
 export interface AuthDeps {
   oidc?: OidcConfig | null
   saml?: SamlConfig | null
@@ -132,15 +113,12 @@ async function sendConfiguredEmail(message: {
   await (await createSmtpTransport(config)).send(message)
 }
 
-/** TOTP is the second factor for email-link sign-in; Better Auth's own gate covers password-style paths only. */
 function twoFactorWithEmailLink() {
   const plugin = twoFactorPlugin({
     issuer: 'Sheetbase',
-    // Accounts with a signing credential still confirm it before changing
-    // their second factor; everyone else (SSO, GitHub, email link) does not
-    // have one to confirm.
+
     allowPasswordless: true,
-    // Better Auth's own gate (attempt counter plus lock) is the throttle.
+
     totpOptions: { digits: 6, period: 30 },
   })
 
@@ -152,9 +130,6 @@ function twoFactorWithEmailLink() {
       after: [
         ...plugin.hooks.after,
         {
-          // Magic-link verification ends in a redirect, not a JSON reply. Run
-          // the standard challenge (drops the half-open session and sets the
-          // challenge cookie), then send the browser to the code prompt.
           matcher: (context: { path?: string }) =>
             context.path === '/magic-link/verify',
           handler: createAuthMiddleware(async (ctx) => {
@@ -213,8 +188,7 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
 
   const plugins: BetterAuthPlugin[] = [
     twoFactorWithEmailLink(),
-    // Passkeys belong to the address people reach the app on, so the relying
-    // party is that address's host and the only accepted origin is its origin.
+
     passkeyPlugin({
       rpID: new URL(env.BETTER_AUTH_URL).hostname,
       rpName: 'Sheetbase',
@@ -234,8 +208,7 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
             scopes: ['openid', 'email', 'profile', ...(oidc.extraScopes ?? [])],
             pkce: true,
             requireIdTokenVerification: true,
-            // Groups come with the profile and are applied once the sign-in
-            // has a person to apply them to (the after hook below).
+
             mapProfileToUser: (profile) => {
               const groups = groupsFromProfile(
                 profile,
@@ -263,8 +236,7 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
       sso(
         samlPluginOptions(saml, {
           baseUrl: env.BETTER_AUTH_URL,
-          // Groups come with the assertion; apply them once the person exists.
-          // Never allowed to fail the sign-in itself.
+
           applyGroups: (userId, groups) =>
             applyIdpGroups(database, userId, groups),
         }),
@@ -278,9 +250,6 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
         expiresIn: 60 * 10,
         storeToken: 'hashed',
         sendMagicLink: async ({ email, url }) => {
-          // Answer the same whether or not the address may sign in, so the
-          // form never reveals who has an account. A new address is only let
-          // in from an allowed domain.
           const known = await database
             .select({ id: user.id })
             .from(user)
@@ -312,8 +281,7 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
 
   return betterAuth({
     plugins,
-    // Better Auth's own diagnostics go through the shared logger so they carry
-    // the same redaction, level and request correlation as everything else.
+
     logger: {
       level: 'warn',
       log: (level, message) => {
@@ -321,10 +289,7 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
       },
     },
     hooks: {
-      // One line of context on every auth call: which flow, and how it ended.
       after: createAuthMiddleware(async (ctx) => {
-        // Single sign-on groups decide roles in the workspaces that map them.
-        // Never allowed to fail the sign-in itself.
         if (
           ctx.path.startsWith('/callback/') &&
           ctx.params?.id === OIDC_PROVIDER_ID &&
@@ -336,8 +301,6 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
           if (groups) await applyIdpGroups(database, id, groups)
         }
 
-        // Adding or removing a passkey is announced to the person's
-        // workspaces (webhooks, activity). Never allowed to fail the call.
         if (
           ctx.path === '/passkey/verify-registration' ||
           ctx.path === '/passkey/delete-passkey'
@@ -388,16 +351,7 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(database, { provider: 'pg', schema: authSchema }),
     socialProviders,
-    // SET-03.3: the session expires after this much inactivity, and any activity within the
-    // refresh window pushes the expiry back. Better Auth treats `expiresIn` as an idle window
-    // when `updateAge` is smaller than it, which is what an unattended workstation needs: the
-    // session ends because nobody used it, not because a fixed period elapsed. Failed
-    // re-authentication is locked out separately, per DEC-04 (three attempts, fifteen minutes,
-    // with an audit entry), by the signing step-up boundary.
-    // The idle window follows the lab: 30 minutes when the person belongs to a regulated lab,
-    // a working day otherwise (`sessionIdleSeconds`). Better Auth is configured with the long
-    // window and the hooks below shorten it, so a regulated session keeps exactly the expiry
-    // it always had.
+
     session: {
       expiresIn: WORKING_DAY_IDLE_SECONDS,
       updateAge: 60 * 5,
@@ -422,13 +376,8 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
         await operation.redeem(token)
       },
     },
-    // Signing credentials use the governed enrollment/step-up boundary.
-    // Better Auth still mounts verification and password writes when email
-    // sign-in is disabled; direct HTTP calls would bypass those gates.
-    // Its trusted server APIs remain available to that boundary.
+
     disabledPaths: [
-      // Sign-in providers are set in configuration, never registered by a
-      // signed-in person: these would let anyone add an identity provider.
       '/sso/register',
       '/sso/providers',
       '/sso/get-provider',
@@ -457,9 +406,6 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
           }),
         },
         update: {
-          // A refresh pushes the expiry back by the idle window; keep it the lab's window.
-          // The refresh does not name the person, so read them from the session being
-          // refreshed, and fall back to the short window when that is not known.
           before: async (changes, context) => {
             const refreshed = context?.context.session?.session
 
@@ -480,9 +426,6 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
       },
       user: {
         create: {
-          // A SAML sign-in may only create an account for an address in the
-          // domains the provider speaks for. Runs in the same transaction as
-          // the sign-in, so a refusal leaves nothing behind.
           before: async (created, context) => {
             const path = context?.path
 
@@ -495,10 +438,7 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
               })
             }
           },
-          // First successful sign-up joins the lab whose email domain they
-          // use, or else bootstraps a personal workspace. Failure must not
-          // orphan the user: if this throws, Better Auth rolls the user
-          // creation back inside its own transaction.
+
           after: async (createdUser) => {
             await joinWorkspaceByEmailDomain(database, createdUser.id)
             await bootstrapWorkspaceForUser(database, {
@@ -510,9 +450,6 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
       },
     },
     advanced: {
-      // app.sheetbase.co.uk serves HTTPS via Cloudflare Tunnel. The GitHub
-      // OAuth callback is a cross-site top-level navigation, so the state
-      // cookie needs SameSite=None + Secure to survive the redirect.
       useSecureCookies: true,
       defaultCookieAttributes: {
         httpOnly: true,
@@ -521,8 +458,6 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
       },
     },
     onAPIError: {
-      // Callback and provider failures land on the sign-in screen, which
-      // maps the error to an understandable recovery message.
       errorURL: '/sign-in',
     },
   })
@@ -530,7 +465,6 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
 
 export const auth = createAuth()
 
-/** Call only after the independently authorized OOB grant has been committed spent. */
 export async function recoverSigningPassword(
   input: { userId: string; email: string; newPassword: string },
   instance = auth,
@@ -555,12 +489,6 @@ export async function recoverSigningPassword(
   if (!outcome.completed) throw new Error('Password recovery did not complete')
 }
 
-/**
- * Single sign-on routes the plugin mounts that a configured identity provider
- * needs: starting a sign-in with the configured provider, its response
- * address and our metadata. Everything else under `/sso` stays closed, and
- * every route answers only for the one provider in configuration.
- */
 async function isAllowedSsoRequest(
   request: Request,
   pathname: string,
@@ -593,7 +521,6 @@ async function isAllowedSsoRequest(
   return false
 }
 
-/** HTTP-only guard: disabledPaths cannot match a dynamic reset-token path. */
 export async function handleAuthRequest(
   request: Request,
   instance: Pick<typeof auth, 'handler'> = auth,
@@ -620,10 +547,6 @@ export async function handleAuthRequest(
   return instance.handler(request)
 }
 
-/**
- * Resolve the application session, or the fixed seeded development identity
- * when the explicitly opt-in auth-free mode is active.
- */
 export async function getAppSession(
   headers: Headers,
 ): Promise<AppSession | null> {
@@ -655,7 +578,6 @@ export const isGithubConfigured = Boolean(
   env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET,
 )
 
-/** The sign-in methods this environment offers, for the sign-in screen. */
 export function getAuthMethods() {
   return readAuthMethods({ ...env, SMTP_HOST: process.env.SMTP_HOST })
 }

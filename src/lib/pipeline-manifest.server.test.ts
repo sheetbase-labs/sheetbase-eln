@@ -15,9 +15,6 @@ import {
 } from './pipeline-manifest.server'
 import type { RunManifest } from './pipeline-manifest.server'
 
-// The deployment environment is validated when `env.server` is first imported;
-// these are the values this suite needs, set before the imports above run. No
-// signing key is configured, which is the unsigned case the suite covers.
 vi.hoisted(() => {
   process.env.DATABASE_URL = 'postgresql://app:app@localhost:5432/sheetbase'
   process.env.FORMULA_DATABASE_URL =

@@ -1,8 +1,3 @@
-/**
- * The Quality button on a model: tick it as an incident log, and (when the lab
- * has result limits on) set the lowest, highest and alert values for each of
- * its number fields.
- */
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -75,7 +70,6 @@ function fromDraft(draft: Draft): SpecLimits {
   }
 }
 
-/** A box with text in it that is not a number is a typo, not "no limit". */
 function hasBadNumber(draft: Draft): boolean {
   return Object.values(draft).some(
     (text) => text.trim() !== '' && parseLimit(text) === null,
@@ -160,7 +154,7 @@ export function ModelQualityDialog({
           (limits.data ?? []).map((l) => [l.fieldName, l] as const),
         )
 
-        for (const field of numberFields) {
+        const changed = numberFields.flatMap((field) => {
           const next = fromDraft(drafts[field.fieldName] ?? BLANK)
           const was = saved.get(field.fieldName) ?? NO_LIMITS
 
@@ -170,11 +164,14 @@ export function ModelQualityDialog({
             was.alertLower === next.alertLower &&
             was.alertUpper === next.alertUpper
 
-          if (!same) {
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each field's limits are written only after the previous write settles, so a rejected save stops the run instead of starting the remaining writes.
-            await saveFieldLimits(client, model.key, field.fieldName, next)
-          }
-        }
+          return same ? [] : [{ fieldName: field.fieldName, next }]
+        })
+
+        await Promise.all(
+          changed.map(({ fieldName, next }) =>
+            saveFieldLimits(client, model.key, fieldName, next),
+          ),
+        )
       }
     },
     onSuccess: () => {

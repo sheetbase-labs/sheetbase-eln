@@ -1,11 +1,3 @@
-/**
- * SHEET-04.4 — per-notebook template update view.
- *
- * Proves the preview's automatic changes and conflicts render with their
- * allowed outcomes, that choosing outcomes produces exactly the decision
- * payload the apply RPC validates, and that a rejected apply is surfaced
- * rather than reported as success.
- */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -135,7 +127,7 @@ describe('NotebookTemplateUpdateView', () => {
     ).toBeDefined()
     expect(screen.getByText('No matching sheet in this notebook')).toBeDefined()
     expect(screen.getByText('Sheet layout changed incompatibly')).toBeDefined()
-    // Both conflicts state their permitted outcomes.
+
     expect(screen.getAllByText('Keep as it is')).toHaveLength(2)
     expect(screen.getByText('Take the new sheet layout')).toBeDefined()
   })
@@ -160,8 +152,6 @@ describe('NotebookTemplateUpdateView', () => {
     const onApply = vi.fn(async () => {})
     renderView(onApply)
 
-    // Take the new definition: the nested column map conflict keeps its
-    // default mapping to the replacement column.
     await user.click(screen.getByText('Take the new sheet layout'))
     await user.click(screen.getByRole('button', { name: 'Apply v4' }))
 

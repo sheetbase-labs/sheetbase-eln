@@ -1,8 +1,5 @@
 import { usePageCreate } from '#/components/shell/page-create'
-/**
- * The Shipments page: boxes leaving the lab or arriving at it, each with a
- * manifest, followed from packing to received.
- */
+
 import { useColumnFilter } from '#/components/inventory/column-filter'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -50,12 +47,10 @@ const tabSchema = z.enum(['open', 'received', 'all'])
 
 type Tab = z.infer<typeof tabSchema>
 
-/** Whether one shipment's searchable text carries the needle. */
 function matchesSearch(text: string, needle: string): boolean {
   return text.includes(needle)
 }
 
-/** Rows of one tab: still open, received, or all of the chosen direction. */
 function inTabOf(rows: ShipmentRow[], tab: Tab): ShipmentRow[] {
   if (tab === 'open') return rows.filter((s) => isOpenShipment(s.status))
 
@@ -64,7 +59,6 @@ function inTabOf(rows: ShipmentRow[], tab: Tab): ShipmentRow[] {
   return rows
 }
 
-/** What the empty list says: the searched tab, or the tab itself. */
 function emptyTitleFor(tab: Tab, filtered: boolean): string {
   if (filtered) return t('shipments.empty.filtered')
 
@@ -75,7 +69,6 @@ function emptyTitleFor(tab: Tab, filtered: boolean): string {
   return t('shipments.empty.all')
 }
 
-/** The list's columns: what each shipment is, where it is and its state. */
 function shipmentColumns(
   itemCounts: Map<string, number> | undefined,
   today: string,
@@ -169,7 +162,6 @@ function shipmentColumns(
   ]
 }
 
-/** A count per tab, or none while the list is still loading. */
 function shipmentTabItems(
   counts: {
     open: number
@@ -198,7 +190,6 @@ function shipmentTabItems(
   ]
 }
 
-/** The list itself: the failure, the rows, or why there are none. */
 function ShipmentResults({
   isError,
   isPending,
@@ -308,7 +299,6 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
   const { filter, rows: visible } = useColumnFilter(columns, inTabRows, all)
   const arrange = useListArrange({ rows: visible, columns })
 
-  // The top bar's New makes the shipment; the blank state offers the same step.
   const emptyNewButton = canWrite ? (
     <Button onClick={() => setCreating(true)}>
       {t('shipments.newShipment')}

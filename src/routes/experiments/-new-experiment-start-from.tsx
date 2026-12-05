@@ -64,7 +64,6 @@ interface StartListProps {
   onChoose: (kind: StartFrom, id: string) => void
 }
 
-/** The searchable list of ways to start. */
 function StartList({
   choices,
   currentKey,
@@ -144,7 +143,6 @@ const KIND_ICON = {
   protocol: 'file',
 } as const
 
-/** One way to start, as a radio row. */
 function StartRow({
   choice,
   selected,
@@ -183,7 +181,6 @@ function StartRow({
   )
 }
 
-/** What the notebook will hold, for the pick. */
 function StartPreview({
   label,
   startFrom,
@@ -240,7 +237,6 @@ function StartPreview({
   )
 }
 
-/** The template's sections, steps and sheets, by day. */
 function OutlineList({ outline }: { outline: TemplateOutline }) {
   if (outline.lines.length === 0) {
     return (
@@ -277,11 +273,6 @@ function OutlineList({ outline }: { outline: TemplateOutline }) {
   )
 }
 
-/**
- * First question of the form: what are you running. A searchable list of the
- * ways to start sits beside a preview of what the notebook will hold, so the
- * choice that shapes the notebook is made first and seen before it is made.
- */
 export function StartFromFields({
   startFrom,
   onChoose,

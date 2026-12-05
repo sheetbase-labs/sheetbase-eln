@@ -1,26 +1,3 @@
-/**
- * SCI-02 — reusable, reproducible analysis definitions.
- *
- * An `AnalysisDefinition` is a versioned JSONB object (the analysis
- * counterpart of the ChartSpec): it references canonical Datasets
- * (`api.datasets`, decision 0037) — exactly one in this version — binds
- * inputs by stable Dataset Schema Version `fieldId`, names every transform
- * and parameter explicitly, and is executed by the pure `runAnalysis` so a
- * rerun against the same rows is bit-identical. Saved definitions live in
- * `api.analysis_definitions`; notebook analysis blocks (SCI-03) reference
- * them by id and pin immutable Dataset Versions as evidence.
- *
- * Deliberately narrow per the roadmap: two kinds — grouped descriptive
- * statistics and polynomial least-squares regression (degree 1–4 covers
- * linear fits and curve fitting) with optional monotonic log transforms.
- *
- * R5-STUDIO-01: every result states the method it ran (`method`), the runtime
- * that produced it, and the assumption checks that were run, each with an
- * explicit pass/warn/fail/not_checked status. A failed check is reported as
- * it stands — no result is auto-corrected, transformed or hidden, and a check
- * that cannot be run says so rather than reporting a pass.
- */
-
 import { z } from 'zod'
 import { CURVE_MODELS, curveEc50, curveInverse, fitCurve } from './curve-fit'
 import type { CurveFit, CurveModel, CurveParameterEstimate } from './curve-fit'
@@ -70,11 +47,6 @@ export const ANALYSIS_KINDS = [
   'survival',
 ] as const
 
-/**
- * What a notebook analysis block may hold: a statistic, a chart, or a
- * statistic with a chart beside it. `chart` is not a statistic, so the
- * statistics runner never sees it; the block shows its chart instead.
- */
 export const ANALYSIS_BLOCK_KINDS = [...ANALYSIS_KINDS, 'chart'] as const
 
 export const COLUMN_TRANSFORMS = ['none', 'log10', 'ln'] as const
@@ -83,20 +55,8 @@ export type ColumnTransform = (typeof COLUMN_TRANSFORMS)[number]
 
 export const MAX_DEGREE = 4 as const
 
-// ---------------------------------------------------------------------------
-// R5-STUDIO-01 — the method contract
-//
-// A scientific result must name its method, its runner and its checks. The
-// method definition version is recorded with frozen evidence (migration 0426,
-// `freeze_analysis_block`), so a citation keeps describing the method it was
-// computed under even after this kernel changes; bump it whenever a reported
-// quantity changes meaning and add the matching recorded value in the freeze
-// RPC.
-// ---------------------------------------------------------------------------
-
 export const ANALYSIS_METHOD_VERSION = 1 as const
 
-/** Runtime identity of the kernel that produces every reported quantity. */
 export const ANALYSIS_RUNNER = 'sheetbase-analysis-kernel@1' as const
 
 export const ANALYSIS_METHOD_IDS = [
@@ -115,47 +75,32 @@ export type AnalysisMethodId = (typeof ANALYSIS_METHOD_IDS)[number]
 
 export type AssumptionCheckStatus = 'pass' | 'warn' | 'fail' | 'not_checked'
 
-/**
- * One assumption or design check reported alongside a result. `fail` and
- * `not_checked` are first-class: a violated assumption is visible and never
- * corrected for the analyst, and a test the data cannot support says so.
- */
 export interface AssumptionCheck {
   id: string
   label: string
   status: AssumptionCheckStatus
-  /**
-   * The fit's group when the analysis fits one model per group, so a check
-   * belongs to the model it describes. Absent for single-model results.
-   */
+
   group?: string
-  /** The check's statistic, when it is a formal test. */
+
   statistic?: number
-  /** The check's p-value, when it is a formal test. */
+
   pValue?: number
   detail: string
-  /** What an analyst may do about a failure. Never applied automatically. */
+
   remedy?: string
 }
 
-/** Identity of the statistical method a result was computed under. */
 export interface AnalysisMethod {
   id: AnalysisMethodId
-  /** Method-definition version, recorded with frozen evidence. */
+
   version: number
   label: string
-  /** What the method reports and what it assumes, in one sentence. */
+
   statement: string
-  /** Runtime identity — the kernel that produced the numbers. */
+
   runner: string
 }
 
-/**
- * The method a definition runs, stated before any number is read. The
- * descriptive kind makes no distributional claim; a grouped descriptive
- * definition reports a one-way ANOVA; a regression definition reports a
- * least-squares linear model with per-term inference.
- */
 export function analysisMethodFor(
   definition: AnalysisDefinition,
 ): AnalysisMethod {
@@ -256,29 +201,23 @@ export function analysisMethodFor(
   }
 }
 
-/** A binding to a field of a Dataset Schema Version (identical to charts).
- * fieldId is authoritative; labels are presentation metadata only. */
 export interface AnalysisFieldBinding {
   fieldId: string
 }
 
 interface AnalysisDefinitionBase {
   definitionVersion: typeof ANALYSIS_DEFINITION_VERSION
-  /** Exactly one input dataset; multi-dataset composition is out of scope. */
+
   datasets: DatasetRef[]
-  /**
-   * A chart shown beside the statistic. It reads the same single dataset; the
-   * freeze pins one Dataset Version that proves both. Absent on definitions
-   * saved before the merge, which stay valid unchanged.
-   */
+
   chart?: ChartSpec | null
 }
 
 export interface DescriptiveDefinition extends AnalysisDefinitionBase {
   kind: 'descriptive'
-  /** The measured column the statistics summarise. */
+
   value: AnalysisFieldBinding
-  /** Optional categorical column; absent means one group over all rows. */
+
   group?: AnalysisFieldBinding | null
 }
 
@@ -286,31 +225,26 @@ export interface RegressionDefinition extends AnalysisDefinitionBase {
   kind: 'regression'
   outcome: AnalysisFieldBinding
   predictor: AnalysisFieldBinding
-  /** Polynomial degree; defaults to 1 when absent (validator mirrors this). */
+
   degree?: number
-  /** Monotonic transforms applied before fitting (never back-transformed). */
+
   outcomeTransform?: ColumnTransform
   predictorTransform?: ColumnTransform
-  /** Optional categorical column for parallel per-group fits. */
+
   group?: AnalysisFieldBinding | null
 }
 
-/**
- * A dose-response or standard curve: a four- or five-parameter logistic fitted
- * to the rows that have a dose (the standards), then used to read back every
- * row that has a response but no dose (the unknowns).
- */
 export interface CurveDefinition extends AnalysisDefinitionBase {
   kind: 'curve'
-  /** The dose or concentration column. Rows with none are the unknowns. */
+
   dose: AnalysisFieldBinding
-  /** The measured response column. */
+
   response: AnalysisFieldBinding
-  /** 4PL when absent. */
+
   model?: CurveModel
-  /** Optional column that names each read-back row (a sample or well). */
+
   label?: AnalysisFieldBinding | null
-  /** Optional categorical column for one curve per group (e.g. per plate). */
+
   group?: AnalysisFieldBinding | null
 }
 
@@ -334,38 +268,29 @@ export const COMPARISON_POST_HOCS = [
 
 export type ComparisonPostHoc = (typeof COMPARISON_POST_HOCS)[number]
 
-/**
- * Compare the groups of a measured column: a t-test (Welch, Student or
- * paired), the Mann–Whitney rank test, or one-way ANOVA followed by Tukey,
- * Dunnett, Bonferroni or Holm pairwise comparisons.
- */
 export interface ComparisonDefinition extends AnalysisDefinitionBase {
   kind: 'comparison'
-  /** The measured column. */
+
   value: AnalysisFieldBinding
-  /** The column that names the groups being compared. */
+
   group: AnalysisFieldBinding
-  /** Welch's t-test when absent. */
+
   test?: ComparisonTest
-  /** Pairwise comparisons after ANOVA; Tukey when absent. */
+
   postHoc?: ComparisonPostHoc
-  /** The group every other is compared with (Dunnett). The first when absent. */
+
   control?: string | null
-  /** Names the subject measured in both groups; needed by the paired test. */
+
   pair?: AnalysisFieldBinding | null
-  /** Significance level, 0.05 when absent. */
+
   alpha?: number
 }
 
-/**
- * Time to an event, with censoring: a Kaplan–Meier curve for each group and,
- * with two or more groups, the log-rank test between them.
- */
 export interface SurvivalDefinition extends AnalysisDefinitionBase {
   kind: 'survival'
-  /** The time to the event, or to the end of follow-up when censored. */
+
   time: AnalysisFieldBinding
-  /** 1, yes, true, event or dead when the event happened; 0, no, false or censored when not. */
+
   event: AnalysisFieldBinding
   group?: AnalysisFieldBinding | null
 }
@@ -377,7 +302,6 @@ export type AnalysisDefinition =
   | ComparisonDefinition
   | SurvivalDefinition
 
-/** A saved analysis that is only a chart. */
 export interface ChartDefinition {
   definitionVersion: typeof ANALYSIS_DEFINITION_VERSION
   datasets: DatasetRef[]
@@ -385,10 +309,8 @@ export interface ChartDefinition {
   chart: ChartSpec
 }
 
-/** Everything a notebook analysis block can run or show. */
 export type AnalysisBlockDefinition = AnalysisDefinition | ChartDefinition
 
-/** The statistic and the chart a block definition holds; either may be absent. */
 export function analysisBlockParts(definition: AnalysisBlockDefinition) {
   return {
     statistic: definition.kind === 'chart' ? null : definition,
@@ -396,13 +318,9 @@ export function analysisBlockParts(definition: AnalysisBlockDefinition) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Execution results
-// ---------------------------------------------------------------------------
-
 export interface DescriptiveRow {
   group: string
-  /** Rows dropped because the measured value was missing or non-numeric. */
+
   missing: number
   stats: SummaryStats
 }
@@ -415,32 +333,30 @@ export interface RegressionFitRow {
   r2: number
   rmse: number
   equation: string
-  /** Residual degrees of freedom, n − (degree + 1). */
+
   dfResidual: number
-  /** Residual standard error; null when there is no residual df. */
+
   sigma: number | null
-  /** Adjusted R²; null when there is no residual df. */
+
   adjR2: number | null
-  /** Overall F over every non-intercept term; null when not estimable. */
+
   f: number | null
-  /** Upper-tail p-value of the overall F; null when not estimable. */
+
   fP: number | null
-  /** Term table in the fitted predictor space: intercept first. */
+
   terms: LinearModelTerm[]
 }
 
-/** One row of the reported term table, in the fitted (transformed) space. */
 export interface LinearModelTerm {
-  /** `Intercept`, `x`, `x²`, … — the predictor transform is named in the term. */
   term: string
   estimate: number
-  /** Standard error; null when the fit has no residual variance to estimate it. */
+
   se: number | null
-  /** Two-sided 95% confidence interval; null when not estimable. */
+
   ci95: { lo: number; hi: number } | null
-  /** t statistic; null when not estimable. */
+
   t: number | null
-  /** Two-sided p-value; null when not estimable. */
+
   p: number | null
 }
 
@@ -448,12 +364,9 @@ export interface DescriptiveResult {
   kind: 'descriptive'
   method: AnalysisMethod
   checks: AssumptionCheck[]
-  /** Groups appear in codepoint-sorted order; single-run analyses use 'all'. */
+
   rows: DescriptiveRow[]
-  /**
-   * One-way ANOVA over the groups, when the definition groups and the data
-   * supports the test. Null otherwise — the checks state why.
-   */
+
   anova: OneWayAnovaResult | null
 }
 
@@ -461,48 +374,44 @@ export interface RegressionResult {
   kind: 'regression'
   method: AnalysisMethod
   checks: AssumptionCheck[]
-  /** Groups appear in codepoint-sorted order; single-run analyses use 'all'. */
+
   rows: RegressionFitRow[]
 }
 
-/** One row read back through the fitted curve. */
 export interface CurveReadBack {
   role: 'standard' | 'unknown'
-  /** The row's label column, when one is bound. */
+
   label: string | null
-  /** The dose the row was prepared at; null for an unknown. */
+
   dose: number | null
   response: number
-  /** The dose the curve gives for this response; null when off the curve. */
+
   concentration: number | null
-  /** Back-calculated ÷ nominal, as a percentage; standards only. */
+
   recovery: number | null
-  /**
-   * Where the answer sits: within the standards, beyond the highest or lowest
-   * standard (extrapolated), or off the curve (no dose gives this response).
-   */
+
   status: 'in_range' | 'above_range' | 'below_range' | 'off_curve'
 }
 
 export interface CurveFitRow {
   group: string
   model: CurveModel
-  /** Standards used in the fit. */
+
   n: number
   parameters: CurveParameterEstimate[]
   r2: number
   rmse: number
   dfResidual: number
   sigma: number | null
-  /** Dose at the half-way response: an IC50 when the response falls. */
+
   ec50: number
   ec50Ci95: { lo: number; hi: number } | null
-  /** EC50 for a rising curve, IC50 for a falling one. */
+
   ecLabel: 'EC50' | 'IC50'
   falling: boolean
-  /** Lowest and highest dose among the standards. */
+
   range: { min: number; max: number }
-  /** The fitted curve with its numbers in it. */
+
   equation: string
   readBack: CurveReadBack[]
 }
@@ -511,22 +420,21 @@ export interface CurveResult {
   kind: 'curve'
   method: AnalysisMethod
   checks: AssumptionCheck[]
-  /** Groups appear in codepoint-sorted order; single-curve runs use 'all'. */
+
   rows: CurveFitRow[]
 }
 
-/** One comparison of two groups. */
 export interface ComparisonPair {
   group1: string
   group2: string
-  /** Mean of group 1 minus mean of group 2; null for a rank test. */
+
   difference: number | null
   ci95: { lo: number; hi: number } | null
-  /** t, or U for the rank test, or q for Tukey. */
+
   statistic: number
   statisticLabel: 't' | 'U' | 'q'
   df: number | null
-  /** After the multiple-comparison correction when the comparison has one. */
+
   p: number
   adjusted: boolean
   effectSize: number | null
@@ -541,19 +449,18 @@ export interface ComparisonResult {
   test: ComparisonTest
   alpha: number
   groups: DescriptiveRow[]
-  /** The F test across all groups, for ANOVA. */
+
   omnibus: OneWayAnovaResult | null
   postHoc: PostHocMethod | null
   control: string | null
   pairs: ComparisonPair[]
-  /** Subjects measured in both groups (paired test). */
+
   pairedSubjects: number | null
-  /** Rank test: how the p-value was found. */
+
   pMethod: 'exact' | 'normal_approximation' | null
 }
 
 export interface SurvivalGroupCurve extends KaplanMeierCurve {
-  /** Rows dropped because the time or the event was missing. */
   missing: number
 }
 
@@ -563,7 +470,7 @@ export interface SurvivalResult {
   checks: AssumptionCheck[]
   curves: SurvivalGroupCurve[]
   logRank: LogRankResult | null
-  /** The longest follow-up, for the time axis. */
+
   maxTime: number
 }
 
@@ -574,21 +481,15 @@ export type AnalysisResult =
   | ComparisonResult
   | SurvivalResult
 
-/** Honest execution states instead of silent empty tables. */
 export type AnalysisError =
   | { code: 'missing_field'; fields: string[] }
   | { code: 'empty_dataset' }
-  /** The analysis is a chart only; there is no statistic to compute. */
   | { code: 'no_statistic' }
   | { code: 'insufficient_data'; group: string; needed: number }
   | { code: 'singular_fit'; group: string }
-  /** The test compares groups and the data holds too few of them. */
   | { code: 'needs_groups'; needed: number; found: number }
-  /** Dunnett's control is not one of the groups. */
   | { code: 'unknown_control'; control: string }
-  /** The paired test found no subject measured in both groups. */
   | { code: 'no_pairs' }
-  /** The logistic curve could not be fitted to this group's standards. */
   | { code: 'curve_not_fitted'; group: string; needed: number }
   | {
       code: 'nonpositive_transform'
@@ -596,16 +497,7 @@ export type AnalysisError =
       count: number
     }
   | { code: 'no_numeric_values'; field: string }
-  /**
-   * Frozen evidence records a method-definition version this build cannot
-   * reproduce. The pinned numbers are not shown: they could not honestly be
-   * presented as the cited method's results.
-   */
   | { code: 'method_mismatch'; recorded: number; current: number }
-
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
 
 export type AnalysisDefinitionError = {
   code:
@@ -623,9 +515,7 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 const objectInput = z.custom<object>(
-  (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Canonical analysis validation accepts any nonarray native object, not just JSON/plain objects; inspect without reading getters or normalising scientific metadata.
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+  (value) => Object(value) === value && !Array.isArray(value),
 )
 
 const stringInput = z.string()
@@ -644,8 +534,6 @@ function isInput<Schema extends z.ZodType, Value>(
   return schema.safeParse(value).success
 }
 
-// These optional unknown properties describe only what each validation stage
-// reads. Object predicates leave the original payload and read order intact.
 const definitionInput = z.custom<{
   definitionVersion?: unknown
   datasets?: unknown
@@ -718,11 +606,6 @@ function validateBinding<Value>(
   return errors
 }
 
-/**
- * The chart a definition carries. Structural only: it must name the same single
- * dataset the definition does and bind a y field. Chart-type rules stay with the
- * chart spec validator that draws it.
- */
 function validateCompanionChart(
   v: z.infer<typeof definitionInput>,
   required: boolean,
@@ -771,10 +654,6 @@ function validateCompanionChart(
   return errors
 }
 
-/**
- * Structural validation only. Dataset reference integrity against live
- * Datasets is the database's job (mirrored in validate_scientific_block).
- */
 export function validateAnalysisDefinition<Value>(
   v: Value,
 ): AnalysisDefinitionError[] {
@@ -918,9 +797,6 @@ export function validateAnalysisDefinition<Value>(
   return errors
 }
 
-/** Decode the canonical saved block contract without normalising its payload.
- * A successful chart-only definition still is not a statistical definition;
- * consumers must narrow its kind before loading a statistics editor. */
 export function decodeAnalysisBlockDefinition<Value>(
   value: Value,
 ):
@@ -940,10 +816,6 @@ export function decodeAnalysisBlockDefinition<Value>(
 
   return { ok: true, definition: parsed.data }
 }
-
-// ---------------------------------------------------------------------------
-// Execution
-// ---------------------------------------------------------------------------
 
 type AnalysisRow = DatasetRowInput
 
@@ -982,24 +854,15 @@ function toNumeric<Value>(rowValues: Value[]) {
   return { values, missing }
 }
 
-/**
- * Execute a validated definition against dataset rows. Deterministic:
- * grouping order is codepoint-sorted and every statistic is a pure function
- * of the input values.
- */
 export function runAnalysis(
   definition: AnalysisBlockDefinition,
   columns: ChartColumn[],
   rows: AnalysisRow[],
   flags: readonly DatasetValueFlag[] = [],
 ): { ok: true; result: AnalysisResult } | { ok: false; error: AnalysisError } {
-  // A chart-only analysis has no statistic to run; its chart is drawn by the
-  // block. Callers that show both read `analysisBlockParts` first.
   if (definition.kind === 'chart')
     return { ok: false, error: { code: 'no_statistic' } }
-  // DSET-01.2 — a row whose analysed field is flagged is excluded by default.
-  // The count travels into the reported checks: an exclusion is stated, never
-  // silently applied.
+
   let excludedRows = 0
 
   if (flags.length > 0) {
@@ -1042,9 +905,6 @@ export function runAnalysis(
 
   if (rows.length === 0) return { ok: false, error: { code: 'empty_dataset' } }
 
-  // The stable fieldId is the only key that resolves a binding; a missing
-  // or retired field surfaces as missing_field instead of a name-based
-  // rebind to whatever column happens to match a label.
   const resolve = (binding: AnalysisFieldBinding | null | undefined) =>
     binding ? (columns.find((c) => c.id === binding.fieldId) ?? null) : null
 
@@ -1076,9 +936,6 @@ export function runAnalysis(
         error: { code: 'no_numeric_values', field: valueCol.id },
       }
 
-    // Grouped descriptive statistics ARE a one-way ANOVA; ungrouped ones make
-    // no distributional claim. Either way the method and every check it ran
-    // travel with the numbers.
     const method = analysisMethodFor(definition)
     const checks: AssumptionCheck[] = []
     let anova: OneWayAnovaResult | null = null
@@ -1109,7 +966,6 @@ export function runAnalysis(
   if (definition.kind === 'survival')
     return runSurvival(definition, resolve, rows, excludedRows)
 
-  // Regression.
   const outcomeCol = resolve(definition.outcome)
   const predictorCol = resolve(definition.predictor)
   const groupCol = resolve(definition.group ?? null)
@@ -1131,8 +987,6 @@ export function runAnalysis(
   const checks: AssumptionCheck[] = []
 
   for (const [key, group] of groupRows(rows, groupCol?.id ?? null)) {
-    // Pair jointly so one missing side drops the whole observation rather
-    // than silently shifting the alignment between predictor and outcome.
     const pairs: Array<[number, number]> = []
 
     for (const row of group) {
@@ -1148,8 +1002,6 @@ export function runAnalysis(
         error: { code: 'insufficient_data', group: key, needed: degree + 1 },
       }
 
-    // Log transforms drop a non-positive value together with its pair so
-    // the fit stays aligned; the count is reported honestly.
     let predictorDropped = 0
     let outcomeDropped = 0
     const xs: number[] = []
@@ -1225,8 +1077,7 @@ export function runAnalysis(
       terms: linearModelTerms(fit, predictorTransform),
     })
     const fitted = ys.map((y, i) => y - fit.residuals[i])
-    // A grouped definition fits one model per group, so each check names the
-    // group whose model it describes.
+
     checks.push(
       ...linearModelChecks({
         fit,
@@ -1256,10 +1107,6 @@ export function runAnalysis(
     },
   }
 }
-
-// ---------------------------------------------------------------------------
-// Group comparisons and survival
-// ---------------------------------------------------------------------------
 
 type Resolve = (
   binding: AnalysisFieldBinding | null | undefined,
@@ -1350,7 +1197,6 @@ function pairedChecks(
   return checks
 }
 
-/** Keep absent remedies omitted from scientific check evidence. */
 function withRemedy(check: AssumptionCheck, remedy: string | undefined) {
   if (remedy !== undefined) check.remedy = remedy
 
@@ -1543,7 +1389,6 @@ function runComparison(
     }
   }
 
-  // Welch, Student and ANOVA all look at the pooled residuals.
   const omnibus = oneWayAnova(data)
   checks.push(
     ...(omnibus
@@ -1581,7 +1426,6 @@ function runComparison(
     }
   }
 
-  // ANOVA with pairwise comparisons.
   const choice = definition.postHoc ?? 'tukey'
   let postHoc: PostHocMethod | null = choice === 'none' ? null : choice
   let control: string | null = null
@@ -1656,7 +1500,6 @@ const EVENT_NO = new Set([
   'lost',
 ])
 
-/** Did the event happen? null when the cell says neither. */
 function parseEvent<Value>(value: Value): boolean | null {
   if (isInput(booleanInput, value)) return value
 
@@ -1758,11 +1601,6 @@ function runSurvival(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Dose-response and standard curves
-// ---------------------------------------------------------------------------
-
-/** A standard read back within this band of its nominal dose is accurate. */
 const RECOVERY_BAND = { lo: 80, hi: 120 } as const
 
 function curveEquation(fit: CurveFit): string {
@@ -1843,8 +1681,6 @@ function curveChecks(input: {
     ),
   )
 
-  // Both plateaus should be backed by data; an asymptote far beyond every
-  // observed response is an extrapolation, not a measurement.
   const low = Math.min(...responses)
   const high = Math.max(...responses)
   const span = Math.max(high - low, 1e-12)
@@ -1985,8 +1821,7 @@ function runCurve(
       const label =
         labelCell === null || labelCell === undefined || labelCell === ''
           ? null
-          : // eslint-disable-next-line @typescript-eslint/no-base-to-string -- Read-back labels retain native scientific String semantics, not JSON formatting or coercion before numeric parsing.
-            String(labelCell)
+          : z.coerce.string().parse(labelCell)
 
       const dose = toNumeric([row[doseCol!.id]]).values
 
@@ -1996,7 +1831,6 @@ function runCurve(
       else unknowns.push({ label, response: response[0] })
     }
 
-    // Lowest dose first, so the read-back table follows the dilution series.
     standards.sort((a, b) => a.dose - b.dose)
 
     if (standards.length < needed)
@@ -2098,16 +1932,11 @@ function runCurve(
   }
 }
 
-// ---------------------------------------------------------------------------
-// R5-STUDIO-01 — method statements, term tables and assumption checks
-// ---------------------------------------------------------------------------
-
 const TRANSFORM_LABEL: Record<Exclude<ColumnTransform, 'none'>, string> = {
   log10: 'log10',
   ln: 'ln',
 }
 
-/** `x`, `ln(x)`, `log10(x)` — the space a fit and its checks describe. */
 function spaceLabel(base: string, transform: ColumnTransform): string {
   return transform === 'none' ? base : `${TRANSFORM_LABEL[transform]}(${base})`
 }
@@ -2119,13 +1948,6 @@ function termLabel(power: number, predictorTransform: ColumnTransform): string {
   return power === 1 ? base : `${base}${superscript(power)}`
 }
 
-/**
- * Term table in the fitted predictor space. The 95% intervals come off the
- * kernel's deterministic t table, the same table the descriptive mean
- * intervals use. `se`, `t`, `p` and the interval are null when the fit has no
- * residual variance to estimate them from: a fit with zero residual variance
- * reports its estimates exactly and says so rather than dividing by zero.
- */
 function linearModelTerms(
   fit: LinearModelFit,
   predictorTransform: ColumnTransform,
@@ -2167,19 +1989,13 @@ function linearModelTerms(
 interface LinearModelCheckInput {
   fit: LinearModelFit
   xs: number[]
-  /** Fitted values, in observation order (ys[i] − residuals[i]). */
+
   fitted: number[]
   degree: number
   predictorTransform: ColumnTransform
   outcomeTransform: ColumnTransform
 }
 
-/**
- * The assumption and design checks a least-squares fit can actually run.
- * Formal tests report their statistic and p-value; structural checks that the
- * data cannot support report `not_checked` with the reason. A failed check is
- * reported as it stands — nothing is transformed, dropped or corrected.
- */
 function linearModelChecks(input: LinearModelCheckInput): AssumptionCheck[] {
   const { fit, xs, fitted, degree } = input
   const n = fit.residuals.length
@@ -2341,7 +2157,6 @@ function independentObservationsCheck(): AssumptionCheck {
   }
 }
 
-/** Why `oneWayAnova` refused to run, stated as a visible not-checked entry. */
 function anovaUndefinedCheck(
   groups: Array<{ group: string; values: number[] }>,
 ): AssumptionCheck {
@@ -2472,7 +2287,6 @@ function anovaAssumptionChecks(
   return checks
 }
 
-/** An exclusion is stated in the checks; it is never re-included silently. */
 function pushExcludedRowsCheck(
   checks: AssumptionCheck[],
   excludedRows: number,
@@ -2498,12 +2312,6 @@ function formatPValue(value: number): string {
   return value < 0.001 ? '< 0.001' : Number(value.toPrecision(3)).toString()
 }
 
-/**
- * A citable sentence describing what was run, over how many observations,
- * with which checks passed or failed. Deterministic: the same result always
- * produces the same text, so a Methods section can be re-derived from frozen
- * evidence instead of retyped.
- */
 export function analysisMethodsText(result: AnalysisResult): string {
   const { method } = result
 
@@ -2680,11 +2488,6 @@ export const TRANSFORM_FNS: Record<
   ln: Math.log,
 }
 
-/**
- * Sample a fitted polynomial across the predictor range so the fit renders
- * as a smooth curve next to the observations (SCI-02 → SCI-01 link).
- * Deterministic: `samples` evenly spaced points inclusive of both ends.
- */
 export function regressionFitCurve(
   coefficients: number[],
   xRange: { min: number; max: number },

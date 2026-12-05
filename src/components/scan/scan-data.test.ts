@@ -9,11 +9,8 @@ import {
 } from './scan-data'
 import type { InstrumentWire, RecordWire } from './scan-data'
 
-/** A registry row as the resolver selects it: identity and its title column. */
 type DatasetRow = { id: string; display_id: string; name: string }
 
-/** A client that answers the exact-identifier reads only, so resolveScanCode
- * returns the single target it found. */
 function stubClient(rows: {
   records?: RecordWire[]
   instruments?: InstrumentWire[]

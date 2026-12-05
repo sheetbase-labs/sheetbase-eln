@@ -1,10 +1,3 @@
-/**
- * REV-04.1 — the evidence view compares a signed revision with live data.
- *
- * The frozen revision itself is carried by api.revision_evidence_package; this
- * read model reports what moved since: the record's name as signed versus now,
- * comments added after signing, and cited dataset versions against their latest.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -101,7 +94,6 @@ async function drift(client: Client): Promise<Drift> {
 
 const INSTRUMENT = '00000000-0000-4000-8000-000000010010'
 
-/** A frozen revision carrying the instrument names captured when it was signed. */
 async function frozenWithInstrument(capturedName: string): Promise<void> {
   await migrator.query(
     `insert into api.instruments(id,workspace_id,name,instrument_type,connection_status,config,position,custom_fields,display_id)
@@ -160,8 +152,6 @@ describe('REV-04.1 revision drift', () => {
   })
 
   it('captures the instrument names a record imports came through', async () => {
-    // The capture itself: the association is the record's imports, so a record whose data came
-    // through an instrument carries that instrument's name in the frozen envelope.
     const dataset = '00000000-0000-4000-8000-000000010020'
     const schemaVersion = '00000000-0000-4000-8000-000000010021'
     const schema = '00000000-0000-4000-8000-000000010023'
@@ -247,8 +237,6 @@ describe('REV-04.1 revision drift', () => {
   })
 
   it('reports no instruments for a revision frozen before the capture existed', async () => {
-    // A snapshot with no instruments section, which is what a revision signed before the
-    // capture existed carries.
     await migrator.query(
       `update api.revisions set canonical_snapshot = '{"formatVersion":1}'::jsonb where id = $1`,
       [REVISION],

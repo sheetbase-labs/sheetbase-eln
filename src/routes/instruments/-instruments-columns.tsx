@@ -1,7 +1,3 @@
-/**
- * The Instruments registry's columns: what each row of the instrument table
- * shows, given the calibration, intake and naming evidence its cells read.
- */
 import { Link } from '@tanstack/react-router'
 
 import { Dot } from '#/components/ui/status'
@@ -27,7 +23,6 @@ import type { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/** The registry's columns, given the evidence their cells read. */
 export function instrumentColumns(evidence: {
   latest: Map<string, InstrumentCalibrationRow> | undefined
   lastImports: Map<string, InstrumentLastImport> | undefined
@@ -75,9 +70,7 @@ export function instrumentColumns(evidence: {
         exportValue: (i: InstrumentRow) =>
           `${i.name} (${instrumentTypeLabel(i.instrumentType)})`,
       },
-      // The grid zeroes a cell's own vertical padding, so a two-line cell
-      // carries its line height and padding on its content instead. The
-      // bespoke body's two-line rows were 46px, and stay 46px.
+
       cell: ({ row }) => (
         <span className="block py-1.5 leading-[17px]">
           <span className="block">
@@ -158,7 +151,7 @@ export function instrumentColumns(evidence: {
     {
       id: 'calibration',
       header: t('library.instruments.list.calibrationDue'),
-      // Ordered by the due date, soonest first; no date sorts last.
+
       accessorFn: (i) => latest.get(i.id)?.dueAt ?? undefined,
       meta: {
         cellClassName: 'py-1.5 leading-[17px]',
@@ -169,8 +162,6 @@ export function instrumentColumns(evidence: {
 
         return (
           <span
-            // The date is in the tooltip; the cell keeps the part that matters
-            // ("40 d overdue") so the column fits a third-width pane.
             title={c.label}
             className={cn(
               'whitespace-nowrap',

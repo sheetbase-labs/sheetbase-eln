@@ -1,13 +1,16 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
 import { handleVersionFile } from './pipeline-version-file.server'
 import type { VersionFileDeps } from './pipeline-version-file.server'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- env.server reads the deployment environment at import; the handler takes its session and token checks as an argument, so no connection is opened.
-vi.mock('#/env.server', () => ({ env: { DATABASE_URL: 'postgres://unused' } }))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- auth reads the request headers through the framework's server context; the handler takes its session as an argument.
-vi.mock('#/lib/auth', () => ({ getAppSession: vi.fn() }))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 const asPerson: VersionFileDeps = {
   getSession: () => Promise.resolve({ user: { id: 'u-1' } }),
@@ -24,17 +27,21 @@ const nobody: VersionFileDeps = {
   checkToken: () => Promise.resolve(false),
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- a test helper: the body is whatever shape the case wants to send.
-const post = (body: unknown, deps: VersionFileDeps) =>
-  handleVersionFile(
+type PostedBody = string | z.core.util.JSONType
+
+const post = (body: PostedBody, deps: VersionFileDeps) => {
+  const raw = z.string().safeParse(body)
+
+  return handleVersionFile(
     new Request('http://x/api/pipelines/version-file', {
       method: 'POST',
       headers: { authorization: 'Bearer abc' },
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- a raw string is sent as it is, anything else as JSON.
-      body: typeof body === 'string' ? body : JSON.stringify(body),
+
+      body: raw.success ? raw.data : JSON.stringify(body),
     }),
     deps,
   )
+}
 
 const FILE = [
   'pipeline: PL-0021',

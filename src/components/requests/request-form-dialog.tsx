@@ -1,7 +1,3 @@
-/**
- * Ask for something. The questions come from the model's own fields, the same
- * way the "new record" form is made, so there is no per-form code.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -59,10 +55,6 @@ export function RequestFormDialog({
   )
 }
 
-/**
- * The form itself. It mounts only while the dialog is open, so every opening
- * starts from empty answers and the model the caller asked for.
- */
 function RequestFormPanel({
   forms,
   initialKey,
@@ -246,7 +238,6 @@ function RequestFormPanel({
   )
 }
 
-/** Kept so callers can share one query for the list of forms. */
 export function useRequestForms() {
   return useQuery({
     queryKey: requestKeys.forms,

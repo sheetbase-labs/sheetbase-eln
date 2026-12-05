@@ -1,10 +1,3 @@
-/**
- * COLLAB: who the person is and what they may do in a room. The bundled
- * co-editing server (scripts/lib/collab-server.mjs) calls this with the
- * browser's own cookies for every connection, so a room is guarded by exactly
- * the session, membership and per-object permissions the rest of Sheetbase
- * uses. A client never supplies its own identity, workspace or permissions.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import {

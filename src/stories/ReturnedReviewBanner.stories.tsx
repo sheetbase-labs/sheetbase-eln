@@ -8,10 +8,6 @@ import { reviewWorkspaceQueryKeys } from '#/lib/review-workspace'
 
 import { holdRead, screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * A returned review, shown in the notebook where the changes are made. It reads
- * the decisions and the comments on the revision, which a story seeds.
- */
 const submission = {
   id: 'submission-1',
   workspace_id: 'workspace',
@@ -135,11 +131,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Two comments are still open. */
 export const OpenComments: Story = { parameters: { client: withOpen } }
 
-/** Every comment has been resolved. */
 export const AllResolved: Story = { parameters: { client: allResolved } }
 
-/** Decisions and comments are still loading. */
 export const Loading: Story = { parameters: { client: loading } }

@@ -1,9 +1,3 @@
-/**
- * Workspace set-up, join domains, the regulated-lab switch and the other
- * workspace leftovers (migration 20261109170714): the database knows every
- * pipeline action, trigger and webhook name the feature declares, and the
- * switches answer a personal token and emit the change pipelines start on.
- */
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -45,7 +39,6 @@ afterAll(async () => {
   await migrator?.end()
 })
 
-/** Like a personal token: the person's sub and no browser session. */
 async function token(userId: string) {
   const client = await asRole('authenticator')
   clients.push(client)

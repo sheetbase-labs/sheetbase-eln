@@ -1,14 +1,3 @@
-/**
- * RFC 3161 trusted timestamps: build a request for a SHA-256 imprint, send it
- * to a time-stamping authority, and check what comes back.
- *
- * Checks made here: the authority granted the request, the token's imprint is
- * the one we sent, the nonce is ours, and the token's CMS signature verifies
- * against the signer certificate carried in the token. Whether that
- * certificate chains to an authority you trust is a separate decision: pass
- * `trustedRoots` (PEM) to have it checked, or run the bundle's verify script
- * with the authority's CA file.
- */
 import { X509Certificate, createHash, randomBytes, verify } from 'node:crypto'
 
 import {
@@ -40,11 +29,10 @@ const HASH_BY_OID = new Map([
 
 export interface TimestampRequest {
   der: Uint8Array
-  /** Hex of the 8 random bytes sent as the nonce. */
+
   nonce: string
 }
 
-/** A TimeStampReq asking for the authority's certificates to be included. */
 export function buildTimestampRequest(imprintHex: string): TimestampRequest {
   if (!/^[0-9a-f]{64}$/.test(imprintHex)) {
     throw new Error('the imprint must be a SHA-256 digest in hex')
@@ -78,18 +66,17 @@ export function buildTimestampRequest(imprintHex: string): TimestampRequest {
 }
 
 export interface TimestampInfo {
-  /** The instant the authority attests to, ISO 8601 UTC. */
   genTime: string
   serial: string
   policy: string
   imprintHex: string
   nonce: string | null
-  /** Subject of the certificate that signed the token. */
+
   signer: string
   signerIssuer: string
-  /** True when the signer chains to one of the supplied trusted roots. */
+
   trusted: boolean | null
-  /** Certificates carried in the token, PEM. */
+
   certificatesPem: string[]
 }
 
@@ -117,7 +104,6 @@ function child(nodes: DerNode[], index: number): DerNode {
   return node
 }
 
-/** Splits a TimeStampResp into the status and the bare token (ContentInfo). */
 function splitResponse(resp: Uint8Array) {
   const top = readDer(resp, 0)
 
@@ -141,7 +127,6 @@ export interface VerifyOptions {
   trustedRoots?: string[]
 }
 
-/** Verify a TimeStampResp (as returned by an authority) and read its facts. */
 export function verifyTimestampResponse(
   resp: Uint8Array,
   options: VerifyOptions,
@@ -170,7 +155,6 @@ function verifyInner(resp: Uint8Array, options: VerifyOptions): TimestampInfo {
     child(derChildren(resp, child(tokenParts, 1)), 0),
   )
 
-  // version, digestAlgorithms, encapContentInfo, [0] certificates, [1] crls, signerInfos
   const encap = derChildren(resp, child(signedData, 2))
 
   if (derOid(resp, child(encap, 0)) !== OID_TST_INFO) {
@@ -238,7 +222,6 @@ function verifyInner(resp: Uint8Array, options: VerifyOptions): TimestampInfo {
     child(derChildren(resp, signerInfosNode), 0),
   )
 
-  // version, sid, digestAlgorithm, [0] signedAttrs, signatureAlgorithm, signature
   const digestOid = derOid(
     resp,
     child(derChildren(resp, child(signerInfo, 2)), 0),
@@ -273,7 +256,6 @@ function verifyInner(resp: Uint8Array, options: VerifyOptions): TimestampInfo {
     throw new TimestampError('the token content does not match its signature')
   }
 
-  // The signature covers the attributes encoded as a SET (tag 0x31).
   const attrsBytes = Uint8Array.from(derWhole(resp, attrsNode))
   attrsBytes[0] = 0x31
   const signature = derContent(resp, child(signerInfo, 5))
@@ -353,7 +335,6 @@ export interface TimestampFetchDeps {
   timeoutMs?: number
 }
 
-/** POST the request to an authority and return its raw TimeStampResp. */
 export async function requestTimestamp(
   url: string,
   request: TimestampRequest,

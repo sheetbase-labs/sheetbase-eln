@@ -4,11 +4,9 @@ import {
   offlineEditsKey,
 } from '#/lib/offline/store'
 import type { OfflineEdit, OfflineEditScope } from '#/lib/offline/store'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
+import { toJson } from '#/lib/json'
 
-/**
- * Static device-store fixtures the offline stories share. The store is the
- * in-memory backend, so no story reaches IndexedDB, a database or the network.
- */
 export const SCOPE: OfflineEditScope = {
   userId: 'user-1',
   recordId: 'rec-1',
@@ -57,9 +55,10 @@ export const EDITS: OfflineEdit[] = [
   },
 ]
 
-/** A device store holding `edits` for `SCOPE`. */
 export function seededStore(edits: readonly OfflineEdit[] = EDITS) {
   return createOfflineEditStore(
-    createInMemoryStorage({ [offlineEditsKey(SCOPE)]: edits }),
+    createInMemoryStorage({
+      [offlineEditsKey(SCOPE)]: pipelineJsonValueSchema.parse(toJson(edits)),
+    }),
   )
 }

@@ -1,7 +1,3 @@
-/**
- * SCI-04 repeatable visualisation/analysis benchmark.
- * Measures data preparation, OLS, and render-ready payload size.
- */
 import { describe, expect, it } from 'vitest'
 
 import { CHART_SPEC_VERSION, materialiseChart } from './chart-spec'
@@ -75,8 +71,7 @@ describe('SCI-04 visualisation performance envelope', () => {
   it('fits OLS over representative input deterministically', () => {
     const xs = Array.from({ length: 1000 }, (_, i) => i)
     const ys = xs.map((x) => 3 + 0.25 * x)
-    // The fastest of a few runs: a busy CI worker can pause one run for longer
-    // than the whole budget, and that says nothing about how fast the fit is.
+
     const timings: number[] = []
     let fit = olsFit(xs, ys, 1)
 

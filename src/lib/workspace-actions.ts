@@ -1,8 +1,3 @@
-/**
- * Every change to the multiplex workspace as a pure function of its state.
- * The host calls these and renders the result; nothing here touches the DOM,
- * the router or storage, so each rule in the pane system can be tested alone.
- */
 import {
   applyPreset,
   hasPane,
@@ -31,18 +26,12 @@ import type {
   WorkspaceTab,
 } from '#/lib/workspace-state'
 
-/** How many earlier pages a pane remembers. */
 export const TRAIL_LIMIT = 24
 
 export function activeTab(state: WorkspaceState): WorkspaceTab {
   return state.tabs.find((tab) => tab.id === state.activeTabId) ?? state.tabs[0]
 }
 
-/**
- * The pane that edits while `pane` is a read-only copy, and whether it shows
- * the same record. A copy says "another pane is editing this record" only when
- * that is true; otherwise it names the pane that holds the editing seat.
- */
 export function editingPaneFor(
   tab: WorkspaceTab,
   pane: WorkspacePane,
@@ -94,7 +83,6 @@ export function focusPane(
   }))
 }
 
-/** The nth pane (1-based) in reading order, for ⌘1–⌘9. */
 export function paneAtNumber(
   tab: WorkspaceTab,
   number: number,
@@ -109,30 +97,19 @@ export interface OpenRequest {
   identifier?: string
   direction?: SplitDirection
   before?: boolean
-  /** Open a second pane even if the page is already open. */
+
   duplicate?: boolean
-  /** Split this pane instead of the focused one (a link dropped on its edge). */
+
   targetId?: string
 }
 
 export interface OpenResult {
   state: WorkspaceState
-  /** The pane that now shows the page (new or existing). */
+
   paneId: string
   created: boolean
 }
 
-/**
- * Open a page beside the focused pane. The page lands read-only, pinned to
- * what it shows, unless the pane it opened from is a list or tool rather than
- * a record: nothing is being edited there, so the new pane takes over as
- * primary (opening an experiment from the registry must still let you work).
- */
-/**
- * Whether a pane already shows what a link asks for. A bare record address such
- * as `/experiments/ID` redirects to a default view (`/experiments/ID/notebook`),
- * so a pane's address is rarely the exact text of the link that opened it.
- */
 export function sameDestination(paneHref: string, requested: string): boolean {
   if (paneHref === requested) return true
 
@@ -263,11 +240,6 @@ export function resizeDivider(
   )
 }
 
-/**
- * Tile the workspace into a preset. A preset that needs more panes than are
- * open duplicates the focused page into the missing ones, as the old split
- * buttons did; nothing already open is ever closed.
- */
 export function arrange(
   state: WorkspaceState,
   preset: LayoutPreset,
@@ -302,12 +274,6 @@ export function arrange(
   )
 }
 
-/**
- * Editing is for whichever pane shows something to edit. When a pane moves onto
- * an editable page while the primary pane holds nothing editable (Home, a list,
- * a tool), nobody is editing, so this pane takes the seat. Otherwise it would
- * open read-only with a banner blaming another pane that has nothing to edit.
- */
 function seatOnEditable(
   tab: WorkspaceTab,
   paneId: string,
@@ -321,7 +287,6 @@ function seatOnEditable(
   return { ...tab, primaryId: paneId }
 }
 
-/** A pane's own history: moving to a new page pushes the old one. */
 export function recordNavigation(
   state: WorkspaceState,
   paneId: string,
@@ -370,7 +335,6 @@ function activeTabContaining(state: WorkspaceState, paneId: string) {
   return state.tabs.find((tab) => tab.panes.some((pane) => pane.id === paneId))
 }
 
-/** Step back to an earlier page; the step you leave becomes the way forward. */
 export function stepBack(
   state: WorkspaceState,
   paneId: string,
@@ -449,10 +413,6 @@ export function stepForward(
   }
 }
 
-/**
- * A pane's address changed without the scientist leaving the page, e.g. a
- * redirect on load: follow it without adding a step to the trail.
- */
 export function setPaneHref(
   state: WorkspaceState,
   paneId: string,
@@ -487,7 +447,6 @@ export function setPaneHref(
   )
 }
 
-/** Titles and record IDs come from the page itself once it has rendered. */
 export function setPaneMeta(
   state: WorkspaceState,
   paneId: string,
@@ -519,11 +478,6 @@ export function linkOf(
   )
 }
 
-/**
- * ⌘L: link the focused pane with its neighbour, or take it out of its link.
- * The focused pane drives. A neighbour already linked brings the focused pane
- * into its group as a follower.
- */
 export function toggleLink(state: WorkspaceState): WorkspaceState {
   const tab = activeTab(state)
   const existing = linkOf(tab, tab.activeId)
@@ -611,7 +565,6 @@ export function unpin(state: WorkspaceState, id: string): WorkspaceState {
   return { ...state, shelf: state.shelf.filter((entry) => entry.id !== id) }
 }
 
-/** Promote a kept record to a pane beside the focused one. */
 export function promoteFromShelf(
   state: WorkspaceState,
   id: string,
@@ -637,8 +590,6 @@ export function setShelfOpen(
 ): WorkspaceState {
   return { ...state, shelfOpen: open }
 }
-
-/* Workspace tabs */
 
 export function addTab(
   state: WorkspaceState,
@@ -676,7 +627,6 @@ export function switchTab(
     : state
 }
 
-/** ⌃Tab: the next workspace tab, wrapping. */
 export function nextTab(state: WorkspaceState): WorkspaceState {
   const index = state.tabs.findIndex((tab) => tab.id === state.activeTabId)
 
@@ -731,12 +681,6 @@ export interface ComposeRequest {
   name?: string
 }
 
-/**
- * Open several pages as panes, optionally in a fresh workspace and tiled into a
- * layout. This is the assistant's whole reach into the screen, built from the
- * same actions a person's clicks use: pages already open are focused, not
- * duplicated, and nothing open is closed.
- */
 export function composeWorkspace(
   state: WorkspaceState,
   request: ComposeRequest,
@@ -768,8 +712,6 @@ export function composeWorkspace(
     }).state
   }
 
-  // Tile only when there are enough pages to fill the layout; never duplicate
-  // a page just to fill a slot.
   if (
     request.layout &&
     activeTab(next).panes.length >= presetPaneCount[request.layout]

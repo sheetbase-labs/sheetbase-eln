@@ -1,11 +1,3 @@
-/**
- * Planning and reporting through the /api/db boundary: the study planner,
- * reports, plate designs and analysis views are reachable with a token, act as
- * the person the token belongs to, and leave events the catalogue knows.
- *
- * The suite talks to the running pinned PostgREST and a fresh migrated
- * database, so it exercises the real boundary rather than a stub.
- */
 import { config } from 'dotenv'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
@@ -52,7 +44,6 @@ function call(path: string, token: string, init: RequestInit = {}): Request {
   })
 }
 
-/** Calls an action as the person; returns the decoded answer. */
 async function act(name: string, args: Record<string, unknown>) {
   const res = await proxy(
     call(`rpc/${name}`, personal, {
@@ -194,7 +185,6 @@ describe('planning and reporting over the API', () => {
     )
     expect(generations).toHaveLength(1)
 
-    // The document stays out of the event: it can be megabytes.
     const events = await admin.query(
       `SELECT payload FROM api.change_events
         WHERE workspace_id = $1 AND entity_type = 'report_generation'`,

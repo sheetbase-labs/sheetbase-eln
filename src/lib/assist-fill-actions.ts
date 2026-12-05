@@ -4,14 +4,8 @@ import { z } from 'zod'
 import { FILL_PDF_MAX_BYTES } from './assist-fill'
 import { resolveAssistantRuntime } from './assistant-actions'
 
-/**
- * Read the text of a PDF the person chose, for filling a form. Same session
- * and readiness rules as the other in-page AI calls: with AI off it does
- * nothing. The file is read in memory and not stored.
- */
 export const readPdfTextFn = createServerFn({ method: 'POST' })
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A server function's input arrives as raw JSON; the strict schema on the next line is its one decode step.
-  .validator((input: unknown) =>
+  .validator(<Value>(input: Value) =>
     z
       .strictObject({
         workspaceId: z.string().uuid(),

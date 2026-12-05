@@ -54,7 +54,7 @@ describe('counter', () => {
     expect(rendered).toContain(
       'sheetbase_connector_runs_total{connector_type="other",outcome="other"} 1',
     )
-    // No unbounded series was created for the raw values.
+
     expect(rendered).not.toContain('bogus-type')
   })
 

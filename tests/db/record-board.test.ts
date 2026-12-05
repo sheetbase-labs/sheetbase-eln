@@ -1,9 +1,3 @@
-/**
- * The record board read: one column per status of a kind's workflow in
- * category order, how many records stand in each and the newest few, only the
- * records the caller may see, and a column of its own for a status the
- * workflow no longer names.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

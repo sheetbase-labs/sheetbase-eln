@@ -1,4 +1,3 @@
-/** Publish approval and the Activity tab, read as `t('features.pipelineApprovals.…')`. */
 export const copy = {
   publish: {
     action: 'Publish v{version}…',

@@ -7,42 +7,28 @@ import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Icon } from '#/components/icons'
 
-/**
- * ChartFrame — a reusable frame around any chart visualisation. It owns the
- * chrome (title, subtitle, provenance, live/snapshot state, legend,
- * accessible alternative, actions) and leaves the chart itself to its
- * children, so it never ties to a specific rendering library or sample data
- * (UI-006).
- *
- * Accessibility: `alt` provides a text alternative to the visual; when
- * provided it is rendered as an sr-only summary associated with the figure
- * via aria-labelledby/aria-describedby.
- */
-
 export type ChartMode = 'live' | 'snapshot'
 
 export interface ChartFrameProps {
   title: string
   subtitle?: string
-  /** Where the data came from, e.g. "Source: Stability assay · 2025-07-14". */
+
   provenance?: string
   mode?: ChartMode
-  /** Text alternative to the visual, for screen readers. */
+
   alt?: string
   legend?: React.ReactNode
-  /** The figure's caption, set in the chart's publication controls. */
+
   caption?: string
   actions?: React.ReactNode
   loading?: boolean
   children?: React.ReactNode
   className?: string
-  /** When true, the title is rendered by the parent (e.g. NotebookBlock)
-   * and ChartFrame suppresses its own visual title. The title is still
-   * used for the figure's aria-labelledby. */
+
   hideTitle?: boolean
   expanded?: boolean
   onExpandedChange?: (expanded: boolean) => void
-  /** Stretch the figure to its parent and give the plot the leftover height. */
+
   fill?: boolean
 }
 

@@ -4,12 +4,8 @@ import { WORKSPACE_READ_TOOL } from './cards'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
-/**
- * What the assistant can read about the workspace's set-up, as areas of
- * `sheetbase.workspace.read`. Each reads through the same calls as the app,
- * as the signed-in person.
- */
 export const WORKSPACE_READ_AREAS = {
   join_domains:
     'The email domains whose people can join the workspace themselves, and the role they join as',
@@ -143,8 +139,8 @@ export async function listWorkspaceArea(
 
 export async function runWorkspaceReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is immediately checked by workspaceReadSchema before use.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = workspaceReadSchema.safeParse(args)

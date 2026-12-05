@@ -1,11 +1,3 @@
-/**
- * Home's reads and its derived model.
- *
- * The route used to hold twenty-odd queries and every derivation in one
- * function. They are grouped here by what they answer: the workspace's own
- * counts and recents, the person's projects, the first-run checklist, the quiet
- * Home's own window, and the work Home names on top of those.
- */
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -91,20 +83,13 @@ import {
   unavailableSections,
 } from './-home-first-run'
 import type { HomeQueryState } from './-home-first-run'
-import { formatLongDay } from '#/lib/format-date'
+import { formatLongDay, formatTime } from '#/lib/format-date'
 
-/** Rows Home's recent activity shows, and how many events it reads to fill
- * them. */
 export const HOME_ACTIVITY_ROWS = 6
 export const HOME_ACTIVITY_READ = 24
 
-/** No seen keys until that read answers; an empty set marks nothing seen. */
 const EMPTY_SEEN: ReadonlySet<string> = new Set()
 
-/**
- * The workspace's counts, its time zone and the person's recents — the reads
- * that decide which Home is drawn.
- */
 export function useHomeBaseReads({
   workspaceId,
   userId,
@@ -139,8 +124,7 @@ export function useHomeBaseReads({
   const timeZone = useDisplayTimeZone(workspaceQuery.data?.timezone)
   const now = appNow()
   const range = homeDayRange(now, timeZone)
-  // R5-HOME-01: one booking read serves both the busy Home (today only) and
-  // the quiet Home's "Coming up" list, so the calm state adds no second read.
+
   const upcomingWindow = homeUpcomingWindow(now, timeZone)
 
   const countsQuery = useQuery({
@@ -167,8 +151,6 @@ export function useHomeBaseReads({
     enabled: Boolean(workspaceId),
   })
 
-  // GAP 1 — personal recents read model (views + owned change events), never
-  // recent workspace experiments.
   const recentsQuery = useQuery({
     queryKey: ['home-recents', workspaceId, userId],
     queryFn: () => fetchRecentItems(notebookDataClient, userId, 6),
@@ -177,14 +159,12 @@ export function useHomeBaseReads({
 
   const activityQuery = useQuery({
     queryKey: ['home-activity', workspaceId, userId],
-    // Read past the rows Home shows: routine checks are dropped and runs fold.
+
     queryFn: () =>
       fetchAuditEvents(notebookDataClient, { limit: HOME_ACTIVITY_READ }),
     enabled: Boolean(workspaceId),
   })
 
-  // QA2-Inbox-1: the same seen state the Inbox list drops items by, so the
-  // reviews and materials Home names cannot outlive what the Inbox lists.
   const seenQuery = useQuery({
     queryKey: workItemsQueryKeys.seen(),
     queryFn: () => fetchSeenItemKeys(),
@@ -193,10 +173,6 @@ export function useHomeBaseReads({
 
   const counts = countsQuery.data
 
-  // The pace is decided by this page's own reads — the reads that fill the
-  // banner, Coming up and the review table — so whatever Home says is waiting
-  // is something the page can name and open, not a badge snapshot it cannot
-  // substantiate. Both reads state the one Inbox predicate.
   const waitingCounts = counts
     ? {
         inbox: counts.inbox,
@@ -208,8 +184,7 @@ export function useHomeBaseReads({
   const pace = waitingCounts ? homePace(waitingCounts) : 'busy'
   const recents = recentsQuery.data ?? []
   const showFirstRun = recentsQuery.isSuccess && recents.length === 0
-  // R5-HOME-01: the calm page shows the person's projects, so their project
-  // summaries are shared with the first-run state rather than re-read.
+
   const calm = !showFirstRun && pace !== 'busy'
   const needsProjects = showFirstRun || calm
 
@@ -241,10 +216,6 @@ export function useHomeBaseReads({
 
 export type HomeBaseReads = ReturnType<typeof useHomeBaseReads>
 
-/**
- * The person's own projects, and the counts that hang off them. Shared by the
- * first-run checklist and the quiet Home so neither re-reads them.
- */
 export function useHomeProjectsReads({
   workspaceId,
   userId,
@@ -260,7 +231,7 @@ export function useHomeProjectsReads({
   showFirstRun: boolean
   calm: boolean
   upcomingWindow: ReturnType<typeof homeUpcomingWindow>
-  /** The local day the coming-up window is anchored to, for the query key. */
+
   dayStart: string
 }) {
   const assignmentsQuery = useQuery({
@@ -295,7 +266,6 @@ export function useHomeProjectsReads({
     enabled: showFirstRun && projectsQuery.isSuccess,
   })
 
-  // R5-HOME-01 — the person's project milestones due in the coming-up window.
   const milestonesQuery = useQuery({
     queryKey: [
       'home-upcoming-milestones',
@@ -334,7 +304,6 @@ export function useHomeProjectsReads({
 
 export type HomeProjectsReads = ReturnType<typeof useHomeProjectsReads>
 
-/** GAP 2 — first-run setup state, read only when it will be shown. */
 export function useHomeFirstRunReads({
   workspaceId,
   userId,
@@ -431,7 +400,6 @@ export function useHomeFirstRunReads({
 
 export type HomeFirstRunReads = ReturnType<typeof useHomeFirstRunReads>
 
-/** The quiet Home's own reads: instruments, planned ends and free capacity. */
 export function useHomeQuietReads({
   workspaceId,
   userId,
@@ -443,7 +411,7 @@ export function useHomeQuietReads({
   workspaceId: string | undefined
   userId: string
   calm: boolean
-  /** The workspace's own read has answered; the quiet reads wait for it. */
+
   workspaceReady: boolean
   range: ReturnType<typeof homeDayRange>
   upcomingWindow: ReturnType<typeof homeUpcomingWindow>
@@ -454,7 +422,6 @@ export function useHomeQuietReads({
     enabled: Boolean(workspaceId) && workspaceReady && calm,
   })
 
-  // ADR-0054 — the free-instrument list is the registry, not the mirror of it.
   const instrumentsQuery = useQuery({
     queryKey: ['home-instruments', workspaceId],
     queryFn: () => fetchCalendarInstruments(notebookDataClient, workspaceId!),
@@ -473,11 +440,6 @@ export function useHomeQuietReads({
 
 export type HomeQuietReads = ReturnType<typeof useHomeQuietReads>
 
-/**
- * The work Home names: the reviews and materials that still need action, the
- * bookings still on, the audit trail minus bookkeeping, and the one waiting
- * item the near-quiet banner states.
- */
 export function useHomeWorkReads({
   base,
   projects,
@@ -500,7 +462,6 @@ export function useHomeWorkReads({
     ),
   )
 
-  // Settled with nothing to review: Home says so in one line, below the work.
   const reviewsSettledEmpty =
     base.reviewsQuery.isSuccess &&
     base.seenQuery.isSuccess &&
@@ -516,10 +477,6 @@ export function useHomeWorkReads({
     (booking: CalendarBookingWire) => !booking.cancelled_at,
   )
 
-  // Access bookkeeping is not something anyone did to their work; it stays in
-  // the audit log, not in Home's recent activity. The person's own actions are
-  // left out too: Continue working already shows what they touched, so this
-  // says what the rest of the lab did.
   const activity = (base.activityQuery.data?.events ?? [])
     .filter(
       (event) =>
@@ -529,8 +486,6 @@ export function useHomeWorkReads({
     )
     .map(describeAuditEvent)
 
-  // The booking read now spans the "Coming up" window; the busy Home still
-  // means today.
   const calendarBookings = bookings.map((booking) => toCalendarBooking(booking))
 
   const todayBookings = calendarBookings.filter((booking) =>
@@ -587,7 +542,6 @@ export function useHomeWorkReads({
 
 export type HomeWorkReads = ReturnType<typeof useHomeWorkReads>
 
-/** What is coming up and what is free: the quiet Home's two lists. */
 export function useHomeQuietPlan({
   base,
   projects,
@@ -603,9 +557,7 @@ export function useHomeQuietPlan({
     ? groupComingUp(
         buildComingUp({
           bookings: work.calendarBookings,
-          // A booking names a resource id, which is the instrument id for an
-          // instrument booking (its resource row mirrors the registry). Rooms
-          // and other resources name themselves here.
+
           resourceNames: new Map(
             (quiet.resourcesQuery.data ?? []).map((resource) => [
               resource.id,
@@ -655,10 +607,6 @@ export function useHomeQuietPlan({
   return { comingUp, instrumentsFree }
 }
 
-/**
- * The whole page's model: every read Home makes, the sections it reports as
- * unavailable, and the values its header, sections and inspector state.
- */
 export function useHomeModel({ context }: { context: CurrentContext }) {
   const workspaceId = context.workspace?.id
 
@@ -727,11 +675,10 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
       ? [
           quiet.resourcesQuery,
           quiet.upcomingEndsQuery,
-          // The calm page owns the project cards, so it waits for them too.
+
           projects.assignmentsQuery,
           projects.projectsQuery,
-          // These two stay disabled (and so must stay out of the gate) when the
-          // person has no project of their own to report on.
+
           ...(projects.projectsQuery.isSuccess && projects.projectIds.length > 0
             ? [projects.milestonesQuery, projects.approvalsQuery]
             : []),
@@ -739,10 +686,6 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
       : []),
   ]
 
-  // Home degrades one section at a time. Only the two reads that decide which
-  // Home to draw (the workspace's time zone and the person's recents) take the
-  // whole page down with them; every other read that fails leaves its own
-  // section saying so, with a way to retry, and the rest of Home stays usable.
   const pageFailed = [base.workspaceQuery, base.recentsQuery].some(
     (query) => query.isError,
   )
@@ -828,7 +771,7 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
     context,
     workspaceId,
     workspaceName,
-    /** The workspace's name, or a stand-in when it has none. */
+
     headerWorkspaceName:
       context.workspace?.name ?? t('projects.home.workspace'),
     ...base,
@@ -866,10 +809,6 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
   }
 }
 
-/**
- * The first-visit lab setup prompt: it opens for an owner whose workspace has
- * not finished setup and who has not skipped it here or elsewhere.
- */
 export function useLabSetupPrompt({
   workspaceId,
   role,
@@ -889,9 +828,7 @@ export function useLabSetupPrompt({
   const [setupClosed, setSetupClosed] = useState(false)
 
   const setupDone = Boolean(workspaceQuery.data?.setupCompletedAt)
-  // Wait for both answers before offering setup, so the dialog never flashes
-  // open while the workspace or the person's earlier skip is still loading. A
-  // failed skip read falls back to this browser's own memory.
+
   const skippedElsewhere = skippedQuery.data === true
 
   const open =
@@ -904,11 +841,10 @@ export function useLabSetupPrompt({
     (forceSetup === true ||
       !(skippedElsewhere || setupWasSkipped(workspaceId!)))
 
-  /** Closing remembers the skip here, and on the workspace when it can. */
   const close = () => {
     if (forceSetup !== true && workspaceId) {
       rememberSetupSkipped(workspaceId)
-      // Best effort: this browser already remembers it.
+
       void skipLabSetup(notebookDataClient, workspaceId).catch(() => undefined)
     }
 
@@ -918,7 +854,6 @@ export function useLabSetupPrompt({
   return { open, close }
 }
 
-/** "Good morning, Gareth": the hour where the lab is, and a first name. */
 export function homeGreeting(
   name: string | null | undefined,
   timeZone: string,
@@ -928,10 +863,7 @@ export function homeGreeting(
 
   if (!first) return t('projects.home.title')
 
-  const hour = Number(
-    // date-format-ignore-next-line -- Reads the hour as a number to pick the greeting; nothing is shown.
-    at.toLocaleString('en-GB', { timeZone, hour: '2-digit', hour12: false }),
-  )
+  const hour = Number(formatTime(at, { timeZone }).split(':')[0])
 
   return hour >= 5 && hour < 12
     ? t('projects.home.greeting.morning', { name: first })

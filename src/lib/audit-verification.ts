@@ -1,12 +1,3 @@
-/**
- * REV-05.2 — the audit trail and signature check, shared by the nightly script
- * (`pnpm audit:verify`) and the server's own schedule.
- *
- * Each workspace's hash chain and every signed revision's integrity digest are
- * verified by `api.run_audit_verification`, which records the result as a System
- * entry in the audit log. Settings and the signed records read that entry back
- * as "verified, last checked".
- */
 import type { QueryResultRow } from 'pg'
 
 export interface VerificationResult {
@@ -36,14 +27,8 @@ export interface WorkspaceVerification {
   result: VerificationResult
 }
 
-/** A check older than this is run again by the server's schedule. */
 export const VERIFICATION_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
-/**
- * Verify every workspace whose last check is older than `maxAgeMs` (0 checks all
- * of them). Must run as the database owner role: the function accepts no other
- * caller without a user session.
- */
 export async function verifyWorkspaces(
   db: VerificationQueryable,
   maxAgeMs: number,

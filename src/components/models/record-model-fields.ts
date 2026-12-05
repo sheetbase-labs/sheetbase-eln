@@ -1,9 +1,9 @@
+import { z } from 'zod'
+
 import type { RecordModelVersionDefinition } from '#/lib/record-model-versions'
 
-/** One field of a record model version, as the Fields and Edit views read it. */
 export type ModelVersionField = RecordModelVersionDefinition['fields'][number]
 
-/** The section a field sits in; fields from before sections have none. */
 export const UNSECTIONED = 'Fields'
 
 export function fieldSection(field: ModelVersionField): string {
@@ -14,12 +14,10 @@ export function fieldSource(field: ModelVersionField): string {
   return field.source || 'By hand'
 }
 
-/** "To release": the field is optional until the record is released. */
 export function fieldRequiredFor(field: ModelVersionField): 'release' | null {
   return field.required_for === 'release' ? 'release' : null
 }
 
-/** "Number, 0 dp", "Choice · 3 options", "Text": the Type column. */
 export function fieldTypeLabel(field: ModelVersionField): string {
   const live = (field.options ?? []).filter((o) => o.lifecycle !== 'retired')
 
@@ -56,16 +54,14 @@ export function fieldTypeLabel(field: ModelVersionField): string {
 }
 
 export function fieldUnit(field: ModelVersionField): string | null {
-  const unit = field.unit
+  const unit = z.string().safeParse(field.unit).data
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The version schema validates string or structured units; only the legacy string carries this presentation value.
-  if (typeof unit === 'string' && unit) return unit
+  if (unit) return unit
   const stored = field.quantity?.storageUnit
 
   return stored || null
 }
 
-/** "≤ 30", "0–100", "≥ 1": the Rule column, from a field's own validation. */
 export function fieldRule(field: ModelVersionField): string | null {
   const lo = field.validation.min ?? null
   const hi = field.validation.max ?? null
@@ -85,7 +81,6 @@ export function fieldRequiredLabel(field: ModelVersionField): string {
   return field.nullable ? 'No' : 'Yes'
 }
 
-/** The sections of a version in display order, each with its fields. */
 export function groupFieldsBySection(
   fields: ModelVersionField[],
 ): { name: string; fields: ModelVersionField[] }[] {
@@ -105,19 +100,17 @@ export function groupFieldsBySection(
 }
 
 export interface FieldChange {
-  /** Stable field/dimension/option identity, independent of labels and order. */
   id: string
   kind: 'Added' | 'Removed' | 'Changed'
-  /** The field, or "Label option" for an option change. */
+
   subject: string
-  /** What happened, after a middle dot: "Number, 0 dp · Storage". */
+
   detail: string | null
-  /** The old and new value for a Changed row, shown struck through and new. */
+
   from?: string
   to?: string
 }
 
-/** What changed between two versions of a model, in the order a reader scans. */
 export function diffModelVersions(
   before: RecordModelVersionDefinition | null,
   after: RecordModelVersionDefinition,
@@ -130,7 +123,6 @@ export function diffModelVersions(
     const old = prior.get(field.id)
 
     if (field.lifecycle === 'retired') {
-      // A published field is never deleted; the draft retires it.
       if (old && old.lifecycle !== 'retired')
         changes.push({
           id: `field:${field.id}:removed`,
@@ -246,7 +238,6 @@ export function diffModelVersions(
   return changes
 }
 
-/** The one-line Change column: "Added Vials left, Changed Passage rule…". */
 export function summariseChanges(
   changes: FieldChange[],
   isFirst: boolean,

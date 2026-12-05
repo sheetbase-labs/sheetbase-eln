@@ -29,7 +29,6 @@ let counter = 0
 const id = () => `p${(counter += 1)}`
 
 function bench() {
-  // EXP-0142 (editing) with DS-0311 and DEV-0007 opened beside
   let state = initialWorkspace('/experiments/EXP-0142')
   state = setPaneMeta(state, 'initial', {
     title: 'Harvest clarification',
@@ -85,7 +84,7 @@ describe('opening beside', () => {
   it('treats a record link and the default view it redirects to as the same page', () => {
     let state = initialWorkspace('/projects/P1/experiments')
     state = openBeside(state, { href: '/experiments/E1', newId: 'a' }).state
-    // The pane's address becomes the redirect target once the route resolves.
+
     state = recordNavigation(state, 'a', '/experiments/E1/notebook')
     const again = openBeside(state, { href: '/experiments/E1', newId: 'b' })
     expect(again.created).toBe(false)
@@ -185,8 +184,8 @@ describe('links', () => {
   })
 
   it('gives each new link the next colour and lets another pane drive', () => {
-    let state = toggleLink(focusPane(bench(), 'initial')) // a: initial -> ds
-    state = toggleLink(focusPane(state, 'dev')) // dev's neighbour ds is linked, so dev joins a
+    let state = toggleLink(focusPane(bench(), 'initial'))
+    state = toggleLink(focusPane(state, 'dev'))
     expect(activeTab(state).links).toHaveLength(1)
     expect(activeTab(state).links[0].followerIds.sort()).toEqual(['dev', 'ds'])
     state = makeDriver(state, 'ds')
@@ -344,7 +343,6 @@ describe('composeWorkspace', () => {
 
 describe('the editing seat follows what can be edited', () => {
   function homeBeside() {
-    // Home holds the seat; a second pane is split off beside it.
     const state = initialWorkspace('/')
 
     const split = openBeside(state, {

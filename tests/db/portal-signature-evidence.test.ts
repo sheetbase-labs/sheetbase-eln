@@ -157,8 +157,7 @@ beforeAll(async () => {
           ],
         )
       ).rows[0].id
-      // Stored evidence fixtures, not authentication/grant acceptance. Native
-      // signing is separately exercised by the REV browser and DB suites.
+
       await admin.query(
         `INSERT INTO api.signatures(workspace_id,submission_id,revision_id,record_id,signature_meaning,revision_integrity_digest,signer_user_id,signer_name,signer_session_id,signer_role,auth_method,confirmation_phrase,signed_at)
         VALUES($1,$2,$3,$4,$5,repeat($6,64),$7,$8,'historical-session','owner','session+name-confirmation','Stored attestation',$9)`,

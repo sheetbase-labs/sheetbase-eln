@@ -15,27 +15,6 @@ import type { PipelineLake, PipelineRemoteJob } from './remote/settings'
 import { webCallProblem } from './web-call'
 import type { PipelineWebCall } from './web-call'
 
-/**
- * AUTO-01 — Pipeline configuration contract (format version 2).
- *
- * A version is one ordered list of typed steps: data steps (SQL, Python, a
- * plugin) that each read the one before as `previous`, pauses that ask a
- * person, ELN actions and notifications. It is written in one mode (Simple,
- * Standard or Advanced). Format 1 kept one transform, further steps, actions
- * and notifications in four places; migration 20261112110000 rewrote every
- * stored version into this shape.
- *
- * A Pipeline configuration is a versioned JSONB object that names every
- * parameter, input and output explicitly — the same way analysis definitions
- * and chart specs name their contracts — so a rerun against the same
- * definition version, parameters and input Dataset Version ids is
- * reproducible. The database validates the same rules at the version
- * boundary and at run start (api.pipeline_config_errors /
- * api.pipeline_run_request_errors); this module is the TypeScript copy used
- * by the authoring UI and the server executor, and
- * `tests/db/pipeline-config-mirror.test.ts` fails when the two disagree.
- */
-
 export const PIPELINE_CONFIG_VERSION = 2 as const
 
 export { PARAMETER_TYPES, type ParameterType } from './types'
@@ -49,12 +28,10 @@ export const MAX_INPUTS = 10
 export const MAX_STATEMENT_LENGTH = 20_000
 export const MAX_STEPS = 50
 
-/** Outputs a version may write besides its first. */
 export const MAX_MORE_OUTPUTS = 9
 
 export const MAX_STEP_NOTE_LENGTH = 500
 
-/** Every kind of step a version may hold, in the order the Add step menu lists them. */
 export const PIPELINE_STEP_KINDS = [
   ...NO_CODE_KINDS,
   'sql',
@@ -68,12 +45,6 @@ export const PIPELINE_STEP_KINDS = [
   'notify',
 ] as const
 
-/**
- * What the runner executes a kind as. A no-code kind stores the SQL it writes
- * and runs as `sql`; every other kind runs as itself. The `runs` column of
- * `internal.pipeline_step_kinds` repeats this;
- * `tests/db/pipeline-config-mirror.test.ts` fails when it differs.
- */
 export function stepRuns(
   kind: (typeof PIPELINE_STEP_KINDS)[number],
 ):
@@ -90,7 +61,6 @@ export function stepRuns(
   return kind
 }
 
-/** The kinds that give rows: each reads the one before as `previous`. */
 export const DATA_STEP_KINDS = [
   ...NO_CODE_KINDS,
   'sql',
@@ -101,7 +71,6 @@ export const DATA_STEP_KINDS = [
   'web_call',
 ] as const
 
-/** The settings keys a step may carry, and which belong to which kind. */
 const STEP_SETTING_KEYS = [
   'statement',
   'form',
@@ -158,35 +127,26 @@ export interface PipelineInput {
   name: string
   required: boolean
   description?: string
-  /**
-   * The Dataset Schema this input expects. Only a convenience for people: the
-   * Run dialog offers Dataset Versions that follow it first. A run is never
-   * refused for it; the SQL decides whether the columns fit.
-   */
+
   schemaId?: string
 }
 
 export interface PipelineOutput {
-  /** create = new Dataset from schemaVersionId; append = extend datasetId. */
   mode: 'create' | 'append' | 'none'
-  /** Required when mode = 'create'. */
+
   schemaVersionId?: string
-  /** Required when mode = 'append'. */
+
   datasetId?: string
-  /** Required when mode = 'create'. */
+
   datasetName?: string
-  /** The Dataset Version label stamped on the produced snapshot. */
+
   datasetLabel: string
-  /** Optional explicit result-column → schema-field-slug mapping. */
+
   fieldMapping?: Record<string, string> | null
-  /**
-   * The data step whose rows this output writes. Omitted: the rows of the last
-   * data step (what a Standard pipeline's one output has always written).
-   */
+
   from?: string
 }
 
-/** Every output a version writes: the first, then the file-only ones. */
 export function outputsOf(config: {
   output: PipelineOutput
   moreOutputs?: PipelineOutput[]
@@ -194,9 +154,7 @@ export function outputsOf(config: {
   return [config.output, ...(config.moreOutputs ?? [])]
 }
 
-/** What an output writes to, to tell two outputs of one version apart; `none` has no target. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Takes a stored output of any version and decodes it with the raw schema first.
-export function outputTarget(raw: unknown): string | null {
+export function outputTarget<Raw>(raw: Raw): string | null {
   const parsed = rawOutputSchema.safeParse(raw)
 
   if (!parsed.success) return null
@@ -213,114 +171,77 @@ export function outputTarget(raw: unknown): string | null {
   return null
 }
 
-/**
- * PIPE-02 / DEC-08 / ADR-0052 — an `ask` step pauses the run for a named
- * person. Autonomy stays the default: only an `ask` step pauses. The pipeline author configures the typed decision form, who is
- * asked, which steps depend on the decision, and what happens when nobody
- * answers before the prompt expires.
- */
 export const CONFIRM_NO_ANSWER_OUTCOMES = ['reask', 'apply', 'fail'] as const
 
 export type ConfirmNoAnswerOutcome = (typeof CONFIRM_NO_ANSWER_OUTCOMES)[number]
 
-/** The three decisions a person can record against a prompt. */
 export const CONFIRM_DECISIONS = ['confirm', 'skip', 'stop'] as const
 
 export type ConfirmDecision = (typeof CONFIRM_DECISIONS)[number]
 
-/** Default and maximum prompt lifetime; temporary data is bounded by this. */
 export const DEFAULT_CONFIRM_EXPIRY_HOURS = 24
 export const MAX_CONFIRM_EXPIRY_HOURS = 168
 export const MAX_CONFIRM_FIELDS = 20
 export const MAX_CONFIRM_ASKED_USERS = 50
 
-/** One field of the typed decision form shown to the asked people. */
 export interface PipelineConfirmField {
   key: string
   label: string
   type: ParameterType
   required?: boolean
-  /** With type 'text', render a select of these options. */
+
   options?: string[]
 }
 
-/** The settings of an `ask` step: what the person answers, and who. */
 export interface PipelineStepConfirm {
-  /** Typed decision form; at least one field. */
   fields: PipelineConfirmField[]
-  /** The named people asked to decide (user ids); at least one. */
+
   askedUserIds: string[]
-  /**
-   * Steps skipped when the person chooses Skip. The step must be declared in
-   * this version's `steps`. Skipping leaves the dependent work unapplied.
-   */
+
   skipSteps?: string[]
-  /** Behaviour when nobody answers before expiry. Default 'reask'. */
+
   noAnswer?: ConfirmNoAnswerOutcome
-  /** Prompt lifetime in hours. Default 24, maximum 168. */
+
   expiresHours?: number
 }
 
-/**
- * A step a plugin runs: it takes named tables and gives a table back, and the
- * next step reads that table as `previous`. Table boxes name where the rows
- * come from (`previous`, `inputs.<name>`, `steps.<step>`); every other box is
- * a typed value or `parameters.<name>`.
- */
-/**
- * A step a plugin runs: it takes named tables and gives a table back, and the
- * next step reads that table as `previous`. Table boxes name where the rows
- * come from (`previous`, `inputs.<name>`, `steps.<step>`); every other box is
- * a typed value or `parameters.<name>`.
- */
 export interface PipelinePluginStep {
-  /** `plugin.<extension>.<step id>`, a `pipeline-steps` item of an installed plugin. */
   operation: string
   arguments: Record<string, z.core.util.JSONType>
 }
 
 export type { PipelineWebCall } from './web-call'
 
-/** A governed ELN change a step makes, or proposes, under the action's policy. */
 export interface PipelineStepAction {
   operation: string
   arguments: Record<string, z.core.util.JSONType>
   mode?: 'execute' | 'propose'
-  /** Bulk import: run the action once for each row of this list. */
+
   forEach?: { $ref: string }
 }
 
-/** A notification channel (webhook, Teams or email) the run posts to. */
 export interface PipelineStepNotify {
   subscriptionId: string
   payload?: Record<string, z.core.util.JSONType>
 }
 
-/** What every step carries, whatever its kind. */
 interface PipelineStepBase {
-  /** Lowercase identifier, unique in the version; later steps read it as `steps.<name>`. */
   name: string
-  /** A short note for the people reading the pipeline. Never run. */
+
   note?: string
 }
 
-/** Settings shared by the steps that give rows (data steps). */
 interface PipelineDataStepBase extends PipelineStepBase {
-  /** Skip this step, passing the rows on unchanged, when the step before it gave none. */
   onlyIfRows?: boolean
 }
 
 export interface PipelineCodeStep extends PipelineDataStepBase {
   kind: 'sql' | 'python'
   statement: string
-  /** Python only: the columns this step reads and the DataFrame it returns. */
+
   contract?: PythonContract
 }
 
-/**
- * A no-code step: the settings a person picked (`form`) and the SQL they
- * write (`statement`), which is what runs. Edit as SQL… makes it a SQL step.
- */
 export type PipelineNoCodeStep = {
   [K in NoCodeKind]: PipelineDataStepBase & {
     kind: K
@@ -334,54 +255,32 @@ export interface PipelinePluginDataStep extends PipelineDataStepBase {
   plugin: PipelinePluginStep
 }
 
-/** Ask another system for data over a connection an administrator approved. */
 export interface PipelineWebCallStep extends PipelineDataStepBase {
   kind: 'web_call'
   webCall: PipelineWebCall
 }
 
-/**
- * SQL against the lakehouse: the open tables it names are read as they stand
- * (the current snapshot of each) and are tables of the step's SQL. Off until a
- * data steward switches it on in Settings.
- */
 export interface PipelineLakehouseStep extends PipelineDataStepBase {
   kind: 'lakehouse'
   statement: string
   lake: PipelineLake
 }
 
-/**
- * A job on an HPC queue. The run waits, like it does for a person, until the
- * job gives its table back or its time limit passes; the step before it is its
- * `previous`, which the job reads from Sheetbase.
- */
 export interface PipelineRemoteJobStep extends PipelineDataStepBase {
   kind: 'remote_job'
   remoteJob: PipelineRemoteJob
 }
 
-/**
- * Pause and ask a person about the rows the step before it gave. Confirm
- * carries on with those rows; Skip leaves out the steps it names; Stop ends
- * the run. The answer's values reach later steps as `confirm_answer` (SQL)
- * and `inputs["answer"]` (Python).
- */
 export interface PipelineAskStep extends PipelineStepBase {
   kind: 'ask'
   ask: PipelineStepConfirm
 }
 
-/**
- * An ELN action. Actions run after the output is written, in the order of the
- * list; `previous` is the result of the data step before the action.
- */
 export interface PipelineActionStep extends PipelineStepBase {
   kind: 'action'
   action: PipelineStepAction
 }
 
-/** Post to a notification channel after the output is written. */
 export interface PipelineNotifyStep extends PipelineStepBase {
   kind: 'notify'
   notify: PipelineStepNotify
@@ -400,11 +299,6 @@ export type PipelineStep =
 
 export type PipelineStepKind = PipelineStep['kind']
 
-/**
- * How a pipeline is written. One mode per pipeline: Simple is a recipe, Standard
- * typed steps, Advanced the version file. A pipeline only ever moves to a more
- * expressive mode, as a new draft.
- */
 export const PIPELINE_MODES = ['simple', 'standard', 'advanced'] as const
 
 export type PipelineMode = (typeof PIPELINE_MODES)[number]
@@ -414,34 +308,24 @@ export interface PipelineConfig {
   mode: PipelineMode
   description?: string
   pythonRuntime?: string
-  /**
-   * Python packages the steps need, pinned as `name==version`. Nothing is
-   * installed at run time: the runner refuses a run whose pinned runtime does
-   * not provide exactly these versions.
-   */
+
   pythonRequirements?: string[]
   parameters: PipelineParameter[]
   inputs: PipelineInput[]
-  /** One ordered list. Data steps each read the one before as `previous`. */
+
   steps: PipelineStep[]
   output: PipelineOutput
-  /** File-only: further outputs, each from a named step. Standard shows them read-only. */
+
   moreOutputs?: PipelineOutput[]
-  /**
-   * File-only: parameter sets this version includes. Their parameters are
-   * copied into `parameters` when the version is saved, so a set changing later
-   * never changes a version that used it.
-   */
+
   include?: PipelineInclude[]
 }
 
-/** A parameter set a version includes, and the parameters it brought in. */
 export interface PipelineInclude {
   set: string
   parameters: string[]
 }
 
-/** The parameter sets' key shape: lower-case letters, digits, `-` and `_`. */
 export const PARAMETER_SET_KEY = /^[a-z][a-z0-9_-]{0,63}$/
 
 export type ConfigError = {
@@ -457,7 +341,6 @@ export type ConfigError = {
   message: string
 }
 
-// Tolerant envelopes preserve malformed fields for independent diagnostics.
 const rawConfigSchema = z
   .looseObject({
     configVersion: z.unknown(),
@@ -573,8 +456,6 @@ const rawAnswerSchema = z
 
 const rawValuesEnvelopeSchema = z.looseObject({})
 
-// Validate without cloning: looseObject's clone drops __proto__, but the
-// validator must still diagnose forbidden argument keys and unknown parameters.
 const rawValuesSchema = z.custom<z.infer<typeof rawValuesEnvelopeSchema>>(
   (value) => rawValuesEnvelopeSchema.safeParse(value).success,
 )
@@ -607,7 +488,6 @@ function push(
   errors.push({ code, field, message })
 }
 
-/** Where a plugin step's table or value may come from. */
 const PLUGIN_STEP_REF_ROOTS = ['previous', 'parameters', 'inputs', 'steps']
 const PLUGIN_STEP_REF_PART = /^[A-Za-z0-9_-]+$/
 
@@ -683,11 +563,10 @@ function validatePluginStep(
   }
 }
 
-/** One output: where its rows go, and which step's rows they are. */
-function outputErrors(
+function outputErrors<Raw>(
   errors: ConfigError[],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored output is checked field by field here, as the rest of this validator does.
-  raw: unknown,
+
+  raw: Raw,
   field: string,
   dataSteps: Set<string>,
   options: { named: boolean },
@@ -799,13 +678,12 @@ function outputErrors(
     )
 }
 
-/** The `include` list: each entry a set key and parameters that are among the version's own. */
-function includeErrors(
+function includeErrors<Include, Parameters>(
   errors: ConfigError[],
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored include list is checked entry by entry here.
-  include: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A stored parameter list is read only for its names.
-  parameters: unknown,
+
+  include: Include,
+
+  parameters: Parameters,
 ): void {
   if (include === undefined) return
 
@@ -866,9 +744,7 @@ function includeErrors(
   }
 }
 
-/** The data steps a stored version names: what an output may take its rows from. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Reads the names of a stored version's steps without trusting its shape.
-function dataStepNames(steps: unknown): Set<string> {
+function dataStepNames<Steps>(steps: Steps): Set<string> {
   const names = new Set<string>()
 
   if (!Array.isArray(steps)) return names
@@ -885,9 +761,9 @@ function dataStepNames(steps: unknown): Set<string> {
   return names
 }
 
-/** Validate a raw configuration value. Returns every violation found. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public authoring boundary decodes the configuration envelope before reporting every independent field violation.
-export function validatePipelineConfig(configuration: unknown): ConfigError[] {
+export function validatePipelineConfig<Configuration>(
+  configuration: Configuration,
+): ConfigError[] {
   const decoded = rawConfigSchema.safeParse(configuration)
   const errors: ConfigError[] = []
 
@@ -913,7 +789,6 @@ export function validatePipelineConfig(configuration: unknown): ConfigError[] {
     )
   }
 
-  // description
   if (
     v.description !== undefined &&
     v.description !== null &&
@@ -927,7 +802,6 @@ export function validatePipelineConfig(configuration: unknown): ConfigError[] {
     )
   }
 
-  // parameters
   if (!Array.isArray(v.parameters)) {
     push(
       errors,
@@ -1054,7 +928,6 @@ export function validatePipelineConfig(configuration: unknown): ConfigError[] {
     })
   }
 
-  // inputs
   if (!Array.isArray(v.inputs)) {
     push(
       errors,
@@ -1132,12 +1005,10 @@ export function validatePipelineConfig(configuration: unknown): ConfigError[] {
     })
   }
 
-  // mode
   if (!z.enum(PIPELINE_MODES).safeParse(v.mode).success) {
     push(errors, 'invalid_value', 'mode', t('data.pipelineConfig.chooseMode'))
   }
 
-  // steps: one ordered list of every kind
   const steps = validateSteps(errors, v)
 
   const usesPython = steps.some((step) => step.kind === 'python')
@@ -1172,11 +1043,9 @@ export function validatePipelineConfig(configuration: unknown): ConfigError[] {
 
   includeErrors(errors, v.include, v.parameters)
 
-  // output
   const dataSteps = dataStepNames(v.steps)
   outputErrors(errors, v.output, 'output', dataSteps, { named: false })
 
-  // The more outputs a file can ask for: each one names the step its rows come from.
   if (v.moreOutputs !== undefined) {
     if (!Array.isArray(v.moreOutputs)) {
       push(
@@ -1228,7 +1097,6 @@ export function validatePipelineConfig(configuration: unknown): ConfigError[] {
   return errors
 }
 
-/** A step as stored, before it is known to be valid: its kind and name. */
 interface DecodedStep {
   index: number
   kind: string
@@ -1236,11 +1104,6 @@ interface DecodedStep {
   raw: z.infer<typeof rawStepSchema>
 }
 
-/**
- * Validate the ordered step list. Returns the steps whose kind and name could
- * be read, so the checks that span steps (Python runtime, Skip targets) can use
- * them.
- */
 function validateSteps(
   errors: ConfigError[],
   config: z.infer<typeof rawConfigSchema>,
@@ -1357,7 +1220,6 @@ function validateSteps(
         )
     }
 
-    // Each kind keeps its settings under its own key, and only its own.
     const allowed = new Set(STEP_KIND_KEYS[kind.data])
 
     for (const key of STEP_SETTING_KEYS)
@@ -1406,7 +1268,6 @@ function validateSteps(
             t('data.pipelineConfig.stepCodeMustContain'),
           )
 
-        // A contract on a SQL step was refused above, as a setting not its own.
         if (kind.data === 'python' && step.contract !== undefined)
           for (const message of contractErrors(step.contract))
             push(errors, 'invalid_value', `${field}.contract`, message)
@@ -1523,7 +1384,6 @@ function validateSteps(
     }
   }
 
-  // Skip names another step of this version, never the ask itself.
   for (const step of decoded) {
     if (step.kind !== 'ask') continue
     const ask = rawConfirmSchema.safeParse(step.raw.ask)
@@ -1725,11 +1585,6 @@ export function configErrorsToMessage(errors: ConfigError[]): string | null {
   return errors[0].message
 }
 
-// ---------------------------------------------------------------------------
-// PIPE-02 confirm-step helpers (shared by the executor and the authoring UI).
-// ---------------------------------------------------------------------------
-
-/** The ask step named `stepName`, or null when it is not an ask step. */
 export function findPipelineConfirmStep(
   config: PipelineConfig,
   stepName: string,
@@ -1739,14 +1594,12 @@ export function findPipelineConfirmStep(
   return step?.kind === 'ask' ? step : null
 }
 
-/** The data steps of a version, in order. */
 export function pipelineDataSteps(config: PipelineConfig): PipelineDataStep[] {
   return config.steps.filter((step): step is PipelineDataStep =>
     DATA_STEP_KINDS.some((kind) => kind === step.kind),
   )
 }
 
-/** The ELN actions of a version, in order, named as their steps. */
 export function pipelineActionSteps(
   config: PipelineConfig,
 ): Array<PipelineStepAction & { name: string }> {
@@ -1755,7 +1608,6 @@ export function pipelineActionSteps(
   )
 }
 
-/** The notifications of a version, in order. */
 export function pipelineNotifySteps(
   config: PipelineConfig,
 ): Array<PipelineStepNotify & { name: string }> {
@@ -1764,27 +1616,20 @@ export function pipelineNotifySteps(
   )
 }
 
-/** Author's no-answer outcome; DEC-08 defaults to stop and re-ask. */
 export function confirmNoAnswerOutcome(
   confirm: PipelineStepConfirm,
 ): ConfirmNoAnswerOutcome {
   return confirm.noAnswer ?? 'reask'
 }
 
-/** Prompt lifetime in hours (bounded by MAX_CONFIRM_EXPIRY_HOURS). */
 export function confirmExpiryHours(confirm: PipelineStepConfirm): number {
   return confirm.expiresHours ?? DEFAULT_CONFIRM_EXPIRY_HOURS
 }
 
-/**
- * Validate a recorded decision against the step's form: the decision must be
- * one of the three, and Confirm must carry type-matching values for every
- * required field. Null when valid.
- */
-export function validateConfirmAnswer(
+export function validateConfirmAnswer<Input>(
   confirm: PipelineStepConfirm,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public decision boundary immediately decodes the answer envelope before checking its form values.
-  input: unknown,
+
+  input: Input,
 ): string | null {
   const decoded = rawAnswerSchema.safeParse(input)
 
@@ -1821,19 +1666,12 @@ export interface ResolvedRunRequest {
   inputVersions: Record<string, string>
 }
 
-/**
- * Validate a run request against a validated configuration: every supplied
- * parameter must be declared and type-match, required parameters must be
- * present, and input_versions must name exactly the declared inputs with
- * Dataset Version ids. `tests/db/pipeline-config-mirror.test.ts` fails when
- * this and api.pipeline_run_request_errors disagree.
- */
-export function validatePipelineRunRequest(
+export function validatePipelineRunRequest<RawParameters, RawInputVersions>(
   config: PipelineConfig,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public run boundary immediately decodes the parameter map before checking each declared type.
-  rawParameters: unknown,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public run boundary immediately decodes the input-version map before checking each declared input id.
-  rawInputVersions: unknown,
+
+  rawParameters: RawParameters,
+
+  rawInputVersions: RawInputVersions,
 ): ConfigError[] {
   const parsedParameters = rawValuesSchema.safeParse(rawParameters)
   const parsedInputVersions = rawValuesSchema.safeParse(rawInputVersions)

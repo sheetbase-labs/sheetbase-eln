@@ -13,15 +13,6 @@ import type {
 } from '#/lib/agent-registry'
 import { screenRoutes } from './screen-stories'
 
-/**
- * The Agents boards (`src/components/pipelines/agents/`).
- *
- * The workflows board lists each automation with what starts it and how its
- * last run went; the policies board shows what each may do on its own with the
- * numbered revisions of that policy beside it; `board-parts.tsx` holds the risk
- * glyph and the identifier linking both share. All three are prop-driven, so
- * these stories are their real inputs with no read behind them.
- */
 const meta = {
   title: 'Pipelines/Agent boards',
   parameters: {
@@ -161,7 +152,6 @@ const nameOf = (id: string | null) =>
 
 const projectName = (id: string) => (id === 'p-1' ? 'Stability' : id)
 
-/** The risk glyph at each level, with and without its label. */
 export const Risk: Story = {
   parameters: { layout: 'centered' },
   decorators: [],
@@ -175,7 +165,6 @@ export const Risk: Story = {
   ),
 }
 
-/** Record identifiers in a sentence become links to those records. */
 export const LinkedIdentifiers: Story = {
   parameters: { layout: 'centered' },
   decorators: [],
@@ -188,7 +177,6 @@ export const LinkedIdentifiers: Story = {
   ),
 }
 
-/** Workflows with the first selected: its reads, proposals and recent runs. */
 export const Workflows: Story = {
   render: () => (
     <AgentWorkflowsBoard
@@ -208,7 +196,6 @@ export const Workflows: Story = {
   ),
 }
 
-/** A reader who cannot switch workflows on or off sees the same list. */
 export const WorkflowsReadOnly: Story = {
   render: () => (
     <AgentWorkflowsBoard
@@ -248,7 +235,6 @@ export const WorkflowsEmpty: Story = {
   ),
 }
 
-/** What each workflow may do, with the policy revisions beside it. */
 export const Policies: Story = {
   render: () => (
     <AgentPoliciesBoard
@@ -263,7 +249,6 @@ export const Policies: Story = {
   ),
 }
 
-/** Opened straight onto the change dialog, as "Edit policy" does. */
 export const PolicyChangeDialog: Story = {
   render: () => (
     <AgentPoliciesBoard

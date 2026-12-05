@@ -1,13 +1,3 @@
-/**
- * PORTAL-02.3 — the client portal's approved-record PDF download.
- *
- * Session-authenticated. The record is read through the SECURITY DEFINER
- * `client_portal_record_document` RPC, which returns a row only when the
- * caller's client may see the approved, shared record; anything else is a 404.
- * The bytes are rendered server-side from the frozen signed revision, so a
- * client who is denied the internal record surface still gets only what was
- * shared with them.
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { z } from 'zod'

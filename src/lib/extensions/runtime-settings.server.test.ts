@@ -1,6 +1,4 @@
-/**
- * Where a plugin’s packages stand, the settings route and what a call runs with.
- */
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -19,30 +17,13 @@ import type {
 import { handlePluginRuntime } from './runtime-settings-route.server'
 import type { PluginRuntimeRouteDeps } from './runtime-settings-route.server'
 
-// The session and database layers are exercised by the other plugin routes;
-// here the session resolves to a fixed administrator.
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The handler resolves its session through the module-level request-auth functions; this suite fixes the administrator session and keeps the real error envelope.
-vi.mock('../request-auth', () => ({
-  realSessionAuthDeps: {},
-  requestErrorResponse: (status: number, code: string, message: string) =>
-    Response.json({ error: { code, message } }, { status }),
-  resolvePersonalAuth: async () => ({
-    ok: true,
-    context: { token: 't', workspaceId: 'w', userId: 'u' },
-  }),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The service client is built from the server environment by a module factory; this handler only passes it through.
-vi.mock('../connectors/enterprise/execution.server', () => ({
-  createServerDataClient: () => ({}),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The extension catalogue is read through the module client; this suite fixes the one installed extension.
-vi.mock('./client', () => ({
-  listExtensions: async () => [
-    { id: '11111111-1111-4111-8111-111111111111', key: 'cell-count' },
-  ],
-}))
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
+  process.env.FORMULA_DATABASE_URL =
+    'postgresql://test:test@localhost:5432/test'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-thirty-two-characters'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
+})
 
 const row = (over: Partial<PluginRuntimeRow> = {}): PluginRuntimeRow => ({
   extensionId: '11111111-1111-4111-8111-111111111111',
@@ -279,9 +260,15 @@ describe('POST/GET /api/plugins/runtime', () => {
     const audit = vi.fn(async () => undefined)
     const r = runner()
 
-    // SAFETY: the route only passes the auth value through to the client it builds below; no case here reads a session from it.
     const deps = {
-      auth: {} as never,
+      auth: {
+        getSession: async () => ({
+          user: { id: 'u' },
+          session: { id: 's' },
+        }),
+        getWorkspaceForUser: async () => ({ id: 'w' }),
+        mintToken: async () => 't',
+      },
       makeClient: () =>
         // SAFETY: the route calls only `rpc` and `list` on this client; the stub answers both and the members it fills in with refusals are never reached.
         ({
@@ -292,7 +279,6 @@ describe('POST/GET /api/plugins/runtime', () => {
               return null
             }
 
-            // list_extensions
             return []
           },
           list: async () => [
@@ -311,7 +297,6 @@ describe('POST/GET /api/plugins/runtime', () => {
     return { deps, store, audit, r }
   }
 
-  /** The shape this suite reads back from the route's list response. */
   const runtimeList = z.object({
     runtime: z.array(z.object({ requirements: z.array(z.string()) })),
   })

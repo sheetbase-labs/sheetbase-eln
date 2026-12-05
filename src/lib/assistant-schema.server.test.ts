@@ -31,6 +31,7 @@ import {
 } from './agent-tool-catalogue'
 import type { LabToolContext } from './assistant-lab-tools.server'
 import { createDataClient } from './data-client'
+import { pipelineJsonObjectSchema } from './pipelines/types'
 
 const REAGENT = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -408,7 +409,7 @@ describe('record type, sheet definition and template assistant tools', () => {
   })
 
   it('drafts a whole notebook template in one card, and refuses a taken key', async () => {
-    const input = {
+    const input = pipelineJsonObjectSchema.parse({
       ...base,
       name: 'p24 ELISA',
       description: 'HIV-1 p24 antigen sandwich ELISA.',
@@ -418,7 +419,7 @@ describe('record type, sheet definition and template assistant tools', () => {
         { type: 'plate_map', part: 'Assay' },
         { type: 'note', text: 'Read at 450 nm. Fit a 4PL curve.' },
       ],
-    }
+    })
 
     const built = await buildSchemaProposal(
       TEMPLATE_CREATE_TOOL,

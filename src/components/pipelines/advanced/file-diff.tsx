@@ -10,14 +10,12 @@ import {
   withContext,
 } from '#/lib/pipelines/version-file-diff'
 
-/** The version number is the file's own line; leaving it out keeps it from showing as a change. */
 const withoutVersion = (text: string) =>
   text
     .split('\n')
     .filter((line) => !line.startsWith('version:'))
     .join('\n')
 
-/** The published version's file against the one in the editor, line by line: the board's text diff. */
 export function FileDiff() {
   const editor = usePipelineEditor()
   const { definition, fileText } = editor
@@ -59,10 +57,9 @@ export function FileDiff() {
       </div>
       {rows && rows.added + rows.removed > 0 ? (
         <pre className="pls-yl pls-diff">
-          {rows.rows.map((row, index) =>
+          {rows.rows.map((row) =>
             row.kind === 'gap' ? (
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- diff rows have no identity of their own; the list is rebuilt whole and never reordered.
-              <span className="l gap" key={`g${index}`}>
+              <span className="l gap" key={`gap:${row.hidden}`}>
                 {t('features.pipelineVersionFile.compare.unchanged', {
                   count: row.hidden,
                 })}
@@ -70,8 +67,8 @@ export function FileDiff() {
             ) : (
               <span
                 className={`l ${row.kind === 'same' ? '' : row.kind}`}
-                // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- diff rows have no identity of their own; the list is rebuilt whole and never reordered.
-                key={`${row.before}:${row.after}:${index}`}
+
+                key={`${row.kind}:${row.before ?? ''}:${row.after ?? ''}`}
                 style={{
                   counterSet: `ln ${(row.after ?? row.before ?? 1) - 1}`,
                 }}

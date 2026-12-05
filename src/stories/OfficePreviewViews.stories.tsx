@@ -5,11 +5,6 @@ import PdfView from '#/components/notebook/office-preview/pdf-view'
 import { SheetView } from '#/components/notebook/office-preview/sheet-view'
 import { SlidesView } from '#/components/notebook/office-preview/slides-view'
 
-/**
- * The four views an Office file block draws its preview with: a workbook, a
- * converted document, slides and a PDF. Each takes already-read content, so the
- * stories hand them literals: nothing is downloaded or parsed.
- */
 const sheets = [
   {
     name: 'Plate 1',
@@ -58,7 +53,6 @@ const slides = [
   },
 ]
 
-/** A one-page PDF, written out by hand so the story needs no file. */
 function tinyPdf(): Uint8Array {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -102,30 +96,24 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A workbook with two worksheets, one tab each. */
 export const Workbook: Story = {
   render: () => <SheetView sheets={sheets} name="plate-reader.xlsx" />,
 }
 
-/** A workbook with a single worksheet shows no tabs. */
 export const SingleSheet: Story = {
   render: () => (
     <SheetView sheets={sheets.slice(0, 1)} name="plate-reader.xlsx" />
   ),
 }
 
-/** A workbook with no worksheets. */
 export const EmptyWorkbook: Story = {
   render: () => <SheetView sheets={[]} name="empty.xlsx" />,
 }
 
-/** A converted Word document. */
 export const Document: Story = { render: () => <DocumentView html={html} /> }
 
-/** Slides as text, one card each. */
 export const Slides: Story = { render: () => <SlidesView slides={slides} /> }
 
-/** A PDF drawn one page at a time. */
 export const Pdf: Story = {
   render: () => <PdfView bytes={tinyPdf()} name="report.pdf" />,
 }

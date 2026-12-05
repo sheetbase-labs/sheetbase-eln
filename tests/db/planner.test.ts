@@ -1,8 +1,3 @@
-/**
- * OPS-005 integration proof for study workstreams, tasks, milestones,
- * dependencies (circular detection), assignments, resource overbooking,
- * deliverables, transactional edits, RLS and change events.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -289,7 +284,7 @@ describe('OPS-005 edit_study_task', () => {
         `SELECT * FROM api.edit_study_task($1, NULL, NULL, NULL, 'completed')`,
         ['00000000-0000-4000-8000-000000000099'],
       ),
-      // The entry access guard fails closed for an unknown task.
+
       '42501',
     )
   })
@@ -381,13 +376,13 @@ describe('OPS-005 create_dependency (circular detection)', () => {
       '2025-07-11T00:00:00Z',
       '2025-07-14T00:00:00Z',
     )
-    // A → B is fine
+
     await owner.query(`SELECT * FROM api.create_dependency($1, $2, $3)`, [
       WS_A,
       t1.id,
       t2.id,
     ])
-    // B → A would close the cycle
+
     await expectDenied(
       owner.query(`SELECT * FROM api.create_dependency($1, $2, $3)`, [
         WS_A,
@@ -418,7 +413,7 @@ describe('OPS-005 create_dependency (circular detection)', () => {
       '2025-07-15T00:00:00Z',
       '2025-07-18T00:00:00Z',
     )
-    // A → B → C
+
     await owner.query(`SELECT * FROM api.create_dependency($1, $2, $3)`, [
       WS_A,
       t1.id,
@@ -429,7 +424,7 @@ describe('OPS-005 create_dependency (circular detection)', () => {
       t2.id,
       t3.id,
     ])
-    // C → A would close the cycle
+
     await expectDenied(
       owner.query(`SELECT * FROM api.create_dependency($1, $2, $3)`, [
         WS_A,
@@ -482,7 +477,7 @@ describe('OPS-005 delete_dependency', () => {
 describe('OPS-005 assign_task_resource (overbooking detection)', () => {
   it('assigns a resource to a task', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Create a calendar resource first
+
     const { rows: resRows } = await owner.query(
       `SELECT * FROM api.create_calendar_resource($1, $2, $3, 'room')`,
       [WS_A, 'qPCR-Planner', 'qpcr-planner'],
@@ -529,12 +524,12 @@ describe('OPS-005 assign_task_resource (overbooking detection)', () => {
       '2025-07-07T00:00:00Z',
       '2025-07-10T00:00:00Z',
     )
-    // First booking succeeds
+
     await owner.query(
       `SELECT * FROM api.assign_task_resource($1, $2, $3, $4::timestamptz, $5::timestamptz)`,
       [WS_A, t1.id, resourceId, '2025-07-08T09:00:00Z', '2025-07-08T17:00:00Z'],
     )
-    // Overlapping booking for the same resource fails
+
     await expectDenied(
       owner.query(
         `SELECT * FROM api.assign_task_resource($1, $2, $3, $4::timestamptz, $5::timestamptz)`,
@@ -640,8 +635,7 @@ describe('OPS-005 RLS isolation', () => {
 describe('OPS-005 timezone boundaries', () => {
   it('stores and retrieves timestamps across DST boundary', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Create a task that straddles a DST transition (US clocks fall back
-    // on 2 Nov 2025). Use UTC timestamps to verify round-trip.
+
     const { rows } = await owner.query(
       `SELECT * FROM api.create_study_task($1, $2, 'task', NULL, NULL, NULL, 'not_started', 'medium', $3::timestamptz, $4::timestamptz, NULL, 'America/New_York')`,
       [
@@ -652,7 +646,7 @@ describe('OPS-005 timezone boundaries', () => {
       ],
     )
     expect(rows[0].timezone).toBe('America/New_York')
-    // The stored instants should be exact UTC.
+
     expect(new Date(rows[0].starts_at).toISOString()).toBe(
       '2025-11-01T16:00:00.000Z',
     )

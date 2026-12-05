@@ -1,15 +1,3 @@
-/**
- * The sample and storage part of the lab API: receiving, using, moving,
- * splitting and disposing of samples, reserving them for an experiment, and
- * the freezers, boxes and positions they sit in.
- *
- * It is spread into `lab-api-surface.ts`, so the token allowlist, the OpenAPI
- * document, the docs, MCP (`canonical.read` and `sheetbase.lab.act`), the
- * Python and TypeScript SDKs and the integration guard all read it from there.
- *
- * Releasing a sample is left out on purpose: it is a quality decision a person
- * makes in the app, checked against the release rules, like signing.
- */
 import type { LabRpc, LabTable } from './lab-api-surface'
 
 const TIMESTAMPS = [

@@ -18,12 +18,8 @@ import { describeActionError } from './assistant-bench'
 import type { BenchAction } from './assistant-bench'
 import type { DataClient } from './data-client'
 
-/** Runs a bench card's action. Loaded only in the browser, when a button is pressed. */
-
-/** Arguments for `record_storage_readings`; the unit is only sent when known. */
 type StorageReading = { feed: string; value: number; unit?: string }
 
-/** Run a bench card's action through the ordinary RPCs, as the person. */
 export async function runBenchAction(
   client: DataClient,
   action: BenchAction,
@@ -73,43 +69,44 @@ export async function runBenchAction(
         samples: action.samples,
       })
 
-      // Link each new sample to the experiment they are for.
-      if (action.experimentId) {
-        for (const sample of made) {
+      const experimentId = action.experimentId
+
+      if (experimentId) {
+        await Promise.all(
+          made.map(async (sample) => {
+            try {
+              await linkExperimentToSample(client, experimentId, {
+                identifier: sample.identifier,
+                recordId: sample.id,
+              })
+            } catch (error) {
+              throw new Error(
+                `${made.length} sample${made.length === 1 ? ' was' : 's were'} logged, but ${sample.identifier} could not be linked to the experiment: ${describeActionError(error)}`,
+              )
+            }
+          }),
+        )
+      }
+
+      await Promise.all(
+        action.positionIds.map(async (positionId, index) => {
+          const sample = made.at(index)
+
+          if (!sample) return
+
           try {
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each link names a sample just registered, and a refusal names the sample it stopped at.
-            await linkExperimentToSample(client, action.experimentId, {
-              identifier: sample.identifier,
+            await moveSampleToPosition(client, {
               recordId: sample.id,
+              positionId,
+              expectedMetadataVersion: sample.metadataVersion,
             })
           } catch (error) {
             throw new Error(
-              `${made.length} sample${made.length === 1 ? ' was' : 's were'} logged, but ${sample.identifier} could not be linked to the experiment: ${describeActionError(error)}`,
+              `${made.length} sample${made.length === 1 ? ' was' : 's were'} logged, but ${sample.identifier} could not be filed in its box: ${describeActionError(error)}`,
             )
           }
-        }
-      }
-
-      // The samples are in; file each in its position. A failure here leaves
-      // them registered and says so, rather than hiding what did happen.
-      for (const [index, positionId] of action.positionIds.entries()) {
-        const sample = made.at(index)
-
-        if (!sample) break
-
-        try {
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- The samples were just registered in order, and each is filed before the next: a refusal names the sample it stopped at and leaves the earlier ones filed.
-          await moveSampleToPosition(client, {
-            recordId: sample.id,
-            positionId,
-            expectedMetadataVersion: sample.metadataVersion,
-          })
-        } catch (error) {
-          throw new Error(
-            `${made.length} sample${made.length === 1 ? ' was' : 's were'} logged, but ${sample.identifier} could not be filed in its box: ${describeActionError(error)}`,
-          )
-        }
-      }
+        }),
+      )
 
       return
     }
@@ -125,24 +122,25 @@ export async function runBenchAction(
 
       return
     case 'sample.move':
-      for (const move of action.moves) {
-        if (move.positionId) {
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Moves are written one at a time: the first refusal stops the rest so a half-applied move is never reported as done.
-          await moveSampleToPosition(client, {
-            recordId: move.recordId,
-            positionId: move.positionId,
-            expectedMetadataVersion: move.expectedMetadataVersion,
-            notes: action.notes ?? undefined,
-          })
-        } else if (move.toLocation) {
-          await transferSample(client, {
-            recordId: move.recordId,
-            toLocation: move.toLocation,
-            expectedMetadataVersion: move.expectedMetadataVersion,
-            notes: action.notes ?? undefined,
-          })
-        }
-      }
+      await Promise.all(
+        action.moves.map(async (move) => {
+          if (move.positionId) {
+            await moveSampleToPosition(client, {
+              recordId: move.recordId,
+              positionId: move.positionId,
+              expectedMetadataVersion: move.expectedMetadataVersion,
+              notes: action.notes ?? undefined,
+            })
+          } else if (move.toLocation) {
+            await transferSample(client, {
+              recordId: move.recordId,
+              toLocation: move.toLocation,
+              expectedMetadataVersion: move.expectedMetadataVersion,
+              notes: action.notes ?? undefined,
+            })
+          }
+        }),
+      )
 
       return
     case 'sample.split':

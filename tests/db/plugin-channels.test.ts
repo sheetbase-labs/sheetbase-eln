@@ -1,13 +1,3 @@
-/**
- * Plugin sending (migration 20261108150000).
- *
- * Proves: the SQL validator accepts the outbound example and refuses a
- * publisher or channel with a bad declaration; a notification queues one
- * message for a person who turned a channel on (phone-scope follows the event's
- * phone setting, all-scope follows every row) and none for anyone else; a
- * failed send retries then gives up and the channel row shows the error; a
- * success clears it; old outcomes are pruned.
- */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Client } from 'pg'

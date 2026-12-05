@@ -1,9 +1,3 @@
-/**
- * Production security headers for Node static-file responses.
- * Keep the CSP string in sync with src/lib/security-headers.ts
- * (`buildContentSecurityPolicy('production')`). The unit test reads this
- * file and asserts the strings match.
- */
 export const PRODUCTION_SECURITY_HEADERS = {
   'content-security-policy':
     "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; frame-src 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://avatars.githubusercontent.com; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:",

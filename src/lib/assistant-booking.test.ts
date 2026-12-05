@@ -9,10 +9,6 @@ import {
 } from './assistant-booking'
 import type { DataClient } from './data-client'
 
-/**
- * A client carrying the one member a test exercises. The functions under test
- * read only the member the stub supplies, never the rest of the client.
- */
 function stubClient<T extends Partial<DataClient>>(client: T): DataClient {
   // SAFETY: every function under test reads only the member this stub supplies; no other DataClient member is reached.
   return client as DataClient
@@ -22,11 +18,10 @@ const LONDON = 'Europe/London'
 
 describe('wall-clock times', () => {
   it('reads a local time in the person’s zone, across a clock change', () => {
-    // Summer: London is UTC+1.
     expect(instantFromLocal('2026-07-01T09:30', LONDON).toISOString()).toBe(
       '2026-07-01T08:30:00.000Z',
     )
-    // Winter: London is UTC.
+
     expect(instantFromLocal('2026-11-06T09:30', LONDON).toISOString()).toBe(
       '2026-11-06T09:30:00.000Z',
     )

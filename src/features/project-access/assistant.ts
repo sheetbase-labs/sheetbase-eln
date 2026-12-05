@@ -1,4 +1,3 @@
-/** The project access cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isProjectAccessAction } from './cards'
 import type { ProjectAccessAction, ProjectAccessProposeToolName } from './cards'
@@ -9,7 +8,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isProjectAccessAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runProjectAccessAction } = await import('./cards-run')
 
     return runProjectAccessAction(client, action)

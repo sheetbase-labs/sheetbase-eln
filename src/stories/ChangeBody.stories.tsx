@@ -3,8 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ChangeBody } from '#/components/review/revision-diff-review'
 import type { RevisionChange } from '#/lib/revision-diff'
 
-/** The body of a change card: the compared values, or a moved block's
- * positions. */
 function change(overrides: Partial<RevisionChange> = {}): RevisionChange {
   return {
     id: 'chg-1',
@@ -39,13 +37,10 @@ type Story = StoryObj<typeof meta>
 
 export const Modified: Story = {}
 
-/** `null` prints as `null`, and an absent key as “Not present” — the exact
- * value, never a blank cell. */
 export const NullAndAbsent: Story = {
   args: { change: change({ before: null, after: undefined }) },
 }
 
-/** Objects print as their JSON, so a nested change stays inspectable. */
 export const StructuredValue: Story = {
   args: {
     change: change({
@@ -66,7 +61,6 @@ export const Moved: Story = {
   },
 }
 
-/** Long unbroken values wrap inside their own panel. */
 export const LongText: Story = {
   args: {
     change: change({

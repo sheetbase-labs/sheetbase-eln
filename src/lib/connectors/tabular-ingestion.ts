@@ -1,39 +1,10 @@
-/**
- * Shared governed ingestion primitive for tabular payloads.
- *
- * One canonical path per concept, reused by every inbound connector that
- * produces a tabular sheet (instrument files, S3 objects, external database
- * tables):
- *
- *   run started → source read → dedupe → (retain) → parse
- *     → map (fail-closed) → required coverage → target Dataset
- *     → validate_dataset_row_batch → commit_dataset_row_batch
- *     → connector run result provenance
- *
- * Nothing here writes rows directly; every value passes the pinned Schema
- * Version's fail-closed coercion inside the Core RPCs.
- *
- * Two identity modes:
- *
- *  - `ingestTabularPayload` (immediate): the payload and its content hash are
- *    known before the run starts (instrument uploads). The full content-aware
- *    request digest is passed to start_connector_run and keeps the original
- *    INT-02 dedupe/replay/SB045 semantics.
- *
- *  - `ingestExternalPayload` (deferred, INT-03): the source is external, so
- *    the run MUST start before any external work — connection, download,
- *    query and limit failures are recorded as failed runs with bounded codes.
- *    The run starts with a provisional selector digest (concurrency guard +
- *    retry lineage); the running attempt reads the source, then establishes
- *    the canonical content-aware request digest via
- *    establish_connector_run_request BEFORE committing. Identical content is
- *    short-circuited as a replay — no duplicate retained files, no duplicate
- *    rows.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
-import { pipelineJsonObjectSchema } from '../pipelines/types'
+import {
+  pipelineJsonObjectSchema,
+  pipelineJsonValueSchema,
+} from '../pipelines/types'
 import { describeImportRpcCode } from '../import-commit'
 import { createDataset } from '../dataset-product'
 import type { DatasetCommitResult } from '../dataset-product'
@@ -59,7 +30,6 @@ const metadataSchema = z.custom<Record<string, string>>((value) => {
   )
 })
 
-/** Parsed tabular payload handed to the shared ingestion primitive. */
 export interface ParsedTabularPayload {
   headers: string[]
   rows: Array<Record<string, string>>
@@ -68,11 +38,10 @@ export interface ParsedTabularPayload {
 }
 
 export interface TabularIngestionTarget {
-  /** Existing target Dataset; when omitted a new one is created. */
   datasetId?: string | null
-  /** Expected revision when targeting an existing Dataset. */
+
   expectedRevision?: number | null
-  /** Required when creating a new Dataset. */
+
   newDatasetName?: string | null
   schemaVersionId: string
   fields: ImportTargetField[]
@@ -81,55 +50,38 @@ export interface TabularIngestionTarget {
 export interface TabularIngestionInput {
   workspaceId: string
   connectorId: string
-  /** PLAT-02 bounded metrics label (instrument/storage/database/...). */
+
   connectorType?: ConnectorType
-  /** PLAT-02 server-injected metrics/logs; no-op when executed client-side. */
+
   observability?: ConnectorRunObservability
-  /** Stable identity recorded in provenance, e.g. `sheetbase.csv@1`. */
+
   parserIdentity: string
   sheetName: string
-  /** Pre-parsed payload (source already read outside the run). */
+
   payload?: ParsedTabularPayload
-  /**
-   * Lazy parse executed inside the governed run so a parse failure records a
-   * failed run with the bounded `parseErrorCode`. Required when `payload`
-   * is omitted; an error thrown here becomes `parseErrorCode`.
-   */
+
   parse?: () => ParsedTabularPayload | Promise<ParsedTabularPayload>
-  /** Bounded code for a parse failure (default `parse_failed`). */
+
   parseErrorCode?: string
-  /**
-   * The workspace parser version that read the file. When given it is used as
-   * is; nothing is registered. Without it the engine identity is registered as
-   * a draft (the enterprise sources, which have no parser list yet).
-   */
+
   parserVersion?: { parserId: string; parserVersionId: string }
-  /** Source descriptor (bucket/key, host/database/schema/table, ...). */
+
   source: Record<string, z.core.util.JSONType>
-  /**
-   * Retained raw-source evidence through the canonical file platform.
-   * Storage connectors always supply it; database imports have no raw file.
-   */
+
   fileRecordId?: string | null
-  /** sha256 of the retained/read source content. */
+
   checksum?: string | null
   byteSize?: number | null
   triggerKind?: 'manual' | 'scheduled' | 'event'
-  /** The instrument that produced the data, recorded on the import receipt. */
+
   instrumentId?: string | null
   target: TabularIngestionTarget
   mappings?: ImportColumnMapping[]
-  /** Provenance `kind` recorded in the finished run result. */
+
   resultKind: string
-  /**
-   * Result key carrying the parsed metadata. Instruments keep the merged
-   * INT-02 wire key; enterprise connectors use `contentMetadata`.
-   */
+
   metadataResultKey?: 'instrumentMetadata' | 'contentMetadata'
-  /**
-   * Result key carrying the source sheet/file name. Instruments keep the
-   * merged INT-02 wire key; enterprise connectors use `sheetName`.
-   */
+
   nameResultKey?: 'fileName' | 'sheetName'
 }
 
@@ -142,18 +94,13 @@ export interface TabularIngestionResult {
   datasetRevision?: number
   metadata: Record<string, string>
   warnings: string[]
-  /** sha256 of the ingested payload content. */
+
   contentSha256: string
 }
 
-/**
- * Ingestion failure carrying the run's bounded error code. The run has
- * already been recorded as failed server-side; this surfaces the bounded
- * code to the caller/product surface.
- */
 export class TabularIngestionError extends Error {
   readonly code: string
-  /** The failed connector run, when one was recorded. */
+
   readonly runId: string | null
   constructor(code: string, message: string, runId: string | null = null) {
     super(message)
@@ -169,14 +116,10 @@ interface IngestionWork {
   warnings: string[]
   datasetId: string
   datasetRevision?: number
-  /** Result payload recorded verbatim on completion. */
+
   resultPayload: ConnectorRunWire['result']
 }
 
-/**
- * sha256 hex digest over an ingestion request identity. Same-content replays
- * deduplicate; changed sources always produce distinct runs.
- */
 export async function ingestionRequestDigest(
   parts: Array<unknown>,
 ): Promise<string> {
@@ -191,7 +134,6 @@ async function payloadContentSha256(
   )
 }
 
-/** Log handle passed to source-resolution stages. */
 export interface StageLog {
   (
     stage: string,
@@ -201,7 +143,6 @@ export interface StageLog {
   ): Promise<void>
 }
 
-/** Registers an engine identity such as `sheetbase.delimited@1` as a draft parser version. */
 async function registerDraftEngine(
   client: DataClient,
   workspaceId: string,
@@ -229,9 +170,6 @@ async function registerDraftEngine(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Shared stages: map → required coverage → target → validate → commit.
-// ---------------------------------------------------------------------------
 async function mapValidateCommitStages(input: {
   client: DataClient
   workspaceId: string
@@ -248,10 +186,11 @@ async function mapValidateCommitStages(input: {
 }): Promise<{ rowCount: number; datasetId: string; datasetRevision?: number }> {
   const { client, payload, log } = input
 
-  for (const warning of payload.warnings) {
-    // react-doctor-disable-next-line async-await-in-loop -- Log RPCs allocate max(sequence)+1; preserve warning order and stop before later logs or writes when one fails.
-    await log('parse', warning, {}, 'warning')
-  }
+  await payload.warnings.reduce<Promise<void>>(
+    (previous, warning) =>
+      previous.then(() => log('parse', warning, {}, 'warning')),
+    Promise.resolve(),
+  )
 
   await log(
     'parse',
@@ -262,7 +201,6 @@ async function mapValidateCommitStages(input: {
     { parser: input.parserIdentity, metadata: payload.metadata },
   )
 
-  // Stage — map onto the pinned Schema Version fields (fail-closed).
   const mappings =
     input.mappings ??
     suggestImportMappings(payload.headers, input.target.fields)
@@ -301,9 +239,6 @@ async function mapValidateCommitStages(input: {
     })
   }
 
-  // Pre-create required-coverage check: a required field with no mapped
-  // source column would deterministically fail validation, so fail here,
-  // before any Dataset is created.
   const mappedFieldIds = new Set(
     mappings
       .filter((mapping) => mapping.kind === 'field')
@@ -324,11 +259,7 @@ async function mapValidateCommitStages(input: {
       { missing: missingRequired.map((field) => field.id) },
     )
   }
-  // Input is now provably valid: mapping coercion and required coverage have
-  // both succeeded. Only now may a new target Dataset be created, so a failed
-  // run cannot leave an orphan empty Dataset.
 
-  // Stage — resolve the target Dataset.
   let datasetId = input.target.datasetId ?? null
   let expectedRevision = input.target.expectedRevision ?? null
 
@@ -358,9 +289,6 @@ async function mapValidateCommitStages(input: {
     )
   }
 
-  // Stage — commit through the canonical batch RPC, atomically: the atomic
-  // RPC runs every ≤1000-row chunk inside ONE database transaction, so a
-  // failure in any chunk rolls back every earlier chunk (no partial imports).
   const rows = mapped.rows.map((row) => ({
     operation: 'create' as const,
     rowId: row.rowId,
@@ -378,10 +306,10 @@ async function mapValidateCommitStages(input: {
     .rpc<DatasetCommitResult>('commit_dataset_import', {
       p_dataset_id: datasetId,
       p_expected_dataset_revision: expectedRevision ?? 1,
-      p_rows: rows,
+      p_rows: pipelineJsonValueSchema.parse(structuredClone(rows)),
       p_idempotency_key: `connector-run-${input.runId}`,
       p_file_id: null,
-      p_mapping: mappings,
+      p_mapping: pipelineJsonValueSchema.parse(structuredClone(mappings)),
       p_outcome: { total: rows.length, added: rows.length },
       p_parser_id: parser.parserId,
       p_parser_version_id: parser.parserVersionId,
@@ -451,9 +379,6 @@ function digestParts(input: {
   ]
 }
 
-// ---------------------------------------------------------------------------
-// Immediate mode (instrument uploads): content known before the run.
-// ---------------------------------------------------------------------------
 export async function ingestTabularPayload(
   client: DataClient,
   input: TabularIngestionInput,
@@ -465,8 +390,6 @@ export async function ingestTabularPayload(
   }
 
   if (!payload && !input.checksum) {
-    // The digest must be known before the run starts; a lazily parsed
-    // source without a caller-supplied content hash cannot build one.
     throw new Error(t('data.tabularIngestion.tabularIngestionLazyParse'))
   }
 
@@ -483,17 +406,12 @@ export async function ingestTabularPayload(
     }),
   )
 
-  // Pre-parsed payloads (source read before the run) resolve immediately;
-  // lazy parses execute inside the governed run so parse failures are
-  // recorded as failed runs with a bounded error code.
   const resolvePayload = async (): Promise<ParsedTabularPayload> => {
     if (input.payload) return input.payload
 
     try {
       return await input.parse!()
     } catch (error) {
-      // A reader that says why it refused (an unrecognised file, a webhook
-      // parser's answer) keeps its own code so the reason survives.
       const ownCode =
         error instanceof Error &&
         'code' in error &&
@@ -577,10 +495,6 @@ export async function ingestTabularPayload(
       },
     )
 
-  // Product-accessible retry: a failed prior attempt under the same request
-  // identity refuses an unlinked re-run (SB045). Instead of dead-ending the
-  // user, resolve the failed run and explicitly retry against it — one new
-  // linked attempt with the same digest.
   let report = await runOnce()
 
   if (
@@ -597,9 +511,6 @@ export async function ingestTabularPayload(
     }
   }
 
-  // Replay of a prior successful run with the same request identity:
-  // reconstruct the result from the stored run payload instead of reporting
-  // an empty ingest.
   if (report.alreadyCompleted && report.run) {
     if (report.status !== 'succeeded') {
       throw new TabularIngestionError(
@@ -658,17 +569,11 @@ export async function ingestTabularPayload(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Deferred mode (INT-03 enterprise sources): the run starts before external
-// source work; the running attempt establishes the content-aware digest.
-// ---------------------------------------------------------------------------
-
-/** Source read executed inside the governed run. */
 export interface ExternalContentResolution {
   payload?: ParsedTabularPayload
   parse?: () => ParsedTabularPayload
   parseErrorCode?: string
-  /** Full source descriptor, including `contentSha256`. */
+
   source: Record<string, z.core.util.JSONType>
   contentSha256: string
   byteSize?: number | null
@@ -677,21 +582,17 @@ export interface ExternalContentResolution {
 export interface ExternalIngestionInput {
   workspaceId: string
   connectorId: string
-  /** PLAT-02 bounded metrics label (storage/database/...). */
+
   connectorType?: ConnectorType
-  /** PLAT-02 server-injected metrics/logs; no-op when executed client-side. */
+
   observability?: ConnectorRunObservability
   parserIdentity: string
   sheetName: string
-  /**
-   * Logical selector identity (connector + selector + parser + target +
-   * mapping) — no content. Known before the run starts; guards concurrent
-   * duplicate attempts and carries retry lineage.
-   */
+
   selectorSource: Record<string, z.core.util.JSONType>
-  /** Bounded source read executed inside the run. */
+
   resolveContent: (log: StageLog) => Promise<ExternalContentResolution>
-  /** Optional retention stage (storage connectors), after dedupe. */
+
   retain?: (
     log: StageLog,
     contentSha256: string,
@@ -708,14 +609,6 @@ export interface ExternalIngestionInput {
   nameResultKey?: 'fileName' | 'sheetName'
 }
 
-/**
- * Run one governed enterprise ingestion. The connector run exists before any
- * external work: connection, authentication, download/query and limit
- * failures all become failed runs with bounded error codes. The canonical
- * content-aware digest is established inside the attempt before commit; an
- * identical prior success short-circuits the attempt as a replay of the
- * stored result (no duplicate retained files, no duplicate rows).
- */
 export async function ingestExternalPayload(
   client: DataClient,
   input: ExternalIngestionInput,
@@ -731,9 +624,6 @@ export async function ingestExternalPayload(
     input.mappings ?? 'suggest',
   ])
 
-  // Retry lineage: a prior failed attempt under the same selector identity is
-  // retried as an explicitly linked new attempt (SB045 semantics, resolved
-  // up-front because the content digest is not known before the run starts).
   const failedRuns = await client.list<{ id: string; attempt: number }>(
     'connector_runs',
     `?connector_id=eq.${encodeURIComponent(input.connectorId)}&selector_digest=eq.${encodeURIComponent(selectorDigest)}&status=eq.failed&order=started_at.desc&limit=1`,
@@ -757,10 +647,6 @@ export async function ingestExternalPayload(
       buildResult: (value) => value.resultPayload,
     },
     async ({ run, log }) => {
-      // Stage — source read (bounded). Any external failure here becomes a
-      // failed run with its bounded code (connection_failed,
-      // authentication_failed, source_not_found, download_failed,
-      // query_failed, row_limit_exceeded, ...).
       let content: ExternalContentResolution
 
       try {
@@ -793,9 +679,6 @@ export async function ingestExternalPayload(
         }),
       ])
 
-      // Stage — dedupe: establish the canonical content identity BEFORE
-      // retention or commit. A prior success with the same identity means
-      // the identical request was already imported: replay, never duplicate.
       let replay: {
         runId: string
         rowCount: number
@@ -881,8 +764,6 @@ export async function ingestExternalPayload(
         }
       }
 
-      // Stage — retain raw source evidence through the canonical file
-      // platform (storage connectors), before mapping and commit.
       let fileRecordId: string | null = null
       let retainedByteSize = content.byteSize ?? null
 
@@ -899,7 +780,6 @@ export async function ingestExternalPayload(
         )
       }
 
-      // Stages — parse → map → target → validate → commit.
       const resolved = content.payload ?? content.parse?.()
 
       if (!resolved) {

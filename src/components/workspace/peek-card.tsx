@@ -11,13 +11,12 @@ export interface PeekTarget {
   href: string
   title: string
   identifier?: string
-  /** Where the record was named: the pane it was read in. */
+
   from?: string
-  /** The element it hangs from, to place the card. */
+
   rect: { left: number; top: number; bottom: number }
 }
 
-/** The dot beside a status: green when settled, amber when waiting, red when wrong. */
 function statusTone(status: string): 'good' | 'wait' | 'bad' | 'none' {
   const value = status.toLowerCase()
 
@@ -39,27 +38,20 @@ function statusTone(status: string): 'good' | 'wait' | 'bad' | 'none' {
 
 const key = (binding: string) => formatShortcut(binding, currentPlatform())
 
-/** A 400px card, kept this far from the window's edges. */
 const PEEK_WIDTH = 400
 const EDGE = 8
 
-/** Where the card sits in the window. */
 interface PeekPlacement {
   left: number
   top: number
 }
 
-/** The window the card is placed inside, or nothing while rendering on the server. */
 function viewportSize(): { width: number; height: number } {
   return typeof window === 'undefined'
     ? { width: 0, height: 0 }
     : { width: window.innerWidth, height: window.innerHeight }
 }
 
-/**
- * Below the link it hangs from, so the row being peeked stays readable; above
- * it when the card would run off the bottom and there is room.
- */
 function peekPlacement(
   rect: PeekTarget['rect'],
   height: number,
@@ -82,11 +74,6 @@ function peekPlacement(
   }
 }
 
-/**
- * A 400px card for the record under the cursor: what it is, where it was
- * named, and the three things to do with it. Opening it is a separate step,
- * so a peek never changes what is on screen.
- */
 export function PeekCard({
   target,
   pinned,
@@ -102,7 +89,7 @@ export function PeekCard({
   onPin: () => void
   onClose: () => void
 }) {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLDialogElement>(null)
   const kind = paneKind(target.href)
 
   const summary = useQuery({
@@ -115,7 +102,6 @@ export function PeekCard({
   const [height, setHeight] = useState(190)
   const { left, top } = peekPlacement(target.rect, height, viewportSize())
 
-  // The card grows once the summary arrives, so place it by what it measures.
   useLayoutEffect(() => {
     const node = ref.current
 
@@ -159,11 +145,11 @@ export function PeekCard({
   }, [onClose])
 
   return (
-    <div
+    <dialog
       ref={ref}
+      open
       className="mx-peek"
-      // react-doctor-disable-next-line react-doctor/prefer-html-dialog -- A peek is a non-modal card anchored to the link it describes: a native dialog would trap focus and make the workspace inert, which is exactly what a peek must not do.
-      role="dialog"
+
       aria-label={t('projects.peek.label', {
         name: target.identifier ?? target.title,
       })}
@@ -234,6 +220,6 @@ export function PeekCard({
           <span className="mx-kbd">P</span>
         </button>
       </div>
-    </div>
+    </dialog>
   )
 }

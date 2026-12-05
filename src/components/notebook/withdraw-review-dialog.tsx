@@ -23,12 +23,6 @@ import { reviewsDataClient } from '#/lib/reviews'
 import type { ReviewSubmissionWire } from '#/lib/reviews'
 import type { DataClient } from '#/lib/data-client'
 
-/**
- * Take a notebook back out of review from the notebook itself. The submitter
- * does not have to open the review page to change their mind: the same
- * `withdraw_review` decision runs, against the digest of the revision under
- * review, and the notebook becomes editable again.
- */
 export function WithdrawReviewDialog({
   open,
   onOpenChange,

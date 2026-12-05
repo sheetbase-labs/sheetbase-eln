@@ -16,7 +16,6 @@ import type { LabToolContext } from './assistant-lab-tools.server'
 import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 
-/** One qc_points fixture row: the JSON the read returns. */
 interface QcPointFixture {
   id?: string
   series_id?: string

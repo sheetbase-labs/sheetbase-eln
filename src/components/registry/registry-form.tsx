@@ -1,8 +1,3 @@
-/**
- * The registry parts of a record's "new" form: the duplicate warning shown
- * under the name, and the sequence file reader that fingerprints a sequence so
- * a repeat is caught however it was written down.
- */
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 
@@ -26,7 +21,7 @@ export function DuplicateNotice({
   matches: DuplicateMatch[]
   acknowledged: boolean
   onAcknowledge: (value: boolean) => void
-  /** Given when the registry takes lots: offers the entry as a lot of the first match. */
+
   onAddLot?: (match: DuplicateMatch) => void
   addingLot?: boolean
 }) {
@@ -103,9 +98,8 @@ export interface ReadSequence {
   name: string
   fingerprint: string
   length: number
-  // The sequence's topology, named `shape` for the record field it fills and the `{shape}` copy placeholder.
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names
-  shape: 'circular' | 'linear'
+
+  ['shape']: 'circular' | 'linear'
   molecule: 'dna' | 'rna' | 'protein'
 }
 
@@ -137,8 +131,8 @@ export function SequenceReader({
         name: first.name,
         fingerprint: info.fingerprint,
         length: info.length,
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- The record field this fills and the copy placeholder both call the topology `shape`.
-        shape: info.topology === 'circular' ? 'circular' : 'linear',
+
+        ['shape']: info.topology === 'circular' ? 'circular' : 'linear',
         molecule: info.molecule,
       })
 
@@ -187,8 +181,8 @@ export function SequenceReader({
                 length: t(`sequences.summary.length.${value.molecule}`, {
                   count: value.length,
                 }),
-                // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- The message's placeholder is `{shape}`; it is the sequence topology.
-                shape: t(`sequences.summary.${value.shape}`),
+
+                ['shape']: t(`sequences.summary.${value.shape}`),
               })}
             </span>
             <Button

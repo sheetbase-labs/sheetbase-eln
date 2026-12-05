@@ -1,17 +1,3 @@
-/**
- * Writes the lists the browser reads in place of the full declarations:
- *
- * - src/lib/event-names.gen.ts: every catalogue event's name, wire name and
- *   label.
- * - src/lib/pipelines/actions-core.gen.ts: the built-in pipeline actions.
- *
- * The event catalogue and the operation registry carry every feature's
- * operation declarations, a few hundred KB that a page which only resolves a
- * wire name, words an event or lists pipeline actions should not download. The
- * tests (`event-names.test.ts`, `actions-core.test.ts`) fail when a file is out
- * of date; run `pnpm exec tsx scripts/generate-browser-lists.ts` to refresh
- * them.
- */
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 

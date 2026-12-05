@@ -1,8 +1,3 @@
-/**
- * Currencies on prices and rates. A price is stored with a three-letter code;
- * the form offers the common ones and remembers the last one a person used on
- * this device, so the usual currency is already chosen the next time.
- */
 export const COMMON_CURRENCIES = [
   'GBP',
   'EUR',
@@ -22,7 +17,6 @@ export function isCurrencyCode(value: string): boolean {
   return /^[A-Z]{3}$/.test(value)
 }
 
-/** The currency last used on this device, or the lab's usual one. */
 export function lastCurrency(): string {
   try {
     const stored = globalThis.localStorage.getItem(STORAGE_KEY)
@@ -45,7 +39,6 @@ export function rememberCurrency(code: string): void {
   }
 }
 
-/** The currencies a form offers: the common ones, plus one already in use. */
 export function currencyOptions(current: string): string[] {
   return COMMON_CURRENCIES.some((code) => code === current)
     ? [...COMMON_CURRENCIES]

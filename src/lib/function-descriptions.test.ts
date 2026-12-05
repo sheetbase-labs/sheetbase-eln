@@ -43,7 +43,7 @@ describe('getFunctionSuggestions', () => {
   it('respects the limit', () => {
     const result = getFunctionSuggestions('S', 3)
     expect(result).toHaveLength(3)
-    // Sorted alphabetically
+
     expect(result[0].id).toBe('SEARCH')
     expect(result[1].id).toBe('SECOND')
     expect(result[2].id).toBe('SEQUENCE')
@@ -76,10 +76,6 @@ describe('extractFunctionPrefix', () => {
   })
 
   it('returns null for a bare cell reference context', () => {
-    // "A1" after "=" — A1 is not a function name context because the char
-    // after the token is not a trigger, but A1 itself is a ref, not a function.
-    // Actually =A1 has token "A1" but the char before is "=" (trigger), so it
-    // would match. Let's test a case where it's clearly not a function.
     expect(extractFunctionPrefix('=123', 4)).toBeNull()
   })
 
@@ -94,11 +90,6 @@ describe('extractFunctionPrefix', () => {
   })
 
   it('returns null when cursor is after a non-trigger character', () => {
-    // After a letter that is part of a word (no trigger before it)
     expect(extractFunctionPrefix('=SUMPRODUCT', 11)).toBe('SUMPRODUCT')
-    // But "PRO" in the middle of "SUMPRODUCT" is not at a trigger boundary
-    // — the char before "PRO" is "M", not a trigger.
-    // Actually extractFunctionPrefix walks back from cursor, so at cursor 11
-    // the whole token is "SUMPRODUCT" starting after "=".
   })
 })

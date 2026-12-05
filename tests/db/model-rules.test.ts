@@ -1,16 +1,3 @@
-/**
- * MDL-02 step 2 integration proof: workspace-owned model rules.
- *
- * One engine, evaluated on the canonical record write path
- * (`internal.guard_model_custom_fields`) and the canonical submit path
- * (`api.submit_record_revision`):
- *
- * - `block`             refuses the write (and any later submit);
- * - `flag_block_submit` accepts the write but refuses submission;
- * - `warn`              accepts both and reports a non-blocking notice;
- * - rules are workspace-owned: members read, `schema.edit` writes, and
- *   another workspace's rules never apply.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
@@ -181,7 +168,6 @@ describe('rule stewardship and isolation', () => {
       message: 'Dose is out of range',
     })
 
-    // Members read; a plain member cannot author.
     const listed = await member.query(
       `SELECT id FROM api.list_model_rules($1)`,
       [WS_A],
@@ -209,7 +195,6 @@ describe('rule stewardship and isolation', () => {
       member.query(`SELECT api.remove_model_rule($1)`, [rule.id]),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // Owners update in place.
     const updated = (
       await owner.query(`SELECT * FROM api.update_model_rule($1,$2::jsonb)`, [
         rule.id,
@@ -247,7 +232,6 @@ describe('rule stewardship and isolation', () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
 
-    // A rule owned by workspace B that would block any non-null dose.
     await createRule(
       ownerB,
       WS_B,
@@ -258,13 +242,12 @@ describe('rule stewardship and isolation', () => {
       'block',
       'B rule',
     )
-    // The same model key in workspace A is unaffected.
+
     const record = await createRecord(owner, PROJ_A, 'experiment', 'A record', {
       dose: 5,
     })
     expect(record.id).toBeTruthy()
 
-    // B cannot see A's rules and vice versa.
     expect(
       (await owner.query(`SELECT id FROM api.list_model_rules($1)`, [WS_A]))
         .rows,
@@ -273,7 +256,7 @@ describe('rule stewardship and isolation', () => {
       (await ownerB.query(`SELECT id FROM api.list_model_rules($1)`, [WS_B]))
         .rows,
     ).toHaveLength(1)
-    // B cannot author into A.
+
     await expect(
       createRule(ownerB, WS_A, 'experiment', 'x', ['dose'], {}, 'warn', 'm'),
     ).rejects.toMatchObject({ code: '42501' })
@@ -303,7 +286,6 @@ describe('block effect', () => {
     })
     expect(allowed.custom_fields.dose).toBe(50)
 
-    // The same gate covers the canonical partial-update RPC.
     await expect(
       owner.query(`SELECT api.update_record_custom_fields($1,$2,$3::jsonb)`, [
         allowed.id,
@@ -354,7 +336,6 @@ describe('flag_block_submit effect', () => {
       submit(owner, flagged.id, 'rule-flag-blocked'),
     ).rejects.toMatchObject({ code: 'SB083' })
 
-    // A record that does not match the rule submits normally.
     const clean = await createRecord(owner, PROJ_A, 'sample', 'Clean', {
       dose: 10,
     })
@@ -398,11 +379,9 @@ describe('warn effect', () => {
     expect(report.warnings[0].message).toBe('Dose is unusually high')
     expect(report.blockSubmit).toBe(false)
 
-    // Warnings never block submission.
     const accepted = await submit(owner, warned.id, 'rule-warn-submit')
     expect(accepted.submission.state).toBe('submitted')
 
-    // And a record below the threshold reports nothing.
     const quiet = await createRecord(owner, PROJ_A, 'material', 'Quiet', {
       dose: 10,
     })
@@ -439,7 +418,7 @@ describe('condition DSL', () => {
         load: 'critical',
       }),
     ).rejects.toMatchObject({ code: 'SB083' })
-    // Only one branch matches: allowed.
+
     const allowed = await createRecord(
       owner,
       PROJ_A,

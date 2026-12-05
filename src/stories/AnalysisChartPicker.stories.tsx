@@ -5,11 +5,6 @@ import { AnalysisChartPicker } from '#/components/notebook/analysis-chart-picker
 
 import { holdRead, screenQueryClient } from './screen-stories'
 
-/**
- * Adds a saved chart to an analysis block. The saved charts are one read, so
- * the stories seed it (or leave it pending) and nothing is fetched. Choosing a
- * chart saves a new analysis, which a story never sends.
- */
 const VIEWS_KEY = ['analysis-views', 'list'] as const
 
 const views = ['Dose response', 'Growth curve', 'Plate heatmap'].map(
@@ -60,22 +55,17 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** No statistic yet: the chosen chart becomes the whole analysis. */
 export const SavedCharts: Story = { parameters: { client: withCharts } }
 
-/** Beside a statistic: the chart joins the analysis the block already uses. */
 export const BesideAStatistic: Story = {
   parameters: { client: withCharts },
   args: { statistic: { id: 'stat-1', name: 'Mean and spread' } },
 }
 
-/** The workspace has no saved charts yet. */
 export const NoSavedCharts: Story = { parameters: { client: noCharts } }
 
-/** The saved charts are still loading. */
 export const Loading: Story = { parameters: { client: loading } }
 
-/** A locked notebook: the picker is shown but cannot be used. */
 export const Disabled: Story = {
   parameters: { client: withCharts },
   args: { disabled: true },

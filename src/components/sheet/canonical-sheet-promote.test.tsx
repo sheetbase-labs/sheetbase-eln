@@ -1,12 +1,3 @@
-/**
- * SHEET-02.3 — the Promote wiring in the canonical Sheet. Promotion leaves the
- * Sheet, so the column menu may offer it only for a column the Sheet owns (an
- * active local field) and the dialog is opened from that entry rather than by
- * a control of its own. This exercises the wiring end to end: the workspace's
- * real column-menu entries, the package's own "hide a disabled entry" filter
- * and the two promotion surfaces — the request dialog and the returned banner —
- * mounted against a recording data client.
- */
 import {
   cleanup,
   fireEvent,
@@ -26,7 +17,6 @@ import type { ColumnPromotion } from '#/lib/schema-evolution'
 import { CanonicalSheetEditor } from './canonical-sheet-workspace'
 import { renderSheetRoute } from './sheet-test-router'
 
-// Module-level DataClients capture this dispatcher; each test installs its HTTP handler.
 const transport = vi.hoisted(() => {
   const dispatch = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', dispatch)
@@ -36,7 +26,6 @@ const transport = vi.hoisted(() => {
 
 const listRequests = vi.fn<(resource: string, query: string) => void>()
 
-/** Mutable so a test can state what `column_promotions` holds. */
 let promotionRows: ColumnPromotion[] = []
 
 const INSTANCE = '21000000-0000-4000-8000-000000000001'
@@ -49,13 +38,10 @@ const RECORD = '21000000-0000-4000-8000-000000000007'
 const PROJECT = '21000000-0000-4000-8000-000000000009'
 const WORKSPACE = '21000000-0000-4000-8000-00000000000a'
 
-/** The Sheet's own stored column. */
 const LOCAL_FIELD = validSheetInstanceState().localFields[0].fieldId
 
-/** A derived column the Sheet also owns — but cannot give away. */
 const CALCULATED_FIELD = '21000000-0000-4000-8000-00000000000b'
 
-/** A bound column, from the same Definition the composition uses. */
 const BOUND_FIELD = validSheetDefinitionConfiguration().columns[0].id
 
 const DEFINITION = {
@@ -70,10 +56,6 @@ const DEFINITION = {
   created_by_user_id: null,
 }
 
-/**
- * One composition window covering both of the fixture Definition's bound
- * columns; the local and calculated columns come from the Instance state.
- */
 function composedWire() {
   const configuration = validSheetDefinitionConfiguration()
   const [columnA, columnB] = configuration.columns
@@ -212,7 +194,6 @@ async function composedInstance(): Promise<SheetInstance> {
   }
 }
 
-/** Select the actual cell, then open the package's real column menu. */
 function selectColumn(columnId: string) {
   const index = columnId === BOUND_FIELD ? 0 : columnId === LOCAL_FIELD ? 2 : 3
 
@@ -271,7 +252,6 @@ describe('CanonicalSheetEditor promote wiring', () => {
   it('offers Add to dataset only for an active local column', async () => {
     await renderComposedEditor()
 
-    // A bound column already lives in a Dataset.
     selectColumn(BOUND_FIELD)
     expect(
       within(await openColumnMenu(BOUND_FIELD)).queryByRole('button', {
@@ -280,7 +260,6 @@ describe('CanonicalSheetEditor promote wiring', () => {
     ).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }))
 
-    // A calculated column is derived, so there is no stored column to move.
     selectColumn(CALCULATED_FIELD)
     expect(
       within(await openColumnMenu(CALCULATED_FIELD)).queryByRole('button', {
@@ -289,7 +268,6 @@ describe('CanonicalSheetEditor promote wiring', () => {
     ).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }))
 
-    // The Sheet's own stored column is the one that can be promoted.
     selectColumn(LOCAL_FIELD)
     expect(
       within(await openColumnMenu(LOCAL_FIELD)).getByRole('button', {
@@ -368,8 +346,6 @@ describe('CanonicalSheetEditor promote wiring', () => {
 
     selectColumn(LOCAL_FIELD)
 
-    // The banner's query has settled and returned a pending request, so its
-    // silence is the answer rather than a race.
     await waitFor(() =>
       expect(listRequests).toHaveBeenCalledWith(
         'column_promotions',

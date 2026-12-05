@@ -17,10 +17,6 @@ const EDIT_DENIED = t(
   'library.models.builtInModelLayout.onlyWorkspaceOwnersAdminsAnd',
 )
 
-/**
- * The page for a built-in model (Experiment, Sample…): its fields, which a
- * workspace extends with its own, and the rules that check them.
- */
 export function BuiltInModelLayout({
   model,
   role,

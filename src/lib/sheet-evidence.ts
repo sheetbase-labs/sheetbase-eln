@@ -1,11 +1,9 @@
 import { z } from 'zod'
 
-/** One value as a `jsonb` column holds it. */
 const jsonValue = z.json()
 
 type SheetEvidenceJson = z.output<typeof jsonValue>
 
-/** A stored JSON object: what a sheet's state, grid columns and bindings are. */
 const jsonObjectSchema = z.record(z.string(), jsonValue)
 
 type SheetEvidenceObject = z.output<typeof jsonObjectSchema>
@@ -26,11 +24,6 @@ export type FrozenSheetEvidence = {
   } | null
 }
 
-/**
- * A frozen sheet's composed grid, decoded from stored JSON. A non-object is no
- * grid at all; a column that is not an object is kept as an empty one, so the
- * grid still lines up with its rows.
- */
 const composedGridSchema = z
   .object({
     columns: z
@@ -47,7 +40,6 @@ const composedGridSchema = z
   .nullable()
   .catch(null)
 
-/** The bindings a frozen sheet was computed from: its stored dataset versions. */
 const datasetBindingsSchema = z
   .array(jsonValue)
   .catch([])
@@ -59,7 +51,6 @@ const datasetBindingsSchema = z
     }),
   )
 
-/** One evidence item as the notebook envelope carries it, before decoding. */
 const envelopeItemSchema = z.object({
   blockId: z.string(),
   instanceId: z.string(),
@@ -70,7 +61,6 @@ const envelopeItemSchema = z.object({
   composedGrid: z.unknown().optional(),
 })
 
-/** A stored evidence row, before decoding: the database returns these as JSON. */
 export interface RevisionSheetEvidenceRow {
   block_id: string
   instance_id: string

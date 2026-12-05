@@ -24,12 +24,7 @@ import type {
   AutomationAdminKind,
   AutomationAdminProposeToolName,
 } from './cards'
-
-/**
- * The automation cards (see `cards.ts`). Each builder finds what the model
- * named under the signed-in person's own access and returns a card that says
- * exactly what will change. Nothing is written here.
- */
+import type { ToolArguments } from '../define.server'
 
 const S = automationAdminSchemas
 const C = AUTOMATION_ADMIN_CARDS
@@ -48,7 +43,6 @@ const add = (label: string, after: string | number | null | undefined) =>
     ? [{ label, before: null, after: String(after) }]
     : []
 
-/** Only the arguments the person actually gave, so the database keeps the rest. */
 function given(params: Readonly<Record<string, RpcArgument | undefined>>) {
   const out: Record<string, RpcArgument> = {}
 
@@ -788,8 +782,8 @@ export const automationAdminProposalDefs = () => cardDefs(specs)
 
 export const buildAutomationAdminProposal = (
   name: AutomationAdminProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; each spec parses them with its own schema before reading a field.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ) =>
   buildCard<AutomationAdminProposeToolName, AutomationAdminKind>(

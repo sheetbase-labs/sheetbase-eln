@@ -43,7 +43,7 @@ describe('ParserLayoutEditor', () => {
       screen.getByLabelText('Try it on a sample file'),
       new File([FILE], 'sp9.csv', { type: 'text/csv' }),
     )
-    // Read as a plain table the first line is the only column name.
+
     await waitFor(() =>
       expect(screen.getAllByRole('columnheader')).toHaveLength(1),
     )

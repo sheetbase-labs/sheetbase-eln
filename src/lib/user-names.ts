@@ -1,10 +1,3 @@
-/**
- * Shared server function + client hook for resolving user IDs to display names.
- *
- * `internal.user` is not PostgREST-exposed, so client-side code cannot query
- * user names directly. This module provides a server function that does the
- * lookup and a TanStack Query hook for client-side consumption.
- */
 import { useQuery } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { useCallback, useMemo } from 'react'
@@ -17,14 +10,11 @@ const resolveUserNamesFn = createServerFn({ method: 'POST' })
     return resolveUserNames(data)
   })
 
-/**
- * Hook: resolve a set of user IDs to { id → name }.
- * Includes the current user's own name (passed in) for instant resolution.
- * Falls back to a short id slice for unknown IDs.
- */
 export function useUserNames(
   userIds: string[],
   currentUser?: { id: string; name: string },
+  resolve: (userIds: string[]) => Promise<Record<string, string>> = (ids) =>
+    resolveUserNamesFn({ data: ids }),
 ) {
   const uniqueIds = useMemo(() => {
     const ids = new Set<string>()
@@ -36,7 +26,7 @@ export function useUserNames(
 
   const query = useQuery({
     queryKey: ['user-names', uniqueIds],
-    queryFn: () => resolveUserNamesFn({ data: uniqueIds }),
+    queryFn: () => resolve(uniqueIds),
     enabled: uniqueIds.length > 0,
   })
 
@@ -49,8 +39,6 @@ export function useUserNames(
     return map
   }, [currentUser, query.data])
 
-  // One identity per set of names, so a memo that depends on it does not
-  // rebuild on every render.
   const userLabel = useCallback(
     (userId: string): string =>
       names[userId] ?? (userId.length <= 8 ? userId : userId.slice(0, 8)),

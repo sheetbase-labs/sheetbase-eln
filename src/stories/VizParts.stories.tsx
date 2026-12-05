@@ -14,14 +14,6 @@ import type { DatasetVersionSummary } from '#/lib/dataset-explorer-data'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * Four visualization modules that had no story of their own
- * (`src/components/viz/`): the chart renderer's implementation (the public
- * `ChartRenderer` wraps it in a lazy boundary, so this story imports the
- * implementation directly and renders without waiting for the chart bundle),
- * the publication figure controls, the snapshot banner and the two-source
- * comparison.
- */
 const DATASET_A = '11111111-1111-1111-8111-111111111111'
 const DATASET_B = '22222222-2222-2222-8222-222222222222'
 const TIME = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa01'
@@ -112,8 +104,6 @@ const materialised: MaterialisedChart = {
   droppedPoints: 0,
 }
 
-// --- Chart renderer implementation -----------------------------------------
-
 export const RendererLine: Story = {
   render: () => (
     <ChartRenderer
@@ -138,8 +128,6 @@ export const RendererError: Story = {
   ),
   decorators: [inside(seeded([]))],
 }
-
-// --- Figure controls --------------------------------------------------------
 
 function FigureHarness({ initial }: { initial: ChartSpec }) {
   const [value, setValue] = useState(initial)
@@ -169,8 +157,6 @@ export const FigureBadRange: Story = {
   ),
   decorators: [inside(seeded([]), 320)],
 }
-
-// --- Snapshot banner --------------------------------------------------------
 
 const version: DatasetVersionSummary = {
   id: 'dv-3',
@@ -222,8 +208,6 @@ export const SnapshotBannerVersionUnknown: Story = {
     ),
   ],
 }
-
-// --- Source comparison ------------------------------------------------------
 
 const sourceOf = (id: string, name: string): CanonicalDatasetSource => ({
   datasetId: id,

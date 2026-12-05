@@ -1,8 +1,3 @@
-/**
- * Settings > AI > Agent permissions: for every action an agent can take in the
- * lab, Auto (runs straight away), Ask (waits for a person) or Never. One
- * setting for everyone, with exceptions for a role or a service credential.
- */
 import { memo, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -65,10 +60,8 @@ interface ActionRow {
   level: AgentActionLevel
 }
 
-/** The plan rules first, then every lab action by area. */
 const PANEL_ENTRIES: readonly PanelEntry[] = [...PLAN_RULES, ...AGENT_ACTIONS]
 
-/** Rows shown at a time: the list is long, so it is searched and paged. */
 const PAGE_SIZE = 12
 
 const PANEL_AREAS: readonly string[] = ['Plans', ...AGENT_ACTION_AREAS]
@@ -77,7 +70,6 @@ function titleCase(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-/** Every action an agent can take, searched and paged: the list is long. */
 function ActionsTable({
   everyone,
   canManage,
@@ -291,7 +283,7 @@ export const AgentPermissionsPanel = memo(function AgentPermissionsPanel({
       role?: string | null
       credentialId?: string | null
     }) => setAgentActionPolicy(client, { workspaceId, ...input }),
-    // The level changes on screen at once; a failure puts it back.
+
     onMutate: async (input) => {
       if (input.role || input.credentialId) return undefined
 

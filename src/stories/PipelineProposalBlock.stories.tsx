@@ -3,12 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { PipelineProposalBlock } from '#/components/notebook/pipeline-output-block-proposal'
 import type { AgentOperationProposal } from '#/lib/agent-operations'
 
-/**
- * PIPE-03 proposal block: a pipeline's proposed change rendered over the run
- * it targets, with Compare / Accept / Reject. The decision and execute
- * callbacks are the caller's, so the stories record nothing and the states
- * below are the proposal's own status.
- */
 const RUN_ID = '0198d970-e266-4000-8000-000000000148'
 
 function proposal(
@@ -110,28 +104,22 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Pending: the reviewer may accept or reject, with the reason field. */
 export const Pending: Story = {}
 
-/** The decision in flight holds both actions. */
 export const Deciding: Story = { args: { pending: 'approve' } }
 
-/** A refused decision is reported beside the actions. */
 export const DecisionError: Story = {
   args: { error: 'The proposal changed since you read it.' },
 }
 
-/** Approved but not yet applied: execution is the next step. */
 export const Approved: Story = {
   args: { proposal: proposal({ status: 'approved' }) },
 }
 
-/** Already applied: the block reports the outcome, with no controls. */
 export const Succeeded: Story = {
   args: { proposal: proposal({ status: 'succeeded' }) },
 }
 
-/** Applied and failed: the error is shown as it stands. */
 export const Failed: Story = {
   args: {
     proposal: proposal({
@@ -142,7 +130,6 @@ export const Failed: Story = {
   },
 }
 
-/** Rejected: the decision and its reason are recorded. */
 export const Rejected: Story = {
   args: {
     proposal: proposal({
@@ -154,5 +141,4 @@ export const Rejected: Story = {
   },
 }
 
-/** Read-only renderings (preview, viewer, signed) offer no decision. */
 export const ReadOnly: Story = { args: { readOnly: true } }

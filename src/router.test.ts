@@ -1,19 +1,17 @@
+// @vitest-environment node
+
 import { describe, expect, it, vi } from 'vitest'
 
 import { ROOT_CONTEXT_QUERY_KEY } from './lib/root-context-cache'
 import { getRouter } from './router'
 
-// The real route tree reads server configuration; this test is about the
-// router's own behaviour, so a bare root route stands in for it.
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The generated route tree reads server configuration at import time; this test is about the router's own behaviour, so the module boundary supplies a bare root route.
-vi.mock('./routeTree.gen', async () => {
-  const { createRootRoute } = await import('@tanstack/react-router')
-
-  return { routeTree: createRootRoute() }
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
+  process.env.FORMULA_DATABASE_URL =
+    'postgresql://test:test@localhost:5432/test'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-thirty-two-characters'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
 })
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The root route module imports the not-found screen, which the router never renders here; the boundary replaces that screen.
-vi.mock('#/components/shell/not-found', () => ({ NotFound: () => null }))
 
 describe('getRouter', () => {
   it('drops the cached root context whenever the router is invalidated', async () => {

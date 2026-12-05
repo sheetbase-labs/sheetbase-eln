@@ -3,14 +3,6 @@ import type { Page } from 'playwright/test'
 
 import { signInAsDesignUser } from '../visual/sign-in'
 
-/**
- * Click targets: everything that looks like a record opens that record.
- *
- * Two guards run against the seeded design workspace:
- *  - no link that sits in a row naming a record (`DS-0311`, `EXP-0131`) may
- *    lead to a bare list page (`/datasets`, `/materials`, `/templates?…`);
- *  - clicking the blank part of a row, not only its text, opens the record.
- */
 const userId = '00000000-0000-4000-8000-000000000310'
 
 test.use({
@@ -23,7 +15,6 @@ const LIST_PAGES =
 
 const RECORD_ID = /\b[A-Z]{2,5}-\d{2,}\b/
 
-/** Pages whose rows name records, and where the person lands first. */
 const PAGES = [
   '/',
   '/inbox',
@@ -50,7 +41,7 @@ async function open(page: Page, path: string) {
 
   if (await skip.isVisible({ timeout: 1500 }).catch(() => false))
     await skip.click()
-  // Lists load after the shell does.
+
   await page
     .locator('main a[href], .mx-pane a[href]')
     .first()
@@ -85,7 +76,6 @@ for (const path of PAGES) {
             return []
           const url = new URL(a.href, location.href)
 
-          // A pager or a "view all" link names no record of its own.
           return listPages.test(url.pathname)
             ? [
                 `${url.pathname}${url.search} in “${row.innerText.slice(0, 60).replace(/\s+/g, ' ')}”`,
@@ -115,7 +105,6 @@ test('Home: a Needs attention row opens the flagged value, wherever it is clicke
 
   expect(href).toMatch(/^\/datasets\/[^/?]+\/rows\?row=.+&field=.+&live=true$/)
 
-  // The whole row is the link: its box covers the detail line too.
   const box = await row.boundingBox()
 
   expect(box?.width ?? 0).toBeGreaterThan(150)
@@ -131,8 +120,6 @@ test('Home: the review and recent tables open the record from any cell', async (
 }) => {
   await open(page, '/')
 
-  // An ID column and a name column in both tables, as every other record
-  // table has.
   await expect(
     page.getByRole('columnheader', { name: 'ID', exact: true }),
   ).toHaveCount(2, { timeout: 15_000 })
@@ -166,7 +153,6 @@ test('Inbox: a row opens the thing it is about, wherever it is clicked', async (
   await expect(rows.first()).toBeVisible({ timeout: 15_000 })
   const box = await rows.first().boundingBox()
 
-  // The blank middle of the row, not its title.
   await page.mouse.click(
     (box?.x ?? 0) + (box?.width ?? 0) * 0.6,
     (box?.y ?? 0) + (box?.height ?? 0) / 2,

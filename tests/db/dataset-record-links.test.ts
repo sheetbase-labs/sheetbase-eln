@@ -1,10 +1,3 @@
-/**
- * A measurement table column can link to a record of any record type: a
- * built-in kind (sample), a record type the workspace defined (cell_bank) or
- * one of its subtypes. The value stored is the record's id; the database
- * refuses a record of another type, another workspace, or a deleted one, and
- * refuses to publish a column that links to a type that does not exist.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -57,7 +50,6 @@ async function record(
   ).rows[0].id as string
 }
 
-/** A published version of a record type the workspace defined. */
 async function publishedVersion(workspaceId: string, key: string) {
   return (
     await migrator.query(
@@ -68,7 +60,6 @@ async function publishedVersion(workspaceId: string, key: string) {
   ).rows[0].id as string
 }
 
-/** A published measurement table with one link column to `modelKey`. */
 async function linkedDataset(modelKey: string, publish = true) {
   const key = `links_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
 
@@ -320,7 +311,6 @@ describe('a measurement table column that links to a record type', () => {
       cardinality: 'one',
     })
 
-    // The link and the label are optional; plate and well always hold a value.
     const fields: Array<[string, string, string, boolean, string | null]> = [
       ['sample', 'Sample', 'reference', true, link],
       ['label', 'Label', 'text', true, null],
@@ -388,7 +378,6 @@ describe('a measurement table column that links to a record type', () => {
       ])
     ).rows[0].result
 
-    // Rows are told apart by the columns that are never empty.
     expect(opened.instance.state.resolvedRowIdentity.columnIds).toEqual([
       ids.plate,
       ids.well,

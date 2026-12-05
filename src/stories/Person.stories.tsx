@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Person } from '#/components/ui/person'
 
-/** A person's avatar beside their name — the way every list, table and picker names a user. */
 const meta = {
   title: 'UI/Person',
   component: Person,

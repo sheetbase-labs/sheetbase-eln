@@ -1,15 +1,3 @@
-/**
- * Upgrade the database to this build: back up first, then migrate.
- *
- *   pnpm db:upgrade
- *
- * What a container runs before it serves. If this build has migrations the
- * database has not applied, every workspace is backed up to the configured
- * backup destination (Settings → Backups and export) before anything changes,
- * and the upgrade stops if a backup cannot be made, so a bad migration never
- * leaves a lab with nothing to go back to. `SHEETBASE_UPGRADE_BACKUP=off`
- * skips the backup, for a database that is backed up some other way.
- */
 import { spawnSync } from 'node:child_process'
 
 import { getPool } from '#/db/pool.server'

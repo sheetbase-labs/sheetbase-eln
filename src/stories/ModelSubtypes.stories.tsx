@@ -21,14 +21,6 @@ import { recordModelQueryKeys } from '#/components/models/models-data'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 import { WORKSPACE_ID, cellCultureFields, modelTypes } from './model-fixtures'
 
-/**
- * Subtypes of a model and of a measurement table
- * (`src/components/models/model-subtype-ui.tsx`,
- * `dataset-subtype-ui.tsx`): the "Subtype of" line, the subtypes list in a
- * model header, the typed records tab and the dialogs that make or move a
- * subtype. The model-type list and each type's fields are seeded, so the
- * dialogs never fetch.
- */
 const tables: MeasurementTable[] = [
   { id: 'tbl-1', name: 'Cell counts', parentId: null },
   { id: 'tbl-2', name: 'Viability counts', parentId: 'tbl-1' },
@@ -109,7 +101,6 @@ type Story = StoryObj<typeof meta>
 
 const noop = () => {}
 
-/** A subtype names its parent as a link. */
 export const SubtypeOfParent: Story = {
   render: () => (
     <div className="text-label text-fg-muted">
@@ -118,7 +109,6 @@ export const SubtypeOfParent: Story = {
   ),
 }
 
-/** A model with direct subtypes lists them for its header. */
 export const SubtypesInHeader: Story = {
   render: () => (
     <div className="text-label text-fg-muted">
@@ -127,7 +117,6 @@ export const SubtypesInHeader: Story = {
   ),
 }
 
-/** A subtype's Records tab: its objects, with its own fields as columns. */
 export const TypedRecords: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -137,7 +126,6 @@ export const TypedRecords: Story = {
   ),
 }
 
-/** A subtype nothing has been made from yet. */
 export const TypedRecordsEmpty: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -149,7 +137,6 @@ export const TypedRecordsEmpty: Story = {
   ),
 }
 
-/** Making a subtype: name, prefix and description, validated before it is sent. */
 export const NewSubtype: Story = {
   render: () => (
     <NewSubtypeDialog
@@ -162,7 +149,6 @@ export const NewSubtype: Story = {
   ),
 }
 
-/** Moving a type under another model, or out on its own. */
 export const BasedOn: Story = {
   render: () => (
     <BasedOnDialog
@@ -173,7 +159,6 @@ export const BasedOn: Story = {
   ),
 }
 
-/** A measurement table that is a subtype names its parent table. */
 export const TableSubtypeOfParent: Story = {
   render: () => (
     <div className="text-label text-fg-muted">
@@ -182,7 +167,6 @@ export const TableSubtypeOfParent: Story = {
   ),
 }
 
-/** A measurement table lists its subtypes. */
 export const TableSubtypes: Story = {
   render: () => (
     <div className="text-label text-fg-muted">
@@ -191,7 +175,6 @@ export const TableSubtypes: Story = {
   ),
 }
 
-/** Making a measurement-table subtype. */
 export const NewTableSubtype: Story = {
   render: () => (
     <NewTableSubtypeDialog
@@ -202,7 +185,6 @@ export const NewTableSubtype: Story = {
   ),
 }
 
-/** Moving a measurement table under another. */
 export const TableBasedOn: Story = {
   render: () => (
     <TableBasedOnDialog

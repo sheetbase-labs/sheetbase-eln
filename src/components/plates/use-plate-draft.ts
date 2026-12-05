@@ -1,7 +1,3 @@
-/**
- * Reading a plate draft: the wells and readings the text and layout say, the
- * control columns applied, and the analysis the saved run would show.
- */
 import { useMemo } from 'react'
 
 import { analysePlate } from '#/lib/plate-assay'
@@ -24,7 +20,7 @@ export function usePlateDraft({
   formatChoice: 'auto' | PlateFormat
   negativeColumns: string
   positiveColumns: string
-  /** The settings the plate is analysed with: the assay's remembered ones, or the defaults. */
+
   config: PlateAssayConfig
 }) {
   const merged = useMemo(() => mergePlate(data, layout), [data, layout])
@@ -32,7 +28,6 @@ export function usePlateDraft({
   const format: PlateFormat | null =
     formatChoice === 'auto' ? merged.format : formatChoice
 
-  // A reader's grid has no roles: the control columns the person names give it some.
   const parsed = useMemo(() => {
     const columns = format ? FORMAT_DIMENSIONS[format].cols : 0
 
@@ -58,9 +53,7 @@ export function usePlateDraft({
     (v) => v !== null,
   ).length
 
-  // What the plate will say once saved: the same analysis the run page shows.
   const preview = useMemo(() => {
-    // A plate read by a standard curve needs standards; a screen needs controls.
     const ready = config.method === 'quantify' ? standards > 0 : controls > 0
 
     if (!format || readCount === 0 || !ready) return null

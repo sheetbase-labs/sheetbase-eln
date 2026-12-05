@@ -7,13 +7,28 @@ import {
   dateFilter,
   textFilter,
 } from '#/components/inventory/list-filter-fields'
-import type { RegistryEntry, RegistryModel } from '#/lib/bio-registry'
+import type {
+  CustomFieldValues,
+  RegistryEntry,
+  RegistryModel,
+} from '#/lib/bio-registry'
+import type { z } from 'zod'
 import { t } from '#/copy'
 
-/**
- * What the registry can be filtered by: the columns every entry has, then
- * whatever fields the shown entries' models add (each typed by its values).
- */
+function customFieldValues(
+  fields: CustomFieldValues | null,
+): Record<string, z.core.util.JSONType> | null {
+  if (!fields) return null
+
+  const values: Record<string, z.core.util.JSONType> = {}
+
+  for (const [key, value] of Object.entries(fields)) {
+    if (value !== undefined) values[key] = value
+  }
+
+  return values
+}
+
 export function useRegistryFilterFields(
   models: readonly RegistryModel[],
   entries: readonly RegistryEntry[],
@@ -32,7 +47,9 @@ export function useRegistryFilterFields(
         { value: 'retired', label: t('registry.statuses.retired') },
       ]),
       dateFilter('added', t('registry.columns.added')),
-      ...customValueFields(entries.map((e) => e.custom_fields)),
+      ...customValueFields(
+        entries.map((e) => customFieldValues(e.custom_fields)),
+      ),
     ],
     [models, entries],
   )

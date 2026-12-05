@@ -1,4 +1,3 @@
-/** Open tables, ontology lookup and publishing to repositories. */
 export const openData = {
   page: {
     title: 'Open data',
@@ -59,6 +58,11 @@ export const openData = {
     created: 'Created',
     lastUsed: 'Last used',
     connect: 'Connect',
+    engines: {
+      duckdb: 'DuckDB',
+      polars: 'Polars',
+      spark: 'Spark',
+    },
     notReady: 'Table logins aren’t set up on this installation yet.',
   },
   ontology: {
@@ -150,6 +154,7 @@ export const openData = {
     confirmBody:
       'A published record and its DOI are permanent. The repository keeps them even if you delete the draft here.',
     doi: 'DOI',
+    doiBadge: 'DOI {doi}',
     openDraft: 'Open draft',
     statusQueued: 'Waiting',
     statusSending: 'Sending',

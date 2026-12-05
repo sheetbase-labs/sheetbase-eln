@@ -8,12 +8,6 @@ import { pick } from '#/lib/assistant-upkeep.server'
 import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { DataClient } from '#/lib/data-client'
 
-/**
- * Small helpers the card builders of the feature folders share: finding a
- * thing by the words a person uses (its name or its ID), and building the card.
- * Nothing here writes anything.
- */
-
 export const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
@@ -27,10 +21,8 @@ export const same = (a: string | null | undefined, b: string): boolean =>
   a !== undefined &&
   a.trim().toLowerCase() === b.trim().toLowerCase()
 
-/** A date the person gave, as noon UTC so it never slips a day. */
 export const atNoon = (day: string): string => `${day}T12:00:00Z`
 
-/** A card: what will change, and the action the button runs. */
 export function card(
   tool: AssistantProposal['tool'],
   input: { title: string; summary: string },
@@ -54,23 +46,21 @@ export function card(
 }
 
 interface FindSpec<TRow> {
-  /** The table to look in. */
   table: string
-  /** The columns the words are matched against (name, ID, key). */
+
   match: readonly string[]
-  /** The columns to read; they must cover what `label` and `exact` use. */
+
   select: string
-  /** What the thing is called in a message ("study"). */
+
   what: string
   label: (row: TRow) => string
-  /** The values a row answers to exactly (its name, its ID). */
+
   names: (row: TRow) => readonly (string | null | undefined)[]
-  /** Extra filters, such as `&archived_at=is.null`. */
+
   extra?: string
   order?: string
 }
 
-/** The one row a person means by a name or an ID, or why it is not clear. */
 export async function find<TRow>(
   client: DataClient,
   wanted: string,
@@ -100,7 +90,6 @@ export interface RecordRow {
   metadata_version: number
 }
 
-/** A record by its ID (STU-0004, EXP-0012) or its title, of the kinds given. */
 export function findRecordOf(
   client: DataClient,
   wanted: string,
@@ -124,7 +113,6 @@ export interface MemberRow {
   name: string
 }
 
-/** A person of the workspace by their name. */
 export async function findMemberNamed(
   client: DataClient,
   wanted: string,
@@ -146,6 +134,5 @@ export async function findMemberNamed(
   )
 }
 
-/** A day (YYYY-MM-DD) or nothing, as a line for a card. */
 export const dayText = (iso: string | null | undefined): string =>
   iso ? iso.slice(0, 10) : 'None'

@@ -1,7 +1,3 @@
-/**
- * The lab's working hours: when the scheduler may place hands-on work. Part of
- * Settings > General; saved on its own.
- */
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 

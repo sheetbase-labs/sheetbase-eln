@@ -1,10 +1,3 @@
-/**
- * LAB-07 — periodic review of an effective protocol version.
- *
- * Confirming a version as current extends its review date and is auditable; a
- * superseded version can never be confirmed, and the used-by list answers which
- * experiments are pinned to the version and who has trained on it.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -173,7 +166,7 @@ describe('LAB-07 protocol periodic review and used-by', () => {
       ]),
       '42501',
     )
-    // A newer effective version supersedes this one, so it is no longer current.
+
     await effectiveVersion()
     await expectDenied(
       author.query('select api.confirm_protocol_version_current($1,$2,$3)', [

@@ -9,12 +9,6 @@ export interface RecordHeaderContributor {
   href?: string
 }
 
-/**
- * The third line of a record header: who owns the record, when it last changed,
- * who contributes to it and how it is tagged. It is separated from the title by
- * a rule, and renders nothing at all when the record provides none of them, so
- * a bare record has a two-line header rather than an empty third.
- */
 export function RecordHeaderMeta({
   owner,
   updatedAt,

@@ -1,21 +1,3 @@
-/**
- * PLAT-01 — restore-drill verification.
- *
- * A backup is only proven when a restored database is *usable Sheetbase
- * state*, not merely a file that exists. These checks run against a
- * disposable restored database and detect an unusable backup:
- *
- *   - the Drizzle migration journal is present and applied;
- *   - every core domain table exists in the `api` schema;
- *   - row-level security is enabled on the restored tables;
- *   - the core domain RPC surface is present;
- *   - row counts for the primary domain surfaces are reported;
- *   - restored `file_objects` metadata matches the object archive contents.
- *
- * Run by `pnpm backup:restore-drill` against a disposable PostgreSQL
- * container. Never run against the active development or production
- * database.
- */
 import type { Client } from 'pg'
 import { z } from 'zod'
 
@@ -60,7 +42,6 @@ export interface DatabaseVerificationReport {
   counts: Record<string, number>
 }
 
-/** One row a probe query returned: the column names the query selected, as PostgreSQL sent them. */
 type SqlRow = { [column: string]: z.core.util.JSONType }
 
 type SqlFn = (sql: string, params?: unknown[]) => Promise<{ rows: SqlRow[] }>
@@ -69,161 +50,174 @@ function check(name: string, ok: boolean, detail?: string): VerificationCheck {
   return ok ? { name, ok } : { name, ok, detail }
 }
 
-/** Runs every database-level check against the restored database. */
 export async function verifyRestoredDatabase(
   sql: SqlFn,
 ): Promise<DatabaseVerificationReport> {
   const checks: VerificationCheck[] = []
   const counts: Record<string, number> = {}
 
-  // Every probe is failure-tolerant: an unusable backup can make a query
-  // throw (missing schema/table), and that must surface as a failed check,
-  // not as an unhandled crash of the drill.
   const probe = async (
     name: string,
     run: () => Promise<VerificationCheck | void>,
-  ): Promise<void> => {
+  ): Promise<VerificationCheck> => {
     try {
       const result = await run()
-      checks.push(result ?? check(name, true))
+
+      return result ?? check(name, true)
     } catch (error) {
-      checks.push(
-        check(
-          name,
-          false,
-          error instanceof Error ? error.message : String(error),
-        ),
+      return check(
+        name,
+        false,
+        error instanceof Error ? error.message : String(error),
       )
     }
   }
 
-  // Migration journal: a restored database without applied migrations cannot
-  // serve the application even if the tables happen to exist.
-  await probe('migrations_applied', async () => {
-    const migrations = await sql(
-      'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
-    )
-
-    const migrationCount = Number(migrations.rows[0]?.n ?? 0)
-
-    return check(
-      'migrations_applied',
-      migrationCount > 0,
-      `count=${migrationCount}`,
-    )
-  })
-
-  // Core domain tables exist.
-  for (const table of CORE_TABLES) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
-    await probe(`table_${table}`, async () => {
-      const result = await sql('SELECT to_regclass($1) AS reg', [
-        `api.${table}`,
-      ])
-
-      return check(`table_${table}`, result.rows[0]?.reg !== null)
-    })
-  }
-
-  // Row-level security enabled on every core table (the isolation boundary
-  // is part of usable state, not optional metadata).
-  for (const table of CORE_TABLES) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
-    await probe(`rls_${table}`, async () => {
-      const result = await sql(
-        `SELECT c.relrowsecurity
-           FROM pg_class c
-           JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = 'api' AND c.relname = $1`,
-        [table],
+  checks.push(
+    await probe('migrations_applied', async () => {
+      const migrations = await sql(
+        'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
       )
 
-      const guarded = result.rows[0]?.relrowsecurity === true
+      const migrationCount = Number(migrations.rows[0]?.n ?? 0)
 
       return check(
-        `rls_${table}`,
-        guarded,
-        guarded ? undefined : 'RLS not enabled',
+        'migrations_applied',
+        migrationCount > 0,
+        `count=${migrationCount}`,
       )
-    })
-  }
+    }),
+  )
 
-  // Core RPC surface present.
-  for (const rpc of CORE_RPCS) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
-    await probe(`rpc_${rpc}`, async () => {
-      const result = await sql(
-        `SELECT count(*)::int AS n
-           FROM pg_proc p
-           JOIN pg_namespace n ON n.oid = p.pronamespace
-          WHERE n.nspname = 'api' AND p.proname = $1`,
-        [rpc],
-      )
+  checks.push(
+    ...(await Promise.all(
+      CORE_TABLES.map((table) =>
+        probe(`table_${table}`, async () => {
+          const result = await sql('SELECT to_regclass($1) AS reg', [
+            `api.${table}`,
+          ])
 
-      return check(`rpc_${rpc}`, Number(result.rows[0]?.n ?? 0) > 0)
-    })
-  }
+          return check(`table_${table}`, result.rows[0]?.reg !== null)
+        }),
+      ),
+    )),
+  )
 
-  await probe('request_roles_unprivileged', async () => {
-    const result = await sql(`SELECT count(*)::int AS n FROM pg_roles
+  checks.push(
+    ...(await Promise.all(
+      CORE_TABLES.map((table) =>
+        probe(`rls_${table}`, async () => {
+          const result = await sql(
+            `SELECT c.relrowsecurity
+               FROM pg_class c
+               JOIN pg_namespace n ON n.oid = c.relnamespace
+              WHERE n.nspname = 'api' AND c.relname = $1`,
+            [table],
+          )
+
+          const guarded = result.rows[0]?.relrowsecurity === true
+
+          return check(
+            `rls_${table}`,
+            guarded,
+            guarded ? undefined : 'RLS not enabled',
+          )
+        }),
+      ),
+    )),
+  )
+
+  checks.push(
+    ...(await Promise.all(
+      CORE_RPCS.map((rpc) =>
+        probe(`rpc_${rpc}`, async () => {
+          const result = await sql(
+            `SELECT count(*)::int AS n
+               FROM pg_proc p
+               JOIN pg_namespace n ON n.oid = p.pronamespace
+              WHERE n.nspname = 'api' AND p.proname = $1`,
+            [rpc],
+          )
+
+          return check(`rpc_${rpc}`, Number(result.rows[0]?.n ?? 0) > 0)
+        }),
+      ),
+    )),
+  )
+
+  checks.push(
+    await probe('request_roles_unprivileged', async () => {
+      const result = await sql(`SELECT count(*)::int AS n FROM pg_roles
       WHERE rolname IN ('authenticated','anon','api_client','authenticator','pipeline_sandbox')
         AND NOT rolsuper AND NOT rolbypassrls AND NOT rolcreatedb AND NOT rolcreaterole`)
 
-    return check('request_roles_unprivileged', result.rows[0]?.n === 5)
-  })
+      return check('request_roles_unprivileged', result.rows[0]?.n === 5)
+    }),
+  )
 
-  for (const table of [
-    'records',
-    'datasets',
-    'dataset_versions',
-    'file_objects',
-    'projects',
-    'revisions',
-  ]) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
-    await probe(`permissions_${table}`, async () => {
-      const result = await sql(
-        `SELECT
+  checks.push(
+    ...(await Promise.all(
+      [
+        'records',
+        'datasets',
+        'dataset_versions',
+        'file_objects',
+        'projects',
+        'revisions',
+      ].map((table) =>
+        probe(`permissions_${table}`, async () => {
+          const result = await sql(
+            `SELECT
         pg_get_userbyid(relowner) = 'migrator' AS owned,
         has_table_privilege('authenticated', oid, 'SELECT') AS readable,
         has_table_privilege('anon', oid, 'SELECT') AS anonymous
         FROM pg_class WHERE oid = $1::regclass`,
-        [`api.${table}`],
-      )
+            [`api.${table}`],
+          )
 
-      const row = result.rows.at(0)
+          const row = result.rows.at(0)
 
-      return check(
-        `permissions_${table}`,
-        row?.owned === true && row.readable === true && row.anonymous === false,
-      )
-    })
-  }
+          return check(
+            `permissions_${table}`,
+            row?.owned === true &&
+              row.readable === true &&
+              row.anonymous === false,
+          )
+        }),
+      ),
+    )),
+  )
 
-  await probe('authenticator_membership', async () => {
-    const result = await sql(`SELECT
+  checks.push(
+    await probe('authenticator_membership', async () => {
+      const result = await sql(`SELECT
       pg_has_role('authenticator','authenticated','MEMBER') AND
       NOT pg_has_role('authenticator','migrator','MEMBER') AND
       NOT pg_has_role('pipeline_sandbox','authenticated','MEMBER') AS ok`)
 
-    return check('authenticator_membership', result.rows[0]?.ok === true)
-  })
+      return check('authenticator_membership', result.rows[0]?.ok === true)
+    }),
+  )
 
-  // Row counts for the primary domain surfaces. Counts are reported, not
-  // asserted above zero: a legitimately empty deployment restores fine.
-  for (const table of [
-    'workspaces',
-    'datasets',
-    'dataset_rows',
-    'file_objects',
-    'connector_runs',
-  ]) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each probe appends its check as it finishes, so the report lists them in the order the drill ran them.
-    await probe(`count_${table}`, async () => {
-      const result = await sql(`SELECT count(*)::int AS n FROM api.${table}`)
-      counts[table] = Number(result.rows[0]?.n ?? 0)
-    })
-  }
+  checks.push(
+    ...(await Promise.all(
+      [
+        'workspaces',
+        'datasets',
+        'dataset_rows',
+        'file_objects',
+        'connector_runs',
+      ].map((table) =>
+        probe(`count_${table}`, async () => {
+          const result = await sql(
+            `SELECT count(*)::int AS n FROM api.${table}`,
+          )
+
+          counts[table] = Number(result.rows[0]?.n ?? 0)
+        }),
+      ),
+    )),
+  )
 
   return { ok: checks.every((c) => c.ok), checks, counts }
 }
@@ -239,12 +233,6 @@ export interface ObjectVerificationReport {
   checks: VerificationCheck[]
 }
 
-/**
- * Verifies restored file metadata against the object-storage archive: every
- * non-deleted `file_objects` row must have its bytes present in the archive
- * with a matching size and SHA-256. Orphaned archive entries do not
- * fail the drill (deleted rows legitimately leave no bytes behind).
- */
 export function verifyObjectArchive(
   entries: ArchiveEntry[],
   fileRows: {
@@ -314,17 +302,12 @@ export function verifyObjectArchive(
   return { ok: checks.every((c) => c.ok), checks }
 }
 
-/** Convenience: run the verification against an open pg client. */
 export async function verifyRestoredDatabaseWithClient(
   client: Client,
 ): Promise<DatabaseVerificationReport> {
   return verifyRestoredDatabase((text, values) => client.query(text, values))
 }
 
-/** Populated recovery proof through the real, non-owner PostgREST login.
- * All writes roll back. Missing representative actors are an evidence gap,
- * not a successful empty restore. Only call on a disposable replacement.
- */
 export async function verifyRestoredAccess(admin: Client, request: Client) {
   const checks: VerificationCheck[] = []
 

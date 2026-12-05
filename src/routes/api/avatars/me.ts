@@ -1,4 +1,3 @@
-/** Your own profile photo: `PUT` stores one, `DELETE` removes it. */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleMyAvatar } from '#/lib/avatar-routes'

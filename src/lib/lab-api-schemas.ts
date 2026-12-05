@@ -1,16 +1,10 @@
-/**
- * OpenAPI and MCP schemas generated from the lab surface list, so a table or
- * RPC added there is documented the same way as the hand-written ones.
- */
 import type { Scope } from '#/lib/api-credential-scopes'
 import { LAB_PARAM_NOTES, LAB_RPCS, LAB_TABLES } from '#/lib/lab-api-surface'
 import type { LabType } from '#/lib/lab-api-surface'
 
-/** A value a JSON Schema document can carry. */
 type JsonSchemaValue =
   string | number | boolean | null | JsonSchemaValue[] | JsonSchema
 
-/** One JSON Schema object: its keywords and their JSON values. */
 interface JsonSchema {
   [keyword: string]: JsonSchemaValue
 }
@@ -34,7 +28,6 @@ const SCALARS: Record<LabType, JsonSchema> = {
   'uuid[]': { type: 'array', items: { type: 'string', format: 'uuid' } },
 }
 
-/** True for the scalar column types `SCALARS` documents, and nothing else. */
 function isScalarType(value: string | undefined): value is LabType {
   return value !== undefined && Object.hasOwn(SCALARS, value)
 }
@@ -48,12 +41,10 @@ function schemaFor(type: LabType): JsonSchema {
     : { ...SCALARS[type] }
 }
 
-/** Row schemas keyed by the lab table they document. */
 interface LabRowSchemas {
   [table: string]: JsonSchema
 }
 
-/** Row schemas for the lab tables, keyed like TABLE_ROW_SCHEMAS. */
 export function labTableRowSchemas(): LabRowSchemas {
   const out: LabRowSchemas = {}
 
@@ -81,7 +72,6 @@ export function labTableRowSchemas(): LabRowSchemas {
   return out
 }
 
-/** Pascal-case row schema name, as `tableSchemaName` builds it. */
 function rowName(table: string): string {
   return `${table
     .split('_')
@@ -89,7 +79,6 @@ function rowName(table: string): string {
     .join('')}Row`
 }
 
-/** Tables whose row schema exists outside the lab list. */
 const OTHER_ROW_TABLES = new Set([
   'records',
   'record_models',
@@ -170,12 +159,10 @@ export interface LabRpcContract {
   result: JsonSchema
 }
 
-/** Request/result contracts keyed by the lab RPC they document. */
 interface LabRpcContractMap {
   [rpc: string]: LabRpcContract
 }
 
-/** Request/result contracts for the lab RPCs, keyed like RPC_CONTRACTS. */
 export function labRpcContracts(): LabRpcContractMap {
   const out: LabRpcContractMap = {}
 
@@ -206,7 +193,6 @@ export function labRpcContracts(): LabRpcContractMap {
   return out
 }
 
-/** Table access (scope) for the lab tables, for EXTERNAL_TABLE_ACCESS. */
 export const LAB_TABLE_ACCESS: Record<string, { read: Scope }> =
   Object.fromEntries(
     Object.entries(LAB_TABLES).map(([t, def]) => [
@@ -215,7 +201,6 @@ export const LAB_TABLE_ACCESS: Record<string, { read: Scope }> =
     ]),
   )
 
-/** RPC scopes for the lab RPCs, for EXTERNAL_RPC_SCOPES. */
 export const LAB_RPC_SCOPES: Record<string, Scope[]> = Object.fromEntries(
   Object.entries(LAB_RPCS).map(([n, d]) => [n, [d.scope]]),
 )

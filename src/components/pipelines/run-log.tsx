@@ -10,12 +10,6 @@ import type { PythonEnvironment } from '#/lib/pipelines/python'
 import type { PipelineRunLogWire } from '#/lib/pipelines/types'
 import { formatTime } from '#/lib/format-date'
 
-/**
- * What a Python step left in a log entry's `detail`: its own print output, the
- * line its code failed on, and the interpreter and package versions it ran with.
- * The detail is stored JSON, so each field is checked before it is shown, and
- * everything is rendered as text.
- */
 export interface PythonLogDetail {
   step?: string
   lines: string[]
@@ -78,7 +72,6 @@ function pythonLogDetail(
   }
 }
 
-/** The run's log: one line per entry, with a Python step's output under its entry. */
 export function RunLog({ logs }: { logs: PipelineRunLogWire[] }) {
   if (!logs.length) return <Muted>{t('data.runLog.logLinesRecorded')}</Muted>
 

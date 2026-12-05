@@ -10,13 +10,6 @@ const builtInAnswer = z.object({
   ),
 })
 
-/**
- * Owners and administrators install or update the plugins that ship with
- * Sheetbase the first time they open the app in a browser session. The server
- * does nothing when they are already current, and leaves a plugin alone that an
- * administrator turned off. `always` checks on every use instead of once per
- * session (the Plugins page does, so a plugin added by a deploy shows at once).
- */
 export function useBuiltInPlugins(
   workspaceId: string | null,
   role: string,

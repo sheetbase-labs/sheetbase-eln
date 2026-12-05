@@ -4,12 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { RolesAndPermissions } from '#/components/settings/roles-and-permissions'
 import { screenQueryClient } from './screen-stories'
 
-/**
- * Settings → Members and roles → Roles and permissions: what each role is,
- * which settings sections each role opens, and which kinds of day-to-day work
- * each role may do. The stored choices are one read (`settings_access`); each
- * change is one write per role in the column.
- */
 const WORKSPACE_ID = '0198d970-e266-4000-8000-0000000000w1'
 
 const meta = {
@@ -39,13 +33,11 @@ function provider(rows: Array<{ area: string; role: string; level: string }>) {
   )
 }
 
-/** As a workspace starts: everyone who could write before still can. */
 export const Defaults: Story = {
   decorators: [provider([])],
   render: () => <RolesAndPermissions workspaceId={WORKSPACE_ID} canEdit />,
 }
 
-/** A workspace that narrowed some work: analysts don't touch samples, reviewers don't plan. */
 export const Narrowed: Story = {
   decorators: [
     provider([
@@ -59,7 +51,6 @@ export const Narrowed: Story = {
   render: () => <RolesAndPermissions workspaceId={WORKSPACE_ID} canEdit />,
 }
 
-/** Someone who isn't the workspace admin sees the choices but can't change them. */
 export const ReadOnly: Story = {
   decorators: [provider([])],
   render: () => (

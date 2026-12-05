@@ -11,14 +11,6 @@ import { recordWorkflowKeys } from '#/lib/record-workflows'
 import type { RecordWorkflow } from '#/lib/record-workflows'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * A record list as a board: a column for each status of the kind's workflow,
- * grouped by category, with a card for each record. Dragging a card to another
- * column moves the record; every card also has a Move to menu for the keyboard
- * and the phone. A drop that would skip the review the workflow needs is
- * blocked where it landed, with the way forward. A story never reaches the
- * server, so a move here shows its failure.
- */
 const status = (
   key: string,
   label: string,
@@ -143,12 +135,10 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** Someone who may only read sees the same board with nothing to pick up. */
 export const ReadOnly: Story = {
   args: { canWrite: false },
 }
 
-/** The Table | Board switch every record list carries. */
 export const ViewSwitch: Story = {
   render: function Switch() {
     const [layout, setLayout] = useState<ListLayout>('board')
@@ -161,7 +151,6 @@ export const ViewSwitch: Story = {
   },
 }
 
-/** Moving a record back asks why, in the words the record's own status menu uses. */
 export const AsksWhy: Story = {
   render: () => (
     <MoveReasonDialog

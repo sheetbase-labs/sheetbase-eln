@@ -1,10 +1,3 @@
-/**
- * PROJ-04.3 — file versions.
- *
- * "Upload new version" creates the next version with its own checksum and a link
- * to the one it replaced, so every earlier file stays downloadable; retention
- * comes from the workspace policy and raw files are never deleted.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -106,7 +99,7 @@ describe('PROJ-04.3 file versions', () => {
       [2, 'bbb', true],
       [1, 'aaa', false],
     ])
-    // Retention comes from the workspace policy.
+
     const first = versions[0]!
     const days = Math.round(
       (new Date(first.retention_until!).getTime() - Date.now()) / 86_400_000,
@@ -114,7 +107,6 @@ describe('PROJ-04.3 file versions', () => {
     expect(days).toBeGreaterThan(360)
     expect(days).toBeLessThanOrEqual(365)
 
-    // A third version chains onto the second.
     const third = await owner.query<{ id: string }>(
       'select id from api.register_file_version($1,$2,$3,$4,$5,$6)',
       [rows[0]!.id, 'plate-export.csv', key('b06'), 'text/csv', 512, 'ccc'],

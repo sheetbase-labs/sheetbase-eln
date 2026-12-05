@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { AssistantTrigger } from '#/components/assist/ask-ai-button'
 import { withPageAi } from './assist-fixtures'
 
-/**
- * The one entry point to the assistant, in the top bar. It dispatches the
- * shared open event rather than owning assistant state. When AI is off for the
- * workspace it renders nothing.
- */
 const meta = {
   title: 'Assistant/Ask AI button',
   component: AssistantTrigger,
@@ -19,10 +14,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The shell-level trigger, next to search and help. */
 export const ShellTrigger: Story = {}
 
-/** AI is off: the trigger does not render. */
 export const SilentWhenOff: Story = {
   decorators: [withPageAi('off')],
   render: () => (

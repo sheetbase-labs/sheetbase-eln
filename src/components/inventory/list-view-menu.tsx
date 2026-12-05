@@ -1,9 +1,3 @@
-/**
- * The menu at the end of every registry table's header: choose which columns
- * show, and export what is on screen as CSV or Excel. What a person chose
- * (columns, and the sort from clicking a header) is remembered for them by
- * `useListView`.
- */
 import { IconButton } from '#/components/ui/icon-button'
 import {
   DropdownMenu,
@@ -34,9 +28,9 @@ export function ListViewMenu<T extends RowData>({
 }: {
   table: Table<DataGridFeatures, T>
   view?: ListView
-  /** Columns the table hid only because they did not fit the pane. */
+
   fitDropped?: ReadonlySet<string>
-  /** What the list is called, for the file name. */
+
   name: string
 }) {
   const hideable = table

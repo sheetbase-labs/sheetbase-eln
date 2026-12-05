@@ -33,8 +33,6 @@ export interface ConfigurationVocabularyPage {
   hasMore: boolean
 }
 
-/** A stored option as the schema projection carries it; a bad field falls back
- * to the value the storage used before that field existed. */
 const categoryOptionSchema = z.object({
   id: z.string(),
   key: z.string(),
@@ -43,15 +41,12 @@ const categoryOptionSchema = z.object({
   lifecycle: z.string().catch('active'),
 })
 
-/** The category source a schema field stored: a gallery, or a vocabulary. */
 const categoryWireSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('vocabulary'), vocabularyId: z.string() }),
   z.object({ kind: z.literal('embedded'), options: z.array(z.unknown()) }),
 ])
 
-/** The field's stored category source, or null when it stored nothing usable. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decode step: the field's category arrives as stored JSONB and `categoryWireSchema` below decides what it is.
-function parseCategory(value: unknown): FieldCategorySource | null {
+function parseCategory<Value>(value: Value): FieldCategorySource | null {
   const parsed = categoryWireSchema.safeParse(value)
 
   if (!parsed.success) return null
@@ -230,7 +225,6 @@ export function normalizeConfigurationVocabularies(
   )
 }
 
-/** One vocabulary term as `list_configuration_vocabularies` returns it. */
 interface ConfigurationVocabularyTermWire {
   id: string
   key: string
@@ -238,7 +232,6 @@ interface ConfigurationVocabularyTermWire {
   lifecycle: string
 }
 
-/** One vocabulary the database lists, as it returns it. */
 interface ConfigurationVocabularyRowWire {
   id: string
   label: string
@@ -251,7 +244,6 @@ interface ConfigurationVocabularyRowWire {
   terms?: ConfigurationVocabularyTermWire[]
 }
 
-/** The page `list_configuration_vocabularies` returns. */
 interface ConfigurationVocabularyPageWire {
   items?: ConfigurationVocabularyRowWire[]
   hasMore?: boolean

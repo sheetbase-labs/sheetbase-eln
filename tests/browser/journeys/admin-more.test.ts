@@ -1,7 +1,3 @@
-/**
- * Journeys ADMIN-13, ADMIN-20, ADMIN-22/REV-11 and REV-12: the bell, a second
- * workspace, sharing with a client, and the evidence page of a signed revision.
- */
 import { expect, test } from 'playwright/test'
 
 import {
@@ -40,7 +36,6 @@ test('ADMIN-13 the bell lists what needs me and leads to the inbox and its setti
 test('ADMIN-20 a person in two workspaces can switch between them', async ({
   page,
 }) => {
-  // A fresh person, so the owner's own saved workspace is left alone.
   const person = await createUser(uniqueName('Switcher'))
   const first = uniqueName('First lab')
   const second = uniqueName('Second lab')
@@ -66,8 +61,7 @@ test('ADMIN-22 a record is shared with a client and previewed as that client', a
   await expect(
     page.getByRole('combobox', { name: 'Client' }).locator('option:checked'),
   ).toContainText(client)
-  // A record is offered to the client its project belongs to, so a project
-  // with approved records is lent to the new client for the length of the test.
+
   const lent = await withAdminDb(async (db) => {
     const project = (
       await db.query<{ id: string; client_id: string | null }>(
@@ -118,7 +112,6 @@ test('ADMIN-22 a record is shared with a client and previewed as that client', a
 test('REV-12 the evidence page of a signed revision offers the PDF and the package', async ({
   page,
 }) => {
-  // Seed revision ids are generated per seed, so find a signed one.
   const signedRevision = await withAdminDb(
     async (db) =>
       (
@@ -134,7 +127,6 @@ test('REV-12 the evidence page of a signed revision offers the PDF and the packa
   expect(signedRevision).toBeTruthy()
   await open(page, `/evidence/${signedRevision}`)
 
-  // The page reads the frozen revision: what was signed, as it was signed.
   await expect(page.getByText(/Signed · frozen revision/)).toBeVisible()
   await expect(
     page.getByRole('table', { name: 'Frozen revision content' }),

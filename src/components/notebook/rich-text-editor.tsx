@@ -48,14 +48,8 @@ import { useAnchoredPlacement } from '#/lib/use-anchored-placement'
 import { fingerprint, liveFieldName, useLiveRichText } from './live-rich-text'
 import { useCommittedRef } from './use-committed-ref'
 
-/** The slash menu's natural cap; it shrinks to fit above the keyboard. */
 const SLASH_MENU_MAX_HEIGHT = 416
 
-/**
- * The content extensions. `live` drops the editor's own undo history: while a
- * block is shared, undo belongs to the shared document so that pressing it
- * takes back only your own typing, never a collaborator's.
- */
 function contentExtensions(live: boolean) {
   return [
     StarterKit.configure({
@@ -68,7 +62,7 @@ function contentExtensions(live: boolean) {
       link: false,
       strike: false,
       trailingNode: false,
-      // Underline is not a persisted RichTextMark, including through Mod-U.
+
       underline: false,
     }),
     Link.configure({
@@ -89,10 +83,8 @@ function documentOf(editor: Pick<Editor, 'getJSON'>): RichTextDocument {
   return editor.getJSON() as RichTextDocument
 }
 
-/** How long a shared block must stay quiet before this person saves it too. */
 const ADOPT_AFTER_MS = 4000
 
-/** A conflict on a shared block is settled automatically at most this often. */
 const MAX_AUTO_RESOLVES = 8
 
 interface RichTextEditorProps {
@@ -100,63 +92,34 @@ interface RichTextEditorProps {
   onChange: (payload: RichTextPayload) => void
   onBlur: () => void
   autoFocus?: boolean
-  /**
-   * Where the caret lands when this editor takes focus. Moving down into a row
-   * means the caret belongs at its start; moving up means its end. Without a
-   * hint the caret goes to the end, which is where a click into the row puts
-   * it.
-   */
+
   caretHint?: 'start' | 'end'
   className?: string
-  /**
-   * NOTE-02: prefix for stable heading anchors (`<prefix>-h<index>`) added
-   * to the editable DOM via ProseMirror node decorations, so outline links
-   * resolve against active authoring content exactly as in read view. The
-   * anchors live in the view only — never in the payload.
-   */
+
   anchorPrefix?: string
-  /**
-   * NOTE-02 same-block collapse: top-level node indexes hidden by a
-   * collapsed section. Applied as node decorations (`hidden print:contents`)
-   * so the payload is untouched and print output stays expanded.
-   */
+
   hiddenNodeIndexes?: ReadonlySet<number>
-  /**
-   * Live co-editing: the block's id. With a joined room that lets this person
-   * write, the editor binds to the room's shared copy of the block so everyone
-   * sees each other type. Without one it is the ordinary private editor.
-   */
+
   liveBlockId?: string
-  /**
-   * Live co-editing: the block as last saved. A shared block is saved by
-   * someone as soon as the author stops typing; this person saves it if nobody
-   * has by then, so closing a tab never strands text only a peer was shown.
-   */
+
   savedDoc?: RichTextDocument
-  /** Live co-editing: the block's autosave reports a version conflict. */
+
   conflict?: boolean
-  /** The newer saved copy the conflict is about. */
+
   conflictServerDoc?: RichTextDocument
-  /** Live co-editing: save this person's (merged) text over the conflict. */
+
   onResolveConflict?: () => void
-  /** Called when the user picks a block type from the slash command menu. */
+
   onSlashCommand?: (type: string) => void
-  /** Enter at end of the last paragraph → create a new text block below. */
+
   onEnterAtEnd?: () => void
-  /**
-   * Backspace at the start of the block's first paragraph. The owner decides
-   * what that means: inside a prose run it joins this row into the row above,
-   * on an empty row it deletes the row, and otherwise nothing happens.
-   */
+
   onBackspaceAtStart?: () => void
-  /** ArrowUp at start of first paragraph → focus previous block. */
+
   onArrowUpFromStart?: () => void
-  /** ArrowDown at end of last paragraph → focus next block. */
+
   onArrowDownFromEnd?: () => void
-  /**
-   * Shown as a widget decoration while the block is a single empty paragraph.
-   * A decoration never enters the document, so it cannot be saved.
-   */
+
   placeholder?: string
 }
 
@@ -172,23 +135,11 @@ const SLASH_MENU_CLOSED: SlashMenuState = {
   index: 0,
 }
 
-/**
- * NOTE-02: ProseMirror decorations that mirror the read-view projection in
- * the editable DOM. Both plugins read refs, so they never need the editor to
- * be recreated; `viewRefreshEffect` below forces decoration recomputation
- * when the inputs change without any transaction of their own.
- */
 const HEADING_ANCHOR_PLUGIN_KEY = new PluginKey('notebookHeadingAnchors')
 const HIDDEN_NODES_PLUGIN_KEY = new PluginKey('notebookHiddenNodes')
 const PLACEHOLDER_PLUGIN_KEY = new PluginKey('notebookPlaceholder')
 const RECORD_REF_PLUGIN_KEY = new PluginKey('notebookRecordRefs')
 
-/**
- * Identifiers typed in the text ("EXP-0142") that name a real record read as
- * links. Like the other decorations this lives in the view only: the saved
- * text is untouched. A click is handled here so the caret and the link do not
- * fight: in a page you can edit, Alt-click or Ctrl/Cmd-click follows it.
- */
 function createRecordRefPlugin(
   knownRef: React.RefObject<ReadonlyMap<string, string>>,
   followRef: React.RefObject<
@@ -243,12 +194,6 @@ function createRecordRefPlugin(
   })
 }
 
-/**
- * A2: an empty prose row would otherwise be an invisible caret with no target,
- * which is the single most obvious difference between an empty block and an
- * empty document. The placeholder is a decoration, so it is never part
- * of the document and can never be saved into a payload.
- */
 function createPlaceholderPlugin(placeholderRef: React.RefObject<string>) {
   return new Plugin({
     key: PLACEHOLDER_PLUGIN_KEY,
@@ -263,9 +208,6 @@ function createPlaceholderPlugin(placeholderRef: React.RefObject<string>) {
 
         if (only.content.size > 0) return DecorationSet.empty
 
-        // A node decoration + CSS ::before (see styles.css), not an inline
-        // widget: a widget sits in the text flow, so browsers (iOS Safari
-        // especially) drop the caret after it instead of at the start.
         return DecorationSet.create(doc, [
           Decoration.node(0, only.nodeSize, {
             class: 'sb-empty-placeholder',
@@ -339,7 +281,6 @@ function createDecorationPlugins(
   ]
 }
 
-/** Owns Tiptap callbacks, shared-document lifetime and editor-local command state. */
 function useNotebookTextEditing({
   payload,
   onChange,
@@ -363,18 +304,12 @@ function useNotebookTextEditing({
   const [slashMenu, setSlashMenu] =
     React.useState<SlashMenuState>(SLASH_MENU_CLOSED)
 
-  // Track whether the editor has a non-empty text selection so the floating
-  // toolbar can show/hide without layout shift.
   const [hasSelection, setHasSelection] = React.useState(false)
 
-  // Refs so Tiptap's once-created callbacks always read the latest values.
   const slashMenuRef = useCommittedRef(slashMenu)
-  // A slash command that swaps this block for another type deletes it. Its
-  // text is only the "/query" then, so leaving the box must not save it: the
-  // save would arrive after the block is gone and be refused.
+
   const replacingRef = React.useRef(false)
 
-  // "Write with AI": offered only when a real model is connected.
   const ai = usePageAi()
   const aiLiveRef = useCommittedRef(ai.live)
   const pluginPoints = usePluginPoints()
@@ -390,18 +325,11 @@ function useNotebookTextEditing({
     selection: string
   } | null>(null)
 
-  // NOTE-02 decoration inputs, read through refs by the plugins above so a
-  // changed prefix or collapse state never recreates the editor.
   const anchorPrefixRef = useCommittedRef(anchorPrefix)
   const hiddenIndexesRef = useCommittedRef(hiddenNodeIndexes)
-  // The placeholder text is read through a ref for the same reason: the plugin
-  // must stay stable, and the text is a prop with a default.
+
   const placeholderRef = useCommittedRef(placeholder)
 
-  // Created once — the plugin instances must stay stable for the editor's
-  // lifetime or ProseMirror would tear down state on every render.
-  // Identifiers in the text that name real records, and how a click on one
-  // opens it. Both are read through refs so the plugins stay stable.
   const refsInText = React.useMemo(
     () => [...new Set(JSON.stringify(payload.doc).match(RECORD_REF) ?? [])],
     [payload.doc],
@@ -415,17 +343,13 @@ function useNotebookTextEditing({
   const followRef = useCommittedRef<
     (href: string, event: MouseEvent, editable: boolean) => boolean
   >((href, event, editable) => {
-    // Typing in a page you can edit: a bare click only places the caret.
     if (editable && !event.altKey && !event.ctrlKey && !event.metaKey)
       return false
 
     if (openBesideOnAlt(workspace, href, event)) return true
     event.preventDefault()
 
-    // TanStack declares AnyRouter, but its context defaults to null without a provider.
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- Standalone editor regression exercises the installed hook's null return.
-    if (router) void router.navigate({ href })
-    else window.location.assign(href)
+    void router.navigate({ href })
 
     return true
   })
@@ -470,8 +394,7 @@ function useNotebookTextEditing({
       }),
       CollaborationCaret.configure({
         provider: liveProvider,
-        // The caret extension writes this as my awareness `user`, which the
-        // server checks against who I signed in as, so it carries the id.
+
         user: {
           id: identity?.id ?? '',
           name: identity?.name ?? '',
@@ -501,9 +424,6 @@ function useNotebookTextEditing({
   )
   const savedDocRef = useCommittedRef(savedDoc)
 
-  // Joining the shared document swaps the editor for one bound to the room.
-  // The text is the same, so the swap must not cost the person their place:
-  // remember where the caret was and put it back in the new editor.
   const placeRef = React.useRef<{
     from: number
     to: number
@@ -517,8 +437,7 @@ function useNotebookTextEditing({
   React.useLayoutEffect(() => {
     if (lastLiveProvider.current === liveProvider) return
     lastLiveProvider.current = liveProvider
-    // Read the place from the editor being replaced rather than from the last
-    // focus event, which a click that has only just landed may not have fired.
+
     const old = editorRef.current
     restoreRef.current =
       old && !old.isDestroyed && old.isFocused
@@ -530,10 +449,6 @@ function useNotebookTextEditing({
         : null
   }, [liveProvider])
 
-  // Every state this editor has shown. A save that beat ours to the server and
-  // matches one of them came from a collaborator, whose text we already hold;
-  // a save that matches none came from outside the room and must not be
-  // overwritten without asking.
   const seenStates = React.useRef<string[]>([])
 
   const noteState = (current: Pick<Editor, 'getJSON'>) => {
@@ -549,7 +464,7 @@ function useNotebookTextEditing({
   const editor = useEditor(
     {
       extensions,
-      // A shared block takes its text from the room, never from a prop.
+
       content: liveProvider ? undefined : payload.doc,
       immediatelyRender: false,
       editorProps: {
@@ -564,7 +479,6 @@ function useNotebookTextEditing({
           const menu = slashMenuRef.current
           const cb = cbRef.current
 
-          // --- Slash menu open: intercept navigation keys ---
           if (menu.open) {
             if (event.key === 'ArrowDown') {
               event.preventDefault()
@@ -609,7 +523,6 @@ function useNotebookTextEditing({
                 removeSlashQuery(view)
                 setAiComposer({ selection: '' })
               } else if (selected.type === 'rich_text') {
-                // Stay in the same block — just remove the /query text.
                 removeSlashQuery(view)
               } else if (selected.type === HEADING_SLASH_TYPE) {
                 removeSlashQuery(view)
@@ -619,7 +532,6 @@ function useNotebookTextEditing({
                   .setHeading({ level: 2 })
                   .run()
               } else {
-                // Block will be replaced — no need to clean up editor text.
                 replacingRef.current = true
                 cb.onSlashCommand?.(selected.type)
               }
@@ -635,10 +547,8 @@ function useNotebookTextEditing({
 
               return true
             }
-            // Any other key falls through to Tiptap, then onUpdate re-checks.
           }
 
-          // --- Block-level keyboard navigation (menu closed) ---
           if (!menu.open) {
             const { doc, selection } = view.state
             const isCollapsed = selection.from === selection.to
@@ -646,7 +556,6 @@ function useNotebookTextEditing({
             const hasModifier =
               event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
 
-            // Enter at end of the last top-level paragraph/heading → new block
             if (event.key === 'Enter' && !hasModifier && isCollapsed) {
               const $from = selection.$from
 
@@ -669,11 +578,6 @@ function useNotebookTextEditing({
               }
             }
 
-            // Backspace at the start of the block's first paragraph. The owner
-            // decides what happens: inside a prose run this joins the row into
-            // the row above, on an empty row it deletes the row, and otherwise
-            // nothing changes. Intercepting only at index 0 leaves ProseMirror's
-            // own join (a paragraph after a heading) untouched.
             if (event.key === 'Backspace' && !hasModifier && isCollapsed) {
               const $from = selection.$from
               const isFirstTopLevel = $from.depth === 1 && $from.index(0) === 0
@@ -686,7 +590,6 @@ function useNotebookTextEditing({
               }
             }
 
-            // ArrowUp at start of first paragraph → previous block
             if (event.key === 'ArrowUp' && !hasModifier && isCollapsed) {
               const $from = selection.$from
               const isFirstTopLevel = $from.depth === 1 && $from.index(0) === 0
@@ -699,7 +602,6 @@ function useNotebookTextEditing({
               }
             }
 
-            // ArrowDown at end of last paragraph → next block
             if (event.key === 'ArrowDown' && !hasModifier && isCollapsed) {
               const $from = selection.$from
 
@@ -735,8 +637,6 @@ function useNotebookTextEditing({
         })
       },
       onFocus: ({ editor: focused }) => {
-        // A picker that was cancelled leaves the block in place, so typing in
-        // it again counts as keeping it.
         replacingRef.current = false
         placeRef.current = {
           from: focused.state.selection.from,
@@ -747,9 +647,6 @@ function useNotebookTextEditing({
       onUpdate: ({ editor: currentEditor, transaction }) => {
         noteState(currentEditor)
 
-        // A change that arrived from a collaborator (not this person's own
-        // typing or undo) is not an edit of theirs: it is saved by its author,
-        // or by this person once the author has been quiet for a while.
         // SAFETY: ySyncPluginKey metadata is owned by y-tiptap; these optional flags are the booleans set by its sync/undo plugins, not external payload fields.
         const sync = transaction.getMeta(ySyncPluginKey) as
           | { isChangeOrigin?: boolean; isUndoRedoOperation?: boolean }
@@ -803,8 +700,6 @@ function useNotebookTextEditing({
     editorRef.current = editor
   }, [editor])
 
-  // A shared block's text comes from the room, so the saved copy must not be
-  // pushed back into the editor.
   const serializedPayload = JSON.stringify(payload.doc)
   React.useEffect(() => {
     if (liveProvider) return
@@ -818,9 +713,6 @@ function useNotebookTextEditing({
     editor.commands.setContent(payload.doc, { emitUpdate: false })
   }, [editor, liveProvider, payload.doc, serializedPayload])
 
-  // The merged shared text is what everyone should end up with, so a version
-  // conflict on a shared block is settled by saving it rather than asking the
-  // person to choose between their half and someone else's.
   const autoResolves = React.useRef(0)
   const resolveRef = useCommittedRef(onResolveConflict)
   React.useEffect(() => {
@@ -830,8 +722,6 @@ function useNotebookTextEditing({
 
     if (autoResolves.current >= MAX_AUTO_RESOLVES) return
 
-    // Only a collaborator's save is settled here. Anything else that changed
-    // the block is shown to the person to choose, as for any editor.
     if (!conflictServerDoc) return
 
     const theirs = fingerprint(
@@ -847,14 +737,10 @@ function useNotebookTextEditing({
 
   React.useEffect(() => {
     if (!editor || editor.isDestroyed) return
-    // Mid-swap into the shared document the caret is restored where it was.
-    // This does not wait for autoFocus: the old editor leaving the page is
-    // reported as a blur, which can have switched it off by now, and the
-    // person never left the block.
+
     const place = restoreRef.current
 
     if (place) {
-      // The view is shown by now, so the focus can be given back.
       if (place.focused) editor.commands.focus(null, { scrollIntoView: false })
 
       return
@@ -864,16 +750,11 @@ function useNotebookTextEditing({
     editor.commands.focus(caretHint === 'start' ? 'start' : 'end')
   }, [autoFocus, caretHint, editor])
 
-  // NOTE-02: decoration inputs changed without a document transaction (e.g.
-  // a section was collapsed or the block was renamed). Dispatch an empty
-  // transaction so the plugins recompute their decorations. The no-op
-  // transaction never changes the doc, so onUpdate does not fire.
   React.useEffect(() => {
     if (!editor || editor.isDestroyed) return
     editor.view.dispatch(editor.state.tr.setMeta('notebookDecorations', 1))
   }, [editor, anchorPrefix, hiddenNodeIndexes, knownRefs])
 
-  // Close the slash menu when clicking outside the editor.
   React.useEffect(() => {
     if (!slashMenu.open) return
 
@@ -888,12 +769,6 @@ function useNotebookTextEditing({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [slashMenu.open])
 
-  // --- Slash command detection -------------------------------------------
-
-  /**
-   * Update the floating toolbar visibility and position based on the
-   * current editor selection. The toolbar appears above the selected text.
-   */
   function updateSelectionState(ed: typeof editor) {
     if (!ed) return
     const { from, to, empty } = ed.state.selection
@@ -913,10 +788,6 @@ function useNotebookTextEditing({
     const textBefore = $from.parent.textContent.slice(0, $from.parentOffset)
     const textAfter = $from.parent.textContent.slice($from.parentOffset)
 
-    // Show menu when the paragraph starts with '/' and the cursor is right
-    // after it (or after filter text), with no text after the cursor, and
-    // no space in the query (space closes the menu, Notion-style).
-    // Without a host to turn a block into something else, there is no menu.
     if (
       cbRef.current.onSlashCommand &&
       textBefore.startsWith('/') &&
@@ -932,7 +803,6 @@ function useNotebookTextEditing({
   }
 
   function removeSlashQuery(view: EditorView) {
-    // Delete from the start of the current paragraph to the cursor.
     const { state, dispatch } = view
     const start = state.selection.$from.start()
     const end = state.selection.$from.pos
@@ -973,7 +843,6 @@ function useNotebookTextEditing({
   }
 }
 
-/** Renders the editor and places its floating command surfaces in the visible viewport. */
 export function RichTextEditor(props: RichTextEditorProps) {
   const { className, payload, anchorPrefix, hiddenNodeIndexes } = props
 
@@ -999,7 +868,6 @@ export function RichTextEditor(props: RichTextEditorProps) {
     setPortalTarget(node?.ownerDocument.body ?? null)
   }, [])
 
-  // Both surfaces follow the current caret/selection as the visible viewport changes.
   const slashMenuElRef = React.useRef<HTMLDivElement>(null)
 
   const slashPlacement = useAnchoredPlacement({

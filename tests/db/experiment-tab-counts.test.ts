@@ -1,7 +1,3 @@
-/**
- * api.experiment_tab_counts groups the Experiments tab counts into one read and
- * respects row security.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

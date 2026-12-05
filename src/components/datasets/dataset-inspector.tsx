@@ -12,10 +12,6 @@ function dayLabel(value: string): string {
   return formatDate(value)
 }
 
-/**
- * The way out of each issue a dataset has: one button per problem, so a
- * sentence that says what is wrong is followed by the action that fixes it.
- */
 export function DatasetIssueActions({ dataset }: { dataset: DatasetListRow }) {
   const missingUnit = dataset.missingUnitFields.length > 0
   const outOfRange = dataset.outOfRange > 0
@@ -61,11 +57,6 @@ export function DatasetIssueActions({ dataset }: { dataset: DatasetListRow }) {
   )
 }
 
-/**
- * The right-hand panel of the dataset list: what is wrong with the selected
- * dataset, if anything, and the facts that identify it. Fixing it happens on
- * the dataset's own page.
- */
 export function DatasetInspector({ dataset }: { dataset: DatasetListRow }) {
   const validation = datasetValidation(dataset)
   const hasIssues = dataset.issues > 0

@@ -95,7 +95,6 @@ const tabs = [
 
 type PipelineTab = (typeof tabs)[number]
 
-/** The board's decoded URL state. */
 type PipelinesSearch = {
   q?: string
   tab?: PipelineTab
@@ -104,7 +103,6 @@ type PipelinesSearch = {
   filter?: FilterParam
 }
 
-/** The board's URL state: every member falls back to absent when malformed. */
 const pipelinesSearchSchema = z.object({
   new: z
     .union([z.literal(true), z.literal('true')])
@@ -116,7 +114,6 @@ const pipelinesSearchSchema = z.object({
   tab: z.enum(tabs).optional().catch(undefined),
 })
 
-/** How many pipelines each tab holds, for its count badge. */
 const pipelineTabCountsSchema = z.record(z.enum(tabs), z.number())
 
 const tabLabel: Record<PipelineTab, string> = {
@@ -128,9 +125,6 @@ const tabLabel: Record<PipelineTab, string> = {
   archived: t('data.pipelinesList.archived'),
 }
 
-/** UI port (roadmap-4/ui-app3): the Pipelines board on the AUTO-01/02/03
- * registry. Runs start through api.start_pipeline_run. */
-/** When the pane is narrow, the columns that go first are the later ones; the last run stays. */
 const KEEP_COLUMNS = ['lastRun'] as const
 
 export const Route = createFileRoute('/pipelines')({
@@ -171,7 +165,6 @@ function inTab(
   scheduledIds: Set<string>,
   currentUserId: string,
 ): boolean {
-  // An archived pipeline is out of every working list.
   if (tab === 'archived') return p.lifecycle === 'retired'
 
   if (p.lifecycle === 'retired') return false
@@ -188,7 +181,6 @@ function inTab(
   return Boolean(p.draft)
 }
 
-/** What the list needs beyond a pipeline's own row: its starts, owners and dataset names. */
 interface ListContext {
   starts: Map<
     string,
@@ -198,12 +190,10 @@ interface ListContext {
   datasetNames: Map<string, string>
 }
 
-/** "10:12" for today, "21 Sep" before. */
 function shortWhen(iso: string): string {
   return formatListDate(iso, appNow())
 }
 
-/** What a run of this pipeline leaves behind: nothing, an addition or a new dataset. */
 function keepsText(p: PipelineListRow): string {
   const config = p.current ? readStoredConfig(p.current.configuration) : null
   const output = config?.output
@@ -452,7 +442,6 @@ function PipelineInspector({
   )
 }
 
-/** What this pipeline's own identity may touch, read from its saved steps and starts. */
 function AllowedTo({ sel }: { sel: PipelineListRow }) {
   const schedules = useSchedules(sel.id)
   const datasetNames = useDatasetNameMap()
@@ -496,7 +485,6 @@ function mobilePipelineItems(visible: PipelineListRow[]): MobileItem[] {
   })
 }
 
-/** Why the list is empty, and the one action that answers it. */
 function PipelinesEmpty({
   q,
   tab,
@@ -533,7 +521,6 @@ function PipelinesEmpty({
   )
 }
 
-/** What the empty list says: a search, or the tab it is showing. */
 function emptyTitle(q: string, tab: PipelineTab, rowCount: number): string {
   if (q) return t('data.pipelinesList.pipelinesMatch', { q })
 
@@ -544,7 +531,6 @@ function emptyTitle(q: string, tab: PipelineTab, rowCount: number): string {
   return t('data.pipelinesList.noPipelinesIn', { tab: tabLabel[tab] })
 }
 
-/** Why the tab has nothing, and what would put something in it. */
 function emptyDescription(tab: PipelineTab, rowCount: number): string {
   if (tab === 'archived') return t('data.pipelinesList.archivedStayHere')
 
@@ -553,7 +539,6 @@ function emptyDescription(tab: PipelineTab, rowCount: number): string {
   return t('data.pipelinesList.searchLooksPipelineKeys')
 }
 
-/** The board's heading: what the lists hold, the new-pipeline action and tabs. */
 function PipelinesHeader({
   canManage,
   workspaceId,
@@ -643,7 +628,6 @@ function PipelinesHeader({
 }
 
 function PipelinesList() {
-  // Re-render when the person's time zone is applied or changed.
   useDisplayTimeZone()
   const { context } = Route.useRouteContext()
   const canManage = hasCapability(context.workspace?.role, 'pipelines.manage')
@@ -663,9 +647,7 @@ function PipelinesList() {
   const tab: PipelineTab = search.tab ?? 'all'
   const view = useListView('pipelines')
   const currentUserId = context.user.id
-  // The selected pipeline lives in the URL (`?selected=`) like the rest of the
-  // page's state, so a selection is shareable and survives a refresh. With no
-  // selection the inspector falls back to the first visible pipeline.
+
   const selectedId = search.selected
 
   const schedules = useQuery({
@@ -766,31 +748,34 @@ function PipelinesList() {
 
   const arrange = useListArrange({ rows: visible, columns, view })
 
-  const { rowSelection, onRowSelectionChange } = useRowFocus(
-    sel?.id ?? null,
-    (id) =>
-      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- useRowFocus calls this only from its onRowSelectionChange event callback, never while rendering.
+  const selectRow = useCallback(
+    (id: string | null) =>
       void navigate({
         to: '/pipelines',
         search: (s) => ({ ...s, selected: id ?? undefined }),
         replace: true,
       }),
+    [navigate],
   )
 
-  const run = useRunLauncher(
-    workspaceId,
-    (started) =>
-      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- useRunLauncher calls this only once a started run answers its mutation, never while rendering.
+  const { rowSelection, onRowSelectionChange } = useRowFocus(
+    sel?.id ?? null,
+    selectRow,
+  )
+
+  const runStarted = useCallback(
+    (started: { id: string }) =>
       void navigate({
         to: '/pipelines/runs/$runId',
         params: { runId: started.id },
       }),
+    [navigate],
   )
+
+  const run = useRunLauncher(workspaceId, runStarted)
 
   const queryClient = useQueryClient()
 
-  // Archiving a pipeline retires it: it leaves the working lists and its runs
-  // and versions stay. Restoring puts it back; each is the other's Undo.
   const setArchived = useMutation({
     mutationFn: (input: { pipeline: PipelineListRow; archived: boolean }) =>
       updatePipelineDefinition(notebookDataClient, {
@@ -907,9 +892,6 @@ function PipelinesList() {
   )
 }
 
-/** AUTO-01: register a Pipeline Definition. The new definition has no version
- * yet — its steps editor authors the first one — so creating it lands on the
- * pipeline's own page rather than pretending there is something to run. */
 function NewPipeline({
   workspaceId,
   trigger = true,
@@ -917,7 +899,7 @@ function NewPipeline({
   onAutoOpened,
 }: {
   workspaceId: string
-  /** The list's header leaves the button to the top bar's New. */
+
   trigger?: boolean
   autoOpen?: boolean
   onAutoOpened?: () => void
@@ -926,23 +908,19 @@ function NewPipeline({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   usePageCreate('pipeline', () => setOpen(true))
-  // The shell's New menu arrives with `?new=true`: open once, then drop the flag.
+
   useEffect(() => {
-    if (!autoOpen) return
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `?new=true` is a one-shot command from the shell's New menu, not a mirrored prop: it opens this dialog once on arrival and the flag is then dropped.
-    setOpen(true)
-    onAutoOpened?.()
+    if (autoOpen) onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
   const [tried, setTried] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const empty = { key: '', name: '', description: '' }
   const [f, setF] = useState(empty)
-  // A template to start from, or none for a blank pipeline.
+
   const [templateId, setTemplateId] = useState('')
-  // The key follows the name until someone types their own.
+
   const keyTouched = useRef(false)
 
-  // The database's own rule for `pipeline_definitions.key`.
   const errors = {
     key: /^[a-z][a-z0-9_]{0,59}$/.test(f.key.trim())
       ? null
@@ -974,8 +952,6 @@ function NewPipeline({
         description: t('data.pipelinesList.configureFirstDraftSteps'),
       })
 
-      // A template carries into the steps page through its search; the route has
-      // not declared it, as the old template dialog did not either.
       const search: object | undefined = templateId
         ? { template: templateId }
         : undefined
@@ -999,7 +975,7 @@ function NewPipeline({
 
   return (
     <Dialog
-      open={open}
+      open={open || autoOpen}
       onOpenChange={(next) => {
         setOpen(next)
 
@@ -1031,7 +1007,6 @@ function NewPipeline({
 
                 setTemplateId(next?.id ?? '')
 
-                // A name nobody typed follows the choice, as the key does.
                 if (next && !f.name.trim())
                   setF({
                     ...f,

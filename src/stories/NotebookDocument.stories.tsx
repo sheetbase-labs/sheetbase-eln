@@ -5,12 +5,6 @@ import { NotebookDocument } from '#/components/notebook/notebook-document'
 import type { SaveResult } from '#/components/notebook/use-autosave'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
 
-/**
- * The notebook canvas. It renders the record's blocks and hands every write
- * to the route through its callbacks — the stories supply those callbacks and
- * resolve them locally, so the document below is a real render of static
- * blocks with no request issued.
- */
 const RECORD_ID = '0198d970-e266-4000-8000-0000000000a1'
 
 const record: NotebookRecord = {
@@ -124,25 +118,18 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A short document: prose, a metric and a callout. */
 export const Default: Story = {}
 
-/** An empty notebook states that it has no blocks yet. */
 export const Empty: Story = { args: { blocks: [] } }
 
-/** Read-only: a submitted or archived notebook renders without editing. */
 export const ReadOnly: Story = { args: { readOnly: true } }
 
-/** Offline holds autosaves rather than losing the writer's edits. */
 export const Offline: Story = { args: { offline: true } }
 
-/** Movement affordances (drag and keyboard) appear only when the route can
- * move blocks. */
 export const Movable: Story = {
   args: { onMoveBlock: async () => {} },
 }
 
-/** A locked record is read-only however the route mounts the canvas. */
 export const Locked: Story = {
   args: { record: { ...record, lockedAt: '2026-07-30T09:00:00Z' } },
 }

@@ -1,4 +1,3 @@
-/** Words on the study and planner cards, read as `t('features.studies.…')`. */
 export const copy = {
   cards: {
     create: {

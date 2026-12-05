@@ -1,11 +1,3 @@
-/**
- * AUTO-05 database proof.
- *
- * Workflows pin a bounded sequential plan, expose usage, and emit one AUTO-04
- * proposal at a time. AUTO-04 policy can auto-complete a step; human-required
- * operations still pause until a human session approves and executes them.
- * exhaustion invalidate proposals that have not executed.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -932,8 +924,7 @@ describe('AUTO-05 agentic scientific workflows', () => {
       `SELECT revision,status,used_operations FROM api.agent_workflows WHERE id=$1`,
       [created.id],
     )
-    // Dry-run: the same join the workbench renders — plain reads over
-    // steps plus their stored PostgreSQL preview/impact/risk/policy.
+
     const preview = await owner.query<{
       step_key: string
       status: string
@@ -969,7 +960,7 @@ describe('AUTO-05 agentic scientific workflows', () => {
       formatVersion: 1,
       mutationClass: 'data',
     })
-    // The later step is planned: predicted consequential, nothing proposed.
+
     expect(preview.rows[1]).toMatchObject({
       status: 'planned',
       attempt: 0,
@@ -1001,7 +992,7 @@ describe('AUTO-05 agentic scientific workflows', () => {
       key: 'safe_execution',
       plan: await humanRequiredRowPlan(owner, 'safe_execution'),
     })
-    // Workflow-level reuse with different content fails 23505.
+
     await expect(
       agent.query(
         `SELECT * FROM api.create_agent_workflow(
@@ -1038,7 +1029,7 @@ describe('AUTO-05 agentic scientific workflows', () => {
     await agent.query(`SELECT api.advance_agent_workflow($1,2)`, [created.id])
     await owner.query(`SELECT api.resume_agent_workflow($1,3)`, [created.id])
     const retry = await currentProposal(owner, created.id)
-    // Resume never reuses the prior attempt: new proposal, fresh key.
+
     expect(retry.id).not.toBe(first.id)
     expect(retry).toMatchObject({ status: 'pending', attempt: 2 })
     const retryKey = await owner.query<{ idempotency_key: string }>(
@@ -1048,14 +1039,13 @@ describe('AUTO-05 agentic scientific workflows', () => {
     expect(retryKey.rows[0].idempotency_key).toBe(
       `workflow:${created.id}:${'correct_safe_execution_1'}:2`,
     )
-    // The rejected attempt is untouched — resume did not revive or mutate it.
+
     const original = await owner.query<{ status: string; revision: string }>(
       `SELECT status,revision FROM api.agent_operation_proposals WHERE id=$1`,
       [first.id],
     )
     expect(original.rows[0]).toEqual({ status: 'rejected', revision: '2' })
 
-    // Approve and execute the retry, then advance past it.
     await owner.query(
       `SELECT api.decide_agent_operation($1,1,'approve',NULL)`,
       [retry.id],
@@ -1067,7 +1057,7 @@ describe('AUTO-05 agentic scientific workflows', () => {
     )
     expect(done.rows[0].status).toBe('succeeded')
     await agent.query(`SELECT api.advance_agent_workflow($1,4)`, [created.id])
-    // Completed work cannot be resumed again: the workflow is no longer paused.
+
     await expect(
       owner.query(`SELECT api.resume_agent_workflow($1,5)`, [created.id]),
     ).rejects.toMatchObject({ code: 'SB001' })
@@ -1103,8 +1093,7 @@ describe('AUTO-05 agentic scientific workflows', () => {
       status: 'cancelled',
       cancellation_reason: 'Assay superseded',
     })
-    // The completed step keeps its status and canonical result; the
-    // unfinished step is terminal; the timeline stays readable.
+
     const steps = await owner.query<{
       step_key: string
       status: string
@@ -1129,7 +1118,7 @@ describe('AUTO-05 agentic scientific workflows', () => {
     expect(events.rows.map((event) => event.event_type)).toContain(
       'step_succeeded',
     )
-    // Terminal workflows refuse resume.
+
     const terminal = await owner.query<{ revision: string }>(
       `SELECT revision FROM api.agent_workflows WHERE id=$1`,
       [created.id],

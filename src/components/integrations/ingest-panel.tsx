@@ -1,18 +1,3 @@
-/**
- * INT-02 — scientific instrument ingestion panel. UI port: app-3's v3 kit.
- *
- * Proves the generic framework end-to-end for one representative instrument
- * flow. The raw instrument file is FIRST retained through the canonical
- * DATA-03 file subsystem (upload-authorize → PUT upload → fileRecordId + sha256
- * receipt), and that retained file — not a browser-local copy — is what the
- * connector run ingests:
- *
- *   browser File → file platform upload (fileRecordId + sha256)
- *     → connector run → registered parser identity → column mapping
- *     → validate_dataset_row_batch → commit_dataset_row_batch
- *
- * Run provenance always carries a real fileRecordId and checksum for this flow.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -39,7 +24,7 @@ import { getParser } from '#/lib/connectors/registry'
 import { postIntake, intakeQueryKeys } from '#/lib/connectors/intake-client'
 import type { IntakeResultWire } from '#/lib/connectors/intake-client'
 import { rich, t } from '#/copy'
-// Register built-in instrument parsers before this panel renders.
+
 import '#/lib/connectors/plate-reader'
 import '#/lib/connectors/instrument-parsers'
 
@@ -53,18 +38,15 @@ interface RetainedFile {
   text: string
 }
 
-/** The refusal an upload answers with: `error.message` in the retention envelope. */
 const UPLOAD_REFUSAL = z
   .object({ error: z.object({ message: z.string().optional() }).optional() })
   .catch({})
 
-/** What `POST /api/files/upload-authorize` answers for a retention upload. */
 const RETENTION_AUTHORIZE = z.object({
   fileRecordId: z.string(),
   uploadUrl: z.string(),
 })
 
-/** The receipt the upload answers with once the bytes are stored. */
 const RETENTION_RECEIPT = z.object({
   checksum: z.string(),
   byteSize: z.string(),
@@ -81,7 +63,6 @@ async function retainInstrumentFile(
   projectId: string,
   file: File,
 ): Promise<RetainedFile> {
-  // 1. Authorise through the canonical upload RPC (RLS + audit + policy).
   const authorizeRes = await fetch('/api/files/upload-authorize', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -106,8 +87,6 @@ async function retainInstrumentFile(
 
   const meta = RETENTION_AUTHORIZE.parse(await authorizeRes.json())
 
-  // 2. Stream the bytes to the object-storage boundary; the server computes
-  //    the sha256 while streaming and returns it in the receipt.
   const uploadRes = await fetch(`/api/files/${meta.fileRecordId}/upload`, {
     method: 'PUT',
     headers: { 'content-type': file.type || 'application/octet-stream' },
@@ -134,7 +113,6 @@ async function retainInstrumentFile(
   }
 }
 
-/** The published schemas, the fields of the chosen one, its datasets, and the projects a file can be kept in. */
 function useIngestTargets(schemaVersionId: string) {
   const schemasQuery = useQuery({
     queryKey: ['connectors', 'ingest', 'schemas'],
@@ -158,8 +136,6 @@ function useIngestTargets(schemaVersionId: string) {
     enabled: Boolean(schemaVersionId),
   })
 
-  // Raw-file retention is a first-class product guarantee: the file is stored
-  // in the project's file records, so a project is required.
   const projectsQuery = useQuery({
     queryKey: ['connectors', 'ingest', 'projects'],
     queryFn: () =>
@@ -172,7 +148,6 @@ function useIngestTargets(schemaVersionId: string) {
   return { schemasQuery, fieldsQuery, datasetsQuery, projectsQuery }
 }
 
-/** Whether the run may start: a file, a project, a target schema and somewhere for the rows to land. */
 function canRunIngest({
   hasFile,
   hasSchema,
@@ -197,7 +172,6 @@ function canRunIngest({
   )
 }
 
-/** Where the rows land: a Dataset already on the chosen schema, or a new one by name. */
 function IngestDestinationFields({
   schemaVersionId,
   datasets,
@@ -254,7 +228,6 @@ function IngestDestinationFields({
   )
 }
 
-/** The run's own report: what it refused, or where it put the rows. */
 function IngestRunNotices({
   error,
   result,
@@ -300,9 +273,9 @@ export function IngestPanel({
   parserName,
 }: {
   connectorId: string
-  /** The key the browser-side preview looks up; webhook parsers have none. */
+
   parserKey: string
-  /** The parser that reads this connector's files, by the name people gave it. */
+
   parserName: string
 }) {
   const queryClient = useQueryClient()
@@ -348,8 +321,6 @@ export function IngestPanel({
           t('settings.integrations.ingestPanel.chooseTargetSchema'),
         )
 
-      // The original is kept first, so a file that can't be read stays on
-      // record and can be tried again from the list of problems.
       const retained = await retainInstrumentFile(projectId, file)
 
       return postIntake({
@@ -487,7 +458,6 @@ export function IngestPanel({
   )
 }
 
-/** Mapping table + preview rendered from the actual retained payload. */
 function MappingPreview({
   file,
   parser,

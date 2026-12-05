@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { PageHeader } from '#/components/ui/layout'
+import type { DataClient } from '#/lib/data-client'
 import { parseCreateContext } from '#/lib/create-context-search'
 import type { CreateContextSearch } from '#/lib/create-context-search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
@@ -19,17 +20,9 @@ import { StartFromFields } from './-new-experiment-start-from'
 
 export { FORM_READ_TIMEOUT_MS }
 
-/**
- * UI port (roadmap-4/ui-app3): New experiment. app-3's form asks for a
- * reviewer, planned end and a protocol to follow; the ELN models an experiment
- * as a record with a project and a title, so only those are asked for and the
- * rest are stated as gaps. Creation uses the canonical
- * `create_record_with_blocks` RPC, so the new notebook opens on its own data.
- */
 export const Route = createFileRoute('/experiments/new')({
   validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack hands this hook the raw URL search object, which is unparsed by definition; `parseCreateContext` and the schemas below decode the keys this route owns.
-    search: Record<string, unknown>,
+    search,
   ): CreateContextSearch & {
     protocol?: string
     template?: string
@@ -56,9 +49,9 @@ export const Route = createFileRoute('/experiments/new')({
   component: NewExperiment,
 })
 
-function NewExperiment() {
+export function NewExperiment({ client }: { client?: DataClient } = {}) {
   const search = Route.useSearch()
-  const form = useNewExperimentForm(search)
+  const form = useNewExperimentForm(search, client)
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()

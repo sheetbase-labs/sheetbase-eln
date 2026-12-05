@@ -12,18 +12,6 @@ import type {
   StatusVocabulary,
 } from './status-vocabularies'
 
-/**
- * StatusBadge — a scientific status that communicates by text, ring shape
- * AND colour, never colour alone (DESIGN.md / UI-005). It draws the same
- * ring as every list, so a record reads one way wherever it appears.
- *
- * Status vocabularies are defined per domain (experiment, review, sample,
- * dataset) rather than assuming every record shares one state machine. A
- * caller either passes a known `domain` or a custom `vocabulary`. An
- * unknown status falls back to a neutral pill with the raw text so the UI
- * never silently hides a state the vocabulary does not know.
- */
-
 export type {
   StatusDefinition,
   StatusDomain,
@@ -31,12 +19,6 @@ export type {
   StatusVocabulary,
 } from './status-vocabularies'
 
-/**
- * The ring a status draws, the same one lists and record headers use (empty =
- * not started, half = under way, three-quarters = in review, full = done,
- * dashed = needs attention). The vocabulary's icon already says which of those
- * a state is; its tone settles anything a custom vocabulary adds.
- */
 const ringForIcon: Partial<Record<IconName, Tone>> = {
   clock: 'draft',
   calendar: 'draft',
@@ -61,13 +43,12 @@ const ringForTone: Record<StatusTone, Tone> = {
 }
 
 export interface StatusBadgeProps {
-  /** Status key within the vocabulary, e.g. "in-progress". */
   status: string
-  /** Built-in domain vocabulary. */
+
   domain?: StatusDomain
-  /** Custom domain vocabulary. Overrides `domain`. */
+
   vocabulary?: StatusVocabulary
-  /** The kind of record the status belongs to: a lab's own workflow words it. */
+
   kind?: string
   size?: 'sm' | 'md'
   className?: string
@@ -87,12 +68,9 @@ export function StatusBadge({
   const vocab: StatusVocabulary | undefined =
     vocabulary ?? (domain ? statusVocabularies[domain] : undefined)
 
-  // Normalise: databases may store `in_progress` (underscore) while the
-  // vocabulary keys use `in-progress` (hyphen). Try both.
   const normalised = status.replace(/_/g, '-')
   const def = vocab?.[status] ?? vocab?.[normalised]
 
-  // A status the lab's own workflow names reads in the lab's words and ring.
   const label = own ? own.label : vocab ? statusLabel(vocab, status) : status
 
   const tone = own

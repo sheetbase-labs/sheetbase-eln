@@ -5,18 +5,13 @@ import {
   resolveWebhookHost,
 } from './webhook-http.server'
 
-const dns = vi.hoisted(() => ({
-  lookup:
-    vi.fn<
-      (
-        hostname: string,
-        options: { all: true; verbatim: true },
-      ) => Promise<Array<{ address: string; family: number }>>
-    >(),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The destination policy resolves through Node's built-in DNS module, which takes no resolver seam; this stands in for it so each case presents fixed answers.
-vi.mock('node:dns/promises', () => ({ lookup: dns.lookup }))
+const lookup = () =>
+  vi.fn<
+    (
+      hostname: string,
+      options: { all: true; verbatim: true },
+    ) => Promise<Array<{ address: string; family: number }>>
+  >()
 
 describe('webhook socket destination policy', () => {
   it.each([
@@ -43,17 +38,21 @@ describe('webhook socket destination policy', () => {
     },
   )
   it('rejects mixed DNS answers, rather than trusting the first address', async () => {
-    dns.lookup.mockResolvedValueOnce([
+    const resolve = lookup()
+    resolve.mockResolvedValueOnce([
       { address: '1.1.1.1', family: 4 },
       { address: '127.0.0.1', family: 4 },
     ])
-    await expect(resolveWebhookHost('receiver.example')).rejects.toThrow(
-      'non-public',
-    )
+    await expect(
+      resolveWebhookHost('receiver.example', resolve),
+    ).rejects.toThrow('non-public')
   })
   it('returns the exact validated address for the socket lookup', async () => {
-    dns.lookup.mockResolvedValueOnce([{ address: '1.1.1.1', family: 4 }])
-    await expect(resolveWebhookHost('receiver.example')).resolves.toEqual({
+    const resolve = lookup()
+    resolve.mockResolvedValueOnce([{ address: '1.1.1.1', family: 4 }])
+    await expect(
+      resolveWebhookHost('receiver.example', resolve),
+    ).resolves.toEqual({
       address: '1.1.1.1',
       family: 4,
     })

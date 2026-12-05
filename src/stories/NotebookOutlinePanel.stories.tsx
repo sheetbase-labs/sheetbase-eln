@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { NotebookOutlinePanel } from '#/components/notebook/notebook-outline-panel'
 import type { NotebookOutlineEntry } from '#/lib/notebook-outline'
 
-/**
- * NOTE-02 outline. Headings come from the document's own blocks, so the
- * fixture entries are what `notebookOutline()` produces for a document with
- * two sections and a nested heading.
- */
 const entries: NotebookOutlineEntry[] = [
   {
     blockId: '0198d970-e266-4000-8000-0000000000b1',
@@ -50,13 +45,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Headings at two levels, each one a link into the document. */
 export const Default: Story = {}
 
-/** A document with no headings has nothing to outline. */
 export const Empty: Story = { args: { entries: [] } }
 
-/** Live authoring adds collapse controls over the same entries. */
 export const WithCollapseControls: Story = {
   args: {
     controls: {
@@ -68,7 +60,6 @@ export const WithCollapseControls: Story = {
   },
 }
 
-/** A long heading wraps rather than truncating the destination. */
 export const LongHeading: Story = {
   args: {
     entries: [

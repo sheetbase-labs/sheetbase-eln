@@ -1,7 +1,3 @@
-/**
- * Setting up an instrument's data intake from its page: how files are read,
- * where the data goes, then the agent download, without typing a key or an ID.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -277,7 +273,7 @@ describe('IntakeSetupDialog', () => {
       p_connector_type: 'instrument',
       p_parser_id: null,
     })
-    // An instrument that wasn't taking files now is.
+
     expect(bodies('/api/db/rpc/set_instrument_intake_method')).toEqual([
       { p_instrument_id: 'i1', p_intake_method: 'filedrop' },
     ])

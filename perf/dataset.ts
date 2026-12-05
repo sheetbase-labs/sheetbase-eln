@@ -1,10 +1,3 @@
-/**
- * PLAT-05 — Dataset read / version-read / write / snapshot benchmarks and the
- * DB query-plan audit for the canonical Dataset paths.
- *
- * Reads and writes go through the canonical RPCs with the authenticated role,
- * RLS and workspace claims. Fixture setup is privileged (perf/fixtures.ts).
- */
 import type { Client } from 'pg'
 import { z } from 'zod'
 
@@ -55,7 +48,6 @@ async function close(conn: BenchConnections): Promise<void> {
   await conn.admin.end().catch(() => {})
 }
 
-/** Run one RPC and return duration ms + result. */
 async function timeRpc(
   actor: Client,
   sql: string,
@@ -76,9 +68,6 @@ function datasetReadSql(): string {
   return `select api.query_dataset_rows($1,$2::jsonb,${PAGE_SIZE},0) result`
 }
 
-/**
- * Read benchmark with explicit iteration control — warm cache, page 100.
- */
 async function readBenchmark(
   conn: BenchConnections,
   scenarios: ScenarioReport[],
@@ -102,7 +91,6 @@ async function readBenchmark(
     },
   })
 
-  // Warm the filter/sort path once, then sample.
   for (const fixture of datasetFixtures()) {
     const q = query(fixture)
     await timeRpc(conn.actor, datasetReadSql(), [fixture.id, q])
@@ -145,7 +133,6 @@ async function readBenchmark(
   }
 }
 
-/** Version read — fixed 100-row window over immutable version values. */
 async function versionReadBenchmark(
   conn: BenchConnections,
   scenarios: ScenarioReport[],
@@ -197,7 +184,6 @@ async function versionReadBenchmark(
   }
 }
 
-/** Write benchmark — create batches of 1 / 100 / 1000 rows. */
 async function writeBenchmark(
   conn: BenchConnections,
   scenarios: ScenarioReport[],
@@ -211,7 +197,6 @@ async function writeBenchmark(
   let serial = 0
 
   for (const batchSize of [1, 100, 1000]) {
-    // Each batch gets unique row ids in the reserved `0f05d000` prefix.
     const rowIds = Array.from({ length: batchSize }, () => {
       serial += 1
 
@@ -230,8 +215,7 @@ async function writeBenchmark(
     }))
 
     const idempotencyKey = `plat05-write-${batchSize}-${serial}`
-    // Validation pass (reuses the commit RPC's internal validation but measured
-    // separately through the canonical validate RPC).
+
     const validateSamples: number[] = []
 
     for (let i = 0; i < 3; i += 1) {
@@ -279,7 +263,6 @@ async function writeBenchmark(
   }
 }
 
-/** Snapshot benchmark at 1k / 10k (50k/100k optional via --large). */
 async function snapshotBenchmark(
   conn: BenchConnections,
   scenarios: ScenarioReport[],
@@ -294,8 +277,6 @@ async function snapshotBenchmark(
     const samples: number[] = []
     let errors = 0
 
-    // One snapshot per sample — snapshots are durable objects, so clean up
-    // between samples by deleting the created version (privileged cleanup).
     for (let i = 0; i < 3; i += 1) {
       try {
         const startedAt = process.hrtime.bigint()
@@ -378,7 +359,6 @@ async function currentRevision(
   return rows[0]?.revision ?? 1
 }
 
-/** Query-plan audit for the canonical Dataset hot paths. */
 async function explainAudit(
   conn: BenchConnections,
 ): Promise<Record<string, ReturnType<typeof planSummary>>> {
@@ -397,7 +377,6 @@ async function explainAudit(
     plans[name] = planSummary(result)
   }
 
-  // Canonical read shape (what query_dataset_rows builds) at 100k.
   const projectionSql = `
     with selected as materialized (
       select r.id,sort.date_value
@@ -420,7 +399,7 @@ async function explainAudit(
     sortField,
     fields.slice(0, 12).map((f) => f.id),
   ])
-  // Count-only (per-page totalCount).
+
   await explain(
     'dataset_count_100k',
     `select count(*) from api.dataset_rows r
@@ -428,13 +407,13 @@ async function explainAudit(
      where r.dataset_id=$1`,
     [fixture.id, filterField],
   )
-  // Version read window.
+
   await explain(
     'dataset_version_read_100k',
     `select * from api.dataset_version_rows where dataset_version_id=$1 order by row_id limit 100 offset 0`,
     [fixture.versionId],
   )
-  // Snapshot copy (against a throwaway version id so the INSERT itself runs).
+
   const probeVersionId = crypto.randomUUID()
   await conn.admin.query(
     `insert into api.dataset_versions(

@@ -1,11 +1,3 @@
-/**
- * R5-STUDIO-03 — citation list component tests.
- *
- * The list is fed by the canonical citation read model, so these tests cover
- * the presentation contract only: the citing record's identifier/title with a
- * destination, the signed/locked/draft state, and the honest empty, loading and
- * failed-read states.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
@@ -91,7 +83,7 @@ describe('CitationList', () => {
 
     expect(screen.getByText('Locked')).toBeTruthy()
     expect(screen.getByText('Signed')).toBeTruthy()
-    // Each citation keeps its own row.
+
     expect(screen.getByText('EXP-0002')).toBeTruthy()
     expect(screen.getByText('EXP-0003')).toBeTruthy()
   })

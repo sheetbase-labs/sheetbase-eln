@@ -1,19 +1,3 @@
-/**
- * Ships each part of the copy catalogue with the code that shows it.
- *
- * The catalogue (src/copy/en) holds every piece of text in the app, about
- * 900 kB of source. Left alone it is one module that every screen imports,
- * so a first visit downloads the wording of every screen. In the browser
- * build this plugin splits it by section, the first two parts of a key
- * (`notebook.sign`, `features.plateRuns`): a module that names a key, or a
- * prefix of one, in a string imports that section, and the bundler places
- * each section beside the screens that use it. `common` stays whole.
- *
- * The server keeps the whole catalogue, so a page renders the same text on
- * both sides. A key is only found when its first two parts are written out
- * in the module that names it; `src/copy/copy-split.test.ts` checks that
- * every key in the source is written that way.
- */
 import { resolve } from 'node:path'
 
 import { runnerImport } from 'vite'
@@ -23,14 +7,6 @@ const RESOLVED = `\0${VIRTUAL}`
 const KEY_START = /['"`]([a-zA-Z]+)\.([a-zA-Z0-9_]+)(?![a-zA-Z0-9_])/g
 const SCRIPT = /\.[cm]?[jt]sx?$/
 
-/**
- * The catalogue sections a module names: every string that starts with a
- * section's two parts, whole or as the prefix of a longer key.
- *
- * @param {string} code
- * @param {{ has: (name: string) => boolean }} known
- * @returns {Set<string>}
- */
 export function sectionsIn(code, known) {
   const used = new Set()
 
@@ -43,20 +19,19 @@ export function sectionsIn(code, known) {
   return used
 }
 
-/** Splits the catalogue in the browser build only. */
 export function copySplit() {
   const root = resolve('src')
   const catalogueIndex = resolve('src/copy/en/index.ts')
   const copyDir = resolve('src/copy')
-  /** @type {Map<string, unknown>} */
+
   const sections = new Map()
-  /** @type {unknown} */
+
   let common = {}
 
   return {
     name: 'sheetbase:copy-split',
     apply: 'build',
-    /** @param {{ name: string }} environment */
+
     applyToEnvironment(environment) {
       return environment.name === 'client'
     },
@@ -75,14 +50,12 @@ export function copySplit() {
           sections.set(`${namespace}.${section}`, value)
       }
     },
-    /** @param {string} id */
+
     resolveId(id) {
       return id.startsWith(VIRTUAL) ? `\0${id}` : null
     },
-    /** @param {string} id */
+
     load(id) {
-      // The browser's catalogue starts with `common`; sections join it as
-      // the modules that use them load.
       if (id === catalogueIndex)
         return `export const en = { common: ${JSON.stringify(common)} }`
 
@@ -96,10 +69,7 @@ export function copySplit() {
         `area[${JSON.stringify(section)}] = ${JSON.stringify(sections.get(name))}`,
       ].join('\n')
     },
-    /**
-     * @param {string} code
-     * @param {string} id
-     */
+
     transform(code, id) {
       const file = id.split('?')[0]
 
@@ -110,8 +80,6 @@ export function copySplit() {
 
       if (used.size === 0) return null
 
-      // Imports are hoisted, so adding them at the end still runs them
-      // first, and leaves every position in the file where it was.
       const imports = [...used]
         .map((name) => `import ${JSON.stringify(VIRTUAL + name)}`)
         .join(';')

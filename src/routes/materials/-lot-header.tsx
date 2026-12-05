@@ -1,8 +1,3 @@
-/**
- * The lot page's header parts for the shared record page: the facts it shows
- * beside the ID, the one line about its state, the main action and the rest
- * under ⋯. The page owns the dialogs these actions open.
- */
 import type { ComponentProps } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -31,10 +26,6 @@ export function LotMarks({
   )
 }
 
-/**
- * The lot's one state line: quarantine first, then expiry (with whether a
- * replacement is lined up), then low stock. A lot in good standing has none.
- */
 export function LotStateLine({
   row,
   quarantined,
@@ -89,7 +80,6 @@ export function LotStateLine({
     )
   }
 
-  // What is left after quarantine and expiry is low stock.
   if (row.attention) {
     return (
       <RecordStateLine
@@ -110,7 +100,6 @@ export function LotStateLine({
   return null
 }
 
-/** Use is the lot's main action; it is shut while the lot can't be used. */
 export function LotActions({
   recordId,
   usable,

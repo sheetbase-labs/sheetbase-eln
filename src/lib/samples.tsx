@@ -1,20 +1,3 @@
-/**
- * REG-002: Samples registry domain library.
- *
- * Samples are `records` rows with kind='sample'. Sample-specific metadata
- * (type, quantity, unit, storage location, barcode, low-stock threshold,
- * notes) lives in `records.properties` JSONB (SCI-001, decision 0026) and is
- * validated by `internal.validate_record_properties`. The durable chain of
- * custody and quantity events lives in `api.sample_events`, written by the
- * controlled `receive_sample` / `consume_sample` / `transfer_sample` /
- * `edit_sample` / `archive_sample` / `restore_sample` RPCs.
- *
- * This module provides the application-boundary helpers that sit on top of
- * that contract: property parsing, PostgREST query building for the registry
- * composition, low-stock projection, summary metrics, and typed DataClient
- * wrappers for the RPCs. PostgreSQL and RLS remain the authoritative
- * access-control boundary; these helpers improve errors and drive the UI.
- */
 import { ModelFieldValueText } from '#/components/models/person-names'
 import { t } from '#/copy'
 import { z } from 'zod'
@@ -36,23 +19,13 @@ import { pipelineJsonObjectSchema } from './pipelines/types'
 import { modelFieldColumnId } from './model-fields'
 import { listByIds } from '#/lib/chunk-ids'
 
-// ---------------------------------------------------------------------------
-// Sample properties (records.properties JSONB).
-// ---------------------------------------------------------------------------
-
-/** One JSON value as a `jsonb` column or an RPC answer holds it. */
 type SampleJson = z.core.util.JSONType
 
-/**
- * The release-check snapshot `api.release_sample` stores: the counts the
- * release screen reads, still unparsed because a stored row can hold anything.
- */
 export interface SampleReleaseChecks {
   ruleCount?: unknown
   failedCount?: unknown
 }
 
-/** A JSON object: `records.properties`, link metadata and RPC payloads. */
 type SampleJsonObject = { [key: string]: SampleJson }
 
 export interface SampleProperties {
@@ -63,20 +36,13 @@ export interface SampleProperties {
   barcode?: string
   lowStockThreshold?: number
   notes?: string
-  // LAB-02 step 1 — hold limit. The condition is a human label (e.g. "2-8 C");
-  // the limit runs from harvest/registration (`holdStartedAt`, falling back to
-  // the record's created_at) for `holdDurationDays`, or until the explicit
-  // `holdUntil` deadline when set. `allowedUseExperimentIds` lists the
-  // experiments that may still withdraw the sample while it is on hold.
+
   holdCondition?: string
   holdStartedAt?: string
   holdDurationDays?: number
   holdUntil?: string
   allowedUseExperimentIds?: string[]
-  // LAB-02 step 2 — release, quarantine and disposal. `quarantineReason` /
-  // `disposalReason` are the human reasons captured by the controlled RPCs;
-  // `releasedAt` and `releaseChecks` are the release record and the exact
-  // per-sample-type check snapshot evaluated at the time of release.
+
   quarantineReason?: string
   quarantinedAt?: string
   disposalReason?: string
@@ -85,7 +51,6 @@ export interface SampleProperties {
   releaseChecks?: SampleReleaseChecks
 }
 
-/** Property keys owned by the samples registry. */
 export const SAMPLE_PROPERTY_KEYS = [
   'sampleType',
   'quantity',
@@ -120,7 +85,6 @@ function asNumber(value: SampleJson): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-/** Parse the raw `properties` JSONB into a typed view. */
 export function parseSampleProperties(
   properties: SampleJsonObject,
 ): SampleProperties {
@@ -174,7 +138,7 @@ export interface SampleRecord extends NotebookRecord {
   barcode: string | null
   lowStockThreshold: number | null
   notes: string | null
-  // LAB-02 step 1 hold limit (see SampleProperties).
+
   holdCondition: string | null
   holdStartedAt: string | null
   holdDurationDays: number | null
@@ -219,7 +183,6 @@ export function toSampleRecord(row: RecordWire): SampleRecord {
   }
 }
 
-/** The properties payload to send to `create_record` for a new sample. */
 export function samplePropertiesPayload(props: SampleProperties) {
   const out: SampleJsonObject = {}
 
@@ -272,15 +235,6 @@ export function samplePropertiesPayload(props: SampleProperties) {
   return out
 }
 
-// ---------------------------------------------------------------------------
-// Low-stock projection and summary metrics.
-// ---------------------------------------------------------------------------
-
-/**
- * A sample is low-stock when it still has a positive quantity at or below its
- * configured low-stock threshold. A fully consumed (quantity 0) or exhausted
- * sample is not "low stock" — it is consumed.
- */
 export function isLowStock(sample: {
   quantity: number | null
   lowStockThreshold: number | null
@@ -290,19 +244,11 @@ export function isLowStock(sample: {
   return sample.quantity > 0 && sample.quantity <= sample.lowStockThreshold
 }
 
-/**
- * Summary metrics for the registry header. `total` is the authoritative
- * server count; the per-status buckets are projected from the current page
- * rows and labelled so a partial page never masquerades as the whole
- * registry. A server-side aggregate can replace the page projections later
- * without changing the contract. Structurally compatible with the
- * composition's `RegistrySummary` (whose `value` is a React node).
- */
 export interface SampleSummary {
   label: string
   value: number
   hint?: string
-  /** Semantic tone for the hint text. */
+
   tone?: 'positive' | 'warning' | 'danger' | 'neutral'
 }
 
@@ -343,16 +289,6 @@ export function computeSampleSummaries(
   ]
 }
 
-// ---------------------------------------------------------------------------
-// PostgREST query building for the registry composition.
-//
-// The composition owns a RegistryQuery (page/sort/group/filters) and forwards
-// every change through onQueryChange. These pure helpers translate that query
-// into a PostgREST string for the `records` resource scoped to kind='sample'.
-// They are unit-tested in isolation so the contract stays stable.
-// ---------------------------------------------------------------------------
-
-/** Filter ids exposed by the samples registry. */
 export const SAMPLE_FILTER_IDS = [
   'status',
   'storageLocation',
@@ -362,11 +298,6 @@ export const SAMPLE_FILTER_IDS = [
   'archived',
 ] as const
 
-/**
- * Column ids that the registry allows sorting/grouping on, mapped to their
- * PostgREST order expressions. Properties-backed columns use the
- * `properties->>key` text accessor.
- */
 export const SAMPLE_SORT_FIELDS = new Map([
   ['identifier', 'identifier'],
   ['title', 'title'],
@@ -398,17 +329,9 @@ export function sampleStatusOptions(): { value: string; label: string }[] {
 }
 
 function escapeIlike(value: string): string {
-  // PostgREST ilike treats %, _ and * as wildcards; strip them so a search
-  // term with punctuation is treated literally. Encode spaces as `+` (the
-  // query-string convention PostgREST accepts) so multi-word terms stay
-  // within a single clause.
   return encodeURIComponent(value.replace(/[%_*]/g, '')).replace(/%20/g, '+')
 }
 
-/**
- * Build the PostgREST filter fragment (without leading `?`) for the active
- * registry filters. Returns an array of clauses joined by `&`.
- */
 export function buildSamplesFilter(filters: RegistryFilterValue[]): string[] {
   const clauses: string[] = ['kind=eq.sample', 'deleted_at=is.null']
   let includeArchived = false
@@ -483,12 +406,9 @@ export function buildSamplesFilter(filters: RegistryFilterValue[]): string[] {
   return clauses
 }
 
-/** Map a RegistryQuery sort to a PostgREST `order=` clause. */
 export function buildSamplesOrder(query: RegistryQuery): string {
   const parts: string[] = []
 
-  // Grouping is a display concern; ordering by the group column first keeps
-  // clustered rows together under manual grouping.
   for (const group of query.grouping) {
     const field = sampleSortField(group)
 
@@ -502,9 +422,6 @@ export function buildSamplesOrder(query: RegistryQuery): string {
   }
 
   if (parts.length === 0) parts.push('identifier.asc')
-  // Stable secondary sort so pagination is deterministic, but only when the
-  // primary order is something other than identifier (otherwise it would
-  // duplicate the identifier sort).
   else if (!parts.some((p) => p.startsWith('identifier.'))) {
     parts.push('identifier.asc')
   }
@@ -524,7 +441,6 @@ function sampleSortField(id: string): string | undefined {
   return SAMPLE_SORT_FIELDS.get(id)
 }
 
-/** Full PostgREST query string (with leading `?`) for a registry page list. */
 export function buildSamplesQuery(query: RegistryQuery): string {
   const clauses = buildSamplesFilter(query.filters)
   clauses.push(buildSamplesOrder(query))
@@ -537,14 +453,9 @@ export function buildSamplesQuery(query: RegistryQuery): string {
   return `?${clauses.join('&')}`
 }
 
-/** Filter-only query string (with leading `?`) for a server total count. */
 export function buildSamplesCountQuery(query: RegistryQuery): string {
   return `?${buildSamplesFilter(query.filters).join('&')}`
 }
-
-// ---------------------------------------------------------------------------
-// Wire shapes for sample_events and record_links.
-// ---------------------------------------------------------------------------
 
 export interface SampleEventWire {
   id: string
@@ -574,7 +485,7 @@ export interface SampleEvent {
   fromLocation: string | null
   toLocation: string | null
   actorUserId: string | null
-  /** LAB-01: the experiment a quantity event was performed for, when set. */
+
   purposeRecordId: string | null
   notes: string | null
   createdAt: string
@@ -600,8 +511,6 @@ export function toSampleEvent(row: SampleEventWire): SampleEvent {
     createdAt: row.created_at,
   }
 }
-
-// LAB-01 step 2 — reservations and the used/reserved/free balance.
 
 const SAMPLE_RESERVATION_STATES = ['active', 'cancelled', 'fulfilled'] as const
 
@@ -662,12 +571,6 @@ export function toSampleReservation(
   }
 }
 
-/**
- * LAB-01 step 2: the authoritative used / reserved / free balance for a sample,
- * as returned by `api.sample_quantity_balances`. `used` is the cumulative
- * consumed volume from the canonical sample_events ledger; `reserved` is the
- * sum of active reservations; `free` is the current quantity minus reserved.
- */
 export interface SampleQuantityBalances {
   sampleRecordId: string
   unit: string | null
@@ -724,10 +627,6 @@ export interface LinkedFile {
   status: string | null
 }
 
-// ---------------------------------------------------------------------------
-// DataClient query helpers.
-// ---------------------------------------------------------------------------
-
 export const sampleQueryKeys = {
   page: (query: RegistryQuery) =>
     ['reg-002', 'samples', 'page', query] as const,
@@ -750,7 +649,6 @@ export interface SamplePage {
   totalCount: number
 }
 
-/** Fetch one registry page plus the authoritative server total. */
 export async function fetchSamplesPage(
   client: DataClient,
   query: RegistryQuery,
@@ -765,7 +663,6 @@ export async function fetchSamplesPage(
   return { rows, totalCount }
 }
 
-/** Fetch a single sample by id (used for the inspector when selected off-page). */
 export async function fetchSample(
   client: DataClient,
   recordId: string,
@@ -778,11 +675,6 @@ export async function fetchSample(
   return rows.length > 0 ? toSampleRecord(rows[0]) : null
 }
 
-/** Fetch the chain-of-custody / quantity event log for a sample. The whole
- * ledger is returned: it is the audit trail the History tab counts and the
- * stream `deriveSampleVolumeSummary` reads, so older events are never dropped
- * without saying so. Consumers that want only the newest few reduce it
- * themselves (e.g. `SampleRecentHistory`). */
 export async function fetchSampleEvents(
   client: DataClient,
   recordId: string,
@@ -795,7 +687,6 @@ export async function fetchSampleEvents(
     .then((rows) => rows.map(toSampleEvent))
 }
 
-/** LAB-01 step 2: list the reservations held for a sample (newest first). */
 export async function fetchSampleReservations(
   client: DataClient,
   recordId: string,
@@ -808,7 +699,6 @@ export async function fetchSampleReservations(
     .then((rows) => rows.map(toSampleReservation))
 }
 
-/** LAB-01 step 2: the authoritative used/reserved/free balance for a sample. */
 export async function fetchSampleQuantityBalances(
   client: DataClient,
   recordId: string,
@@ -821,44 +711,26 @@ export async function fetchSampleQuantityBalances(
   return toSampleQuantityBalances(raw ?? {})
 }
 
-// ---------------------------------------------------------------------------
-// LAB-03 — derived samples and the volume summary the sample detail shows.
-//
-// The design's sample detail lists the volume facts (registered / current /
-// last withdrawal) and the samples derived from this lot. Both are read from
-// canonical data: the volume facts from the append-only `api.sample_events`
-// ledger, and the derived samples from the outgoing `link_type='sample'`
-// lineage edges written by the controlled derivation paths
-// (`api.withdraw_sample`, `api.request_repeat`). A sample with no create event
-// or no derivation link reports the fact as missing, never a guessed value.
-// ---------------------------------------------------------------------------
-
 export interface SampleLastWithdrawal {
   at: string
   quantity: number
   unit: string | null
-  /** The experiment the withdrawal served, when the event records one. */
+
   purposeRecordId: string | null
-  /** Quantity left after the withdrawal, from the ledger. */
+
   remaining: number | null
 }
 
 export interface SampleVolumeSummary {
-  /** Initially registered volume: the ledger's create event, else current + used. */
   registered: number | null
-  /** Current volume held on the record. */
+
   current: number | null
   unit: string | null
-  /** Cumulative consumed volume across the ledger. */
+
   used: number | null
   lastWithdrawal: SampleLastWithdrawal | null
 }
 
-/**
- * Derive the volume summary from the record plus its custody ledger. Pure so
- * the honest missing-data paths are unit tested; `events` is the newest-first
- * stream `fetchSampleEvents` returns.
- */
 export function deriveSampleVolumeSummary(
   sample: Pick<SampleRecord, 'quantity' | 'quantityUnit'>,
   events: readonly SampleEvent[],
@@ -877,7 +749,6 @@ export function deriveSampleVolumeSummary(
       )
     : null
 
-  // Newest-first, so the oldest create is the last matching event.
   const creates = events.filter((event) => event.operation === 'create')
   const created = creates.at(-1)
 
@@ -903,14 +774,14 @@ export function deriveSampleVolumeSummary(
 export interface DerivedSample {
   linkId: string
   recordId: string | null
-  /** The record this derivation was made from (the sample or a child). */
+
   parentRecordId: string | null
   identifier: string
   title: string | null
   status: string | null
-  /** Human relation recorded on the derivation link, when the writer set one. */
+
   relation: string | null
-  /** Lineage hops from the sample: 0 direct, 1 derived from a direct child. */
+
   depth: number
 }
 
@@ -920,7 +791,6 @@ const DERIVATION_ORIGIN_LABELS = new Map([
   ['pool_samples', 'Pooled'],
 ])
 
-/** The human relation for a derivation link, from its provenance metadata. */
 export function derivationRelation(
   metadata: SampleJsonObject | undefined,
 ): string | null {
@@ -935,18 +805,12 @@ export function derivationRelation(
   return origin === null ? null : (DERIVATION_ORIGIN_LABELS.get(origin) ?? null)
 }
 
-/** LAB-03 measurement provenance, read by the sample detail and Measurements tab. */
 export const sampleMeasurementsQueryKey = (recordId: string) =>
   ['ui-port', 'sample-measurements', recordId] as const
 
 export const sampleParentsQueryKey = (recordId: string) =>
   ['ui-port', 'sample-parents', recordId] as const
 
-/**
- * How many samples this one was made from (an aliquot has one, a pool has
- * several). Counted from the incoming lineage links, so the Lineage tab count
- * covers both what it came from and what came from it.
- */
 export async function fetchSampleParentCount(
   client: DataClient,
   sampleRecordId: string,
@@ -981,14 +845,6 @@ async function fetchSampleLinks(
   return links.sort((a, b) => a.created_at.localeCompare(b.created_at))
 }
 
-/**
- * The samples derived from this one, two lineage hops deep: the direct
- * derivations plus the samples derived from them (the design's nested "↳"
- * rows). Each row keeps its `depth` so a nested derivation renders indented,
- * and the target record supplies the identifier, title and status. Nothing is
- * invented: a link whose target record is not visible keeps its preserved
- * identifier and a null status.
- */
 export async function fetchSampleDerivedSamples(
   client: DataClient,
   sampleRecordId: string,
@@ -1041,30 +897,20 @@ export async function fetchSampleDerivedSamples(
   })
 }
 
-/** One rendered row of the design's Derived samples table. */
 export interface DerivedDisplayEntry {
-  /** "SMP-2248" for a single row, "SMP-2240 … 2247" for a collapsed run. */
   identifier: string
-  /** Target record for a single row; null for a collapsed run. */
+
   recordId: string | null
   title: string
   relation: string | null
   status: string | null
-  /** Lineage hops: 0 direct, 1 nested under the row above. */
+
   depth: number
-  /** Number of derivations the row represents (1 unless collapsed). */
+
   count: number
   linkIds: string[]
 }
 
-/**
- * Collapse the derived samples into the design's table rows: consecutive
- * direct derivations that share a relation and have no derivations of their own
- * become one "SMP-2240 … 2247" range row, while a derivation that itself has
- * children keeps its own row (and its children follow it, indented). The
- * schema models individual derivations, not the design's hand-written group
- * names, so a collapsed row is named from its first and last members.
- */
 export function groupDerivedSamples(
   samples: readonly DerivedSample[],
 ): DerivedDisplayEntry[] {
@@ -1141,15 +987,6 @@ export function groupDerivedSamples(
   return entries
 }
 
-// ---------------------------------------------------------------------------
-// LAB-03 — authoritative measurement provenance.
-// The sample Measurements tab reads `api.sample_measurement_provenance`: values
-// aggregated from Dataset rows linked to the sample and from integration/QC
-// results, each carrying the row/source that produced it. It is read-only and
-// deliberately does not read the standalone `sample_measurements` table, which
-// remains the bench-reading surface (MOB-02).
-// ---------------------------------------------------------------------------
-
 export interface SampleMeasurementProvenance {
   kind: 'dataset' | 'integration'
   datasetId: string | null
@@ -1158,7 +995,7 @@ export interface SampleMeasurementProvenance {
   rowId: string | null
   fieldId: string | null
   fieldKey: string | null
-  /** Integration source: the QC check id. */
+
   sourceId: string | null
   runId: string | null
   runIdentifier: string | null
@@ -1179,7 +1016,6 @@ export interface SampleMeasurement {
   provenance: SampleMeasurementProvenance
 }
 
-/** Fetch the aggregated, read-only measurements for a sample with provenance. */
 export async function fetchSampleMeasurements(
   client: DataClient,
   sampleRecordId: string,
@@ -1206,7 +1042,6 @@ export interface SamplePlateResult {
 export const samplePlateResultsQueryKey = (recordId: string) =>
   ['sample-plate-results', recordId] as const
 
-/** What plate runs read for this sample, newest first. */
 export async function fetchSamplePlateResults(
   client: DataClient,
   sampleRecordId: string,
@@ -1217,10 +1052,6 @@ export async function fetchSamplePlateResults(
   )
 }
 
-/**
- * Linked experiments: incoming `record_links` with link_type='sample' whose
- * target is this sample. Returns the source records (experiments) summarised.
- */
 export async function fetchLinkedExperiments(
   client: DataClient,
   sampleRecordId: string,
@@ -1268,10 +1099,6 @@ export async function fetchLinkedExperiments(
   })
 }
 
-/**
- * Linked files: outgoing `record_links` with link_type='file' from this
- * sample, enriched with the live `file_objects` metadata.
- */
 export async function fetchLinkedFiles(
   client: DataClient,
   sampleRecordId: string,
@@ -1337,10 +1164,6 @@ export async function fetchLinkedFiles(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Controlled-mutation RPC wrappers. Each returns the updated sample record.
-// ---------------------------------------------------------------------------
-
 export interface CreateSampleInput {
   projectId: string
   title: string
@@ -1397,13 +1220,9 @@ export interface ConsumeSampleInput {
   quantity: number
   notes?: string
   expectedMetadataVersion: number
-  /**
-   * LAB-02: the experiment withdrawing the sample. Required by the server for
-   * a `hold_exceeded` sample — it must appear in the sample's
-   * `allowedUseExperimentIds` or the withdrawal is refused (SB004).
-   */
+
   experimentId?: string
-  /** LAB-01: the record the consumed quantity was used for (durable purpose). */
+
   purposeRecordId?: string
 }
 
@@ -1423,7 +1242,6 @@ export async function consumeSample(
   return toSampleRecord(row)
 }
 
-/** LAB-01: optional new container derived from a withdrawal. */
 export interface NewSampleContainerInput {
   title?: string
   barcode?: string
@@ -1431,32 +1249,34 @@ export interface NewSampleContainerInput {
   sampleType?: string
 }
 
+function newContainerWire(input: NewSampleContainerInput) {
+  return {
+    title: input.title ?? null,
+    barcode: input.barcode ?? null,
+    storageLocation: input.storageLocation ?? null,
+    sampleType: input.sampleType ?? null,
+  }
+}
+
 export interface WithdrawSampleInput {
   recordId: string
   quantity: number
-  /** The experiment the withdrawn volume is used for (required, server-checked). */
+
   purposeExperimentId: string
   unit?: string
   notes?: string
   expectedMetadataVersion: number
-  /** When set, a derived container sample is created and linked in the same tx. */
+
   newContainer?: NewSampleContainerInput
 }
 
 export interface WithdrawSampleResult {
-  /** The updated source sample. */
   sample: SampleRecord
-  /** The derived container's id, or null when none was requested. */
+
   derivedSampleId: string | null
   derivedSample: SampleRecord | null
 }
 
-/**
- * LAB-01 step 1: withdraw volume for a purpose experiment on top of the
- * canonical consume event. The server refuses over-withdrawal (reporting the
- * available amount) and reserved volume, keeps the hold/quarantine/allowed-use
- * refusals, and can create a linked derived container in one transaction.
- */
 export async function withdrawSample(
   client: DataClient,
   input: WithdrawSampleInput,
@@ -1472,7 +1292,9 @@ export async function withdrawSample(
     p_purpose_experiment_id: input.purposeExperimentId,
     p_unit: input.unit ?? null,
     p_notes: input.notes ?? null,
-    p_new_container: input.newContainer ?? null,
+    p_new_container: input.newContainer
+      ? newContainerWire(input.newContainer)
+      : null,
   })
 
   return {
@@ -1485,22 +1307,16 @@ export async function withdrawSample(
 }
 
 export interface CreateSampleReservationInput {
-  /** The sample holding the volume. */
   recordId: string
-  /** The planned experiment the volume is held for (server-checked). */
+
   experimentId: string
   quantity: number
   unit?: string
-  /** True for a reservation against a planned (not yet run) use. */
+
   planned?: boolean
   notes?: string
 }
 
-/**
- * LAB-01 step 2: reserve volume for a planned experiment. The server refuses a
- * reservation above the free (current - reserved) balance, a mismatched unit,
- * an archived sample, a cross-workspace experiment and viewers.
- */
 export async function createSampleReservation(
   client: DataClient,
   input: CreateSampleReservationInput,
@@ -1525,10 +1341,6 @@ export interface CancelSampleReservationInput {
   notes?: string
 }
 
-/**
- * LAB-01 step 2: cancel an active reservation, releasing the held volume for
- * withdrawal. Cancelling is an audited state change, never a delete.
- */
 export async function cancelSampleReservation(
   client: DataClient,
   input: CancelSampleReservationInput,
@@ -1597,27 +1409,14 @@ export async function editSample(
 export interface RecordSampleLabelPrintInput {
   recordId: string
   expectedMetadataVersion: number
-  /** The identifier whose label was printed, recorded in the event's notes. */
+
   identifier: string
 }
 
-/**
- * LAB-05.2 — record that a sample's label was printed.
- *
- * DEC-10 prints labels from the browser, so there is no printer or gateway to
- * confirm a job against; the print is recorded on the sample's canonical,
- * append-only event stream so the History tab shows it. `api.sample_events`
- * has no print operation, so the print goes through the existing `edit_sample`
- * RPC — the sample-event path for a non-quantity event with free-text notes —
- * with the note that names the printed label. It is not a second event table
- * and never a direct insert into `api.sample_events`.
- */
 export async function recordSampleLabelPrint(
   client: DataClient,
   input: RecordSampleLabelPrintInput,
 ): Promise<SampleLabelPrintEvent> {
-  // LAB-05.2: printing is its own event, not an edit — it changes nothing about
-  // the sample, and the History should say what actually happened.
   return client.rpc<SampleLabelPrintEvent>('record_sample_label_print', {
     p_record_id: input.recordId,
     p_expected_metadata_version: input.expectedMetadataVersion,
@@ -1625,7 +1424,6 @@ export async function recordSampleLabelPrint(
   })
 }
 
-/** The sample_events row a label print appends. */
 export interface SampleLabelPrintEvent {
   id: string
   operation: string
@@ -1674,16 +1472,11 @@ export async function restoreSample(
 export interface QuarantineSampleInput {
   recordId: string
   expectedMetadataVersion: number
-  /** Required human reason; stored in properties and on the sample event. */
+
   reason: string
   notes?: string
 }
 
-/**
- * LAB-02: quarantine a sample with a required reason. Requires the
- * `sample.quarantine` capability server-side; moves available/reserved/
- * hold_exceeded -> quarantined and appends a canonical `quarantine` event.
- */
 export async function quarantineSample(
   client: DataClient,
   input: QuarantineSampleInput,
@@ -1701,15 +1494,11 @@ export async function quarantineSample(
 export interface DisposeSampleInput {
   recordId: string
   expectedMetadataVersion: number
-  /** Required disposal reason; recorded in properties and the audit event. */
+
   reason: string
   notes?: string
 }
 
-/**
- * LAB-02: record disposal of a sample. Requires the `sample.dispose`
- * capability; moves a non-terminal sample to the terminal `disposed` state.
- */
 export async function disposeSample(
   client: DataClient,
   input: DisposeSampleInput,
@@ -1730,12 +1519,6 @@ export interface ReleaseSampleInput {
   notes?: string
 }
 
-/**
- * LAB-02: release a sample. Requires the `sample.release` capability, refuses
- * (SB093) when the effective per-sample-type release checks fail against the
- * LAB-03 measurement read model, and records the release + check snapshot on
- * success.
- */
 export async function releaseSample(
   client: DataClient,
   input: ReleaseSampleInput,
@@ -1761,10 +1544,6 @@ export interface RegisterSamplesInput {
   }[]
 }
 
-/**
- * Register a list of samples in one transaction: the whole list lands or none
- * of it does. Returns the new samples in the order they were given.
- */
 export async function registerSamples(
   client: DataClient,
   input: RegisterSamplesInput,
@@ -1779,30 +1558,24 @@ export async function registerSamples(
 
 export interface AliquotSampleInput {
   recordId: string
-  /** How many tubes to make. */
+
   count: number
-  /** The volume or amount in each tube. */
+
   quantityEach: number
-  /** The experiment the aliquots are for (the same purpose a withdrawal needs). */
+
   purposeExperimentId: string
   unit?: string
   notes?: string
   expectedMetadataVersion: number
-  /** Shared by every tube: title prefix, location, type, barcode. */
+
   newContainer?: NewSampleContainerInput
 }
 
 export interface AliquotSampleResult {
-  /** The source sample after all tubes were taken. */
   sample: SampleRecord
   derivedSamples: SampleRecord[]
 }
 
-/**
- * Split a sample into N tubes in one step. Each tube is a withdrawal into a
- * derived container, so the ledger and lineage match N manual withdrawals; the
- * server refuses the whole split when the tubes would overdraw the free volume.
- */
 export async function aliquotSample(
   client: DataClient,
   input: AliquotSampleInput,
@@ -1818,7 +1591,9 @@ export async function aliquotSample(
     p_expected_metadata_version: input.expectedMetadataVersion,
     p_unit: input.unit ?? null,
     p_notes: input.notes ?? null,
-    p_new_container: input.newContainer ?? null,
+    p_new_container: input.newContainer
+      ? newContainerWire(input.newContainer)
+      : null,
   })
 
   return {
@@ -1829,36 +1604,29 @@ export async function aliquotSample(
 
 export interface PoolSource {
   recordId: string
-  /** How much to take from this sample. */
+
   quantity: number
   expectedMetadataVersion: number
 }
 
 export interface PoolSamplesInput {
   sources: PoolSource[]
-  /** The experiment the pool is for (the same purpose a withdrawal needs). */
+
   purposeExperimentId: string
   unit?: string
   notes?: string
-  /** The pool's own name and place. */
+
   newContainer?: NewSampleContainerInput
 }
 
 export interface PoolSamplesResult {
-  /** The new sample holding the combined volume. */
   pool: SampleRecord
-  /** The sources after their volume was taken. */
+
   sources: SampleRecord[]
 }
 
-/** The most samples the server combines in one pool (api.pool_samples). */
 export const POOL_MAX_SAMPLES = 50
 
-/**
- * Combine samples into one new sample. Each source gives a withdrawal, so the
- * ledger and holds apply as usual; every source is linked to the pool. The
- * server refuses the whole pool when any source would be overdrawn.
- */
 export async function poolSamples(
   client: DataClient,
   input: PoolSamplesInput,
@@ -1874,7 +1642,9 @@ export async function poolSamples(
       p_purpose_experiment_id: input.purposeExperimentId,
       p_unit: input.unit ?? null,
       p_notes: input.notes ?? null,
-      p_new_container: input.newContainer ?? null,
+      p_new_container: input.newContainer
+        ? newContainerWire(input.newContainer)
+        : null,
     },
   )
 
@@ -1892,7 +1662,6 @@ export interface SampleReleaseCheck {
   detail: string | null
 }
 
-/** One release check as the database evaluates it, before the view reads it. */
 const sampleReleaseCheckSchema = z.object({
   key: z.string().optional(),
   label: z.string().optional(),
@@ -1908,7 +1677,6 @@ export interface SampleReleaseCheckStatus {
   checks: SampleReleaseCheck[]
 }
 
-/** The release checks a sample has to pass, evaluated now (read-only). */
 export async function fetchSampleReleaseCheckStatus(
   client: DataClient,
   recordId: string,
@@ -1936,15 +1704,7 @@ export async function fetchSampleReleaseCheckStatus(
   }
 }
 
-/**
- * The labels of the release checks `api.release_sample` refused on (SB093
- * `release checks failed: ["Purity","Identity"]`). Null when the error is not a
- * release-check refusal or carries no labels.
- */
-export function releaseFailedChecks(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- An error caught at a call site can be any thrown value; this reads the release-check refusal text from its message.
-  error: unknown,
-): string[] | null {
+export function releaseFailedChecks<Cause>(error: Cause): string[] | null {
   if (!(error instanceof DataClientError)) return null
   const match = /release checks failed:\s*(\[.*\])/s.exec(error.message)
 
@@ -1962,14 +1722,7 @@ export function releaseFailedChecks(
   }
 }
 
-/**
- * Map a DataClientError to a short, actionable user-facing message keyed by
- * the database error code. Unknown codes fall back to the upstream message.
- */
-export function describeSampleError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- An error caught at a call site can be any thrown value; this maps the sample RPC codes and falls back to the upstream message.
-  error: unknown,
-): string {
+export function describeSampleError<Cause>(error: Cause): string {
   if (error instanceof DataClientError) {
     switch (error.code) {
       case 'SB006':
@@ -2004,14 +1757,6 @@ export function describeSampleError(
 
   return t('library.samples.errors.couldNotCompleteTheSample')
 }
-
-// ---------------------------------------------------------------------------
-// Column definitions for the registry composition.
-//
-// Exported as a factory so the route can pass its row type through. Columns
-// use the Sheetbase-owned `dataGridFormat` meta so the shared grid formats
-// numeric/unit cells consistently without a custom cell renderer.
-// ---------------------------------------------------------------------------
 
 export function sampleColumns<T extends SampleRecord & RowData>(
   modelFields: ModelFieldDefinition[] = [],

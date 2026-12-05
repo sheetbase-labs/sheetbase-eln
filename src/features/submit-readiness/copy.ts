@@ -1,4 +1,3 @@
-/** Words on the readiness list, the setting and its card, read as `t('features.submitReadiness.…')`. */
 export const copy = {
   cards: {
     set: {

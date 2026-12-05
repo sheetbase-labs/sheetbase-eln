@@ -1,10 +1,3 @@
-/**
- * SCI chart-data resolver unit tests. Verifies canonical Dataset resolution
- * (paged query_dataset_rows reads up to the client-side ceiling), the live
- * and frozen materialisation paths, and frozen-facet reconstruction. Rows
- * come back keyed by stable schema-version fieldId, so runtime row keys are
- * exactly the ChartColumn.id values specs bind to.
- */
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -55,7 +48,6 @@ function makeSource(): CanonicalDatasetSource {
   }
 }
 
-// Runtime rows are keyed by the stable schema-version fieldId.
 function makeRows() {
   return [
     { c1: 0, c2: 7.2, c3: '4 °C' },
@@ -106,7 +98,6 @@ function makeDataset(): ResolvedDataset {
   }
 }
 
-/** Wire page for query_dataset_rows / query_dataset_version_rows. */
 interface RowPage {
   rows: Array<{
     rowId: string
@@ -117,9 +108,6 @@ interface RowPage {
   datasetRevision: number
 }
 
-/**
- * Decode pagination arguments received through the real DataClient HTTP path.
- */
 const pageArgsSchema = z.object({
   p_offset: z.number(),
   p_limit: z.number(),
@@ -251,7 +239,6 @@ describe('fetchDatasetRows', () => {
         )
       }
 
-      // A tail-only filter must run before the fit and before display sampling.
       const filtered = materialiseLiveChart(
         lineSpec({
           fields: {
@@ -278,8 +265,7 @@ describe('fetchDatasetRows', () => {
     expect(result.truncated).toBe(false)
     expect(result.totalCount).toBe(2500)
     expect(result.rows).toHaveLength(2500)
-    // Rows arrive flattened to fieldId-keyed value objects, with Dataset row
-    // identity attached for point inspection.
+
     expect(result.rows[0]).toEqual({ n: 1, __sheetbaseRowId: 'r1' })
     expect(result.rows[2499]).toEqual({ n: 2500, __sheetbaseRowId: 'r2500' })
     expect(calls.map((c) => [c.p_offset, c.p_limit])).toEqual([
@@ -364,8 +350,7 @@ describe('resolveDatasetRef on live data', () => {
       const client = httpClient(async (url, request) => {
         if (url.pathname.includes('/rpc/')) {
           rowReads++
-          // Model a live change notification so coherence rechecks reach HTTP
-          // rather than DataClient's one-second shared read cache.
+
           dropSharedReads()
 
           return Response.json(
@@ -654,7 +639,6 @@ describe('materialiseLiveChart', () => {
       },
     })
 
-    // Time has a 0 value, which is invalid for a log scale.
     const result = materialiseLiveChart(spec, makeDataset())
     expect(result.state.kind).toBe('log_scale_invalid')
   })

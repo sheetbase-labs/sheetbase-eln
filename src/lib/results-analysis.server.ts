@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import type { z } from 'zod'
 
-import type { LoadedInput } from './code-cells/run.server'
+import type { ExecutionResult, LoadedInput } from './code-cells/run.server'
 import {
   findExperiment,
   invalid,
@@ -12,6 +12,7 @@ import {
 } from './assistant-lab-tools.server'
 import type { LabToolContext } from './assistant-lab-tools.server'
 import type { ProviderToolDef } from './ai-providers/types'
+import type { PythonInputRows } from './pipeline-python.server'
 import type { AssistantProposal } from './assistant-proposals'
 import { snapshotDataset } from './dataset-product'
 import { readAllResultRows } from '#/features/measurement-results/data'
@@ -37,14 +38,6 @@ import type {
   AnalysisSettings,
 } from './results-analysis'
 
-/**
- * The Python runner and the session code load when an analysis runs, not when
- * the assistant starts (a feature's server half is loaded with every chat).
- *
- * The server half of results analysis (see `results-analysis.ts`): the run
- * tool that answers with numbers and the card that puts them in a notebook.
- */
-
 type ReadResult = { text: string; isError: boolean }
 
 type Outcome =
@@ -54,7 +47,6 @@ const ANALYSIS_FILE = 'results-analysis/python/results_analysis.py'
 
 let template: Promise<string> | null = null
 
-/** The analysis code, read once from the plugin that ships it. */
 async function readTemplate(): Promise<string> {
   const { pluginsDirectory } = await import('./extensions/built-in.server')
 
@@ -123,7 +115,6 @@ type Found =
 const label = (row: DatasetRow) =>
   row.display_id ? `${row.display_id} ${row.name}` : row.name
 
-/** The dataset the person named, at the snapshot they named or the latest, with its rows. */
 async function loadDataset(
   context: LabToolContext,
   text: string,
@@ -173,8 +164,6 @@ async function loadDataset(
     }
 
   if (versions.length === 0) {
-    // A run is recorded against exact rows, so a dataset with no snapshot gets
-    // one now, made as the person; it is a kept copy and changes nothing.
     try {
       const made = await snapshotDataset(context.client, {
         datasetId: dataset.id,
@@ -204,7 +193,6 @@ async function loadDataset(
   return { ok: true, input, dataset }
 }
 
-/** The columns that say where a row of a table read across datasets came from. */
 export const SOURCE_DATASET_KEY = 'source_dataset'
 export const SOURCE_SNAPSHOT_KEY = 'source_snapshot'
 
@@ -212,11 +200,6 @@ type TableFound =
   | { ok: true; input: LoadedInput; description: string }
   | { ok: false; message: string }
 
-/**
- * One measurement table across every dataset that holds it, as an analysis
- * input: the rows of all of them together, each with the dataset and snapshot
- * it came from. Read as the person, so a dataset they cannot open is not in it.
- */
 export async function loadTable(
   context: LabToolContext,
   args: z.infer<typeof analysisRunSchema>,
@@ -286,7 +269,6 @@ export async function loadTable(
   }
 }
 
-/** A column named by its label or key, as the table spells it. */
 function columnKey(input: LoadedInput, name: string): string | null {
   const lower = name.trim().toLowerCase()
 
@@ -299,14 +281,12 @@ function columnKey(input: LoadedInput, name: string): string | null {
   return found?.key ?? null
 }
 
-/** The columns each kind of analysis cannot run without. */
 const NEEDS = {
   dose_response: ['x', 'y'],
   standard_curve: ['x', 'y'],
   compare_groups: ['group', 'y'],
 } as const satisfies Record<AnalysisKind, readonly ('x' | 'y' | 'group')[]>
 
-/** The settings with every column named by its key; a message when one is not there. */
 function settingsFor(
   input: LoadedInput,
   args: AnalysisSettings,
@@ -358,11 +338,19 @@ function settingsFor(
   return { ok: true, settings }
 }
 
-export async function runAnalysisReadTool(
+export async function runAnalysisReadTool<Value>(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; analysisRunSchema decodes them below.
-  args: unknown,
+
+  args: Value,
   context: LabToolContext,
+  executePython: (input: {
+    source: string
+    inputs: Record<string, PythonInputRows>
+  }) => Promise<ExecutionResult> = async (input) => {
+    const { runPython } = await import('./code-cells/run.server')
+
+    return runPython(input)
+  },
 ): Promise<ReadResult> {
   const parsed = analysisRunSchema.safeParse(args)
 
@@ -383,9 +371,7 @@ export async function runAnalysisReadTool(
     if (!chosen.ok) return { text: chosen.message, isError: true }
     const source = analysisSource(await analysisTemplate(), chosen.settings)
 
-    const { runPython } = await import('./code-cells/run.server')
-
-    const result = await runPython({
+    const result = await executePython({
       source,
       inputs: { [ANALYSIS_INPUT_ALIAS]: found.input.rows },
     })
@@ -422,10 +408,10 @@ export async function runAnalysisReadTool(
 const clip = (text: string, length = 3_000) =>
   text.length > length ? `${text.slice(0, length - 1)}…` : text
 
-export async function buildAnalysisProposal(
+export async function buildAnalysisProposal<Value>(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposeAnalysisAddSchema decodes it below.
-  args: unknown,
+
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   if (name === ANALYSIS_ADD_SAVED_TOOL)
@@ -503,7 +489,6 @@ interface SavedAnalysisRow {
   version: number
 }
 
-/** The saved analysis the person named, by name or id; ask which when it is not clear. */
 async function findSavedAnalysis(
   context: LabToolContext,
   text: string,
@@ -544,9 +529,8 @@ async function findSavedAnalysis(
   return { ok: true, row: only }
 }
 
-async function buildSavedAnalysisProposal(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The model's tool call arrives as JSON; proposeAnalysisAddSavedSchema decodes it below.
-  args: unknown,
+async function buildSavedAnalysisProposal<Value>(
+  args: Value,
   context: LabToolContext,
 ): Promise<Outcome> {
   const parsed = proposeAnalysisAddSavedSchema.safeParse(args)

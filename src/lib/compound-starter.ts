@@ -1,12 +1,15 @@
-/**
- * The ready-made compound registry and its lot model. The structure field is a
- * field type the Chemistry plugin provides, and repeats are caught with the
- * plugin's same-thing rule, so the plugin has to be installed and switched on
- * first.
- */
+import { z } from 'zod'
+import { toJson } from '#/lib/json'
+
 import { t } from '#/copy'
 import type { DataClient } from '#/lib/data-client'
 import { setSamenessRule } from '#/lib/registry-sameness'
+
+const jsonFields = z.array(z.json())
+
+function fieldsPayload(fields: readonly unknown[]) {
+  return jsonFields.parse(toJson(fields))
+}
 
 export const COMPOUND_STARTER = {
   lot: {
@@ -60,7 +63,7 @@ export async function createCompoundStarter(client: DataClient): Promise<void> {
     p_name: lot.name,
     p_prefix: lot.prefix,
     p_description: lot.description,
-    p_fields: lot.fields,
+    p_fields: fieldsPayload(lot.fields),
     p_incident_log: false,
   })
   await client.rpc('create_registry_model', {
@@ -68,7 +71,7 @@ export async function createCompoundStarter(client: DataClient): Promise<void> {
     p_name: compound.name,
     p_prefix: compound.prefix,
     p_description: compound.description,
-    p_fields: compound.fields,
+    p_fields: fieldsPayload(compound.fields),
     p_key_fields: [],
     p_sequence_field: null,
   })

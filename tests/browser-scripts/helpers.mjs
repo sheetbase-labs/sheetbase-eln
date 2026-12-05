@@ -1,10 +1,3 @@
-// Shared helpers for the ported app-3 area/interaction suites.
-//
-// The suites target the ELN's own data: ids are discovered through the
-// same-origin /api/db proxy rather than hard-coded fixture ids, so a suite runs
-// green against the real workspace. Playwright's networkidle never settles here
-// (the app keeps an SSE connection), so suites wait for DOMContentLoaded and
-// then a short settle.
 import { chromium } from 'playwright'
 
 export const base = process.argv[2]?.startsWith('http')
@@ -22,9 +15,6 @@ export async function launch(viewport = { width: 1440, height: 900 }) {
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (e) => {
-    // A client navigation aborts any in-flight TanStack route-loader fetch; the
-    // browser reports the aborted fetch as an uncaught error. It is a harness
-    // artifact of the suite navigating quickly, not an application fault.
     if (
       e.message.includes('Failed to fetch') &&
       e.message.includes('serverFnFetcher')
@@ -35,10 +25,9 @@ export async function launch(viewport = { width: 1440, height: 900 }) {
   page.on('console', (m) => {
     if (m.type() !== 'error' || m.text().includes('hydrated')) return
     const url = m.location()?.url ?? ''
-    // Dev auth-free mode: Better Auth's list-sessions answers 401.
+
     if (url.includes('/api/auth/list-sessions')) return
-    // A client navigation aborts an in-flight TanStack loader fetch, which the
-    // browser logs as `Failed to fetch` (from serverFnFetcher; see pageerror).
+
     if (m.text().includes('Failed to fetch')) return
     if (
       m.text().includes('status of 401') &&

@@ -8,12 +8,6 @@ import { Person } from '#/components/ui/person'
 import { cn } from '#/lib/utils'
 import { useAnchoredPlacement } from '#/lib/use-anchored-placement'
 
-/**
- * A comment box that offers workspace members when the caret is in an `@word`.
- * Choosing one writes `@Their Name ` into the text; the people named are worked
- * out from the finished text (see `extractMentions`), so a name typed in full
- * counts the same as one picked from the list.
- */
 export function MentionTextarea({
   value,
   onChange,
@@ -53,10 +47,6 @@ export function MentionTextarea({
     pendingCaret.current = next.caret
   }
 
-  // The list floats over the page (a portal with fixed placement), so a panel
-  // that clips its overflow cannot cut it off. The shared placement hook opens
-  // it below the box, or above when there is more room there, inside the
-  // visible area (so it also clears the phone keyboard).
   const listRef = React.useRef<HTMLUListElement>(null)
 
   const placement = useAnchoredPlacement({
@@ -70,9 +60,6 @@ export function MentionTextarea({
     },
   })
 
-  // Apply the caret after React has rendered the inserted mention. A
-  // requestAnimationFrame here let a fast typist (and userEvent) type at the
-  // old caret before the browser moved it, which reordered the sentence.
   React.useLayoutEffect(() => {
     if (pendingCaret.current === null) return
     const textarea = ref.current
@@ -146,7 +133,7 @@ export function MentionTextarea({
                     'cursor-pointer rounded px-2 py-1 text-xs',
                     position === index && 'bg-surface-muted',
                   )}
-                  // mousedown, not click: the textarea must not lose its caret first.
+
                   onMouseDown={(event) => {
                     event.preventDefault()
                     choose(candidate)

@@ -14,11 +14,6 @@ import {
   updateParameter,
 } from '#/lib/pipelines/authoring'
 
-/**
- * The values a run asks for. A parameter is named, typed, required or not, and
- * may carry a default (never when required); the run dialog asks for each one
- * and the run records what was supplied.
- */
 export function ParametersEditor({
   parameters,
   onChange,

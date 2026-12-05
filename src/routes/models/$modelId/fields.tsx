@@ -49,12 +49,10 @@ import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
 import { modelFieldValueText } from '#/lib/model-fields'
 
-/** UI port (roadmap-4/ui-app3): the Fields tab reads the selected schema
- * version's field list. */
 export const Route = createFileRoute('/models/$modelId/fields')({
   validateSearch: z.object({
     version: z.string().optional().catch(undefined),
-    // The built-in model header's "Add field" opens the dialog here.
+
     add: z
       .union([z.literal(true), z.literal('true')])
       .transform(() => true)
@@ -64,8 +62,6 @@ export const Route = createFileRoute('/models/$modelId/fields')({
   component: ModelFieldsRoute,
 })
 
-/** A workspace record model (addressed by key) and a built-in model each
- * have their own fields view. */
 function ModelFieldsRoute() {
   const { modelId } = Route.useParams()
   const builtIn = builtInModel(modelId)

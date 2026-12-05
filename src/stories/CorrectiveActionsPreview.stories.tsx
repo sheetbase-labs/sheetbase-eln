@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { CorrectiveActionsPreview } from '#/components/notebook/action-block-previews'
 
-/**
- * R5-NOTE-02 corrective-and-preventive-actions block. Each item carries its
- * own status, so the preview's job is to state an overdue or unowned action
- * as it stands.
- */
 const items = [
   {
     id: 'CAPA-1',
@@ -52,18 +47,14 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Complete, in progress and open actions in one block. */
 export const Default: Story = {}
 
-/** The block a picker insertion leaves: no actions yet. */
 export const Empty: Story = { args: { payload: { items: [] } } }
 
-/** An action without an owner or a due date states both as absent. */
 export const Unowned: Story = {
   args: { payload: { items: items.slice(2) } },
 }
 
-/** A long action description wraps rather than truncating the row. */
 export const LongAction: Story = {
   args: {
     payload: {

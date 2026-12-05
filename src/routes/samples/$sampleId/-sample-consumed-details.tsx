@@ -16,7 +16,6 @@ import { t } from '#/copy'
 
 import { formatVolume, usePurposeRecords } from './-sample-details-data'
 
-/** The design's compact detail for a consumed or disposed sample. */
 export function ConsumedDetails({ sample }: { sample: SampleRecord }) {
   const events = useQuery({
     queryKey: sampleEventsQueryKey(sample.id),

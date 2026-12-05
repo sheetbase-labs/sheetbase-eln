@@ -32,11 +32,6 @@ function errorMessage(error: Error): string {
     : t('settings.sampleWorkflows.databaseRefused')
 }
 
-/**
- * Where a sample is in the workflows the lab has set up for it: the step it is
- * at, when it is due, the steps it can move to, and what happened on the way.
- * With no workflow yet it offers the ones that fit the sample's type.
- */
 export function SampleWorkflowPanel({
   sampleId,
   sampleType,
@@ -45,7 +40,7 @@ export function SampleWorkflowPanel({
 }: {
   sampleId: string
   sampleType: string | null
-  /** Whether this person may move samples (the same right as other sample work). */
+
   canMove: boolean
   client?: DataClient
 }) {
@@ -79,7 +74,7 @@ export function SampleWorkflowPanel({
       queryClient.invalidateQueries({
         queryKey: ['sample-workflow-events', sampleId],
       }),
-      // Automations can change the sample itself.
+
       queryClient.invalidateQueries({
         queryKey: sampleQueryKeys.detail(sampleId),
       }),

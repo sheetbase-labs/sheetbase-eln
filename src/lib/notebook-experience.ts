@@ -1,9 +1,5 @@
-/**
- * Notebook product chrome helpers (PC-03). Reuses Core contracts — records,
- * revisions, SIGN-002 amendment/timeline/evidence, and Sheet Instance copy —
- * without a second domain model.
- */
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { EMPTY_RICH_TEXT_PAYLOAD, PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks'
 import type { DataClient } from '#/lib/data-client'
@@ -19,6 +15,7 @@ import type {
   RevisionWire,
 } from '#/lib/notebook-data'
 import type { ReviewSubmissionWire } from '#/lib/reviews'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import { toOverviewRevision } from '#/lib/overview'
 import { isCanonicalSheetBlock, sheetBlockInstanceId } from '#/lib/sheet-block'
 import {
@@ -114,7 +111,6 @@ export async function fetchNotebookReviewContext(
     `?record_id=eq.${encodeURIComponent(recordId)}&order=submitted_at.desc,id.desc&limit=1`,
   )
 
-  // `.at(0)` types as T | undefined; plain indexing hides the empty-list case.
   const submission = submissions.at(0) ?? null
 
   if (!submission) return { submission: null, revision: null }
@@ -130,7 +126,6 @@ export async function fetchNotebookReviewContext(
   return { submission, revision: revisions[0] ?? null }
 }
 
-/** The record fields a revision snapshot may carry; each stands alone. */
 const recordSnapshotSchema = z.object({
   title: z.string().optional().catch(undefined),
   status: z.string().optional().catch(undefined),
@@ -223,9 +218,7 @@ export function reviewerOptionLabel(
   currentUserId: string,
 ): string {
   if (member.userId === currentUserId) return `You (${member.role})`
-  // Seeded user ids share their first eight characters, so the id slice is
-  // indistinguishable between people — a resolved name is what identifies a
-  // candidate. The slice stays only as the last resort for an unknown id.
+
   const name = member.name?.trim()
 
   return name
@@ -247,7 +240,6 @@ export function blocksFromRevision(revision: RevisionWire): NotebookBlock[] {
   return toOverviewRevision(revision).blocks
 }
 
-/** A link as a revision's canonical snapshot records it. */
 const canonicalLinkSchema = z.object({
   id: z.string(),
   sourceRecordId: z.string(),
@@ -259,7 +251,6 @@ const canonicalLinkSchema = z.object({
   createdByUserId: z.string().optional(),
 })
 
-/** Outgoing links captured in a submitted revision's canonical snapshot. */
 export function linksFromRevisionSnapshot(
   revision: RevisionWire,
 ): NotebookLink[] {
@@ -277,9 +268,7 @@ export function linksFromRevisionSnapshot(
         targetKind: fields.targetKind,
         targetIdentifier: fields.targetIdentifier,
         linkType: fields.linkType,
-        // Pinned links predate the createdAt pin: prefer the snapshot's own
-        // timestamp when present, else the revision pin time (the link provably
-        // existed then). The pinned panel does not render this metadata.
+
         createdAt: fields.createdAt ?? revision.created_at,
         createdByUserId: fields.createdByUserId ?? null,
       },
@@ -287,13 +276,11 @@ export function linksFromRevisionSnapshot(
   })
 }
 
-/** What a revision's inspector shows: its snapshot blocks and links. */
 export interface RevisionEvidence {
   blocks: NotebookBlock[]
   links: NotebookLink[]
 }
 
-/** Inspector evidence for `?revision=` — snapshot blocks and links only. */
 export function inspectorEvidenceFromRevision(
   revision: RevisionWire,
 ): RevisionEvidence {
@@ -413,7 +400,7 @@ export async function duplicateExperiment(
       p_title: title,
       p_status: 'draft',
       p_tags: input.source.tags,
-      p_blocks: pBlocks,
+      p_blocks: pipelineJsonValueSchema.parse(toJson(pBlocks)),
       p_properties: input.source.properties,
     },
   )
@@ -476,9 +463,6 @@ export async function duplicateExperiment(
     structureVersion = inserted.structureVersion
   }
 
-  // A repeat run follows the run it repeats, so the original's overview lists
-  // it under "Followed by". The copy exists either way, so a refused link does
-  // not fail the duplicate.
   await client
     .rpc('create_record_link', {
       p_source_record_id: record.id,
@@ -523,7 +507,6 @@ export function notebookSignState(input: {
   return 'can-sign'
 }
 
-/** The chart tables of one notebook, and the rest the workspace can offer. */
 export interface ChartTableGroups<Table> {
   local: Table[]
   workspace: Table[]

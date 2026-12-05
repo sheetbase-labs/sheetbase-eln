@@ -9,16 +9,6 @@ import { listInstanceColumnPromotions } from '#/lib/schema-evolution'
 
 const promoteRejectedDataClient = createDataClient()
 
-/**
- * SHEET-02.3 — the returned-promotion banner (canvas/PromoteRejected).
- *
- * When the reviewer returns a local column's promotion, the sheet says so: the
- * reason the approver gave, and that the column is still local. SHEET-02.2
- * records the decision reason on the promotion (`column_promotions.reason`)
- * and changes nothing in the dataset, so there is nothing to announce beyond
- * the return. Renders nothing while the promotion is pending, approved or
- * applied, or when no promotion exists for the field.
- */
 export function PromoteRejected({
   instanceId,
   fieldId,

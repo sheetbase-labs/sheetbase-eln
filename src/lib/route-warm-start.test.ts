@@ -10,7 +10,6 @@ const PROJECT = '33333333-3333-4333-8333-333333333333'
 
 type Navigation = Parameters<Parameters<WarmStartRouter['subscribe']>[1]>[0]
 
-/** A warm start over a fake router and fake storage, with the reads it primes recorded. */
 function setup(storage = new Map<string, string>()) {
   const primed: ReadSpec[] = []
   let observer: ((read: ReadSpec) => void) | null = null
@@ -43,7 +42,7 @@ function setup(storage = new Map<string, string>()) {
     storage,
     install: (firstPathname = '/experiments') =>
       warm.install(router, firstPathname),
-    /** A person opens a page; `to` is where it ends up when it redirects. */
+
     go: (pathname: string, to = pathname) => {
       listeners.get('onBeforeNavigate')?.({
         toLocation: { pathname },
@@ -54,13 +53,13 @@ function setup(storage = new Map<string, string>()) {
         pathChanged: true,
       })
     },
-    /** Only the search of the page changes. */
+
     goSearchOnly: (pathname: string) =>
       listeners.get('onBeforeNavigate')?.({
         toLocation: { pathname },
         pathChanged: false,
       }),
-    /** The page asks for a read while it is open. */
+
     ask: (read: ReadSpec) => observer?.(read),
   }
 }
@@ -214,8 +213,7 @@ describe('warm start', () => {
     install()
     go('/')
     ask(get('/records?kind=eq.experiment'))
-    // A page of its own keeps reads that name ids: they are asked again as
-    // they are, never filled in for another record.
+
     ask(get(`/projects?id=eq.${PROJECT}`))
     vi.advanceTimersByTime(7000)
 

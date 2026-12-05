@@ -7,25 +7,13 @@ import { Button } from '#/components/ui/button'
 import type { TimelineEventWire } from '#/lib/sign-002'
 import { t } from '#/copy'
 
-/**
- * RecordHistoryTimeline — SIGN-002 complete chronological history of a
- * record. Aggregates change_events, revisions, review submissions,
- * decisions, check results, signatures and comments (returned by the
- * `api.record_timeline` RPC) into a readable AuditTrail.
- *
- * Purely presentational: the data is fetched by the caller via
- * `fetchRecordTimeline` and invalidated after review/sign/amendment actions.
- * Actor attribution uses the current user's name when the event's actor is
- * the viewer, and falls back to a terse user-id label for collaborators
- * (actor names live in `internal.user`, which is not exposed to PostgREST).
- */
 export interface RecordHistoryTimelineProps {
   events: TimelineEventWire[]
   loading?: boolean
   error?: unknown
-  /** Revision id rendered in the footer integrity line, when available. */
+
   revisionId?: string | null
-  /** Integrity digest rendered in the footer, when available. */
+
   integrityDigest?: string | null
   currentUserId?: string
   currentUserName?: string

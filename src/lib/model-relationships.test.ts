@@ -1,9 +1,3 @@
-/**
- * MODEL-03 — unit tests for the relationship-rule client policy: pure
- * allowability mirrors of the server trigger grain, counting, label feed,
- * and SB080/SB081 rejection matchers. No PostgREST required except the
- * fetcher/RPC shapes, which assert wire mapping against a mocked client.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import {

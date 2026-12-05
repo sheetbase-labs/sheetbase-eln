@@ -1,13 +1,3 @@
-/**
- * Running a notebook code cell on the server, and running an earlier run again.
- *
- * Python goes to the pipeline's Python runner (an image pinned by digest); SQL
- * goes to the pipeline SQL sandbox with each input as a temporary table. Either
- * way the inputs are exact dataset versions read as the signed-in person, every
- * run is recorded (`api.record_code_cell_run`) with the code, the inputs'
- * digests and the runtime, and a reproduction says whether the output came out
- * the same (the same digest, or a diff within tolerance).
- */
 import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
@@ -22,6 +12,7 @@ import type { SessionAuthDeps } from '../request-auth'
 import { createServerDataClient } from '../connectors/enterprise/execution.server'
 import { diffMatches, diffResultRows } from '../pipelines/reproduce-diff'
 import type { ReproduceDiff } from '../pipelines/reproduce-diff'
+import { pipelineJsonValueSchema } from '../pipelines/types'
 import type {
   PythonEnvironment,
   PythonInputRows,
@@ -40,14 +31,11 @@ import type {
   CodeCellRunRequest,
 } from './code-cell'
 
-/** One row of a dataset version, a query result or a stored run output. */
 export type CellRow = Record<string, z.core.util.JSONType>
 
-/** A JSON object as a request body or a stored document carries it. */
 const cellRecordSchema = z.record(z.string(), z.json())
 const jsonArraySchema = z.array(z.json())
 
-/** A canonical UUID, as record, block, run and version ids are. */
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -107,7 +95,6 @@ export interface CodeCellDeps extends SessionAuthDeps {
   now?: () => number
 }
 
-/** Stable JSON: object keys sorted, so the same rows always give the same digest. */
 export function canonicalJson(
   value: z.core.util.JSONType | ReadonlyArray<CellRow> | undefined,
 ): string {
@@ -136,7 +123,6 @@ export function digestRows(rows: ReadonlyArray<CellRow>): string {
   return sha256(canonicalJson(rows))
 }
 
-/** The first word of a statement once comments are out of the way. */
 function firstWord(sql: string): string {
   return (
     sql
@@ -148,7 +134,6 @@ function firstWord(sql: string): string {
   )
 }
 
-/** One read-only statement, without its trailing semicolon. */
 export function singleSelect(source: string): string {
   const statement = source.trim().replace(/;+\s*$/, '')
 
@@ -175,7 +160,6 @@ export function singleSelect(source: string): string {
   return statement
 }
 
-/** Field type per dataset column type, for the temporary tables SQL reads. */
 const SQL_TYPES = new Map<string, string>([
   ['text', 'text'],
   ['integer', 'bigint'],
@@ -193,7 +177,6 @@ function quote(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`
 }
 
-/** The SQL sandbox: each input becomes a temporary table, the query reads them. */
 export async function runSandboxSql(input: {
   source: string
   inputs: LoadedInput[]
@@ -275,7 +258,6 @@ export async function runSandboxSql(input: {
   }
 }
 
-/** The pipeline Python runner. The cell defines `transform(inputs, parameters)`. */
 export async function runPython(input: {
   source: string
   inputs: Record<string, PythonInputRows>
@@ -333,47 +315,44 @@ export async function loadInputs(
   client: DataClient,
   inputs: Array<{ alias: string; datasetVersionId: string }>,
 ): Promise<LoadedInput[]> {
-  const loaded: LoadedInput[] = []
+  return Promise.all(
+    inputs.map(async (input) => {
+      let doc: DatasetJson
 
-  for (const input of inputs) {
-    let doc: DatasetJson
+      try {
+        doc = await client.rpc<DatasetJson>('dataset_version_rows_json', {
+          p_version_id: input.datasetVersionId,
+          p_limit: INPUT_ROW_LIMIT,
+        })
+      } catch (error) {
+        throw new CodeCellError(
+          404,
+          'input_not_found',
+          error instanceof Error && error.message
+            ? `${input.alias}: ${error.message}`
+            : `${input.alias}: that dataset version is not available.`,
+        )
+      }
 
-    try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Inputs are read in the order they were named so the first unavailable version reports its own alias and stops the rest.
-      doc = await client.rpc<DatasetJson>('dataset_version_rows_json', {
-        p_version_id: input.datasetVersionId,
-        p_limit: INPUT_ROW_LIMIT,
-      })
-    } catch (error) {
-      throw new CodeCellError(
-        404,
-        'input_not_found',
-        error instanceof Error && error.message
-          ? `${input.alias}: ${error.message}`
-          : `${input.alias}: that dataset version is not available.`,
-      )
-    }
+      if (doc.truncated) {
+        throw new CodeCellError(
+          413,
+          'input_too_large',
+          `${input.alias} has more than ${INPUT_ROW_LIMIT} rows, which is more than a code cell reads.`,
+        )
+      }
 
-    if (doc.truncated) {
-      throw new CodeCellError(
-        413,
-        'input_too_large',
-        `${input.alias} has more than ${INPUT_ROW_LIMIT} rows, which is more than a code cell reads.`,
-      )
-    }
-
-    loaded.push({
-      alias: input.alias,
-      datasetVersionId: input.datasetVersionId,
-      label: doc.label,
-      columns: doc.columns,
-      rows: doc.rows,
-      rowCount: doc.rowCount,
-      digest: digestRows(doc.rows),
-    })
-  }
-
-  return loaded
+      return {
+        alias: input.alias,
+        datasetVersionId: input.datasetVersionId,
+        label: doc.label,
+        columns: doc.columns,
+        rows: doc.rows,
+        rowCount: doc.rowCount,
+        digest: digestRows(doc.rows),
+      }
+    }),
+  )
 }
 
 interface RunRow {
@@ -389,7 +368,6 @@ interface RunRow {
   ran_at: string
 }
 
-/** Decodes the JSON body of a code-cell request; every field is checked below. */
 function parseRequest(body: CellRow): CodeCellRunRequest {
   const action = body['action']
 
@@ -516,7 +494,6 @@ function parseRequest(body: CellRow): CodeCellRunRequest {
   return out
 }
 
-/** Run one cell, record the run and say what came out. */
 export async function runCodeCell(
   client: DataClient,
   request: CodeCellRunRequest,
@@ -628,13 +605,15 @@ export async function runCodeCell(
       : null,
     p_output_digest: outputDigest,
     p_runtime: execution?.runtime ?? null,
-    p_environment: execution?.environment ?? null,
+    p_environment: pipelineJsonValueSchema.parse(
+      execution?.environment ?? null,
+    ),
     p_logs: execution?.logs ?? [],
     p_error: failure,
     p_duration_ms: duration,
     p_reproduces_run_id: original?.id ?? null,
     p_matches: matches,
-    p_diff: diff,
+    p_diff: pipelineJsonValueSchema.parse(diff),
   })
 
   return {
@@ -670,7 +649,6 @@ export async function runCodeCell(
   }
 }
 
-/** `POST /api/notebook/code-cell`: run a cell, or run an earlier run again. */
 export async function handleCodeCell(
   request: Request,
   deps: CodeCellDeps = realCodeCellDeps,

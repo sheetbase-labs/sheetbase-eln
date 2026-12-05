@@ -1,6 +1,5 @@
 import type { ParserLayout } from '#/lib/import/parser-layout'
 
-/** Drops options that say nothing, so a stored layout holds only what was chosen. */
 export function tidyLayout(layout: ParserLayout): ParserLayout {
   const out: ParserLayout = {}
 

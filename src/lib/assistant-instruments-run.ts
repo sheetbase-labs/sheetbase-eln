@@ -4,7 +4,6 @@ import type {
   InstrumentsActionResult,
 } from './assistant-instruments'
 
-/** Runs an instrument card's action. Loaded only in the browser, when a button is pressed. */
 export async function runInstrumentsAction(
   client: DataClient,
   action: InstrumentsAction,
@@ -14,8 +13,8 @@ export async function runInstrumentsAction(
       await client.rpc('create_instrument', {
         p_workspace_id: action.workspaceId,
         p_name: action.name,
-        // JSON serialisation drops an absent type, so the call carries it only when set.
-        p_instrument_type: action.instrumentType || undefined,
+
+        p_instrument_type: action.instrumentType || null,
         p_model: action.model,
         p_serial_number: action.serialNumber,
         p_vendor: action.vendor,

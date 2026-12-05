@@ -59,15 +59,6 @@ afterAll(async () => {
   await migrator?.end()
 })
 
-/**
- * MODEL-04 — dependency-aware model evolution. Seeds one carried field on
- * the sample model plus a consumer of every class (record, MODEL-03 rule,
- * sheet definition parameter, sheet instance record binding, template
- * record parameter), then proves discovery depth, confirm-gated retire
- * with migration guidance, pinned historical interpretation, untouched
- * local working state, and fail-closed scope handling. The tag keeps each
- * test's stable keys unique inside the shared workspace.
- */
 async function seedConsumers(owner: Client, tag: string) {
   const fieldKey = `titre_note_${tag}`
   const keeperKey = `arm_${tag}`
@@ -93,8 +84,6 @@ async function seedConsumers(owner: Client, tag: string) {
     [WS],
   )
 
-  // Sheet definition whose record parameter names the sample model. The
-  // dataset parameter keeps its exact contract honest with a real version.
   const created = (
     await owner.query(
       `select api.create_dataset_schema_definition($1,$2,'M04 result',null,$3::jsonb) result`,
@@ -283,8 +272,7 @@ describe('MODEL-04 model evolution and impact analysis', () => {
     const usage = discovered.dependencies.find(
       (item: { kind: string }) => item.kind === 'model_field_usage',
     )
-    // A stored value needs steward handling on retire: the count item no
-    // longer understates the gate as informational.
+
     expect(usage.effect).toBe('requires_migration')
     expect(usage.label).toBe('1 records')
     expect(discovered.dependencies).toEqual(
@@ -335,7 +323,6 @@ describe('MODEL-04 model evolution and impact analysis', () => {
     expect(updateRows[0].preview.classification).toBe('compatible')
     expect(updateRows[0].preview.guidance[0]).toMatch(/Metadata-only/)
 
-    // Never silent: a consequential retire without confirmation is rejected.
     await expect(
       owner.query(
         `select api.apply_model_field_evolution($1,'retire','{}'::jsonb,false)`,
@@ -365,8 +352,6 @@ describe('MODEL-04 model evolution and impact analysis', () => {
       [seed.definition.id],
     )
 
-    // Stored values survive; the retired definition stays visible to
-    // readers so frozen evidence reconstructs with its pinned meaning.
     const { rows: after } = await migrator.query(
       `select internal.build_revision_envelope($1) envelope`,
       [seed.recordId],
@@ -378,8 +363,6 @@ describe('MODEL-04 model evolution and impact analysis', () => {
     )
     expect(manifest.lifecycle).toBe('retired')
 
-    // Version-gated reads and writes: the retired value still reads, new
-    // writes to it are rejected, and live fields keep working.
     const { rows: reread } = await owner.query(
       `select custom_fields from api.records where id=$1`,
       [seed.recordId],

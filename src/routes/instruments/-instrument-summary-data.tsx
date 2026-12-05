@@ -21,13 +21,11 @@ import type { Tone } from '#/components/ui/status'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
-/** How an instrument's health reads: a tone and the words for it. */
 interface InstrumentStatus {
   tone: Tone
   label: string
 }
 
-/** The next booking, as one line: the time and title, or why there is none. */
 export function nextBookingLabel({
   isSuccess,
   bookable,
@@ -46,7 +44,6 @@ export function nextBookingLabel({
   return `${formatDate(next.startsAt, { time: true })} · ${next.title}`
 }
 
-/** The parser cell: the attached parser, the intake connector's, or why none. */
 export function parserLabelOf({
   connector,
   intakeParsers,
@@ -80,16 +77,10 @@ export function parserLabelOf({
     .join(', ')
 }
 
-/** Whether this instrument needs a parser at all, from its intake method. */
 export function needsParserOf(intakeMethod: string): boolean {
   return intakeMethodNeedsParser(intakeMethod)
 }
 
-/**
- * The intake description list: method and parser. Health and
- * last data are in the facts beside the instrument's name, so they are not
- * said again here.
- */
 export function intakeItemsOf({
   intakeMethod,
   parserLabel,
@@ -116,7 +107,6 @@ export function intakeItemsOf({
   return items
 }
 
-/** Every person the instrument record names, for one name read. */
 export function instrumentUserIds({
   instrument,
   history,
@@ -153,10 +143,6 @@ export function instrumentUserIds({
   ]
 }
 
-/**
- * How data reaches the instrument: its health, the last committed import, the
- * next booking, what a missing parser is waiting on, and the list that says so.
- */
 export function instrumentIntake({
   instrumentId,
   intakeMethod,
@@ -220,7 +206,6 @@ export function instrumentIntake({
   }
 }
 
-/** The page's derived facts: rows, the latest calibration, and who may do what. */
 export function instrumentPageFacts({
   runs,
   calibrations,
@@ -248,7 +233,7 @@ export function instrumentPageFacts({
     projectOptions: projects ?? [],
     qualificationRows,
     requestRows,
-    // The scope lives on the instrument; the read model reports it on each row.
+
     scope:
       qualificationRows.find((row) => row.qualified_for)?.qualified_for ?? null,
     iAmQualified: qualificationRows.some(

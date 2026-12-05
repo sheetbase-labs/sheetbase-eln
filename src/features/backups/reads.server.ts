@@ -4,12 +4,8 @@ import { BACKUP_READ_TOOL } from './cards'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
-/**
- * What the assistant can read about backups: the schedule, the newest runs,
- * how old the last good copy is and whether backups are failing. Read through
- * the same call as the API, as the signed-in person.
- */
 export const backupReadSchema = z.strictObject({})
 
 export function backupReadDefs(): ProviderToolDef[] {
@@ -27,11 +23,11 @@ export const isBackupReadTool = (name: string): boolean =>
 
 export async function runBackupReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is immediately checked by backupReadSchema before use.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
-  const parsed = backupReadSchema.safeParse(args ?? {})
+  const parsed = backupReadSchema.safeParse(args)
 
   if (!parsed.success) return { text: invalid(parsed.error), isError: true }
 

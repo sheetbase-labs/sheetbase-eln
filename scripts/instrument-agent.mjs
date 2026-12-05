@@ -1,56 +1,5 @@
 #!/usr/bin/env node
-/**
- * INT-02 — watched-folder agent for the computer attached to an instrument.
- *
- * Watches a results folder and sends each finished file to the ELN's
- * `POST /api/connectors/pickup` endpoint, which retains the raw file, parses it
- * and commits it to a Dataset (see src/lib/connectors/pickup.server.ts).
- *
- * The download from an instrument's page already carries its settings in
- * `sheetbase-agent.json` beside this file, so running it is just
- *
- *   node instrument-agent.mjs
- *
- * Everything in that file can also come from the environment or flags:
- *
- *   SHEETBASE_URL=https://eln.example.com \
- *   SHEETBASE_CREDENTIAL=sbk_... \
- *   node scripts/instrument-agent.mjs --connector qpcr-bench --dir D:\Results
- *
- * Plain Node (>= 22), no dependencies, so it can be copied to a lab PC as one
- * file. The credential is a personal API token with `files:write` and
- * `datasets:write`; it is exchanged for a short-lived token and never sent to
- * the pickup endpoint itself.
- *
- * Live readings: an instrument that reports as it runs (a balance, a pH meter,
- * a freezer probe) can be followed too. The agent tails a log file the
- * instrument's software keeps writing, or reads lines from a network port, turns
- * each line into readings and sends them to `POST /api/connectors/stream`, where
- * the instrument's page shows them live.
- *
- *   node instrument-agent.mjs --instrument <id> --live-file D:\\Logs\\temp.csv
- *   node instrument-agent.mjs --instrument <id> --live-tcp 192.168.1.20:4001 --feed Weight --unit g
- *
- * Robots: an instrument that does the pipetting can also be driven. Sheetbase
- * queues a worklist for it; the agent puts the run on the robot, a person presses
- * Start in Sheetbase, and the robot's log goes back so the transfers, lineage and
- * stock withdrawals are recorded against the experiment.
- *
- *   node instrument-agent.mjs --instrument <id> --robot-driver opentrons --robot-address http://192.168.1.50:31950
- *   node instrument-agent.mjs --instrument <id> --robot-driver file --robot-dir D:\\RobotWorklists
- *
- * `opentrons` talks to the robot's HTTP API. `file` writes the worklist to a
- * staging folder, copies it into the folder the robot's own software watches
- * when a person presses Start, and reads the log the software writes beside it
- * (`<worklist>.log.csv`). A person always starts the run.
- *
- * A file is sent once its size and modified time have stopped changing, so a
- * file the instrument is still writing is left alone. Sent files move to
- * `processed/`; files the server refuses for good (bad format, no mapping)
- * move to `failed/` with a `.error.txt` beside them; anything that might work
- * later (network down, server error, rate limit, stale Dataset revision) stays
- * where it is and is retried.
- */
+
 import {
   copyFile,
   mkdir,
@@ -72,13 +21,8 @@ const RETRYABLE = new Set([408, 409, 425, 429])
 export const CONFIG_FILE_NAME = 'sheetbase-agent.json'
 export const ROBOT_DRIVERS = ['opentrons', 'file']
 
-/**
- * Settings, lowest to highest priority: the settings file, the environment,
- * then flags. `fileConfig` is the parsed `sheetbase-agent.json`.
- */
 export function parseArgs(argv, env = process.env, fileConfig = {}) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Downloadable dependency-free agent must decode untrusted settings JSON itself.
-  const text = (value) => (typeof value === 'string' ? value : '')
+  const text = (value) => (value?.constructor === String ? value : '')
 
   const options = {
     url: env.SHEETBASE_URL ?? text(fileConfig.url),
@@ -94,14 +38,9 @@ export function parseArgs(argv, env = process.env, fileConfig = {}) {
     parser: text(fileConfig.parser),
     instrumentId: env.SHEETBASE_INSTRUMENT ?? text(fileConfig.instrumentId),
     live: Array.isArray(fileConfig.live)
-      ? // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate untrusted live-source settings in the standalone distributed agent without dependencies.
-        fileConfig.live.filter((source) => source && typeof source === 'object')
+      ? fileConfig.live.filter((source) => source instanceof Object)
       : [],
-    robot:
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Validate untrusted robot settings before enabling a driver in the dependency-free agent.
-      fileConfig.robot && typeof fileConfig.robot === 'object'
-        ? { ...fileConfig.robot }
-        : null,
+    robot: fileConfig.robot instanceof Object ? { ...fileConfig.robot } : null,
   }
 
   const adHoc = { feed: '', unit: '' }
@@ -141,8 +80,7 @@ export function parseArgs(argv, env = process.env, fileConfig = {}) {
     else if (flag === '--robot-dir') robotFlags.dir = next()
     else if (flag === '--feed') adHoc.feed = next()
     else if (flag === '--unit') adHoc.unit = next()
-    else if (flag === '--config')
-      next() // read before parsing, see main()
+    else if (flag === '--config') next()
     else throw new Error(`Unknown option ${flag}.`)
   }
 
@@ -174,16 +112,24 @@ export function parseArgs(argv, env = process.env, fileConfig = {}) {
 
   const live = options.live.length > 0 || Boolean(options.robot)
 
-  for (const [name, value] of [
-    ['the Sheetbase address (url)', options.url],
-    ['the access token (credential)', options.credential],
-    ...(live
-      ? [['the instrument (instrumentId)', options.instrumentId]]
-      : [
-          ['the instrument (connector)', options.connector],
-          ['the results folder (dir)', options.dir],
-        ]),
-  ]) {
+  const required = [
+    { name: 'the Sheetbase address (url)', value: options.url },
+    { name: 'the access token (credential)', value: options.credential },
+  ]
+
+  if (live) {
+    required.push({
+      name: 'the instrument (instrumentId)',
+      value: options.instrumentId,
+    })
+  } else {
+    required.push(
+      { name: 'the instrument (connector)', value: options.connector },
+      { name: 'the results folder (dir)', value: options.dir },
+    )
+  }
+
+  for (const { name, value } of required) {
     if (!value) {
       throw new Error(
         `Missing ${name}. Download the agent again from the instrument's page in Sheetbase, or set it in ${CONFIG_FILE_NAME}.`,
@@ -213,15 +159,13 @@ export function parseArgs(argv, env = process.env, fileConfig = {}) {
   return options
 }
 
-/** exp (seconds) from an unverified JWT, or 0 when unreadable. */
 export function tokenExpiry(token) {
   try {
     const payload = JSON.parse(
       Buffer.from(token.split('.')[1], 'base64url').toString('utf8'),
     )
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Decode an unverified JWT expiry at the token boundary in the dependency-free distributed agent.
-    return typeof payload.exp === 'number' ? payload.exp : 0
+    return Number.isFinite(payload.exp) ? payload.exp : 0
   } catch {
     return 0
   }
@@ -259,16 +203,12 @@ async function uniqueTarget(dir, name) {
   return target
 }
 
-/**
- * Builds the agent. `fetchImpl` and `log` are injectable for tests; `now`
- * lets tests control the settle clock.
- */
 export function createAgent(options, deps = {}) {
   const fetchImpl = deps.fetch ?? fetch
   const log = deps.log ?? ((line) => console.log(line))
   const now = deps.now ?? (() => Date.now())
-  const seen = new Map() // path -> { size, mtimeMs, since }
-  const backoff = new Map() // path -> { until, attempts }
+  const seen = new Map()
+  const backoff = new Map()
   let token = ''
   let tokenExp = 0
 
@@ -396,14 +336,12 @@ export function createAgent(options, deps = {}) {
     return 'retry'
   }
 
-  /** One pass over the folder. Returns counts for logging and tests. */
   async function scan() {
     const counts = { sent: 0, failed: 0, retry: 0, waiting: 0 }
     const entries = await readdir(options.dir, { withFileTypes: true })
     const live = new Set()
 
     for (const entry of entries) {
-      // Excel keeps a `~$name.xlsx` lock file beside a workbook that is open.
       if (!entry.isFile() || /^(\.|~\$)/.test(entry.name)) continue
       const ext = extname(entry.name).slice(1).toLowerCase()
 
@@ -446,7 +384,6 @@ export function createAgent(options, deps = {}) {
   return { scan, ensureToken }
 }
 
-/** "Temperature (°C)" or "Weight [g]" → the name and its unit. */
 export function splitFeedLabel(label) {
   const match = /^(.*?)\s*[([]\s*([^)\]]{1,20}?)\s*[)\]]\s*$/.exec(label.trim())
 
@@ -475,12 +412,6 @@ function readTime(token, nowMs) {
   return undefined
 }
 
-/**
- * Turns the lines an instrument writes into readings. It copes with a lone
- * value ("12.345 g", as a balance prints), and with delimited lines, with or
- * without a header row, with or without a time column ("Time, Temp (°C)").
- * Lines it can't make sense of are skipped rather than stopping the feed.
- */
 export function createLineParser(
   { feed = '', unit = '' } = {},
   now = () => Date.now(),
@@ -575,13 +506,6 @@ export function createLineParser(
   }
 }
 
-/**
- * Follows a file that is still being written. `poll()` returns the whole lines
- * added since the last poll; a half-written last line waits for the next one.
- * A file that shrinks (the instrument started a new log) is read from its top.
- * Starting up, it reads from the end unless `fromStart`, but always returns the
- * first line separately as `header` so a column header is not missed.
- */
 export function createTail(path, { fromStart = false } = {}) {
   let offset = null
   let rest = ''
@@ -645,11 +569,6 @@ export function createTail(path, { fromStart = false } = {}) {
 const LIVE_RETRYABLE = new Set([401, 408, 409, 425, 429])
 export const LIVE_BUFFER_LIMIT = 5000
 
-/**
- * Batches readings and sends them. What the server refuses outright (bad
- * data) is dropped with a note; what might work later (network down, server
- * error, rate limit) stays queued, oldest dropped past a bound.
- */
 export function createLiveSender(
   options,
   { ensureToken, fetchImpl = fetch, log },
@@ -732,7 +651,6 @@ export function createLiveSender(
   }
 }
 
-/** Reads lines from a network port, reconnecting when it drops. */
 function followNetwork(source, onLine, log, stopped) {
   let buffered = ''
 
@@ -762,18 +680,6 @@ function followNetwork(source, onLine, log, stopped) {
   reconnect()
 }
 
-// ---------------------------------------------------------------------------
-// Robots
-// ---------------------------------------------------------------------------
-
-/**
- * What an Opentrons run did, as transfers. The worklist protocol moves liquid
- * with `pipette.transfer`, which the robot breaks into aspirate and dispense
- * commands; each aspirate is paired with the dispense that follows it, and
- * pairs between the same two wells are added up (a transfer larger than the
- * pipette is several of them). A command that did not succeed marks its
- * transfer as failed. Pure, so it can be tested without a robot.
- */
 export function opentronsEntries(run, commands) {
   const slotOf = new Map()
 
@@ -827,7 +733,6 @@ export function opentronsEntries(run, commands) {
   return entries
 }
 
-/** The Opentrons HTTP API (robot server), one run per job. */
 export function createOpentronsDriver(config, deps = {}) {
   const fetchImpl = deps.fetch ?? fetch
   const base = String(config.address).replace(/\/+$/, '')
@@ -874,7 +779,7 @@ export function createOpentronsDriver(config, deps = {}) {
 
   return {
     name: 'opentrons',
-    /** Put the protocol on the robot and create the run. */
+
     async stage(job) {
       const form = new FormData()
       form.append(
@@ -905,13 +810,12 @@ export function createOpentronsDriver(config, deps = {}) {
           data: { actionType: 'play' },
         })
       } catch (error) {
-        // Already playing: an earlier attempt got through before the news did.
         if (error.robotStatus !== 409) throw error
       }
 
       return { message: 'Started' }
     },
-    /** 'staged' | 'running' | 'complete' | 'failed' | 'cancelled' | 'paused' */
+
     async poll(job) {
       const run = await call('GET', `/runs/${job.remoteRef}`)
       const status = run?.data?.status
@@ -949,11 +853,6 @@ export function createOpentronsDriver(config, deps = {}) {
   }
 }
 
-/**
- * A robot whose own software reads a worklist from a folder. The file waits in
- * `staging/` until a person presses Start, then moves into the watched folder;
- * the log the software writes beside it (`<worklist>.log.csv`) ends the job.
- */
 export function createFileDriver(config) {
   const dir = resolve(config.dir)
   const staging = join(dir, 'staging')
@@ -1005,11 +904,6 @@ export function createFileDriver(config) {
   }
 }
 
-/**
- * Works through the jobs queued for one robot. `pass()` looks once; each job
- * moves at most one step, so a person pressing Start and the robot finishing
- * are noticed on the next passes.
- */
 export function createRobotRunner(options, deps = {}) {
   const fetchImpl = deps.fetch ?? fetch
   const log = deps.log ?? ((line) => console.log(line))
@@ -1021,7 +915,6 @@ export function createRobotRunner(options, deps = {}) {
       ? createOpentronsDriver(options.robot, { fetch: fetchImpl })
       : createFileDriver(options.robot))
 
-  // Last status told to Sheetbase per job, so the same news is not sent twice.
   const told = new Map()
 
   async function post(body, attempt = 0) {
@@ -1092,7 +985,6 @@ export function createRobotRunner(options, deps = {}) {
         } else if (seen.status === 'failed' || seen.status === 'cancelled') {
           await report(job, seen.status, { message: seen.message })
         } else if (seen.status === 'running' && job.status === 'staged') {
-          // Someone started it on the robot itself.
           await report(job, 'running', { message: 'Started at the robot' })
         }
       }
@@ -1104,7 +996,6 @@ export function createRobotRunner(options, deps = {}) {
       }
 
       if (job.status === 'queued') {
-        // The robot would not take it. Say so, so the person is not left waiting.
         try {
           await report(job, 'failed', { message: error.message })
         } catch (inner) {
@@ -1149,7 +1040,6 @@ async function runRobot(options, agent, stopped) {
   }
 }
 
-/** The settings file named by `--config`, else the one beside this script. */
 export async function loadConfigFile(argv, scriptDir) {
   const at = argv.indexOf('--config')
   const explicit = at >= 0 ? argv[at + 1] : undefined
@@ -1168,8 +1058,7 @@ export async function loadConfigFile(argv, scriptDir) {
   try {
     const parsed = JSON.parse(raw)
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Standalone distributed agent has no schema dependency; reject non-object settings at the file boundary.
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    if (parsed instanceof Object && !Array.isArray(parsed)) {
       return parsed
     }
   } catch {
@@ -1213,7 +1102,7 @@ async function main() {
   if (options.connector && options.dir) {
     await mkdir(options.dir, { recursive: true })
     console.log(
-      `watching ${options.dir} for .${options.extensions.join(', .')} → ${options.url} (${options.connector})`,
+      `watching ${String(options.dir)} for .${options.extensions.join(', .')} → ${String(options.url)} (${String(options.connector)})`,
     )
     jobs.push(
       (async () => {

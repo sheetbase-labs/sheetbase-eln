@@ -16,11 +16,6 @@ import { RecordLink } from '#/components/scientific/record-link'
 import { RowList } from '#/components/ui/row'
 import { StatusBadge } from '#/components/scientific/status-badge'
 
-/**
- * The contextual inspector is a content container: routes pass typed tab
- * content, so these stories pass fixture sections rather than mocked data.
- * It fills the height its surface gives it, hence the sized frame.
- */
 const tabs: InspectorTab[] = [
   {
     id: 'properties',
@@ -166,10 +161,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Loaded experiment with five tabs; the identity header stays pinned. */
 export const Default: Story = {}
 
-/** No selection: the panel states it rather than showing empty tabs. */
 export const NoSelection: Story = { args: { state: 'no-selection' } }
 
 export const Skeleton: Story = { args: { state: 'skeleton' } }
@@ -180,7 +173,6 @@ export const PermissionDenied: Story = {
   args: { state: 'permission-denied' },
 }
 
-/** A tab with a badge suffix and no status slot. */
 export const CountBadges: Story = {
   args: {
     tabs: tabs.map((tab) =>
@@ -194,15 +186,12 @@ export const CountBadges: Story = {
   },
 }
 
-/** A different tab opens first when `defaultTab` names it. */
 export const DefaultTab: Story = {
   args: { defaultTab: 'checks' },
 }
 
-/** The notebook inspector skips the header: the title sits above the canvas. */
 export const Headerless: Story = {
   args: { hideHeader: true, tabs: tabs.slice(0, 2) },
 }
 
-/** No tabs at all — the panel shows only its header. */
 export const NoTabs: Story = { args: { tabs: [] } }

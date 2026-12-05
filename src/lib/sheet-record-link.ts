@@ -1,9 +1,3 @@
-/**
- * CORE-04.3 link/unlink a Sheet Record-reference cell.
- *
- * Persists the Record UUID through the column's authoritative write-back
- * target. Does not call `create_record_link`.
- */
 import type { DataClient } from './data-client'
 import { createDataClient } from './data-client'
 import type { RecordReferenceCellContract } from './record-reference-cell'

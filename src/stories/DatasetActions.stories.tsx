@@ -27,13 +27,6 @@ import {
   withApiReads,
 } from './screen-stories'
 
-/**
- * The dataset page's actions and panels that sit beside the grid
- * (`src/components/datasets/`): the list inspector and its issue buttons, the
- * column panel, archive and restore, the move to a newer model version, "Run
- * pipeline…" and citing a snapshot in a notebook. Each is shown at rest and in
- * the state that changes what it offers.
- */
 const DATASET_ID = '0198d970-e266-4000-8000-000000000d01'
 
 const meta = {
@@ -100,8 +93,6 @@ function inside(queryClient: QueryClient, width = 360) {
   )
 }
 
-// --- Dataset list inspector -------------------------------------------------
-
 export const InspectorValid: Story = {
   render: () => <DatasetInspector dataset={clean} />,
   decorators: [inside(client({}))],
@@ -128,8 +119,6 @@ export const NoIssueActions: Story = {
   ),
   decorators: [inside(client({}))],
 }
-
-// --- Column inspector -------------------------------------------------------
 
 const column = {
   field_id: 'f-vcd',
@@ -218,8 +207,6 @@ export const ColumnMissingUnitReadOnly: Story = {
   decorators: [inside(columnClient(null))],
 }
 
-// --- Archive and restore ----------------------------------------------------
-
 const archiveClient = client({
   data: [
     {
@@ -269,7 +256,6 @@ export const ArchiveDialogRefused: Story = {
   ),
   decorators: [inside(archiveClient, 240)],
   play: async () => {
-    // The stub answers no read, so confirming shows the refusal inline.
     await userEvent.click(
       await screen.findByRole('button', { name: 'Archive' }),
     )
@@ -305,8 +291,6 @@ export const ArchiveHiddenWithoutEdit: Story = {
   ),
   decorators: [inside(archiveClient, 320)],
 }
-
-// --- Model upgrade ----------------------------------------------------------
 
 const position = {
   datasetRevision: 7,
@@ -431,8 +415,6 @@ export const ModelUpgradeNothingNewer: Story = {
   ],
 }
 
-// --- Run pipeline -----------------------------------------------------------
-
 const pipeline: PipelineListRow = {
   id: 'pl-1',
   workspace_id: 'ws-1',
@@ -508,8 +490,6 @@ export const RunPipelineNoCandidates: Story = {
   ),
   decorators: [inside(pipelineClient([]), 320)],
 }
-
-// --- Cite a snapshot --------------------------------------------------------
 
 const snapshot: SnapshotVersion = {
   id: 'dv-9',

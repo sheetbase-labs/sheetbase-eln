@@ -2,12 +2,6 @@ import { z } from 'zod'
 
 import type { NotebookTemplateConfiguration } from './notebook-template'
 
-/**
- * A notebook template as the assistant drafts it: plain steps, notes, checklists
- * and callouts, optionally grouped under named parts. The builder turns that
- * into the configuration a template version stores, with fresh identities, so
- * the model never has to produce an id.
- */
 const partName = z
   .string()
   .min(1)
@@ -106,7 +100,6 @@ const paragraphs = (text: string) =>
       content: [{ type: 'text' as const, text: paragraph }],
     }))
 
-/** What the card shows: how many of each kind of block the draft holds. */
 export function describeTemplateDraft(input: DraftInput): string[] {
   const counts = new Map<TemplateDraftBlock['type'], number>()
 
@@ -145,10 +138,6 @@ function baseFor(id: string, order: number, partId: string | undefined) {
   return partId ? { ...base, partId } : base
 }
 
-/**
- * The configuration for a template version. `newId` is injected so a test can
- * make the ids predictable.
- */
 export function buildTemplateConfiguration(
   input: DraftInput,
   newId: () => string = () => crypto.randomUUID(),
@@ -183,10 +172,6 @@ export function buildTemplateConfiguration(
 
     switch (block.type) {
       case 'step': {
-        // A notebook template cannot hold procedure steps: those belong to a
-        // protocol record, and an experiment only takes them from a pinned
-        // protocol. Steps become a checklist, each item timed when it has a
-        // length, so the template can start an experiment.
         const item: ChecklistItem = {
           id: newId(),
           text: block.text,

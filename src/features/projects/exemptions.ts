@@ -1,8 +1,3 @@
-/**
- * The objects of this area that are not on the token API, each with the
- * technical reason. Everything else in the area is declared in
- * `operations.ts` or `api-tables.ts`.
- */
 export const PROJECTS_NOT_EXPOSED = {
   change_events:
     'The raw audit log, which can hold session addresses. Read it through audit_events, export_audit_log and event_stream_page, which leave those out and apply who may read admin entries.',

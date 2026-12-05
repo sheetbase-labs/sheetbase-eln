@@ -1,9 +1,3 @@
-/**
- * PLAT-01 — restore verification evidence. `verifyRestoredDatabase` must
- * accept a fully-migrated, healthy database and reject a restored backup
- * that is missing core schema, RLS guards or the RPC surface — i.e. it must
- * detect an unusable backup rather than merely checking that a file exists.
- */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
@@ -40,8 +34,6 @@ describe('restore verification', () => {
   })
 
   it('rejects a restored database that lost a core table', async () => {
-    // The drill database is disposable; no transaction needed. Restore the
-    // name in finally so this suite always leaves the schema intact.
     await context.migrator.query(
       'ALTER TABLE api.connector_runs RENAME TO connector_runs_drill_hidden',
     )
@@ -290,7 +282,7 @@ describe('populated producer-to-replacement recovery', () => {
         const projects = await request.query(
           'SELECT count(*)::int AS n FROM api.projects',
         )
-        expect(projects.rows).toEqual([{ n: 1 }]) // The drill's write probe rolled back.
+        expect(projects.rows).toEqual([{ n: 1 }])
         const admin = new Client({
           host: restored,
           user: 'postgres',
@@ -313,8 +305,7 @@ describe('populated producer-to-replacement recovery', () => {
       expect(await readFile(join(restored!, 'objects', storageKey))).toEqual(
         bytes,
       )
-      // A fresh valid archive with same-size changed bytes must fail the per-object hash,
-      // even when its archive hash is honestly updated in the manifest.
+
       await writeFile(join(store, storageKey), Buffer.alloc(bytes.length, 'x'))
       const archive = join(backups, `${pointer.prefix}-objects.tar.gz`)
       execFileSync('tar', ['-czf', archive, '-C', store, '.'])

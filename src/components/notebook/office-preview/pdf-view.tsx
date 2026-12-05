@@ -4,7 +4,6 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { Button } from '#/components/ui/button'
 import { t } from '#/copy'
 
-/** A PDF drawn by pdf.js, one page at a time. */
 export default function PdfView({
   bytes,
   name,
@@ -44,7 +43,6 @@ export default function PdfView({
           void task.destroy()
         }
 
-        // Import can finish after unmount; the newly acquired task still needs release.
         if (lifetime.cancelled) lifetime.destroy()
         const opened = await task.promise
 

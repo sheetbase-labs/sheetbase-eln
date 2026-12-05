@@ -1,9 +1,3 @@
-/**
- * Plates side by side: the plates analysed in one experiment in one table, so a
- * second plate of an assay reads against the first without copying a number. One
- * column per plate, newest first: quality, Z′, signal to background, hits, whether
- * it was read with the assay's remembered setup, and the potency of each sample.
- */
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -33,7 +27,6 @@ import { fmt, qcTone, qualityLabel } from './plates-shared'
 
 const client = notebookDataClient
 
-/** A sample's potency on one plate, or why there is none. */
 function potencyOf(run: PlateRunRow): Map<string, string> {
   const found = new Map<string, string>()
 
@@ -85,7 +78,6 @@ export function PlateCompare({ runs }: { runs: PlateRunRow[] }) {
     [designs],
   )
 
-  // Samples that have a fitted curve or tried to, in the order the plates list them.
   const samples = useMemo(() => {
     const found = new Map<string, string>()
 

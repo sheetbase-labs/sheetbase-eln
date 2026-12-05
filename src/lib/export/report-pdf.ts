@@ -1,8 +1,3 @@
-/**
- * A generated report as a PDF: the same title, numbered sections and source
- * lines as the stored HTML, with the version and fingerprint on every page so
- * a printed copy can be matched to the record.
- */
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import type { PDFFont, PDFPage } from 'pdf-lib'
 
@@ -26,7 +21,6 @@ interface Fonts {
   mono: PDFFont
 }
 
-/** Break a line of words so each piece fits the width, in the font used. */
 function wrapLines(
   text: string,
   font: PDFFont,
@@ -41,7 +35,6 @@ function wrapLines(
 
     let piece = word
 
-    // A single word wider than the line (a digest) is cut where it overflows.
     while (font.widthOfTextAtSize(piece, size) > width) {
       let cut = piece.length - 1
 

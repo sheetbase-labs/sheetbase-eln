@@ -50,12 +50,6 @@ function startErrorMessage(error: Error): string {
   )
 }
 
-/**
- * Start a notebook from a published template version. Calls
- * `instantiate_notebook_template_version`, which pins the version on the new
- * record, then opens the notebook. One idempotency key per opening of the
- * dialog, so a double click never makes two notebooks.
- */
 export function UseTemplateDialog({
   templateName,
   version,
@@ -63,7 +57,7 @@ export function UseTemplateDialog({
   variant = 'primary',
 }: {
   templateName: string
-  /** The published version to start from; null when none is published yet. */
+
   version: NotebookTemplateVersion | null
   size?: 'sm' | 'md'
   variant?: 'primary' | 'secondary'
@@ -161,8 +155,6 @@ export function UseTemplateDialog({
       })
     },
     onError: (error) => {
-      // Mint a new key so a corrected form is not answered with the earlier
-      // refusal.
       setIdempotencyKey(crypto.randomUUID())
       toast.error(startErrorMessage(error))
     },
@@ -175,7 +167,6 @@ export function UseTemplateDialog({
     start.mutate()
   }
 
-  // A version with no sections would start an empty notebook.
   const empty =
     version !== null && version.configuration.placements.length === 0
 

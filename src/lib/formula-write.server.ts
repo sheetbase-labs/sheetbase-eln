@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { compileFormula } from '@sheetbase-labs/sheetbase-table'
 
 import { env } from '#/env.server'
-import type { JsonValue } from '#/lib/workspace-admin'
+import type { JsonObject, JsonValue } from '#/lib/workspace-admin'
 import { getAppSession } from '#/lib/auth'
 import {
   buildPersistedFormulaArtifact,
@@ -39,7 +39,7 @@ export const formulaWriteInput = z.discriminatedUnion('operation', [
     target,
     ...versions,
     expectedFormulaVersion: z.number().int().positive(),
-    replacement: z.unknown(),
+    replacement: z.json(),
   }),
 ])
 
@@ -53,11 +53,7 @@ export interface FormulaWriteDeps {
     text: string,
     values: unknown[],
   ) => Promise<QueryResult<T>>
-  trustedWrite: (
-    actor: string,
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The write body is the JSON `apply_trusted_formula_write` accepts; that function's own contract names its keys.
-    write: Record<string, unknown>,
-  ) => Promise<JsonValue>
+  trustedWrite: (actor: string, write: JsonObject) => Promise<JsonValue>
 }
 
 type TableContext = {
@@ -128,7 +124,7 @@ export async function executeFormulaWrite(
             WHERE table_id=$1 AND lifecycle='active' ORDER BY display_order,id`,
           [candidate.id],
         ),
-        // The generated identifier is checked against the closed grammar.
+
         deps.query<{ id: string }>(
           `SELECT id FROM api."${candidate.resource_name}" ORDER BY created_at,id LIMIT 10001`,
           [],
@@ -154,8 +150,7 @@ export async function executeFormulaWrite(
 
   if (!targetMaps) throw new Error('Formula target map is unavailable.')
 
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type, anti-slop/no-known-value-widening -- The write body is assembled per operation from the parsed formula artifact and its replacement, and is handed straight to `apply_trusted_formula_write`.
-  const write: Record<string, unknown> = {
+  const write: JsonObject = {
     operation: input.operation,
     target: input.target,
     expectedSchemaVersion: input.expectedSchemaVersion,
@@ -184,8 +179,6 @@ export async function executeFormulaWrite(
           code: 'invalid_formula',
         })
 
-      // Normalization is a compatibility check, not persisted meaning: the
-      // engine must accept the expression the server is about to store.
       try {
         compileFormula(parsed.artifact.engineExpression)
       } catch {
@@ -196,13 +189,14 @@ export async function executeFormulaWrite(
       }
     }
 
-    write.artifact = buildPersistedFormulaArtifact(parsed, table.id)
+    write.artifact = z
+      .json()
+      .parse(buildPersistedFormulaArtifact(parsed, table.id))
   }
 
   return deps.trustedWrite(actor, write)
 }
 
-/** A database refusal as `pg` reports it: a SQLSTATE code, and sometimes a status. */
 const codedErrorSchema = z.object({
   code: z.string().optional(),
   status: z.number().optional(),

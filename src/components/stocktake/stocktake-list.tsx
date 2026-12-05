@@ -1,7 +1,3 @@
-/**
- * The Stocktake page: counts that are open or finished, and the dialog that
- * starts a new one.
- */
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -63,7 +59,6 @@ const FILTERS = [
   'cancelled',
 ] as const satisfies readonly Filter[]
 
-/** True for the tab keys the filter bar offers. */
 function isFilter(value: string): value is Filter {
   return FILTERS.some((filter) => filter === value)
 }
@@ -74,9 +69,7 @@ interface PlaceOption {
   label: string
 }
 
-/** Every part of the storage tree a count can cover, that holds at least one box. */
-// react-doctor-disable-next-line react-doctor/only-export-components -- Exported so the storage-tree walk is unit-tested without rendering the list.
-export function placeOptions(tree: StorageTree): PlaceOption[] {
+function placeOptions(tree: StorageTree): PlaceOption[] {
   const hasBox = new Map<string, boolean>()
 
   const check = (id: string): boolean => {
@@ -121,12 +114,11 @@ export function placeOptions(tree: StorageTree): PlaceOption[] {
 
 interface ItemSummaryWire {
   stocktake_id: string
-  /** The database's `chk_stocktake_items_state` check holds the item state. */
+
   state: StocktakeItemState
   resolved_at: string | null
 }
 
-/** One summary per count, from the lightweight item rows. */
 async function fetchSummaries(): Promise<Map<string, StocktakeSummary>> {
   const rows = await client.list<ItemSummaryWire>(
     'stocktake_items',
@@ -282,7 +274,6 @@ export function StartCountDialog({
   )
 }
 
-/** How one count's outcome reads in the list. */
 interface StocktakeResult {
   tone: 'ok' | 'warn' | 'none'
   label: string

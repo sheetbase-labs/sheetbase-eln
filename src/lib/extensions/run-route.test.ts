@@ -1,8 +1,5 @@
 // @vitest-environment node
-/**
- * The request limits of a plugin’s routes are the plugin’s own settings, and
- * by default there are none on rate.
- */
+
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import type { ExtensionRunRouteDeps } from './run-route.server'
@@ -111,7 +108,6 @@ describe('plugin calls', () => {
   })
 
   it('refuse more data than the plugin is set up to take, naming where to change it', async () => {
-    // 0.001 MB is about a kilobyte.
     const { send, executePython } = setup({ dataMb: 0.001 })
 
     const big = {

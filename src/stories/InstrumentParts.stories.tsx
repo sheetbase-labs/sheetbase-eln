@@ -38,13 +38,6 @@ import { parserSettingsQueryKeys } from '#/lib/parser-settings'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
 import type { ReadSeed } from './screen-stories'
 
-/**
- * The instrument page's parts (`src/components/instruments/`): the notices
- * for an instrument that is not delivering data, the data-intake setup and the
- * folder agent, the live readings chart, and taking an instrument out of
- * service. They are one file because they are all pieces of one page; each
- * story shows the state that changes what the piece says.
- */
 const INSTRUMENT_ID = '0198d970-e266-4000-8000-000000000a01'
 const CONNECTOR_ID = '0198d970-e266-4000-8000-000000000c01'
 
@@ -107,8 +100,6 @@ const down: InstrumentRow = {
 }
 
 const names = { userLabel: () => 'Ada Okafor' }
-
-// --- Delivery and parser notices -------------------------------------------
 
 export const DeliveryFailed: Story = {
   render: () => (
@@ -183,8 +174,6 @@ export const ParserDraftNoEditRights: Story = {
   decorators: [inside(empty())],
 }
 
-// --- Qualification request --------------------------------------------------
-
 export const QualificationRequest: Story = {
   render: () => (
     <RequestQualificationButton
@@ -206,9 +195,6 @@ export const QualificationRequested: Story = {
   decorators: [inside(empty(), 240)],
 }
 
-// --- Folder agent -----------------------------------------------------------
-
-/** The line with a check-in already recorded beside it. */
 const CHECKED_IN: AgentStatus = {
   downloaded: true,
   running: true,
@@ -218,7 +204,6 @@ const CHECKED_IN: AgentStatus = {
 const agentStatus = (status: AgentStatus | null): ReadSeed[] =>
   status ? [{ key: agentQueryKeys.status(CONNECTOR_ID), value: status }] : []
 
-/** The status line, with its own sr-only note for the state before a check-in. */
 const agentLine = (status: AgentStatus | null) => (
   <div className="flex items-center gap-2">
     <AgentStatusLabel />
@@ -299,8 +284,6 @@ export const AgentDownloadNoAccess: Story = {
   render: () => <AgentDownload connectorId={CONNECTOR_ID} canManage={false} />,
   decorators: [inside(empty())],
 }
-
-// --- Intake setup -----------------------------------------------------------
 
 const projectReads: ReadSeed[] = [
   {
@@ -420,8 +403,6 @@ export const IntakeSetupAgentStep: Story = {
   ],
 }
 
-// --- Live readings ----------------------------------------------------------
-
 const feedAt = (seconds: number) =>
   new Date(Date.now() - seconds * 1000).toISOString()
 
@@ -487,8 +468,6 @@ export const LiveReadingsWithFeeds: Story = {
     <LiveReadingsSection instrument={instrument} canSetUp canSetLimits />
   ),
   decorators: [
-    // The page polls every few seconds; a poll that never answers leaves the
-    // seeded readings on screen.
     withApiReads('pending'),
     inside(
       seeded([
@@ -555,8 +534,6 @@ export const LiveSetup: Story = {
     ),
   ],
 }
-
-// --- Out of service ---------------------------------------------------------
 
 const serviceLog: ServiceLogRow[] = [
   {

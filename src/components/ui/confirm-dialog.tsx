@@ -3,12 +3,6 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { Button } from './button'
 import { DialogClose, DialogContent, DialogFooter } from './dialog'
 
-/**
- * UI port (roadmap-4/ui-app3): a confirmation dialog with the shape the legacy
- * AlertDialog had (Trigger / Content / Header / Title / Description / Footer /
- * Cancel / Action), implemented on app-3's v3 Dialog so screens can move off the
- * legacy kit without rewriting their structure.
- */
 export const ConfirmDialog = DialogPrimitive.Root
 
 export function ConfirmDialogContent({
@@ -32,15 +26,12 @@ export function ConfirmDialogTrigger({
   React.ComponentProps<typeof DialogPrimitive.Trigger>,
   'children' | 'render'
 > & {
-  /** `true` (default): the child element is the trigger. `false`: the trigger
-   * renders its own button and the children are its label. */
   asChild?: boolean
   children: React.ReactNode
 }) {
   if (asChild) {
     // SAFETY: `asChild` means the caller passes the element that becomes the
-    // trigger. `children` is typed `ReactNode` only because the label branch
-    // passes text.
+
     return (
       <DialogPrimitive.Trigger
         {...props}
@@ -144,5 +135,46 @@ export function ConfirmDialogAction({
     >
       {children}
     </DialogClose>
+  )
+}
+
+export function ConfirmRemoveDialog({
+  open,
+  onOpenChange,
+  title,
+  body,
+  cancelLabel,
+  confirmLabel,
+  onConfirm,
+  confirming = false,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: React.ReactNode
+  body: React.ReactNode
+  cancelLabel: React.ReactNode
+  confirmLabel: React.ReactNode
+  onConfirm: () => void
+  confirming?: boolean
+}) {
+  return (
+    <ConfirmDialog open={open} onOpenChange={onOpenChange}>
+      <ConfirmDialogContent>
+        <ConfirmDialogHeader>
+          <ConfirmDialogTitle>{title}</ConfirmDialogTitle>
+          <ConfirmDialogDescription>{body}</ConfirmDialogDescription>
+        </ConfirmDialogHeader>
+        <ConfirmDialogFooter>
+          <ConfirmDialogCancel>{cancelLabel}</ConfirmDialogCancel>
+          <ConfirmDialogAction
+            variant="danger-fill"
+            disabled={confirming}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </ConfirmDialogAction>
+        </ConfirmDialogFooter>
+      </ConfirmDialogContent>
+    </ConfirmDialog>
   )
 }

@@ -1,4 +1,3 @@
-/** Projects, experiments, review, home, search, schedule and the workspace. */
 export const projects = {
   milestoneTimeline: {
     label: 'Milestone timeline',
@@ -2664,7 +2663,7 @@ export const projects = {
       updated: 'Updated',
       archived: 'Archived',
     },
-    /** Per-type values a result carries, by the key the search service returns. */
+
     typeFields: {
       box: 'Box',
       byte_size: 'File size (bytes)',

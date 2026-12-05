@@ -14,12 +14,7 @@ import {
   proposeParameterSetSaveSchema,
 } from './cards'
 import type { ParameterSetAction, ParameterSetProposeToolName } from './cards'
-
-/**
- * Cards for parameter sets (see `cards.ts`). Each builder finds the set the
- * model named under the signed-in person's own access and returns a card that
- * says what changes. Nothing is written here; the button runs the RPC.
- */
+import type { ToolArguments } from '../define.server'
 
 type Outcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -84,8 +79,8 @@ const names = (parameters: Array<{ name: string }>) =>
 
 export async function buildParameterSetProposal(
   name: ParameterSetProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<Outcome> {
   const { client, workspaceId } = context

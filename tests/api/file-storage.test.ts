@@ -1,10 +1,3 @@
-/**
- * SCI-003 API contract proof. The file byte routes (authorize/upload/download)
- * and the metadata RPCs go through the real PostgREST + database; the admin
- * connection is used only for fixture setup, storage-object
- * manipulation, and durable-event verification. A local filesystem
- * ObjectStorage backed by a temp dir stands in for the object-storage service.
- */
 import { config } from 'dotenv'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -258,7 +251,6 @@ describe('SCI-003 file upload, download and isolation', () => {
     const body = await dlRes.text()
     expect(body).toBe(new TextDecoder().decode(bytes))
 
-    // SRCH-01.3 — CSV uploads are text-extracted for search.
     const { rows: extracted } = await admin.query<{
       extracted_text: string | null
     }>(`SELECT extracted_text FROM api.file_objects WHERE record_id=$1`, [
@@ -324,9 +316,7 @@ describe('SCI-003 file upload, download and isolation', () => {
     expect(authRes.status).toBe(201)
     const meta = await authRes.json()
     const big = new Uint8Array(2 * 1024 * 1024)
-    // Wrap the storage so putStream enforces a tiny cap regardless of the
-    // route's global 100 MiB limit, exercising the 413 + mark-missing path
-    // without streaming 100 MiB through the test.
+
     const cappedStorage: LocalFileStorage = {
       ...storage,
       putStream: (key, body) => storage.putStream(key, body, 10),
@@ -349,7 +339,7 @@ describe('SCI-003 file upload, download and isolation', () => {
   })
 
   it('rejects a checksum mismatch and marks the file missing', async () => {
-    const claimed = '0'.repeat(64) // wrong on purpose
+    const claimed = '0'.repeat(64)
     const bytes = new TextEncoder().encode('payload that will not match')
     const authRes = await handleUploadAuthorize(
       authorizeRequest(USER_A, WS_A, {
@@ -400,7 +390,7 @@ describe('SCI-003 file upload, download and isolation', () => {
       type: 'text/csv',
       bytes,
     })
-    // Workspace B user attempts download.
+
     const dlRes = await handleDownload(
       downloadRequest(meta.fileRecordId),
       meta.fileRecordId,
@@ -419,7 +409,7 @@ describe('SCI-003 file upload, download and isolation', () => {
       type: 'text/csv',
       bytes,
     })
-    // Simulate storage loss (e.g. disk cleanup) behind the boundary.
+
     const { rows } = await admin.query(
       `SELECT storage_key FROM api.file_objects WHERE record_id=$1`,
       [meta.fileRecordId],
@@ -434,7 +424,7 @@ describe('SCI-003 file upload, download and isolation', () => {
     expect(dlRes.status).toBe(404)
     const err = await dlRes.json()
     expect(err.error.code).toBe('missing')
-    // The reconcile made the state durable.
+
     const { rows: after } = await admin.query(
       `SELECT status FROM api.file_objects WHERE record_id=$1`,
       [meta.fileRecordId],
@@ -456,7 +446,6 @@ describe('SCI-003 file upload, download and isolation', () => {
     const fileId = rows[0].id
     const v0 = rows[0].version
 
-    // Quarantine.
     const q = await rpc('transition_file_status', USER_A, WS_A, {
       p_file_id: fileId,
       p_target_status: 'quarantined',
@@ -466,7 +455,7 @@ describe('SCI-003 file upload, download and isolation', () => {
     expect(q.status).toBe(200)
     const quarantined = await q.json()
     expect(quarantined.status).toBe('quarantined')
-    // Download is refused honestly.
+
     const dlQ = await handleDownload(
       downloadRequest(meta.fileRecordId),
       meta.fileRecordId,
@@ -476,7 +465,6 @@ describe('SCI-003 file upload, download and isolation', () => {
     expect(dlQ.status).toBe(410)
     expect((await dlQ.json()).error.code).toBe('quarantined')
 
-    // Restore.
     const r = await rpc('transition_file_status', USER_A, WS_A, {
       p_file_id: fileId,
       p_target_status: 'active',
@@ -484,7 +472,6 @@ describe('SCI-003 file upload, download and isolation', () => {
     })
     expect(r.status).toBe(200)
 
-    // Soft delete.
     const active = await r.json()
     const d = await rpc('transition_file_status', USER_A, WS_A, {
       p_file_id: fileId,
@@ -514,7 +501,7 @@ describe('SCI-003 file upload, download and isolation', () => {
       `SELECT id, version FROM api.file_objects WHERE record_id=$1`,
       [meta.fileRecordId],
     )
-    // active -> deleted is allowed, but deleted -> quarantined is not.
+
     const d = await rpc('transition_file_status', USER_A, WS_A, {
       p_file_id: rows[0].id,
       p_target_status: 'deleted',
@@ -553,7 +540,6 @@ describe('SCI-003 file upload, download and isolation', () => {
     })
     expect(linkRes.status).toBe(200)
 
-    // A file.created change event was emitted for the file object.
     const { rows } = await admin.query(
       `SELECT operation, entity_type, actor_user_id FROM api.change_events
        WHERE workspace_id=$1 AND entity_type='file' AND entity_uuid=(
@@ -631,8 +617,6 @@ describe('SCI-003 file upload, download and isolation', () => {
     expect(overwrite.status).toBe(409)
     expect((await overwrite.json()).error.code).toBe('checksum_mismatch')
 
-    // Even identical bytes cannot swap the retained storage identity. This
-    // reaches the transactional finalizer rather than the checksum guard.
     const retainedRetry = await handleUpload(
       uploadRequest(meta.fileRecordId, submittedBytes),
       meta.fileRecordId,
@@ -698,7 +682,7 @@ describe('SCI-003 file upload, download and isolation', () => {
       type: 'text/csv',
       bytes,
     })
-    // Workspace B experiment tries to link workspace A's file.
+
     const experimentB = await createRecord(
       USER_B,
       WS_B,
@@ -713,8 +697,7 @@ describe('SCI-003 file upload, download and isolation', () => {
       p_target_identifier: meta.fileIdentifier,
       p_link_type: 'file',
     })
-    // The same-workspace trigger rejects this (the B record cannot link to an
-    // A file because the target record is in a different workspace).
+
     expect(linkRes.status).toBeGreaterThanOrEqual(400)
   })
   it('rejects upload-authorize without a session', async () => {
@@ -1023,7 +1006,7 @@ describe('PLAT-02 file operation metrics', () => {
     expect(await downRes.text()).toBe(new TextDecoder().decode(bytes))
 
     const rendered = metrics.render()
-    // Bounded outcomes present; labels never carry filenames or ids.
+
     expect(rendered).toMatch(
       /sheetbase_file_operations_total\{operation="upload",outcome="ok"\} \d+/,
     )

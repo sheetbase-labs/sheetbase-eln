@@ -1,14 +1,3 @@
-/**
- * One kind of result across datasets. A measurement table says what a result
- * looks like; many datasets are built on it. These reads return its rows across
- * every dataset the person can open, live or pinned to snapshots, with the
- * dataset and snapshot each row came from. Declared once, so the public API,
- * the SDKs, MCP (`sheetbase.lab.act`), the assistant, pipeline actions and the
- * Results tab on a measurement table all use the same call.
- *
- * Both act as the person (or personal token) that calls them, so a dataset
- * they cannot open is never read.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

@@ -1,15 +1,3 @@
-/**
- * PLAT-05 — connector benchmarks (S3 + PostgreSQL source imports).
- *
- * Measures the real enterprise connector adapters against local deterministic
- * fixtures: an in-process S3-compatible HTTP backend (real SDK + SigV4) and an
- * isolated source PostgreSQL database in the local cluster. No external or
- * paid dependency.
- *
- * Each import runs the governed connector execution path (start run → bounded
- * source read → parse → map → validate → canonical commit → complete) and
- * reports per-stage timings read back from the run's durable stage logs.
- */
 import './lib/loadenv'
 import { Client } from 'pg'
 import type { Server } from 'node:http'
@@ -57,7 +45,6 @@ interface ConnectorState {
   fields: ReturnType<typeof datasetFieldsFromColumns>
 }
 
-/** Import-target schema fields shared by both connectors. */
 const IMPORT_FIELDS: Array<{
   key: string
   label: string
@@ -75,9 +62,6 @@ const IMPORT_FIELDS: Array<{
   { key: 'batch', label: 'Batch', logicalType: 'text', nullable: true },
 ]
 
-// ---------------------------------------------------------------------------
-// Governed RPC surface over the actor connection (same pattern as INT-03).
-// ---------------------------------------------------------------------------
 function pgDataClient(owner: Client): DataClient {
   return {
     rpc: async <T>(
@@ -313,7 +297,6 @@ async function setup(
     FIXTURE.workspace,
   )
 
-  // Project for S3 byte retention.
   const project = (
     await actor.query(
       `insert into api.projects(workspace_id,key,title)
@@ -324,7 +307,6 @@ async function setup(
     )
   ).rows[0]
 
-  // Import-target schema version + fields.
   const schema = (
     await actor.query(
       `insert into api.dataset_schema_definitions(workspace_id,key,name,created_by_user_id)
@@ -397,9 +379,6 @@ async function setup(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Stage timings from the durable run logs.
-// ---------------------------------------------------------------------------
 async function stageDurations(
   admin: Client,
   runId: string,
@@ -458,9 +437,6 @@ async function stageDurations(
   return { stages, totalMs: stages.totalMs }
 }
 
-// ---------------------------------------------------------------------------
-// In-process S3-compatible backend (real SDK traffic, SigV4 included).
-// ---------------------------------------------------------------------------
 const S3_OBJECTS: Record<string, { body: Buffer; contentType: string }> = {}
 
 function startS3Server(): Promise<Server> {
@@ -545,9 +521,6 @@ function startS3Server(): Promise<Server> {
   })
 }
 
-// ---------------------------------------------------------------------------
-// PostgreSQL source database with deterministic fixtures.
-// ---------------------------------------------------------------------------
 async function createSourceDatabase(rows: number): Promise<string> {
   const baseUrl = new URL(assertPerfEnvironment().databaseUrl)
   const admin = new Client({ connectionString: baseUrl.toString() })
@@ -595,9 +568,6 @@ async function createSourceDatabase(rows: number): Promise<string> {
   return connectorUrl.toString()
 }
 
-// ---------------------------------------------------------------------------
-// Benchmark bodies.
-// ---------------------------------------------------------------------------
 async function benchmarkConnector(
   state: ConnectorState,
   scenarios: ScenarioReport[],
@@ -633,7 +603,6 @@ async function benchmarkConnector(
           selector,
         )
 
-  // Preview (bounded source read).
   const previewSamples: number[] = []
 
   for (let i = 0; i < 3; i += 1) {
@@ -657,9 +626,6 @@ async function benchmarkConnector(
     }),
   )
 
-  // Ingest (governed run) with per-stage timing from run logs. Each sample
-  // targets a fresh output Dataset so every run is real work (an identical
-  // request would replay the prior success by digest — measured separately).
   const samples: Array<{ total: number; stages: Record<string, number> }> = []
   const replaySamples: number[] = []
   let errors = 0
@@ -695,7 +661,6 @@ async function benchmarkConnector(
     }
   }
 
-  // Dedupe/replay latency: the same request identity replays the prior success.
   try {
     const replayRequest: ConnectorImportRequest<ConnectorWire['config']> = {
       source:
@@ -890,7 +855,7 @@ async function cleanup(
     `delete from api.connectors where workspace_id=$1 and key like 'perf-%'`,
     [FIXTURE.workspace],
   )
-  // Output Datasets + immutable versions created by the imports.
+
   await admin.query(`delete from api.file_objects where workspace_id=$1`, [
     FIXTURE.workspace,
   ])
@@ -967,9 +932,6 @@ export async function runConnectorBenchmarks(): Promise<ScenarioReport[]> {
   let s3Server: Server | null = null
 
   try {
-    // Deterministic source fixtures. S3 objects stay within the delimited
-    // parser's 1000-row import cap (the product limit); the PostgreSQL source
-    // scales to 10k/50k rows.
     S3_OBJECTS['data/measurements-500.csv'] = {
       body: Buffer.from(csvFor(500)),
       contentType: 'text/csv',

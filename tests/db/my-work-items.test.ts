@@ -1,8 +1,3 @@
-/**
- * WORK-01.2 — the caller's Inbox work items. A security-invoker view: the
- * caller sees their assigned reviews, their failed pipeline runs and their
- * follows; another user and another workspace see nothing.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

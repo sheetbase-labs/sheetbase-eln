@@ -1,18 +1,3 @@
-/**
- * The lab surface of the external API: the tables token holders can read and
- * the RPCs they can call for everything built since the core API (reagent
- * orders, stocktakes, shipments, requests, workflows, legal holds and more).
- *
- * One list feeds every surface, so they cannot drift apart: the token
- * allowlist (`external-token.ts`), the OpenAPI document and docs, MCP
- * (`canonical.read` for tables, `sheetbase.lab.act` for RPCs) and the
- * integration guard test.
- *
- * Tables need `lab:read`, RPCs `lab:write` (or `lab:read` for lookups).
- * Writes act as the person a personal token belongs to; service credentials
- * can read the workspace-wide tables.
- */
-
 import type { Scope } from './api-credential-scopes'
 import {
   labRpcsFromOperations,
@@ -31,7 +16,6 @@ import {
   SAMPLE_LAB_TABLES,
 } from './lab-api-samples'
 
-/** Column or parameter type. */
 export type LabType =
   | 'uuid'
   | 'text'
@@ -47,17 +31,15 @@ export type LabType =
   | 'int[]'
   | 'uuid[]'
 
-/** name, type, required (not null / no default). */
 export type LabField = readonly [name: string, type: LabType, required: 0 | 1]
 
-/** Whether a scope lets a call change something (anything but `*:read`). */
 export const isWriteScope = (scope: Scope): boolean => !scope.endsWith(':read')
 
 export interface LabTable {
   readonly summary: string
-  /** Personal tokens only: the rows are one person's own, or a view service credentials cannot read. */
+
   readonly personal?: true
-  /** The scope that reads it, when not `lab:read` (pipelines, plugins). */
+
   readonly scope?: Scope
   readonly columns: readonly LabField[]
 }
@@ -65,28 +47,21 @@ export interface LabTable {
 export interface LabRpc {
   readonly summary: string
   readonly description: string
-  /**
-   * Most actions need `lab:write` (`lab:read` for a lookup). The few that
-   * were on the API before the lab surface (records, searches, webhooks,
-   * pipeline runs) keep the scope they always had.
-   */
+
   readonly scope: Scope
   readonly params: readonly LabField[]
-  /** `row:<table>`, `rows:<col>=<type>,…`, `list:text`, `json`, `void` or a scalar type. */
+
   readonly result: string
 }
 
-/** Parameter note text, keyed by the parameter name the RPC takes. */
 export interface LabParamNotes {
   readonly [parameter: string]: string
 }
 
-/** Lab tables, keyed by the `api` table name. */
 export interface LabTableIndex {
   readonly [table: string]: LabTable
 }
 
-/** Lab actions, keyed by RPC name. */
 export interface LabRpcIndex {
   readonly [rpc: string]: LabRpc
 }
@@ -338,7 +313,6 @@ const LAB_PARAM_NOTES_BASE: LabParamNotes = {
 }
 
 export const LAB_TABLES: LabTableIndex = {
-  // Each feature folder's tables (`src/features/<name>/feature.ts`).
   ...featureLabTables(),
   client_portal_messages: {
     summary:
@@ -2170,9 +2144,7 @@ export const LAB_TABLES: LabTableIndex = {
 
 const LAB_RPCS_HAND_WRITTEN: LabRpcIndex = {
   ...SAMPLE_LAB_RPCS,
-  // -- Core actions, so agents, plugins and MCP can do what the API can. ------
-  // These were on the API from the start under their own scopes; listing them
-  // here puts them on `sheetbase.lab.act` and in the agent permissions too.
+
   archive_record: {
     summary: 'Archive a record',
     description:
@@ -3913,11 +3885,6 @@ const LAB_RPCS_HAND_WRITTEN: LabRpcIndex = {
   },
 }
 
-/**
- * Every lab action the API offers. Hand-written entries above, plus those
- * generated from operation declarations (`#/lib/operations`); an operation
- * with a summary needs no entry here.
- */
 export const LAB_PARAM_NOTES: LabParamNotes = {
   ...INSTRUMENT_PARAM_NOTES,
   ...paramNotesFromOperations(CORE_OPERATIONS),

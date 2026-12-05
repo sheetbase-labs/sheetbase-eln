@@ -1,13 +1,3 @@
-/**
- * Run quality control: a value tracked across runs, with its limits and the
- * Westgard rules that judge each new point (migration
- * 20261107011617_instrument_data_and_run_qc).
- *
- * Reads go straight to the tables under row-level security. Every change goes
- * through an RPC, and the rules are judged in the database, so a point sent in
- * by a pipeline, the API or a plate analysis is judged the same way. This
- * module only fetches, calls and lays a chart out.
- */
 import type { DataClient } from '#/lib/data-client'
 
 export const QC_RULES = ['1-3s', '2-2s', 'R-4s', '4-1s', '10x'] as const
@@ -76,7 +66,6 @@ const SERIES_COLUMNS =
 const POINT_COLUMNS =
   'id,series_id,plate_run_id,instrument_run_id,value,at,label,z,violations,excluded,acknowledged_at,acknowledged_by_user_id,note'
 
-/** The most points one chart draws: the newest, oldest first. */
 export const QC_POINT_LIMIT = 300
 
 export interface QcScope {
@@ -225,11 +214,6 @@ export function acknowledgeQcPoint(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Chart layout
-// ---------------------------------------------------------------------------
-
-/** How far a point sits from the limits, in the words the chart colours by. */
 export type QcZone = 'centre' | 'warn' | 'out' | 'none'
 
 export function zoneOf(point: Pick<QcPointRow, 'z' | 'violations'>): QcZone {
@@ -241,13 +225,11 @@ export function zoneOf(point: Pick<QcPointRow, 'z' | 'violations'>): QcZone {
 }
 
 export interface QcChartLayout {
-  /** Value range drawn, with a little room beyond the ±3 SD lines. */
   lo: number
   hi: number
   ticks: number[]
 }
 
-/** The value range a chart needs: the ±3 SD lines when there are limits, else the data. */
 export function chartRange(
   series: Pick<QcSeriesRow, 'mean' | 'sd'>,
   points: readonly Pick<QcPointRow, 'value' | 'excluded'>[],
@@ -278,15 +260,12 @@ export function chartRange(
   return { lo, hi, ticks }
 }
 
-/** Points that broke a rule and have not been looked at. */
 export function openBreaches(points: readonly QcPointRow[]): QcPointRow[] {
   return points.filter(
     (p) => p.violations.length > 0 && p.acknowledged_at === null && !p.excluded,
   )
 }
 
-/** The metric of a plate series in the words a scientist uses is in the copy catalogue. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed QC action arrives as a caught throw or a query's error, which has no parseable domain type; this only renders whatever message it carries.
-export function qcMessage(error: unknown): string {
+export function qcMessage<Cause>(error: Cause): string {
   return error instanceof Error ? error.message : String(error)
 }

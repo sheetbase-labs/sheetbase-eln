@@ -7,12 +7,6 @@ import type { ImageAnnotation } from '#/lib/image-annotations'
 
 import { GEL } from './gel-fixture'
 
-/**
- * The annotate dialog for a notebook image. It saves only the marks, so the
- * story's save resolves without writing anything. The dialog is portalled, so
- * each story holds it open from a trigger the story owns.
- */
-
 const marked: ImageAnnotation[] = [
   { id: 'l1', kind: 'lane', x: 0.15, text: 'Ladder', color: 'yellow' },
   {
@@ -65,8 +59,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A new image: no marks yet. */
 export const Empty: Story = { render: () => <Harness initial={[]} /> }
 
-/** An image that already carries arrows, a label and a lane name. */
 export const WithMarks: Story = { render: () => <Harness initial={marked} /> }

@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { DataClient } from './data-client'
 import type {
   DatasetsAction,
@@ -8,7 +10,12 @@ import type {
 const tableHref = (definitionId: string) => `/models/${definitionId}`
 const datasetHref = (datasetId: string) => `/datasets/${datasetId}`
 
-/** Runs a dataset or measurement table card's action. Loaded only in the browser, when a button is pressed. */
+const jsonFields = z.array(z.json())
+
+function fieldsPayload(fields: TableField[]) {
+  return jsonFields.parse(structuredClone(fields))
+}
+
 export async function runDatasetsAction(
   client: DataClient,
   action: DatasetsAction,
@@ -34,13 +41,11 @@ export async function runDatasetsAction(
               p_key: action.key,
               p_name: action.name,
               p_description: action.description,
-              p_fields: action.fields,
+              p_fields: fieldsPayload(action.fields),
             },
       )
 
       if (action.parentId && action.fields.length > 0) {
-        // A table that extends another starts with the parent's columns; its
-        // own come after them.
         const inherited = await client.list<TableField>(
           'dataset_schema_version_fields',
           `?schema_version_id=eq.${encodeURIComponent(created.schema_version_id)}&order=display_order.asc`,
@@ -48,7 +53,7 @@ export async function runDatasetsAction(
 
         await client.rpc('replace_dataset_schema_version_fields', {
           p_schema_version_id: created.schema_version_id,
-          p_fields: [...inherited, ...action.fields],
+          p_fields: fieldsPayload([...inherited, ...action.fields]),
         })
       }
 
@@ -71,7 +76,7 @@ export async function runDatasetsAction(
 
       await client.rpc('replace_dataset_schema_version_fields', {
         p_schema_version_id: versionId,
-        p_fields: action.fields,
+        p_fields: fieldsPayload(action.fields),
         p_expected_revision: expectedRevision,
       })
 
@@ -153,14 +158,15 @@ export async function runDatasetsAction(
 
       return { openHref: `/datasets/${action.datasetId}/snapshots` }
     case 'dataset.plan_rows':
-      for (const key of action.keys) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each planned key is its own write; they stay one at a time so a refusal stops the loop and the keys after it stay unplanned.
-        await client.rpc('plan_dataset_row', {
-          p_dataset_id: action.datasetId,
-          p_scheduled_at: action.scheduledAt,
-          p_planned_key: key,
-        })
-      }
+      await Promise.all(
+        action.keys.map((key) =>
+          client.rpc('plan_dataset_row', {
+            p_dataset_id: action.datasetId,
+            p_scheduled_at: action.scheduledAt,
+            p_planned_key: key,
+          }),
+        ),
+      )
 
       return { openHref: datasetHref(action.datasetId) }
     case 'intake.resolve':

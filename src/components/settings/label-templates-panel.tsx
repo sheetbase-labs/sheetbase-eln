@@ -42,7 +42,6 @@ function errorMessage(error: Error): string {
     : t('settings.labelTemplatesPanel.databaseRefused')
 }
 
-/** What the preview label shows: a plausible sample, never a real one. */
 const PREVIEW_RECORD = {
   identifier: 'SMP-2026-0142',
   title: t('settings.labelTemplatesPanel.harvestLotHl'),
@@ -52,11 +51,6 @@ const PREVIEW_RECORD = {
   properties: { holdCondition: '-80 °C', holdUntil: '2027-04-30' },
 }
 
-/**
- * Label templates: the size of a label, the kind of code on it and the facts it
- * carries. Choosing one when printing is on the sample page; here the lab
- * decides which exist and which is the default.
- */
 export function LabelTemplatesPanel({
   workspaceId,
   canManage,
@@ -75,7 +69,6 @@ export function LabelTemplatesPanel({
     enabled: Boolean(workspaceId),
   })
 
-  // 'new' is the blank form; an id edits that template.
   const [editing, setEditing] = useState<string | null>(null)
 
   const refresh = () => {
@@ -249,8 +242,6 @@ function TemplateForm({
   const set = (patch: Partial<LabelTemplateInput>) =>
     setInput({ ...input, ...patch })
 
-  // Layouts and codes that installed plugins add. A template that already
-  // names one keeps it in the list even if the plugin has since gone.
   const points = useExtensionPoints()
 
   const pluginLayouts = points.data['label-formats'].filter((item) =>
@@ -260,8 +251,6 @@ function TemplateForm({
   const pluginCodes = points.data['barcode-formats']
   const pluginCode = pluginCodes.find((item) => item.name === input.barcodeType)
 
-  // Any record model can be labelled, so its kind is offered beside the
-  // built-in ones; a template already saved for a kind keeps its own entry.
   const modelKinds = useQuery({
     queryKey: ['label-templates', 'record-kinds'],
     queryFn: () => fetchModelKinds(client),
@@ -526,7 +515,6 @@ function TemplateActions({
     ? JSON.stringify(input) !== JSON.stringify(inputFromTemplate(template))
     : true
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onSaved calls the parent refresh(), which invalidates labelTemplateKeys.all(workspaceId) before selecting the saved template.
   const save = useMutation({
     mutationFn: () =>
       saveLabelTemplate(client, workspaceId, template?.id ?? null, input),
@@ -588,11 +576,13 @@ function TemplateArchiveButton({
   client: DataClient
   onArchived: () => void
 }) {
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onArchived is the parent's refresh(), invalidating labelTemplateKeys.all(workspaceId).
+  const queryClient = useQueryClient()
+
   const archive = useMutation({
     mutationFn: (archived: boolean) =>
       setLabelTemplateArchived(client, template.id, archived),
     onSuccess: (_, archived) => {
+      void queryClient.invalidateQueries({ queryKey: ['label-templates'] })
       toast(
         archived
           ? t('settings.labelTemplatesPanel.templateArchived')

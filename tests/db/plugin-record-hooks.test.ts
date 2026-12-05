@@ -1,8 +1,3 @@
-/**
- * What plugin hooks leave behind, against real Postgres: flags and sign-offs
- * (roles, independence, counts, reopening), summaries, search entries ranked by
- * words or vectors, the plugin_flag gate condition, and who can see what.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { prepareTestDatabase } from './helpers'
@@ -27,7 +22,11 @@ async function actor(userId: string, workspace = WS): Promise<Client> {
   clients.push(client)
   await client.query('SET ROLE authenticated')
   await client.query(`select set_config('request.jwt.claims',$1,false)`, [
-    JSON.stringify({ role: 'authenticated', sub: userId, workspace_id: workspace }),
+    JSON.stringify({
+      role: 'authenticated',
+      sub: userId,
+      workspace_id: workspace,
+    }),
   ])
   return client
 }
@@ -35,7 +34,13 @@ async function actor(userId: string, workspace = WS): Promise<Client> {
 async function raise(
   key: string,
   kind: 'flag' | 'sign_off',
-  extra: { roles?: string[]; approvals?: number; independent?: boolean; by?: string; record?: string } = {},
+  extra: {
+    roles?: string[]
+    approvals?: number
+    independent?: boolean
+    by?: string
+    record?: string
+  } = {},
 ) {
   const { rows } = await migrator.query(
     `select * from internal.plugin_raise_flag($1,'lab-rules','Lab rules',$2,$3,$4,'why',$5,$6,$7,$8)`,
@@ -128,7 +133,9 @@ describe('flags', () => {
       [RECORD, OWNER],
     )
     let row = (
-      await migrator.query(`select * from api.plugin_flags where id=$1`, [first.id])
+      await migrator.query(`select * from api.plugin_flags where id=$1`, [
+        first.id,
+      ])
     ).rows[0]
     expect(row.title).toBe('New title')
     expect(row.state).toBe('open')
@@ -138,7 +145,11 @@ describe('flags', () => {
       [RECORD],
     )
     expect(cleared.rows[0].done).toBe(true)
-    row = (await migrator.query(`select * from api.plugin_flags where id=$1`, [first.id])).rows[0]
+    row = (
+      await migrator.query(`select * from api.plugin_flags where id=$1`, [
+        first.id,
+      ])
+    ).rows[0]
     expect(row.state).toBe('cleared')
     expect(row.cleared_at).not.toBeNull()
 
@@ -148,15 +159,24 @@ describe('flags', () => {
   })
 
   it('refuses an odd key or a sign-off with nobody to press it', async () => {
-    await expect(raise('Bad Key', 'flag')).rejects.toMatchObject({ code: '23514' })
-    await expect(raise('nobody', 'sign_off', { roles: [] })).rejects.toMatchObject({ code: '23514' })
-    await expect(raise('role', 'sign_off', { roles: ['janitor'] })).rejects.toMatchObject({ code: '23514' })
+    await expect(raise('Bad Key', 'flag')).rejects.toMatchObject({
+      code: '23514',
+    })
+    await expect(
+      raise('nobody', 'sign_off', { roles: [] }),
+    ).rejects.toMatchObject({ code: '23514' })
+    await expect(
+      raise('role', 'sign_off', { roles: ['janitor'] }),
+    ).rejects.toMatchObject({ code: '23514' })
   })
 })
 
 describe('sign-offs', () => {
   it('needs a permitted role and someone other than the person who made the change', async () => {
-    const step = await raise('check', 'sign_off', { roles: ['reviewer'], by: REVIEWER })
+    const step = await raise('check', 'sign_off', {
+      roles: ['reviewer'],
+      by: REVIEWER,
+    })
     const member = await actor(MEMBER)
     await expect(
       member.query(`select * from api.sign_off_plugin_step($1)`, [step.id]),
@@ -184,22 +204,39 @@ describe('sign-offs', () => {
       by: OWNER,
     })
     const owner = await actor(OWNER)
-    const first = await owner.query(`select * from api.sign_off_plugin_step($1)`, [step.id])
+    const first = await owner.query(
+      `select * from api.sign_off_plugin_step($1)`,
+      [step.id],
+    )
     expect(first.rows[0].state).toBe('open')
-    // Pressing twice is still one approval.
-    const again = await owner.query(`select * from api.sign_off_plugin_step($1)`, [step.id])
+
+    const again = await owner.query(
+      `select * from api.sign_off_plugin_step($1)`,
+      [step.id],
+    )
     expect(again.rows[0].state).toBe('open')
     const reviewer = await actor(REVIEWER)
-    const last = await reviewer.query(`select * from api.sign_off_plugin_step($1)`, [step.id])
+    const last = await reviewer.query(
+      `select * from api.sign_off_plugin_step($1)`,
+      [step.id],
+    )
     expect(last.rows[0].state).toBe('cleared')
   })
 
   it('starts over when the plugin asks again', async () => {
-    const step = await raise('again', 'sign_off', { roles: ['reviewer'], by: OWNER })
+    const step = await raise('again', 'sign_off', {
+      roles: ['reviewer'],
+      by: OWNER,
+    })
     const reviewer = await actor(REVIEWER)
-    await reviewer.query(`select * from api.sign_off_plugin_step($1)`, [step.id])
+    await reviewer.query(`select * from api.sign_off_plugin_step($1)`, [
+      step.id,
+    ])
     await new Promise((resolve) => setTimeout(resolve, 20))
-    const reopened = await raise('again', 'sign_off', { roles: ['reviewer'], by: OWNER })
+    const reopened = await raise('again', 'sign_off', {
+      roles: ['reviewer'],
+      by: OWNER,
+    })
     expect(reopened.state).toBe('open')
     const left = await migrator.query(
       `select count(*)::int as n from api.plugin_flag_sign_offs where flag_id=$1`,
@@ -211,10 +248,14 @@ describe('sign-offs', () => {
   it('cannot be written to directly', async () => {
     const owner = await actor(OWNER)
     await expect(
-      owner.query(`update api.plugin_flags set state='cleared', cleared_at=now()`),
+      owner.query(
+        `update api.plugin_flags set state='cleared', cleared_at=now()`,
+      ),
     ).rejects.toMatchObject({ code: '42501' })
     await expect(
-      owner.query(`select internal.plugin_clear_flag($1,'lab-rules','hold')`, [RECORD]),
+      owner.query(`select internal.plugin_clear_flag($1,'lab-rules','hold')`, [
+        RECORD,
+      ]),
     ).rejects.toMatchObject({ code: '42501' })
   })
 })
@@ -228,10 +269,20 @@ describe('summaries', () => {
       )
     await store('First')
     await store('Second')
-    let rows = (await migrator.query(`select summary from api.plugin_record_outputs where record_id=$1`, [RECORD])).rows
+    let rows = (
+      await migrator.query(
+        `select summary from api.plugin_record_outputs where record_id=$1`,
+        [RECORD],
+      )
+    ).rows
     expect(rows).toEqual([{ summary: 'Second' }])
     await store('')
-    rows = (await migrator.query(`select summary from api.plugin_record_outputs where record_id=$1`, [RECORD])).rows
+    rows = (
+      await migrator.query(
+        `select summary from api.plugin_record_outputs where record_id=$1`,
+        [RECORD],
+      )
+    ).rows
     expect(rows).toEqual([])
   })
 })
@@ -251,15 +302,27 @@ describe('search entries', () => {
     ])
     await store(RECORD_B, 'words', [{ body: 'titration of acids' }])
     const member = await actor(MEMBER)
-    let hits = (await member.query(`select * from api.search_plugin_index('lab-rules','words','titration')`)).rows
-    expect(hits.map((h) => h.record_id).sort()).toEqual([RECORD, RECORD_B].sort())
+    let hits = (
+      await member.query(
+        `select * from api.search_plugin_index('lab-rules','words','titration')`,
+      )
+    ).rows
+    expect(hits.map((h) => h.record_id).sort()).toEqual(
+      [RECORD, RECORD_B].sort(),
+    )
     await store(RECORD, 'words', [{ entry: 'b', body: 'unrelated' }])
-    hits = (await member.query(`select * from api.search_plugin_index('lab-rules','words','titration')`)).rows
+    hits = (
+      await member.query(
+        `select * from api.search_plugin_index('lab-rules','words','titration')`,
+      )
+    ).rows
     expect(hits.map((h) => h.record_id)).toEqual([RECORD_B])
   })
 
   it('ranks by vector closeness and ignores entries of another width', async () => {
-    await store(RECORD, 'vec', [{ entry: 'm', body: 'near', vector: [1, 0, 0] }])
+    await store(RECORD, 'vec', [
+      { entry: 'm', body: 'near', vector: [1, 0, 0] },
+    ])
     await store(RECORD_B, 'vec', [
       { entry: 'm', body: 'far', vector: [0, 1, 0] },
       { entry: 'wide', body: 'other width', vector: [1, 0, 0, 0] },
@@ -270,15 +333,24 @@ describe('search entries', () => {
         `select * from api.search_plugin_index('lab-rules','vec',null,array[1,0.1,0]::float8[],10)`,
       )
     ).rows
-    expect(hits.map((h) => `${h.record_id}:${h.entry_key}`)).toEqual([`${RECORD}:m`, `${RECORD_B}:m`])
+    expect(hits.map((h) => `${h.record_id}:${h.entry_key}`)).toEqual([
+      `${RECORD}:m`,
+      `${RECORD_B}:m`,
+    ])
     expect(hits[0].score).toBeGreaterThan(hits[1].score)
   })
 
   it('shows nothing from another workspace', async () => {
     const stranger = await actor(STRANGER, OTHER_WS)
-    const hits = (await stranger.query(`select * from api.search_plugin_index('lab-rules','vec',null,array[1,0,0]::float8[])`)).rows
+    const hits = (
+      await stranger.query(
+        `select * from api.search_plugin_index('lab-rules','vec',null,array[1,0,0]::float8[])`,
+      )
+    ).rows
     expect(hits).toEqual([])
-    const direct = (await stranger.query(`select * from api.plugin_search_entries`)).rows
+    const direct = (
+      await stranger.query(`select * from api.plugin_search_entries`)
+    ).rows
     expect(direct).toEqual([])
   })
 })
@@ -287,34 +359,70 @@ describe('visibility', () => {
   it('keeps flags and summaries inside their workspace', async () => {
     await raise('visible', 'flag')
     const member = await actor(MEMBER)
-    expect((await member.query(`select 1 from api.plugin_flags where flag_key='visible'`)).rowCount).toBe(1)
+    expect(
+      (
+        await member.query(
+          `select 1 from api.plugin_flags where flag_key='visible'`,
+        )
+      ).rowCount,
+    ).toBe(1)
     const stranger = await actor(STRANGER, OTHER_WS)
-    expect((await stranger.query(`select 1 from api.plugin_flags`)).rowCount).toBe(0)
-    expect((await stranger.query(`select 1 from api.plugin_record_outputs`)).rowCount).toBe(0)
+    expect(
+      (await stranger.query(`select 1 from api.plugin_flags`)).rowCount,
+    ).toBe(0)
+    expect(
+      (await stranger.query(`select 1 from api.plugin_record_outputs`))
+        .rowCount,
+    ).toBe(0)
   })
 })
 
 describe('the plugin_flag gate condition', () => {
   const evaluate = async (condition: unknown) =>
     (
-      await migrator.query(`select internal.eval_gate_conditions($1,$2::jsonb) as r`, [
-        RECORD_B,
-        conditions(condition),
-      ])
+      await migrator.query(
+        `select internal.eval_gate_conditions($1,$2::jsonb) as r`,
+        [RECORD_B, conditions(condition)],
+      )
     ).rows[0].r as Array<{ met: boolean; text?: string }>
 
   it('is valid with a plugin key and an optional flag key only', async () => {
     const valid = async (c: unknown) =>
-      (await migrator.query(`select internal.gate_conditions_valid($1::jsonb) as ok`, [conditions(c)])).rows[0].ok
-    expect(await valid({ kind: 'plugin_flag', extensionKey: 'lab-rules' })).toBe(true)
-    expect(await valid({ kind: 'plugin_flag', extensionKey: 'lab-rules', flagKey: 'hold' })).toBe(true)
+      (
+        await migrator.query(
+          `select internal.gate_conditions_valid($1::jsonb) as ok`,
+          [conditions(c)],
+        )
+      ).rows[0].ok
+    expect(
+      await valid({ kind: 'plugin_flag', extensionKey: 'lab-rules' }),
+    ).toBe(true)
+    expect(
+      await valid({
+        kind: 'plugin_flag',
+        extensionKey: 'lab-rules',
+        flagKey: 'hold',
+      }),
+    ).toBe(true)
     expect(await valid({ kind: 'plugin_flag' })).toBe(false)
-    expect(await valid({ kind: 'plugin_flag', extensionKey: 'Lab Rules' })).toBe(false)
-    expect(await valid({ kind: 'plugin_flag', extensionKey: 'lab-rules', flagKey: 'No Good' })).toBe(false)
+    expect(
+      await valid({ kind: 'plugin_flag', extensionKey: 'Lab Rules' }),
+    ).toBe(false)
+    expect(
+      await valid({
+        kind: 'plugin_flag',
+        extensionKey: 'lab-rules',
+        flagKey: 'No Good',
+      }),
+    ).toBe(false)
   })
 
   it('is met while the plugin has nothing open and says what is open otherwise', async () => {
-    const any = { kind: 'plugin_flag', extensionKey: 'lab-rules', label: 'Lab rules' }
+    const any = {
+      kind: 'plugin_flag',
+      extensionKey: 'lab-rules',
+      label: 'Lab rules',
+    }
     expect((await evaluate(any))[0].met).toBe(true)
     await raise('gate-a', 'flag', { record: RECORD_B })
     const open = (await evaluate(any))[0]
@@ -322,7 +430,10 @@ describe('the plugin_flag gate condition', () => {
     expect(open.text).toContain('Lab rules has this open')
     expect((await evaluate({ ...any, flagKey: 'other-key' }))[0].met).toBe(true)
     expect((await evaluate({ ...any, flagKey: 'gate-a' }))[0].met).toBe(false)
-    await migrator.query(`select internal.plugin_clear_flag($1,'lab-rules','gate-a')`, [RECORD_B])
+    await migrator.query(
+      `select internal.plugin_clear_flag($1,'lab-rules','gate-a')`,
+      [RECORD_B],
+    )
     expect((await evaluate(any))[0].met).toBe(true)
   })
 })

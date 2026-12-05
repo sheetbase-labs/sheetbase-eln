@@ -1,14 +1,6 @@
 import type { SampleEvent } from '#/lib/samples'
 import { formatDate, formatDay } from '#/lib/format-date'
 
-/**
- * LAB-03 / step 4 — presentation helpers for the sample History tab. The tab
- * renders the canonical `api.sample_events` stream; these pure functions turn a
- * raw event into the design's When / Who / Action / Detail / Change columns
- * without inventing data. Anything the event does not carry is reported as
- * missing (`null`) so the table can show an honest em dash.
- */
-
 const ACTION_LABELS = Object.fromEntries<string>(
   Object.entries({
     create: 'Registered',
@@ -24,12 +16,10 @@ const ACTION_LABELS = Object.fromEntries<string>(
 
 Object.setPrototypeOf(ACTION_LABELS, null)
 
-/** Human action for a sample_events operation, e.g. consume → "Withdrew". */
 export function sampleEventAction(operation: string): string {
   return ACTION_LABELS[operation] ?? operation.replace(/_/g, ' ')
 }
 
-/** The event's free text, falling back to a location transition where useful. */
 export function sampleEventDetail(event: SampleEvent): string | null {
   if (event.notes) return event.notes
 
@@ -44,11 +34,6 @@ export function sampleEventDetail(event: SampleEvent): string | null {
   return null
 }
 
-/**
- * Short sentence fragment for the inspector's Recent history, e.g.
- * "withdrew 10,350 mL" or "moved to F-2 box 14 A1". The actor is prepended by
- * the caller; a movement with no destination degrades to the bare action.
- */
 export function sampleEventSummary(event: SampleEvent): string {
   const action = sampleEventAction(event.operation).toLowerCase()
 
@@ -68,10 +53,6 @@ function formatQuantity(value: number): string {
   return value.toLocaleString('en-GB', { maximumFractionDigits: 2 })
 }
 
-/**
- * Quantity change in the design's "Volume 14,950 → 4,600 mL" form. Returns
- * null for events that carry no quantity movement (transfer/edit/archive…).
- */
 export function sampleEventChange(event: SampleEvent): string | null {
   if (event.quantityBefore == null || event.quantityAfter == null) return null
   const unit = event.quantityUnit ? ` ${event.quantityUnit}` : ''
@@ -79,7 +60,6 @@ export function sampleEventChange(event: SampleEvent): string | null {
   return `Volume ${formatQuantity(event.quantityBefore)} → ${formatQuantity(event.quantityAfter)}${unit}`
 }
 
-/** Design "When" cell: "23 Sep 09:15". Deterministic UTC to avoid SSR drift. */
 export function formatSampleEventTime(iso: string): string {
   const date = new Date(iso)
 
@@ -88,7 +68,6 @@ export function formatSampleEventTime(iso: string): string {
   return formatDate(date, { year: false, time: true })
 }
 
-/** Design day cell for Recent history, e.g. "23 Sep". */
 export function formatSampleEventDay(iso: string): string {
   const date = new Date(iso)
 
@@ -97,7 +76,6 @@ export function formatSampleEventDay(iso: string): string {
   return formatDay(date)
 }
 
-/** Full timestamp for the cell `title`, e.g. "23 Sep 2026, 09:15 UTC". */
 export function formatSampleEventTimestamp(iso: string): string {
   const date = new Date(iso)
 
@@ -106,12 +84,10 @@ export function formatSampleEventTimestamp(iso: string): string {
   return formatDate(date, { time: true, zone: true })
 }
 
-/** Design detail "When" cell: "23 Sep, 09:15" (comma before the clock). */
 export function formatSampleEventDayTime(iso: string): string {
   return formatSampleEventTime(iso)
 }
 
-/** Design "Harvested" value: "20 Sep 2026, 16:30" (no UTC suffix). */
 export function formatSampleEventDateTime(iso: string): string {
   return formatSampleEventTimestamp(iso).replace(/ UTC$/, '')
 }

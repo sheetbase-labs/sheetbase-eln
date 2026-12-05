@@ -1,8 +1,6 @@
-/** A remembered setup said back in plain words. */
 import { t } from '#/copy'
 import type { AssaySetup } from '#/lib/plate-assay-setup'
 
-/** The columns a setup remembers, as a phrase ("column 1", "columns 11-12"). */
 function columnsPhrase(columns: string): string {
   const text = columns.trim()
 
@@ -13,7 +11,6 @@ function columnsPhrase(columns: string): string {
     : t('features.plateRuns.setup.columnOne', { columns: text })
 }
 
-/** A setup in a few plain lines: how wells are normalised, the hit rule, the curve. */
 export function setupLines(setup: AssaySetup): string[] {
   const { config } = setup
 
@@ -57,7 +54,6 @@ export function setupLines(setup: AssaySetup): string[] {
   ]
 }
 
-/** The controls a setup remembers, in one line. */
 export function controlsLine(setup: AssaySetup): string {
   if (setup.config.method === 'quantify') return ''
 

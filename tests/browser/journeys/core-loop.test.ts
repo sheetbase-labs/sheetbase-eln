@@ -1,14 +1,3 @@
-/**
- * Journeys CORE-01 to CORE-14: the core science loop as an executable
- * definition of done. Each test is one journey, written against the seeded
- * design workspace, and states the outcome a person should reach without
- * hunting for it: the next step offered where they are, context carried
- * across pages, and creating landing on the thing created.
- *
- * Run with the Playwright browser project against the dev server on
- * 127.0.0.1:3100 (see playwright.config.ts). A journey whose feature is not
- * built yet is expected to fail; that is what makes it the definition of done.
- */
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
@@ -23,7 +12,6 @@ import {
   openTab,
 } from './helpers'
 
-/** A Button-styled link is announced as a button; a plain link as a link. */
 function action(page: Page, name: RegExp | string): Locator {
   return page
     .getByRole('link', { name })
@@ -31,19 +19,15 @@ function action(page: Page, name: RegExp | string): Locator {
     .first()
 }
 
-/** The experiment frame's section navigation. */
 function section(page: Page, name: string): Locator {
   return page
     .getByRole('navigation', { name: 'Experiment sections' })
     .getByRole('link', { name: new RegExp(`^${name}\\b`) })
 }
 
-/** An effective protocol version is needed to start an experiment from one. */
 const EFFECTIVE_PROTOCOL = '00000000-0000-4000-8000-000000000390'
 const ELISA_DATASET = '00000000-0000-4000-8000-000000000381'
 
-// The dev server compiles each route on first visit, so a journey that crosses
-// several pages needs more than the default budget on a cold run.
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1280, height: 900 } })
 
@@ -111,7 +95,7 @@ test('CORE-05 the notebook is a section beside Overview, Samples and Results on 
   }
   await section(page, 'Notebook').click()
   await expect(page).toHaveURL(new RegExp(`/experiments/${expId}/notebook`))
-  // The record route for the same experiment ends up on the same frame.
+
   await open(page, `/records/${expId}/notebook`)
   await expect(page).toHaveURL(new RegExp(`/experiments/${expId}/notebook`))
 })
@@ -166,8 +150,7 @@ test('CORE-09 a dataset snapshot can be referenced from the notebook', async ({
   const title = uniqueName('Snapshot run')
   const expId = await createExperiment(page, projectPath, title)
   await open(page, `/datasets/${ELISA_DATASET}/snapshots`)
-  // The newest snapshot is chosen on arrival, and its details sit in a side
-  // panel that needs a wide window.
+
   await action(page, /cite in (a )?notebook/i).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
@@ -183,7 +166,7 @@ test('CORE-10 a dataset offers Chart and Analyse on every tab, carrying the data
   page,
 }) => {
   await open(page, `/datasets/${ELISA_DATASET}/snapshots`)
-  // Chart sits under the dataset's ⋯ menu, beside the downloads.
+
   await page.getByRole('button', { name: 'More dataset actions' }).click()
   await page.getByRole('menuitem', { name: 'Chart' }).click()
   await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart.*dataset=/)
@@ -192,7 +175,6 @@ test('CORE-10 a dataset offers Chart and Analyse on every tab, carrying the data
 test('CORE-11 a figure is cited into an experiment notebook and the toast opens it', async ({
   page,
 }) => {
-  // The export tab sits in the inspector, which needs a wide window.
   await page.setViewportSize({ width: 1800, height: 900 })
   await open(page, `/analysis/new?mode=chart&dataset=${ELISA_DATASET}`)
   await openTab(page, 'Export')
@@ -213,7 +195,7 @@ test('CORE-13 submit offers the reviewer chosen when the experiment was created'
     .click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  // The reviewers on offer are a list to choose from.
+
   await expect(dialog.getByRole('checkbox').first()).toBeVisible()
 })
 
@@ -222,14 +204,14 @@ test('CORE-14 a reviewed notebook is signed from its own page', async ({
 }) => {
   await open(page, '/inbox')
   await page.getByRole('button', { name: /^reviews/i }).click()
-  // The reviews waiting on you lead the list, so the first row is one of them.
+
   await page
     .getByRole('list', { name: 'Inbox items' })
     .getByRole('listitem')
     .first()
     .getByRole('button')
     .click()
-  // The row opens the submitted revision itself, in the reading room.
+
   await expect(page).toHaveURL(/\/review\//)
   await expect(
     page.getByRole('region', { name: 'Review', exact: true }),

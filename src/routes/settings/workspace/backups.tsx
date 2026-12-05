@@ -37,11 +37,6 @@ import { formatDate } from '#/lib/format-date'
 import { formatFileSize } from '#/lib/format-numbers'
 import { t } from '#/copy'
 
-/**
- * Settings → Backups and export: download everything the workspace holds, and
- * set how often the server makes a copy and how many it keeps. Which roles may
- * open and change it is the workspace's choice under Members and roles.
- */
 export const Route = createFileRoute('/settings/workspace/backups')({
   component: Backups,
 })
@@ -59,7 +54,7 @@ function Backups() {
     queryKey: backupsKey(workspaceId),
     queryFn: () => fetchBackupsFn({ data: { workspaceId } }),
     enabled: Boolean(workspaceId) && open,
-    // A run in progress finishes on its own; look again while one is going.
+
     refetchInterval: (query) =>
       query.state.data?.backups.some((b) => b.status === 'running')
         ? 4_000
@@ -150,7 +145,6 @@ function BackupsBody({
   const [frequency, setFrequency] = useState<BackupFrequency>(saved.frequency)
   const [keep, setKeep] = useState(String(saved.keepCount))
 
-  // A save elsewhere (or a refetch) becomes the new starting point.
   useEffect(() => {
     setEnabled(saved.enabled)
     setFrequency(saved.frequency)
@@ -164,8 +158,6 @@ function BackupsBody({
     keepCount >= KEEP_COUNT_RANGE.min &&
     keepCount <= KEEP_COUNT_RANGE.max
 
-  // What was last stored: it moves the moment a save succeeds, so the form is
-  // settled without waiting for the page to re-read.
   const [stored, setStored] = useState<BackupDraft>({
     enabled: saved.enabled,
     frequency: saved.frequency,
@@ -236,8 +228,9 @@ function BackupsBody({
               disabled={!canManage}
               nativeButton={false}
               render={
-                // react-doctor-disable-next-line react-doctor/anchor-has-content -- Button forwards its visible download-label children; the browser regression asserts this rendered link.
-                <a href="/api/export/workspace" download />
+                <a href="/api/export/workspace" download>
+                  {t('settings.backups.exportButton')}
+                </a>
               }
             >
               {t('settings.backups.exportButton')}
@@ -428,8 +421,11 @@ function BackupsTable({
             })}
             nativeButton={false}
             render={
-              // react-doctor-disable-next-line react-doctor/anchor-has-content -- IconButton forwards its required label as aria-label through Button to this anchor.
-              <a href={`/api/export/workspace-backup/${b.id}`} download />
+              <a href={`/api/export/workspace-backup/${b.id}`} download>
+                {t('settings.backups.downloadAria', {
+                  when: formatDate(b.startedAt, { time: true }),
+                })}
+              </a>
             }
           />
         ) : null

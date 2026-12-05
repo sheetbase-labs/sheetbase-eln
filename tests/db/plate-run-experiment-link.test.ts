@@ -1,8 +1,3 @@
-/**
- * Plate runs in experiments: linking a run to an experiment, the plate run
- * notebook block and its pinned copy.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

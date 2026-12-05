@@ -6,13 +6,6 @@ import type {
 } from '#/lib/client-portal'
 import { listByIds } from '#/lib/chunk-ids'
 
-/**
- * Internal side of the client portal: create a client organisation, share an
- * individual approved record with it, and preview what its portal lists. The
- * database enforces who may do this (internal writers) and what may be shared
- * (approved records that belong to a project); the checks here only keep the
- * form from sending what it already knows will be refused.
- */
 export interface ClientSummary {
   id: string
   code: string
@@ -34,7 +27,6 @@ export interface ShareableRecord {
   status: string
 }
 
-/** Whether a record is finished, in the lab's own words or the built-in `approved`: the only state a client's portal can show. */
 export function isShareableStatus(kind: string, status: string): boolean {
   return statusIsIn(kind, status, 'done', ['approved'])
 }
@@ -49,7 +41,6 @@ export const clientSharingKeys = {
     ['client-sharing', 'preview', clientId] as const,
 }
 
-/** A client's name, trimmed; null when it is not one the database accepts. */
 export function validClientName(raw: string): string | null {
   const name = raw.trim()
 
@@ -74,7 +65,6 @@ export async function createClientOrganisation(
 
   if (!name) throw new Error('Enter a client name of up to 200 characters.')
 
-  // The code (CL-001, …) is assigned by the database on insert.
   const row = await client.insert<ClientSummary | ClientSummary[]>('clients', {
     workspace_id: input.workspaceId,
     name,
@@ -109,8 +99,6 @@ export async function fetchClientShares(
   }))
 }
 
-/** Approved records in the projects that belong to this client: the only
- * ones its portal can show. */
 export async function fetchShareableRecords(
   client: DataClient,
   workspaceId: string,
@@ -124,16 +112,15 @@ export async function fetchShareableRecords(
   return rows.filter((r) => isShareableStatus(r.kind, r.status))
 }
 
-/** Where one record stands with the client its project belongs to. */
 export interface RecordSharing {
   recordStatus: string
-  /** The kind of record, which decides what its status means. */
+
   recordKind: string
   projectId: string | null
   clientId: string | null
   clientCode: string | null
   clientName: string | null
-  /** The project shares everything with its client on its own. */
+
   autoShare: boolean
   sharedAt: string | null
   sharedByName: string | null
@@ -186,7 +173,6 @@ export async function fetchRecordSharing(
   }
 }
 
-/** The records behind a client's shares, whatever their status is now. */
 export async function fetchRecordsByIds(
   client: DataClient,
   ids: string[],
@@ -201,7 +187,6 @@ export async function fetchRecordsByIds(
   )
 }
 
-/** Records still to offer for a client: approved and not already shared. */
 export function unsharedRecords(
   records: ShareableRecord[],
   shares: ClientShare[],
@@ -261,7 +246,6 @@ export interface ClientPortalPreview {
   records: ClientPortalRecord[]
 }
 
-/** What the client's portal lists for them, read by an internal writer. */
 export async function fetchClientPortalPreview(
   client: DataClient,
   clientId: string,

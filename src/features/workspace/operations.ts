@@ -1,16 +1,3 @@
-/**
- * Workspace set-up and the leftovers of areas that are already open: the
- * first-run set-up, starter tables, join domains, the regulated-lab switch,
- * what the caller may do, the category vocabularies, search helpers, sheet
- * cell conflicts, filing planner work under a study and the sample storage
- * places in use. One declaration gives each its API entry (allowlist,
- * OpenAPI, docs, SDK), the MCP action, the pipeline action and, where it has
- * one, the assistant card name.
- *
- * Every call acts as the person the token belongs to, and the database still
- * checks their access: set-up, starter tables, join domains and the
- * regulated-lab switch need the matching admin or settings access.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 
@@ -36,7 +23,6 @@ const card = (tool: string) => ({
 const DOCS = 'workspace-api.md'
 
 export const WORKSPACE_OPERATIONS = defineOperations([
-  // -- set-up and workspace rules ----------------------------------------------
   {
     name: 'complete_workspace_setup',
     label: 'Finish setting up the workspace',
@@ -137,7 +123,7 @@ export const WORKSPACE_OPERATIONS = defineOperations([
     result: 'json',
     docsPage: DOCS,
   },
-  // -- search helpers ------------------------------------------------------------
+
   {
     name: 'search_cells',
     label: 'Search inside dataset cells',
@@ -191,7 +177,7 @@ export const WORKSPACE_OPERATIONS = defineOperations([
       'rows:result_type=text,kind=text,project_id=uuid,in_text=bool,match_count=bigint',
     docsPage: DOCS,
   },
-  // -- sheets, planning and samples --------------------------------------------
+
   {
     name: 'resolve_cell_conflict',
     label: 'Settle a cell conflict',

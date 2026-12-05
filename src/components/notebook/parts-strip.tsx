@@ -25,7 +25,6 @@ import type { PartFilterValue } from './part-presentation'
 
 export type { PartFilterValue } from './part-presentation'
 
-/** A quiet "Late" beside the date of a part whose day has passed. */
 function LateMark({
   part,
   startedAt,
@@ -100,7 +99,6 @@ function PartMark({
   )
 }
 
-/** The state of a part in words, with its signature where it needs one. */
 function partStateText(
   part: Pick<PartProgress, 'state' | 'signed' | 'awaitingSignOff'>,
 ): string {
@@ -119,12 +117,6 @@ function stateText(state: PartProgress['state']): string {
   return t('notebook.parts.stateLater')
 }
 
-/**
- * The parts of an experiment, as a strip at the top of the notebook: number,
- * title, day and date, and whether each is done, the one to work on now, or up
- * next. On a phone it is a progress bar with a picker, so the page gains one
- * row, not a header.
- */
 export function PartsStrip(props: PartsStripProps) {
   return (
     <div data-testid="parts-strip" className="my-3">
@@ -139,28 +131,20 @@ interface PartsStripProps {
   parts: readonly PartProgress[]
   shown: PartProgress
   startedAt: string
-  /** The menu for adding and changing parts, when the person may. */
+
   actions?: React.ReactNode
-  /**
-   * Show a part in place rather than follow its link, for a page whose parts
-   * have no address of their own (a template's days).
-   */
+
   onPick?: (part: PartProgress) => void
-  /**
-   * A plan rather than a run: the days a template lays out, with no dates,
-   * no progress and nothing late.
-   */
+
   planned?: boolean
-  /** What the strip is called to a screen reader; defaults to the experiment's parts. */
+
   label?: string
 }
 
-/** "Day 3", for a plan with no start date yet. */
 function plannedDayLine(part: Pick<PartProgress, 'dayOffset'>): string {
   return t('notebook.parts.day', { day: String(part.dayOffset) })
 }
 
-/** The day line under a part's title, dated when the work has started. */
 function dayLineOf(
   part: PartProgress,
   startedAt: string,
@@ -169,7 +153,6 @@ function dayLineOf(
   return planned ? plannedDayLine(part) : partDayLine(part, startedAt)
 }
 
-/** A part's place in the strip: its link, or a button when picked in place. */
 function PartTarget({
   expId,
   part,
@@ -499,10 +482,6 @@ function PartStepLink({
   )
 }
 
-/**
- * The cards at the foot of a part: where you came from and where you go next,
- * with who did the part before and when the next one falls.
- */
 export function PartFooter({
   expId,
   parts,
@@ -580,7 +559,6 @@ export function PartFooter({
   )
 }
 
-/** Above a part that is not the one to work on yet. */
 export function UpNextBanner({
   expId,
   shown,
@@ -623,10 +601,6 @@ export function UpNextBanner({
   )
 }
 
-/**
- * The Outline tab's list of parts with the sections inside each: a part opens
- * on a click and beside on Alt-click, and a section jumps to its heading.
- */
 export function PartsOutline({
   expId,
   parts,
@@ -731,10 +705,6 @@ export function PartsOutline({
   )
 }
 
-/**
- * The filter above the Samples and Data lists. Nothing shows for an experiment
- * without parts. An item that was not made in a part shows under every part.
- */
 export function PartFilter({
   parts,
   value,

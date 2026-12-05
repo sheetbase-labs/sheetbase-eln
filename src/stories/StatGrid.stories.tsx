@@ -48,7 +48,6 @@ const COLUMNS: StatColumn<Group>[] = [
   },
 ]
 
-/** A small result table: figures right-aligned, a column of words, a toned cell. */
 const meta = {
   title: 'UI/Stat grid',
   component: StatGrid<Group>,
@@ -67,8 +66,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** Drawn inside a box that already has a border. */
 export const Bare: Story = { args: { bare: true } }
 
-/** A long result is capped and scrolls inside. */
 export const Capped: Story = { args: { maxHeight: 100 } }

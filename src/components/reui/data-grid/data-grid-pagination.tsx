@@ -1,27 +1,5 @@
 'use client'
-/**
- * ReUI `data-grid`, installed from the pinned Base UI registry (ADR-0055):
- *
- *   pnpm dlx shadcn@latest add @reui/data-grid
- *   @reui -> https://reui.io/r/base-nova/{name}.json
- *
- * Copy-and-own source, placed by hand from a scratch install (a plain install
- * resolves the item's bare registry dependencies into the legacy Radix kit at
- * `#/components/ui`, which ADR-0055 decision 1 says is not extended). See
- * `docs/knowledge/design/component-comparison-record.md`.
- *
- * Changes from the registry file, and nothing else:
- * - `cn` re-pointed from the `cn` package to `#/lib/utils`, the helper that
- *   teaches tailwind-merge the Sheetbase type scale.
- * - Restyled to the app-3 token vocabulary the v3 kit writes
- *   (`src/styles.css:683-707`), with row states on the v3 table's own
- *   `bg-row-hover` / `bg-selection` tokens.
- * - Imports wired to the v3 twins that exist (button, skeleton); the Radix select the item ships is replaced by the app's native select, the one control with no v3 twin.
- * - The registry's lint pragmas for a plugin this repository does not
- *   configure (`react-hooks/exhaustive-deps`) removed.
- */
 
-// Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
 'use no memo'
 
 import type { JSX, ReactNode } from 'react'
@@ -39,8 +17,7 @@ interface DataGridPaginationProps {
   sizesDescription?: string
   sizesSkeleton?: ReactNode
   more?: boolean
-  /** Page buttons the truncated middle shows; the row adds first, last and
-   *  an ellipsis for each hidden stretch. Clamped to a minimum of 3. */
+
   moreLimit?: number
   info?: string
   infoSkeleton?: ReactNode
@@ -51,42 +28,19 @@ interface DataGridPaginationProps {
   ellipsisText?: string
 }
 
-/**
- * One slot in the page row: a page button, or an ellipsis that jumps over the
- * pages it stands for.
- */
 type DataGridPaginationItem =
   | { type: 'page'; index: number }
   | { type: 'ellipsis'; direction: 'previous'; target: number }
   | { type: 'ellipsis'; direction: 'next'; target: number }
 
-/**
- * The adaptive window: first page, the run around the current one, last page,
- * with an ellipsis standing in for each hidden stretch. It replaced fixed
- * BLOCKS (1-5, then 6-10) because a block never shows the last page, so on a
- * 50-page grid there was no way to reach the end - the primitive wires only
- * `previousPage()` / `nextPage()`, so there is no last-page arrow either.
- *
- * `limit` is `moreLimit`: how many page buttons the truncated middle shows.
- * At the default of 5 this emits exactly the same rows as the block version
- * did at `moreLimit: 5`, so the prop keeps both its meaning and its default.
- * An ellipsis never stands for a single page, because the early return covers
- * every count a full row could hold.
- */
 function getDataGridPaginationItems(
   pageIndex: number,
   pageCount: number,
   limit: number,
 ): DataGridPaginationItem[] {
-  // Pages flanking the current one, per side. The run is rebuilt from it so
-  // the count is always odd: an even `limit` would make the head and tail
-  // rows one slot wider than the middle, and the footer would twitch as the
-  // user pages through.
   const sibling = Math.max(0, Math.floor(((Math.floor(limit) || 3) - 3) / 2))
   const pages = sibling * 2 + 3
 
-  // Two ellipses cost the width of two pages, so below this there is nothing
-  // to gain by hiding any.
   if (pageCount <= pages + 2) {
     return Array.from({ length: pageCount }, (_, index) => ({
       type: 'page' as const,
@@ -136,20 +90,11 @@ function getDataGridPaginationItems(
   ]
 }
 
-/**
- * A page button is square at one digit and grows from there, so the row does
- * not reflow when the count crosses 10 or 100. The floor is each style's own
- * `icon-sm` square, which is also its `sm` HEIGHT, so the numbers stay square
- * and keep the arrows' height. Hardcoding one value would be right in three
- * styles and wrong in five.
- */
 const PAGE_BUTTON_WIDTH_CLASS = 'min-w-7'
 
 function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
   const { i18n, table, recordCount, isLoading } = useDataGrid()
 
-  // Defaults live in the destructuring so a prop passed as `undefined` reads
-  // as absent, which is what the label fallbacks already assumed.
   const {
     sizes = [5, 10, 25, 50, 100],
     sizesSkeleton = <Skeleton className="h-8 w-44" />,
@@ -171,8 +116,6 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
   const to = Math.min((pageIndex + 1) * pageSize, recordCount)
   const pageCount = table.getPageCount()
 
-  // A supplied `info` keeps its placeholder-template contract; the default
-  // routes through the i18n label function, where word order is free.
   const paginationInfo = info
     ? info
         .replaceAll('{from}', from.toString())
@@ -273,9 +216,6 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
                       {item.index + 1}
                     </Button>
                   ) : (
-                    /* Clickable, unlike the shadcn PaginationEllipsis, which is
-                       an aria-hidden span. This one MOVES the user, so it needs
-                       a name saying where. */
                     <Button
                       key={`ellipsis-${item.direction}`}
                       size="icon"

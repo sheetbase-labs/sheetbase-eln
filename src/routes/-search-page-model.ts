@@ -28,7 +28,6 @@ import { countConditions, decodeFilter } from '#/lib/search-filter'
 import type { FilterParam, SearchSort } from '#/lib/search-filter'
 import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 
-/** The URL's search facets, as the page and its model read them. */
 export interface SearchPageSearch {
   q?: string
   type?: string[]
@@ -38,10 +37,10 @@ export interface SearchPageSearch {
   from?: string
   to?: string
   archived?: boolean
-  /** The builder's filter tree as compact JSON. */
+
   filter?: FilterParam
   sort?: SearchSort
-  /** Open with the filter builder showing (the sidebar's Search link). */
+
   builder?: boolean
 }
 
@@ -63,13 +62,6 @@ export function writeMeaningPreference(on: boolean): void {
   }
 }
 
-/**
- * QA3-search-2 — the number of matches to state. The service's `total_count`
- * is the whole match set for the query and the facets it was given; when a
- * client-side facet has already dropped rows from the loaded page, only the
- * rows in hand can be counted, so the page states that instead of a number it
- * cannot back.
- */
 export function searchMatchCount(
   loadedCount: number,
   shownCount: number,
@@ -78,7 +70,6 @@ export function searchMatchCount(
   return total !== undefined && loadedCount === shownCount ? total : shownCount
 }
 
-/** The RPC filters and the loaded results, facets and did-you-mean behind them. */
 export function useSearchResults({
   search,
   active,
@@ -90,8 +81,6 @@ export function useSearchResults({
   q: string
   treeFilter: GroupNode | undefined
 }) {
-  // The RPC filters are derived from the URL on every render; TanStack Query
-  // hashes the key structurally, so an equal filter set never refetches.
   const baseFilters = urlFiltersToSearchFilters(
     {
       q,
@@ -115,8 +104,6 @@ export function useSearchResults({
       executeSearch(notebookDataClient, { ...baseFilters, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
-      // `.at(0)` is typed as possibly-undefined, unlike `[0]`, so the empty
-      // final page ends pagination without an unsafe index read.
       const total = lastPage.at(0)?.totalCount
       const loaded = allPages.reduce((sum, page) => sum + page.length, 0)
 
@@ -127,14 +114,9 @@ export function useSearchResults({
   })
 
   const loaded = useMemo(() => query.data?.pages.flat() ?? [], [query.data])
-  // QA3-search-2 — the service's own total, not just the page in hand, is the
-  // number of matches the heading and the "All" facet state.
+
   const totalCount = query.data?.pages.at(-1)?.at(0)?.totalCount
 
-  // Archived is pushed to the RPC as p_include_archived (via
-  // urlFiltersToSearchFilters); the remaining facets are still applied here as
-  // the authoritative client filter because the RPC narrowing may be a
-  // superset (a Records facet still returns samples).
   const results = filterSearchResults(loaded, {
     type: search.type,
     project: search.project,
@@ -146,9 +128,6 @@ export function useSearchResults({
 
   const matchCount = searchMatchCount(loaded.length, results.length, totalCount)
 
-  // The server counts every match by type and project, whatever page is
-  // loaded. Until that answer arrives (or if it fails) the page falls back to
-  // counting the rows it holds, which is a floor while more are waiting.
   const facetFilters = {
     ...baseFilters,
     projectId: undefined,
@@ -184,8 +163,7 @@ export function useSearchResults({
   const suggestionQuery = useQuery({
     queryKey: ['did-you-mean', q],
     queryFn: () => searchDidYouMean(notebookDataClient, q),
-    // A failed search is not a miss, so it must not produce a correction for
-    // a query that was never run.
+
     enabled:
       q.trim().length > 0 &&
       results.length === 0 &&
@@ -213,10 +191,6 @@ export function useSearchResults({
 
   const searchType = search.type ?? []
 
-  // Fields only one kind of thing carries are offered once the search is
-  // narrowed to that kind, from the values its results returned. The type facet
-  // is written only from these groups (the result tabs), so a value outside
-  // them narrows nothing, exactly as an absent facet does.
   const group =
     searchType.length === 1
       ? z.enum(SEARCH_RESULT_GROUPS).safeParse(searchType[0]).data
@@ -241,7 +215,6 @@ export function useSearchResults({
   }
 }
 
-/** Search by meaning: on by default wherever the lab has turned it on. */
 export function useSearchMeaning({
   workspaceId,
   q,
@@ -251,7 +224,7 @@ export function useSearchMeaning({
   workspaceId: string
   q: string
   filterCount: number
-  /** The reader's switch, held by the page so the toggle and the read agree. */
+
   meaningOn: boolean
 }) {
   const semanticSettings = useQuery({
@@ -304,7 +277,6 @@ export function useSearchMeaning({
   }
 }
 
-/** Search tools that plugins add. Shown only where one is switched on. */
 export function useSearchPlugins({
   workspaceId,
   q,
@@ -332,22 +304,17 @@ export function useSearchPlugins({
   return { showPlugins, pluginQuery }
 }
 
-/** The URL facets as the page reads them, and how many of them narrow the list. */
 export function useSearchFacets(search: SearchPageSearch) {
   const treeFilter = useMemo(() => decodeFilter(search.filter), [search.filter])
   const filterCount = treeFilter ? countConditions(treeFilter) : 0
   const sort = search.sort ?? 'relevance'
   const q = search.q ?? ''
-  // A search is a question: words, filters, or both. A page with neither has
-  // nothing to ask yet.
+
   const active = q.trim().length > 0 || filterCount > 0
   const typeFilter = search.type ?? []
   const projectFilter = search.project ?? []
   const updatedFilter = search.updated ?? 'any'
-  // QA3-search-1 — only the type, project and updated facets narrow the
-  // results. "Include archived" widens the *query*, so ticking it alone must
-  // not make the empty state blame filters (nor offer a Clear filters button
-  // that resets facets which are already unset).
+
   const dateRangeSet = Boolean(search.from || search.to)
 
   return {

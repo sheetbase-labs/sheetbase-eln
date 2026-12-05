@@ -1,13 +1,7 @@
-/**
- * The record header's own state: which dialog is open, what the record allows
- * this reader to do, the detour that reopens a dialog, and linking records.
- *
- * `StickyRecordHeader` composes these and renders; the notebook page no longer
- * holds every flag and every open/closed pair in one function.
- */
 import { useEffect, useState } from 'react'
 import { statusIsIn } from '#/lib/workflow-words'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { z } from 'zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
@@ -32,7 +26,6 @@ import type {
 import type { PickerItem } from '#/components/record-picker/record-picker-data'
 import { t } from '#/copy'
 
-/** The dialogs the header can open, and the one the link picker fills. */
 export function useRecordHeaderDialogs() {
   const [submitOpen, setSubmitOpen] = useState(false)
   const [duplicateOpen, setDuplicateOpen] = useState(false)
@@ -60,8 +53,6 @@ export function useRecordHeaderDialogs() {
   }
 }
 
-/** The record's review posture: its lock, its lifecycle and the revision the
- * header can open. */
 export function useRecordReviewState({
   record,
   review = null,
@@ -79,9 +70,6 @@ export function useRecordReviewState({
   const lockedByRevisionId = liveLockedByRevisionId ?? record.lockedByRevisionId
   const reviewActivity = notebookReviewActivity(review)
 
-  // NOTE-04: defensive for the submit dialog's readiness checklist — the
-  // dialog only opens from a submittable header, but an active review that
-  // appears between render and confirm is surfaced honestly.
   const activeReview = reviewActivity !== 'none'
 
   const lifecycle = notebookLifecycleLabel({
@@ -109,7 +97,6 @@ export function useRecordReviewState({
   }
 }
 
-/** Whether this reader may submit, rename or be offered Submit at all. */
 export function useRecordSubmitPermission({
   record,
   projectId,
@@ -141,8 +128,6 @@ export function useRecordSubmitPermission({
   const canEditTitle =
     canWrite && !lockedAt && !record.archivedAt && !historicalRevisionId
 
-  // On the experiment page a draft has one main action, Start experiment, in
-  // the page header. Submit joins it once the experiment is running.
   const showSubmit =
     canSubmit &&
     !(
@@ -153,8 +138,6 @@ export function useRecordSubmitPermission({
   return { canSubmit, canEditTitle, showSubmit }
 }
 
-/** A running experiment with protocol steps leads with the current step. Its
- * card carries Submit too, so the header's own Submit steps aside. */
 export function useRecordStepCard({
   record,
   embedded,
@@ -184,7 +167,6 @@ export function useRecordStepCard({
   return { stepCardOn }
 }
 
-/** Whether this reader may sign the record's review. */
 export function useRecordSignPermission({
   record,
   currentUserId,
@@ -194,6 +176,7 @@ export function useRecordSignPermission({
   lockedAt,
   lockedByRevisionId,
   reviewRevisionId,
+  signatureToGive,
 }: {
   record: NotebookRecord
   currentUserId?: string
@@ -203,11 +186,14 @@ export function useRecordSignPermission({
   lockedAt: string | null
   lockedByRevisionId: string | null
   reviewRevisionId: string | undefined
+  signatureToGive?: boolean
 }) {
-  const hasSignatureToGive = useHasSignatureToGive({
-    revisionId: reviewRevisionId,
-    currentUserId,
+  const hookedSignatureToGive = useHasSignatureToGive({
+    revisionId: signatureToGive === undefined ? reviewRevisionId : null,
+    currentUserId: signatureToGive === undefined ? currentUserId : undefined,
   })
+
+  const hasSignatureToGive = signatureToGive ?? hookedSignatureToGive
 
   const approvedOrLocked =
     reviewActivity === 'approved' || Boolean(lockedAt && lockedByRevisionId)
@@ -222,10 +208,6 @@ export function useRecordSignPermission({
   return { canSign }
 }
 
-/**
- * The submitter can take the notebook back out of review from here, under the
- * same rule the review page applies.
- */
 export function useRecordWithdrawPermission({
   review = null,
   historicalRevisionId,
@@ -250,10 +232,6 @@ export function useRecordWithdrawPermission({
   return { canWithdraw }
 }
 
-/**
- * What this record, and this reader, may do from the header: submit, sign,
- * withdraw, open the review, edit the title, and whether the step card leads.
- */
 export function useRecordHeaderFlags({
   record,
   projectId,
@@ -267,6 +245,7 @@ export function useRecordHeaderFlags({
   canWrite = true,
   liveLockedAt,
   liveLockedByRevisionId,
+  signatureToGive,
 }: {
   record: NotebookRecord
   projectId?: string
@@ -280,6 +259,7 @@ export function useRecordHeaderFlags({
   canWrite?: boolean
   liveLockedAt?: string | null
   liveLockedByRevisionId?: string | null
+  signatureToGive?: boolean
 }) {
   const reviewState = useRecordReviewState({
     record,
@@ -317,6 +297,7 @@ export function useRecordHeaderFlags({
     lockedAt: reviewState.lockedAt,
     lockedByRevisionId: reviewState.lockedByRevisionId,
     reviewRevisionId: reviewState.reviewRevisionId,
+    signatureToGive,
   })
 
   const withdraw = useRecordWithdrawPermission({
@@ -328,25 +309,29 @@ export function useRecordHeaderFlags({
   return { ...reviewState, ...submit, stepCardOn, ...sign, ...withdraw }
 }
 
-/**
- * Coming back from a detour (certifying a signature, for one) reopens the dialog
- * the person left, instead of leaving them to find the button again.
- */
 export function useReopenTask({
   canSubmit,
   canSign,
   openSubmit,
   openSign,
+  onReopen,
 }: {
   canSubmit: boolean
   canSign: boolean
   openSubmit: () => void
   openSign: () => void
+  onReopen?: (task: 'submit' | 'sign') => void
 }) {
   const navigate = useNavigate()
 
   const reopenTask = useRouterState({
-    select: (state) => reopenTaskFromSearch(state.location.search),
+    select: (state) => {
+      const parsed = z
+        .object({ reopen: z.string().optional() })
+        .safeParse(state.location.search)
+
+      return reopenTaskFromSearch(parsed.success ? parsed.data : {})
+    },
   })
 
   const readyReopen =
@@ -357,8 +342,13 @@ export function useReopenTask({
   if (handledReopen !== readyReopen) {
     setHandledReopen(readyReopen)
 
-    if (readyReopen === 'submit') openSubmit()
-    else if (readyReopen === 'sign') openSign()
+    if (readyReopen === 'submit') {
+      if (onReopen) onReopen('submit')
+      else openSubmit()
+    } else if (readyReopen === 'sign') {
+      if (onReopen) onReopen('sign')
+      else openSign()
+    }
   }
 
   useEffect(() => {
@@ -370,25 +360,22 @@ export function useReopenTask({
 
     if (task === 'sign' && !canSign) return
 
-    // eslint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- Installed merged route declarations cannot express this unchanged relative search reducer across embedded routes; this does not validate search.
     void navigate({
       to: '.',
-      search: (
-        previous: ReturnType<typeof useRouterState>['location']['search'],
+      // SAFETY: the router applies this updater to the current route search; `never` only satisfies the union of every route's search shape.
+      search: ((
+        previous: Record<string, string | number | boolean | undefined>,
       ) => ({
         ...previous,
         reopen: undefined,
-      }),
+      })) as never,
       replace: true,
-    } as never)
+    })
   }, [canSubmit, canSign, navigate, reopenTask])
-
-  // openSubmit/openSign only fire inside the render-phase block above.
 
   return { readyReopen, handledReopen }
 }
 
-/** Link records to this one, invalidating both lists that read the links. */
 export function useLinkRecordLinks(recordId: string) {
   const queryClient = useQueryClient()
 
@@ -409,7 +396,7 @@ export function useLinkRecordLinks(recordId: string) {
       void queryClient.invalidateQueries({
         queryKey: notebookQueryKeys.links(recordId),
       })
-      // The experiment page's Links tab reads the same rows under its own key.
+
       void queryClient.invalidateQueries({
         queryKey: ['ui-port', 'experiment-links', recordId],
       })
@@ -428,7 +415,6 @@ export function useLinkRecordLinks(recordId: string) {
   })
 }
 
-/** Which record kind a picked item is, as the link RPC names it. */
 export function pickerRecordKind(kind: PickerItem['kind']): string {
   if (kind === 'Sample') return 'sample'
 
@@ -439,7 +425,6 @@ export function pickerRecordKind(kind: PickerItem['kind']): string {
   return 'dataset'
 }
 
-/** The link type a picked item's relation is stored as. */
 export function pickerLinkType(kind: PickerItem['kind']): string {
   if (kind === 'Sample') return 'sample'
 
@@ -448,7 +433,6 @@ export function pickerLinkType(kind: PickerItem['kind']): string {
   return 'general'
 }
 
-/** The frozen notice the embedded experiment page reports. */
 export function useFrozenReport({
   lockedAt,
   reviewActivity,
@@ -464,7 +448,6 @@ export function useFrozenReport({
   )
 }
 
-/** The record's own online state, for the submit and sign buttons. */
 export function useHeaderConnectivity() {
   const online = useIsOnline()
   const submitVariant = useRecordSubmitVariant()

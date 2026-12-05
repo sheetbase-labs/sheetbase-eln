@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { LocationPath } from '#/components/ui/location-path'
 
-/**
- * A storage location in a table cell. A long path keeps its most specific
- * places, which is what someone fetching a tube reads first; the full path is
- * the tooltip and what a screen reader hears. A short location shows as it is.
- */
 const meta = {
   title: 'UI/LocationPath',
   component: LocationPath,
@@ -22,13 +17,10 @@ const FULL =
 
 export const LongPath: Story = { args: { path: FULL } }
 
-/** A storage category rather than a place: shown unchanged. */
 export const ShortLocation: Story = { args: { path: '-80 °C' } }
 
-/** The phone list's narrower form keeps two places. */
 export const TwoPlaces: Story = { args: { path: FULL, keep: 2 } }
 
-/** As it sits in the Samples table, beside the Status column it keeps on screen. */
 export const InATableRow: Story = {
   args: { path: FULL },
   render: (args) => (

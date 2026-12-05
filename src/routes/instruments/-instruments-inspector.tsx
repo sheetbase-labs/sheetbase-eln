@@ -1,11 +1,3 @@
-/**
- * The registry list's inspector: one instrument's intake, use, calibration and
- * registry standing, with the two writes the registry owns (retire/reinstate,
- * and the intake method).
- *
- * The reads and their derived labels live in `useInstrumentInspector`; each
- * section is a named piece of the panel, so the panel itself reads as a list.
- */
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -49,14 +41,12 @@ import { cn } from '#/lib/utils'
 import { undoToast } from '#/lib/undo-toast'
 import { formatDate } from '#/lib/format-date'
 
-/** The calibration standing the list already worked out for this instrument. */
 interface CalibrationStandingProp {
   state: CalibrationState
   label: string
   tone: string
 }
 
-/** What the inspector's header and sections read and can do. */
 function useInstrumentInspector(instrument: InstrumentRow) {
   const queryClient = useQueryClient()
   const parsers = useInstrumentParsers(instrument.id)
@@ -125,7 +115,6 @@ function useInstrumentInspector(instrument: InstrumentRow) {
   }
 }
 
-/** What the next-booking row says, given the booking read. */
 function nextBookingLabel(booking: {
   isSuccess: boolean
   data?: { bookable: boolean; next: InstrumentNextBooking | null }
@@ -139,7 +128,6 @@ function nextBookingLabel(booking: {
   return `${formatDate(booking.data.next.startsAt, { year: false, time: true })} · ${booking.data.next.title}`
 }
 
-/** The parser row: which parser, and whether it is validated. */
 function parserStandingLabel(input: {
   needsParser: boolean
   parsers: { name: string; validated: boolean }[]
@@ -157,11 +145,6 @@ function parserStandingLabel(input: {
     .join(', ')
 }
 
-/**
- * The inspector's sections are the registry page's top-level sections, so they
- * are h2 — `InspectorSection` is h3-only and belongs inside an already-titled
- * page. Same label typography, one level up.
- */
 function RegistrySection({
   title,
   children,
@@ -237,7 +220,6 @@ export function InstrumentInspector({
   )
 }
 
-/** Name, identity, and the three ways on from the registry row. */
 function InstrumentInspectorHeader({
   instrument,
   canRecordCalibration,
@@ -286,9 +268,7 @@ function InstrumentInspectorHeader({
           <Button
             size="sm"
             nativeButton={false}
-            // The Schedule opens its book dialog with this instrument already
-            // chosen, so the registry does not send the person back to a list
-            // to find the instrument they were just looking at.
+
             render={<Link to="/schedule" search={{ book: instrument.id }} />}
           >
             {t('library.instruments.list.book')}
@@ -318,7 +298,6 @@ function InstrumentInspectorHeader({
   )
 }
 
-/** The one warning that applies: out of service, calibration, parser or intake. */
 function InstrumentNotices({
   instrument,
   calibration,
@@ -406,7 +385,6 @@ function InstrumentNotices({
   return null
 }
 
-/** How data gets in: its health, its parser, and the method control. */
 function IntakeSection({
   instrument,
   health,
@@ -445,7 +423,6 @@ function IntakeSection({
   )
 }
 
-/** Next booking, where it sits, and who owns it. */
 function UseSection({
   instrument,
   nextBooking,
@@ -470,7 +447,6 @@ function UseSection({
   )
 }
 
-/** When the calibration falls due, in the list's own tone. */
 function CalibrationSection({
   calibration,
 }: {

@@ -1,10 +1,3 @@
-/**
- * R5-CONFIG-04 — the In-use tab: the records-by-version matrix, the project
- * filter that was parsed but unused, the stale (records-behind) banner, and the
- * hidden-record (denied) state. The route reads the version/governance records
- * unchanged; these tests drive the four acceptance states over the real
- * fetch/parse path with a fixture HTTP transport.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   RouterProvider,
@@ -58,7 +51,6 @@ const fixtures: Fixtures = {
   madeCount: 0,
 }
 
-/** Keep the compiled DataClient real; fixture only the HTTP it sends. */
 const fixtureFetch: typeof fetch = async (input, init) => {
   const request = new Request(
     new URL(input instanceof Request ? input.url : input, 'http://localhost'),
@@ -94,7 +86,6 @@ const fixtureFetch: typeof fetch = async (input, init) => {
       })
 
     default:
-      // User names resolve through the server-function endpoint; ids stand in.
       return Response.json({})
   }
 }
@@ -172,12 +163,6 @@ function resetFixtures() {
   fixtures.madeCount = 0
 }
 
-/**
- * `madeCount` is the workspace-wide count of records made from the template's
- * versions (`notebook_template_instantiations`), which is higher than the rows
- * the viewer can list whenever some sit in projects they cannot open. It
- * defaults to the rows themselves: nothing proven hidden.
- */
 function withRecords(records: RecordWire[], madeCount = records.length) {
   fixtures.records = records
   fixtures.madeCount = madeCount
@@ -259,7 +244,7 @@ describe('Template in-use', () => {
     ).toEqual(['v1', '0', '1', '0', '1'])
     expect(await screen.findByText('EXP-1')).toBeTruthy()
     expect(screen.getByText('EXP-2')).toBeTruthy()
-    // Project names resolve for the rows, not the raw ids.
+
     expect(screen.getAllByText('Stability').length).toBeGreaterThan(0)
   })
 
@@ -279,9 +264,6 @@ describe('Template in-use', () => {
   })
 
   it('names the records it cannot show when the workspace count proves them', async () => {
-    // Three records were made from these versions, only one is in a project
-    // this viewer can open: the row set alone cannot say that, the
-    // workspace-scoped instantiation count can, and no URL flag is involved.
     withRecords([recordWire()], 3)
     await renderRoute()
     const banner = await screen.findByText(/aren’t listed here/)

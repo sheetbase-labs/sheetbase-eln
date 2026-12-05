@@ -13,7 +13,6 @@ import { t } from '#/copy'
 
 import type { useProjectSelection } from './use-project-selection'
 
-/** The question the list asks before it archives the ticked projects. */
 export function ArchiveConfirmDialog({
   selection,
 }: {

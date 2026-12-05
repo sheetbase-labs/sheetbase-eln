@@ -2,12 +2,6 @@ import { z } from 'zod'
 
 import type { RpcCardAction } from '#/lib/assistant-admin-cards'
 
-/**
- * People and clients from the assistant. Each is a card that says what will
- * change and does nothing until the person presses it. The button calls the
- * ordinary RPC as them, so the members and clients settings rules decide.
- */
-
 export const INVITATION_REISSUE_TOOL = 'sheetbase.invitation.reissue'
 export const SESSION_REVOKE_TOOL = 'sheetbase.session.revoke'
 export const MEMBER_USERNAME_TOOL = 'sheetbase.member.set_username'
@@ -32,7 +26,6 @@ export type PeopleAdminProposeToolName =
   | typeof CLIENT_ARCHIVE_TOOL
   | typeof CLIENT_MESSAGE_TOOL
 
-/** The RPC each card runs. */
 export const PEOPLE_ADMIN_RPC = {
   'people_admin.reissue_invitation': 'reissue_invitation',
   'people_admin.revoke_session': 'revoke_user_session',

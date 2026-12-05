@@ -1,10 +1,3 @@
-/**
- * LAB-07 — editing linked protocol text inside a notebook records a deviation.
- *
- * Execution progress is not a deviation; rewriting the pinned step's scientific
- * text is. Deviations carry the frozen and recorded text, the exact protocol
- * version the experiment started on, and an audit event for History and review.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -86,7 +79,6 @@ async function actor(userId: string, workspaceId = WS): Promise<Client> {
   return client
 }
 
-/** An experiment started on an effective, acknowledged, pinned protocol version. */
 async function startedExperiment(): Promise<{ id: string }> {
   const author = await actor(AUTHOR)
   const version = (
@@ -151,7 +143,6 @@ async function startedExperiment(): Promise<{ id: string }> {
   return { id: record }
 }
 
-/** Pin the protocol into the experiment and return its copied step blocks. */
 async function pinnedSteps(
   experimentId: string,
 ): Promise<
@@ -222,7 +213,6 @@ describe('LAB-07 protocol deviations', () => {
     const [step] = await pinnedSteps(experiment.id)
     expect(step!.payload.text).toBe(FROZEN_TEXT)
 
-    // Execution progress is not a deviation.
     await editStep(author, step!.id, {
       ...step!.payload,
       completed: true,
@@ -245,7 +235,6 @@ describe('LAB-07 protocol deviations', () => {
     })
     expect(recorded[0]!.protocol_version_id).not.toBeNull()
 
-    // Saving the same text again is not a second deviation.
     await editStep(author, step!.id, {
       ...step!.payload,
       completed: true,
@@ -253,11 +242,9 @@ describe('LAB-07 protocol deviations', () => {
     })
     expect(await deviations(author, experiment.id)).toHaveLength(1)
 
-    // Restoring the pinned text is not a new deviation.
     await editStep(author, step!.id, { ...step!.payload, text: FROZEN_TEXT })
     expect(await deviations(author, experiment.id)).toHaveLength(1)
 
-    // A further change is.
     await editStep(author, step!.id, {
       ...step!.payload,
       text: 'Hold at 2-8 C for 28 days.',
@@ -284,8 +271,7 @@ describe('LAB-07 protocol deviations', () => {
       [experiment.id],
     )
     expect(rows).toHaveLength(1)
-    // The review surface reads api.record_timeline, so the deviation must reach
-    // the reviewer through the same event, with its before/after text.
+
     const timeline = await author.query<{
       events: Array<{
         type: string
@@ -307,7 +293,7 @@ describe('LAB-07 protocol deviations', () => {
       blockId: step!.id,
       frozenText: FROZEN_TEXT,
       recordedText: 'Deviate from the pinned procedure.',
-      // The History surface renders captured facts from `changes`.
+
       changes: {
         text: {
           from: FROZEN_TEXT,

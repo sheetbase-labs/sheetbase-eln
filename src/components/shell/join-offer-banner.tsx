@@ -30,10 +30,6 @@ function wasDismissed(workspaceId: string): boolean {
   }
 }
 
-/**
- * How the offer spells each role in its sentence. The database owns the role,
- * so an unexpected one still reads as the base scientist grant.
- */
 function roleWord(role: JoinRole): string {
   switch (role) {
     case 'analyst':
@@ -47,7 +43,6 @@ function roleWord(role: JoinRole): string {
   }
 }
 
-/** The offer, and joining it. Shared by the banner and the workspace menu. */
 function useJoinOffer() {
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -81,7 +76,6 @@ function useJoinOffer() {
   return { offer: offer.data ?? null, join }
 }
 
-/** The workspace menu's own row for the same offer. */
 export function JoinOfferMenuItem() {
   const { offer, join } = useJoinOffer()
 
@@ -98,11 +92,6 @@ export function JoinOfferMenuItem() {
   )
 }
 
-/**
- * The lab someone's email domain opens, offered to a person who signed up
- * before the domain was added and so has a workspace of their own. Nothing
- * moves until they choose Join; Not now hides the offer on this device.
- */
 export function JoinOfferBanner() {
   const { offer: data, join } = useJoinOffer()
   const [hidden, setHidden] = useState<string | null>(null)

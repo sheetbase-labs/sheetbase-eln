@@ -37,7 +37,6 @@ function labelClient() {
   return { http, client: createDataClient(http) }
 }
 
-// The print dialog reads the workspace's label templates.
 function render(ui: React.ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },

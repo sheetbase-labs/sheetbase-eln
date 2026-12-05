@@ -1,4 +1,3 @@
-/** Analysis tools for the model: a read that answers with numbers, and a card that proposes. */
 import {
   analysisProposalDefs,
   analysisReadDefs,

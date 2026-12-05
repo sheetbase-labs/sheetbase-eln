@@ -1,4 +1,3 @@
-/** Models, templates, protocols, samples, materials and instruments. */
 export const library = {
   fill: {
     hintDate: 'date as YYYY-MM-DD',

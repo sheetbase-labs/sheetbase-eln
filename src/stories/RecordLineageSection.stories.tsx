@@ -16,15 +16,6 @@ import type {
   ReviewSubmissionWire,
 } from '#/lib/lineage-data'
 
-/**
- * KNOW-02 — the per-object lineage miniature in the record inspector.
- *
- * The graph is built by the same `buildLineageGraph` the app uses, from fixed
- * wire fixtures, so every row below is the component's own output: live
- * destinations, the frozen evidence revision, the honest missing row, and the
- * seed's own row deliberately excluded. `RecordLineageSection` reads through
- * its query seam, seeded through the client, so no request is issued.
- */
 const SEED_ID = 'seed-id'
 
 function record(id: string, kind: string, identifier: string): RecordWire {
@@ -85,7 +76,6 @@ function submission(): ReviewSubmissionWire {
   }
 }
 
-/** A sample upstream, a downstream experiment, a frozen revision, one gone. */
 const graph = buildLineageGraph(
   [
     record('up-id', 'sample', 'SMP-UP-1'),
@@ -105,7 +95,6 @@ const graph = buildLineageGraph(
   LINEAGE_MINI_DEPTH,
 )
 
-/** A seed with no neighbours at all. */
 const soloGraph = buildLineageGraph(
   [record(SEED_ID, 'experiment', 'EXP-SEED-1')],
   [],
@@ -157,27 +146,22 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The miniature: typed rows, live destinations, the missing row as text. */
 export const Neighbours: Story = {}
 
-/** No neighbours: the section says so rather than rendering an empty list. */
 export const NoNeighbours: Story = {
   args: { graph: soloGraph },
 }
 
-/** The inspector section, reading the same graph through its query seam. */
 export const Section: Story = {
   render: () => <RecordLineageSection recordId={SEED_ID} />,
   decorators: [withGraph(graph)],
 }
 
-/** While the read is in flight the section says it is reading. */
 export const SectionLoading: Story = {
   render: () => <RecordLineageSection recordId={SEED_ID} />,
   decorators: [withGraph(graph, true)],
 }
 
-/** The seed has no lineage: the inspector hint, not a blank panel. */
 export const SectionNoNeighbours: Story = {
   render: () => <RecordLineageSection recordId={SEED_ID} />,
   decorators: [withGraph(soloGraph)],

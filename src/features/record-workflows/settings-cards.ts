@@ -15,13 +15,6 @@ import type {
   RECORD_WORKFLOW_RESET_TOOL,
 } from './operations'
 
-/**
- * Workflow cards for the assistant: change a kind's statuses and rules, start
- * it from a preset, hand it back to the workspace default. Every one is a
- * card: nothing is saved until the person presses its button, which calls the
- * ordinary RPC in their own session, so the Workflows setting and the
- * regulated-lab guard apply to them as to anyone.
- */
 export const WORKFLOW_SETTINGS_TOOL_NAMES: readonly string[] =
   assistantToolsFrom(RECORD_WORKFLOW_OPERATIONS, 'propose').filter(
     (name) => name !== RECORD_MOVE_TOOL,

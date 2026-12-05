@@ -1,16 +1,3 @@
-/**
- * PLAT-02 — stuck-run reconciliation. A process that dies after a connector
- * run enters `running` must not leave the run ambiguous forever: the next
- * start under the same request digest or selector identity reconciles the
- * stale attempt as `failed` (`stale_run_reconciled`), links the new attempt
- * as its retry, and appends a durable reconcile log. A *fresh* running run
- * still conflicts (SB044) — legitimate in-flight work is never failed.
- *
- * Security/reliability boundary: the staleness threshold is a fixed database
- * policy inside start_connector_run. It is NOT a callable parameter — an
- * authenticated workspace writer must not be able to shorten the threshold
- * and fail someone else's in-flight run.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -110,7 +97,6 @@ describe('stale connector run reconciliation', () => {
       )
     ).rows[0]
 
-    // The stale attempt is failed with the bounded code and durable log.
     const stale = (
       await migrator.query(`select * from api.connector_runs where id=$1`, [
         staleId,
@@ -120,7 +106,6 @@ describe('stale connector run reconciliation', () => {
     expect(stale.error_code).toBe('stale_run_reconciled')
     expect(stale.finished_at).not.toBeNull()
 
-    // The new attempt is linked as its retry.
     expect(started.status).toBe('running')
     expect(started.attempt).toBe(2)
     expect(started.retry_of_run_id).toBe(staleId)
@@ -174,9 +159,6 @@ describe('stale connector run reconciliation', () => {
   })
 
   it('does not accept a caller-supplied staleness threshold (42501-blocked escalation surface)', async () => {
-    // Regression: the reviewer-blocked shape start_connector_run(..., integer)
-    // must not exist. A workspace writer cannot force a 30 s reconciliation of
-    // someone else's in-flight run; the threshold is database policy.
     const owner = await actor()
     await expect(
       owner.query(
@@ -184,7 +166,7 @@ describe('stale connector run reconciliation', () => {
         [WS, connectorId, 'd'.repeat(64), 30],
       ),
     ).rejects.toThrow()
-    // And no run was reconciled or created by the rejected call.
+
     const runs = await migrator.query(
       `select status, error_code from api.connector_runs where request_digest=$1`,
       ['d'.repeat(64)],

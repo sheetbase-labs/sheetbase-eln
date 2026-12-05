@@ -1,52 +1,3 @@
-/**
- * The data and search extension points: what a plugin can add to the way a lab
- * moves, checks, finds and shows data.
- *
- * - `pipeline-steps`: takes named tables in and gives a table back. It is the
- *   data combiner (join two datasets, stack plates) and any other step a
- *   pipeline can use.
- * - `calculators`: named numbers in, named numbers out, next to the bench
- *   calculator.
- * - `checks`: reads a table and says pass, warn or fail with a reason. A gate
- *   can require one to pass.
- * - `search-providers`: finds records the built-in search can't, such as
- *   structures that contain a substructure.
- * - `connectors`: pulls data in from elsewhere. A plugin has no network, so a
- *   connector is two functions: `run` says which request to make (to a host an
- *   administrator approved), and `parse` turns the answer into rows.
- * - `publishers`: sends data out to another system. Like a connector it has no
- *   network of its own: `runner` says which requests to make (POST, PUT or
- *   PATCH to a host an administrator approved, with a body made from the rows)
- *   and `parse` turns the answers into a message for the person.
- * - `notification-channels`: another way for a notification to reach a person,
- *   such as a Slack message. The person says where it goes (their `destination`);
- *   `runner` turns the notification into the requests to make.
- * - `importers`: reads a file format Sheetbase does not know into rows.
- * - `exporters`: writes a table as a file format Sheetbase does not offer.
- * - `previews`: shows what is inside a file format Sheetbase can't open.
- * - `sameness-keys`: says when two registry entries are the same thing (the
- *   canonical structure, the normalised sequence).
- * - `event-hooks`: reacts to something that happened in the lab. It can leave a
- *   note in the Inbox, raise or clear a flag a gate waits on, ask for a
- *   sign-off, and change the record the event was about.
- * - `record-hooks`: runs when a record or file is created, edited, uploaded or
- *   changes status. Before the save it can refuse with a message or fill in
- *   fields; after it, it can write a summary, add to a search index, raise
- *   flags, ask for sign-off and change records.
- * - `instrument-parsers`: reads the file an instrument writes into rows, and is
- *   recognised by the file's extension and the text it must carry.
- * - `label-formats`: lays out a label: the lines it prints for a record.
- * - `barcode-formats`: draws a code (bars or a square grid) for a value, and
- *   can read a scanned code back into the value it stands for.
- * - `storage-rules`: says whether a sample may go where it is being put (a
- *   freezer too warm, a box that is for something else) before it is filed.
- *
- * Every declaration names its inputs and outputs, the code is one named Python
- * function of the plugin's package, and anything unknown is refused. The same
- * rules are written in SQL (`internal.validate_extension_runner_points`) and in
- * Python (`sheetbase_plugin.package`); shared cases in
- * `sdks/plugin-python/tests/package_cases.json` keep the three in step.
- */
 import { z } from 'zod'
 
 import { eventNameEntry } from '../event-names'
@@ -62,6 +13,8 @@ import {
 } from './points'
 import type {
   ExtensionField,
+  ExtensionFields,
+  ExtensionValue,
   ExtensionRunner,
   ExtensionRunnerPoint,
 } from './points'
@@ -81,9 +34,9 @@ export interface ExtensionPipelineStepDeclaration {
   id: string
   title: string
   description?: string
-  /** The tables the step reads, by name. */
+
   tables: ExtensionTableInput[]
-  /** Settings the pipeline author fills in. */
+
   parameters: ExtensionField[]
   result: { columns: ExtensionResultColumn[] }
   runner: ExtensionRunner
@@ -109,7 +62,7 @@ export interface ExtensionCheckDeclaration {
   id: string
   title: string
   description: string
-  /** Table columns the person binds, by name. */
+
   inputs: ExtensionCheckInput[]
   runner: ExtensionRunner
 }
@@ -118,14 +71,9 @@ export interface ExtensionSearchProviderDeclaration {
   id: string
   title: string
   description: string
-  /** The kinds of record the provider is handed to look through, such as `sample`. */
+
   types: string[]
-  /**
-   * The provider keeps an index (see `index` in a record hook's answer) and
-   * does not want every document: it is first asked with none, answers with a
-   * `nearest` that has `verify`, and then gets only the records the index
-   * found, to check and score.
-   */
+
   indexed?: boolean
   runner: ExtensionRunner
 }
@@ -133,7 +81,7 @@ export interface ExtensionSearchProviderDeclaration {
 export interface ExtensionConnectorSetting {
   name: string
   label: string
-  /** Kept sealed, never shown again after it is saved. */
+
   secret: boolean
   required: boolean
 }
@@ -142,22 +90,20 @@ export interface ExtensionConnectorDeclaration {
   id: string
   title: string
   description: string
-  /** The only hosts the app will call for this connector (HTTPS, port 443). */
+
   hosts: string[]
   settings: ExtensionConnectorSetting[]
   parameters: ExtensionField[]
-  /** `runner` says which requests to make; `parse` turns the answers into rows. */
+
   runner: ExtensionRunner
   parse: ExtensionRunner
 }
 
-/** A publisher is a connector that sends rows out instead of reading rows in. */
 export type ExtensionPublisherDeclaration = ExtensionConnectorDeclaration
 
 export interface ExtensionChannelDestination {
-  /** What the person is asked for, such as “Slack member ID”. */
   label: string
-  /** An example shown inside the box. */
+
   hint?: string
 }
 
@@ -165,18 +111,15 @@ export interface ExtensionNotificationChannelDeclaration {
   id: string
   title: string
   description: string
-  /** The only hosts the app will call for this channel (HTTPS, port 443). */
+
   hosts: string[]
-  /** Set once by an administrator; secrets stay sealed. */
+
   settings: ExtensionConnectorSetting[]
-  /** Where each person's notifications go, in the channel's own words. */
+
   destination: ExtensionChannelDestination
-  /** Turns a notification into the requests to make. */
+
   runner: ExtensionRunner
-  /**
-   * Reads the answers and raises a plain error when the service refused (Slack
-   * answers 200 with `ok: false`). Without it, any answer outside 2xx is a refusal.
-   */
+
   parse?: ExtensionRunner
 }
 
@@ -188,7 +131,7 @@ export interface ExtensionImporterDeclaration {
   id: string
   title: string
   description: string
-  /** File extensions it reads, lower case with the dot. */
+
   extensions: string[]
   encoding: ExtensionEncoding
   runner: ExtensionRunner
@@ -198,7 +141,7 @@ export interface ExtensionExporterDeclaration {
   id: string
   title: string
   description: string
-  /** The extension of the file it writes, such as `.fasta`. */
+
   extension: string
   mime: string
   encoding: ExtensionEncoding
@@ -219,7 +162,7 @@ export interface ExtensionSamenessKeyDeclaration {
   id: string
   title: string
   description: string
-  /** What it reads from an entry. */
+
   fields: ExtensionField[]
   runner: ExtensionRunner
 }
@@ -228,7 +171,7 @@ export interface ExtensionEventHookDeclaration {
   id: string
   title: string
   description: string
-  /** Event names as they go out to webhooks, such as `qc.violation`. */
+
   events: string[]
   runner: ExtensionRunner
 }
@@ -250,15 +193,15 @@ export interface ExtensionRecordHookDeclaration {
   id: string
   title: string
   description: string
-  /** What sets it off. A save of a file is `uploaded`; a status change is also an edit to listeners of `edited` only if they ask for both. */
+
   when: RecordHookWhen[]
-  /** `before` runs inside the save and can refuse it; `after` runs once it is saved. */
+
   timing: RecordHookTiming
-  /** Only these kinds of record (`experiment`, `sample`, `file`, a model's key). Absent means every kind. */
+
   kinds?: string[]
-  /** For `status-changed`: only a change to one of these statuses. */
+
   statuses?: string[]
-  /** For `uploaded`: hand the plugin the file's contents. */
+
   file?: ExtensionEncoding
   runner: ExtensionRunner
 }
@@ -267,12 +210,12 @@ export interface ExtensionInstrumentParserDeclaration {
   id: string
   title: string
   description: string
-  /** File extensions the instrument writes, lower case with the dot. */
+
   extensions: string[]
   encoding: ExtensionEncoding
-  /** The instrument or vendor it reads, as people would say it, such as `Acme plate reader`. */
+
   instrument?: string
-  /** Text the file must carry to be recognised (any one of these), so two parsers can share an extension. */
+
   contains?: string[]
   runner: ExtensionRunner
 }
@@ -285,7 +228,7 @@ export interface ExtensionLabelFormatDeclaration {
   id: string
   title: string
   description: string
-  /** The kinds of record it lays out: `sample`, `material` or `record`. */
+
   kinds: string[]
   runner: ExtensionRunner
 }
@@ -294,12 +237,11 @@ export interface ExtensionBarcodeFormatDeclaration {
   id: string
   title: string
   description: string
-  /** `1d`: a row of bars. `2d`: a square grid of dots. */
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `shape` is the existing plugin.json wire field for barcode dimensionality, not an unnamed object type (hooks.test.ts barcode declarations).
-  shape: BarcodeDimension
-  /** Draws the code for a value. */
+
+  dimension: BarcodeDimension
+
   runner: ExtensionRunner
-  /** Turns the text a scanner read back into the value it stands for. */
+
   parse?: ExtensionRunner
 }
 
@@ -345,8 +287,8 @@ export const EXTENSION_MIME_RE =
 
 function columns(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw pipeline result columns enter here; bounded list, per-column schema and duplicate checks construct ExtensionResultColumn values (hooks.test.ts malformed declarations).
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionResultColumn[] | null {
   if (
@@ -388,8 +330,8 @@ function columns(
 function strings(
   where: string,
   label: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The manifest field is parsed by the bounded string/grammar schema below, then checked for duplicates before returning strings (hooks.test.ts data-point declarations).
-  value: unknown,
+
+  value: ExtensionValue,
   pattern: RegExp,
   errors: string[],
   hint: string,
@@ -419,8 +361,8 @@ function strings(
 
 function encoding(
   where: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the encoding decoder: only the two wire literals text/base64 return successfully; malformed declarations are refused in hooks.test.ts.
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
 ): ExtensionEncoding | null {
   if (value !== 'text' && value !== 'base64') {
@@ -444,8 +386,8 @@ const connectionSetting = tableInput.extend({ secret: z.boolean() })
 function labelled<T extends ExtensionTableInput>(
   where: string,
   label: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw table/check/settings lists enter here; the supplied owner schema validates each entry and duplicate names are rejected before returning T (hooks.test.ts).
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
   schema: z.ZodType<T>,
   max: number,
@@ -481,13 +423,12 @@ type Parsed<T> = T[] | null
 
 function each<T>(
   point: ExtensionRunnerPoint,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the shared declaration-list boundary: list bounds and raw-object checks precede head identity parsing and the point-specific builder; no raw entry is returned (hooks.test.ts malformed declarations).
-  value: unknown,
+
+  value: ExtensionValue,
   errors: string[],
   descriptionRequired: boolean,
   build: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Only raw fields reach this callback after list/head checks. Each point validates its semantic fields and constructs T; this dictionary stays inside that partial-parse phase and is never returned as a declaration (hooks.test.ts malformed inputs).
-    entry: Record<string, unknown>,
+    entry: ExtensionFields,
     where: string,
     identity: Pick<
       ExtensionCalculatorDeclaration,
@@ -520,8 +461,7 @@ function each<T>(
 }
 
 export function parsePipelineSteps(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw pipeline declarations delegate immediately to each; table, parameter, result-column and runner decoders construct the typed result (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionPipelineStepDeclaration> {
   return each<ExtensionPipelineStepDeclaration>(
@@ -576,8 +516,7 @@ export function parsePipelineSteps(
 }
 
 export function parseCalculators(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw calculator declarations delegate immediately to each and fieldList/runner; empty inputs/outputs are refused before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionCalculatorDeclaration> {
   return each<ExtensionCalculatorDeclaration>(
@@ -604,8 +543,7 @@ export function parseCalculators(
 }
 
 export function parseChecks(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw check declarations enter through each; labelled check-input schemas and runner validation precede construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionCheckDeclaration> {
   return each<ExtensionCheckDeclaration>(
@@ -643,8 +581,7 @@ export function parseChecks(
 }
 
 export function parseSearchProviders(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw search declarations enter through each; record-type grammar, indexed boolean and runner are checked before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionSearchProviderDeclaration> {
   return each<ExtensionSearchProviderDeclaration>(
@@ -686,8 +623,7 @@ export function parseSearchProviders(
 }
 
 function connectorBuilder(
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- This builder is inside the manifest boundary; hosts, settings, parameters and both runners are decoded below before a connector is constructed. Raw fields never escape (shared package cases).
-  entry: Record<string, unknown>,
+  entry: ExtensionFields,
   where: string,
   errors: string[],
   identity: Pick<ExtensionConnectorDeclaration, 'id' | 'title' | 'description'>,
@@ -727,8 +663,7 @@ function connectorBuilder(
 }
 
 export function parseConnectors(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw connectors delegate immediately to each/connectorBuilder, which validate hosts, settings, parameters and both runners (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionConnectorDeclaration> {
   return each<ExtensionConnectorDeclaration>(
@@ -742,8 +677,7 @@ export function parseConnectors(
 }
 
 export function parsePublishers(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw publishers delegate immediately to each/connectorBuilder and reject reserved row/name parameters before returning a declaration (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionPublisherDeclaration> {
   return each<ExtensionPublisherDeclaration>(
@@ -770,8 +704,7 @@ export function parsePublishers(
 }
 
 export function parseNotificationChannels(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw channels delegate immediately to each; hosts, settings, destination text and runners are checked before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionNotificationChannelDeclaration> {
   return each<ExtensionNotificationChannelDeclaration>(
@@ -842,8 +775,7 @@ export function parseNotificationChannels(
 }
 
 export function parseImporters(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw importers delegate immediately to each; file-extension grammar, encoding and runner are decoded before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionImporterDeclaration> {
   return each<ExtensionImporterDeclaration>(
@@ -872,8 +804,7 @@ export function parseImporters(
 }
 
 export function parseExporters(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw exporters delegate immediately to each; extension/MIME grammar, encoding, parameters and runner are decoded before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionExporterDeclaration> {
   return each<ExtensionExporterDeclaration>(
@@ -927,8 +858,7 @@ export function parseExporters(
 }
 
 export function parsePreviews(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw previews delegate immediately to each; file-extension grammar, encoding and runner are decoded before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionPreviewDeclaration> {
   return each<ExtensionPreviewDeclaration>(
@@ -957,8 +887,7 @@ export function parsePreviews(
 }
 
 export function parseSamenessKeys(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw sameness rules delegate immediately to each and fieldList/runner, rejecting empty fields before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionSamenessKeyDeclaration> {
   return each<ExtensionSamenessKeyDeclaration>(
@@ -984,8 +913,7 @@ export function parseSamenessKeys(
 }
 
 export function parseEventHooks(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw event reactions delegate immediately to each; bounded catalogue event names, duplicates and runner are checked before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionEventHookDeclaration> {
   return each<ExtensionEventHookDeclaration>(
@@ -1015,7 +943,6 @@ export function parseEventHooks(
           ? eventNameEntry(parsedName.data)
           : undefined
 
-        // Hooks match the name that goes out on the wire to webhooks.
         if (!known?.wireName) {
           errors.push(`${where} names an unknown event: ${String(name)}`)
 
@@ -1045,8 +972,8 @@ export const EXTENSION_STATUS_RE = /^[a-z][a-z0-9_]{0,40}$/
 function unique(
   where: string,
   label: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Optional record kind/status lists enter here; the string grammar and nonempty/duplicate checks below reject malformed values (hooks.test.ts record hooks).
-  value: unknown,
+
+  value: ExtensionValue,
   pattern: RegExp,
   errors: string[],
   hint: string,
@@ -1070,8 +997,7 @@ function unique(
 }
 
 export function parseRecordHooks(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw record hooks delegate immediately to each; timing/when, kinds/statuses, upload encoding and runner checks construct the declaration (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionRecordHookDeclaration> {
   return each<ExtensionRecordHookDeclaration>(
@@ -1172,8 +1098,7 @@ export const LABEL_KINDS = ['sample', 'material', 'record'] as const
 export const MAX_RECOGNISE_TEXTS = 5
 
 export function parseInstrumentParsers(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw instrument parsers delegate immediately to each; extension, encoding, bounded recognition text and runner checks construct the declaration (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionInstrumentParserDeclaration> {
   return each<ExtensionInstrumentParserDeclaration>(
@@ -1241,8 +1166,7 @@ export function parseInstrumentParsers(
 }
 
 export function parseLabelFormats(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw label formats delegate immediately to each; record-kind grammar and runner are checked before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionLabelFormatDeclaration> {
   return each<ExtensionLabelFormatDeclaration>(
@@ -1270,8 +1194,7 @@ export function parseLabelFormats(
 }
 
 export function parseBarcodeFormats(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw barcode formats delegate immediately to each; dimensionality and both runners are decoded before construction (hooks.test.ts malformed 3d case and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionBarcodeFormatDeclaration> {
   return each<ExtensionBarcodeFormatDeclaration>(
@@ -1299,8 +1222,8 @@ export function parseBarcodeFormats(
 
       const declaration: ExtensionBarcodeFormatDeclaration = {
         ...identity,
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- This is the existing plugin.json barcode field; hooks.test.ts verifies its 1d/2d round-trip and rejects 3d.
-        shape: dimension.data,
+
+        dimension: dimension.data,
         runner: run,
       }
 
@@ -1312,8 +1235,7 @@ export function parseBarcodeFormats(
 }
 
 export function parseStorageRules(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw storage rules delegate immediately to each for identity and runner validation before construction (hooks.test.ts and shared package cases).
-  value: unknown,
+  value: ExtensionValue,
   errors: string[],
 ): Parsed<ExtensionStorageRuleDeclaration> {
   return each<ExtensionStorageRuleDeclaration>(
@@ -1331,7 +1253,6 @@ export function parseStorageRules(
   )
 }
 
-/** The parser for each data point, by name. */
 export const DATA_POINT_PARSERS = {
   'pipeline-steps': parsePipelineSteps,
   calculators: parseCalculators,

@@ -1,8 +1,3 @@
-/**
- * Search facet counts come from the server. api.search_facets reads the same
- * matches as api.search, so its counts must add up to api.search's total_count
- * and agree with paging through every result, however many pages there are.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -97,7 +92,7 @@ describe('api.search_facets', () => {
         r.project_id,
         (byProject.get(r.project_id) ?? 0) + Number(r.match_count),
       )
-    // 130 experiments: every third in beta; all 40 samples in alpha.
+
     expect(byProject.get(PROJ_2)).toBe(43)
     expect(byProject.get(PROJ_1)).toBe(127)
   })

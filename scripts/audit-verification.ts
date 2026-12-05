@@ -1,19 +1,3 @@
-/**
- * REV-05.2 — nightly audit verification (DEC-04: 06:00).
- *
- * Verifies the audit hash chain and every signed revision's integrity digest for
- * each workspace, records the result as a System entry, and exits non-zero if any
- * workspace fails so the schedule surfaces a broken trail.
- *
- * Run as the database owner (MIGRATION_DATABASE_URL), the same role the deploy
- * controller uses for migrations:
- *
- *   pnpm audit:verify
- *
- * Suggested cron entry on the VPS:
- *
- *   0 6 * * *  cd /opt/sheetbase && pnpm audit:verify >> /var/log/sheetbase-audit.log 2>&1
- */
 import { Client } from 'pg'
 
 import { verifyWorkspaces } from '../src/lib/audit-verification'

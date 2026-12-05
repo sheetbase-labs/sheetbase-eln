@@ -1,9 +1,3 @@
-/**
- * Copy every stored file from one backend to another and check each copy
- * against the checksum recorded when the file was uploaded. Files are only
- * ever added to the destination; the source is removed only when asked to, and
- * only after its copy has been verified.
- */
 import { createHash } from 'node:crypto'
 
 import { MissingStorageObjectError } from './types'
@@ -65,7 +59,6 @@ export async function copyStoredFiles(
       let verified = false
 
       if (existing && existing.byteSize === file.byteSize) {
-        // Present at the destination: trust it only if it matches the record.
         if (file.checksum) {
           const copy = await to.getStream(file.storageKey)
           verified = (await sha256Of(copy.stream)) === file.checksum

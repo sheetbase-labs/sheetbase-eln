@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { t } from '#/copy'
 import { formatTime } from '#/lib/format-date'
 import { isRichTextPayload, richTextToPlainText } from '#/lib/blocks'
@@ -6,12 +8,10 @@ import type { LiveStatus } from '#/lib/live-events'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import type { OfflineEdit, OfflineJsonValue } from '#/lib/offline/store'
 
-/** Target key for an unsynced text-block edit. */
 export function blockEditTargetKey(blockId: string): string {
   return `block:${blockId}`
 }
 
-/** Target key for an unsynced sheet-cell edit. */
 export function cellEditTargetKey(
   sheetInstanceId: string,
   rowId: string,
@@ -20,7 +20,6 @@ export function cellEditTargetKey(
   return `cell:${sheetInstanceId}:${rowId}:${columnId}`
 }
 
-/** An added row has no server row id until replay. */
 export function rowEditTargetKey(sheetInstanceId: string): string {
   return `row:${sheetInstanceId}`
 }
@@ -43,7 +42,6 @@ export function offlineEditTargetKey(edit: OfflineEdit): string {
   }
 }
 
-/** Clock time for the last-sync note and edit list; invalid input stays visible. */
 export function formatClockTime(iso: string): string {
   const date = new Date(iso)
 
@@ -63,45 +61,68 @@ function shortText(value: string, limit = 60): string {
 function previewValue(value: OfflineJsonValue | undefined): string {
   if (value === null || value === undefined) return 'empty'
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Dispatch stored JSON values without changing their native preview conversion.
-  if (typeof value === 'string') return shortText(value, 40)
+  const text = z.string().safeParse(value)
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Keep native JSON.stringify output and refusal rather than re-decoding the stored value.
-  if (typeof value === 'object') return shortText(JSON.stringify(value), 40)
+  if (text.success) return shortText(text.data, 40)
 
-  return String(value)
+  const number = z.number().safeParse(value)
+
+  if (number.success) return String(number.data)
+
+  const flag = z.boolean().safeParse(value)
+
+  if (flag.success) return String(flag.data)
+
+  return shortText(JSON.stringify(value), 40)
 }
 
 function blockTypeLabel(type: string): string {
   return type.replace(/_/g, ' ')
 }
 
-/** The first readable strings of a payload, for the one-line description. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw block payloads first use the canonical rich-text parser; fallback traverses original native objects, not a schema-validated copy.
-export function blockPayloadSummary(payload: unknown): string {
+const payloadRecordSchema = z.record(z.string(), z.json())
+const payloadArraySchema = z.array(z.json())
+
+export function blockPayloadSummary(payload: NotebookBlock['payload']): string {
   if (isRichTextPayload(payload)) return richTextToPlainText(payload)
+
   const found: string[] = []
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Native recursive enumeration preserves accessors, key order and thrown errors; it is not schema validation.
-  const walk = (value: unknown, depth: number) => {
+  const walk = (value: z.core.util.JSONType, depth: number) => {
     if (found.length >= 4 || depth > 4) return
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Read text in place without coercing native nonstring values into fabricated summary facts.
-    if (typeof value === 'string') {
-      if (value.trim() && !/^[0-9a-f-]{20,}$/i.test(value)) found.push(value)
-    } else if (Array.isArray(value)) {
-      for (const item of value) walk(item, depth + 1)
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve Object.entries on the original native object, including accessor order and failures.
-    } else if (value && typeof value === 'object') {
-      for (const [key, item] of Object.entries(value)) {
-        // Ids, kinds and keys are plumbing, not what the person wrote.
-        if (/^(id|type|kind|key)$|Id$|_id$/.test(key)) continue
-        walk(item, depth + 1)
-      }
+    const text = z.string().safeParse(value)
+
+    if (text.success) {
+      if (text.data.trim() && !/^[0-9a-f-]{20,}$/i.test(text.data))
+        found.push(text.data)
+
+      return
+    }
+
+    const items = payloadArraySchema.safeParse(value)
+
+    if (items.success) {
+      for (const item of items.data) walk(item, depth + 1)
+
+      return
+    }
+
+    const record = payloadRecordSchema.safeParse(value)
+
+    if (!record.success) return
+
+    for (const [key, item] of Object.entries(record.data)) {
+      if (/^(id|type|kind|key)$|Id$|_id$/.test(key)) continue
+      walk(item, depth + 1)
     }
   }
 
-  walk(payload, 0)
+  const record = payloadRecordSchema.safeParse(payload)
+
+  if (!record.success) return ''
+
+  for (const [, item] of Object.entries(record.data)) walk(item, 1)
 
   return found.join(' · ')
 }
@@ -157,7 +178,6 @@ export function describeOfflineEdit(edit: OfflineEdit): OfflineEditDescription {
   }
 }
 
-/** Blocks edited in place, rather than created by a connection-requiring action. */
 export const OFFLINE_EDITABLE_BLOCK_TYPES: ReadonlySet<string> = new Set([
   'rich_text',
   'checklist',
@@ -176,9 +196,9 @@ export function canEditBlockOffline(type: string): boolean {
   return OFFLINE_EDITABLE_BLOCK_TYPES.has(type)
 }
 
-/** Refuse a plain-text replay when the canonical round trip loses formatting. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This raw boundary immediately delegates acceptance to the canonical isRichTextPayload parser.
-export function losslessPlainText(payload: unknown): string | null {
+export function losslessPlainText(
+  payload: NotebookBlock['payload'],
+): string | null {
   if (!isRichTextPayload(payload)) return null
   const text = richTextToPlainText(payload)
   const rebuilt = richTextPayloadFromText(text)
@@ -186,7 +206,6 @@ export function losslessPlainText(payload: unknown): string | null {
   return JSON.stringify(rebuilt) === JSON.stringify(payload) ? text : null
 }
 
-/** Overlay queued payloads without replacing untouched block objects. */
 export function overlayQueuedBlocks<
   T extends Pick<NotebookBlock, 'id' | 'payload'>,
 >(blocks: T[], edits: readonly OfflineEdit[]): T[] {
@@ -212,7 +231,6 @@ export function overlayQueuedBlocks<
   })
 }
 
-/** Connecting is bootstrap, not evidence of connection failure. */
 export function isConnectionDown(status: LiveStatus['status']): boolean {
   return status === 'reconnecting' || status === 'offline'
 }

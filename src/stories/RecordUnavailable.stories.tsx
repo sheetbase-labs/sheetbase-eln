@@ -9,11 +9,6 @@ const settled = {
   refetch: () => undefined,
 }
 
-/**
- * The body of a record page whose record isn't there: nothing while it
- * loads, a retry when the read failed, otherwise the not-found notice with a
- * way back to the list.
- */
 const meta = {
   title: 'UI/v3 Record unavailable',
   component: RecordUnavailable,

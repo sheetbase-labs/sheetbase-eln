@@ -7,7 +7,7 @@ import {
   sheetLabel,
 } from '#/lib/assistant-rpc-cards.server'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   proposeSheetAdoptLayoutSchema,
   proposeSheetMaterializeSchema,
@@ -48,8 +48,8 @@ const fail = (message: string): FeatureProposalOutcome => ({
 
 export async function buildSheetCompositionProposal(
   name: SheetCompositionProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

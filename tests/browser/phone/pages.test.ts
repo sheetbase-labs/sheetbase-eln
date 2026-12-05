@@ -1,13 +1,3 @@
-/**
- * Phone sweep: open the main pages on an iPhone, as the installed app, and fail
- * on anything a person would see broken there:
- *
- * - the page scrolls sideways, or text and controls run off the right edge;
- * - a control sits under the status bar or the home indicator;
- * - a menu, popover or sheet opened from the page lands partly off screen or
- *   under a fixed bar, with the keyboard closed and (for the ones opened from
- *   a field) with it open.
- */
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
@@ -26,8 +16,6 @@ import {
 test.use({ ...PHONE })
 test.setTimeout(180_000)
 
-// Each test signs in afresh and only reads, so they spread across workers
-// (and CI shards) instead of queueing behind each other in one.
 test.describe.configure({ mode: 'parallel' })
 
 const LIST_PAGES = [
@@ -55,7 +43,6 @@ const LIST_PAGES = [
   '/experiments/new',
 ]
 
-/** One seeded record of each kind people open most. */
 async function detailPages(): Promise<string[]> {
   return withAdminDb(async (db) => {
     const one = async (sql: string) =>
@@ -90,7 +77,7 @@ async function openPage(page: Page, path: string) {
   await page.goto(path)
   await waitForHydration(page)
   await emulateInstalledApp(page)
-  // Let lists and counts arrive; a page that loads later would shift.
+
   await page
     .locator('[aria-busy="true"]')
     .first()
@@ -99,7 +86,6 @@ async function openPage(page: Page, path: string) {
   await page.waitForTimeout(800)
 }
 
-/** Controls that sit under the status bar or the home indicator. */
 async function underSystemBars(page: Page): Promise<string[]> {
   return page.evaluate((safe) => {
     const out: string[] = []
@@ -113,8 +99,7 @@ async function underSystemBars(page: Page): Promise<string[]> {
       if (r.width === 0 || r.height === 0) continue
       const style = getComputedStyle(el)
       if (style.visibility === 'hidden' || Number(style.opacity) === 0) continue
-      // Only what stays put on screen: content that scrolls can be scrolled
-      // out from under the bars, a pinned control cannot.
+
       let pinned: boolean | null = null
       for (let n: HTMLElement | null = el; n; n = n.parentElement) {
         const cs = getComputedStyle(n)
@@ -149,10 +134,6 @@ async function underSystemBars(page: Page): Promise<string[]> {
   }, SAFE_AREA)
 }
 
-/**
- * The page's tab strip: the current tab is marked, and the strip sits on the
- * header's bottom edge with no gap under it.
- */
 async function pageTabProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const tabs = document.querySelector<HTMLElement>('[data-page-tabs]')
@@ -163,8 +144,7 @@ async function pageTabProblems(page: Page): Promise<string[]> {
     if (!current) out.push('no tab is marked as the current one')
     else {
       const colour = getComputedStyle(current).borderBottomColor
-      // Once the strip's sliding mark has placed itself it draws the
-      // underline, and the tab's own border steps aside for it.
+
       const mark = current.parentElement?.querySelector<HTMLElement>(
         ':scope > .sb-tab-indicator',
       )
@@ -195,11 +175,6 @@ async function pageTabProblems(page: Page): Promise<string[]> {
   })
 }
 
-/**
- * Every tab strip and header fact row stays on one line on a phone, and the
- * current tab is wholly inside its strip, so no tab is stacked under another,
- * clipped or scrolled out of view.
- */
 async function oneRowProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = []
@@ -232,12 +207,6 @@ async function oneRowProblems(page: Page): Promise<string[]> {
   })
 }
 
-/**
- * The record header on a phone: every fact in the meta row is shown whole (the
- * ones that do not fit are left out, never cut off at the edge), and the
- * main action leads a row of its own that starts at the left margin, so a
- * lone icon never floats beside an oversized button.
- */
 async function recordHeaderProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = []
@@ -265,12 +234,12 @@ async function recordHeaderProblems(page: Page): Promise<string[]> {
       )
       if (tops.size > 1) out.push('the header actions wrap onto two rows')
       const header = document.querySelector<HTMLElement>('[data-page-header]')
-      // The main action leads the row and fills it; the quiet ones follow.
+
       const main = actions.querySelector<HTMLElement>(
         '[data-variant="primary"]',
       )
       const lead = main?.getBoundingClientRect()
-      // A compact header (an experiment's) puts its actions beside the title.
+
       if (
         header &&
         !header.hasAttribute('data-compact') &&
@@ -288,7 +257,6 @@ async function recordHeaderProblems(page: Page): Promise<string[]> {
   })
 }
 
-/** A table that needs no more room than the screen has never scrolls. */
 async function tableScrollProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = []
@@ -316,22 +284,12 @@ async function tableScrollProblems(page: Page): Promise<string[]> {
 const POPUP =
   '[data-slot="dropdown-menu-content"], [data-slot="popover-content"], [role="dialog"], [role="listbox"]'
 
-/**
- * Where a just-opened popup sits relative to the visible area. A floating
- * menu or popover must sit wholly inside it. A sheet drawn edge to edge (the
- * navigation drawer, a bottom sheet) may paint its background under the
- * status bar and home indicator, but every control in it must be reachable:
- * the first below the status bar, and the last, scrolled to the end, above
- * the home indicator or the keyboard.
- */
 async function popupProblems(page: Page, what: string): Promise<string[]> {
   const popup = page.locator(POPUP).filter({ visible: true }).last()
   if ((await popup.count()) === 0) return []
-  await page.waitForTimeout(300) // open animation
-  // Sheets slide in over 250ms and a loaded runner can start late: measure
-  // where the popup settles, not where it is part-way.
+  await page.waitForTimeout(300)
+
   await page.evaluate(() =>
-    // Only finite ones: a spinner or skeleton pulse repeats forever.
     Promise.all(
       document
         .getAnimations()
@@ -396,7 +354,6 @@ async function closePopups(page: Page) {
   }
 }
 
-/** Every visible trigger that opens a menu, popover or dialog. */
 function popupTriggers(page: Page): Locator {
   return page
     .locator(
@@ -423,13 +380,11 @@ async function sweepPopups(page: Page, path: string): Promise<string[]> {
     await trigger.scrollIntoViewIfNeeded().catch(() => undefined)
     await trigger.click({ timeout: 3_000 }).catch(() => undefined)
     if (page.url().replace(/^https?:\/\/[^/]+/, '') !== path) {
-      // A trigger that navigates is not a popup; come back.
       await openPage(page, path)
       continue
     }
     out.push(...(await popupProblems(page, `"${name}" popup`)))
-    // A calendar has nothing to type in, so tapping a date button never
-    // raises the keyboard; only popups with a text field can sit above it.
+
     const typable = await page.evaluate((selector) => {
       const popups = Array.from(document.querySelectorAll(selector))
       const last = popups.at(-1)
@@ -466,8 +421,6 @@ test.describe('phone sweep', () => {
     })
   }
 
-  // The first screen of a list is its records: one line of header with the
-  // main action, one row of views, one row of search and view controls.
   for (const path of [
     '/experiments',
     '/datasets',
@@ -497,8 +450,7 @@ test.describe('phone sweep', () => {
         header.textButtons,
         `${path}: text buttons beside the title`,
       ).toBeLessThanOrEqual(1)
-      // Status bar, top bar, install note, title row, tabs, search: below
-      // this the records start.
+
       expect(
         header.searchBottom,
         `${path}: where the records start`,
@@ -517,7 +469,7 @@ test.describe('phone sweep', () => {
     })
     await expect(menu).toBeVisible()
     await menu.getByText('Parameter sets').click()
-    // The menu shuts and the action's page opens.
+
     await expect(menu).toHaveCount(0)
     await expect(page).toHaveURL(/\/pipelines\/parameter-sets/)
   })
@@ -532,7 +484,7 @@ test.describe('phone sweep', () => {
         ...(await pageTabProblems(page)),
         ...(await oneRowProblems(page)),
         ...(await recordHeaderProblems(page)),
-        // The project overview's two tables are two or three short columns.
+
         ...(/^\/projects\/[^/]+$/.test(path)
           ? await tableScrollProblems(page)
           : []),

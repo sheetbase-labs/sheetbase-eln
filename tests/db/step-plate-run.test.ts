@@ -1,9 +1,3 @@
-/**
- * Plates in protocol steps and results on samples: api.add_step_plate_run,
- * the step guard, api.record_steps counting plates and
- * api.publish_plate_run_measurements.
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -60,7 +54,6 @@ afterAll(async () => {
 })
 
 async function experiment(title: string, count = 2) {
-  // The steps are copied into the experiment when its protocol is pinned.
   const protocol = crypto.randomUUID()
   await migrator.query(
     `insert into api.records(id,workspace_id,kind,identifier,title,status,created_by_user_id)

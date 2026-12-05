@@ -136,11 +136,12 @@ export function rowIdentityKey(spec: RowIdentitySpec, values: unknown[]) {
   return `sb-row-v${ROW_IDENTITY_FORMAT_VERSION}:${sha256Hex(canonical(spec, values))}`
 }
 
-/** Resolves a batch without ever deriving identity from input order or labels. */
 export function resolveRowIdentityBatch(
   spec: RowIdentitySpec,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Raw scientific rows are inspected only at declared identity columns and immediately decoded by their logical-type schema; eager whole-row decoding would inspect unrelated native values/getters and change first-failure order.
-  rows: Array<Record<string, unknown> & { localId?: string }>,
+
+  rows: Array<
+    Record<string, z.core.util.JSONType | undefined> & { localId?: string }
+  >,
 ): RowIdentityBatchResult {
   const errors: RowIdentityError[] = []
 
@@ -213,7 +214,6 @@ function sha256Hex(value: string): string {
   return sha256HexBrowser(value)
 }
 
-/** Synchronous SHA-256 for the browser bundle. Must match Node's createHash. */
 function sha256HexBrowser(value: string): string {
   const bytes = new TextEncoder().encode(value)
   const bitLen = bytes.length * 8

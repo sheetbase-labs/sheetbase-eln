@@ -1,11 +1,3 @@
-/**
- * Installing Sheetbase as an app. Chrome and Edge offer an install prompt the
- * page can trigger once the browser has said the app is installable; iOS
- * Safari has no such prompt, so there the page can only point at Share > Add
- * to Home Screen. The offer shows for one visit: the first time it appears it
- * is snoozed for a month, and stays up only until that browser session ends.
- * "Not now" hides it at once.
- */
 import { useSyncExternalStore } from 'react'
 
 export interface BeforeInstallPromptEvent extends Event {
@@ -27,11 +19,9 @@ export type InstallOffer = 'none' | 'prompt' | 'ios'
 
 export const INSTALL_SNOOZE_KEY = 'sheetbase.install.snoozedUntil'
 export const INSTALL_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000
-/** Set for the browser session in which the offer was first shown. */
 
 export const INSTALL_SHOWING_KEY = 'sheetbase.install.showing'
 
-/** True when the page is already running as an installed app. */
 export function isStandalone(win: Window = window): boolean {
   const nav = win.navigator
 
@@ -41,7 +31,6 @@ export function isStandalone(win: Window = window): boolean {
   )
 }
 
-/** iPhone and iPad (iPadOS reports itself as a Mac with a touch screen). */
 export function isIos(
   userAgent: string,
   platform: string,
@@ -52,7 +41,6 @@ export function isIos(
   return platform === 'MacIntel' && maxTouchPoints > 1
 }
 
-/** Other iOS browsers (Chrome, Firefox, Edge) cannot add to the Home Screen. */
 export function isIosSafari(userAgent: string): boolean {
   return !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(userAgent)
 }
@@ -92,7 +80,6 @@ function start() {
   if (started || typeof window === 'undefined') return
   started = true
   window.addEventListener('beforeinstallprompt', (event) => {
-    // Hold the browser's own mini-bar back; we show our own offer instead.
     event.preventDefault()
     deferred = event
     emit()
@@ -120,7 +107,6 @@ function sessionStore(): Storage | null {
   }
 }
 
-/** True in the visit where the offer was first shown, after its snooze began. */
 export function installShowingThisVisit(
   storage: Pick<Storage, 'getItem'> | null,
 ): boolean {
@@ -131,10 +117,6 @@ export function installShowingThisVisit(
   }
 }
 
-/**
- * Called when the offer appears. The first time, it starts the month's snooze
- * and marks this visit, so the offer stays for this visit and not the next.
- */
 export function noteInstallOfferShown(
   local: Pick<Storage, 'getItem' | 'setItem'> | null,
   session: Pick<Storage, 'getItem' | 'setItem'> | null,
@@ -180,12 +162,10 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** What kind of install offer to show right now, if any. */
 export function useInstallOffer(): InstallOffer {
   return useSyncExternalStore(subscribe, snapshot, () => 'none' as const)
 }
 
-/** Ask the browser to install. Resolves true if the person accepted. */
 export async function promptInstall(): Promise<boolean> {
   const event = deferred
 
@@ -203,12 +183,10 @@ export async function promptInstall(): Promise<boolean> {
   }
 }
 
-/** Mark the offer as seen: see `noteInstallOfferShown`. */
 export function markInstallOfferShown(): void {
   noteInstallOfferShown(localStore(), sessionStore(), Date.now())
 }
 
-/** "Not now": hide the offer for a month. */
 export function dismissInstallOffer(): void {
   snoozeInstall(localStore(), Date.now())
 

@@ -5,18 +5,10 @@ import { z } from 'zod'
 import { SheetbaseComponentsDemo } from './-sheetbase-components-page'
 import { Route } from './sheetbase-components'
 
-/**
- * COMP-05 Check-it: the development-only surface renders the
- * `@sheetbase-labs/sheetbase-table` grid, and the grid's own scope element is
- * the one the ELN token mapping in `src/styles.css` targets (asserted by
- * src/lib/sheetbase-components.test.ts). Production builds redirect away and
- * the route is not part of the product navigation.
- */
 afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-/** The redirect the route gate throws, as the router builds it. */
 const redirectResponse = z.object({
   status: z.number(),
   options: z.object({ to: z.string().optional() }).optional(),
@@ -48,8 +40,6 @@ describe('/sheetbase-components route gate (COMP-05)', () => {
 
 describe('sheetbase components demo surface (COMP-05)', () => {
   it('renders the package grid inside the host-mapped scope', () => {
-    // The grid follows the `dark` class on <html>, which other tests in this
-    // worker may have left behind; this test sets the theme it asserts on.
     document.documentElement.classList.remove('dark')
 
     render(<SheetbaseComponentsDemo />)

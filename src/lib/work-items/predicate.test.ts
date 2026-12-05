@@ -1,6 +1,3 @@
-/**
- * QA2-Inbox-1 — the one Inbox predicate the badge, Home and the list share.
- */
 import { describe, expect, it } from 'vitest'
 
 import { itemKey, itemTab, needsAction, workItemType } from './predicate'

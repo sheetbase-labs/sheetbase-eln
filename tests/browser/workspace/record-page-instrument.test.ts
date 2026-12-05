@@ -1,9 +1,3 @@
-/**
- * The shared record page on an instrument of the design seed: the header says
- * its ID, health and four facts once, Book is the main action with the rest
- * under ⋯, the tabs run Details to History, and the side panel holds its
- * other fields and this week's bookings.
- */
 import { expect, test } from 'playwright/test'
 
 import { DESIGN_USER_IDS } from '../../visual/design-states'

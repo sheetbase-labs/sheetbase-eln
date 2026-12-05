@@ -164,9 +164,7 @@ describe('project experiments tab (R5-SURF-02)', () => {
 
     expect(await screen.findByRole('link', { name: 'Next' })).toBeTruthy()
     expect(container.textContent).toContain('Showing 1–25 of 60 experiments')
-    // On the first page "Previous" is present and disabled, not absent: a
-    // control that vanishes moves the row and reads as a missing control rather
-    // than a first page. Check the real router's disabled-link semantics.
+
     const previous = screen.getByRole('link', { name: 'Previous' })
     expect(previous.getAttribute('aria-disabled')).toBe('true')
     expect(previous.getAttribute('href')).toBeNull()

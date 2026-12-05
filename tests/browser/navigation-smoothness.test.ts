@@ -3,22 +3,10 @@ import type { Page } from 'playwright/test'
 
 import { open, signIn } from './journeys/helpers'
 
-/**
- * Clicking around should feel like one app. Two things break that feel and
- * both are checked here by clicking real links in the real app:
- *
- *  - a link that reloads the whole page instead of moving inside the app;
- *  - a page that throws, logs a console error or fails a data request.
- *
- * Every list is opened, then the first few links in its pane are followed.
- */
 test.setTimeout(120_000)
 
-// Each test signs in afresh and only reads, so they spread across workers
-// (and CI shards) instead of queueing behind each other in one.
 test.describe.configure({ mode: 'parallel' })
 
-/** Seeded design data: these ids are stable across runs. */
 const LISTS = [
   '/',
   '/inbox',
@@ -41,13 +29,12 @@ const LISTS = [
   '/incidents',
   '/agent',
   '/settings/workspace/members',
-  // Detail pages carry the links that sit in running text and tables.
+
   '/experiments/00000000-0000-4000-8000-00000090012d',
   '/pipelines/agents',
   '/datasets/00000000-0000-4000-8000-000000000381',
 ]
 
-/** Requests and messages that are the test environment, not the app. */
 const IGNORED = [
   /favicon/,
   /\.map(\?|$)/,
@@ -91,8 +78,6 @@ for (const list of LISTS) {
     await open(page, list)
     await page.waitForTimeout(1500)
 
-    // The first few links, plus every plain `<a href>` (one with no click
-    // handler of its own), which is the kind that reloads when nothing steps in.
     const hrefs = await paneLinks(page).evaluateAll((anchors) => {
       const shown = anchors.filter(
         (a) => a instanceof HTMLElement && a.offsetParent,
@@ -119,7 +104,7 @@ for (const list of LISTS) {
       if (href === list) continue
       await open(page, list)
       await page.waitForTimeout(800)
-      // A welcome or setup dialog on first sight would cover the page.
+
       await page.keyboard.press('Escape')
       await page.evaluate(() => {
         document.documentElement.dataset.stillHere = 'yes'

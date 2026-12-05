@@ -10,21 +10,13 @@ import {
 } from '#/lib/assistant-attachments'
 import type { ChatAttachment } from '#/lib/assistant-attachments'
 
-/**
- * The files in an assistant chat, kept in the browser by chat. A file is read
- * once on the server (`/api/assistant/attachments`) and the reading rides
- * along with each question, so a follow-up still sees it. Closing the panel
- * does not lose them; "New chat" does.
- */
-
 export interface ChatFilesState {
-  /** Every file in the chat, in the order attached. */
   files: ChatAttachment[]
-  /** Files attached since the last question went out. */
+
   unsent: string[]
-  /** Names being read right now. */
+
   reading: string[]
-  /** The last thing that went wrong, for a line under the box. */
+
   error: string | null
 }
 
@@ -54,14 +46,8 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** The longest side of a picture sent to the model, in pixels. */
 const IMAGE_MAX_SIDE = 1568
 
-/**
- * Shrinks a picture before it is sent: a phone photo is several megabytes and
- * the model reads no more detail than this. Falls back to the original when
- * the browser cannot decode it.
- */
 export async function prepareImage(file: File): Promise<File> {
   if (!/^image\/(?:png|jpeg|webp)$/.test(file.type)) return file
 
@@ -102,13 +88,11 @@ export async function prepareImage(file: File): Promise<File> {
   }
 }
 
-/** What the upload route answers. */
 const answerSchema = z.object({
   message: z.string().optional(),
   attachment: z.unknown().optional(),
 })
 
-/** The line the upload route gave for a refusal, or a plain one. */
 async function failureMessage(response: Response): Promise<string> {
   const failure = answerSchema.safeParse(
     await response.json().catch(() => null),
@@ -148,23 +132,22 @@ async function readOne(
   return parsed.data
 }
 
-/** Reads each dropped file and adds it to the chat. */
 export async function addChatFiles(
   key: string,
   workspaceId: string,
   dropped: File[],
 ): Promise<void> {
+  const state = get(key)
+  const accepted: File[] = []
+  let tooMany = false
+
   for (const file of dropped) {
-    const state = get(key)
-
-    if (state.files.length + state.reading.length >= ATTACHMENT_MAX_FILES) {
-      set(key, {
-        error: t('features.labFiles.attach.tooMany', {
-          count: ATTACHMENT_MAX_FILES,
-        }),
-      })
-
-      return
+    if (
+      state.files.length + state.reading.length + accepted.length >=
+      ATTACHMENT_MAX_FILES
+    ) {
+      tooMany = true
+      break
     }
 
     if (file.size > ATTACHMENT_MAX_BYTES) {
@@ -174,29 +157,53 @@ export async function addChatFiles(
           message: t('features.labFiles.attach.tooBig'),
         }),
       })
+
       continue
     }
 
-    set(key, { reading: [...state.reading, file.name], error: null })
+    accepted.push(file)
+  }
 
-    try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Files are read one at a time so the chat's limit on files is checked against what is already in.
-      const attachment = await readOne(workspaceId, file)
-      const now = get(key)
+  if (tooMany) {
+    set(key, {
+      error: t('features.labFiles.attach.tooMany', {
+        count: ATTACHMENT_MAX_FILES,
+      }),
+    })
+  } else if (accepted.length) {
+    set(key, {
+      reading: [...state.reading, ...accepted.map((file) => file.name)],
+      error: null,
+    })
+  }
 
+  const results: Array<
+    { file: File; attachment: ChatAttachment } | { file: File; error: unknown }
+  > = await Promise.all(
+    accepted.map(async (file) => {
+      try {
+        return { file, attachment: await readOne(workspaceId, file) }
+      } catch (error) {
+        return { file, error }
+      }
+    }),
+  )
+
+  for (const result of results) {
+    const now = get(key)
+
+    if ('attachment' in result) {
       set(key, {
-        files: [...now.files, attachment],
-        unsent: [...now.unsent, attachment.id],
-        reading: now.reading.filter((name) => name !== file.name),
+        files: [...now.files, result.attachment],
+        unsent: [...now.unsent, result.attachment.id],
+        reading: now.reading.filter((name) => name !== result.file.name),
       })
-    } catch (error) {
-      const now = get(key)
-
+    } else {
       set(key, {
-        reading: now.reading.filter((name) => name !== file.name),
+        reading: now.reading.filter((name) => name !== result.file.name),
         error: t('features.labFiles.attach.failed', {
-          name: file.name,
-          message: error instanceof Error ? error.message : '',
+          name: result.file.name,
+          message: result.error instanceof Error ? result.error.message : '',
         }),
       })
     }
@@ -218,10 +225,6 @@ export function clearChatFiles(key: string) {
   for (const listener of listeners) listener()
 }
 
-/**
- * What the next question carries: every file's reading, with a picture's
- * pixels only for the ones attached since the last question.
- */
 export function filesForRequest(key: string): ChatAttachment[] {
   const state = get(key)
 
@@ -232,7 +235,6 @@ export function filesForRequest(key: string): ChatAttachment[] {
   )
 }
 
-/** Marks the unsent files as sent and drops the pictures' pixels. */
 export function markChatFilesSent(key: string): string[] {
   const state = get(key)
   const sent = state.unsent
@@ -249,7 +251,6 @@ export function dismissChatFileError(key: string) {
   set(key, { error: null })
 }
 
-/** The chat's files as state, and the ways to change them. */
 export function useChatFiles(key: string, workspaceId: string) {
   const state = useSyncExternalStore(
     subscribe,

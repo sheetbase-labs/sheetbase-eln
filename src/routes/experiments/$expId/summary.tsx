@@ -24,9 +24,6 @@ import { fetchSignaturesForRecord, signatureQueryKeys } from '#/lib/signatures'
 import { useUserNames } from '#/lib/user-names'
 import { useExperimentLinks, useExperimentRecord } from '../$expId'
 
-/** EXP-02.4: the experiment Overview. Readiness comes from the server
- * (`experiment_readiness`), the same function the submit RPC gates on, so the
- * list the author reads and the block that stops them cannot disagree. */
 export const Route = createFileRoute('/experiments/$expId/summary')({
   component: Overview,
 })
@@ -42,7 +39,6 @@ interface FollowedByRecord {
   status: string | null
 }
 
-/** The blocks the overview reads protocol steps and the objective from. */
 function useOverviewBlocks(expId: string) {
   return useQuery({
     queryKey: notebookQueryKeys.blocks(expId),
@@ -50,7 +46,6 @@ function useOverviewBlocks(expId: string) {
   })
 }
 
-/** The record's stored properties JSONB, as the experiment model wrote them. */
 function useExperimentProperties(expId: string) {
   return useQuery({
     queryKey: ['ui-port', 'experiment-properties', expId],
@@ -64,7 +59,6 @@ function useExperimentProperties(expId: string) {
   })
 }
 
-/** The parts of an experiment that runs over several days. */
 function useExperimentParts(expId: string) {
   return useQuery({
     queryKey: partQueryKeys.summary(expId),
@@ -72,7 +66,6 @@ function useExperimentParts(expId: string) {
   })
 }
 
-/** What the server would still need before this experiment could be submitted. */
 function useExperimentReadiness(expId: string) {
   return useQuery({
     queryKey: ['ui-port', 'experiment-readiness', expId],
@@ -84,7 +77,6 @@ function useExperimentReadiness(expId: string) {
   })
 }
 
-/** Every signature recorded against the experiment. */
 function useRecordSignatures(expId: string) {
   return useQuery({
     queryKey: signatureQueryKeys.forRecord(expId),
@@ -92,7 +84,6 @@ function useRecordSignatures(expId: string) {
   })
 }
 
-/** Earlier experiments whose links point at this one. */
 function useFollowedBy(expId: string) {
   return useQuery({
     queryKey: ['ui-port', 'experiment-followed-by', expId],
@@ -115,7 +106,6 @@ function useFollowedBy(expId: string) {
   })
 }
 
-/** The decision recorded on the Results tab, read from the same key. */
 function useExperimentDecision(expId: string) {
   return useQuery({
     queryKey: ['ui-port', 'experiment', 'decision', expId],
@@ -132,10 +122,6 @@ function useExperimentDecision(expId: string) {
   })
 }
 
-/**
- * Who the latest submission went to, so Reviewer follows the review that exists
- * rather than a property nobody filled in.
- */
 function useLatestSubmission(expId: string) {
   return useQuery({
     queryKey: ['ui-port', 'experiment-submission', expId],
@@ -151,7 +137,6 @@ function useLatestSubmission(expId: string) {
   })
 }
 
-/** The experiment's project, for the project name in the header. */
 function useExperimentProject(projectId: string | null | undefined) {
   return useQuery({
     queryKey: ['ui-port', 'experiment-project', projectId ?? ''],
@@ -165,7 +150,6 @@ function useExperimentProject(projectId: string | null | undefined) {
 
 type OverviewRecord = ReturnType<typeof useExperimentRecord>['data']
 
-/** The properties the overview shows: the stored ones plus what it adds. */
 function overviewProperties(
   record: OverviewRecord,
   properties: ReturnType<typeof useExperimentProperties>['data'],
@@ -185,7 +169,6 @@ function overviewProperties(
   return props
 }
 
-/** Everyone the header and panels name, in one de-duplicated read. */
 function overviewUserIds({
   record,
   readiness,
@@ -217,7 +200,6 @@ function overviewUserIds({
   ].filter(Boolean)
 }
 
-/** The experiment's own row, as the overview contract names it. */
 function overviewRecord(
   record: NonNullable<OverviewRecord>,
   properties: OverviewExperimentRecord['properties'],
@@ -234,7 +216,6 @@ function overviewRecord(
   }
 }
 
-/** The link rows the overview renders, mapped from the wire. */
 function overviewLinks(
   links: ReturnType<typeof useExperimentLinks>['data'],
 ): OverviewLink[] {

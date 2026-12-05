@@ -24,10 +24,6 @@ import { CreationDialogFooter } from './creation-dialog-footer'
 
 const FORMATS = ['csv', 'tsv', 'xlsx', 'json']
 
-/**
- * Add a parser that lives at an address elsewhere. The signing key it is given
- * is shown once, because only the service and Sheetbase should ever hold it.
- */
 export function WebhookParserDialog({
   workspaceId,
   instrumentId: initialInstrumentId,
@@ -37,7 +33,7 @@ export function WebhookParserDialog({
   workspaceId: string
   instrumentId?: string
   onClose: () => void
-  /** Called with the new parser's first version so the page can select it. */
+
   onCreated?: (created: CreatedWebhookParser) => void
 }) {
   const queryClient = useQueryClient()

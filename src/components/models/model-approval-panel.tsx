@@ -53,16 +53,6 @@ import type {
 } from './model-approval'
 import { t } from '#/copy'
 
-/**
- * MDL-03.3 — the SchemaPending / PromoteRejected board for one model version.
- *
- * Shows the live approval state (pending lock, returned reason, withdrawn,
- * approved), the named approver roles and who submitted it, the audit trail,
- * and the actions this user may take. Every action goes through the generic
- * `api.approval_requests` RPCs; the panel never writes the tables and treats
- * its own role gating as a hint — the server re-checks role and independence.
- */
-
 export interface ModelApprovalPanelProps {
   version: Pick<
     CanonicalDatasetSchemaVersion,
@@ -78,11 +68,7 @@ export interface ModelApprovalPanelProps {
   workspaceId: string | null | undefined
   client?: DataClient
   className?: string
-  /**
-   * R5-CONFIG-03: a page-owned counter. Incrementing it opens the submit dialog
-   * from the page header, so the editor's primary action reaches the same
-   * dialog and RPCs the panel owns instead of duplicating them.
-   */
+
   submitToken?: number
 }
 
@@ -136,8 +122,6 @@ function useApprovalPanel({
   const canWithdrawNow = canWithdraw(pending, user?.id, role)
   const everyRole = objectKind === RECORD_MODEL_VERSION_KIND
 
-  // A header action can ask for the submit dialog; the panel owns the dialog,
-  // its approver/reason fields and the RPC. Token 0 is "nothing asked yet".
   if (submitToken && submitToken !== seenSubmitToken) {
     setSeenSubmitToken(submitToken)
 

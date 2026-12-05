@@ -4,11 +4,9 @@ import type { IconName } from '#/components/icons'
 import { PIPELINE_ACTIONS } from '../actions'
 import type { RecipeAction } from './recipe'
 
-/** What the catalogue needs to know to start a new line off sensibly. */
 export interface CatalogueContext {
-  /** The column the first condition is about, if there is one. */
   column: string
-  /** Fields of the dataset, by column key. */
+
   fieldIds: Record<string, string>
 }
 
@@ -17,22 +15,17 @@ export interface CatalogueItem {
   group: 'flag' | 'ask' | 'notify' | 'eln' | 'keep'
   label: string
   icon: IconName
-  /** Said at the right of the line: pauses, propose, per policy. */
+
   hint?: string
   make: (context: CatalogueContext) => RecipeAction
 }
 
-/**
- * The ELN actions Simple offers: changes a person would otherwise make by hand,
- * under the action's own policy. Signing, submitting, approving, amending,
- * locking and deleting are never here, whatever the operation registry holds.
- */
 const ELN_ACTIONS: Array<{
   operation: string
   label: string
   icon: IconName
   mode: 'execute' | 'propose'
-  /** Arguments the choice settles, such as the kind of block. */
+
   fixed?: Record<string, string>
 }> = [
   {

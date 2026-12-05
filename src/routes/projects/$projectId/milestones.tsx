@@ -38,15 +38,13 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { toast } from '#/components/ui/sonner'
-import {
-  MilestoneTimeline,
-  phaseBands,
-} from '#/components/projects/milestone-timeline'
+import { MilestoneTimeline } from '#/components/projects/milestone-timeline'
+import { phaseBands } from '#/components/projects/milestone-timeline-data'
 import type {
   MilestoneScale,
   PlanDependency,
   PlanMilestone,
-} from '#/components/projects/milestone-timeline'
+} from '#/components/projects/milestone-timeline-data'
 import {
   fetchProjectSummaries,
   fetchWorkspaceMemberIdentities,
@@ -86,16 +84,6 @@ import { cn } from '#/lib/utils'
 import { now as appNow } from '#/lib/clock'
 import { t } from '#/copy'
 
-/**
- * UI port (roadmap-4/ui-app3): the project Milestones tab (PROJ-02), extended
- * by R5-CONFIG-05. Milestones are study_tasks of type 'milestone'; the "done
- * when" criteria are their study_deliverables, so done comes from delivered
- * evidence. Client visibility, date history (migration 0263), risk
- * (`api.milestone_risks`) and plan copying (`create_plan_from_project`) are
- * read from the canonical boundary. A stale write is a real 409/SB001
- * conflict, never a query parameter: `?state=denied` is a development-only
- * affordance for the acceptance suite and does nothing in a production build.
- */
 export const Route = createFileRoute('/projects/$projectId/milestones')({
   validateSearch: (search): MilestonesSearch => ({
     m: z.string().optional().catch(undefined).parse(search.m),
@@ -103,10 +91,7 @@ export const Route = createFileRoute('/projects/$projectId/milestones')({
       search.scale === 'week' || search.scale === 'month'
         ? search.scale
         : undefined,
-    // QA-049: the parameter only ever asks for the denied view, so a URL can
-    // never claim the plan is editable again. Production ignores it outright —
-    // what the plan allows is the project's permission answer, never a query
-    // string (`state=empty` was dead and is gone).
+
     state:
       import.meta.env.PROD || search.state !== 'denied' ? undefined : 'denied',
   }),
@@ -119,7 +104,6 @@ interface MilestonesSearch {
   state?: 'denied'
 }
 
-/** The at-risk rule, stated once here and once in the plan header copy. */
 const atRiskRule = () => t('projects.projectMilestones.atRiskRule')
 
 interface MilestoneStatus {
@@ -130,10 +114,7 @@ interface MilestoneStatus {
 function milestoneStatus(task: StudyTask): MilestoneStatus {
   if (task.status === 'completed')
     return { tone: 'ok', label: t('projects.projectMilestones.status.done') }
-  // QA-053: `AT_RISK_RULE` defines Late by the due date alone, and the risk
-  // read (`api.milestone_risks`) reports `late` on that same rule. A done
-  // milestone is never late; every other overdue milestone is, whatever its
-  // workflow status, so the status column and the risk notice agree.
+
   const due = task.dueAt ? Date.parse(task.dueAt) : null
 
   if (due && due < appNow().getTime())
@@ -172,7 +153,6 @@ function daysUntil(dueAt: string, now = appNow().getTime()): number {
   return Math.round((due.getTime() - today.getTime()) / 86_400_000)
 }
 
-/** "21 Aug": the day as the plan's own time zone sees it. */
 function formatDay(iso: string, timezone = 'UTC'): string {
   try {
     return formatPlanDay(iso, { timeZone: timezone })
@@ -204,15 +184,6 @@ function useMilestonePlan() {
   const { context } = Route.useRouteContext()
   const workspaceId = context.workspace?.id ?? ''
 
-  // QA-048: milestone writes are writes to the project's plan, so the gate is
-  // the project's own edit permission — `api.project_permissions` answers with
-  // `internal.can_edit_project`, the same predicate the milestone RPCs assert
-  // (`assert_object_access('project', …, 'edit')`). The workspace's
-  // governed-schema capability is the wrong question: a project editor who is
-  // not an owner/admin/steward could not edit, and a governed-schema role who
-  // is not on the project was allowed to try. Until the answer arrives editing
-  // stays unavailable rather than optimistically allowed; the notice below
-  // says why.
   const permissions = useQuery({
     queryKey: ['project-permissions', workspaceId, projectId],
     queryFn: () => fetchProjectPermissions(notebookDataClient, projectId),
@@ -223,7 +194,7 @@ function useMilestonePlan() {
   const denied = state === 'denied' || !canEdit
   const scale: MilestoneScale = scaleParam ?? 'month'
   const queryClient = useQueryClient()
-  const navigate = useNavigate({ from: '/projects/$projectId/milestones' })
+  const openMilestone = useNavigate({ from: '/projects/$projectId/milestones' })
   const [addOpen, setAddOpen] = useState(false)
   const [moveOpen, setMoveOpen] = useState(false)
   const [hideOpen, setHideOpen] = useState(false)
@@ -269,7 +240,6 @@ function useMilestonePlan() {
     queryFn: () => fetchProjectSummaries(undefined),
   })
 
-  // Evidence is picked from this project's own records, not typed by identifier.
   const projectRecords = useQuery({
     queryKey: notebookQueryKeys.records(projectId),
     queryFn: () => fetchRecordsForProject(notebookDataClient, projectId),
@@ -420,10 +390,7 @@ function useMilestonePlan() {
 
   const selectedRisk = selected ? riskByTask.get(selected.id) : undefined
 
-  // One grid row per task, with a band before each group — the grouped table the
-  // bespoke body drew with a spanning strip cell.
   const gridRows: RegistryRow<StudyTask>[] = bands.flatMap((band) => [
-    // The band keeps the bespoke strip's own label: name, then its count.
     bandRow(`${band.name} · ${band.milestones.length}`),
     ...band.milestones.flatMap((planMilestone) => {
       const task = milestones.find((item) => item.id === planMilestone.id)
@@ -435,8 +402,7 @@ function useMilestonePlan() {
   const { rowSelection, onRowSelectionChange } = useRowFocus(
     selected?.id ?? null,
     (id) =>
-      // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- useRowFocus calls this only inside its onRowSelectionChange event callback, never while rendering.
-      void navigate({
+      void openMilestone({
         to: '/projects/$projectId/milestones',
         params: { projectId },
         search: (prev) => ({
@@ -455,10 +421,7 @@ function useMilestonePlan() {
           {t('projects.projectMilestones.columns.milestone')}
         </span>
       ),
-      // The bespoke table inset this column to 12px. The grid positions a
-      // grouped band's label from the cell's own inset, so the cell keeps the
-      // 24px inset the grid gives it and the *content* carries the 12px, which
-      // leaves the band label inside the card and the column widths unchanged.
+
       cell: ({ row }) => (
         <span className="-ml-3 font-medium">{row.original.title}</span>
       ),
@@ -748,7 +711,7 @@ function useMilestonePlan() {
     permissions,
     denied,
     scale,
-    navigate,
+    openMilestone,
     addOpen,
     setAddOpen,
     moveOpen,
@@ -803,7 +766,7 @@ function Milestones() {
     permissions,
     denied,
     scale,
-    navigate,
+    openMilestone,
     setAddOpen,
     moveOpen,
     setMoveOpen,
@@ -846,8 +809,6 @@ function Milestones() {
     </Banner>
   ) : null
 
-  // Shown in both the empty and the populated plan, so a disabled add or
-  // template button always has its reason beside it.
   const deniedNotice = (
     <MilestoneAccessNotice
       loading={permissions.isLoading}
@@ -974,7 +935,7 @@ function Milestones() {
             dependencies={planDependencies}
             scale={scale}
             onScaleChange={(next) =>
-              void navigate({
+              void openMilestone({
                 to: '/projects/$projectId/milestones',
                 params: { projectId },
                 search: (prev) => ({
@@ -986,7 +947,7 @@ function Milestones() {
             }
             selectedId={selected.id}
             onSelect={(id) =>
-              void navigate({
+              void openMilestone({
                 to: '/projects/$projectId/milestones',
                 params: { projectId },
                 search: (prev) => ({ ...prev, m: id }),
@@ -1242,10 +1203,6 @@ function MilestoneDetails({
             disabled={denied || setVisibility.isPending}
             checked={selected.clientVisible}
             onChange={(e) => {
-              // QA-047: hiding needs a reason the server will accept, so it
-              // asks for one in a dialog (a cancelled `window.prompt` used
-              // to send an empty reason and hide the milestone anyway);
-              // showing needs no reason.
               if (e.target.checked)
                 setVisibility.mutate({
                   task: selected,

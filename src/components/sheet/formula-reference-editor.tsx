@@ -26,7 +26,6 @@ export type FormulaReferenceEditorCellProps = Pick<
   'point' | 'initialDraft' | 'commit' | 'cancel'
 >
 
-/** In-cell formula entry with pointer/range picking and function autocomplete. */
 export function FormulaReferenceEditorCell({
   point,
   initialDraft,
@@ -47,7 +46,6 @@ export function FormulaReferenceEditorCell({
     inputRef.current?.focus()
   }, [])
 
-  // Update the DOM synchronously so the next reference pick reads the new caret.
   const writeDraft = useCallback((next: string, cursor?: number) => {
     const el = inputRef.current
     valueRef.current = next
@@ -167,8 +165,6 @@ export function FormulaReferenceEditorCell({
     anchorRef.current = anchor
     cursorRef.current = next
 
-    // Consecutive arrow picks replace the previous reference, unless typing or
-    // moving the caret has broken the chain.
     const lastRef = lastRefRef.current
     let insertPoint: number
 
@@ -226,7 +222,6 @@ export function FormulaReferenceEditorCell({
           handleReferenceKeyDown(event)
         }}
         onBlur={(event) => {
-          // Dropdown controls keep the edit open; leaving commits only once.
           const next = event.relatedTarget
 
           if (next && event.currentTarget.parentElement?.contains(next)) return

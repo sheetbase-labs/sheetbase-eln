@@ -1,9 +1,3 @@
-/**
- * Settings > Integrations: where lineage events go, plus how long the event
- * stream keeps what it has recorded. Every function needs `integrations.manage`;
- * the RPCs behind them check the same thing again. The header value is sealed
- * here and never sent back to anyone.
- */
 import { createServerFn } from '@tanstack/react-start'
 
 import { requireCapability } from '#/lib/admin-platform'
@@ -107,7 +101,7 @@ export interface SaveLineageTargetInput {
   endpointUrl: string
   namespace: string
   authHeaderName: string
-  /** Blank keeps what is stored. */
+
   headerValue: string
   enabled: boolean
 }
@@ -211,7 +205,6 @@ export const setEventStreamRetentionFn = createServerFn({ method: 'POST' })
     }
   })
 
-/** Send one sample event so the person can see the endpoint answers. */
 export const testLineageTargetFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string; id: string }) => input)
   .handler(async ({ data }): Promise<{ ok: boolean; message: string }> => {

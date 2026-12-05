@@ -1,18 +1,3 @@
-/**
- * ADMIN-02 — Webhook operations admin plane.
- *
- * Server functions behind the `/admin` webhooks section and the
- * external-access overview. Every function requires `integrations.manage`
- * through the canonical `api.has_capability` check (fail-closed, same gate
- * as the section definition); the underlying `api.*_webhook_*` RPCs enforce
- * the same capability server-side, so the UI gate never substitutes
- * enforcement. Signing secrets are never returned except once on rotation.
- *
- * No new tracking tables: subscription lifecycle comes from
- * `api.webhook_subscriptions`, health from EVENT-02's
- * `api.get_webhook_endpoint_health`, and history from EVENT-02's
- * `api.list_webhook_deliveries`.
- */
 import { randomBytes } from 'node:crypto'
 
 import { createServerFn } from '@tanstack/react-start'
@@ -43,8 +28,6 @@ export type WebhookDeliveryStatus = z.infer<typeof deliveryStatusSchema>
 
 export type WebhookChannelType = z.infer<typeof channelTypeSchema>
 
-// SQL contracts: 0000_baseline.sql webhook tables and EVENT-02 RPCs.
-// Do not coerce here: native PG Dates must reach the existing String mapping.
 const numericSchema = z.union([
   z.number(),
   z
@@ -63,7 +46,7 @@ const subscriptionRowSchema = z.object({
   recipient_user_id: nullableTextSchema,
   recipient_name: nullableTextSchema,
   description: nullableTextSchema,
-  // The column is JSONB without an array CHECK; retain the mapper's fallback.
+
   event_types: z.json().nullish(),
   status: subscriptionStatusSchema,
   max_retries: numericSchema,
@@ -174,7 +157,7 @@ const replayResultSchema = z.object({
 export interface WebhookSubscriptionWire {
   id: string
   key: string
-  /** Empty for an email destination, which names a person instead. */
+
   url: string
   channelType: WebhookChannelType
   recipientUserId: string | null
@@ -282,9 +265,8 @@ function str(value: string | Date | null | undefined): string | null {
   return value != null ? String(value) : null
 }
 
-export function toSubscriptionWire(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public PG/JSON boundary, decoded immediately below.
-  input: unknown,
+export function toSubscriptionWire<Value>(
+  input: Value,
 ): WebhookSubscriptionWire {
   const row = subscriptionRowSchema.parse(input)
   const rawEventTypes = row.event_types
@@ -309,10 +291,7 @@ export function toSubscriptionWire(
   }
 }
 
-export function toHealthWire(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public PG/JSON boundary, decoded immediately below.
-  input: unknown,
-): WebhookEndpointHealthWire {
+export function toHealthWire<Value>(input: Value): WebhookEndpointHealthWire {
   const row = healthRowSchema.parse(input)
   const rawError = row.last_error
 
@@ -347,10 +326,7 @@ export function toHealthWire(
   }
 }
 
-export function toDeliveryWire(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public PG/JSON boundary, decoded immediately below.
-  input: unknown,
-): WebhookDeliveryWire {
+export function toDeliveryWire<Value>(input: Value): WebhookDeliveryWire {
   const row = deliveryRowSchema.parse(input)
 
   return {
@@ -373,7 +349,6 @@ export function toDeliveryWire(
   }
 }
 
-/** Map webhook admin failures to operator-actionable messages. */
 export function describeWebhookAdminError(cause: unknown): string {
   const message =
     cause instanceof Error
@@ -407,13 +382,6 @@ export function describeWebhookAdminError(cause: unknown): string {
   return message || 'Could not complete the webhook operation. Try again.'
 }
 
-// ---------------------------------------------------------------------------
-// listWebhookSubscriptionsFn — subscription registry (no secrets)
-// ---------------------------------------------------------------------------
-
-/** Names for the people email destinations send to. `internal.user` is not
- * readable by the signed-in role, so this uses the app connection, and only
- * for members of this workspace. */
 async function recipientNames(
   workspaceId: string,
   userIds: string[],
@@ -453,7 +421,6 @@ export const webhookRecipientKeys = {
     ['admin-001', 'webhook-recipients', workspaceId] as const,
 }
 
-/** The people an email destination can send to: current workspace members. */
 export const listWebhookRecipientsFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string }) => input)
   .handler(async ({ data }): Promise<WebhookRecipientWire[]> => {
@@ -499,9 +466,6 @@ export const listWebhookSubscriptionsFn = createServerFn({ method: 'POST' })
     )
 
     try {
-      // RLS restricts rows to workspace members; the section gate plus the
-      // requireCapability check above restrict callers to integration
-      // managers. Secrets live in internal.webhook_secrets (invisible here).
       const { rows } = await session.client.query(
         `SELECT id, key, url, description, event_types, status,
                 max_retries, failure_threshold, consecutive_failures,
@@ -533,11 +497,6 @@ export const listWebhookSubscriptionsFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// fetchWebhookHealthFn — EVENT-02 endpoint health (24h window, last error,
-// consecutive failures / auto-disable state, retry debt, rate limit)
-// ---------------------------------------------------------------------------
-
 export const fetchWebhookHealthFn = createServerFn({ method: 'POST' })
   .validator(
     (input: { workspaceId: string; subscriptionId?: string | null }) => input,
@@ -568,11 +527,6 @@ export const fetchWebhookHealthFn = createServerFn({ method: 'POST' })
       await session.release()
     }
   })
-
-// ---------------------------------------------------------------------------
-// setWebhookSubscriptionStatusFn — enable (active) / disable / pause through
-// the canonical update RPC. Re-enabling resets consecutive_failures.
-// ---------------------------------------------------------------------------
 
 export const setWebhookSubscriptionStatusFn = createServerFn({
   method: 'POST',
@@ -616,10 +570,6 @@ export const setWebhookSubscriptionStatusFn = createServerFn({
     }
   })
 
-// ---------------------------------------------------------------------------
-// archiveWebhookSubscriptionFn — soft-archive through the canonical RPC
-// ---------------------------------------------------------------------------
-
 export const archiveWebhookSubscriptionFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string; subscriptionId: string }) => input)
   .handler(async ({ data }): Promise<WebhookSubscriptionWire> => {
@@ -652,17 +602,11 @@ export const archiveWebhookSubscriptionFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// createWebhookSubscriptionFn — a new outgoing endpoint; the signing secret
-// comes back once, here, and is never readable again
-// ---------------------------------------------------------------------------
-
 export interface CreatedWebhookWire {
   subscription: WebhookSubscriptionWire
   signingSecret: string | null
 }
 
-/** A key the database accepts, made from what the person called the webhook. */
 export function webhookKeyFor(name: string, salt: string): string {
   const slug = name
     .toLowerCase()
@@ -680,7 +624,7 @@ export const createWebhookSubscriptionFn = createServerFn({ method: 'POST' })
     (input: {
       workspaceId: string
       name: string
-      /** Ignored for an email destination. */
+
       url: string
       eventTypes: string[]
       channelType?: WebhookChannelType
@@ -694,8 +638,6 @@ export const createWebhookSubscriptionFn = createServerFn({ method: 'POST' })
     )
 
     try {
-      // Six hex characters distinguish this webhook's key from another with
-      // the same name; the key is an identifier, not a secret.
       const salt = randomBytes(3).toString('hex')
       const channelType = data.channelType ?? 'webhook'
 
@@ -735,10 +677,6 @@ export const createWebhookSubscriptionFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// rotateWebhookSecretFn — new signing secret, returned exactly once
-// ---------------------------------------------------------------------------
-
 export const rotateWebhookSecretFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string; subscriptionId: string }) => input)
   .handler(async ({ data }): Promise<RotatedWebhookSecretWire> => {
@@ -771,11 +709,6 @@ export const rotateWebhookSecretFn = createServerFn({ method: 'POST' })
       await session.release()
     }
   })
-
-// ---------------------------------------------------------------------------
-// listWebhookDeliveriesFn — EVENT-02 delivery history with subscription,
-// status (including dead_letter), event-type and time-window filters
-// ---------------------------------------------------------------------------
 
 export const listWebhookDeliveriesFn = createServerFn({ method: 'POST' })
   .validator(
@@ -830,10 +763,6 @@ export const listWebhookDeliveriesFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// replayWebhookDeliveryFn — single terminal delivery replay (EVENT-02 RPC)
-// ---------------------------------------------------------------------------
-
 export const replayWebhookDeliveryFn = createServerFn({ method: 'POST' })
   .validator((input: { workspaceId: string; deliveryId: string }) => input)
   .handler(async ({ data }): Promise<WebhookDeliveryWire> => {
@@ -861,11 +790,6 @@ export const replayWebhookDeliveryFn = createServerFn({ method: 'POST' })
       await session.release()
     }
   })
-
-// ---------------------------------------------------------------------------
-// replayWebhookDeliveriesFn — windowed bulk replay (EVENT-02 RPC, safe to
-// re-run: originals with a queued replay are skipped, one audit event)
-// ---------------------------------------------------------------------------
 
 export const replayWebhookDeliveriesFn = createServerFn({ method: 'POST' })
   .validator(
@@ -915,12 +839,6 @@ export const replayWebhookDeliveriesFn = createServerFn({ method: 'POST' })
     }
   })
 
-// ---------------------------------------------------------------------------
-// fetchWebhookDeliveryRecordsFn — the record each delivery was about, by the
-// identifier people read (EXP-0141), so the deliveries table names records
-// rather than change-event ids.
-// ---------------------------------------------------------------------------
-
 export const fetchWebhookDeliveryRecordsFn = createServerFn({ method: 'POST' })
   .validator(
     (input: { workspaceId: string; changeEventIds: string[] }) => input,
@@ -952,12 +870,6 @@ export const fetchWebhookDeliveryRecordsFn = createServerFn({ method: 'POST' })
       await session.release()
     }
   })
-
-// ---------------------------------------------------------------------------
-// listIncomingWebhooksFn — pipelines that start from an incoming webhook, for
-// the read-only list under Integrations. They are set up on the pipeline's
-// Triggers tab; no secret leaves the server.
-// ---------------------------------------------------------------------------
 
 export interface IncomingWebhookWire {
   pipelineId: string

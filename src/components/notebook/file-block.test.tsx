@@ -1,9 +1,3 @@
-/**
- * SCI-003 file block component tests. Verifies honest rendering of active,
- * quarantined, deleted and missing states; the upload flow (success, wrong
- * type, oversize); and the empty/loading/error states. Controlled HTTP responses
- * exercise the real file_objects reader and status mapping.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -17,11 +11,11 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { NotebookBlock, FileObjectSummary } from '#/lib/notebook-data'
+import type { ImageAnnotation } from '#/lib/image-annotations'
 import { dropSharedReads } from '#/lib/data-client'
 import { BlockEditor } from './block-editor'
 import { BlockPreview } from './block-preview'
 
-// The singleton DataClient captures fetch when its module loads.
 const transport = vi.hoisted(() => {
   const http = vi.fn<typeof fetch>()
   vi.stubGlobal('fetch', http)
@@ -240,8 +234,6 @@ describe('SCI-003 file block editor upload flow', () => {
   function file(name: string, type: string, size: number): File {
     const f = new File([new Uint8Array(size)], name, { type })
 
-    // File.size is read-only; for oversize we rely on a spy-backed policy in
-    // the oversize case below. For normal cases the real size is fine.
     return f
   }
 
@@ -288,24 +280,32 @@ describe('SCI-003 file block editor upload flow', () => {
 })
 
 describe('image annotations on a file block', () => {
+  const gelAnnotations: ImageAnnotation[] = [
+    {
+      id: 'l1',
+      kind: 'lane',
+      x: 0.2,
+      text: 'Ladder',
+      color: 'white',
+    },
+    {
+      id: 'a1',
+      kind: 'arrow',
+      x1: 0.1,
+      y1: 0.1,
+      x2: 0.4,
+      y2: 0.4,
+      color: 'red',
+    },
+  ]
+
   const gel = {
     fileRecordId: '20000000-0000-4000-8000-000000000002',
     fileIdentifier: 'FILE-2026-0002',
     displayName: 'gel.png',
     mediaType: 'image/png',
     byteSize: 2048,
-    annotations: [
-      { id: 'l1', kind: 'lane', x: 0.2, text: 'Ladder', color: 'white' },
-      {
-        id: 'a1',
-        kind: 'arrow',
-        x1: 0.1,
-        y1: 0.1,
-        x2: 0.4,
-        y2: 0.4,
-        color: 'red',
-      },
-    ],
+    annotations: gelAnnotations,
   }
 
   function mockGel() {

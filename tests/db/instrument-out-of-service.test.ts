@@ -1,15 +1,3 @@
-/**
- * Instrument out of service and the repair log (migration 0060).
- *
- * Proves: the people who run an instrument can mark it down (with a reason) and
- * back in service, and others cannot; while it is down every route to a new
- * booking is refused with SB135 (single, edited and repeating bookings share the
- * gate) and other instruments are unaffected; everyone with a booking still ahead
- * is told when it goes down and when it comes back, never the person acting, and
- * never someone whose booking is in the past or cancelled; existing bookings stay;
- * a retired instrument cannot be marked down; the repair log is append-only
- * history that marking an instrument back in service can add to.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -75,8 +63,6 @@ beforeAll(async () => {
     )
   }
 
-  // BOOKER books ahead (GUEST is added to it); PAST has a booking that has already
-  // finished; TECH has a booking that is cancelled.
   const booker = await actor(BOOKER)
   futureBookingId = (
     await booker.query<{ id: string }>(
@@ -181,7 +167,6 @@ describe('marking an instrument out of service', () => {
     })
     expect(down.rows[0].out_of_service_at).not.toBeNull()
 
-    // New bookings are refused on every route; the neighbouring instrument is fine.
     const booker = await actor(BOOKER)
     await expectDenied(book(booker, instrumentId, 8), 'SB135')
     await expectDenied(
@@ -197,15 +182,12 @@ describe('marking an instrument out of service', () => {
     )
     expect((await book(booker, otherId, 8)).rows).toHaveLength(1)
 
-    // The existing booking is still there.
     const kept = await migrator.query(
       `select status from api.calendar_bookings where id = $1`,
       [futureBookingId],
     )
     expect(kept.rows[0].status).toBe('confirmed')
 
-    // The creator and the added participant are told once each; not the person
-    // acting, not the person whose booking is cancelled, not the one in the past.
     const sent = await notices()
     expect(sent.map((n) => n.user_id).sort()).toEqual([BOOKER, GUEST])
     expect(sent[0]!.title).toBe('Plate reader PR-01 is out of service')

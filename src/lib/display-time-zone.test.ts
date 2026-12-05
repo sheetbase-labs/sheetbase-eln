@@ -11,8 +11,6 @@ import { formatNotebookDateTime } from './notebook-data'
 
 afterEach(() => setDisplayTimeZone(undefined))
 
-// 2026-07-01 23:30 UTC is already 1 July 19:30 in New York and 2 July 00:30 in
-// London (BST): the same stored instant reads differently per person.
 const INSTANT = '2026-07-01T23:30:00.000Z'
 
 describe('display time zone', () => {

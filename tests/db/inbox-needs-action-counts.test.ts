@@ -1,10 +1,3 @@
-/**
- * QA4-Home-Count — `api.inbox_needs_action_counts()` states Home's Inbox total
- * as a server-side count over every row the caller can see, seen state
- * included. A `limit=200` preview of the same read model cannot answer it: the
- * fixture below holds more waiting items than the preview returns, so a
- * preview-length number would read 200 here while the count reads all of them.
- */
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -22,15 +15,10 @@ const USER = 'inbox-count-user'
 const SUBMITTER = 'inbox-count-submitter'
 const OUTSIDER = 'inbox-count-outsider'
 
-/** More waiting items than `WORK_ITEMS_FETCH_LIMIT` transfers. */
 const BULK = 250
-/** The review items on top of the bulk, to exercise the reviews subset. */
+
 const REVIEWS = 3
 
-/**
- * A deterministic id per fixture row, the same expression the inserts use, so
- * a row and the Inbox item key it produces can be paired without a read.
- */
 function itemId(group: string, index: number): string {
   return `00000000-0000-4000-${group}-${index.toString(16).padStart(12, '0')}`
 }
@@ -70,9 +58,6 @@ beforeAll(async () => {
     canEdit: true,
   })
 
-  // The bulk: one parser-failure work item per retained import file. Each item
-  // is keyed by its source file, the same `data_issue:<source_id>` the Inbox
-  // list marks seen.
   await migrator.query(
     `INSERT INTO api.dataset_import_files
        (id, workspace_id, filename, byte_size, checksum, storage_key, format,
@@ -139,13 +124,6 @@ async function asAuthenticated(
   return client
 }
 
-/**
- * The app connection the shell's server count runs on (`DATABASE_URL`): it owns
- * the tables, so it bypasses the `work_item_views` policy, and it is not the
- * `authenticated` role PostgREST switches to for the browser. The claims it
- * carries are then the only thing scoping the read, which is exactly what the
- * count has to be correct on.
- */
 async function asAppConnection(userId: string): Promise<Client> {
   const url = new URL(process.env.DATABASE_URL!)
   url.pathname = `/${testDatabaseName()}`
@@ -172,13 +150,11 @@ describe('api.inbox_needs_action_counts', () => {
   it('counts every waiting item, past the 200-row preview the list reads', async () => {
     const user = await asAuthenticated(USER)
 
-    // The read model holds more than the preview transfers...
     const { rows: preview } = await user.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM (SELECT 1 FROM api.my_work_items LIMIT 200) p`,
     )
     expect(preview[0].n).toBe(200)
 
-    // ...and the count states the whole set, which a preview length cannot.
     expect(await countsFor(user)).toEqual({
       total: BULK + REVIEWS,
       reviews: REVIEWS,
@@ -194,8 +170,6 @@ describe('api.inbox_needs_action_counts', () => {
       ],
     ])
 
-    // One bulk item and one review are marked seen; the review leaves the
-    // reviews subset with it.
     expect(await countsFor(user)).toEqual({
       total: BULK + REVIEWS - 2,
       reviews: REVIEWS - 1,
@@ -219,17 +193,13 @@ describe('api.inbox_needs_action_counts', () => {
     const outsider = await asAuthenticated(OUTSIDER, OTHER_WS)
     expect(await countsFor(outsider)).toEqual({ total: 0, reviews: 0 })
 
-    // A plain member sees only items in the view that are addressed to them:
-    // the bulk files were authored by someone else, and the reviews are
-    // assigned to someone else.
     const submitter = await asAuthenticated(SUBMITTER)
     expect(await countsFor(submitter)).toEqual({ total: 0, reviews: 0 })
   })
 
   it('agrees with the predicate the list and the badge run', async () => {
     const user = await asAuthenticated(USER)
-    // Restate the Inbox predicate in TypeScript over the same rows and the
-    // same key expression, and check the count answers the same number.
+
     const { rows } = await user.query<{
       item_key: string
       kind: string
@@ -264,22 +234,15 @@ describe('api.inbox_needs_action_counts', () => {
     const user = await asAuthenticated(USER)
     const before = await countsFor(user)
 
-    // A colleague acknowledges an item of their own, on the same rows the two
-    // people both see.
     const submitter = await asAuthenticated(SUBMITTER)
     await submitter.query('SELECT api.mark_work_items_seen($1::text[])', [
       [`data_issue:${itemId('8000', 3)}`],
     ])
     expect(await countsFor(submitter)).toEqual({ total: 0, reviews: 0 })
 
-    // The shell's connection owns the table, so it reads every row in
-    // `api.work_item_views`: with row-level security bypassed, only the
-    // caller's own claims keep that acknowledgement out of this number.
     const shell = await asAppConnection(USER)
     expect(await countsFor(shell)).toEqual(before)
 
-    // The shell count then assumes the caller's role inside its transaction,
-    // which is the posture the browser's own read has. Same number.
     await shell.query('begin')
     await shell.query('set local role authenticated')
     const scoped = await countsFor(shell)
@@ -297,8 +260,7 @@ describe('api.inbox_needs_action_counts', () => {
           (_, i) => `data_issue:${itemId('8000', i + 1)}`,
         ),
       ])
-      // Add enough unseen work to require several pages, with equal dates so
-      // the stable identity tie-breaker is necessary to visit every item once.
+
       await migrator.query(`INSERT INTO api.dataset_import_files
         (id,workspace_id,filename,byte_size,checksum,storage_key,format,status,created_by_user_id,parser_failure,created_at)
         SELECT ('00000000-0000-4000-c000-'||lpad(to_hex(i),12,'0'))::uuid,

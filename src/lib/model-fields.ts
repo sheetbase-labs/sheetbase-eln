@@ -31,7 +31,6 @@ export type ModelFieldLogicalType = FieldLogicalType
 
 export type ModelFieldOption = FieldOption
 
-/** Editor patches address known metadata properties, not the open JSON index. */
 export type ModelMetadataPatch<Metadata> = Partial<{
   [
     Key in keyof Metadata as string extends Key
@@ -42,7 +41,6 @@ export type ModelMetadataPatch<Metadata> = Partial<{
   ]: Metadata[Key]
 }>
 
-/** Validate known metadata while retaining scientific extension keys. */
 export function modelMetadataSchema<
   Definitions extends Record<string, z.ZodType>,
 >(definitions: Definitions) {
@@ -72,7 +70,6 @@ export function modelMetadataSchema<
   )
 }
 
-/** Validate known limits without dropping extension or scientific JSON keys. */
 export const modelFieldValidationSchema = modelMetadataSchema({
   min: z.number().optional(),
   max: z.number().optional(),
@@ -99,13 +96,13 @@ export interface ModelFieldDefinition {
   label: string
   description: string | null
   displayOrder: number
-  /** The group a field sits in on a record page: "Identity", "Storage". */
+
   section?: string | null
-  /** Lists offer the field as a column. */
+
   showInList?: boolean
-  /** The record page's header says the field beside the ID and status. */
+
   showInHeader?: boolean
-  /** The create form asks for the field. */
+
   askOnCreate?: boolean
   logicalType: ModelFieldLogicalType
   nullable: boolean
@@ -118,10 +115,9 @@ export interface ModelFieldDefinition {
   relationship?: FieldRelationship | null
   lifecycle: 'draft' | 'backfilling' | 'active' | 'retired'
   options: ModelFieldOption[]
-  /** When the definition was created; drives the "added after this record"
-   * banner on a record page. */
+
   createdAt?: string | null
-  /** Canonical semantic projection of this persisted Model field. */
+
   definition?: FieldDefinition
 }
 
@@ -184,8 +180,6 @@ export async function fetchModelFields(
       )
     ).at(0)
 
-    // Built-in models (Experiment, Sample…) have no record model; their
-    // fields come straight from the definitions below.
     if (model?.id) {
       const published = (
         await client.list<{ id: string }>(
@@ -258,7 +252,6 @@ export async function fetchModelFields(
 
   if (definitions.length === 0) return []
 
-  // Read in groups: the proxy refuses an `in.(…)` list of many ids.
   const options = await listByIds(
     definitions.map(({ id }) => id),
     (ids) =>
@@ -401,49 +394,47 @@ export function parseModelFieldInput(
   definition: ModelFieldDefinition,
   value: string | boolean,
 ) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The form contract is already string | boolean; booleans must not be coerced through text.
-  if (typeof value === 'boolean') return value
+  const boolean = z.boolean().safeParse(value)
 
-  if (value === '') return definition.nullable ? null : value
+  if (boolean.success) return boolean.data
+
+  const text = z.string().safeParse(value)
+
+  if (!text.success) return value
+
+  if (text.data === '') return definition.nullable ? null : text.data
 
   if (
     definition.logicalType === 'integer' ||
     definition.logicalType === 'decimal'
   ) {
-    // MODEL-02: same quantity-aware numeric coercion (`12.5 mg/mL` → 12.5)
-    // the Sheet cell parser uses; unparseable input fails closed downstream.
     const parsed = parseQuantityNumericValue(
       definitionOfModelField(definition),
-      value,
+      text.data,
     )
 
     const numeric = z.number().safeParse(parsed)
 
     if (numeric.success) return numeric.data
 
-    return value
+    return text.data
   }
 
   if (
     definition.logicalType === 'time' ||
     definition.logicalType === 'duration'
   )
-    return timeOrDurationFromText(definition.logicalType, value)
+    return timeOrDurationFromText(definition.logicalType, text.data)
 
-  if (definition.logicalType === 'well') return wellFromText(value)
+  if (definition.logicalType === 'well') return wellFromText(text.data)
 
-  return value
+  return text.data
 }
 
-/**
- * Client-side value contract for Record input. Same kernel
- * (`validateFieldValue`) the Sheet cell validator uses; the server remains
- * authoritative for reference existence and retired-option grandfathering.
- */
-export function validateModelFieldValue(
+export function validateModelFieldValue<Value>(
   definition: ModelFieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw field-input validation boundary; validateFieldValue checks the definition's logical type and scientific constraints.
-  value: unknown,
+
+  value: Value,
 ): string | null {
   return validateFieldValue(definitionOfModelField(definition), value)
 }
@@ -481,11 +472,11 @@ export function modelFieldValuesFromInput(
   )
 }
 
-export function displayModelFieldValue(
+export function displayModelFieldValue<Value>(
   definition: ModelFieldDefinition,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public field renderer decodes legacy/plugin input to finite JSON before display.
-  value: unknown,
-  /** Workspace members' names by user id, for person fields. */
+
+  value: Value,
+
   people?: ReadonlyMap<string, string>,
 ): string {
   if (value === null || value === undefined || value === '') return '—'
@@ -509,8 +500,6 @@ export function displayModelFieldValue(
     )
   }
 
-  // MODEL-02: governed quantity display unit wins; legacy opaque unit
-  // symbols remain the fallback until semantics are configured.
   const legacySymbol = definition.unit?.symbol ?? null
 
   const unit = fieldDisplayUnit(
@@ -534,11 +523,7 @@ export function displayModelFieldValue(
   return unit ? `${text} ${unit}` : text
 }
 
-/** Raw legacy/plugin values enter through the same finite JSON boundary. */
-export function modelFieldValueText(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the external field-value display decoder, including legacy/plugin payloads.
-  value: unknown,
-): string {
+export function modelFieldValueText<Value>(value: Value): string {
   const parsed = pipelineJsonValueSchema.safeParse(value)
 
   if (!parsed.success) return '—'
@@ -557,29 +542,23 @@ export interface ModelFieldSemanticsInput {
   relationship: FieldRelationship | null
 }
 
-/**
- * MODEL-02: wire the 0060 semantic-configuration RPC. Draft-only on the
- * server (active contracts are immutable), so authoring runs it between
- * `create_model_field` and `activate_model_field`.
- */
 export function configureModelFieldSemantics(
   client: DataClient,
   definitionId: string,
   semantics: ModelFieldSemanticsInput,
 ) {
-  return client.rpc('configure_model_field_semantics', {
-    p_definition_id: definitionId,
-    p_quantity: semantics.quantity,
-    p_cardinality: semantics.cardinality,
-    p_category_source: semantics.categorySource,
-    p_relationship: semantics.relationship,
-  })
+  return client.rpc(
+    'configure_model_field_semantics',
+    z.record(z.string(), z.json()).parse({
+      p_definition_id: definitionId,
+      p_quantity: semantics.quantity,
+      p_cardinality: semantics.cardinality,
+      p_category_source: semantics.categorySource,
+      p_relationship: semantics.relationship,
+    }),
+  )
 }
 
-/**
- * The server stores text patterns under the `regex` validation key while
- * the kernel exposes them as `pattern` — map once at the write boundary.
- */
 export function modelFieldValidationForServer(
   validation: ModelFieldValidation,
 ) {
@@ -607,28 +586,25 @@ export interface CreateModelFieldWithSemanticsInput {
   semantics: ModelFieldSemanticsInput
 }
 
-/**
- * MODEL-02 authoring flow using only existing RPCs: draft the field,
- * configure governed semantics (quantity/category source/relationship),
- * create embedded options, then activate. Does what
- * `create_and_activate_model_field` does for the simple case.
- */
 export async function createModelFieldWithSemantics(
   client: DataClient,
   input: CreateModelFieldWithSemanticsInput,
 ) {
-  const created = await client.rpc<{ id: string }>('create_model_field', {
-    p_workspace_id: input.workspaceId,
-    p_model_key: input.modelKey,
-    p_field_name: input.fieldName,
-    p_label: input.label,
-    p_logical_type: input.logicalType,
-    p_nullable: input.nullable,
-    p_default_value: input.defaultValue,
-    p_validation: modelFieldValidationForServer(input.validation),
-    p_unit: input.unit,
-    p_description: input.description,
-  })
+  const created = await client.rpc<{ id: string }>(
+    'create_model_field',
+    z.record(z.string(), z.json()).parse({
+      p_workspace_id: input.workspaceId,
+      p_model_key: input.modelKey,
+      p_field_name: input.fieldName,
+      p_label: input.label,
+      p_logical_type: input.logicalType,
+      p_nullable: input.nullable,
+      p_default_value: input.defaultValue ?? null,
+      p_validation: modelFieldValidationForServer(input.validation),
+      p_unit: input.unit,
+      p_description: input.description,
+    }),
+  )
 
   await configureModelFieldSemantics(client, created.id, input.semantics)
   let position = 0

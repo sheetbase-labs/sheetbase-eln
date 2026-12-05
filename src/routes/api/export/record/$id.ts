@@ -1,7 +1,3 @@
-/**
- * DATA-02 Record (Notebook) export route. GET with ?format=json (only JSON is
- * supported; the canonical notebook document is not tabular).
- */
 import { createFileRoute } from '@tanstack/react-router'
 
 import { handleRecordExport } from '#/lib/export/routes'

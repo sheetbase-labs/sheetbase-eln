@@ -1,9 +1,5 @@
-/**
- * INT-01 — typed DataClient surface for the EXT-01 extension registry.
- * All writes go through the `api.*_extension` RPCs so capability checks,
- * manifest validation and change events fire server-side.
- */
 import type { DataClient } from '../data-client'
+import { pipelineJsonValueSchema } from '../pipelines/types'
 import type { ExtensionManifest } from './manifest'
 
 export type ExtensionStatus = 'installed' | 'enabled' | 'disabled'
@@ -17,7 +13,7 @@ export interface ExtensionWire {
   source: string
   manifest: ExtensionManifest
   status: ExtensionStatus
-  /** Runner points an administrator switched off. */
+
   disabled_points: string[]
   credential_id: string | null
   created_at: string
@@ -31,11 +27,7 @@ export interface InstallExtensionInput {
   version: string
   source: string
   manifest: ExtensionManifest
-  /**
-   * Required when `source` is untrusted (anything but `https:`). The admin
-   * distribution UI sets this only through an explicit acknowledgement
-   * checkbox — trust is never silent. The server re-checks regardless.
-   */
+
   acknowledgeUntrusted?: boolean
 }
 
@@ -49,7 +41,7 @@ export async function installExtension(
     p_name: input.name,
     p_version: input.version,
     p_source: input.source,
-    p_manifest: input.manifest,
+    p_manifest: pipelineJsonValueSchema.parse(input.manifest),
     p_acknowledge_untrusted: input.acknowledgeUntrusted ?? false,
   })
 }
@@ -74,7 +66,6 @@ export async function disableExtension(
   })
 }
 
-/** Switch one runner point (pipeline actions, assistant tools, analysis kinds) on or off. */
 export async function setExtensionPointEnabled(
   client: DataClient,
   input: {
@@ -102,12 +93,6 @@ export interface UpdateExtensionInput {
   acknowledgeUntrusted?: boolean
 }
 
-/**
- * Update an install to a new manifest/version. The server resets the row
- * to `installed` and revokes the bound credential: new code never
- * auto-runs and new scopes never inherit old authority. The admin
- * re-enables after review and re-issues credentials.
- */
 export async function updateExtension(
   client: DataClient,
   input: UpdateExtensionInput,
@@ -118,19 +103,11 @@ export async function updateExtension(
     p_name: input.name,
     p_version: input.version,
     p_source: input.source,
-    p_manifest: input.manifest,
+    p_manifest: pipelineJsonValueSchema.parse(input.manifest),
     p_acknowledge_untrusted: input.acknowledgeUntrusted ?? false,
   })
 }
 
-/**
- * Remove an install entirely. The server revokes the bound credential
- * first (no orphan authority), deletes the row — contributions resolve
- * nothing once the row is gone — and audits the removal. Extensions have
- * no dependents yet, so removal is unconditional besides capability
- * gating; the function documents that instead of inventing a dependency
- * check.
- */
 export async function removeExtension(
   client: DataClient,
   input: { workspaceId: string; extensionId: string },
@@ -140,10 +117,6 @@ export async function removeExtension(
     p_extension_id: input.extensionId,
   })
 }
-
-// ---------------------------------------------------------------------------
-// Reads (PostgREST resource queries).
-// ---------------------------------------------------------------------------
 
 const EXTENSION_FIELDS =
   'id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at'

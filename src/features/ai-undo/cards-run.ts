@@ -5,11 +5,6 @@ import { undoChangeSet } from './client'
 import { blockedWords } from './undo'
 import type { UndoAction } from './undo'
 
-/**
- * Runs an undo card's action in the person's own session, so it is they, not
- * the assistant, who put things back. All or nothing: a refusal says why and
- * has touched nothing.
- */
 export async function runUndoAction(
   client: DataClient,
   action: UndoAction,

@@ -1,21 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import { notebookDataClient } from '#/lib/notebook-data'
 import { restoreSavedLayouts } from '#/lib/workspace-state'
 import type { SavedLayout } from '#/lib/workspace-state'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 interface TeamLayoutWire {
   id: string
   name: string
-  /** The JSONB pane layout as stored; restoreSavedLayouts decodes it. */
+
   layout: Record<string, z.core.util.JSONType>
   updated_at: string
 }
 
-/** The workspace's shared layouts as the pane layouts they hold. A row whose
- * layout can no longer be read (a destination that moved) is left out rather
- * than opened half-broken. */
 export function teamLayoutsFromRows(
   rows: TeamLayoutWire[],
   origin: string,
@@ -33,7 +32,6 @@ export function teamLayoutsFromRows(
   )
 }
 
-/** Layouts shared with the whole workspace, saved and removed on the server. */
 export function useTeamLayouts(enabled: boolean) {
   const [layouts, setLayouts] = useState<SavedLayout[]>([])
 
@@ -58,7 +56,7 @@ export function useTeamLayouts(enabled: boolean) {
     async (layout: SavedLayout) => {
       await notebookDataClient.rpc('save_team_layout', {
         p_name: layout.name,
-        p_layout: layout,
+        p_layout: pipelineJsonObjectSchema.parse(toJson(layout)),
       })
       await refresh()
     },

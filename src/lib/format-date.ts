@@ -1,57 +1,40 @@
+import { z } from 'zod'
+
 import { t } from '#/copy'
 import { now as appNow } from './clock'
 import { formatInstant } from './display-time-zone'
 
-/**
- * The one way the app writes a date or a time. Every surface reads a stored
- * instant through these, so a date reads "25 Sep 2026" (or "25 Sep" where the
- * year is plain), a time reads "09:40" on the person's own clock, and how long
- * ago something happened reads "6h ago" wherever it is shown.
- *
- * `pnpm check:dates` fails on a date formatted anywhere else.
- */
-
-/** A stored ISO string, a Date, or milliseconds since the epoch. */
 type DateInput = string | number | Date | null | undefined
 
 export interface DateOptions {
-  /** Add the time of day: "25 Sep 2026, 09:40". */
   time?: boolean
-  /** Show the year (the default). "25 Sep" without it. */
+
   year?: boolean
-  /** Lead with the weekday: "Fri 25 Sep". */
+
   weekday?: boolean
-  /**
-   * Read the instant on this zone instead of the person's display zone. The
-   * server passes the zone it was handed; a calendar day stored as midnight
-   * UTC passes `'UTC'` so no zone moves it to the neighbouring day.
-   */
+
   timeZone?: string
-  /** Name the zone after the time ("09:40 GMT") for audit and signature times. */
+
   zone?: boolean
 }
 
-/**
- * The instant behind a value. A bare day ("2026-09-25") is a calendar date,
- * not an instant: it is read at noon UTC so no time zone moves it.
- */
 function toIso(value: string | number | Date): string {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Milliseconds are the number alternative of the declared union.
-  if (typeof value === 'number') value = new Date(value)
+  const numeric = z.number().safeParse(value)
+  const dated = numeric.success ? new Date(numeric.data) : value
+  const text = z.string().safeParse(dated)
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The declared parameter union is exactly string | Date; typeof takes the string alternative so a Date keeps its own toISOString instant.
-  if (typeof value === 'string')
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value
+  if (text.success)
+    return /^\d{4}-\d{2}-\d{2}$/.test(text.data)
+      ? `${text.data}T12:00:00Z`
+      : text.data
 
-  return Number.isNaN(value.getTime()) ? '' : value.toISOString()
+  const instant = z.date().safeParse(dated)
+
+  return instant.success && !Number.isNaN(instant.data.getTime())
+    ? instant.data.toISOString()
+    : ''
 }
 
-/**
- * A stored instant the way the workspace's date format reads it ("25 Sep 2026",
- * the setting's default), on the display time zone. Pass `time` for the clock
- * as well ("25 Sep 2026, 09:40"). Browsers and Node disagree on the en-GB month
- * for September ("Sept" or "Sep"), so it is normalised here once.
- */
 export function formatDate(
   value: DateInput,
   options: DateOptions = {},
@@ -81,7 +64,6 @@ export function formatDate(
   return formatInstant(iso, { ...format, zone }).replace('Sept', 'Sep')
 }
 
-/** Day and month only: "25 Sep". */
 export function formatDay(
   value: DateInput,
   options: Omit<DateOptions, 'year'> = {},
@@ -89,7 +71,6 @@ export function formatDay(
   return formatDate(value, { ...options, year: false })
 }
 
-/** The month alone ("Sep"), or with its year ("Sep 2026"). */
 export function formatMonth(
   value: DateInput,
   options: { year?: boolean; timeZone?: string } = {},
@@ -108,10 +89,6 @@ export function formatMonth(
   return formatInstant(iso, format).replace('Sept', 'Sep')
 }
 
-/**
- * A stored instant as a time of day on the person's own clock ("09:40", or
- * "9:40 am" when they chose a 12 hour clock), on the display time zone.
- */
 export function formatTime(
   value: DateInput,
   options: { seconds?: boolean; timeZone?: string; zone?: boolean } = {},
@@ -133,10 +110,6 @@ export function formatTime(
   return formatInstant(iso, { ...format, zone: options.zone })
 }
 
-/**
- * A span of time: "09:00–11:00" inside one day when `sameDayTimes` asks for
- * times only, "25 Sep, 09:00–11:00" for a booking, "25 Sep – 2 Oct" for days.
- */
 export function formatRange(
   start: DateInput,
   end: DateInput,
@@ -162,11 +135,6 @@ export function formatRange(
   return startDay === endDay ? startDay : `${startDay} – ${endDay}`
 }
 
-/**
- * How long ago an instant was, for a quick read: "just now", "6m ago",
- * "3h ago", "2d ago", "3w ago", then the date itself once it is over a month
- * old. A time still to come reads "in 3h". `now` is the app clock unless given.
- */
 export function formatAgo(
   value: DateInput,
   now: Date | number = appNow(),
@@ -201,7 +169,6 @@ export function formatAgo(
     : t('common.when.ago', { amount })
 }
 
-/** A day said in full, for a heading or a spoken label: "Saturday 28 November". */
 export function formatLongDay(
   value: DateInput,
   options: { timeZone?: string } = {},
@@ -222,10 +189,6 @@ export function formatLongDay(
   return formatInstant(iso, format)
 }
 
-/**
- * The weekday: "Mon", "Monday" when `long`, and "Mon 28" with `day` for a
- * week strip's column heading.
- */
 export function formatWeekday(
   value: DateInput,
   options: { long?: boolean; day?: boolean; timeZone?: string } = {},

@@ -359,9 +359,9 @@ describe('flagged value exclusion in ƒx evaluation', () => {
   it('resolves a flag only for the flagged Dataset value', () => {
     const index = buildFlagIndex([flagged])
     expect(flaggedValueForProvenance(provenance, index)).toEqual(flagged)
-    // Cleared/absent flag: the value is not excluded.
+
     expect(flaggedValueForProvenance(provenance, new Map())).toBeUndefined()
-    // Record and unmatched provenance can never carry a Dataset value flag.
+
     expect(
       flaggedValueForProvenance(
         { sourceKind: 'record', sourceRowId: ROW, sourceFieldId: FIELD },
@@ -416,8 +416,7 @@ describe('flagged value exclusion in ƒx evaluation', () => {
     })
 
     expect(excluded).toMatchObject({ status: 'error', errorCode: 'EXCLUDED' })
-    // Clearing the flag leaves the provenance but no index entry, so a present
-    // input evaluates normally again.
+
     expect(flaggedValueForProvenance(provenance, index)).toEqual(flagged)
     expect(
       flaggedValueForProvenance(provenance, buildFlagIndex([])),

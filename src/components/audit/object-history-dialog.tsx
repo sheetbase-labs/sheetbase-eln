@@ -14,18 +14,8 @@ import type { AuditEventsFilter } from '#/lib/audit-history'
 import { DataClientError } from '#/lib/data-client'
 import { t } from '#/copy'
 
-/**
- * No page is loaded yet, so the first request carries no cursor; every later
- * request carries the numeric cursor `getNextPageParam` returns.
- */
 const FIRST_PAGE: number | undefined = undefined
 
-/**
- * ObjectHistoryDialog — GOV-03 history surface for objects whose main
- * workspace is a full-bleed editor (Sheet Instances) or a catalogue row.
- * Shows the authoritative change_events stream for one object through the
- * shared semantic timeline; read-only, deterministic pages.
- */
 export function ObjectHistoryDialog({
   objectId,
   objectLabel,
@@ -35,18 +25,12 @@ export function ObjectHistoryDialog({
   onOpenChange,
 }: {
   objectId: string
-  /** Human noun used in copy, e.g. "Sheet". */
+
   objectLabel: string
   triggerLabel?: string
-  /**
-   * Render the trigger as text inside a sentence (an activity line) rather
-   * than as a button: `text` is what shows, `label` is its accessible name.
-   */
+
   inline?: { text: string; label: string }
-  /**
-   * Opened from elsewhere (a menu item), the dialog draws no trigger of its
-   * own and the caller holds whether it is open.
-   */
+
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
@@ -81,9 +65,6 @@ export function ObjectHistoryDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {controlled ? null : inline ? (
         <DialogTrigger
-          // A span, not a button: a button lays out as an inline block, so a
-          // long subject would drop to its own line instead of wrapping in
-          // the sentence. Base UI keeps the button role and keyboard model.
           nativeButton={false}
           render={<span />}
           aria-label={inline.label}

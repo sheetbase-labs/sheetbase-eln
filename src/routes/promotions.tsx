@@ -5,8 +5,6 @@ import { ColumnPromotionsPanel } from '#/components/sheets/column-promotions-pan
 import { PageHeader } from '#/components/ui/layout'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/** Where a column promotion request from the Inbox opens: every promotion
- * still waiting, with Approve, Return and Apply on each. */
 export const Route = createFileRoute('/promotions')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth

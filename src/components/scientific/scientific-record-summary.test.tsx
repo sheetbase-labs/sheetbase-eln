@@ -1,7 +1,3 @@
-/**
- * SCI-001 ScientificRecordSummary component tests: active, archived and
- * retired-field rendering, plus empty and loading states.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -145,7 +141,7 @@ describe('ScientificRecordSummary', () => {
         ]}
       />,
     )
-    // The retired field's label still renders with an orphan marker (⚠).
+
     expect(screen.getByText('Legacy')).toBeTruthy()
     expect(screen.getByText('7')).toBeTruthy()
   })

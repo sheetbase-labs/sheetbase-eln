@@ -1,17 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-import {
-  FillFromText,
-  addedFillFields,
-} from '#/components/assist/fill-from-text'
+import { FillFromText } from '#/components/assist/fill-from-text'
+import { addedFillFields } from '#/lib/assist-fill-fields'
 import { withPageAi } from './assist-fixtures'
 
-/**
- * Sits at the top of a create form. The person pastes text, or picks a PDF, and
- * the fields it names are filled in, ready to check and save. It renders nothing
- * unless a real model is connected. A story has no model to answer, so reading
- * shows the "could not read that" notice.
- */
 const FIELDS = addedFillFields([
   { fieldName: 'supplier', label: 'Supplier', logicalType: 'text' },
   { fieldName: 'received', label: 'Received', logicalType: 'date' },
@@ -40,7 +32,6 @@ type Story = StoryObj<typeof meta>
 
 export const Collapsed: Story = {}
 
-/** Silent without a connected model. */
 export const SilentWithoutLiveModel: Story = {
   decorators: [withPageAi('off')],
   render: (args) => (

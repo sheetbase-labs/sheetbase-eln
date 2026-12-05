@@ -1,18 +1,3 @@
-/**
- * Editable block content for the initial authoring types (ELN-005):
- * rich_text, checklist, linked_record.
- *
- * ELN-007 — autosave + conflict handling. Each typed editor drives a
- * `useAutosave` state machine: edits are debounced, saves carry the
- * expected server version (read at call time by the route) and the
- * stable client identity (attached automatically by `createDataClient`),
- * transient failures retry with bounded backoff, validation failures stay
- * attached to the block, and a server version conflict preserves both the
- * local draft and the canonical server value behind an explicit resolution
- * banner — never silently overwriting either side.
- *
- * `readOnly` disables editing (archived notebooks, etc.).
- */
 import { rich, t } from '#/copy'
 import { chartTypePatch } from '#/lib/chart-type-patch'
 import { useStepNumber } from '#/lib/step-numbers'
@@ -29,7 +14,11 @@ import { AiExplainPanel } from '#/components/assist/ai-explain-panel'
 import { RichTextContent, isRichTextPayload, validateBlock } from '#/lib/blocks'
 import type { BlockValidationError, RichTextPayload } from '#/lib/blocks'
 import { summarizeBlockPayload } from '#/lib/blocks/registry'
-import { formatNotebookDateTime, notebookDataClient } from '#/lib/notebook-data'
+import {
+  formatNotebookDateTime,
+  notebookDataClient,
+  parseNotebookBlockPayload,
+} from '#/lib/notebook-data'
 import type {
   NotebookBlock,
   NotebookRecord,
@@ -183,72 +172,60 @@ export type { AutosaveStatus, SaveResult }
 
 export interface BlockEditorProps {
   block: NotebookBlock
-  /** Insert a new block without replacing this block's evidence. */
+
   onInsertBelow?: (type: string, payload?: NotebookBlock['payload']) => void
-  /**
-   * Persist a validated payload. Returns a structured result so the
-   * editor's autosave state machine can branch on conflict / validation /
-   * transient. The route reads the latest expected version from the query
-   * cache at call time; the editor does not pass a version.
-   */
+
   save: (
     payload: NotebookBlock['payload'],
   ) => Promise<SaveResult<NotebookBlock['payload']>>
-  /** When true, holds saves (live-event stream offline). */
+
   offline?: boolean
-  /** Called whenever the block's autosave status changes. */
+
   onStatusChange?: (status: AutosaveStatus) => void
   readOnly?: boolean
   autoFocus?: boolean
-  /** Where the caret lands on focus. See `RichTextEditorProps.caretHint`. */
+
   caretHint?: 'start' | 'end'
-  /** Empty-row invitation. `undefined` inside a prose run. See RichTextEditor. */
+
   placeholder?: string
   className?: string
-  /**
-   * NOTE-02: when set (rich_text only), headings in the editable Tiptap DOM
-   * get stable `#<prefix>-h<index>` outline anchors, matching read view.
-   */
+
   headingAnchorPrefix?: string
-  /**
-   * NOTE-02 same-block collapse: rich_text node indexes hidden by a
-   * collapsed section. Hidden from view, preserved for print, never removed
-   * from the payload.
-   */
+
   hiddenRichTextNodeIndexes?: ReadonlySet<number>
-  /** Transactionally pin a selected protocol and copy its procedure steps. */
+
   pinProtocol?: (protocolRecordId: string) => Promise<void>
-  /** SCI-003: attach an uploaded file to an empty file block. */
+
   onAttachFile?: (file: File) => Promise<void>
-  /** Put a worksheet of an attached Excel file in the notebook as a sheet. */
+
   onMakeSheet?: (request: MakeSheetRequest) => Promise<void>
-  /** SCI-004: freeze a chart block into an immutable snapshot. */
+
   onFreezeChart?: () => Promise<void>
-  /** SCI-004: remove the frozen snapshot so the chart can be edited again. */
+
   onUnfreezeChart?: () => Promise<void>
-  /** SCI-03: freeze an analysis block into an immutable evidence snapshot. */
+
   onFreezeAnalysis?: () => Promise<void>
-  /** SCI-03: remove the frozen analysis snapshot so the block is live again. */
+
   onUnfreezeAnalysis?: () => Promise<void>
-  /** Slash command: user picked a block type from the `/` menu. */
+
   onSlashCommand?: (type: string) => void
-  /** Enter at end of the last paragraph → create a new text block below. */
+
   onEnterAtEnd?: () => void
-  /** Backspace at start of an empty block → delete and focus previous. */
+
   onBackspaceAtStart?: () => void
-  /** ArrowUp at start of first paragraph → focus previous block. */
+
   onArrowUpFromStart?: () => void
-  /** ArrowDown at end of last paragraph → focus next block. */
+
   onArrowDownFromEnd?: () => void
 }
 
 const pluginState = z.json()
+const payloadText = z.string().catch('')
 
 function PluginBlockEditor(props: BlockEditorProps) {
   const payload = props.block.payload
   const { save } = props
-  // Saves go one after another: two quick clicks must not both claim the same
-  // version of the block.
+
   const queue = React.useRef<Promise<unknown> | null>(null)
 
   const keep = React.useCallback(
@@ -279,7 +256,6 @@ function PluginBlockEditor(props: BlockEditorProps) {
 }
 
 export function BlockEditor(props: BlockEditorProps) {
-  // EXP-05.2: a block with a local draft carries a marker where it renders.
   const unsynced = useUnsyncedBlock(props.block.id)
 
   return (
@@ -328,12 +304,6 @@ function BlockEditorBody(props: BlockEditorProps) {
   return <Editor {...props} />
 }
 
-// ---------------------------------------------------------------------------
-// Shared autosave draft hook. Wraps `useAutosave` with the block's typed
-// payload shape and the block validator, so each editor only deals with its
-// own draft fields.
-// ---------------------------------------------------------------------------
-
 function useBlockAutosave<T extends object>(
   block: NotebookBlock,
   initialDraft: T,
@@ -357,7 +327,7 @@ function useBlockAutosave<T extends object>(
 
   const saveAdapter = React.useCallback(
     async (value: T): Promise<SaveResult<T>> => {
-      const r = await save(z.record(z.string(), z.unknown()).parse(value))
+      const r = await save(parseNotebookBlockPayload(value))
 
       return {
         ...r,
@@ -371,9 +341,7 @@ function useBlockAutosave<T extends object>(
   )
 
   const [touched, setTouched] = React.useState(false)
-  // Blocks edited in place keep saving while offline: the page's save keeps
-  // the payload on the device and sends it on reconnect, so it survives a
-  // reload. Blocks that need the server still hold.
+
   const { canQueue } = useOfflineEdits()
 
   const holdOffline =
@@ -387,9 +355,6 @@ function useBlockAutosave<T extends object>(
     touched,
   })
 
-  // Structured errors for the Explain affordance: re-runs the same kernel
-  // over the same draft the string errors came from, so the explanation can
-  // cite rule codes and fields instead of raw strings.
   const structuredErrors = React.useMemo(() => {
     const result = validateBlock({
       type: block.type,
@@ -400,9 +365,6 @@ function useBlockAutosave<T extends object>(
     return result.ok ? [] : result.errors
   }, [autosave.draft, block.type, block.payloadSchemaVersion])
 
-  // Report before the browser can move focus into another block. The
-  // document keeps non-clean editors mounted until autosave settles, which
-  // preserves drafts and conflict controls across block navigation.
   React.useLayoutEffect(() => {
     onStatusChange?.(autosave.status)
   }, [autosave.status, onStatusChange])
@@ -426,8 +388,6 @@ function ValidationErrors({
 
   if (errors.length === 0) return null
 
-  // Grounded locally: the same kernel over the same draft, so every claim
-  // cites the rule code and field that rejected the save.
   const explanation =
     explain && explain.errors.length > 0
       ? explainBlockValidation(explain)
@@ -464,11 +424,6 @@ function ValidationErrors({
   )
 }
 
-/**
- * Status + conflict UI rendered below an editor when the block is being
- * edited. Stays unobtrusive while clean; surfaces every other state
- * truthfully (ELN-007).
- */
 function AutosaveFooter({
   status,
   error,
@@ -522,10 +477,6 @@ function AutosaveFooter({
     </div>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Rich text.
-// ---------------------------------------------------------------------------
 
 const richTextPayload = z.custom<RichTextPayload>(isRichTextPayload)
 
@@ -591,8 +542,6 @@ function RichTextEditor({
         onSlashCommand={
           onSlashCommand
             ? (type) => {
-                // The block is about to be swapped for another type; a save
-                // of its "/query" text would land after it is gone.
                 a.cancelPending()
                 onSlashCommand(type)
               }
@@ -617,14 +566,10 @@ function RichTextEditor({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Checklist.
-// ---------------------------------------------------------------------------
-
 interface ChecklistItem {
   text: string
   checked: boolean
-  /** Set once the item has a timer; names the item for the timer. */
+
   id?: string
   durationSeconds?: number
 }
@@ -671,16 +616,6 @@ const correctiveDraft: z.ZodType<CorrectiveActionsPayload> = z.object({
     )
     .default([]),
 })
-
-// ---------------------------------------------------------------------------
-// R5-NOTE-02: the two sign-and-attach blocks.
-//
-// Both declare intent and are ordinary autosaved payloads. The request stores
-// a captured label (not a foreign key) so a later membership change shows as
-// "no longer a member" instead of dropping the request; the CAPA list carries
-// an owner label per action. Neither editor raises a live signature request —
-// that stays the REV-03 submission/review flow.
-// ---------------------------------------------------------------------------
 
 function SignatureRequestEditor(props: BlockEditorProps) {
   const initialDraft = React.useMemo(
@@ -920,19 +855,6 @@ function CorrectiveActionsEditor(props: BlockEditorProps) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// A4: callout and metric. Both were stored, validated and rendered but had no
-// editor, so selecting one showed an unsupported-block placeholder: the content
-// was preserved and visible, but could not be changed. The static `table` block
-// is still in that state deliberately — whether it earns its keep now that the
-// Sheet is the tabular surface is a separate product decision.
-//
-// Both editors are drawn as the block they edit: a callout keeps its tone's
-// surface and icon while being written, and a metric keeps its eyebrow and
-// display number. Fields here are borderless for that reason — a bordered
-// input would put a form inside the document instead of editing the document.
-// ---------------------------------------------------------------------------
-
 const calloutDraft = z.object({
   text: z.string().catch(''),
   variant: z.enum(CALLOUT_VARIANTS).catch('info'),
@@ -1142,9 +1064,7 @@ function ConclusionEditor({
 
 const metricDraft = z.object({
   label: z.string().catch(''),
-  /** Exactly what the user typed. Converting while typing would eat a decimal
-   * point or a space, because the converted value is written straight back
-   * into the controlled field. */
+
   value: z.union([z.string(), z.number()]).catch('').transform(String),
   unit: z.string().catch(''),
   provenance: z.string().catch(''),
@@ -1152,8 +1072,6 @@ const metricDraft = z.object({
 
 type MetricDraft = z.output<typeof metricDraft>
 
-/** A numeric reading is written back as a number so number formatting applies;
- * anything else stays text. A blank reading stays blank. */
 function metricValueFromInput(raw: string): string | number {
   const trimmed = raw.trim()
 
@@ -1163,8 +1081,6 @@ function metricValueFromInput(raw: string): string | number {
   return Number.isFinite(numeric) ? numeric : trimmed
 }
 
-/** The canonical payload for a metric draft: an optional field is omitted when
- * blank rather than saved as an empty string. */
 function metricPayloadFromDraft(draft: MetricDraft) {
   const { label, value, unit, provenance } = draft
 
@@ -1189,12 +1105,12 @@ function MetricEditor({
     [block.payload],
   )
 
-  // The draft is the raw input; the payload is built from it at the boundary,
-  // and canonical conflict values are decoded back into editable input text.
   const saveDraft = React.useCallback(
     async (payload: NotebookBlock['payload']) => {
       const result = await save(
-        metricPayloadFromDraft(metricDraft.parse(payload)),
+        parseNotebookBlockPayload(
+          metricPayloadFromDraft(metricDraft.parse(payload)),
+        ),
       )
 
       return result.serverValue === undefined
@@ -1300,11 +1216,6 @@ function MetricEditor({
   )
 }
 
-/**
- * A clock on a checklist row: set how long the item takes, then start the
- * countdown from the row. The length lives in the item (`durationSeconds`)
- * beside an `id` the timer uses to find it.
- */
 function ChecklistItemTimer({
   blockId,
   index,
@@ -1419,8 +1330,6 @@ function ChecklistEditor({
     checklistDraft,
   )
 
-  // Presentation identity never enters the scientific text/checked payload.
-  // Local edits carry keys forward; a different canonical snapshot resets them.
   const editorId = React.useId()
 
   const [editor, setEditor] = React.useState(() => ({
@@ -1468,8 +1377,6 @@ function ChecklistEditor({
     changeItems(editor.rows.filter((row) => row.key !== key))
   }
 
-  // The row just added takes the caret, so a list can be typed without
-  // reaching for the Add item button between items.
   const [focusKey, setFocusKey] = React.useState<string | null>(null)
 
   function add() {
@@ -1592,10 +1499,6 @@ function ChecklistEditor({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Linked record.
-// ---------------------------------------------------------------------------
-
 const LINK_TYPES = [
   'general',
   'sample',
@@ -1604,8 +1507,7 @@ const LINK_TYPES = [
   'material',
   'analysis',
   'file',
-  // EXP-02.3: the overview relates an experiment to what it follows and to its
-  // upstream work; both are record links.
+
   'follows',
   'upstream',
 ] as const
@@ -1631,17 +1533,11 @@ const TARGET_KIND_LABELS: Record<(typeof TARGET_KINDS)[number], string> = {
 interface LinkedRecordDraft {
   targetKind: string
   targetIdentifier: string
-  /**
-   * NOTE-03: stable UUID of the linked canonical object (Dataset UUID for
-   * targetKind 'dataset', Record UUID otherwise), captured when the link
-   * is picked from search. Optional — legacy payloads predate it, and
-   * manually typed identifiers deliberately leave it empty because a
-   * label alone never carries canonical identity.
-   */
+
   targetId?: string
-  /** Immutable Dataset version cited by this link, not the current Dataset. */
+
   datasetVersionId?: string
-  /** A part of the experiment, when the link is to one: "EXP-0142 › Part 3". */
+
   partNumber?: number
   linkType: string
   label: string
@@ -1663,12 +1559,11 @@ function LinkedRecordSearch({
 }: {
   kind: string
   onPick: (picked: {
-    /** Stable UUID of the canonical object (Dataset or Record). */
     id: string
     identifier: string
     label: string
     linkType?: string
-    /** The part of the experiment, when one was picked. */
+
     part?: { number: number; title: string }
   }) => void
 }) {
@@ -1691,8 +1586,7 @@ function LinkedRecordSearch({
           .slice(0, 8)
           .map((row) => ({
             id: row.id,
-            // The display id (DS-0298) is what the rest of the app names a
-            // dataset by; the name stays as the label and the fallback.
+
             identifier: row.display_id || row.name,
             title: row.name,
             linkType: 'dataset',
@@ -1731,7 +1625,6 @@ function LinkedRecordSearch({
     },
   })
 
-  // An experiment with parts can be linked at one of them.
   const experimentIds =
     kind === 'experiment' ? (results.data ?? []).map((row) => row.id) : []
 
@@ -1885,10 +1778,7 @@ function LinkedRecordEditor({
             value={a.draft.targetKind}
             onChange={(e) => {
               a.setTouched(true)
-              // NOTE-03 review fix: identity is (kind, id) — changing the
-              // kind invalidates a previously captured targetId, so it must
-              // be dropped or the Open link would point at the wrong object
-              // type. The label is also re-typed by the user afterwards.
+
               a.setDraft({
                 ...a.draft,
                 targetKind: e.target.value,
@@ -1916,9 +1806,7 @@ function LinkedRecordEditor({
             autoFocus={autoFocus}
             onChange={(e) => {
               a.setTouched(true)
-              // NOTE-03: a manually typed identifier is a label, not
-              // identity — drop any previously captured stable UUID so a
-              // stale Open link can never point at the wrong object.
+
               a.setDraft({
                 ...a.draft,
                 targetIdentifier: e.target.value,
@@ -2038,7 +1926,7 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
   })
 
   if (pinned) {
-    const status = String(block.payload.approvalStatus)
+    const status = payloadText.parse(block.payload.approvalStatus)
 
     const statusVariant =
       status === 'Approved' ? 'add' : status === 'Rejected' ? 'del' : 'chg'
@@ -2048,12 +1936,12 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
             <p className="text-sm font-medium">
-              {String(block.payload.protocolTitle)}
+              {payloadText.parse(block.payload.protocolTitle)}
             </p>
             <p className="font-mono text-xs text-fg-muted">
               {t('notebook.blockEditor.identifierVersion', {
-                identifier: String(block.payload.protocolIdentifier),
-                version: String(block.payload.version),
+                identifier: payloadText.parse(block.payload.protocolIdentifier),
+                version: payloadText.parse(block.payload.version),
               })}
             </p>
           </div>
@@ -2063,7 +1951,7 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
           <Icon name="pin" className="size-3" />
           {t('notebook.blockEditor.pinnedNotebookdatetime', {
             notebookDateTime: formatNotebookDateTime(
-              String(block.payload.pinnedAt),
+              payloadText.parse(block.payload.pinnedAt),
               {
                 zone: true,
               },
@@ -2130,7 +2018,6 @@ function ProcedureStepEditor(props: BlockEditorProps) {
   )
 }
 
-/** A step in a protocol: its wording, and how long it takes if it is timed. */
 function TemplateStepEditor(props: BlockEditorProps) {
   const { block } = props
 
@@ -2563,11 +2450,6 @@ function MaterialsEditor(props: BlockEditorProps) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Unsupported — read-only placeholder (never editable). Preserves the block
-// payload verbatim so future types are not silently rewritten.
-// ---------------------------------------------------------------------------
-
 function UnsupportedEditor({
   block,
   className,
@@ -2591,18 +2473,6 @@ function UnsupportedEditor({
     </div>
   )
 }
-
-// ---------------------------------------------------------------------------
-// SCI-003 file block editor. The pick surface is the shared `FileDrop` field
-// (ADR-0055): a real drop target with a keyboard route to the same dialog, and
-// one row per pick carrying the attach call's progress and its retry. The type
-// and size policy is `validateFileForUpload`, which the field refuses a pick on
-// before anything leaves the browser, and the server re-validates again.
-// `onAttachFile` authorizes + streams the bytes through the bounded
-// `/api/files` routes and persists the file reference in the block payload.
-// Once attached, the block renders the file (read-only here; the preview shows
-// live status). Replacing a file is a later concern.
-// ---------------------------------------------------------------------------
 
 function FileBlockEditor(props: BlockEditorProps) {
   const { block, onAttachFile, readOnly } = props
@@ -2649,9 +2519,6 @@ function FileAttachmentEditor({
     setMarks(readAnnotations(block.payload))
   }, [block.payload])
 
-  // The preview renders the live file state; the editor just confirms it.
-  // No Card/border here so the edit transition doesn't add a box around
-  // content that reads as a seamless line in the document flow.
   const name = z
     .string()
     .catch(t('notebook.blockEditor.file'))
@@ -2751,7 +2618,6 @@ function FileAttachmentEditor({
   )
 }
 
-/** Pick a file glyph from the media type. */
 function fileGlyphFor(mediaType: string) {
   if (mediaType.startsWith('image/'))
     return <Icon name="image" className="size-4" />
@@ -2768,16 +2634,6 @@ function fileGlyphFor(mediaType: string) {
 
   return <Icon name="file" className="size-4" />
 }
-
-// ---------------------------------------------------------------------------
-// SCI-004 chart block editor. Lets the user pick a stable dataset (a
-// scientific table in the workspace), map fields to x/y/series, choose a
-// chart type (line/scatter/bar) and axis scales, and render a live preview
-// inside ChartFrame. Freeze/unfreeze lifecycle actions call the transactional
-// RPCs through the route so durable events and audit attribution stay
-// canonical. Filters, transformations and error-bar overlays are kept
-// explicit in the spec. An empty draft `{}` opens the configuration panel.
-// ---------------------------------------------------------------------------
 
 const AXIS_SCALES_EDITOR: readonly AxisScale[] = ['linear', 'log'] as const
 
@@ -2805,7 +2661,6 @@ function useChartDraft({
   const spec = draft.spec ?? null
   const frozen = draft.frozen ?? null
 
-  // Available datasets: canonical Datasets in the workspace (decision 0037).
   const datasetsQuery = useQuery({
     queryKey: ['chart-available-datasets'] as const,
     queryFn: () => fetchDatasetSummaries(),
@@ -2816,7 +2671,6 @@ function useChartDraft({
     toCanonicalDatasetSource({ ...d, name: d.name }),
   )
 
-  // Columns for the selected dataset (so field mappings are honest).
   const selectedDatasetId = spec?.datasets[0]?.datasetId ?? ''
 
   const sourceQuery = useQuery({
@@ -2844,20 +2698,14 @@ function useChartDraft({
     updateSpec({ fields: { ...spec.fields, ...patch } })
   }
 
-  // Switching types keeps the spec coherent: fields that carry no meaning
-  // for the new type are cleared (`chartTypePatch`; a database test feeds
-  // every type through the chart trigger).
   function setChartType(next: ChartType) {
     if (!spec) return
     updateSpec(chartTypePatch(spec, next))
   }
 
-  // Start a spec when the user picks a dataset for an empty draft.
   function chooseDataset(datasetId: string) {
     a.setTouched(true)
 
-    // The query still describes the previous selection in this event. The
-    // canonical picker summaries already carry the chosen dataset's fields.
     const col =
       availableDatasets.find((dataset) => dataset.datasetId === datasetId)
         ?.columns ?? []
@@ -2888,7 +2736,6 @@ function useChartDraft({
   }
 }
 
-/** Canonical dataset reads and autosave stay with the draft, not field presentation. */
 function ChartBlockEditor(props: BlockEditorProps) {
   const { block, readOnly, onFreezeChart, onUnfreezeChart } = props
 
@@ -2951,7 +2798,7 @@ function ChartBlockEditor(props: BlockEditorProps) {
               value={selectedDatasetId}
               onChange={(id) => {
                 chooseDataset(id)
-                // Save once the choice has rendered; a picker has no blur.
+
                 setTimeout(() => a.flush(), 0)
               }}
               disabled={!!frozen || datasetsQuery.isLoading}
@@ -3090,7 +2937,6 @@ function ChartBlockEditor(props: BlockEditorProps) {
   )
 }
 
-/** Heatmaps have no series binding, while other chart kinds share field choices. */
 function ChartSeriesField({
   spec,
   frozen,
@@ -3128,7 +2974,6 @@ function ChartSeriesField({
   )
 }
 
-/** Evidence lifecycle actions remain delegated to the route's transactional RPCs. */
 function EvidenceFreezeActions({
   frozen,
   hasSpec,
@@ -3231,7 +3076,6 @@ function ChartAxisScales({
   })
 }
 
-/** Controls that exist only for a particular chart type. */
 function ChartTypeParameters({
   spec,
   frozen,
@@ -3344,7 +3188,6 @@ function chartSpecForDataset(
   }
 }
 
-/** Preserve the pinned/live evidence boundary independently of authoring controls. */
 function useChartPreview(draft: ChartBlockPayload) {
   const spec = draft.spec ?? null
   const frozen = draft.frozen ?? null
@@ -3363,7 +3206,6 @@ function useChartPreview(draft: ChartBlockPayload) {
   }
 }
 
-/** Materialization is pure; only the hook above owns the live/pinned reads. */
 function chartPreviewForEvidence(
   draft: ChartBlockPayload,
   liveDataset: Parameters<typeof materialiseLiveChart>[1],
@@ -3428,14 +3270,6 @@ function parseBinding(v: string): { fieldId: string } | null {
 
 const unitMetadata = z.object({ symbol: z.string().optional() }).catch({})
 
-// ---------------------------------------------------------------------------
-// SCI-005 plate map block editor. Authors a plate_map block payload with
-// 96-well format, well assignments (role, sample link, replicate, volume,
-// notes), and validation config. Uses the shared autosave hook, the existing
-// RecordPicker for sample links, and the presentational PlateMap for live
-// preview with keyboard navigation and well-code-based selection.
-// ---------------------------------------------------------------------------
-
 function PlateMapBlockEditor({
   block,
   save,
@@ -3466,7 +3300,6 @@ function PlateMapBlockEditor({
 
   const [sampleSearch, setSampleSearch] = React.useState('')
 
-  // Sample search query for the RecordPicker
   const sampleQuery = useQuery({
     queryKey: [
       ...scientificRecordQueryKeys.search('sample', sampleSearch),
@@ -3480,7 +3313,6 @@ function PlateMapBlockEditor({
     staleTime: 5_000,
   })
 
-  // Initialize spec when user starts editing an empty draft
   function ensureSpec(): PlateMapSpec {
     if (spec) return spec
     const next = defaultPlateMapSpec()
@@ -3501,14 +3333,12 @@ function PlateMapBlockEditor({
     a.setDraft({ ...draft, spec: { ...current, ...patch } })
   }
 
-  // Find a well by wellCode in the current spec
   function findWell(code: string): WellAssignment | undefined {
     if (!spec) return undefined
 
     return spec.wells.find((w) => w.wellCode === code)
   }
 
-  // Update or insert a well assignment
   function upsertWell(code: string, patch: Partial<WellAssignment>) {
     const current = ensureSpec()
     const parsed = parseWellCode(code)
@@ -3537,7 +3367,6 @@ function PlateMapBlockEditor({
     updateSpec({ wells })
   }
 
-  // Remove a well assignment (revert to unassigned)
   function removeWell(code: string) {
     if (!spec) return
     updateSpec({ wells: spec.wells.filter((w) => w.wellCode !== code) })
@@ -3545,7 +3374,6 @@ function PlateMapBlockEditor({
 
   const selectedWell = selectedWellCode ? findWell(selectedWellCode) : undefined
 
-  // Build plate wells for the PlateMap preview
   const plateWells = React.useMemo(() => {
     if (!spec) return []
 
@@ -4069,14 +3897,6 @@ function ValidationConfigEditor({
   )
 }
 
-// ---------------------------------------------------------------------------
-// SCI-03 analysis block editor. Picks a saved analysis definition (ADR 0040)
-// from the workspace, renders the live execution through the same preview
-// used read-only, and freezes/unfreezes via the transactional RPCs passed
-// down from the route so durable events and audit attribution stay canonical.
-// ---------------------------------------------------------------------------
-
-/** What a saved analysis holds, for its entry in the picker. */
 function analysisContents(
   definition: z.output<typeof analysisDefinition> | null,
 ): string {

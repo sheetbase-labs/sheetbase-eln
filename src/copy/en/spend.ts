@@ -1,7 +1,3 @@
-/**
- * Money and facility use: what the lab spends on orders, who uses the
- * instruments and what that use costs, and the reports that can be emailed.
- */
 export const spend = {
   periods: {
     this_month: 'This month',

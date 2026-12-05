@@ -1,19 +1,23 @@
-/**
- * DSET-03.3 — the dataset Compare tab pages beyond the first 100 changes.
- * The route drives "Load more" from the server's whole-comparison counts and
- * requests the next p_offset instead of fixing offset 0.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { notebookDataClient } from '#/lib/notebook-data'
+
 import { Route } from './compare'
 
-// SAFETY: `compare.tsx` registers its page as the route's component, so the factory below always supplies one.
-const CompareRoute = Route.options.component as React.ComponentType
+const CompareRoute = Route.options.component
 
-/** An RPC argument as the route passes it. */
+if (!CompareRoute) throw new Error('the compare route declares no component')
+
 type RpcArgument = string | number | boolean | null | undefined
 
 const dataClient = vi.hoisted(() => ({
@@ -25,27 +29,6 @@ const searchState = vi.hoisted<{
   current: { from?: string; to?: string }
 }>(() => ({
   current: { from: 'v-1', to: 'v-2' },
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The file-route factory is bound to the generated route tree at build time; this suite drives the route's own paging with the params and search the shell would supply.
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => (config: { component?: React.ComponentType }) => ({
-    useParams: () => ({ datasetId: 'ds-1' }),
-    useSearch: () => searchState.current,
-    useRouteContext: () => ({ context: {} }),
-    fullPath: '/datasets/$datasetId/compare',
-    options: config,
-  }),
-  Outlet: () => null,
-  redirect: (options: { to: string }) => options,
-  useNavigate: () => vi.fn(),
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Every read on this page goes through the shared client, which opens over the app's transport at import time; the double records the paging calls the assertions read.
-vi.mock('#/lib/notebook-data', async (importOriginal) => ({
-  ...(await importOriginal()),
-  notebookDataClient: dataClient,
 }))
 
 const TOTAL = 250
@@ -79,15 +62,40 @@ function renderRoute() {
     defaultOptions: { queries: { retry: false } },
   })
 
+  const root = createRootRoute()
+
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/datasets/$datasetId/compare',
+    validateSearch: Route.options.validateSearch,
+    component: CompareRoute,
+  })
+
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(searchState.current)) {
+    params.set(key, value)
+  }
+
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({
+      initialEntries: [`/datasets/ds-1/compare?${params.toString()}`],
+    }),
+    context: {},
+  })
+
   return render(
     <QueryClientProvider client={client}>
-      <CompareRoute />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
 
 beforeEach(() => {
   searchState.current = { from: 'v-1', to: 'v-2' }
+  vi.spyOn(notebookDataClient, 'list').mockImplementation(dataClient.list)
+  vi.spyOn(notebookDataClient, 'rpc').mockImplementation(dataClient.rpc)
   dataClient.rpc.mockImplementation(
     (name: string, args: Readonly<Record<string, RpcArgument>>) => {
       if (name === 'dataset_version_list') return Promise.resolve(versions)
@@ -104,6 +112,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.restoreAllMocks()
 })
 
 describe('dataset compare route paging', () => {
@@ -167,7 +176,6 @@ describe('dataset compare route paging', () => {
     dataClient.rpc.mockImplementation((name: string) => {
       if (name === 'dataset_version_list') return Promise.resolve(versions)
 
-      // Executor form: tsconfig lib predates Promise.withResolvers (ES2024).
       return new Promise(() => {})
     })
     renderRoute()
@@ -176,8 +184,7 @@ describe('dataset compare route paging', () => {
     expect(
       screen.queryByText('No differences between these snapshots'),
     ).toBeNull()
-    // The five change counters must not claim a measured zero before the
-    // server has answered.
+
     expect(screen.queryAllByText('—')).toHaveLength(5)
   })
 
@@ -191,7 +198,7 @@ describe('dataset compare route paging', () => {
         expect.objectContaining({ p_version_a: 'v-1', p_version_b: 'v-2' }),
       ),
     )
-    // Each side excludes the other, so the same snapshot cannot be chosen twice.
+
     const toSelect = screen.getByLabelText<HTMLSelectElement>('To snapshot')
     expect([...toSelect.options].map((option) => option.value)).not.toContain(
       'v-1',

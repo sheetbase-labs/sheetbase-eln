@@ -9,7 +9,6 @@ type View = 'file' | 'diff'
 
 const MARK = { added: '+', removed: '-', same: ' ' } as const
 
-/** `name:` of a line stays quiet, as on the board's version file. */
 function Text({ text }: { text: string }) {
   const found = /^(\s*(?:- )?)([\w.-]+:)(.*)$/.exec(text)
 
@@ -24,11 +23,6 @@ function Text({ text }: { text: string }) {
   )
 }
 
-/**
- * The text diff an approver reads, as the board draws it (`.pls-vfw`): counts
- * and the Edit | Diff switch above, then the lines with their numbers. Added
- * and removed lines carry + and - as well as colour. Render inside `BoardScope`.
- */
 export function VersionDiffView({
   draft,
   published,

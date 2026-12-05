@@ -26,20 +26,14 @@ import type {
   PipelineStepAction,
 } from '#/lib/pipelines/config'
 import { ACTION_AREA_FACET, actionOptions } from './action-options'
+import { destinationName } from './destination-name'
+import type { Destination } from './destination-name'
 import { pluginLabel } from './kinds'
 
 const OUTCOME_LABELS: Record<ConfirmNoAnswerOutcome, string> = {
   reask: t('data.stepsEditor.askAgain'),
   apply: t('data.stepsEditor.applyStep'),
   fail: t('data.stepsEditor.failRun'),
-}
-
-/** The webhook destinations a notify step can post to. */
-export interface Destination {
-  id: string
-  key: string
-  description: string | null
-  status: string
 }
 
 export function useNotificationDestinations() {
@@ -54,11 +48,10 @@ export function useNotificationDestinations() {
   })
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- destinationName labels a destination in the kinds' summaries and in the notify body; it belongs with the destinations it names.
-export const destinationName = (d: Destination) =>
-  d.description?.trim() || d.key
+export { destinationName } from './destination-name'
 
-/** The body of an ask step: who is asked, what happens when nobody answers, what Skip leaves out. */
+export type { Destination } from './destination-name'
+
 export function AskStepBody({
   step,
   others,
@@ -66,7 +59,7 @@ export function AskStepBody({
   onChange,
 }: {
   step: Extract<PipelineStep, { kind: 'ask' }>
-  /** The other steps a Skip can leave out. */
+
   others: string[]
   members: Record<string, string>
   onChange: (step: Extract<PipelineStep, { kind: 'ask' }>) => void
@@ -149,14 +142,13 @@ export function AskStepBody({
   )
 }
 
-/** The body of a notify step: which webhook destination it posts to. */
 export function NotifyStepBody({
   step,
   taken,
   onChange,
 }: {
   step: Extract<PipelineStep, { kind: 'notify' }>
-  /** Destinations other notify steps already use; one is used once. */
+
   taken: string[]
   onChange: (step: Extract<PipelineStep, { kind: 'notify' }>) => void
 }) {
@@ -203,7 +195,6 @@ export function NotifyStepBody({
   )
 }
 
-/** The OperationInput an action argument is edited as. */
 function inputOf(
   argument: ReturnType<typeof pipelineActions>[number]['arguments'][number],
 ): OperationInput {
@@ -227,7 +218,6 @@ function inputOf(
   return input
 }
 
-/** The body of an ELN action step: what it does, whether a person decides, and its boxes. */
 export function ActionStepBody({
   step,
   workspaceId,
@@ -243,7 +233,7 @@ export function ActionStepBody({
 
   const definitions = useMemo(
     () => pipelineActions(workspaceId),
-    // Extensions installed or removed change what is on offer.
+
     [workspaceId, points.descriptors],
   )
 
@@ -363,7 +353,6 @@ export function ActionStepBody({
   )
 }
 
-/** The body of a plugin step: which plugin step runs, and where each of its tables and settings comes from. */
 export function PluginStepBody({
   plugin,
   index,
@@ -381,7 +370,6 @@ export function PluginStepBody({
 }) {
   const points = useExtensionPoints()
 
-  // Only a plugin step that turns tables into a table can run between steps.
   const pluginSteps = points.descriptors.filter(
     (d) => points.callables.get(d.name)?.point === 'pipeline-steps',
   )
@@ -429,8 +417,6 @@ export function PluginStepBody({
               : undefined
           }
           onChange={(next) => {
-            // A table the plugin reads starts as the result so far, or the
-            // first input when nothing has run yet.
             onChange({
               operation: next,
               arguments: Object.fromEntries(

@@ -54,7 +54,6 @@ interface FileObjectWire {
   extracted_text: string | null
 }
 
-/** What a file went on to feed, as its link records it. */
 interface FeedWire {
   source_record_id: string
   target_kind: string
@@ -74,8 +73,6 @@ export interface FileFeed {
   receipt: NonNullable<FeedWire['link_metadata']>
 }
 
-/** One stored version of a file; the server's number is a concurrency
- * counter, so people see a version's position in the list instead. */
 export interface FileVersion {
   version: number
   name: string
@@ -116,8 +113,6 @@ function extension(name: string): string {
   return dot < 0 ? '' : name.slice(dot + 1).toUpperCase()
 }
 
-/** "Instrument export", "Protocol, controlled copy": what the file is for,
- * as its first link records it, else its file type. */
 function kindOf(file: ExperimentFile): string {
   return (
     file.feeds.find((f) => f.receipt.kind)?.receipt.kind ?? extension(file.name)
@@ -158,7 +153,6 @@ export function useExperimentFiles(expId: string) {
         ),
       ])
 
-      // Oldest first, so the newest version is the one a record resolves to.
       const byRecord = new Map(objects.map((o) => [o.record_id, o]))
 
       const versionsOf = (id: string): FileVersion[] =>
@@ -220,7 +214,6 @@ function FeedLinks({ feeds }: { feeds: FileFeed[] }) {
   )
 }
 
-/** Retention as the board says it: the year it runs to and how long that is. */
 function retentionText(until: string | null, from: string): string {
   if (!until) return '—'
 
@@ -378,29 +371,28 @@ function FileInspector({
   )
 }
 
+const NO_FILES: NonNullable<ReturnType<typeof useExperimentFiles>['data']> = []
+
 const errorMessageSchema = z.object({ message: z.string().min(1) })
 
-/** A failed action's own message, when it carries one. */
 function errorMessage(error: Error): string | null {
   const decoded = errorMessageSchema.safeParse(error)
 
   return decoded.success ? decoded.data.message : null
 }
 
-/** The files attached to this experiment: instrument exports and documents,
- * what each fed, and the selected file's preview, record and retention. */
 export function ExperimentFiles({ expId }: { expId: string }) {
   const files = useExperimentFiles(expId)
   const record = useExperimentRecord(expId)
   const queryClient = useQueryClient()
-  const all = files.data ?? []
+  const all = files.data ?? NO_FILES
 
   const { userLabel } = useUserNames(
     all.flatMap((f) => (f.uploadedBy ? [f.uploadedBy] : [])),
   )
 
   const [kind, setKind] = useState('all')
-  // Newest upload first until a column header says otherwise.
+
   const view = useListView('experiment-files')
 
   const [picked, setPicked] = useState<string | null>(null)
@@ -411,7 +403,7 @@ export function ExperimentFiles({ expId }: { expId: string }) {
       all
         .filter((f) => kind === 'all' || kindOf(f) === kind)
         .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)),
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- `kindOf` is a module-level function, so its identity never changes; `all` and `kind` are the only reactive inputs.
+
     [all, kind],
   )
 

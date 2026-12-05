@@ -1,9 +1,3 @@
-/**
- * Several cards for one notebook, applied one after another the way a person
- * works down a list ("write the text for each milestone"). Every card is built
- * before the first is applied, so each must still apply after the ones before
- * it changed the notebook, and every block must end up with its text.
- */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { startWorld } from './world'

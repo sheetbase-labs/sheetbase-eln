@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SheetbaseTableGrid } from '#/components/sheet/sheetbase-grid'
 import type { SheetbaseGridProps } from '#/components/sheet/sheetbase-grid'
 
-/**
- * The grid façade: `SheetbaseGrid` lazily loads the `sheetbase-table` client
- * adapter, so stories render the loading shell first and the real engine once
- * the chunk resolves. Static rows only — nothing is persisted.
- */
 const columns: SheetbaseGridProps['columns'] = [
   { id: 'time', label: 'Time (h)', source: 'bound', type: 'number' },
   { id: 'od', label: 'OD₆₀₀', source: 'bound', type: 'number' },
@@ -59,10 +54,8 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** Derived columns are readable but never editable. */
 export const ReadOnly: Story = { args: { readOnly: true } }
 
-/** Sorting and filtering restored from the sheet's saved view state. */
 export const SortedAndFiltered: Story = {
   args: {
     sorting: true,
@@ -72,7 +65,6 @@ export const SortedAndFiltered: Story = {
   },
 }
 
-/** A sheet larger than its container scrolls inside it. */
 export const FillHeight: Story = {
   args: { height: 'fill' },
   decorators: [

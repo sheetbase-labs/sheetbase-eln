@@ -27,15 +27,8 @@ import { t } from '#/copy'
 import { modalities, stages } from './options'
 import type { NewProjectInput } from './projects-page-model'
 
-/** The Client select's value for "create the client as the project is made". */
 const NEW_CLIENT = '__new_client__'
 
-/**
- * The create-project form. A new client can be created in the same act, which
- * is why the client select carries a footer option; the workspace's added
- * fields are part of the form, and the button says why it cannot be pressed
- * rather than being disabled without a reason.
- */
 export function NewProjectDialog({
   open,
   onOpenChange,
@@ -65,7 +58,7 @@ export function NewProjectDialog({
   const addingClient = clientId === NEW_CLIENT
   const [stage, setStage] = useState('')
   const [modality, setModality] = useState('')
-  // The person creating a project leads it unless they pick someone else.
+
   const [leadChoice, setLeadChoice] = useState<string | null>(null)
 
   const leadDefault =

@@ -1,9 +1,9 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import type { DataClient } from '../data-client'
 import { createDataClient } from '../data-client'
-import type { SessionAuthDeps } from '../request-auth'
 import {
   CodeCellError,
   canonicalJson,
@@ -14,6 +14,13 @@ import {
   singleSelect,
 } from './run.server'
 import type { CodeCellDeps } from './run.server'
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.FORMULA_DATABASE_URL = 'postgresql://localhost:5432/unused'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-test-jwt-secret-000'
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -78,44 +85,14 @@ describe('code cell Python input handoff', () => {
   )
 })
 
-// The real module opens the database; a session check against the fake deps is
-// all these tests need.
-// oxlint-disable-next-line anti-slop/no-module-mocking -- request-auth opens the database connection at import; the handler under test takes its session deps as an argument, so only the module wiring is replaced.
-vi.mock('../request-auth', () => ({
-  realSessionAuthDeps: {},
-  requestErrorResponse: (status: number, code: string, message: string) =>
-    Response.json({ error: { code, message } }, { status }),
-  resolveSessionAuth: async (headers: Headers, deps: SessionAuthDeps) => {
-    const session = await deps.getSession(headers)
-
-    if (!session) {
-      return { ok: false, status: 401, code: 'unauthenticated', message: '' }
-    }
-
-    const workspace = await deps.getWorkspaceForUser(session.user.id)
-
-    return {
-      ok: true,
-      context: {
-        userId: session.user.id,
-        workspaceId: workspace!.id,
-        sessionId: session.session.id,
-        token: 'jwt',
-      },
-    }
-  },
-}))
-
 const RECORD = '11111111-1111-4111-8111-111111111111'
 const BLOCK = '22222222-2222-4222-8222-222222222222'
 const VERSION = '33333333-3333-4333-8333-333333333333'
 const RUN = '44444444-4444-4444-8444-444444444444'
 
-/** A JSON value a cell's request or response carries. */
 type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
-/** One fixture row: the JSON a dataset or Python response returns. */
 type FixtureRow = Record<string, JsonValue>
 
 const dataset = {

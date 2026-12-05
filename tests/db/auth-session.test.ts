@@ -1,10 +1,3 @@
-/**
- * AUTH-001 integration proof: session creation, expiry and unauthenticated
- * access through Better Auth against a real database. No live GitHub calls —
- * sessions are established directly in the identity tables, which is exactly
- * what the OAuth callback does after provider consent.
- */
-// @requirement VAL-ID-01
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { eq } from 'drizzle-orm'
 import { createHmac } from 'node:crypto'
@@ -53,10 +46,6 @@ afterAll(async () => {
 function sessionHeaders(token?: string): Headers {
   const headers = new Headers()
   if (token) {
-    // Better Auth stores the session token as a signed cookie:
-    // encodeURIComponent(`${token}.${base64(HMAC-SHA256(token, secret))}`).
-    // With useSecureCookies enabled (auth.ts) the cookie is prefixed with
-    // the `__Secure-` prefix, so the session lookup only matches that name.
     headers.set(
       'cookie',
       `__Secure-better-auth.session_token=${signSessionToken(token)}`,
@@ -96,8 +85,7 @@ describe('session lifecycle', () => {
 
   it('uses Better Auth to verify a local signing password without creating a session', async () => {
     const headers = sessionHeaders(sessionToken)
-    // Password enrollment is a fixture operation through Better Auth, not a
-    // shipped session-only enrollment endpoint or an application-owned hash.
+
     await auth.api.setPassword({
       headers,
       body: { newPassword: 'fixture-signing-password-2026' },
@@ -215,8 +203,7 @@ describe('session lifecycle', () => {
     const callback = new Request(
       `${origin}/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent(`${origin}/settings/workspace/signatures`)}`,
     )
-    // Establish that this token really is accepted by the library callback,
-    // rather than obtaining a denial from an invalid-token fixture.
+
     const libraryResponse = await auth.handler(callback.clone())
     expect(libraryResponse.status).toBe(302)
     expect(
@@ -248,16 +235,14 @@ describe('session lifecycle', () => {
         body: { password: 'fixture-signing-password-2026' },
       }),
     ).toEqual({ status: true })
-    // The HTTP guard must not disable the trusted API used by authorised
-    // recovery. Only the test fixture calls it directly here.
+
     expect(
       await auth.api.resetPassword({
         body: { token, newPassword: 'trusted-recovery-fixture-password' },
       }),
     ).toEqual({ status: true })
     expect(await auth.api.getSession({ headers })).toBeNull()
-    // Recovery revokes every old session. Establish a fresh fixture session
-    // before verifying the replacement credential through Better Auth.
+
     await db.insert(schema.session).values({
       id: 'session-test-session',
       token: sessionToken,
@@ -291,11 +276,6 @@ describe('session lifecycle', () => {
   })
 
   it('applies the lab’s inactivity window to a new session', async () => {
-    // SET-03.3. The window is not merely declared: Better Auth stamps the expiry when it
-    // creates the session, and an idle window is one that is refreshed by activity, so the
-    // refresh interval has to be shorter than the window itself. A regulated lab keeps 30
-    // minutes; any other lab gets a working day (see session-idle.ts).
-    // Enforcement of the stamped expiry is covered by the expired-session case below.
     const ctx = await (
       auth as unknown as { $context: Promise<Record<string, unknown>> }
     ).$context
@@ -348,7 +328,6 @@ describe('session lifecycle', () => {
     })
     expect(result).toBeNull()
 
-    // Restore for other assertions.
     await db
       .update(schema.session)
       .set({ expiresAt: new Date(Date.now() + 60 * 60 * 1000) })

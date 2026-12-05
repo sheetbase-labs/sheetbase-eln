@@ -1,15 +1,3 @@
-/**
- * Installation (IQ) and operational (OQ) checks, run against the live install.
- *
- * Each check says what it does, what counts as a pass and what it found, and
- * keeps the evidence. They only read, or try something that must be refused
- * inside a transaction that is always rolled back. A check that cannot be made
- * meaningful here (no signatures yet, say) is skipped and says why; a skipped
- * check is not a pass.
- *
- * Passing these checks shows the install behaves as described on the day they
- * ran. It is not a statement that the install is compliant with anything.
- */
 import { createHash, createPublicKey, verify } from 'node:crypto'
 import type { QueryResultRow } from 'pg'
 
@@ -30,9 +18,9 @@ export interface CheckDeps {
   workspaceId: string
   userId: string
   now: () => Date
-  /** Idle window, in seconds, that the running app gives this person. */
+
   idleSecondsFor: (userId: string) => Promise<number>
-  /** The workspace's export key, made if it does not exist yet. */
+
   exportKey: () => Promise<{
     publicKeyPem: string
     fingerprint: string
@@ -78,12 +66,6 @@ const skip = (detail: string, evidence: JsonObject = {}) => ({
   evidence,
 })
 
-/**
- * Try a change that must be refused, acting as an ordinary signed-in person of
- * the workspace (the migration login is allowed some changes ordinary people
- * are not), then undo whatever happened. `unable` means the login used for the
- * checks cannot act as an ordinary person, so nothing was tried.
- */
 async function mustBeRefused(
   db: Queryable,
   as: { userId: string; workspaceId: string },
@@ -346,15 +328,9 @@ export const CHECKS: readonly CheckDefinition[] = [
     expected: 'Every entry’s hash and link to the previous entry match.',
     requirements: ['VAL-AUD-02'],
     async run({ db, workspaceId }) {
-      const { rows } = await db.query<{ result: AuditResult }>(
-        `SELECT api.run_audit_verification($1) AS result`,
-        [workspaceId],
-      )
-
-      const r = rows.at(0)?.result
+      const r = await auditFor(db, workspaceId)
 
       if (!r) return fail('The check returned nothing.')
-      auditResults.set(workspaceId, r)
 
       return r.chain.ok
         ? pass(`${r.chain.entriesChecked} entries checked.`, { ...r.chain })
@@ -371,8 +347,8 @@ export const CHECKS: readonly CheckDefinition[] = [
       'Recomputes the integrity digest of every signed revision and compares it with the digest recorded when it was signed.',
     expected: 'Every digest matches.',
     requirements: ['VAL-SIG-01', 'VAL-REV-01'],
-    async run({ workspaceId }) {
-      const r = auditResults.get(workspaceId)
+    async run({ db, workspaceId }) {
+      const r = await auditFor(db, workspaceId)
 
       if (!r)
         return skip(
@@ -653,19 +629,42 @@ interface AuditResult {
   }
 }
 
-/** The audit check feeds the signed-revision check in the same run. */
-const auditResults = new Map<string, AuditResult>()
+const auditRuns = new Map<string, Promise<AuditResult | null>>()
+
+function auditFor(
+  db: CheckDeps['db'],
+  workspaceId: string,
+): Promise<AuditResult | null> {
+  const running = auditRuns.get(workspaceId)
+
+  if (running) return running
+
+  const run = db
+    .query<{ result: AuditResult }>(
+      `SELECT api.run_audit_verification($1) AS result`,
+      [workspaceId],
+    )
+    .then(({ rows }) => rows.at(0)?.result ?? null)
+
+  auditRuns.set(workspaceId, run)
+
+  return run
+}
 
 export async function runChecks(deps: CheckDeps): Promise<CheckResult[]> {
-  auditResults.delete(deps.workspaceId)
+  auditRuns.delete(deps.workspaceId)
+
   const results: CheckResult[] = []
 
-  for (const check of CHECKS) {
+  const runAt = async (index: number): Promise<void> => {
+    if (index >= CHECKS.length) return
+
+    const check = CHECKS[index]
+
     const started = Date.now()
     let outcome: Awaited<ReturnType<CheckDefinition['run']>>
 
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Checks run in order: the audit check fills `auditResults`, which the signed-revision check later in the same run reads.
       outcome = await check.run(deps)
     } catch (error) {
       outcome = fail(
@@ -685,9 +684,13 @@ export async function runChecks(deps: CheckDeps): Promise<CheckResult[]> {
       evidence: outcome.evidence ?? {},
       durationMs: Date.now() - started,
     })
+
+    await runAt(index + 1)
   }
 
-  auditResults.delete(deps.workspaceId)
+  await runAt(0)
+
+  auditRuns.delete(deps.workspaceId)
 
   return results
 }

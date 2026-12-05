@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
+import { myProfileQueryKey } from '#/lib/user-preferences'
+import { adminQueryKeys } from '#/lib/workspace-admin'
 import {
   Dialog,
   DialogBody,
@@ -31,11 +33,6 @@ const REFUSALS: Record<Refusal, () => string> = {
   send_failed: () => t('account.email.couldNotSend'),
 }
 
-/**
- * Ask for a new email address. A link goes to the NEW address and the address
- * only changes when it is opened. People change their own; an administrator
- * passes `workspaceId` and `userId` to do it for a member.
- */
 export function ChangeEmailDialog({
   current,
   name,
@@ -44,7 +41,7 @@ export function ChangeEmailDialog({
   onClose,
 }: {
   current?: string
-  /** Set when an administrator is changing someone else's address. */
+
   name?: string
   workspaceId?: string
   userId?: string
@@ -52,8 +49,8 @@ export function ChangeEmailDialog({
 }) {
   const [value, setValue] = useState('')
   const forOther = Boolean(userId)
+  const queryClient = useQueryClient()
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Requesting verification changes no account email; the receipt/link or refusal is shown from this mutation's result until the separate confirmation endpoint succeeds.
   const request = useMutation({
     mutationFn: () =>
       requestEmailChangeFn({
@@ -62,6 +59,14 @@ export function ChangeEmailDialog({
     onSuccess: (result) => {
       if (result.status === 'sent') {
         toast(t('account.email.sentToast', { email: result.email }))
+      }
+
+      void queryClient.invalidateQueries({ queryKey: myProfileQueryKey })
+
+      if (workspaceId) {
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.members(workspaceId),
+        })
       }
     },
   })
@@ -107,7 +112,7 @@ export function ChangeEmailDialog({
                   onChange={(e) => setValue(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key !== 'Enter') return
-                    // Handled here, so the dialog's own Enter does not repeat it.
+
                     e.preventDefault()
 
                     if (value.trim() && !request.isPending) request.mutate()

@@ -7,7 +7,6 @@ import {
 } from './types'
 import type { ProviderDeps } from './types'
 
-/** A provider reply, decoded from JSON at the transport boundary. */
 export type ProviderJson = z.core.util.JSONType
 
 const providerJsonSchema = z.json()
@@ -15,24 +14,14 @@ const providerRecordSchema = z.record(z.string(), providerJsonSchema)
 const finiteNumberSchema = z.number().finite()
 const stringSchema = z.string()
 
-/**
- * One decoded provider reply object. Its values stay untyped until a named
- * reader accepts a field, which is what the readers below are for.
- */
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- This is the decoded provider reply object itself; every field is read through `readNumber`, `readString` or `readNested`, which decode one value each.
-export type ProviderRecord = Record<string, unknown>
+export type ProviderRecord = Record<string, ProviderJson>
 
 export interface JsonRequest {
   url: string
   headers: Record<string, string>
-  body: unknown
+  body: object
 }
 
-/**
- * POST JSON to a provider. The transport deliberately does not retry: a retry
- * can double spend, and the gateway already treats one provider call as one
- * billable attempt. Callers see a typed error with the HTTP status only.
- */
 export async function postProviderJson(
   providerId: string,
   request: JsonRequest,
@@ -73,8 +62,6 @@ export async function postProviderJson(
   }
 
   if (!response.ok) {
-    // Never read or log the body: an upstream error message can echo the
-    // prompt. The status is enough to act on.
     await response.body?.cancel().catch(() => undefined)
     throw new AiProviderError('http', 'Provider returned an error status', {
       providerId,
@@ -120,12 +107,6 @@ export async function postProviderJson(
   return body
 }
 
-/**
- * POST JSON and read a Server-Sent Events reply, yielding each `data:` payload.
- * Same rules as `postProviderJson`: no retry, no body in errors. The timeout
- * is an idle timeout (reset on every chunk) so a long answer is not cut off
- * while a stalled one still is. `signal` lets the caller abort mid-stream.
- */
 export async function* postProviderSse(
   providerId: string,
   request: JsonRequest,
@@ -231,13 +212,11 @@ export async function* postProviderSse(
   }
 }
 
-/** Join a base URL and path without duplicating or dropping a slash. */
 export function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Provider replies arrive as parsed-but-untyped JSON; this is the decoder that establishes the record shape, and every field is read through the typed readers below.
-export function asRecord(value: unknown): ProviderRecord | null {
+export function asRecord<Value>(value: Value): ProviderRecord | null {
   const parsed = providerRecordSchema.safeParse(value)
 
   return parsed.success ? parsed.data : null

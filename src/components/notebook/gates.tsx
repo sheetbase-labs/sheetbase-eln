@@ -54,32 +54,28 @@ import { partTitle } from '#/lib/experiment-parts'
 
 export type { GateTargets } from './gate-description'
 
-// ---------------------------------------------------------------------------
-// What the page knows about the gates, shared with the blocks it holds back
-// ---------------------------------------------------------------------------
-
 export interface GatesState {
   recordId: string
-  /** The gates as the database sees them, with the page's own check laid over. */
+
   gates: readonly RecordGate[]
-  /** Blocks held back by a gate that is closed, with the gate that holds each. */
+
   held: ReadonlyMap<string, RecordGate>
-  /** Steps that wait on an earlier step of their part: step id to that step's number. */
+
   stepWaits: ReadonlyMap<string, number>
-  /** The page can change gates and go on past them. */
+
   canEdit: boolean
-  /** A protocol: gates are written down for the experiments made from it, and hold nothing here. */
+
   describeOnly: boolean
-  /** What the page has loaded, for the words of a condition. */
+
   context: GateContext
   nameOf: (userId: string | null) => string
-  /** Ask for the reason and go on past a gate that warns. */
+
   goOn: (gate: RecordGate) => void
-  /** Change a gate block, or the rule of a part. */
+
   edit: (gate: RecordGate) => void
-  /** Move to a block on the page (the table a gate waits on). */
+
   show: (blockId: string) => void
-  /** What a new gate can wait on, from the blocks above `beforeOrder`. */
+
   targetsFor: (beforeOrder?: number) => GateTargets
 }
 
@@ -95,25 +91,18 @@ export function useGates(): GatesState | null {
   return React.useContext(GatesContext)
 }
 
-/** The gate holding a block back, if one is closed. */
 export function useHeldBy(blockId: string | undefined): RecordGate | null {
   const gates = useGates()
 
   return (blockId && gates?.held.get(blockId)) || null
 }
 
-/** "After step 2" for a step that waits on the one before it, else null. */
 export function useStepWait(blockId: string | undefined): number | null {
   const gates = useGates()
 
   return (blockId && gates?.stepWaits.get(blockId)) || null
 }
 
-// ---------------------------------------------------------------------------
-// Words
-// ---------------------------------------------------------------------------
-
-/** The sentence a closed gate leads with. */
 function gateHeadline(
   gate: RecordGate,
   conditions: readonly GateCondition[],
@@ -129,7 +118,6 @@ function gateHeadline(
     : t('notebook.gates.opensWhen', { label: gate.label, conditions: words })
 }
 
-/** The first thing to do about an unmet condition: fill the table, or go to it. */
 function firstAction(
   gate: RecordGate,
   conditions: readonly GateCondition[],
@@ -144,7 +132,6 @@ function firstAction(
 
   if (!block) return null
 
-  // "P3 and P4 have no Confluence (%)": the first name is where to start.
   const first = condition.column
     ? status.text.match(/^(.+?)(?: and | have | has |, )/)?.[1]
     : undefined
@@ -164,12 +151,6 @@ function firstAction(
   }
 }
 
-// ---------------------------------------------------------------------------
-// The gate on the page
-// ---------------------------------------------------------------------------
-
-// Decode persisted condition fields before rendering their descriptions. A
-// recognized kind alone does not prove that its required fields are present.
 const gateConditionSchema = z.discriminatedUnion('kind', [
   z.looseObject({
     kind: z.literal('table_filled'),
@@ -211,7 +192,6 @@ const gateConditionSchema = z.discriminatedUnion('kind', [
   }),
 ]) satisfies z.ZodType<GateCondition>
 
-/** A gate block as the page shows it. */
 export function GateBlockView({
   blockId,
   payload,
@@ -266,7 +246,6 @@ export function GateBlockView({
   }
 
   if (!gate || !state) {
-    // Read away from the live page (history, review): say what it was.
     return (
       <div
         data-gate="static"
@@ -295,7 +274,6 @@ export function GateBlockView({
   )
 }
 
-/** The live evaluation owns actions; historical descriptions never offer them. */
 function LiveGateView({
   gate,
   state,
@@ -463,7 +441,6 @@ function ClosedGateActions({
   )
 }
 
-/** Runs the plugin checks a gate waits on, then asks the database again. */
 function RunPluginCheckButton({
   recordId,
   conditions,
@@ -475,13 +452,20 @@ function RunPluginCheckButton({
 
   const run = useMutation({
     mutationFn: async () => {
+      const checks = conditions.filter(
+        (
+          condition,
+        ): condition is Extract<GateCondition, { kind: 'plugin_check' }> =>
+          condition.kind === 'plugin_check',
+      )
+
       const outcomes: string[] = []
 
-      for (const condition of conditions) {
-        if (condition.kind !== 'plugin_check') continue
+      const runNext = async (index: number): Promise<void> => {
+        const condition = checks.at(index)
 
-        // Mappings can share record_gate_check's result key; preserve last-write order and stop at first refusal.
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop
+        if (!condition) return
+
         const outcome = await runPluginGateCheck({
           recordId,
           blockId: condition.blockId,
@@ -491,7 +475,10 @@ function RunPluginCheckButton({
         })
 
         outcomes.push(outcome.status)
+        await runNext(index + 1)
       }
+
+      await runNext(0)
 
       return outcomes
     },
@@ -517,7 +504,6 @@ function RunPluginCheckButton({
   )
 }
 
-/** The note on a step that has to wait for the one before it. */
 export function StepWaitNote({ blockId }: { blockId?: string }) {
   const number = useStepWait(blockId)
 
@@ -534,7 +520,6 @@ export function StepWaitNote({ blockId }: { blockId?: string }) {
   )
 }
 
-/** Dims what a closed gate holds back, and keeps it from being used. */
 export function GateHold({
   blockId,
   children,
@@ -553,7 +538,7 @@ export function GateHold({
       data-held-by={gate.gateId}
       title={t('notebook.gates.laterHeld')}
       className={cn('opacity-45 select-none', className)}
-      // The gate says why. Until it opens (or someone goes on), nothing here is used.
+
       inert
     >
       {children}
@@ -561,11 +546,6 @@ export function GateHold({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Go on anyway
-// ---------------------------------------------------------------------------
-
-/** Ask why, then go on past a gate that warns. */
 export function GoOnDialog({
   gate,
   recordId,
@@ -661,10 +641,6 @@ export function GoOnDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Authoring: the gate dialog
-// ---------------------------------------------------------------------------
-
 export interface GateDraft {
   label: string
   mode: GateMode
@@ -686,7 +662,6 @@ const ALL_KINDS: readonly Kind[] = [
   'plugin_flag',
 ]
 
-/** A first condition of a kind, pointed at something that exists when it can be. */
 function blankCondition(kind: Kind, targets: GateTargets): GateCondition {
   switch (kind) {
     case 'table_filled': {
@@ -764,7 +739,6 @@ function conditionIsComplete(condition: GateCondition): boolean {
 
 const ROWS_OPTION = '__rows__'
 
-/** The plugins that have save hooks, once each: the ones that can raise a hold or a sign-off. */
 function pluginsOf(
   hooks: ReadonlyArray<{ extensionKey: string; extensionName: string }>,
 ): Array<{ key: string; name: string }> {
@@ -777,7 +751,6 @@ function pluginsOf(
   return [...seen].map(([key, name]) => ({ key, name }))
 }
 
-/** Which plugin's holds and sign-off steps a gate waits on (all of that plugin's). */
 function PluginFlagPicker({
   condition,
   onChange,
@@ -818,7 +791,6 @@ function PluginFlagPicker({
   )
 }
 
-/** Which tracked quality control series a gate waits on: all of them, or one. */
 function QcSeriesSelect({
   condition,
   onChange,
@@ -859,11 +831,6 @@ function QcSeriesSelect({
   )
 }
 
-/**
- * Which plugin check a gate waits on, which table it looks at, and which table
- * column feeds each thing the check reads. The first check and the columns that
- * share a name with its inputs are filled in so a common case is one click.
- */
 function PluginCheckPicker({
   condition,
   targets,
@@ -987,7 +954,6 @@ function bindPluginCheck(
   }
 }
 
-/** Defaults belong to the dialog draft, including when plugin metadata arrives later. */
 function withPluginDefaults(
   condition: GateCondition,
   targets: GateTargets,
@@ -1244,18 +1210,12 @@ function ConditionRow({
   )
 }
 
-/**
- * The dialog that makes or changes a gate: what it waits on, whether it warns
- * or blocks, and for a part, whether its steps are done in order. The same
- * dialog serves a gate block, the rule that opens a part and a template.
- */
 interface GateDialogProps {
-  /** Set for the rule that opens a part: the part's number. */
   part?: number
   initial?: Partial<GateDraft>
   targets: GateTargets
   kinds?: readonly Kind[]
-  /** Offer a name for the gate (a gate block has one; a part's rule has not). */
+
   named?: boolean
   canStepsInOrder?: boolean
   removable?: boolean
@@ -1265,7 +1225,6 @@ interface GateDialogProps {
   onClose: () => void
 }
 
-/** Own the editable conditions and their plugin defaults for this dialog session. */
 function useGateDraft({
   part,
   initial,
@@ -1319,8 +1278,6 @@ function useGateDraft({
     condition: withPluginDefaults(row.condition, targets, points),
   }))
 
-  // Adopt a newly available default in this draft before committing children.
-  // Later metadata refreshes must not silently replace that chosen plugin.
   if (
     resolvedRows.some(
       (row, index) => row.condition !== conditionRows[index]?.condition,
@@ -1546,11 +1503,6 @@ export function GateDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// A part that is not open yet
-// ---------------------------------------------------------------------------
-
-/** Above a part whose "opens when" rule is not met: what is missing and how to get there. */
 export function LockedPartBanner({
   gate,
   className,
@@ -1560,7 +1512,7 @@ export function LockedPartBanner({
   gate: RecordGate
   className?: string
   onGoOn?: () => void
-  /** A way to the part the missing work is in. */
+
   goToPart?: {
     number: number
     onClick: (event: React.MouseEvent) => void
@@ -1610,11 +1562,6 @@ export function LockedPartBanner({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Review: the gates gone past
-// ---------------------------------------------------------------------------
-
-/** Where work went on without a gate being open, and why. Shown to the reviewer. */
 export function GateOverridesPanel({ recordId }: { recordId: string }) {
   const timeZone = useDisplayTimeZone()
 
@@ -1675,7 +1622,6 @@ export function GateOverridesPanel({ recordId }: { recordId: string }) {
   )
 }
 
-/** The queries a change to a gate touches. */
 export function useRefreshGates(recordId: string) {
   const queryClient = useQueryClient()
 

@@ -7,9 +7,6 @@ import { waitForHydration } from './journeys/helpers'
 
 config({ path: ['.env.local', '.env'] })
 
-// Exercise route transitions and the real table/dialog components. Test 1 mocks
-// the data layer; test 2 makes its own project and draft experiment, then
-// removes the project. Database summary/RLS semantics have DB tests.
 test('new project is created from the list and the list stays usable', async ({
   page,
 }) => {
@@ -43,17 +40,16 @@ test('new project is created from the list and the list stays usable', async ({
       body: JSON.stringify(body),
     })
   })
-  // Columns drop out of a narrow window, so give the list room.
+
   await page.setViewportSize({ width: 1800, height: 900 })
   await page.goto('/projects')
-  // The top bar's New takes the click in place once the page is live.
+
   await waitForHydration(page)
   await page
     .getByRole('button', { name: 'New project', exact: true })
     .first()
     .click()
-  // The dialog's first field is "Name" (projects-page.tsx: `Field label="Name"`,
-  // the design's NewProjectDialog, and DialogsCreate-light.png).
+
   const dialog = page.getByRole('dialog', { name: 'New project' })
   await dialog
     .getByRole('textbox', { name: 'Name', exact: true })
@@ -61,15 +57,14 @@ test('new project is created from the list and the list stays usable', async ({
   await page
     .getByRole('button', { name: 'Create project', exact: true })
     .click()
-  // CORE-01: creating a project opens it, so the next step (add an experiment,
-  // invite the team) is on screen. A successful write ends the dialog.
+
   await expect(dialog).not.toBeVisible()
   await expect(
     page.getByText(`Project “${project.title}” created`),
   ).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`))
   expect(new URL(page.url()).searchParams.get('new')).toBeNull()
-  // The list is still usable and shows the new project when the person goes back.
+
   await page
     .getByRole('navigation', { name: 'Main', exact: true })
     .getByRole('link', { name: 'Projects', exact: true })
@@ -81,10 +76,7 @@ test('new project is created from the list and the list stays usable', async ({
   await expect(
     page.getByRole('link', { name: project.title, exact: true }),
   ).toBeVisible()
-  // The column menu is "Fields" with plain menu items (the design's Fields
-  // dropdown); the old "Columns" menu and its "Created" column are gone.
-  // Choosing a field in the menu flips its column, and choosing it again
-  // puts it back. The menu closes after each choice.
+
   const stage = page.getByRole('columnheader', { name: 'Stage', exact: true })
   const shownBefore = (await stage.count()) > 0
   const flipStage = async () => {
@@ -100,8 +92,7 @@ test('new project is created from the list and the list stays usable', async ({
   await expect(stage).toHaveCount(shownBefore ? 1 : 0)
   await page.keyboard.press('Escape')
   await page
-    // The shell's nav landmark is labelled "Main" (src/components/shell/app-shell.tsx:294
-    // and the design's app-shell.tsx), not "Primary".
+
     .getByRole('navigation', { name: 'Main', exact: true })
     .getByRole('link', { name: 'Projects', exact: true })
     .click()
@@ -113,18 +104,15 @@ test('new project is created from the list and the list stays usable', async ({
     page.getByRole('link', { name: project.title, exact: true }),
   ).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
-  // The phone view is the md:hidden MobileList, and nothing overflows it.
+
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
   const search = page.getByRole('searchbox', { name: 'Search projects' })
   await expect(search).toBeVisible()
-  // The phone row is the design's MobileList row, whose link names the project
-  // together with its id, client and status (the desktop table is hidden here).
+
   await expect(
     page.getByRole('link', { name: new RegExp(project.title) }),
   ).toBeVisible()
-  // The design's phone toolbar gives the search the flexible remainder
-  // (`order-first min-w-0 flex-1`) rather than a fixed width, so it is the
-  // widest control there, and every control stays inside the viewport.
+
   const searchBox = await search.boundingBox()
   const sortBox = await page
     .getByRole('button', { name: /^Sort/ })
@@ -149,13 +137,7 @@ test.describe('native project activity', () => {
     try {
       await signInAsDesignUser(page, '00000000-0000-4000-8000-000000000310')
       await page.goto('/projects')
-      // The peek renders a project's three newest change events and, for each
-      // event that names a record, that record's *current* identifier and title
-      // (fetchProjectActivity). The seeded projects' newest events name sheet
-      // instances and datasets, so nothing there exercises the record identity:
-      // the spec creates a project and a draft experiment of its own through
-      // the app, and removes the project again, rather than reporting nothing
-      // about the feature.
+
       await waitForHydration(page)
       await page
         .getByRole('button', { name: 'New project', exact: true })
@@ -176,13 +158,9 @@ test.describe('native project activity', () => {
       const project: { id: string } = await (await creating).json()
       projectId = project.id
       await expect(dialog).not.toBeVisible()
-      // A blank draft — the app's own path — is one record change event, and
-      // the new project's newest event.
+
       await page.goto(`/experiments/new?project=${projectId}`)
-      // The form is server-rendered; its project select enables once the
-      // client's access read lands, which is also the point at which typing
-      // into it is safe. The field states its hint in the label, so the
-      // textbox's name is "Title What is being tested…".
+
       await expect(page.getByRole('button', { name: /^Project/ })).toBeEnabled()
       const titleField = page.getByRole('textbox', { name: /^Title/ })
       await titleField.fill(recordTitle)
@@ -203,7 +181,7 @@ test.describe('native project activity', () => {
       }, created.record.id)
       expect(identity.title).toBe(recordTitle)
       await page.goto('/projects')
-      // Clicking a row shows that project in the side panel.
+
       await page
         .getByRole('row', { name: new RegExp(projectTitle) })
         .first()

@@ -51,12 +51,6 @@ const connectorsKey = (workspaceId: string) => [
   'connector-diagnostics',
 ]
 
-/**
- * UI port (roadmap-4/ui-app3): workspace health for admins. Reads the real
- * deployment diagnostics, run health and connector diagnostics. The support
- * bundle needs a redacted bundle builder, which is not built, so it shows the
- * honest gap. `?state=denied|clear` drives the acceptance suite.
- */
 export const Route = createFileRoute('/settings/workspace/diagnostics')({
   validateSearch: (search): DiagnosticsSearch => ({
     state:
@@ -77,11 +71,7 @@ type Check = {
   status: string
   tone: Tone
   detail: string
-  /**
-   * R5-CONFIG-01 — when this check last actually ran. `checked` is a live
-   * probe evaluated with this request; `ran` is the timestamp of the real
-   * record the check reads. Null when no record exists yet.
-   */
+
   lastRunAt: string | null
   lastRunKind: 'checked' | 'ran'
   link?: { to: string; label: string }
@@ -279,11 +269,7 @@ function RecentFailures({
                 : t('settings.diagnostics.webhookDelivery'),
           message: run.error_message ?? run.error_code ?? 'Failed',
           record: run.label,
-          /**
-           * R5-CONFIG-01 — the durable correlation identity support can quote
-           * (observability.md: a failed ingestion is traced by its run id).
-           * It is the same id the run's logs are keyed by.
-           */
+
           requestId: run.id,
           time: formatDate(run.finishedAt ?? run.startedAt, {
             year: false,
@@ -611,8 +597,6 @@ function buildChecks(
     },
   ]
 
-  // Surface the overall health tone in the first row's status label so a
-  // degraded deployment is never shown as fully healthy.
   if (healthTone === 'warn' && checks[0]) checks[0].status = 'Degraded'
 
   return checks
@@ -836,10 +820,6 @@ function CheckRow({
   )
 }
 
-/**
- * R5-CONFIG-01 — the quotable correlation identity for a failed run, with a
- * copy affordance so an admin can paste it into a support ticket.
- */
 function RequestIdCell({ id }: { id: string }) {
   return (
     <span className="flex items-center gap-1">

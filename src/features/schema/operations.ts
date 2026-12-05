@@ -1,19 +1,3 @@
-/**
- * Models, sheets and templates: record types (models), their fields, field
- * options and rules, sheet layouts and their versions, notebook templates
- * and their versions, and the sheets made from them. One declaration each gives
- * the token API entry, the MCP action, the assistant tool name, the pipeline
- * action and the webhook events (see `docs/development/adding-an-operation.md`).
- *
- * Authoring is open to tokens behind `schema:write`; publishing a version, and
- * moving open experiments onto it, behind `schema:publish`. A personal token
- * acts as its person, so the database's own `schema.edit` / `schema.publish`
- * check still decides; a service credential has no person and is refused.
- *
- * Retiring a notebook template version is a signed act (a signature meaning,
- * from someone with a signing certificate), so it stays with a person in the
- * app and is not here.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 
@@ -98,7 +82,6 @@ const SCHEMA_READ = 'schema:read' as const
 const MODEL_FAMILY = 'administration' as const
 
 export const SCHEMA_OPERATIONS = defineOperations([
-  // -- Record types (models) ------------------------------------------------
   {
     name: 'create_workspace_model',
     label: 'Add a record type',
@@ -358,7 +341,6 @@ export const SCHEMA_OPERATIONS = defineOperations([
     assistant: { tool: 'sheetbase.model.dependencies' },
   },
 
-  // -- Fields -----------------------------------------------------------------
   {
     name: 'create_model_field',
     assistant: { tool: 'sheetbase.model_field.draft' },
@@ -565,7 +547,6 @@ export const SCHEMA_OPERATIONS = defineOperations([
     result: 'bigint',
   },
 
-  // -- Field options ----------------------------------------------------------
   {
     name: 'create_model_field_option',
     label: 'Add a choice to a category field',
@@ -636,7 +617,6 @@ export const SCHEMA_OPERATIONS = defineOperations([
     pipeline: {},
   },
 
-  // -- Rules ------------------------------------------------------------------
   {
     name: 'list_model_rules',
     label: 'List a record type’s rules',
@@ -804,7 +784,6 @@ export const SCHEMA_OPERATIONS = defineOperations([
     pipeline: {},
   },
 
-  // -- Versions of a record type --------------------------------------------
   {
     name: 'create_record_model_version',
     label: 'Start a new version of a record type',
@@ -915,7 +894,6 @@ export const SCHEMA_OPERATIONS = defineOperations([
     pipeline: {},
   },
 
-  // -- Records of a type ------------------------------------------------------
   {
     name: 'model_record_validation',
     label: 'Check a record against its type',
@@ -970,7 +948,6 @@ export const SCHEMA_OPERATIONS = defineOperations([
     pipeline: {},
   },
 
-  // -- Sheet layouts --------------------------------------------------------
   {
     name: 'create_sheet_definition',
     label: 'Add a sheet layout',
@@ -1209,7 +1186,6 @@ export const SCHEMA_OPERATIONS = defineOperations([
     pipeline: {},
   },
 
-  // -- Sheets -------------------------------------------------------------------
   {
     name: 'rename_sheet_instance',
     label: 'Rename a sheet',
@@ -1288,7 +1264,6 @@ export const SCHEMA_OPERATIONS = defineOperations([
     ],
   },
 
-  // -- Notebook templates -------------------------------------------------------
   {
     name: 'create_notebook_template',
     label: 'Add a notebook template',

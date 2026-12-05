@@ -5,7 +5,7 @@ export interface UsageSegments {
   used: number
   reserved: number
   free: number
-  /** Registered volume: used + current. */
+
   total: number
   usedPct: number
   reservedPct: number
@@ -32,7 +32,6 @@ export function computeUsageSegments(
   }
 }
 
-/** A reservation's lifecycle state in the design's status vocabulary. */
 export function reservationStateLabel(state: string) {
   if (state === 'cancelled')
     return {

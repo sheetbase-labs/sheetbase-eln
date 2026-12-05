@@ -5,8 +5,6 @@ import { z } from 'zod'
 import { createDataClient } from '../data-client'
 import type { PluginInstallDeps } from './install.server'
 
-// The injected clients below never connect. These values let the real server
-// modules initialise without replacing their exports or reading local secrets.
 vi.stubEnv('DATABASE_URL', 'postgresql://test:test@localhost:1/test')
 
 vi.stubEnv('FORMULA_DATABASE_URL', 'postgresql://test:test@localhost:1/test')
@@ -34,7 +32,7 @@ describe('the plugins that ship with Sheetbase', () => {
       expect(pkg.manifest.id).toMatch(/^[a-z0-9.-]+$/)
       expect(pkg.sha256).toMatch(/^[0-9a-f]{64}$/)
       expect(Object.keys(pkg.files)).toContain('plugin.json')
-      // Sources, tests and vectors stay out of the package.
+
       expect(Object.keys(pkg.files).some((f) => f.includes('ui-src'))).toBe(
         false,
       )

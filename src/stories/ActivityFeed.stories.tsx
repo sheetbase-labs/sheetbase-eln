@@ -44,8 +44,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Rows without a target read as a bare sentence; initials fall back to the
- * first two characters of the name. */
 export const Default: Story = {}
 
 export const Empty: Story = { args: { items: [] } }

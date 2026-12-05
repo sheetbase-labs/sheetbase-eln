@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { RecordHistoryTimeline } from '#/components/audit/record-history-timeline'
 import type { TimelineEventWire } from '#/lib/sign-002'
 
-/**
- * SIGN-002 complete chronological history for a record revision.
- * `mapTimelineEvents` turns each event into its presentational phrase, so
- * fixtures carry the type-specific details the RPC returns.
- */
 function event(overrides: Partial<TimelineEventWire> = {}): TimelineEventWire {
   return {
     type: 'change_event',
@@ -108,11 +103,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The viewer's own events are attributed to their name; collaborators fall
- * back to a terse user-id label. */
 export const Default: Story = {}
 
-/** With a revision pinned, the footer states the integrity digest. */
 export const WithIntegrityFooter: Story = {
   args: {
     revisionId: '0198d970-e266-4000-8000-00000000007c',
@@ -124,7 +116,6 @@ export const Loading: Story = { args: { loading: true } }
 
 export const Empty: Story = { args: { events: [] } }
 
-/** A failed read is reported with a refresh affordance, not an empty list. */
 export const ReadError: Story = {
   args: { events: [], error: new Error('offline') },
 }

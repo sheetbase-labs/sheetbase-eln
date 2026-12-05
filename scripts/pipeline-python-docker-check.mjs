@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-// Proves the Python plugin sandbox on a real Docker daemon (CI runs it; so can
-// you, on any machine with Docker). It builds the worker and runner images,
-// installs a plugin's packages (RDKit) into an environment image, and makes real
-// sandboxed calls through the runner's HTTP API, checking that:
-//   1. the limits a call names are applied to its container;
-//   2. the egress proxy lets a call reach a host it declared and nothing else;
-//   3. a call that uses the installed package returns its answer.
-// Needs: docker, node 22+, and internet access (PyPI, a registry image).
+
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { statSync } from 'node:fs'
@@ -170,13 +163,10 @@ def transform(inputs, parameters):
 `
 
 async function main() {
-  // The base image is pinned by digest, as a real deployment pins it.
   const python = digestOf('python:3.12-slim-bookworm')
   const node = digestOf('node:22-alpine')
   const dockerCli = digestOf('docker:27-cli')
 
-  // The worker image must be digest-pinned too, which a locally built image is
-  // not until it has been through a registry.
   run([
     'run',
     '-d',
@@ -222,8 +212,6 @@ async function main() {
   ])
   check('the runner image builds', true)
 
-  // The runner as a deployment runs it: no root, read-only, no capabilities,
-  // and the Docker socket as its only way to start sandboxes.
   run(['network', 'create', names.bridge])
   run(['network', 'create', '--internal', names.egress])
   const socketGroup = String(statSync('/var/run/docker.sock').gid)
@@ -274,7 +262,6 @@ async function main() {
 
   check('the runner starts and sees the worker image', true)
 
-  // 1. Packages: a failing install says why, a good one is built once.
   const broken = await waitForEnvironment(['no-such-package-sbci==9.9.9'], 5)
   check(
     'an install that fails reports the installer’s own message',
@@ -300,7 +287,6 @@ async function main() {
       again.body.state === 'ready',
   )
 
-  // 2. A call that uses the package.
   const chemistry = await api(
     'POST',
     '/execute',
@@ -321,7 +307,6 @@ async function main() {
     JSON.stringify(missing.body),
   )
 
-  // 3. Limits, as the container sees them, and egress, with hosts declared.
   const probed = await api(
     'POST',
     '/execute',
@@ -373,7 +358,6 @@ async function main() {
     JSON.stringify(row),
   )
 
-  // Without declared hosts there is no network at all.
   const closed = await api('POST', '/execute', job(probe))
   const none = closed.body.rows?.[0]
   check(
@@ -384,7 +368,6 @@ async function main() {
     JSON.stringify(closed.body),
   )
 
-  // Limits are enforced, not only set.
   const slow = await api(
     'POST',
     '/execute',
@@ -416,7 +399,6 @@ async function main() {
     JSON.stringify(hungry.body),
   )
 
-  // A pipeline step, with no limits of its own, keeps the old fixed ones.
   const fixed = await api('POST', '/execute', {
     statement: probe,
     inputs: {},

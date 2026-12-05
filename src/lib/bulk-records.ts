@@ -1,13 +1,3 @@
-/**
- * Bulk actions on records picked in a list: archive, move, assign, set a field.
- *
- * Each action goes through the same per-record function the record's own page
- * uses, so access rules, locks, the audit trail and the "someone else edited
- * this" check all apply to every record, one at a time. A record that cannot
- * take the action is reported by its identifier with the reason; the others
- * still go through, because there is no honest way to roll back half a batch
- * that the audit trail has already recorded.
- */
 import { z } from 'zod'
 import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
@@ -16,10 +6,8 @@ import type { ModelFieldRecordValues } from '#/lib/model-fields'
 import { placeSample } from '#/lib/sample-placement'
 import { t } from '#/copy'
 
-/** The most records one bulk action takes, so a stray select-all stays sane. */
 export const BULK_LIMIT = 200
 
-/** What an action needs to know about a record, read fresh from the server. */
 export interface BulkTarget {
   id: string
   kind: string
@@ -40,9 +28,8 @@ export interface BulkFailure {
 }
 
 export interface BulkOutcome {
-  /** Ids of the records the action went through for. */
   doneIds: string[]
-  /** Identifiers of the same records, for the message. */
+
   done: string[]
   failed: BulkFailure[]
 }
@@ -60,7 +47,6 @@ interface TargetWire {
   properties: ModelFieldRecordValues['customFields'] | null
 }
 
-/** The picked ids in `in.(…)`-sized chunks, so one bulk action stays bounded. */
 function idChunks(ids: readonly string[]): string[][] {
   const chunks: string[][] = []
 
@@ -69,15 +55,10 @@ function idChunks(ids: readonly string[]): string[][] {
   return chunks
 }
 
-/**
- * The current state of the picked records. The list's rows may be a moment
- * stale, and the version check on every action needs the version as it is now.
- */
 export async function fetchBulkTargets(
   client: DataClient,
   ids: readonly string[],
 ): Promise<BulkTarget[]> {
-  // The chunks are independent reads; the result is ordered by the picks below.
   const rows = (
     await Promise.all(
       idChunks(ids).map((chunk) =>
@@ -109,11 +90,9 @@ export async function fetchBulkTargets(
     .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
 }
 
-/** The sentence a person reads for a refused record. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A rejected bulk action may throw any JavaScript value; only recognized errors supply a message.
-export function describeBulkError(error: unknown): string {
-  if (error instanceof DataClientError) {
-    switch (error.code) {
+export function describeBulkError(cause: unknown): string {
+  if (cause instanceof DataClientError) {
+    switch (cause.code) {
       case 'SB001':
         return t('library.bulk.errors.changed')
       case 'SB004':
@@ -125,18 +104,17 @@ export function describeBulkError(error: unknown): string {
       case '42501':
         return t('library.bulk.errors.noAccess')
       case '22023':
-        return error.message
+        return cause.message
       default:
-        return error.message || t('library.bulk.errors.generic')
+        return cause.message || t('library.bulk.errors.generic')
     }
   }
 
-  return error instanceof Error && error.message
-    ? error.message
+  return cause instanceof Error && cause.message
+    ? cause.message
     : t('library.bulk.errors.generic')
 }
 
-/** Run `act` for every target, four at a time, and sort the results. */
 export async function runBulk<Result>(
   targets: readonly BulkTarget[],
   act: (target: BulkTarget) => Promise<Result>,
@@ -209,7 +187,6 @@ export function bulkArchive(
 const notArchived = (target: BulkTarget) =>
   target.archived ? null : t('library.bulk.errors.notArchived')
 
-/** Bring archived records back, each through the RPC its own page uses. */
 export function bulkRestore(
   client: DataClient,
   targets: readonly BulkTarget[],
@@ -232,7 +209,6 @@ export function bulkRestore(
   )
 }
 
-/** Move experiments to another project (the server allows drafts only). */
 export function bulkMoveToProject(
   client: DataClient,
   targets: readonly BulkTarget[],
@@ -253,7 +229,6 @@ export function bulkMoveToProject(
   )
 }
 
-/** Put samples in one storage place, typed or a box's name. */
 export function bulkMoveToLocation(
   client: DataClient,
   targets: readonly BulkTarget[],
@@ -272,7 +247,6 @@ export function bulkMoveToLocation(
   )
 }
 
-/** Assign records to a person, or clear the assignee with `null`. */
 export function bulkAssign(
   client: DataClient,
   targets: readonly BulkTarget[],
@@ -290,7 +264,6 @@ export function bulkAssign(
   )
 }
 
-/** Set one field of the records' model to the same value on every record. */
 export function bulkSetField(
   client: DataClient,
   targets: readonly BulkTarget[],
@@ -312,7 +285,6 @@ export function bulkSetField(
   )
 }
 
-/** What a printed label needs of a record, read fresh for the print. */
 export interface BulkLabelRecord {
   id: string
   kind: string
@@ -339,7 +311,6 @@ export async function fetchBulkLabelRecords(
   client: DataClient,
   ids: readonly string[],
 ): Promise<BulkLabelRecord[]> {
-  // The chunks are independent reads; the result is ordered by the picks below.
   const rows = (
     await Promise.all(
       idChunks(ids).map((chunk) =>

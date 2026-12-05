@@ -14,7 +14,6 @@ import type { AutomationProposeToolName } from './assistant-automation'
 import type { PlannerProposeToolName } from './assistant-planner'
 import type { UpkeepProposeToolName } from './assistant-upkeep'
 import type { FEATURE_ASSISTANTS } from '../features/assistant.gen'
-import type { FeatureProposeTools } from '../features/define'
 import {
   INPUT_NAME_RE,
   MAX_INPUTS,
@@ -24,17 +23,6 @@ import {
 } from './pipelines/config'
 import type { PipelineConfig } from './pipelines/config'
 import type { ProviderToolDef } from './ai-providers/types'
-
-/**
- * Changes the assistant can propose in the chat.
- *
- * The model never writes. It calls one of these tools with plain arguments;
- * the server checks them against the person's own data, fills in the version
- * the change was built against, and sends back a card. Nothing is written
- * until the person presses Apply, and then it goes through the same
- * propose, approve and execute path as every other agent change, so the
- * record's version check and audit trail still apply.
- */
 
 const uuid = z.string().uuid()
 const title = z.string().min(1).max(120)
@@ -250,7 +238,6 @@ export function isProposalTool(name: string): name is ProposalToolName {
   return Object.hasOwn(PROPOSAL_TOOLS, name)
 }
 
-/** Tool definitions for the model, named the way providers accept. */
 export function proposalToolDefs(): ProviderToolDef[] {
   return Object.keys(PROPOSAL_TOOLS).flatMap((name) => {
     if (!isProposalTool(name)) return []
@@ -270,23 +257,26 @@ export function proposalToolDefs(): ProviderToolDef[] {
   })
 }
 
-/** One line of a card: what changes, from what, to what. */
 export interface ProposalChange {
   label: string
   before: string | null
   after: string
 }
 
-/** What the card needs, and what Apply sends through the approval path. */
+type ToolOfAssistant<T> = T extends { readonly __tool?: infer Name }
+  ? Exclude<Name, undefined>
+  : never
+
+type FeatureProposeTools = ToolOfAssistant<(typeof FEATURE_ASSISTANTS)[number]>
+
 export interface AssistantProposal {
-  /** The proposing tool: a change tool here, or a booking tool. */
   tool:
     | ProposalToolName
     | `sheetbase.booking.${'create' | 'move' | 'cancel'}`
     | BenchProposeToolName
     | PlanningProposeToolName
     | UpkeepProposeToolName
-    | FeatureProposeTools<typeof FEATURE_ASSISTANTS>
+    | FeatureProposeTools
     | LabworkProposeToolName
     | PlatesProposeToolName
     | QcProposeToolName
@@ -297,21 +287,15 @@ export interface AssistantProposal {
     | `plugin.${string}.${string}`
   title: string
   summary: string
-  /** Where it goes, for the card: "EXP-12 · Notebook". */
+
   target: string
   deepLink: string | null
   changes: ProposalChange[]
-  /** A change that goes through the propose, approve and execute path. */
+
   operation?: AgentOperation
-  /**
-   * Or an everyday action the person takes themselves, such as booking an
-   * instrument: run as them through the ordinary RPC when they press the button.
-   */
+
   action?: AssistantAction
-  /**
-   * A second step run right after the first, once the first has made
-   * something it depends on: a new pipeline gets its first draft version.
-   */
+
   followUp?: {
     kind: 'pipeline_definition.create_version'
     workspaceId: string
@@ -319,16 +303,21 @@ export interface AssistantProposal {
   }
 }
 
-/** The output the chat server attaches to a finished proposal tool call. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- The chat transport hands tool output over unparsed; the checks below are the boundary that narrows it.
-export function proposalFromOutput(output: unknown): AssistantProposal | null {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Model tool output arrives unparsed from the provider; this boundary only establishes that it is an object before reading the proposal key.
-  if (output === null || typeof output !== 'object' || !('proposal' in output))
-    return null
-  const proposal = output.proposal
+const proposalOutputSchema = z.object({
+  proposal: z.record(z.string(), z.json()),
+})
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Same boundary: the proposal member must be an object before its own keys are read.
-  if (proposal === null || typeof proposal !== 'object') return null
+const assistantProposalValue = z.custom<AssistantProposal>(
+  (value) => z.record(z.string(), z.json()).safeParse(value).success,
+)
+
+export function proposalFromOutput<Value>(
+  output: Value,
+): AssistantProposal | null {
+  const parsed = proposalOutputSchema.safeParse(output)
+
+  if (!parsed.success) return null
+  const proposal = parsed.data.proposal
 
   if (
     !('tool' in proposal) ||
@@ -337,31 +326,21 @@ export function proposalFromOutput(output: unknown): AssistantProposal | null {
   )
     return null
 
-  // SAFETY: the chat server attaches the proposal it built as an AssistantProposal, and the checks above establish the keys the card switches on.
-  return proposal as AssistantProposal
+  return assistantProposalValue.parse(proposal)
 }
 
-/**
- * Field names in card wording, as plain words: `requireChangeReason` and
- * `p_require_change_reason` both read "require change reason". The person never
- * sees an identifier, whatever the model wrote. Units and abbreviations such as
- * mL, mM, mmHg, cDNA and siRNA are not field names and stay as written.
- */
 export function plainWords(text: string): string {
   return text
     .replaceAll(/\b(?:p_)?[a-z]+(?:_[a-z0-9]+)+\b/g, (word) =>
       word.replace(/^p_/, '').replaceAll('_', ' '),
     )
     .replaceAll(/\b[a-z]{2,}(?:[A-Z][a-z0-9]+)+\b/g, (word) =>
-      // A field name has a word of three letters or more in it; mmHg and the
-      // like do not.
       /[A-Z][a-z0-9]{2,}/.test(word)
         ? word.replaceAll(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)
         : word,
     )
 }
 
-/** A card as the person sees it: title and summary with no field names in them. */
 export function plainProposal(proposal: AssistantProposal): AssistantProposal {
   return {
     ...proposal,

@@ -1,11 +1,3 @@
-/**
- * PROJ-04.4 — the project files tab's data layer.
- *
- * A file is a record of kind 'file' with a 1:1 api.file_objects row, so the tab lists
- * the project's file records and joins their object metadata for the name, kind and
- * size columns. The read is paged and reports the project's total, so a project with
- * more files than one page never silently drops the rest.
- */
 import { describe, expect, it } from 'vitest'
 
 import { fetchProjectFilesPage, toFileDisplayRows } from './-files-data'

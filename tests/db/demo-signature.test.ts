@@ -26,7 +26,6 @@ afterAll(async () => {
   await migrator.end()
 })
 
-/** A certified signer with a session, as the seed or a real sign-in would leave them. */
 async function signer(options: {
   sessionId: string
   method: 'demo' | 'password'

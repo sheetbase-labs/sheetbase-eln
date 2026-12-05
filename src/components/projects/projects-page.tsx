@@ -40,22 +40,8 @@ export type {
 
 export { archivedModeFor } from './projects-page-filters'
 
-/**
- * No client or member options: one array, so a page that passes none does not
- * hand the create dialog a new one on every render.
- */
 const NO_OPTIONS: { id: string; label: string }[] = []
 
-/**
- * UI port (branch roadmap-4/ui-app3): sheetbase-app-3's Projects screen, wired
- * to real data by the route. Layout and classes are app-3's; the data is
- * `project_list_summary`.
- *
- * The page is the composition: what the filters select is
- * `projects-page-model.ts`, the create intent and the bulk selection are their
- * own hooks, and the header, toolbar, chips, table, footer and create dialog
- * are modules beside it.
- */
 export function ProjectsPage({
   projects,
   me,
@@ -82,21 +68,18 @@ export function ProjectsPage({
   loading?: boolean
   error?: string | null
   onRetry?: () => void
-  /** Opening a project is the route's job: it owns navigation. */
+
   onOpenProject?: (p: ProjectRow) => void
   search: ProjectsSearch
   setSearch: (patch: Partial<ProjectsSearch>) => void
   onCreate: (input: NewProjectInput) => void
   creating?: boolean
   createError?: string | null
-  /** The project the last create produced, from the route's mutation. A create
-   * that lands ends the dialog: the route drops `?new=true`, and this closes
-   * the dialog the click opened, exactly as the design's `onCreated` closes
-   * its URL-gated dialog. */
+
   createdProjectId?: string | null
   clientOptions?: { id: string; label: string }[]
   memberOptions?: { id: string; label: string }[]
-  /** Workspace admins can add the client a project is for as they create it. */
+
   canCreateClient?: boolean
 }) {
   const openProject = useOpenProject(onOpenProject)
@@ -112,13 +95,12 @@ export function ProjectsPage({
     setSearch,
   })
 
-  // The top bar's New opens the dialog from here, on the page it is on.
+  useEffect(() => {
+    if (createdProjectId && search.new) setSearch({ new: undefined })
+  }, [createdProjectId, search.new, setSearch])
+
   usePageCreate('project', canCreate ? intent.request : null)
 
-  // A create intent the role cannot honour says so, rather than leaving the link
-  // or bookmark that carried it apparently dead. The guard resets once the
-  // intent is gone, so a later link is answered too, and a param that outlives
-  // its navigation is answered once, not on every render.
   const refusedNewProject = useRef(false)
 
   useEffect(() => {
@@ -141,8 +123,6 @@ export function ProjectsPage({
   const { peeked, setPeek } = useProjectPeek(rows)
   const [importing, setImporting] = useState(false)
 
-  // A disabled control has to say why (QA2-projects-1): the header button was
-  // disabled with no stated reason.
   const createDisabledReason = !canCreate
     ? createDisabledReasonText()
     : loading

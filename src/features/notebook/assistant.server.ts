@@ -1,4 +1,3 @@
-/** Notebook tools for the model: reads that answer, and cards that propose. */
 import {
   buildNotebookProposal,
   isNotebookProposalTool,

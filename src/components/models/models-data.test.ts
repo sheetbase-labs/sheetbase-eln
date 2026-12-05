@@ -67,8 +67,7 @@ describe('buildModelRows', () => {
     )
 
     expect(rows).toHaveLength(1)
-    // The latest version is chosen by version number, not input order, but the
-    // board counts describe the in-service (published) version.
+
     expect(rows[0].latestVersion?.id).toBe('v-2')
     expect(rows[0].publishedVersion?.id).toBe('v-1')
     expect(rows[0].versions.map((v) => v.version)).toEqual([2, 1])
@@ -119,10 +118,6 @@ describe('modelStatus', () => {
     expect(modelStatus('published')).toEqual({ tone: 'ok', label: 'Published' })
   })
 })
-
-// ---------------------------------------------------------------------------
-// MDL-04.1 — records list of a workspace-defined model.
-// ---------------------------------------------------------------------------
 
 function modelField(
   overrides: Partial<ModelFieldDefinition> = {},
@@ -239,7 +234,7 @@ describe('filterRecordModelRecords', () => {
         (r) => r.id,
       ),
     ).toEqual(['r-2'])
-    // "HEK293" appears only in the category option label for r-1.
+
     expect(
       filterRecordModelRecords(records, fields, { q: 'hek293' }).map(
         (r) => r.id,
@@ -297,7 +292,7 @@ describe('recordModelCsv', () => {
 
     const [header, row] = csv.split('\n')
     expect(header).toBe('ID,Name,Status,Passage,Cell line')
-    // The comma in the title is quoted; the category shows its label.
+
     expect(row).toBe('CB-0001,"Bank, one",Released,12,HEK293')
   })
 

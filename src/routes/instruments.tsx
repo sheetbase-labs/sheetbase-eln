@@ -36,9 +36,6 @@ const INSTRUMENT_TABS = z.enum([
 const INSTRUMENT_STATES = z.enum(['empty', 'denied'])
 const OPEN_NEW = z.union([z.literal(true), z.literal('true')])
 
-/** UI port (roadmap-4/ui-app3): the Instruments area (LAB-06). Reads the real
- * instrument registry with its calibration standing; registering and retiring
- * go through the canonical RPCs. */
 export const Route = createFileRoute('/instruments')({
   validateSearch: (search): InstrumentsSearch => {
     const isNew = OPEN_NEW.safeParse(search.new)
@@ -85,7 +82,6 @@ export const Route = createFileRoute('/instruments')({
   component: InstrumentsRoute,
 })
 
-/** The instruments area: the list itself, or whatever record is open in it. */
 function InstrumentsRoute() {
   const isIndex = useRouterState({
     select: (state) => state.location.pathname === '/instruments',
@@ -94,7 +90,6 @@ function InstrumentsRoute() {
   return isIndex ? <InstrumentsList /> : <Outlet />
 }
 
-/** The instruments the active tab and filters select, and their counts. */
 function InstrumentsList() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()

@@ -4,16 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { CodeBlock } from '#/components/ui/code-block'
-import {
-  ConfirmDialog,
-  ConfirmDialogAction,
-  ConfirmDialogCancel,
-  ConfirmDialogContent,
-  ConfirmDialogDescription,
-  ConfirmDialogFooter,
-  ConfirmDialogHeader,
-  ConfirmDialogTitle,
-} from '#/components/ui/confirm-dialog'
+import { ConfirmRemoveDialog } from '#/components/ui/confirm-dialog'
 import {
   Dialog,
   DialogBody,
@@ -81,11 +72,6 @@ const tableStatus = (s: LakeTable['status']) =>
       ? t('openData.tables.statusFailed')
       : t('openData.tables.statusPending')
 
-/**
- * Settings → Open data: the workspace's data as open table files. Anyone with
- * settings access sees the status; people with data access can switch it on,
- * and get logins and connection snippets.
- */
 export function OpenTablesSection({
   workspaceId,
   canManage,
@@ -188,7 +174,6 @@ export function OpenTablesSection({
   )
 }
 
-/** What the lake holds once it is switched on, and who may connect to it. */
 function LakeTables({
   workspaceId,
   lastRunAt,
@@ -231,7 +216,6 @@ function LakeTables({
   )
 }
 
-/** The lake's own tables: what a query from outside can read today. */
 function LakeTableGrid({
   rows,
   dataAccess,
@@ -332,7 +316,6 @@ function LakeTableGrid({
   )
 }
 
-/** The logins that still work, oldest first, each with its own revoke. */
 function LakeLoginTable({
   rows,
   onRevoke,
@@ -417,7 +400,6 @@ function LakeLoginTable({
   )
 }
 
-/** The create-login dialog: what the login is called and how long it lasts. */
 function CreateLoginDialog({
   open,
   onOpenChange,
@@ -510,7 +492,6 @@ const EXPIRY = [
   { value: '', label: t('openData.logins.never') },
 ] as const
 
-/** The engines the connect snippets are written for, in picker order. */
 const SNIPPET_ENGINES = ['duckdb', 'polars', 'spark'] as const
 
 type SnippetEngine = (typeof SNIPPET_ENGINES)[number]
@@ -519,7 +500,6 @@ function isSnippetEngine(value: string): value is SnippetEngine {
   return SNIPPET_ENGINES.some((engine) => engine === value)
 }
 
-/** How to connect from each engine, once a login exists to connect with. */
 function ConnectSnippets({
   snippets,
   engine,
@@ -545,12 +525,11 @@ function ConnectSnippets({
           if (isSnippetEngine(value)) onEngine(value)
         }}
         items={[
-          // copy-ignore-next-line
-          { key: 'duckdb', label: 'DuckDB' },
-          // copy-ignore-next-line
-          { key: 'polars', label: 'Polars' },
-          // copy-ignore-next-line
-          { key: 'spark', label: 'Spark' },
+          { key: 'duckdb', label: t('openData.logins.engines.duckdb') },
+
+          { key: 'polars', label: t('openData.logins.engines.polars') },
+
+          { key: 'spark', label: t('openData.logins.engines.spark') },
         ]}
       />
       <CodeBlock
@@ -614,7 +593,6 @@ function LakeLogins({
     onError: (e) => toast(describeOpenDataError(e)),
   })
 
-  // The snippets name the app's own origin, which only the browser knows.
   const [appUrl, setAppUrl] = useState('')
 
   useEffect(() => setAppUrl(window.location.origin), [])
@@ -691,36 +669,19 @@ function LakeLogins({
         }}
       />
 
-      {/* react-doctor-disable-next-line react-doctor/duplicate-jsx-subtree -- The shared shell is the design system's ConfirmDialog; each open-data panel confirms its own act in its own words, and its twin is being changed separately. */}
-      <ConfirmDialog
+      <ConfirmRemoveDialog
         open={revoking !== null}
         onOpenChange={(o) => (o ? null : setRevoking(null))}
-      >
-        <ConfirmDialogContent>
-          <ConfirmDialogHeader>
-            <ConfirmDialogTitle>
-              {t('openData.logins.revokeTitle')}
-            </ConfirmDialogTitle>
-            <ConfirmDialogDescription>
-              {t('openData.logins.revokeBody')}
-            </ConfirmDialogDescription>
-          </ConfirmDialogHeader>
-          <ConfirmDialogFooter>
-            <ConfirmDialogCancel>
-              {t('common.actions.cancel')}
-            </ConfirmDialogCancel>
-            <ConfirmDialogAction
-              variant="danger-fill"
-              onClick={() => {
-                if (revoking) revoke.mutate(revoking)
-                setRevoking(null)
-              }}
-            >
-              {t('openData.logins.revoke')}
-            </ConfirmDialogAction>
-          </ConfirmDialogFooter>
-        </ConfirmDialogContent>
-      </ConfirmDialog>
+        title={t('openData.logins.revokeTitle')}
+        body={t('openData.logins.revokeBody')}
+        cancelLabel={t('common.actions.cancel')}
+        confirmLabel={t('openData.logins.revoke')}
+        confirming={revoke.isPending}
+        onConfirm={() => {
+          if (revoking) revoke.mutate(revoking)
+          setRevoking(null)
+        }}
+      />
     </Section>
   )
 }

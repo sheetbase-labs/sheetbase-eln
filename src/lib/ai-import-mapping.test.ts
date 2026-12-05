@@ -62,7 +62,7 @@ describe('parseMappingAnswer', () => {
       sourceUnit: 'mg/mL',
       kind: 'number',
     })
-    // A unit on a text field is meaningless, so it is dropped.
+
     expect(out[1]?.sourceUnit).toBeNull()
   })
 

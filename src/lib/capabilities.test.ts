@@ -7,12 +7,6 @@ import {
   noCapabilities,
 } from './capabilities'
 
-/**
- * No capability key is registered (see `capabilities.ts`): every app-3 design
- * gap is a shipped feature, and nothing is gated. These tests pin the contract
- * the mechanism must keep for the day a key is added — an unset or unknown
- * allow-list enables nothing, and every registered key carries a roadmap entry.
- */
 describe('capabilities', () => {
   it('registers no key and gates nothing', () => {
     expect(capabilityKeys).toEqual([])
@@ -27,8 +21,6 @@ describe('capabilities', () => {
   })
 
   it('ignores names that are not registered keys', () => {
-    // `sampleMeasurements` and `experimentResults` are shipped features, so
-    // naming them must not switch anything off or on.
     expect(
       capabilitiesFromEnv({
         SHEETBASE_CAPABILITIES:

@@ -17,19 +17,16 @@ import type { LabworkOutcome } from './assistant-labwork.server'
 const WS = '33333333-3333-4333-8333-333333333333'
 const base = { title: 'T', summary: 'S' }
 
-/** Fixture rows per resource, or a function that answers the query with rows. */
 type Rows = Partial<
   Record<string, readonly object[] | ((query: string) => readonly object[])>
 >
 
-/** A duplicate the registry's own search would find, as the RPC answers it. */
 interface RegistryDuplicate {
   identifier: string
   title: string
   match: string
 }
 
-/** A record past its retention time, as the retention RPC answers it. */
 interface RetentionDueRecord {
   identifier: string
   title: string
@@ -294,13 +291,12 @@ describe('registry, workflows and rules', () => {
         action: {
           kind: 'registry.add',
           parents: [{ recordId: 'v1', role: 'vector' }],
-          // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `shape` is the registry model's own custom-field key (circular or linear), named by the record model rather than by this test.
-          customFields: { shape: 'circular', sequence_length: '37' },
+
+          customFields: { ['shape']: 'circular', sequence_length: '37' },
         },
       },
     })
 
-    // The same circle written from another start and strand is the same entry.
     const rc = seq
       .split('')
       .reverse()

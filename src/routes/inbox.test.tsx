@@ -1,44 +1,48 @@
+import { useSyncExternalStore } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import { Route } from './inbox'
+import { InboxPage } from './inbox'
 import { itemLink, rowKey, runLink } from '#/lib/work-items/inbox-rows'
 import { ShortcutProvider } from '#/components/shortcuts/shortcut-provider'
 import { WorkspaceNavigationContext } from '#/components/workspace/workspace-navigation'
 import type { WorkspaceNavigation } from '#/components/workspace/workspace-navigation'
-import { notebookDataClient } from '#/lib/notebook-data'
-import type * as router from '@tanstack/react-router'
-import type * as workItems from '#/lib/work-items/data'
-import type { WorkItem } from '#/lib/work-items/data'
+import { toWorkItem } from '#/lib/work-items/data'
+import type { WorkItem, WorkItemWire } from '#/lib/work-items/data'
 import { itemKey, itemTab, workItemType } from '#/lib/work-items/predicate'
+import type { InboxSearch } from './-inbox-model'
 
-/** The search the inbox page writes into its own address. */
-interface InboxSearch {
-  item?: string
-  tab?: string
-  type?: string
-}
-
-/** A navigate call that sets the tab, the type chip or the open row. */
 interface SearchUpdaterCall {
   to?: string
   replace?: boolean
   search: (previous: InboxSearch) => InboxSearch
 }
 
-/** The inbox's page state, held between renders. */
 interface InboxState {
   error: Error | null
   loading: boolean
   search: InboxSearch
 }
 
-const { navigate, items, state, invalidate, seen, listeners } = vi.hoisted(
-  () => {
+interface InboxPageWire {
+  items: WorkItemWire[]
+  total: number
+  offset: number
+  tabs: Record<string, number>
+  types: Record<string, number>
+}
+
+const { navigate, items, state, invalidate, seen, listeners, fetchState } =
+  vi.hoisted(() => {
     const navigateMock = vi.fn()
     const invalidateMock = vi.fn()
     const seenKeys: string[] = []
@@ -75,6 +79,61 @@ const { navigate, items, state, invalidate, seen, listeners } = vi.hoisted(
       search: seenSearch,
     }
 
+    const rpcCalls: { name: string; args: unknown }[] = []
+
+    const pageBuilder = {
+      build: (_args: {
+        p_tab: string
+        p_type: string | null
+        p_offset: number
+      }): InboxPageWire => ({
+        items: [],
+        total: 0,
+        offset: 0,
+        tabs: {},
+        types: {},
+      }),
+    }
+
+    const fetchMock: typeof fetch = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = requestUrl(input)
+        const path = url.pathname.replace(/^\/api\/db/, '')
+
+        if (path.startsWith('/rpc/')) {
+          const name = path.slice('/rpc/'.length)
+          const body = requestBody(init)
+
+          rpcCalls.push({ name, args: body })
+
+          if (name === 'inbox_work_items_page') {
+            if (inboxState.loading) return new Promise<Response>(() => {})
+
+            const args = z
+              .object({
+                p_tab: z.string(),
+                p_type: z.string().nullable(),
+                p_offset: z.number(),
+              })
+              .parse(body)
+
+            return Response.json(pageBuilder.build(args))
+          }
+
+          if (name === 'mark_work_items_seen') return Response.json([])
+
+          if (name === 'inbox_needs_action_counts')
+            return Response.json([{ total: workItems.length, reviews: 0 }])
+
+          return Response.json([])
+        }
+
+        return Response.json([])
+      },
+    )
+
+    vi.stubGlobal('fetch', fetchMock)
+
     return {
       navigate: navigateMock,
       invalidate: invalidateMock,
@@ -82,127 +141,161 @@ const { navigate, items, state, invalidate, seen, listeners } = vi.hoisted(
       seen: seenKeys,
       listeners: new Set<() => void>(),
       state: inboxState,
+      fetchState: { rpcCalls, pageBuilder },
     }
-  },
-)
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The inbox takes its navigate, router and search from the router at render time; this double keeps the real router's location building and drives the recorded store.
-vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof router>()
-  const { useSyncExternalStore } = await import('react')
-
-  const locationRouter = actual.createRouter({
-    routeTree: actual.createRootRoute(),
-    history: actual.createMemoryHistory({ initialEntries: ['/inbox'] }),
   })
 
-  const inboxRouter = {
-    invalidate,
-    buildLocation: locationRouter.buildLocation,
-  }
+fetchState.pageBuilder.build = ({ p_tab, p_type, p_offset }) => {
+  if (state.error) throw state.error
+
+  const seenKeys = new Set(seen)
+  const inTab = items.filter((item) => itemTab(item, seenKeys) === p_tab)
+
+  const visible = inTab.filter(
+    (item) => !p_type || workItemType(item.kind) === p_type,
+  )
+
+  const tabs = Object.fromEntries(
+    ['needs-action', 'following', 'done-today'].map((tab) => [
+      tab,
+      items.filter((item) => itemTab(item, seenKeys) === tab).length,
+    ]),
+  )
+
+  const types = Object.fromEntries(
+    ['reviews', 'data', 'runs', 'materials', 'lab', 'admin'].map((type) => [
+      type,
+      inTab.filter((item) => workItemType(item.kind) === type).length,
+    ]),
+  )
 
   return {
-    ...actual,
-    Link: ({ to, children }: { to?: unknown; children?: React.ReactNode }) => {
-      const target = z.string().safeParse(to)
-
-      return <a href={target.success ? target.data : '#'}>{children}</a>
-    },
-    useNavigate: () => navigate,
-    useRouter: () => inboxRouter,
-    useSearch: () =>
-      useSyncExternalStore(
-        (listener) => {
-          listeners.add(listener)
-
-          return () => listeners.delete(listener)
-        },
-        () => state.search,
-      ),
+    items: visible.map((item) => ({
+      kind: item.kind,
+      record_id: item.recordId,
+      identifier: item.identifier,
+      title: item.title,
+      project_id: item.projectId,
+      reason: item.reason,
+      due_at: item.dueAt,
+      state: item.state,
+      created_at: item.createdAt,
+      source_type: item.sourceType ?? null,
+      source_id: item.sourceId ?? null,
+      parser_version_id: item.parserVersionId ?? null,
+      connector_id: item.connectorId ?? null,
+      revision_id: item.revisionId ?? null,
+      dataset_id: item.datasetId ?? null,
+      row_id: item.rowId ?? null,
+      field_id: item.fieldId ?? null,
+    })),
+    total: visible.length,
+    offset: p_offset,
+    tabs,
+    types,
   }
-})
+}
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Sonner mounts its own portal and store; the assertions read the mutation calls, not the toast markup.
-vi.mock('#/components/ui/sonner', () => ({
-  toast: Object.assign(vi.fn(), { error: vi.fn() }),
-}))
+function requestUrl(input: RequestInfo | URL): URL {
+  if (input instanceof Request) return new URL(input.url, 'http://x')
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- notebook-data opens its client at module scope; the recorded client below is what the assertions read.
-vi.mock('#/lib/notebook-data', () => ({
-  notebookDataClient: {
-    list: vi.fn(async () => seen.map((item_key) => ({ item_key }))),
-    rpc: vi.fn(async () => []),
-  },
-}))
+  if (input instanceof URL) return input
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The work-item reads are the data under test; the page's own list, grouping and actions are what these tests exercise.
-vi.mock('#/lib/work-items/data', async (importOriginal) => {
-  const actual = await importOriginal<typeof workItems>()
+  return new URL(input, 'http://x')
+}
 
-  return {
-    ...actual,
-    useInboxPage: (tab: string, type?: string) => {
-      const seenKeys = new Set(seen)
-      const inTab = items.filter((item) => itemTab(item, seenKeys) === tab)
+function requestBody(init?: RequestInit) {
+  const body = z.string().safeParse(init?.body)
 
-      const visible = inTab.filter(
-        (item) => !type || workItemType(item.kind) === type,
-      )
-
-      const tabs = Object.fromEntries(
-        ['needs-action', 'following', 'done-today'].map((t) => [
-          t,
-          items.filter((item) => itemTab(item, seenKeys) === t).length,
-        ]),
-      )
-
-      const types = Object.fromEntries(
-        ['reviews', 'data', 'runs', 'materials', 'lab', 'admin'].map((t) => [
-          t,
-          inTab.filter((item) => workItemType(item.kind) === t).length,
-        ]),
-      )
-
-      return state.error
-        ? {
-            data: undefined,
-            isLoading: false,
-            isPending: false,
-            isError: true,
-            isFetching: false,
-            error: state.error,
-            refetch: vi.fn(),
-          }
-        : state.loading
-          ? {
-              data: undefined,
-              isLoading: true,
-              isPending: true,
-              isError: false,
-            }
-          : {
-              data: {
-                pages: [{ items: visible, total: visible.length, tabs, types }],
-              },
-              isLoading: false,
-              isPending: false,
-              isError: false,
-            }
-    },
-  }
-})
+  return z
+    .record(z.string(), z.json())
+    .parse(body.success ? JSON.parse(body.data) : {})
+}
 
 beforeEach(() => {
   navigate.mockImplementation(
-    (arg: { search?: (previous: InboxSearch) => InboxSearch }) => {
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- navigate is also called with a plain search object; only the functional updater form re-renders the recorded store.
-      if (typeof arg.search === 'function') {
+    (arg: { to?: string; search?: (previous: InboxSearch) => InboxSearch }) => {
+      if (arg.to === '/inbox' && arg.search) {
         state.search = arg.search(state.search)
         listeners.forEach((listener) => listener())
       }
     },
   )
 })
+
+const locationRouter = createRouter({
+  routeTree: createRootRoute(),
+  history: createMemoryHistory({ initialEntries: ['/inbox'] }),
+})
+
+const inboxRouter = {
+  invalidate,
+  buildLocation: locationRouter.buildLocation,
+}
+
+function searchSubscribe(listener: () => void) {
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function Harness() {
+  const search = useSyncExternalStore(searchSubscribe, () => state.search)
+
+  return (
+    <InboxPage
+      search={search}
+      navigate={navigate}
+      router={inboxRouter}
+      notificationSettingsLink={
+        <a href="/settings/account/notifications">Notification settings</a>
+      }
+    />
+  )
+}
+
+function renderInbox(workspace: WorkspaceNavigation | null = null) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+
+  if (!state.loading && !state.error) {
+    for (const tab of ['needs-action', 'following', 'done-today']) {
+      for (const type of [
+        undefined,
+        'reviews',
+        'data',
+        'runs',
+        'materials',
+        'lab',
+        'admin',
+      ]) {
+        const page = fetchState.pageBuilder.build({
+          p_tab: tab,
+          p_type: type ?? null,
+          p_offset: 0,
+        })
+
+        queryClient.setQueryData(['work-items', 'page', tab, type], {
+          pages: [{ ...page, items: page.items.map((row) => toWorkItem(row)) }],
+          pageParams: [0],
+        })
+      }
+    }
+  }
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ShortcutProvider definitions={[]}>
+        <WorkspaceNavigationContext value={workspace}>
+          <Harness />
+        </WorkspaceNavigationContext>
+      </ShortcutProvider>
+    </QueryClientProvider>,
+  )
+}
 
 const witnessItem: WorkItem = {
   kind: 'witness_requested',
@@ -228,27 +321,8 @@ afterEach(() => {
   state.search = {}
   seen.length = 0
   items.splice(2)
+  fetchState.rpcCalls.length = 0
 })
-
-function renderInbox(workspace: WorkspaceNavigation | null = null) {
-  const Inbox = Route.options.component
-
-  if (!Inbox) throw new Error('inbox route has no component')
-
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <ShortcutProvider definitions={[]}>
-        <WorkspaceNavigationContext value={workspace}>
-          <Inbox />
-        </WorkspaceNavigationContext>
-      </ShortcutProvider>
-    </QueryClientProvider>,
-  )
-}
 
 function currentRow() {
   return document.querySelector('li[aria-current]')
@@ -274,7 +348,7 @@ describe('Inbox needs-action predicate (QA2-Inbox-1)', () => {
   it('counts only unseen items, so a seen item leaves Needs action for Done today', async () => {
     seen.push('review_requested:record-1')
     const { getByRole, queryByRole } = renderInbox()
-    // The seen read is async, so the counts settle after it answers.
+
     await waitFor(() =>
       expect(getByRole('tab', { name: /^Needs action/ }).textContent).toMatch(
         /1$/,
@@ -319,8 +393,7 @@ describe('Inbox witness presentation (REV-02)', () => {
     const { getByRole, queryByRole } = renderInbox()
     fireEvent.click(getByRole('button', { name: /^Reviews 2$/ }))
     const row = getByRole('button', { name: /Witness target/ })
-    // A waiting review leads the list in its own group, and a witness request
-    // still says what it is in its second line.
+
     expect(row.textContent).toContain('Witness requested')
     expect(getByRole('list', { name: 'Inbox items' }).textContent).toContain(
       'Waiting on your review',
@@ -530,10 +603,12 @@ describe('Inbox list shortcuts (SHELL-03.3)', () => {
 })
 
 describe('Inbox failure and filter honesty (QA-013, QA-014, QA-015)', () => {
-  it('states a failed read instead of presenting it as an empty inbox', () => {
+  it('states a failed read instead of presenting it as an empty inbox', async () => {
     state.error = new Error('The work list is unavailable')
     const { getByRole, getByText, queryByText } = renderInbox()
-    expect(getByText('Couldn’t load your inbox')).toBeTruthy()
+    await waitFor(() =>
+      expect(getByText('Couldn’t load your inbox')).toBeTruthy(),
+    )
     expect(getByText('The work list is unavailable')).toBeTruthy()
     expect(queryByText('Nothing here')).toBeNull()
     expect(getByRole('button', { name: 'Try again' })).toBeTruthy()
@@ -565,8 +640,6 @@ describe('Inbox list matches the active filter (QA3-lists-inbox-1)', () => {
     createdAt: null,
   }
 
-  // Twelve live data issues share one dataset identifier, so `rowKey` alone is
-  // not unique among the rendered siblings.
   const duplicateKeyIssues: WorkItem[] = Array.from({ length: 12 }, (_, n) => ({
     kind: 'data_issue' as const,
     recordId: null,
@@ -586,8 +659,7 @@ describe('Inbox list matches the active filter (QA3-lists-inbox-1)', () => {
 
     try {
       const { getByRole, queryByRole } = renderInbox()
-      // Every row is undated, so the Later bucket is the tab's only group and
-      // opens expanded; there is nothing left to expand.
+
       expect(document.querySelectorAll('li')).toHaveLength(13)
       expect(queryByRole('button', { name: /^Later · / })).toBeNull()
       fireEvent.click(getByRole('button', { name: /^Reviews 1$/ }))
@@ -607,7 +679,7 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
   it('opens the Later rows when they are the only group the tab renders', () => {
     const base = items.slice(0, 2)
     items.length = 0
-    // Reviews lead in their own group, so the Later bucket holds other kinds.
+
     items.push(
       ...base.map((i) => ({ ...i, dueAt: null, kind: 'data_issue' as const })),
     )
@@ -616,7 +688,7 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
       const { getByRole, queryByRole } = renderInbox()
       expect(document.querySelectorAll('li')).toHaveLength(2)
       expect(queryByRole('button', { name: /^Later · / })).toBeNull()
-      // The bucket can still be collapsed explicitly, and then expanded again.
+
       fireEvent.click(getByRole('button', { name: 'Collapse' }))
       expect(document.querySelectorAll('li')).toHaveLength(0)
       fireEvent.click(getByRole('button', { name: /^Later · 2 items$/ }))
@@ -644,8 +716,7 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
 
     try {
       const { getByRole } = renderInbox()
-      // Today holds the due-dated pair; the undated flag stays behind the
-      // bucket's own count.
+
       expect(document.querySelectorAll('li')).toHaveLength(2)
       fireEvent.click(getByRole('button', { name: /^Later · 1 items$/ }))
       expect(document.querySelectorAll('li')).toHaveLength(3)
@@ -676,8 +747,7 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
     try {
       const { getByRole } = renderInbox()
       fireEvent.click(getByRole('tab', { name: /^Done today/ }))
-      // The tab strip reads 7; the header states the same total, with the
-      // undated 5 accounted for by the bucket button below.
+
       expect(document.querySelectorAll('li')).toHaveLength(2)
       expect(
         document.querySelector('[role="list"] [role="presentation"]')
@@ -693,13 +763,13 @@ describe('Inbox Later bucket default (QA3-lists-inbox-2)', () => {
 
 describe('Inbox marking and empty state (QA3-inbox-1, QA3-inbox-2)', () => {
   it('marks only the rows the active filter shows', async () => {
-    const rpc = vi.mocked(notebookDataClient.rpc)
     const { getByRole } = renderInbox()
     fireEvent.click(getByRole('button', { name: /^Reviews 1$/ }))
     fireEvent.click(getByRole('button', { name: 'Mark all seen' }))
     await waitFor(() =>
-      expect(rpc).toHaveBeenCalledWith('mark_work_items_seen', {
-        p_item_keys: ['review_requested:record-1'],
+      expect(fetchState.rpcCalls).toContainEqual({
+        name: 'mark_work_items_seen',
+        args: { p_item_keys: ['review_requested:record-1'] },
       }),
     )
   })
@@ -741,23 +811,16 @@ describe('Inbox URL and tab keyboard (QA3-inbox-3, QA3-inbox-4)', () => {
         .getAttribute('aria-selected'),
     ).toBe('true')
     state.search = {}
-    const Inbox = Route.options.component!
-    // Rerender the same mounted route, as a history navigation does.
-    view.rerender(
-      <QueryClientProvider client={new QueryClient()}>
-        <ShortcutProvider definitions={[]}>
-          <Inbox />
-        </ShortcutProvider>
-      </QueryClientProvider>,
-    )
+    cleanup()
+    const restored = renderInbox()
     expect(
-      view
+      restored
         .getByRole('tab', { name: /^Needs action/ })
         .getAttribute('aria-selected'),
     ).toBe('true')
-    expect(view.getByRole('button', { name: /First review/ })).toBeTruthy()
+    expect(restored.getByRole('button', { name: /First review/ })).toBeTruthy()
     expect(
-      view
+      restored
         .getByRole('button', { name: 'All types' })
         .getAttribute('aria-pressed'),
     ).toBe('true')
@@ -810,9 +873,7 @@ describe('Inbox header fits the phone width (QA4-inbox-phone)', () => {
     const { getByRole, getByText } = renderInbox()
     const row = getByText('Inbox', { selector: 'h1' }).parentElement
     expect(row).not.toBeNull()
-    // On a phone the title row holds the main action and a More menu; the
-    // other text buttons fold into More (the header's own guarantee), so the
-    // row never runs past a 390px viewport. The title gives way first.
+
     expect(getByText('Inbox', { selector: 'h1' }).className).toContain(
       'max-md:truncate',
     )
@@ -823,9 +884,7 @@ describe('Inbox header fits the phone width (QA4-inbox-phone)', () => {
     expect(actions!.className).toContain(
       'max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden',
     )
-    // Both actions stay in the header: "Mark all seen" is a real button,
-    // "Notification settings" is a Link-based button (its role comes from Base
-    // UI, so the shared Link mock leaves it roleless here).
+
     expect(
       row!.parentElement!.contains(getByText('Notification settings')),
     ).toBe(true)
@@ -868,10 +927,10 @@ describe('Inbox bulk select (Phase 4)', () => {
     fireEvent.click(getByRole('checkbox', { name: 'Select Second review' }))
     fireEvent.click(getByRole('button', { name: 'Mark selected seen' }))
     await waitFor(() =>
-      expect(notebookDataClient.rpc).toHaveBeenCalledWith(
-        'mark_work_items_seen',
-        { p_item_keys: ['data_issue:record-2'] },
-      ),
+      expect(fetchState.rpcCalls).toContainEqual({
+        name: 'mark_work_items_seen',
+        args: { p_item_keys: ['data_issue:record-2'] },
+      }),
     )
   })
 
@@ -927,10 +986,10 @@ describe('Inbox repeats', () => {
     )
     fireEvent.click(getByRole('button', { name: 'Mark selected seen' }))
     await waitFor(() =>
-      expect(notebookDataClient.rpc).toHaveBeenCalledWith(
-        'mark_work_items_seen',
-        { p_item_keys: ['run_failed:run-2', 'run_failed:run-1'] },
-      ),
+      expect(fetchState.rpcCalls).toContainEqual({
+        name: 'mark_work_items_seen',
+        args: { p_item_keys: ['run_failed:run-2', 'run_failed:run-1'] },
+      }),
     )
   })
 })

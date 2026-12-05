@@ -11,6 +11,12 @@ import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import { DataClientError } from '#/lib/data-client'
@@ -20,37 +26,9 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { BookDialog } from './book-dialog'
 import type { ScheduleBooking, ScheduleInstrument } from './schedule-data'
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `Link` needs a mounted router and this suite renders the dialog on its own; the double keeps the module's other exports and renders the anchor the assertions read.
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    params,
-    search,
-    children,
-  }: {
-    to: string
-    params?: Record<string, string>
-    search?: Record<string, string>
-    children: React.ReactNode
-  }) => {
-    const path = Object.entries(params ?? {}).reduce(
-      (acc, [key, value]) => acc.replace(`$${key}`, value),
-      to,
-    )
-
-    const query = search ? `?${new URLSearchParams(search).toString()}` : ''
-
-    return <a href={`${path}${query}`}>{children}</a>
-  },
-}))
-
-// The dialog submits through the canonical create_booking RPC. The suite records
-// the calls the real client makes and answers them itself, so the RPC params and
-// the workspace time zone read are observed without replacing any module.
 const rpc = vi.fn()
 const list = vi.fn()
 
-/** A query client per test, so one test's cached reads never reach the next. */
 function queryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } })
 }
@@ -115,11 +93,17 @@ const BOOKED: ScheduleBooking = {
   metadataVersion: 1,
 }
 
-/** Renders the dialog as the schedule page mounts it: inside a query provider. */
 function withQueries(node: ReactNode) {
-  return (
-    <QueryClientProvider client={queryClient()}>{node}</QueryClientProvider>
-  )
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <QueryClientProvider client={queryClient()}>{node}</QueryClientProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  return <RouterProvider router={router} />
 }
 
 function renderDialog(onBooked = vi.fn()) {
@@ -134,14 +118,16 @@ function renderDialog(onBooked = vi.fn()) {
     ),
   )
 
-  return { onBooked, rerender: view.rerender }
+  return { onBooked, unmount: view.unmount }
 }
 
 async function openAndFill(
   user: UserEvent,
   { instrument = 'res-pr01', title = 'ELISA plate 5' } = {},
 ) {
-  await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Book instrument' }),
+  )
   const dialog = screen.getByRole('dialog')
   await choose(
     user,
@@ -177,7 +163,7 @@ describe('BookDialog', () => {
         p_workspace_id: 'ws-1',
         p_resource_id: 'res-pr01',
         p_title: 'ELISA plate 5',
-        // 14:00 on 12 October in London (BST) is 13:00 UTC.
+
         p_starts_at: '2026-10-12T13:00:00.000Z',
         p_ends_at: '2026-10-12T15:00:00.000Z',
         p_timezone: 'Europe/London',
@@ -202,8 +188,6 @@ describe('BookDialog', () => {
       })
       await user.click(within(dialog).getByRole('button', { name: 'Book' }))
 
-      // The wall clock is what the person typed; the instant is that clock in
-      // the workspace's zone (GMT in January, BST in July).
       await vi.waitFor(() =>
         expect(rpc).toHaveBeenCalledWith(
           'create_booking',
@@ -224,8 +208,6 @@ describe('BookDialog', () => {
     const dialog = await openAndFill(user)
     await user.click(within(dialog).getByRole('button', { name: 'Book' }))
 
-    // No guessed zone: the booking is not written with an instant the person
-    // did not ask for.
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /Couldn’t read the workspace time zone/i,
     )
@@ -257,7 +239,9 @@ describe('BookDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Book' }))
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     const next = screen.getByRole('dialog')
     expect(within(next).getByLabelText<HTMLInputElement>(/From/).value).toBe(
       '09:00',
@@ -269,16 +253,18 @@ describe('BookDialog', () => {
 
   it('takes the date from the view the person is looking at, not from first mount', async () => {
     const user = userEvent.setup()
-    const { rerender } = renderDialog()
+    const { unmount } = renderDialog()
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     const first = screen.getByRole('dialog')
     const firstDate = within(first).getByLabelText<HTMLInputElement>(/Date/)
     expect(firstDate.value).toBe('2026-10-12')
 
-    // The person closes the dialog, moves to another week, and opens it again.
     await user.keyboard('{Escape}')
-    rerender(
+    unmount()
+    render(
       withQueries(
         <BookDialog
           instruments={INSTRUMENTS}
@@ -288,7 +274,9 @@ describe('BookDialog', () => {
         />,
       ),
     )
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     const second = screen.getByRole('dialog')
     const nextDate = within(second).getByLabelText<HTMLInputElement>(/Date/)
     expect(nextDate.value).toBe('2026-10-19')
@@ -307,7 +295,9 @@ describe('BookDialog', () => {
       ),
     )
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     expect(screen.getByText(/No instruments are registered/i)).toBeTruthy()
   })
 
@@ -315,15 +305,15 @@ describe('BookDialog', () => {
     const user = userEvent.setup()
     renderDialog()
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: /Instrument/,
       }),
     )
 
-    // ADR-0054 — the picker is the registry: every option is an instrument with
-    // its display id and name.
     const dialogs = screen.getAllByRole('dialog')
 
     const options = within(dialogs[dialogs.length - 1])
@@ -361,7 +351,7 @@ describe('BookDialog', () => {
         .getAttribute('href'),
     ).toBe('/instruments/res-pr01')
     expect(onBooked).not.toHaveBeenCalled()
-    // The refusal leaves the dialog open so the reason stays visible.
+
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
@@ -450,7 +440,9 @@ describe('BookDialog', () => {
     const user = userEvent.setup()
     renderDialog()
 
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Book instrument' }),
+    )
     const dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Book' }))
 
@@ -489,13 +481,13 @@ describe('BookDialog', () => {
     )
 
     const dialog = await openAndFill(user)
-    // The experiment is named and links to its page.
+
     expect(
       within(dialog)
         .getByRole('link', { name: 'EXP-0145' })
         .getAttribute('href'),
     ).toBe('/experiments/exp-1')
-    // Both samples start ticked; the run does not need the second one.
+
     const [first, second] = within(dialog).getAllByRole('checkbox')
     expect(first.getAttribute('aria-checked')).toBe('true')
     await user.click(second)
@@ -571,7 +563,7 @@ describe('BookDialog', () => {
 
     const dialog = await openAndFill(user)
     await user.selectOptions(within(dialog).getByLabelText('Repeat'), 'weekly')
-    // A weekly repeat starts on the weekday of the first booking (a Monday).
+
     expect(
       within(dialog)
         .getByRole('button', { name: 'Mon' })

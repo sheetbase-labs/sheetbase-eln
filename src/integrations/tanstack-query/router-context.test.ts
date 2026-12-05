@@ -54,7 +54,7 @@ describe('refreshAfterWrites', () => {
       false,
     )
     expect(qc.getQueryState(['sheet-instance', 'i'])?.isInvalidated).toBe(false)
-    // The frozen revision is sealed, so a blanket refresh leaves it alone.
+
     expect(qc.getQueryState(['rev-007', 'revision', 'r1'])?.isInvalidated).toBe(
       false,
     )

@@ -5,11 +5,6 @@ import { usePipelineIdForRun } from '#/components/pipelines/pipelines-data'
 import { PageHeader } from '#/components/ui/layout'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 
-/** UI port (roadmap-4/ui-app3): run records moved under their pipeline. Links
- * made before that move (notebook output blocks, admin lists) land here and are
- * sent on to /pipelines/$pipelineId/runs/$runId. A run that cannot be resolved
- * (unknown id, deleted run, query failure) says so and offers the way back
- * instead of rendering a blank page. */
 export const Route = createFileRoute('/pipelines/runs/$runId')({
   component: RunRedirect,
 })

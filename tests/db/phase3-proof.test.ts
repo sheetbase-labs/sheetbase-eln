@@ -1,22 +1,3 @@
-/**
- * ELN-008 — the Phase 3 live-notebook acceptance proof.
- *
- * A single test target that exercises the full notebook lifecycle through
- * the same PostgREST RPCs the UI calls, then proves the Phase 3 exit gate
- * from ROADMAP.md / TODO.md:
- *
- *   - create an experiment notebook with initial blocks;
- *   - add, edit, reorder, and link the initial block types;
- *   - reload (re-query) and confirm content, order, and identifiers are stable;
- *   - simulate a second tab (distinct client_id) and confirm saved changes
- *     arrive as durable change events without a full-page reload;
- *   - trigger a controlled stale-version conflict and confirm neither side
- *     is silently lost;
- *   - read the same notebook and blocks through an external API credential;
- *   - confirm audit/change attribution identifies the acting user and client.
- *
- * Run with: pnpm test:db phase3-proof
- */
 import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -156,12 +137,6 @@ async function readEvents(
   return rows
 }
 
-// ---------------------------------------------------------------------------
-// The acceptance proof. Each `it` block is a step in the workflow; the
-// shared notebook is created once and mutated across steps to mirror a
-// real lab session.
-// ---------------------------------------------------------------------------
-
 const CLIENT_TAB_A = 'phase3-tab-a'
 const CLIENT_TAB_B = 'phase3-tab-b'
 
@@ -290,7 +265,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
   })
 
   it('reloads and confirms content, order, and identifiers are stable', async () => {
-    // Simulate a page reload by re-querying the canonical record + blocks.
     const { rows: reloadedRows } = await ownerA.query(
       `SELECT id, identifier, title, status FROM api.records WHERE id = '${recordId}'`,
     )
@@ -309,7 +283,7 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
       checklistBlockId,
       textBlockId,
     ])
-    // Content survived the reload.
+
     const text = blocks.find((b: { id: string }) => b.id === textBlockId) as {
       payload: { doc: { content: Array<{ content: Array<{ text: string }> }> } }
     }
@@ -319,10 +293,8 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
   })
 
   it('simulates a second tab and confirms changes arrive as durable events', async () => {
-    // Tab B is the same user but a different client_id.
     ownerB = await asAuthenticated(OWNER, WS, CLIENT_TAB_B)
 
-    // Tab B edits the structured prose document, including its heading.
     const updated = await rpc<{
       version: number
       payload: { doc: unknown }
@@ -335,9 +307,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
     )
     expect(updated.version).toBe(2)
 
-    // The change events should carry tab B's client_id and the owner's
-    // user id — this is what the SSE stream delivers to tab A without
-    // a full-page reload.
     const events = await readEvents(migrator, WS)
     const blockUpdate = events.find(
       (e) =>
@@ -351,8 +320,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
   })
 
   it('triggers a controlled conflict and confirms neither version is silently lost', async () => {
-    // Tab A still has the prose block at version 1 (it never saw tab B's edit).
-    // Tab A tries to save its own edit at the stale version.
     await expect(
       ownerA.query(
         `SELECT * FROM api.update_block_payload(
@@ -362,8 +329,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
       ),
     ).rejects.toMatchObject({ code: STALE })
 
-    // The server's canonical version is untouched — tab A's edit was
-    // NOT silently applied, and tab B's edit was NOT silently overwritten.
     const { rows } = await ownerA.query(
       `SELECT version, payload FROM api.blocks WHERE id = '${proseBlockId}'`,
     )
@@ -396,7 +361,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
     )
     expect(resolved.workspaceId).toBe(WS)
 
-    // Read the notebook record and blocks as the external api_client.
     const apiClient = await asApiClient({
       workspace_id: WS,
       credential_id: cred.id,
@@ -425,7 +389,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
   it('confirms audit/change attribution identifies the acting user and client', async () => {
     const events = await readEvents(migrator, WS)
 
-    // The create event from tab A.
     const recordCreate = events.find(
       (e) =>
         e.entity_type === 'record' &&
@@ -436,7 +399,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
     expect(recordCreate!.actor_user_id).toBe(OWNER)
     expect(recordCreate!.client_id).toBe(CLIENT_TAB_A)
 
-    // The block insert from tab A.
     const blockInsert = events.find(
       (e) =>
         e.entity_type === 'block' &&
@@ -447,7 +409,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
     expect(blockInsert!.actor_user_id).toBe(OWNER)
     expect(blockInsert!.client_id).toBe(CLIENT_TAB_A)
 
-    // The link event from tab A.
     const linkEvent = events.find(
       (e) => e.entity_type === 'record_link' && e.operation === 'link',
     )
@@ -455,7 +416,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
     expect(linkEvent!.actor_user_id).toBe(OWNER)
     expect(linkEvent!.client_id).toBe(CLIENT_TAB_A)
 
-    // The block update from tab B (second tab).
     const blockUpdateTabB = events.find(
       (e) =>
         e.entity_type === 'block' &&
@@ -466,7 +426,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
     expect(blockUpdateTabB).toBeDefined()
     expect(blockUpdateTabB!.actor_user_id).toBe(OWNER)
 
-    // Events are gapless per workspace.
     const seqs = events.map((e) => Number(e.sequence))
     for (let i = 1; i < seqs.length; i++) {
       expect(seqs[i]).toBeGreaterThan(seqs[i - 1])
@@ -474,8 +433,6 @@ describe('ELN-008 Phase 3 acceptance proof', () => {
   })
 
   it('rejects cross-workspace access to the notebook', async () => {
-    // A caller from a different workspace cannot read or edit this
-    // notebook. This is the negative side of the acceptance proof.
     const WS_OTHER = '00000000-0000-4000-8000-000000000e0b'
     const OWNER_OTHER = 'phase3-other'
     const PROJ_OTHER = '00000000-0000-4000-8000-000000000e1b'

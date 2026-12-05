@@ -1,10 +1,3 @@
-/**
- * SCI-03 analysis block contract tests: payload validation (draft,
- * definition reference, frozen shape) and the frozen-evidence guarantee —
- * frozen payloads pin an immutable Dataset Version (metadata + provenance,
- * never rows), and re-executing runAnalysis over that Version's rows
- * reproduces the same result without any live reads.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -87,7 +80,7 @@ describe('validateAnalysisBlockPayload', () => {
 
   it('validates the pinned definition inside a frozen payload', () => {
     // SAFETY: `degree: 99` is deliberately outside the definition contract, so
-    // this fixture is the invalid definition the validator must refuse.
+
     const invalidDefinition = {
       ...DEFINITION,
       degree: 99,
@@ -109,8 +102,6 @@ describe('validateAnalysisBlockPayload', () => {
   })
 
   it('rejects a frozen payload that embeds source rows', () => {
-    // Frozen evidence pins Dataset Versions; a `data` key would turn the
-    // block into a bulk data store and is never accepted.
     const errors = validateAnalysisBlockPayload({
       ...completePayload(),
       frozen: {
@@ -204,7 +195,6 @@ describe('recorded method version (R5-STUDIO-01)', () => {
       )
     }
 
-    // Absent is still valid: payloads frozen before method recording.
     expect(
       validateAnalysisBlockPayload({
         ...completePayload(),
@@ -221,7 +211,7 @@ describe('recorded method version (R5-STUDIO-01)', () => {
       recorded: 1,
       current: 2,
     })
-    // A legacy payload records nothing, so nothing is claimed about it.
+
     expect(frozenAnalysisMethodVersion(frozen())).toBeNull()
     expect(frozenAnalysisMethodMismatch(frozen(), 2)).toBeNull()
   })
@@ -229,7 +219,6 @@ describe('recorded method version (R5-STUDIO-01)', () => {
   it('keeps its method when the live definition and source have changed', () => {
     const snapshot: FrozenAnalysis = { ...frozen(), methodVersion: 1 }
 
-    // The pinned Version rows — the evidence the citation holds.
     const pinnedRows = [
       { [FIELD_TIME]: 0, [FIELD_RECOVERY]: 1 },
       { [FIELD_TIME]: 24, [FIELD_RECOVERY]: 3 },
@@ -251,9 +240,6 @@ describe('recorded method version (R5-STUDIO-01)', () => {
       'x',
     ])
 
-    // The source has since changed: the saved definition now describes a
-    // different model and the dataset holds different rows. Neither touches
-    // what the frozen evidence reconstructs.
     const liveDefinition: AnalysisDefinition = {
       definitionVersion: 1,
       kind: 'descriptive',
@@ -270,8 +256,6 @@ describe('recorded method version (R5-STUDIO-01)', () => {
       throw new Error('expected a descriptive result')
     expect(liveRun.result.method.id).toBe('descriptive')
 
-    // Reconstructing again is identical: the cited method and its numbers
-    // survive the live change byte for byte.
     expect(
       runAnalysis(snapshot.definition, columns(snapshot), pinnedRows),
     ).toEqual(frozenRun)
@@ -282,8 +266,6 @@ describe('frozen evidence reproduction', () => {
   it('re-executes identically over the pinned Dataset Version inputs', async () => {
     const snapshot = frozen()
 
-    // The immutable Version holds exactly the rows the provenance pinned;
-    // fetchFrozenAnalysisRows pages them back and verifies the row count.
     const versionRows = [
       {
         rowId: 'r1',
@@ -302,7 +284,7 @@ describe('frozen evidence reproduction', () => {
       },
     ]
 
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion -- the double answers only the one RPC this path calls; a whole DataClient would add untested methods to a fixture.
+    // SAFETY: fetchFrozenAnalysisRows only calls rpc on this test double.
     const client = {
       rpc: async (
         _name: string,
@@ -311,7 +293,7 @@ describe('frozen evidence reproduction', () => {
         rows: versionRows.slice(args.p_offset, args.p_offset + args.p_limit),
         totalCount: versionRows.length,
       }),
-    } as unknown as DataClient
+    } as DataClient
 
     const pinned = await fetchFrozenAnalysisRows(
       client,
@@ -338,15 +320,13 @@ describe('frozen evidence reproduction', () => {
   })
 
   it('flags a Version whose row count diverged from the pinned provenance', async () => {
-    // The Version grew to 7 rows after the freeze pinned 3; the paged read
-    // must report the divergence rather than reconstruct partial evidence.
     const versionRows = Array.from({ length: 7 }, (_, i) => ({
       rowId: `r${i + 1}`,
       revision: 2,
       values: { [FIELD_TIME]: i, [FIELD_RECOVERY]: i },
     }))
 
-    // oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion -- the double answers only the one RPC this path calls; a whole DataClient would add untested methods to a fixture.
+    // SAFETY: fetchFrozenAnalysisRows only calls rpc on this test double.
     const client = {
       rpc: async (
         _name: string,
@@ -355,7 +335,7 @@ describe('frozen evidence reproduction', () => {
         rows: versionRows.slice(args.p_offset, args.p_offset + args.p_limit),
         totalCount: versionRows.length,
       }),
-    } as unknown as DataClient
+    } as DataClient
 
     const pinned = await fetchFrozenAnalysisRows(client, VERSION_ID, 3)
     expect(pinned.matchesProvenance).toBe(false)

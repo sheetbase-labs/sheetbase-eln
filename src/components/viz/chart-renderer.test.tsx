@@ -1,12 +1,3 @@
-/**
- * SCI-004 chart renderer component tests. Verifies line/scatter/bar
- * rendering inside ChartFrame, the approved palette, accessible legend,
- * description and tabular alternative, live vs snapshot mode, and the
- * honest missing-field, empty-dataset, log-scale-invalid and stale states.
- *
- * The renderer is pure given a materialised chart, so no QueryClient or
- * data mocking is required.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -106,7 +97,7 @@ describe('ChartRenderer', () => {
     expect(screen.getByText('Stability curve')).toBeTruthy()
     expect(screen.getByText('Live')).toBeTruthy()
     expect(screen.getByText('Source: Stability readings (qPCR)')).toBeTruthy()
-    // SVG plot present.
+
     expect(document.querySelector('[role="img"]')).toBeTruthy()
   })
 
@@ -120,14 +111,11 @@ describe('ChartRenderer', () => {
       />,
     )
     expect(document.querySelector('[role="img"]')).toBeTruthy()
-    // Scatter renders circles (points).
+
     expect(document.querySelectorAll('circle').length).toBeGreaterThan(0)
   })
 
   it('names the plot after the type it draws, not the kind it was built with', () => {
-    // Every point/line type is built as the package's `line` kind so its series
-    // carry polyline geometry; the plot a reader lands on must not therefore be
-    // announced as a line chart.
     render(
       <ChartRenderer
         title="Scatter"
@@ -152,7 +140,7 @@ describe('ChartRenderer', () => {
       />,
     )
     expect(document.querySelector('[role="img"]')).toBeTruthy()
-    // The package's bar marks are SVG rectangles.
+
     expect(document.querySelectorAll('svg rect').length).toBeGreaterThan(0)
   })
 
@@ -206,8 +194,7 @@ describe('ChartRenderer', () => {
     )
     expect(screen.getByText('Snapshot')).toBeTruthy()
     expect(screen.queryByText('Live')).toBeNull()
-    // The figure is still drawn by the package from the materialised (frozen)
-    // points, so a record citing this version renders the same figure.
+
     expect(document.querySelector('svg.sb-figure')).toBeTruthy()
   })
 
@@ -418,18 +405,15 @@ describe('SCI-01 distribution chart types', () => {
       />,
     )
     expect(screen.getByText('Histogram')).toBeTruthy()
-    // The package draws the bins; the hit layer carries a title per bin.
+
     expect(document.querySelector('svg.sb-figure')).toBeTruthy()
     expect(
       document.querySelectorAll('svg.sb-figure rect').length,
     ).toBeGreaterThan(0)
-    expect(screen.getByText('4 °C')).toBeTruthy() // legend entry
+    expect(screen.getByText('4 °C')).toBeTruthy()
   })
 
   it('names the empty measured field instead of a cartesian mapping problem', () => {
-    // A histogram over a field with no numeric values used to fall through to
-    // "Choose an X and Y field to create a scatter plot." — false for a
-    // histogram, whose X mapping does not exist. It must state the real reason.
     const materialised = {
       state: { kind: 'ok' as const },
       columns: [],
@@ -519,7 +503,7 @@ describe('SCI-01 distribution chart types', () => {
         frozen={null}
       />,
     )
-    // The package draws the KDE and its box overlay; the hit layer summarises it.
+
     expect(document.querySelector('svg.sb-figure')).toBeTruthy()
     expect(document.querySelector('svg title')?.textContent).toContain(
       'median 96',
@@ -569,7 +553,7 @@ describe('SCI-01 distribution chart types', () => {
         frozen={null}
       />,
     )
-    // The package draws the box; the hit layer carries its summary in a title.
+
     expect(document.querySelector('svg.sb-figure')).toBeTruthy()
     expect(document.querySelector('svg title')?.textContent).toContain(
       'median 96',
@@ -604,9 +588,9 @@ describe('SCI-01 distribution chart types', () => {
         onSelectionChange={onSelect}
       />,
     )
-    // The visual is the package's heatmap figure.
+
     expect(document.querySelector('svg.sb-figure')).toBeTruthy()
-    // The accessible alternative is the aggregated grid as a table.
+
     expect(screen.getAllByRole('table').length).toBeGreaterThanOrEqual(1)
     const cell = screen.getByTitle('20C × 0–36: 2 (2 rows)')
     fireEvent.click(cell)
@@ -715,10 +699,9 @@ describe('SCI-02 fit overlay rendering', () => {
         frozen={null}
       />,
     )
-    // The model curve renders as a real line layer (the package figure draws
-    // a polyline for the `renderAs: 'line'` series).
+
     expect(document.querySelectorAll('polyline').length).toBeGreaterThan(0)
-    // The fit series keeps its legend entry (and a data-table row).
+
     expect(screen.getAllByText('Fit').length).toBeGreaterThan(0)
   })
 })

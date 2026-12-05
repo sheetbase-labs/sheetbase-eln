@@ -8,36 +8,25 @@ import { adminQueryKeys, fetchWorkspaceSettings } from './workspace-admin'
 
 const dataClient = createDataClient()
 
-/** The workflow and reviewer count the database falls back to. */
 const DEFAULT_REVIEW_WORKFLOW = 'default-scientific-review'
 const DEFAULT_MIN_REVIEWERS = 1
 
-/** What a workspace pins for review, with the defaults the database uses. */
 export interface ReviewWorkflow {
   enabled: boolean
   workflow: string
   minReviewers: number
 }
 
-/** The signature meanings and review workflow a screen needs at once. */
 export interface SignaturePolicySettings {
   policy: SignaturePolicy
   reviewWorkflow: ReviewWorkflow
 }
 
-/**
- * The stored `review_workflow_config` JSONB column. Each field falls back on
- * its own, so one bad count never discards a pinned workflow.
- */
 const reviewWorkflowConfigSchema = z.object({
   workflow: z.string().catch(DEFAULT_REVIEW_WORKFLOW),
   minReviewers: z.coerce.number().int().min(1).catch(DEFAULT_MIN_REVIEWERS),
 })
 
-/**
- * Which signature meanings the workspace has switched on. Every meaning is on
- * until the settings say otherwise, so signing is never held up while they load.
- */
 export function useSignaturePolicy(
   workspaceId: string | undefined,
 ): SignaturePolicySettings {
@@ -53,7 +42,6 @@ export function useSignaturePolicy(
   }
 }
 
-/** The review workflow a workspace pins, with the defaults the database uses. */
 export function readReviewWorkflow(
   settings:
     | { reviewWorkflowEnabled: boolean; reviewWorkflowConfig: unknown }

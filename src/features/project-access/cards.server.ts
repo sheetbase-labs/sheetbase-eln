@@ -13,7 +13,7 @@ import { findProject } from '#/lib/assistant-labwork.server'
 import { pick } from '#/lib/assistant-upkeep.server'
 import type { ProposalChange } from '#/lib/assistant-proposals'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   PROJECT_ACCESS_PROPOSE_TOOL_NAMES,
   PROJECT_REMOVE_MEMBER_TOOL,
@@ -32,12 +32,6 @@ import {
   proposeProjectSetRuleSchema,
 } from './cards'
 import type { ProjectAccessProposeToolName } from './cards'
-
-/**
- * The project access cards (see `cards.ts`). Each builder finds what the
- * model named under the signed-in person's own access and returns a card
- * that says exactly what will change. Nothing is written here.
- */
 
 export function isProjectAccessProposalTool(
   name: string,
@@ -122,8 +116,8 @@ const permissionLabels = [
 
 export async function buildProjectAccessProposal(
   name: ProjectAccessProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

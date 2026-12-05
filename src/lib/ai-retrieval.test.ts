@@ -1,21 +1,3 @@
-/**
- * AI-02 quality fixtures: representative scientific questions over
- * fixture-shaped data with expected cited objects.
- *
- * The mock below implements the `api.search` RPC *contract* (wire shape,
- * AND token semantics, field-weighted rank, archived-included /
- * deleted-excluded, permission-filtered totals, pagination with
- * `total_count`) over a fixed fixture corpus — it is not a copy of the SQL.
- * PostgreSQL and RLS remain authoritative; the fixture measures retrieval
- * quality (right canonical objects, pins, order, lifecycle marking) rather
- * than re-testing the database.
- *
- * Coverage: exact identifier match, title match, block-text match,
- * dataset/sheet/template classes, archived-marked lifecycle, deleted
- * exclusion, RLS-invisible exclusion, freshness/pins, rank order,
- * totalCount/hasMore, fail-closed validation, write purity, and envelope
- * integration (citations → objects, template/budget omissions).
- */
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -31,11 +13,6 @@ import type { DataClient } from './data-client'
 import type { RecordWire } from './notebook-data'
 import { toSearchResult } from './search'
 import type { SearchResultWire } from './search'
-
-// ---------------------------------------------------------------------------
-// Fixture corpus. `visible` is what the actor may see through RLS; `hidden`
-// and `deleted` exist in the fictional database but must never be cited.
-// ---------------------------------------------------------------------------
 
 const WS = '20000000-0000-4000-8000-000000000001'
 const ACTOR: AiContextActor = { kind: 'user', id: 'user-1' }
@@ -193,14 +170,7 @@ const VISIBLE_DOCS: FixtureDoc[] = [
   },
 ]
 
-// Present in the fictional database but invisible to the actor (RLS) and
-// soft-deleted respectively. Neither is indexed in the mock: the RPC would
-// never return them, so the fixture asserts they stay uncited.
 const DELETED_TOKEN = 'pilotzz'
-
-// ---------------------------------------------------------------------------
-// Contract-level mock of the api.search RPC.
-// ---------------------------------------------------------------------------
 
 function tokens(text: string): string[] {
   return text
@@ -221,7 +191,6 @@ const FIELD_WEIGHTS: Array<{
   { field: 'description', weight: 1, matchedField: 'description' },
 ]
 
-/** The `search` RPC's argument object, as the retrieval code sends it. */
 const searchRpcArgsSchema = z.object({
   p_query: z.string().optional(),
   p_result_type: z.string().nullish(),
@@ -303,7 +272,6 @@ function mockSearchRpc<Args extends Record<string, unknown>>(
       const hits = words.filter((word) => haystack.has(word)).length
 
       if (hits > 0 && candidate.weight >= bestWeight) {
-        // Strictly greater wins; ties keep the earlier (higher-priority) field.
         if (candidate.weight > bestWeight) {
           bestWeight = candidate.weight
           bestField = candidate
@@ -366,7 +334,6 @@ function mockSearchRpc<Args extends Record<string, unknown>>(
     }))
 }
 
-/** The fields of a fixture record the title table replaces per id. */
 interface RecordTitleFixture {
   title: string
   identifier: string
@@ -375,7 +342,6 @@ interface RecordTitleFixture {
   archived_at: string | null
 }
 
-/** Titles keyed by the record id the fixture corpus uses. */
 interface RecordTitles {
   [id: string]: RecordTitleFixture
 }
@@ -433,19 +399,16 @@ function recordWire(id: string, overrides: Partial<RecordWire> = {}) {
   }
 }
 
-/** The stubbed client these tests inspect: the retrieval transport plus its spy. */
 interface MockClient extends DataClient {
   rpcMock: ReturnType<typeof vi.fn>
 }
 
-/** A data client for these tests: the reads retrieval makes, and no others. */
 function asMockClient<Stub>(stub: Stub): MockClient {
   // SAFETY: the call site supplies every method retrieval calls, each
-  // answering the rows it decodes, plus the rpc spy the suite asserts on.
+
   return stub as MockClient
 }
 
-/** Actor-scoped mock: RLS-filtered tables plus the contract-level search. */
 function mockClient(): MockClient {
   const records = [
     recordWire(STABILITY_ID),
@@ -487,10 +450,6 @@ function retrieve(
 ) {
   return retrieveForAi(client, ACTOR, query, { workspaceId: WS, ...scope })
 }
-
-// ---------------------------------------------------------------------------
-// Representative scientific questions: expected canonical objects.
-// ---------------------------------------------------------------------------
 
 describe('ai-retrieval questions', () => {
   const QUESTIONS: Array<{
@@ -543,13 +502,13 @@ describe('ai-retrieval questions', () => {
       expect(citations.length).toBeGreaterThan(0)
       expect(citations[0].stableId).toBe(expectFirst)
       expect(citations[0].kind).toBe(expectKind)
-      // Every citation resolves canonically: stable id, title, deep link.
+
       expect(citations[0].title).toBeTruthy()
       expect(citations[0].deepLink).toContain(citations[0].stableId)
-      // Retrieval is live and unpinned — stated, never ambiguous.
+
       expect(citations[0].freshness).toBe('live')
       expect(citations[0].versionPin).toBeNull()
-      // Quoted evidence, not full content.
+
       expect(citations[0].matchedContext).toContain('<b>')
     })
   }
@@ -602,7 +561,7 @@ describe('ai-retrieval lifecycle and permission boundaries', () => {
     )
 
     expect(citations).toEqual([])
-    // Totals derive from the permission-filtered set, so nothing leaks.
+
     expect(totalCount).toBe(0)
   })
 
@@ -726,7 +685,6 @@ describe('grounded envelope integration', () => {
     ])
     expect(grounded.envelope.omissions).toEqual([])
 
-    // Quoted evidence travels on the citation next to its envelope object.
     for (const citation of grounded.citations) {
       const object = grounded.envelope.objects.find(
         (entry) => entry.id === citation.stableId,

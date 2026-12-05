@@ -1,18 +1,3 @@
-/**
- * Plugin storage rules: asked before a sample is put somewhere.
- *
- * A rule sees the sample and the place it is going (the names above it, the
- * temperature it is kept at, the kind of unit, how full the box is) and says
- * `ok`, `warn` or `refuse` with a reason. A refusal stops the move and the
- * person reads the plugin's words; a warning lets it through and is shown with
- * the result. A rule that breaks never stops a move: the failure is audited and
- * the person is told the rule did not run.
- *
- * It runs in the same place as the hooks before a save (`guardRecordWrite`), so
- * it covers every route into storage that goes through the data boundary: the
- * place picker, scanning, bulk placing, the assistant, pipelines and the API.
- * Direct SQL does not reach it.
- */
 import { z } from 'zod'
 
 import { logger } from '#/lib/logger'
@@ -28,7 +13,6 @@ import type { ExtensionRuntimeDeps } from './runtime.server'
 
 export type StorageRule = RunnerItem<ExtensionStorageRuleDeclaration>
 
-/** The calls that put a sample in a place. */
 export const STORAGE_MOVES = ['move_sample_to_position', 'transfer_sample']
 
 export function isStorageMove(resource: string): boolean {
@@ -144,7 +128,6 @@ export function defaultStorageGuardDeps(): StorageGuardDeps {
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** The arguments a storage move names: the record, and where it is going. */
 const storageMoveArgsSchema = z.object({
   p_record_id: z.string().optional(),
   p_to_position_id: z.string().optional(),
@@ -153,7 +136,6 @@ const storageMoveArgsSchema = z.object({
 
 type StorageMoveArgs = z.infer<typeof storageMoveArgsSchema>
 
-/** The call's JSON body decoded into the arguments a move reads, else null. */
 function parseArgs(body: string | undefined): StorageMoveArgs | null {
   if (!body) return null
 
@@ -166,7 +148,6 @@ function parseArgs(body: string | undefined): StorageMoveArgs | null {
   }
 }
 
-/** The place a move is going to, in the terms a rule reads. */
 export async function describeDestination(
   resource: string,
   args: StorageMoveArgs,
@@ -203,7 +184,7 @@ export async function describeDestination(
 
   if (!box) return null
   const path = nodePath(tree, box)
-  // The coldest and warmest the place is kept at: the nearest level above that says.
+
   let temperatureC: StorageRulePlace['temperatureC'] = null
   let unitType: string | null = null
   let cursor = box
@@ -243,11 +224,6 @@ function fromWhere(sample: RecordSnapshot): string | null {
   return decoded.success && decoded.data.trim() ? decoded.data : null
 }
 
-/**
- * Shows a move to the storage rules switched on in the workspace. Returns null
- * when the call is not a move, or nothing is switched on, so the caller carries
- * on exactly as before.
- */
 export async function guardStorageMove(
   input: StorageGuardInput,
   claims: StorageGuardClaims,
@@ -287,7 +263,6 @@ export async function guardStorageMove(
     return null
   }
 
-  // Not there or not the person's to see, or a place we can't describe: leave it to the database to say so.
   if (!sample || !to) return null
 
   for (const rule of rules) {
@@ -316,8 +291,6 @@ export async function guardStorageMove(
       if (verdict.status === 'warn')
         warnings.push(`${rule.extensionName}: ${verdict.message}`)
     } catch (error) {
-      // A rule that breaks must not stop a lab from filing its samples. The
-      // failure is already in the audit trail; the person is told it did not run.
       logger.warn('plugin storage rule failed', {
         plugin: rule.extensionKey,
         rule: rule.id,

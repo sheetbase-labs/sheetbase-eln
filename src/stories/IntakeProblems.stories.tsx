@@ -6,11 +6,6 @@ import { intakeQueryKeys } from '#/lib/connectors/intake-client'
 import type { IntakeProblem } from '#/lib/connectors/intake-client'
 import { screenQueryClient } from './screen-stories'
 
-/**
- * Files an instrument sent that couldn’t be read, on the instrument’s page: the
- * file, the reason in a few words (the full text in the tooltip), and what a
- * person can do about it.
- */
 const meta = {
   title: 'Instruments/Intake problems',
   decorators: [

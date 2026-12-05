@@ -3,11 +3,6 @@ import { z } from 'zod'
 import { t } from '#/copy'
 import type { ConnectorWire } from './types'
 
-/**
- * INT-02 — the connector `config.pickup` block that file pickup reads
- * (src/lib/connectors/pickup.server.ts), as edited on the connector page.
- * Pure helpers so the form stays testable.
- */
 export interface PickupFormValues {
   projectId: string
   schemaVersionId: string
@@ -46,7 +41,6 @@ export function pickupFormValues(
   }
 }
 
-/** Merges the form into the connector's existing config, keeping other keys. */
 export function buildPickupConfig(
   config: ConnectorWire['config'],
   values: PickupFormValues,

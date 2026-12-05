@@ -8,7 +8,6 @@ import { PLATE_FROM_FILE_TOOL } from './plate'
 import type { PlateFromFileAction } from './plate'
 import { buildLabFilesProposal, expandWells, plateRows } from './plate.server'
 
-/** A 96-well grid under a reader's header block. */
 function readerGrid(): string[][] {
   const header = ['', ...Array.from({ length: 12 }, (_, i) => String(i + 1))]
 
@@ -42,7 +41,6 @@ function file(rows: string[][]): ChatAttachment {
 }
 
 const context = (files: ChatAttachment[]): LabToolContext => ({
-  // The plate card reads only the chat's files.
   // SAFETY: the plate card reads only the chat's files and never touches the client.
   client: undefined as never,
   workspaceId: '00000000-0000-4000-8000-0000000000aa',

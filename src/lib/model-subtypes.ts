@@ -14,15 +14,6 @@ import type {
 import { objectPath, recordDestination } from '#/lib/navigation'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
-/**
- * Subtypes. Any model can have subtypes, to any depth: a subtype is a
- * workspace record type whose `parent_key` names the model it extends (a
- * built-in model or another record type). Objects of a subtype stay objects
- * of the model at the top of the chain (a Cell culture experiment is listed,
- * reviewed and signed as an experiment) and pin the subtype's published
- * version through `model_version_id`. They carry every field of every model
- * above them plus their own, and use the subtype's own ID prefix.
- */
 export interface ModelType {
   id: string
   key: string
@@ -30,9 +21,9 @@ export interface ModelType {
   prefix: string
   parentKey: string | null
   lifecycle: string
-  /** The newest published version, which new objects of the type pin. */
+
   publishedVersionId: string | null
-  /** Every version id, so a pin can be traced back to its type. */
+
   versionIds: string[]
 }
 
@@ -52,7 +43,6 @@ interface VersionRow {
   lifecycle: string
 }
 
-/** Every workspace record type with its parent and published version. */
 export async function fetchModelTypes(
   client: DataClient,
 ): Promise<ModelType[]> {
@@ -84,7 +74,6 @@ export async function fetchModelTypes(
   })
 }
 
-/** The types above `key`, nearest first (a built-in model is not a type). */
 export function typeAncestors(
   types: readonly ModelType[],
   key: string,
@@ -106,7 +95,6 @@ export function typeAncestors(
   return chain
 }
 
-/** The model at the top of `key`'s chain: a built-in key or a root type key. */
 export function typeRoot(types: readonly ModelType[], key: string): string {
   const byKey = new Map(types.map((type) => [type.key, type]))
   let current = key
@@ -123,11 +111,10 @@ export function typeRoot(types: readonly ModelType[], key: string): string {
 
 export interface TypeOption {
   type: ModelType
-  /** 1 for a direct subtype, 2 for its subtype, and so on. */
+
   depth: number
 }
 
-/** Every type below `key`, depth-first in name order. */
 export function typeDescendants(
   types: readonly ModelType[],
   key: string,
@@ -148,7 +135,6 @@ export function typeDescendants(
   return out
 }
 
-/** Types an object of `rootKey` can take: published ones only. */
 export function pickableTypes(
   types: readonly ModelType[],
   rootKey: string,
@@ -158,7 +144,6 @@ export function pickableTypes(
   )
 }
 
-/** The type an object is pinned to, from its `model_version_id`. */
 export function typeForVersion(
   types: readonly ModelType[],
   versionId: string | null | undefined,
@@ -168,7 +153,6 @@ export function typeForVersion(
   return types.find((type) => type.versionIds.includes(versionId)) ?? null
 }
 
-/** Where objects of a type live, from the model at the top of its chain. */
 export function typeHost(types: readonly ModelType[], key: string) {
   const root = typeRoot(types, key)
   const builtIn = builtInModel(root) ?? null
@@ -177,19 +161,11 @@ export function typeHost(types: readonly ModelType[], key: string) {
 }
 
 export interface FieldGroup {
-  /** The model the fields come from. */
   modelKey: string
   modelName: string
   fields: ModelFieldDefinition[]
 }
 
-/**
- * Every field an object of `typeKey` carries, from the top of the chain down:
- * a built-in model's added fields, then each type's published fields. The
- * object's own type reads `pinnedVersionId` when given (an older pin keeps its
- * fields); ancestors read their newest published version, as the database
- * does. A null `typeKey` is the root model alone.
- */
 export async function fetchTypeFields(
   client: DataClient,
   types: readonly ModelType[],
@@ -241,12 +217,6 @@ export function hostTable(host: BuiltInModelHost): TypeHostTable {
   return host === 'record' ? 'records' : host
 }
 
-/**
- * Change an object's type (until it is signed). `values` replaces its added
- * field values, so the caller passes what the new type keeps. A null
- * `typeKey` returns it to the model at the top of the chain. The object gets
- * the new type's own ID.
- */
 export async function setModelType(
   client: DataClient,
   host: BuiltInModelHost,
@@ -268,14 +238,12 @@ export async function setModelType(
   return { identifier: identifier.success ? identifier.data : null }
 }
 
-/** Keys of every field in the groups, for working out what a change drops. */
 export function fieldKeys(groups: readonly FieldGroup[]): Set<string> {
   return new Set(
     groups.flatMap((group) => group.fields.map((field) => field.fieldName)),
   )
 }
 
-/** Values a type change keeps, and the labels of those it drops. */
 export function valuesForType(
   current: ModelFieldRecordValues['customFields'],
   from: readonly FieldGroup[],
@@ -303,12 +271,6 @@ export function valuesForType(
   return { kept, dropped }
 }
 
-/**
- * Save a create form's added fields onto the object it just made. With a
- * subtype picked, the object takes that type (and its ID) and every value at
- * once; otherwise the values are written as usual. Returns the object's ID
- * when the type change gave it a new one.
- */
 export async function saveNewObjectFields(
   client: DataClient,
   model: BuiltInModel,
@@ -336,15 +298,11 @@ export interface TypedObject {
   id: string
   identifier: string
   name: string
-  /** The page that owns the object. */
+
   href: string
   customFields: ModelFieldRecordValues['customFields']
 }
 
-/**
- * The objects of one type (not its subtypes), wherever they live: records of
- * the model at the top of its chain, projects or instruments.
- */
 export async function fetchTypedObjects(
   client: DataClient,
   types: readonly ModelType[],

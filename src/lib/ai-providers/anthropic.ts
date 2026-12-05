@@ -22,12 +22,6 @@ import type {
   ResolvedProviderConfig,
 } from './types'
 
-/**
- * Anthropic Messages API. Kept as a native adapter rather than routing Claude
- * through an OpenAI-compatible shim: the request and usage shapes differ, and
- * a shim would hide provider-specific errors during evaluation.
- */
-
 export type AnthropicContentBlock =
   | { type: 'text'; text: string }
   | {
@@ -35,7 +29,6 @@ export type AnthropicContentBlock =
       source: { type: 'base64'; media_type: string; data: string }
     }
 
-/** A `data:image/png;base64,...` URL as an Anthropic image block, or null. */
 function imageBlock(url: string): AnthropicContentBlock | null {
   const match = /^data:(image\/[a-z]+);base64,(.+)$/.exec(url)
 
@@ -106,8 +99,7 @@ export function buildAnthropicRequest(
         : PROVIDER_SYSTEM_PROMPT,
     messages:
       request.messages && request.messages.length > 0
-        ? // This adapter offers no tools, so only plain turns are sent.
-          request.messages.flatMap((turn) =>
+        ? request.messages.flatMap((turn) =>
             turn.role === 'tool' || 'toolCalls' in turn
               ? []
               : [

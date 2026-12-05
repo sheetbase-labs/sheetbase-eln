@@ -1,23 +1,3 @@
-/**
- * ReUI `timeline`, installed from the pinned Base UI registry (ADR-0055):
- *
- *   pnpm dlx shadcn@latest add @reui/timeline
- *   @reui -> https://reui.io/r/base-nova/{name}.json
- *
- * Copy-and-own source. Two changes, both permitted by ADR-0055 decision 2: the
- * `cn` import is re-pointed from the `cn` package to `#/lib/utils` (the helper
- * that teaches tailwind-merge the Sheetbase type scale), and the published
- * shadcn-nova classes are restyled to the app-3 token vocabulary the v3 kit
- * writes (`text-fg-muted`, `border-border`, `bg-border`, `accent-strong`) and
- * to the app's timeline geometry — a 2rem indicator well carrying an icon, with
- * the connector running through its centre. The restyle is recorded as a cost
- * of adoption in docs/knowledge/design/component-comparison-record.md.
- *
- * Local patches after ADR-0057 (this file is first-party-maintained source; a
- * registry re-sync merges these rather than taking the item over them):
- * - The timeline's context value is memoised, so a step change is the only thing
- *   that re-renders its items through a fresh provider value.
- */
 import {
   createContext,
   useCallback,
@@ -30,13 +10,11 @@ import { useRender } from '@base-ui/react/use-render'
 
 import { cn } from '#/lib/utils'
 
-// Types
 type TimelineContextValue = {
   activeStep: number
   setActiveStep: (step: number) => void
 }
 
-// Context
 const TimelineContext = createContext<TimelineContextValue | undefined>(
   undefined,
 )
@@ -51,7 +29,6 @@ const useTimeline = () => {
   return context
 }
 
-// Components
 interface TimelineProps extends useRender.ComponentProps<'div'> {
   defaultValue?: number
   value?: number
@@ -110,7 +87,6 @@ function Timeline({
   )
 }
 
-// TimelineContent
 function TimelineContent({
   className,
   render,
@@ -130,7 +106,6 @@ function TimelineContent({
   })
 }
 
-// TimelineDate
 type TimelineDateProps = useRender.ComponentProps<'time'>
 
 function TimelineDate({
@@ -155,7 +130,6 @@ function TimelineDate({
   })
 }
 
-// TimelineHeader
 function TimelineHeader({
   className,
   render,
@@ -175,7 +149,6 @@ function TimelineHeader({
   })
 }
 
-// TimelineIndicator
 type TimelineIndicatorProps = useRender.ComponentProps<'div'>
 
 function TimelineIndicator({
@@ -201,7 +174,6 @@ function TimelineIndicator({
   })
 }
 
-// TimelineItem
 interface TimelineItemProps extends useRender.ComponentProps<'div'> {
   step: number
 }
@@ -232,7 +204,6 @@ function TimelineItem({
   })
 }
 
-// TimelineSeparator
 function TimelineSeparator({
   className,
   render,
@@ -256,7 +227,6 @@ function TimelineSeparator({
   })
 }
 
-// TimelineTitle
 function TimelineTitle({
   className,
   render,

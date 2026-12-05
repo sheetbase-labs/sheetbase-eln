@@ -1,4 +1,3 @@
-/** The file tools for the model: read an attached file further, and make a plate run from a reader export. */
 import { toolDef } from '#/lib/assistant-lab-tools.server'
 import {
   attachmentReadSchema,

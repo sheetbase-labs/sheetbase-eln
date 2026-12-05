@@ -1,17 +1,3 @@
-/**
- * R5-SURF-01 — the dataset Used by tab.
- *
- * Result shape: the canonical dependency read model for a dataset,
- * `api.discover_object_dependencies('dataset', <id>)` (CORE-054, extended by
- * MODEL-04). It answers "what references this dataset" from server authority
- * rather than a browser table scan. The dataset's own snapshots
- * (`dataset_version` / `snapshot_of_dataset`) are excluded: they are the
- * dataset's versions, already the Snapshots tab, and are not a *user* of it —
- * Used by lists the objects that depend on the dataset.
- *
- * States are explicit: loading, denied, error, and an honest empty state when
- * nothing references the dataset yet.
- */
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 

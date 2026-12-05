@@ -1,8 +1,3 @@
-/**
- * The search index (api.search_documents): who can see which rows, what each
- * block type contributes, that renames reach the notebooks that mention them,
- * the query syntax, and the filter tree.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -98,7 +93,7 @@ beforeAll(async () => {
        ($1,$3,'SIA','Open project',$4),($2,$3,'SIB','Closed project',$4)`,
     [OPEN, CLOSED, WS, ADMIN],
   )
-  // Everyone sees the open project; only the admin sees the closed one.
+
   await migrator.query(
     `insert into api.project_access(workspace_id,project_id,user_id,can_view,granted_by_user_id)
      values($1,$2,$3,true,$3),($1,$2,$4,true,$3),($1,$2,$5,true,$3),($1,$6,$3,true,$3)
@@ -270,9 +265,7 @@ describe('what each block type contributes', () => {
         [type, JSON.stringify(SAMPLES[type])],
       )
       const text = rows[0].t
-      // Sheet and file blocks name rows that do not exist here, and a plugin
-      // block holds only its plugin's private state, which is not searched;
-      // every other type reads its words straight from the payload.
+
       if (type !== 'sheet' && type !== 'plugin')
         expect(text.toLowerCase()).toContain(
           type === 'dataset_import' || type === 'pipeline_output'
@@ -281,7 +274,7 @@ describe('what each block type contributes', () => {
               ? 'smp-zebra'
               : 'zebra',
         )
-      // Keys and node names are structure, not words.
+
       expect(text).not.toMatch(/\b(paragraph|doc|payload|targetKind|marks)\b/)
     },
   )
@@ -672,7 +665,7 @@ describe('office files embedded in a notebook', () => {
     const admin = await actor(ADMIN)
     const found = await hits(admin, 'okapine')
     expect(found.map((h) => h.identifier)).not.toContain('SI-XLS-EXP')
-    // The file itself still matches on its newest text.
+
     expect(found.map((h) => h.identifier)).toContain('SI-XLS-FILE')
   })
 

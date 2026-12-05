@@ -1,7 +1,3 @@
-/**
- * Bench calculators: molarity, dilution and unit conversion, in notebooks and
- * sheets.
- */
 export const calculators = {
   picker: {
     label: 'Calculator',

@@ -79,7 +79,6 @@ import { draftCopyReducer, initialDraftCopy } from './record-model-draft-state'
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
 
-/** What an author picks; `decimal_places` decides integer or decimal. */
 type FieldKind =
   | 'text'
   | 'number'
@@ -165,7 +164,6 @@ function newId(): string {
   return crypto.randomUUID()
 }
 
-/** One message per field that cannot be saved, keyed by field id. */
 function fieldIssues(fields: ModelVersionField[]): Map<string, string> {
   const issues = new Map<string, string>()
   const live = fields.filter((f) => f.lifecycle !== 'retired')
@@ -224,7 +222,6 @@ function reorder(
   return rest.map((f, i) => ({ ...f, display_order: i + 1 }))
 }
 
-/** Move a field one place within its section, or into the next one. */
 function nudge(
   fields: ModelVersionField[],
   id: string,
@@ -244,13 +241,6 @@ function nudge(
     : reorder(fields, id, live[index + 2]?.id ?? null, fieldSection(neighbour))
 }
 
-/**
- * The ModelEdit board: a record model's open draft as one grid grouped into
- * sections, with the selected field's definition beside it. Edits save to the
- * draft as they are made (when every field is valid); the published version
- * stays in use until the draft is approved. Fields that are already
- * published keep their key and cannot be deleted, only retired.
- */
 export function RecordModelEdit({
   modelKey,
   role,
@@ -555,8 +545,6 @@ function useDraftEditor({
     },
   })
 
-  // Autosave once typing pauses, but never a draft with a field that cannot be
-  // stored: the author fixes it first.
   const { mutate: saveFields, isPending: saving } = save
   useEffect(() => {
     if (!dirty || locked || issues.size > 0 || saving) return
@@ -1499,7 +1487,7 @@ function FieldInspector({
   publishedVersion: number | null
   recordCount: number
   draftVersion: number
-  /** Four other fields already sit in the header. */
+
   headerFull: boolean
   onPatch: (patch: ModelMetadataPatch<ModelVersionField>) => void
   onKind: (kind: FieldKind) => void

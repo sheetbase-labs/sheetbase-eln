@@ -43,7 +43,6 @@ function useRefreshLineage(workspaceId: string) {
     })
 }
 
-/** Where lineage events go, and how long the event stream keeps its history. */
 export function LineageSection({
   workspaceId,
   canManage,
@@ -51,9 +50,11 @@ export function LineageSection({
 }: {
   workspaceId: string
   canManage: boolean
-  /** Stewards see where the stream is read from. */
+
   dataAccess?: boolean
 }) {
+  const queryClient = useQueryClient()
+
   const settings = useQuery({
     queryKey: lineageAdminKeys.settings(workspaceId),
     queryFn: () => listLineageSettingsFn({ data: { workspaceId } }),
@@ -79,7 +80,6 @@ export function LineageSection({
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onSuccess awaits refresh(), whose useRefreshLineage helper invalidates lineageAdminKeys.settings(workspaceId).
   const retry = useMutation({
     mutationFn: (id: string) =>
       retryLineageDeliveriesFn({ data: { workspaceId, id } }),
@@ -88,15 +88,19 @@ export function LineageSection({
         ok: true,
         text: t('settings.lineage.retried', { count: result.requeued }),
       })
-      await refresh()
+      await queryClient.invalidateQueries({
+        queryKey: lineageAdminKeys.settings(workspaceId),
+      })
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onSuccess is refresh(), whose useRefreshLineage helper invalidates lineageAdminKeys.settings(workspaceId).
   const remove = useMutation({
     mutationFn: (id: string) =>
       deleteLineageTargetFn({ data: { workspaceId, id } }),
-    onSuccess: refresh,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: lineageAdminKeys.settings(workspaceId),
+      }),
   })
 
   const columns: RegistryColumn<LineageTargetWire>[] = [

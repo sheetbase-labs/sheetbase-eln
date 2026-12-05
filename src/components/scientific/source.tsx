@@ -2,11 +2,6 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-/**
- * Source badge (DSYS-04). Shows where a sheet column or value comes from —
- * a dataset snapshot, a linked record, a calculation or local entry — at the
- * design's 10px muted treatment; `local` is the one link-coloured case.
- */
 export type SourceKind = 'dataset' | 'record' | 'calc' | 'local'
 
 const SOURCE_ICON: Record<SourceKind, IconName> = {

@@ -1,9 +1,3 @@
-/**
- * Evaluating a calculation runs the table package's formula engine, which is
- * most of the weight of that package. It lives apart from the calculation
- * schemas (`sheet-calculation.ts`) so a page that only reads those does not
- * carry the engine; only the server evaluates.
- */
 import { z } from 'zod'
 
 import type { FieldDefinition } from './field-definition'
@@ -23,10 +17,6 @@ import type {
 } from './sheet-calculation'
 import { buildScientificWorkbook } from './scientific-workbook'
 
-/**
- * Evaluate one semantic row. A1 is parsed only against the definition's fixed
- * dependency-slot order; durable meaning remains the UUID dependency array.
- */
 export function evaluateSheetCalculation(input: {
   calculationId: string
   expression: string

@@ -5,12 +5,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { CellConflictPanel } from '#/components/sheet/cell-conflict-panel'
 import type { CellConflictRow } from '#/components/sheet/cell-conflict-panel'
 
-/**
- * EXP-05.4 cell conflict surface. The panel resolves through the RPC, so
- * stories keep it mounted read-only in practice (nothing is submitted);
- * a settled conflict renders its decision instead of the controls. Author
- * names come from a query the stories leave pending.
- */
 const ME = 'user-me'
 const PRIYA = 'user-priya'
 
@@ -76,24 +70,20 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Both edits with their authors; the reader chooses one and states why. */
 export const Open: Story = {
   render: (args) => <Harness conflict={args.conflict} />,
 }
 
-/** The optional secondary action is hidden when the caller omits it. */
 export const WithAsk: Story = {
   args: { onAsk: () => {}, askLabel: 'Ask Priya' },
   render: (args) => <Harness conflict={args.conflict} />,
 }
 
-/** A remote edit by another user reads as a name, not “You”. */
 export const RemoteIsViewer: Story = {
   args: { currentUserId: PRIYA },
   render: (args) => <Harness conflict={args.conflict} />,
 }
 
-/** Settled conflicts show what was decided and by whom. */
 export const Resolved: Story = {
   args: {
     conflict: openConflict({
@@ -106,7 +96,6 @@ export const Resolved: Story = {
   },
 }
 
-/** No previous value known: the panel does not invent one. */
 export const WithoutPreviousValue: Story = {
   args: { previousValue: undefined },
 }

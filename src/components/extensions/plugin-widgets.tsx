@@ -1,7 +1,3 @@
-/**
- * The cards plugins add to Home. Each is a sandboxed frame under a title that
- * says which plugin it is from; nothing renders when no plugin offers one.
- */
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 import { PluginFrame } from './plugin-frame'

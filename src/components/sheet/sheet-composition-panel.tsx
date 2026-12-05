@@ -1,8 +1,3 @@
-/**
- * Details: what the sheet is made of. Each source with the columns it brings,
- * the sheet's own columns (which can be offered to a dataset), the
- * calculations, how rows are matched and where the sheet came from.
- */
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
@@ -22,7 +17,6 @@ const ORIGIN_ICON: Record<CanonicalSheetGridColumn['origin'], IconName> = {
   calculation: 'sigma',
 }
 
-/** Columns grouped by what owns them, in the order the sheet shows them. */
 function compositionParts(
   columns: readonly CanonicalSheetGridColumn[],
 ): CompositionPart[] {
@@ -62,11 +56,11 @@ export function SheetCompositionPanel({
   onAddToDataset,
 }: {
   columns: readonly CanonicalSheetGridColumn[]
-  /** Labels of the columns rows are matched on; empty when rows are the sheet's own. */
+
   rowsMatchedOn: readonly string[]
-  /** Where the sheet came from: a definition, a duplicate or ad hoc. */
+
   from: string
-  /** Offer one of the sheet's own columns to a dataset; absent when it can't. */
+
   onAddToDataset?: (columns: readonly CanonicalSheetGridColumn[]) => void
 }) {
   const parts = compositionParts(columns)
@@ -122,10 +116,6 @@ export function SheetCompositionPanel({
   )
 }
 
-/**
- * Details: how the sheet's dataset columns follow the dataset (live or pinned
- * to a snapshot) and whether editing asks for a reason.
- */
 export function SheetBindingCards({
   pinned,
   live,

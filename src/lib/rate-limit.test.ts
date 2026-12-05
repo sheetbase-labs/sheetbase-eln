@@ -19,7 +19,7 @@ describe('fixed-window rate limiter', () => {
     const t = 1_000_000
     expect(limiter.hit('k', t).allowed).toBe(true)
     expect(limiter.hit('k', t).allowed).toBe(false)
-    // 60 s later: a new window.
+
     expect(limiter.hit('k', t + 61_000).allowed).toBe(true)
   })
 
@@ -53,18 +53,15 @@ describe('rate limiter memory bound', () => {
     const first = 0
     const second = 61_000
 
-    // Enough principals in one window to cross the sweep threshold.
     for (let i = 0; i <= 10_001; i += 1) limiter.hit(`old-${i}`, first)
     expect(limiter.hit('old-0', first).allowed).toBe(false)
 
-    // The first new principal in the next window triggers the sweep.
     expect(limiter.hit('new-0', second).allowed).toBe(true)
     expect(limiter.hit('new-0', second).allowed).toBe(false)
-    // Swept principals start a fresh window.
+
     expect(limiter.hit('old-0', second).allowed).toBe(true)
     expect(limiter.hit('old-0', second).allowed).toBe(false)
 
-    // Further new principals in the same window are still counted.
     for (let i = 1; i <= 10_001; i += 1) limiter.hit(`new-${i}`, second)
     expect(limiter.hit('new-10001', second).allowed).toBe(false)
     expect(limiter.hit('new-0', second).allowed).toBe(false)

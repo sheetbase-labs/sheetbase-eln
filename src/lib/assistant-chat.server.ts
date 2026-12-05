@@ -10,17 +10,6 @@ import { resolveAssistantRuntime } from './assistant-actions'
 import { ModelGatewayError } from './ai-gateway'
 import { logger, redact } from './logger'
 
-/**
- * POST /api/assistant/chat — one streamed assistant turn.
- *
- * The body carries the conversation so far plus the page's stable object ids;
- * the actor, workspace, policy and provider come from the verified session,
- * exactly as for the one-shot assistant. The answer streams back as AI SDK UI
- * message parts, with sources and usage as message metadata. Every call still
- * goes through the governed gateway: budget checked before the first byte,
- * usage recorded when the stream ends, no retries, hash-only telemetry.
- */
-
 function json(status: number, message: string): Response {
   return new Response(JSON.stringify({ message }), {
     status,
@@ -28,7 +17,6 @@ function json(status: number, message: string): Response {
   })
 }
 
-/** A turn that cannot start is reported as an error part, so the chat shows it inline. */
 function failureResponse(message: string): Response {
   const stream = createUIMessageStream<AssistantUIMessage>({
     execute: ({ writer }) => {
@@ -97,8 +85,7 @@ export async function handleAssistantChat(request: Request): Promise<Response> {
       }
 
       writer.write({ type: 'start', messageMetadata: metadata })
-      // Text before and after a lookup are separate parts, so a "let me
-      // check" line never runs into the final answer.
+
       let textId: string | null = null
       let textCount = 0
 

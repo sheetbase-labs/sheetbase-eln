@@ -3,8 +3,6 @@ import { Outlet, createFileRoute } from '@tanstack/react-router'
 import { SectionTabs } from './-section-tabs'
 import { t } from '#/copy'
 
-/** The Data tab: what the experiment produced. Datasets, results, files and
- * the records it is linked to, one section each. */
 export const Route = createFileRoute('/experiments/$expId/data')({
   component: DataTab,
 })

@@ -99,7 +99,6 @@ describe('MCP lab actions', () => {
     ).not.toContain(LAB_ACT_TOOL_NAME)
   })
 
-  /** An RPC double: the database decides the level, everything else answers `reply`. */
   function guarded(
     status: 'pending' | 'approved' | 'refused',
     reply: z.JSONType = { id: ORDER_ID },
@@ -144,7 +143,6 @@ describe('MCP lab actions', () => {
   it('offers the core actions under the scope the API already asks for', async () => {
     const rpc = guarded('approved')
 
-    // archive_record needs projects:write, which lab scopes alone do not give.
     const refused = await call(
       {
         action: 'archive_record',
@@ -169,7 +167,7 @@ describe('MCP lab actions', () => {
       p_record_id: ORDER_ID,
       p_expected_metadata_version: 1,
     })
-    // A token with only projects:write is offered the tool too.
+
     expect(await toolNames(ctx({ scopes: ['projects:write'] }))).toContain(
       LAB_ACT_TOOL_NAME,
     )

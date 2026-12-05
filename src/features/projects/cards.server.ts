@@ -42,13 +42,7 @@ import type {
 } from '#/lib/assistant-proposals'
 import type { DataClient } from '#/lib/data-client'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
-
-/**
- * Cards for projects, folders, following, the audit check and SQL logins (see
- * `assistant.ts`). Each builder finds what the model named under the signed-in
- * person's own access and returns a card that says exactly what will change.
- * Nothing is written here; the button calls the ordinary RPC.
- */
+import type { ToolArguments } from '../define.server'
 
 export type ProjectsOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -340,7 +334,6 @@ type Details = {
   startedOn?: string
 }
 
-/** Turns the details the model named into RPC arguments and card lines. */
 async function resolveDetails(
   client: DataClient,
   input: Details,
@@ -410,8 +403,8 @@ const ITEM_TABLES = {
 
 export async function buildProjectsProposal(
   name: ProjectsProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<ProjectsOutcome> {
   const { client, workspaceId } = context

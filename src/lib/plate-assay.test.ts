@@ -24,7 +24,6 @@ function lcg(seed: number) {
   }
 }
 
-/** A 384-well plate: column 1 negative (high signal), column 24 positive (low), rest samples. */
 function screenPlate(seed = 1) {
   const noise = lcg(seed)
   const wells: AssayWell[] = []
@@ -46,7 +45,7 @@ function screenPlate(seed = 1) {
           role: 'sample',
           sampleLabel: `S${r}-${c}`,
         })
-        // Row 3 is strongly inhibiting, the rest are inactive.
+
         readout[code] = (r === 3 ? 150 : 1000) + noise() * 40
       }
     }
@@ -199,8 +198,6 @@ describe('dose–response and potency across plates', () => {
       }
     })
 
-    // The µM plate's doses are in µM, but its curve was generated from nM doses,
-    // so only check the machinery: three plates, molar, plausible geometric mean.
     const s = summarisePotency(plates)
     expect(s).toHaveLength(1)
     expect(s[0].n).toBe(3)

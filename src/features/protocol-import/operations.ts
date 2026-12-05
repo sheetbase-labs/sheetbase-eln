@@ -1,9 +1,3 @@
-/**
- * Bring a protocol written elsewhere in as a draft protocol of the lab's own.
- * Nothing is fetched here: the caller (a person, a token, a pipeline, or the
- * protocols.io plugin) hands over the title and steps. The assistant reaches it
- * through plugin operations that read the source and then run this, as a card.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 

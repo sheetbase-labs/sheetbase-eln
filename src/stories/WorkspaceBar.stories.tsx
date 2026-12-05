@@ -7,11 +7,6 @@ import { WorkspaceTabStrip } from '#/components/workspace/workspace-tabs'
 import type { LayoutPreset } from '#/lib/pane-tree'
 import { LAYOUTS, TABS } from './workspace-fixtures'
 
-/**
- * The workspace's tab strip: one tab per arrangement of panes, a layout preset
- * picker, the shelf toggle and saved or team layouts. Double-click a tab to
- * rename it.
- */
 const meta = {
   title: 'Workspace/Bar',
   component: WorkspaceBar,
@@ -52,7 +47,6 @@ export const ShelfOpen: Story = { args: { shelfOpen: true, shelfCount: 3 } }
 
 export const TeamLayouts: Story = { args: { teamLayouts: LAYOUTS } }
 
-/** Every preset the layout menu offers. */
 const GLYPH_PRESETS: readonly LayoutPreset[] = [
   'single',
   'columns-2',
@@ -61,7 +55,6 @@ const GLYPH_PRESETS: readonly LayoutPreset[] = [
   'rows-2',
 ]
 
-/** The 14px glyph that shows how each preset tiles its panes. */
 export const Glyphs: Story = {
   render: () => (
     <div className="flex gap-3">
@@ -74,7 +67,6 @@ export const Glyphs: Story = {
 
 const noop = () => {}
 
-/** The tab strip on its own: an active tab, a dirty tab and its close button. */
 export const TabStrip: Story = {
   render: () => (
     <div className="mx-wsbar">
@@ -93,7 +85,6 @@ export const TabStrip: Story = {
   ),
 }
 
-/** A tab renamed in place; the bar opens this state on double-click. */
 export const RenameTab: Story = {
   render: () => (
     <div className="mx-wsbar">
@@ -112,7 +103,6 @@ export const RenameTab: Story = {
   ),
 }
 
-/** The saved and team layouts menu, opened from its trigger. */
 export const LayoutMenu: Story = {
   render: () => (
     <div className="mx-wsbar">
@@ -130,7 +120,6 @@ export const LayoutMenu: Story = {
   ),
 }
 
-/** The preset picker with the two-column tiling pressed. */
 export const Presets: Story = {
   render: () => (
     <div className="mx-wsbar">

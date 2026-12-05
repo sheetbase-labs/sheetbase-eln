@@ -25,12 +25,6 @@ const KIND_LABEL: Record<SheetRecordActionKind, string> = {
   'open-record': 'Open record',
 }
 
-/**
- * CORE-04.9 / CORE-05.3: UI visibility follows Definition `actions`.
- * Server Record RPCs distinguish `record.link` (search / batch link) from
- * `record.create` (inline create and batch create). Current role mapping
- * still grants both to every unsuspended member.
- */
 export function resolveSheetRecordActions(
   configuration:
     Pick<SheetDefinitionConfiguration, 'actions'> | null | undefined,

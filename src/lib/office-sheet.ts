@@ -1,16 +1,3 @@
-/**
- * Making a Sheetbase sheet from a worksheet of an attached Excel or LibreOffice
- * file.
- *
- * The reader pulls cell values and formulas out of an .xlsx (or values out of an
- * .ods) without evaluating anything. The builder then turns one worksheet into
- * the state of an ad-hoc sheet: the first row names the columns and each column
- * gets the narrowest type its values fit. A sheet made this way holds values:
- * a formula column keeps the numbers Excel last calculated (an ad-hoc sheet
- * has no definition to evaluate calculations against), and the builder names
- * those columns and their formulas so the person is told what did not stay
- * live.
- */
 import { unzipSync } from 'fflate'
 import { z } from 'zod'
 
@@ -20,15 +7,14 @@ import { wellFromText } from '#/lib/well-person'
 import type { SheetInstanceState } from '#/lib/sheet-instance'
 
 export interface OfficeCell {
-  /** What the cell shows: text, a number, a boolean or an ISO date. Null when empty. */
   value: string | number | boolean | null
-  /** The formula as written, without the leading `=`. */
+
   formula?: string
 }
 
 export interface OfficeSheet {
   name: string
-  /** Row-major, 0-based; `rows[r][c]` is the cell at row r+1, column c. */
+
   rows: Array<Array<OfficeCell | undefined> | undefined>
 }
 
@@ -36,10 +22,6 @@ export class OfficeSheetError extends Error {}
 
 const UNZIP_MAX_BYTES = 64 * 1024 * 1024
 const MAX_CELLS = 2_000_000
-
-// ---------------------------------------------------------------------------
-// Reading
-// ---------------------------------------------------------------------------
 
 const XML_ENTITIES = new Map([
   ['amp', '&'],
@@ -49,7 +31,6 @@ const XML_ENTITIES = new Map([
   ['apos', "'"],
 ])
 
-/** A regex group that took no part in the match is undefined, whatever the type says. */
 function optionalGroup(
   match: RegExpMatchArray,
   index: number,
@@ -152,7 +133,6 @@ function isDateFormat(numFmtId: number, code: string): boolean {
   return /[ymdhs]/i.test(code) && !/[[\]]/.test(code) && !/^0|#/.test(code)
 }
 
-/** Indexes of the cell formats that show a date (cell style `s`). */
 function dateStyles(xml: string): Set<number> {
   const custom = new Map<number, string>()
 
@@ -182,7 +162,6 @@ function serialToIso(serial: number): string {
   return new Date(ms).toISOString().slice(0, 10)
 }
 
-/** Move the relative references of a formula by whole rows and columns. */
 export function shiftFormula(
   formula: string,
   rowDelta: number,
@@ -203,18 +182,13 @@ interface Reference {
   col: number
   absRow: boolean
   row: number
-  /** The reference sits after `!`: it names another worksheet. */
+
   foreign: boolean
 }
 
 const REFERENCE =
   /(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(.])/g
 
-/**
- * Rewrite every cell reference of a formula, leaving string literals, function
- * names and quoted sheet names alone. A rewrite that returns null leaves the
- * reference as written.
- */
 function mapReferences(
   formula: string,
   rewrite: (ref: Reference) => string | null,
@@ -243,7 +217,7 @@ function mapReferences(
     REFERENCE.lastIndex = i
     const match = REFERENCE.exec(formula)
     const upto = match ? match.index : formula.length
-    // Copy plain text up to the next reference or quote.
+
     const nextQuote = formula.slice(i).search(/["']/)
     const stop = nextQuote === -1 ? upto : Math.min(upto, i + nextQuote)
 
@@ -382,7 +356,6 @@ function parseWorksheet(
         }
       }
 
-      // A formula that points at no cell (`TRUE()`, `2*3`) is just a value.
       if (formula !== undefined && !hasReference(formula)) formula = undefined
 
       if (value === null && formula === undefined) continue
@@ -542,14 +515,12 @@ export const XLSX_MEDIA_TYPE =
 
 export const ODS_MEDIA_TYPE = 'application/vnd.oasis.opendocument.spreadsheet'
 
-/** Whether a file can be made into a sheet. */
 export function canMakeSheet(mediaType: string): boolean {
   const type = mediaType.trim().toLowerCase()
 
   return type === XLSX_MEDIA_TYPE || type === ODS_MEDIA_TYPE
 }
 
-/** The worksheets of an .xlsx or .ods file that hold anything. */
 export function readOfficeSheets(
   bytes: Uint8Array,
   mediaType: string,
@@ -564,20 +535,13 @@ export function readOfficeSheets(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Building
-// ---------------------------------------------------------------------------
-
 export interface MadeSheet {
   state: SheetInstanceState
-  /**
-   * Columns that held formulas in the file. Their last calculated values were
-   * kept; `example` is the formula of the first filled cell.
-   */
+
   formulaColumns: Array<{ label: string; example: string }>
   rowCount: number
   columnCount: number
-  /** Data rows left out because the sheet holds at most this many. */
+
   skippedRows: number
   skippedColumns: number
 }
@@ -592,7 +556,6 @@ const display = (value: OfficeCell['value'] | undefined): string =>
 const emptyCell = (cell: OfficeCell | undefined) =>
   !cell || (cell.value === null && cell.formula === undefined)
 
-/** The field definition this builder writes into a sheet's state. */
 type SheetFieldDefinition = SheetInstanceState['localFields'][number]
 
 function field(input: {
@@ -622,7 +585,6 @@ function field(input: {
   }
 }
 
-/** One worksheet as the state of a new ad-hoc sheet. */
 export function buildSheetState(
   sheet: OfficeSheet,
   options: { newId?: () => string } = {},
@@ -659,7 +621,6 @@ export function buildSheetState(
   const skippedRows = Math.max(0, dataRows.length - SHEET_MAX_ROWS)
   dataRows = dataRows.slice(0, SHEET_MAX_ROWS)
 
-  // Headers become labels and keys.
   const taken = new Set<string>()
 
   const meta = columns.map((c) => {
@@ -733,7 +694,6 @@ export function buildSheetState(
     })
   }
 
-  // Rows with nothing in them still count as rows of the sheet.
   for (const id of rowIds) values[id] ??= {}
 
   const order = meta.map((m) => m.id)
@@ -755,7 +715,6 @@ export function buildSheetState(
     provenance: { createdFrom: 'ad_hoc' },
   }
 
-  // A sheet's state may not pass 1 MB: drop rows from the end until it fits.
   let kept = rowIds.length
   let extraSkipped = 0
 

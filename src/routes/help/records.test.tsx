@@ -45,7 +45,6 @@ describe('HelpRecords', () => {
       screen.getByRole('link', { name: 'Help' }).getAttribute('href'),
     ).toBe('/help')
 
-    // The help index must not advertise anchors retired by the reference port.
     for (const topic of helpTopics) {
       if (topic.hash) expect(document.getElementById(topic.hash)).not.toBeNull()
     }

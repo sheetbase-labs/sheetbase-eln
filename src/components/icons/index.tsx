@@ -9,10 +9,6 @@ export { ICON_NAMES, ICONS } from './icon-map'
 
 export type { IconName } from './icon-map'
 
-/**
- * The icon component: renders one of the app's icons (chosen by name in the
- * map module) at 16px by default, with a 1.5px stroke and the text colour.
- */
 export interface IconProps extends Omit<
   React.SVGProps<SVGSVGElement>,
   'ref' | 'name'

@@ -9,11 +9,6 @@ const key = z.string().regex(/^[a-z][a-z0-9_]{0,59}$/)
 const label = z.string().trim().min(1).max(200)
 const order = z.number().int().positive()
 
-/**
- * What a template can ask of a part before it opens. A template has no tables
- * or steps of its own to point at yet, so it waits on an earlier part, on
- * samples being linked or on a field being set.
- */
 export const templateGateConditionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('part_done'), partId: uuid }),
   z.strictObject({
@@ -27,19 +22,17 @@ export const templateGateConditionSchema = z.discriminatedUnion('kind', [
   }),
 ])
 
-/** A part of the experiment a template makes: one day of a longer notebook. */
 export const notebookTemplatePartSchema = z.strictObject({
   id: uuid,
   title: label,
   dayOffset: z.number().int().min(0).max(3650),
-  /** The part opens when all of these hold. Stays on every experiment made from the template. */
+
   opensWhen: z.array(templateGateConditionSchema).max(12).optional(),
   gateMode: z.enum(['warn', 'block']).optional(),
-  /** The steps of the part are done in order. */
+
   stepsInOrder: z.boolean().optional(),
 })
 
-/** The notebook blocks a template can carry as they are. */
 export const TEMPLATE_NARRATIVE_BLOCK_TYPES = [
   'rich_text',
   'checklist',
@@ -104,7 +97,7 @@ export const notebookTemplateConfigurationSchema = z
     formatVersion: z.literal(NOTEBOOK_TEMPLATE_CONFIGURATION_FORMAT_VERSION),
     parameters: z.array(parameterSchema).max(64),
     parts: z.array(notebookTemplatePartSchema).max(60).optional(),
-    /** Each part is signed when its steps are done. Unset follows Regulated lab. */
+
     signOffParts: z.boolean().optional(),
     placements: z.array(notebookTemplatePlacementSchema).max(256),
   })
@@ -187,9 +180,8 @@ export type NotebookTemplatePlacement = z.infer<
   typeof notebookTemplatePlacementSchema
 >
 
-export function parseNotebookTemplateConfiguration(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The stored template configuration reaches this function as raw JSONB; parsing it is exactly what this boundary does.
-  value: unknown,
+export function parseNotebookTemplateConfiguration<Value>(
+  value: Value,
 ): NotebookTemplateConfiguration {
   return notebookTemplateConfigurationSchema.parse(value)
 }

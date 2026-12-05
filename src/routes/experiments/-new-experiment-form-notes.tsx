@@ -4,7 +4,6 @@ import { Button } from '#/components/ui/button'
 import { Muted } from '#/components/ui/layout'
 import { rich, t } from '#/copy'
 
-/** The reads behind the form, said at the foot of it so the author can retry. */
 export function FormNotes({
   createError,
   projectsLoading,

@@ -1,6 +1,3 @@
-/**
- * One stocktake: the walk while it is open, the summary once it is finished.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -172,8 +169,6 @@ function OpenCount({
 
   const [pickedBox, setPickedBox] = useState<string | null>(null)
 
-  // A count of one box is always standing at that box; a count of a rack or
-  // freezer with one box in it has nowhere else to stand.
   const standingAt =
     pickedBox ??
     (stocktake.scopeLevel === 'box' ? stocktake.scopeId : null) ??
@@ -441,7 +436,6 @@ function OpenCount({
   )
 }
 
-/** Where the count stands, how far it has got, and the box being counted. */
 function StandingAtHeader({
   stocktake,
   boxes,
@@ -524,7 +518,6 @@ function StandingAtHeader({
   )
 }
 
-/** The scanner, what the last scan said, and the two ways to close the count. */
 function ScanPanel({
   code,
   onCodeChange,
@@ -581,7 +574,6 @@ function ScanPanel({
   )
 }
 
-/** The tab strip and the rows of the tab it shows. */
 function CountTable({
   tab,
   onTabChange,
@@ -666,7 +658,6 @@ function CountTable({
   )
 }
 
-/** One confirmation a count asks for: finishing it, or calling it off. */
 function ConfirmCount({
   open,
   onOpenChange,
@@ -706,7 +697,6 @@ function ConfirmCount({
   )
 }
 
-/** The sentence a scan earns, in the words of what it found. */
 interface ScanSentence {
   tone: 'ok' | 'warn'
   text: string

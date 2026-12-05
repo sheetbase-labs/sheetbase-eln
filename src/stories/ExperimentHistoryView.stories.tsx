@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { ExperimentHistoryView } from '#/components/audit/experiment-history'
 import type { AuditEventWire } from '#/lib/audit-history'
 
-/**
- * The presentational half of the experiment audit trail: the table, its
- * category filters, the actor filter and the CSV export link. It takes the
- * events directly, so no query client is needed here.
- */
 const RECORD_ID = '0198d970-e266-4000-8000-0000000000a1'
 const IDENTIFIER = 'EXP-2026-0042'
 
@@ -101,15 +96,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Category counts, the actor filter and the export link. */
 export const Default: Story = {}
 
-/** An empty stream still renders the table chrome with zero counts. */
 export const Empty: Story = {
   args: { events: [], snapshotBefore: 1 },
 }
 
-/** Events from a credential rather than a person are attributed as such. */
 export const ApiCredential: Story = {
   args: {
     events: [
@@ -123,7 +115,6 @@ export const ApiCredential: Story = {
   },
 }
 
-/** A long captured value is shown in full when its row is selected. */
 export const LongValues: Story = {
   args: {
     events: [

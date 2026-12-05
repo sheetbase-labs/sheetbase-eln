@@ -1,4 +1,3 @@
-/** Projects tools for the model: a read that answers, and cards that propose. */
 import {
   buildProjectsProposal,
   isProjectsProposalTool,

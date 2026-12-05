@@ -1,15 +1,3 @@
-/**
- * The dataset Snapshots tab's reads, state and writes.
- *
- * DSET-03.1: retention, producer, hash and cited-by are read from the model.
- * DSET-03.3 adds the manual "Create snapshot" action and the comparison point.
- * DSET-04.3 adds the prune warning with a reason-bearing "Keep", and the
- * tombstone state for a snapshot whose rows the retention job removed.
- *
- * The route file describes the screen; this module owns which snapshot is
- * selected, the Dataset revision the manual snapshot is checked against, and
- * the two writes it can make.
- */
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DialogRootActions } from '@base-ui/react/dialog'
@@ -33,31 +21,23 @@ import { keepDatasetVersion } from '#/lib/dataset-explorer-data'
 import { snapshotDataset } from '#/lib/dataset-product'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { formatDate } from '#/lib/format-date'
-import { datasetVersionsQueryKey, useDatasetVersions } from '../$datasetId'
+import { datasetVersionsQueryKey } from '../-dataset-search'
+import { useDatasetVersions } from '../$datasetId'
 
-/** One inspector row: a label and what it reads. */
 export type SnapshotProperty = [string, React.ReactNode]
 
-/** The "Previous" row, when there is an earlier snapshot. */
 export function previousRows(
   previous: SnapshotVersion | undefined,
 ): SnapshotProperty[] {
   return previous ? [[t('common.actions.previous'), previous.label]] : []
 }
 
-/** The "Rows removed" row, when the retention job took this snapshot's rows. */
 export function removedRows(rowsRemovedAt: string | null): SnapshotProperty[] {
   return rowsRemovedAt
     ? [[t('data.datasetSnapshots.rowsRemoved'), formatDate(rowsRemovedAt)]]
     : []
 }
 
-/**
- * Why "Create snapshot" is disabled, or null when it is enabled.
- *
- * A failed read is not an archive state: say which it is, so the disabled
- * action does not blame the dataset's lifecycle for a broken request.
- */
 export function snapshotDisabledReason(input: {
   canWrite: boolean
   loading: boolean
@@ -79,22 +59,20 @@ export function snapshotDisabledReason(input: {
   return null
 }
 
-/** Who is looking at the tab, and with what authority. */
 export interface SnapshotsViewer {
   workspace?: { id?: string; role?: string } | null
   user: { name: string }
 }
 
-/** Everything the Snapshots tab reads, derives and can write. */
 export function useSnapshotsScreen(input: {
   datasetId: string
   viewer: SnapshotsViewer
 }) {
   const { datasetId, viewer } = input
   const queryClient = useQueryClient()
-  const versions = useDatasetVersions(datasetId)
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion -- `dataset_version_list` returns DatasetVersionSummary rows (see listDatasetVersionSummaries); the shared query still names that payload with its older DatasetVersion type, so only the name differs.
-  const rows = (versions.data ?? []) as unknown as SnapshotVersion[]
+  const versions = useDatasetVersions<SnapshotVersion>(datasetId)
+
+  const rows = versions.data ?? []
   const [selected, setSelected] = useState<string | null>(null)
 
   const { rowSelection, onRowSelectionChange } = useRowFocus(
@@ -109,9 +87,6 @@ export function useSnapshotsScreen(input: {
   const current = rows.find((v) => v.id === selected) ?? rows.at(0)
   const producingRun = useRunForDatasetVersion(current?.id)
 
-  // The manual snapshot RPC is optimistically concurrent-checked, so the
-  // action needs the Dataset's current revision. Read it here rather than
-  // trusting a cached list row.
   const datasetQuery = useQuery({
     queryKey: ['ui-port', 'dataset-revision', datasetId],
     queryFn: async () => {
@@ -128,12 +103,6 @@ export function useSnapshotsScreen(input: {
     },
   })
 
-  // base-ui keeps a closed popup in the document until a frame has painted past
-  // its exit transition. A hidden or throttled tab may never deliver that frame,
-  // which leaves the closed dialog on screen with live controls — clicking
-  // "Save snapshot" again would then write a second snapshot. Unmounting on
-  // close is base-ui's documented way to take the dialog out of the document
-  // immediately, so a closed confirmation can never be submitted twice.
   const createDialogActions = useRef<DialogRootActions | null>(null)
   const keepDialogActions = useRef<DialogRootActions | null>(null)
 
@@ -141,7 +110,7 @@ export function useSnapshotsScreen(input: {
 
   const create = useMutation({
     // SAFETY: the create button is enabled only when `canSnapshot`, which
-    // requires a loaded revision, so the dialog cannot submit without one.
+
     mutationFn: (label: string) =>
       snapshotDataset(notebookDataClient, {
         datasetId,
@@ -229,7 +198,6 @@ export function useSnapshotsScreen(input: {
       ? compareWith
       : (previous?.id ?? others.at(0)?.id ?? null)
 
-  /** Keep the snapshot a prune warning names, when the list still holds it. */
   const requestKeep = (versionId: string) => {
     const target = rows.find((v) => v.id === versionId)
 

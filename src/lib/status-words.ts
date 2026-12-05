@@ -2,16 +2,6 @@ import { t } from '#/copy'
 import type { Tone } from '#/components/ui/status'
 import { workflowStatusEntry } from '#/lib/workflow-words'
 
-/**
- * The one way a stored status reads. A record's status is stored as a key
- * (`in_review`, `active`, `on_hold`); every list, header, peek and assistant
- * answer shows it through `statusWord`, so it reads "In review" everywhere and
- * never as the raw key. `statusTone` picks the ring that goes beside it.
- *
- * Kinds that word their lifecycle their own way (samples say "Stored", not
- * "Available") keep their own vocabulary and are asked for by `kind`.
- */
-
 const WORDS = {
   draft: () => t('common.status.draft'),
   planned: () => t('common.status.planned'),
@@ -103,17 +93,12 @@ function keyOf(status: string): string {
     .replace(/[\s-]+/g, '_')
 }
 
-/**
- * A status as words: "In review" for `in_review`, "Active" for `active`. A
- * status the app does not know still reads as a sentence-case phrase, never
- * as its stored key.
- */
 export function statusWord(
   status: string | null | undefined,
   kind?: string | null,
 ): string {
   if (!status) return '—'
-  // A lab's own workflow words its statuses first.
+
   const own = workflowStatusEntry(status, kind)
 
   if (own) return own.label
@@ -127,13 +112,12 @@ export function statusWord(
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : '—'
 }
 
-/** The ring beside a status: in progress, in review, done, needs attention. */
 export function statusTone(
   status: string | null | undefined,
   kind?: string | null,
 ): Tone {
   if (!status) return 'none'
-  // A lab's own workflow rings its statuses by category.
+
   const own = workflowStatusEntry(status, kind)
 
   if (own) return own.tone
@@ -146,11 +130,6 @@ export function statusTone(
     : 'none'
 }
 
-/**
- * The words for one side of a status move. The server sends a label only when
- * the lab's workflow names the status; otherwise it repeats the stored key,
- * which reads as a code ("planned"), so that falls back to `statusWord`.
- */
 export function moveWord(
   label: string | null | undefined,
   key: string,

@@ -8,7 +8,6 @@ import type { SectionLayoutMode } from './section-layout'
 import { Sheet, SheetContent } from './sheet'
 import { cn } from '#/lib/utils'
 
-// Page structure: header plane, content, inspector (right = properties and provenance).
 export function PageHeader({
   trail,
   title,
@@ -22,44 +21,20 @@ export function PageHeader({
   wrapTitle = false,
   className,
 }: {
-  /**
-   * The page's location as data, rendered by `Breadcrumb`: `ol`/`li`, a
-   * separator the accessibility tree does not read, and `aria-current="page"`
-   * on the crumb you are on.
-   */
   trail?: readonly Crumb[]
   title: React.ReactNode
   meta?: React.ReactNode
   actions?: React.ReactNode
   tabs?: React.ReactNode
-  /**
-   * One line about the page's state (in review, expiring, read-only) between
-   * the meta and the tabs. It takes the place of banners stacked above the
-   * content, so the page says its state once, where the eye already is.
-   */
+
   notice?: React.ReactNode
-  /**
-   * Heading level for `title`. Only for a header that sits under another
-   * page's H1 — the client portal's project header, where the topbar owns the
-   * page heading.
-   */
+
   titleLevel?: 1 | 2 | 3
-  /**
-   * The name the pane tab and browser tab use when the heading says more
-   * than the page's name, such as Home's "Good morning, Gareth".
-   */
+
   paneTitle?: string
-  /**
-   * A phone header that gives the screen back to the page: the title on one
-   * line with the actions beside it, one meta line, then the tabs. Scrolling
-   * down folds it to the title and the actions; scrolling up brings it back.
-   * Desktop is unchanged.
-   */
+
   compact?: boolean
-  /**
-   * Let a long title run to a second line instead of ending in an ellipsis:
-   * a record's name is how people tell it apart, so it is shown whole.
-   */
+
   wrapTitle?: boolean
   className?: string
 }) {
@@ -198,11 +173,7 @@ function HeaderActions({
         'col-start-2 row-start-1 flex max-w-full flex-wrap justify-end gap-2',
         compact
           ? 'max-md:flex-nowrap max-md:items-center'
-          : // Phone: the actions take a row of their own under the facts, the
-            // main action filling it and the quiet ones (favourite, ⋯) sitting
-            // together after it, so no icon floats alone. With no main action the
-            // quiet ones sit beside the title instead of alone on a row.
-            'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-0 max-md:[&>[data-variant=primary]]:flex-1',
+          : 'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-0 max-md:[&>[data-variant=primary]]:flex-1',
       )}
     >
       {children}
@@ -229,8 +200,7 @@ function HeaderMeta({
       data-page-meta
       className={cn(
         'col-span-2 row-start-2 flex min-w-0 items-center gap-x-3.5 gap-y-1 text-label text-fg-muted md:flex-wrap',
-        // On a phone the facts stay on one line; the ones that do not fit are
-        // left out whole (the side panel has them) rather than cut off.
+
         'max-md:w-full max-md:flex-nowrap max-md:overflow-hidden max-md:whitespace-nowrap max-md:[&>*]:shrink-0 [&>[data-fit-hidden]]:hidden',
         compact && 'max-md:group-data-[collapsed]/header:hidden',
       )}
@@ -240,11 +210,6 @@ function HeaderMeta({
   )
 }
 
-/**
- * Keeps a one-line meta row honest: any fact that would run past the right
- * edge is hidden whole, so nothing is ever shown half-cut. Wrapping rows (a
- * computer) never overflow, so nothing is hidden there.
- */
 function useFitMeta(rail: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = rail.current
@@ -308,12 +273,6 @@ function HeaderTabs({
   )
 }
 
-/**
- * Whether a compact header has folded away. Scrolling down through the page
- * below it folds it; scrolling back up, or reaching the top, unfolds it. The
- * gaps between the two thresholds keep it from flickering as its own height
- * moves the content.
- */
 function useCollapsedOnScroll(
   header: React.RefObject<HTMLElement | null>,
   enabled: boolean,
@@ -324,10 +283,7 @@ function useCollapsedOnScroll(
 
     if (!enabled || !root) return
     const last = new WeakMap<EventTarget, number>()
-    // Folding the header changes the height of the page under it, which moves
-    // the scroll position by itself. Those scrolls are the layout settling,
-    // not the person scrolling, so they are ignored for a moment after each
-    // change; otherwise the header can fold and unfold in a loop.
+
     let settledAt = 0
 
     const change = (next: boolean) => {
@@ -354,8 +310,6 @@ function useCollapsedOnScroll(
       const previous = last.get(target) ?? 0
       last.set(target, top)
 
-      // While writing, the page scrolls to keep the caret in view; the header
-      // stays as it is rather than moving under the person's hands.
       if (typing() || Date.now() < settledAt) return
 
       if (top < 24) change(false)
@@ -371,11 +325,6 @@ function useCollapsedOnScroll(
   return enabled && collapsed
 }
 
-/**
- * True while the person is reading down a page. The floating Details button
- * folds away then, so it never sits over the text or table they are reading,
- * and comes back as soon as they scroll up or stop at the top.
- */
 function useTuckedAwayWhileScrollingDown(enabled: boolean): boolean {
   const [tucked, setTucked] = useState(false)
 
@@ -398,8 +347,6 @@ function useTuckedAwayWhileScrollingDown(enabled: boolean): boolean {
       setTucked(y > before && y > 80)
     }
 
-    // Scroll does not bubble: listen in the capture phase to hear the page's
-    // own scroller, wherever it is.
     window.addEventListener('scroll', onScroll, {
       capture: true,
       passive: true,
@@ -412,14 +359,6 @@ function useTuckedAwayWhileScrollingDown(enabled: boolean): boolean {
   return tucked
 }
 
-/**
- * Right-hand panel for properties and provenance. Inline when its pane is at least 1100px wide; below that it folds away
- * behind a "Details" button and opens as a side panel on laptops and a bottom sheet on tablets and phones.
- *
- * `width` matches the screen's design canvas, which is the parity reference and is not always the
- * `--inspector-width` token (canvases use 280–340px). It is applied inline because the token's
- * `w-inspector` utility wins over a caller-supplied width class.
- */
 export function Inspector({
   className,
   children,
@@ -431,7 +370,7 @@ export function Inspector({
 }: React.ComponentProps<'aside'> & {
   label?: string
   width?: number
-  /** With an external toolbar trigger, omit the floating button. */
+
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
@@ -493,19 +432,13 @@ export function InspectorSection({
   children,
 }: {
   title?: React.ReactNode
-  /** A link or control at the end of the heading's rule. */
+
   action?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
     <section>
       {title ? (
-        // Inspector sections sit beside the page's `Section`s, not inside one:
-        // they are the page's top-level sections, so they take the same H2
-        // level. An H3 here made inspector-only pages (e.g. /protocols) jump
-        // straight from the page H1 to H3.
-        // The title leads a hairline across the panel, like a page Section,
-        // so each group of facts reads as its own block.
         <h2
           data-section-heading
           className="mb-2.5 flex items-center gap-2.5 font-display text-[13px] font-semibold leading-5 text-fg"
@@ -545,14 +478,10 @@ export function Section({
 }: {
   title: React.ReactNode
   count?: React.ReactNode
-  /** One or two muted lines on what the section is for, under the heading. */
+
   description?: React.ReactNode
   action?: React.ReactNode
-  /**
-   * Settings only: a section whose content is a wide table (many columns or
-   * long text) keeps its heading above the table instead of beside it, so
-   * the table gets the pane's whole width.
-   */
+
   wide?: boolean
   children: React.ReactNode
   className?: string
@@ -635,12 +564,6 @@ export function Section({
   )
 }
 
-/**
- * A settings section: heading, description and actions in a fixed column on
- * the left, the controls on the right. Forms in the right column keep to a
- * readable measure; a table there takes the full width. Under 48rem of pane
- * the two columns stack. Sections are divided by a hairline (styles.css).
- */
 function SettingsSection({
   title,
   count,
@@ -714,7 +637,6 @@ function SettingsSection({
   )
 }
 
-/** A value that says nothing: no row is worth printing for it. */
 function isEmptyValue(value: React.ReactNode) {
   return value == null || value === false || value === '' || value === '—'
 }
@@ -727,8 +649,7 @@ export function DescriptionList({
 }: {
   items: [React.ReactNode, React.ReactNode][]
   labelWidth?: number
-  /** Leave out rows with no value, as a list's inspector does: a column of
-   * dashes tells the reader nothing. */
+
   hideEmpty?: boolean
   className?: string
 }) {
@@ -736,18 +657,28 @@ export function DescriptionList({
 
   if (shown.length === 0) return null
 
+  const seen = new Map<string, number>()
+
   return (
     <dl
       className={cn('m-0 grid gap-x-3 gap-y-2 text-label', className)}
       style={{ gridTemplateColumns: `${labelWidth}px 1fr` }}
     >
-      {shown.map(([k, v], i) => (
-        // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Each row's identity is its position in the caller's fixed label/value table; labels are display text and need not be unique, so a row can only be identified by where the caller placed it.
-        <div key={i} className="contents">
-          <dt className="text-fg-muted">{k}</dt>
-          <dd className="m-0 min-w-0 font-medium text-fg">{v}</dd>
-        </div>
-      ))}
+      {shown.map(([k, v]) => {
+        const label = String(JSON.stringify(k))
+        const count = seen.get(label) ?? 0
+        seen.set(label, count + 1)
+
+        return (
+          <div
+            key={count === 0 ? label : `${label}#${count}`}
+            className="contents"
+          >
+            <dt className="text-fg-muted">{k}</dt>
+            <dd className="m-0 min-w-0 font-medium text-fg">{v}</dd>
+          </div>
+        )
+      })}
     </dl>
   )
 }

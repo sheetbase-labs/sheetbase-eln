@@ -6,11 +6,6 @@ import { SettingsHeader } from '#/components/settings/settings-page'
 import { t } from '#/copy'
 import { OVERVIEW_ALL } from '#/lib/record-workflows'
 
-/**
- * Settings → Lab setup → Workflows: the statuses each kind of record moves
- * through and what has to happen before it is done. Only roles with the
- * Workflows area open it; the database refuses everyone else too.
- */
 export const Route = createFileRoute('/settings/lab/record-workflows')({
   validateSearch: (search) => {
     const kind = z.string().catch('').parse(search.kind)

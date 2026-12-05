@@ -2,11 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Skeleton } from '#/components/ui/skeleton'
 
-/**
- * The placeholder a pending read renders. It is `aria-hidden` by design: the
- * region around it says what is loading, and a screen reader announcing a stack
- * of empty boxes adds nothing.
- */
 const meta = {
   title: 'UI/Skeleton',
   component: Skeleton,
@@ -21,7 +16,6 @@ export const Default: Story = {
   render: () => <Skeleton className="h-3.5 w-40" />,
 }
 
-/** Several lines at the widths prose takes, not one uniform bar. */
 export const ProseLines: Story = {
   render: () => (
     <div className="flex w-[520px] flex-col gap-2">
@@ -32,7 +26,6 @@ export const ProseLines: Story = {
   ),
 }
 
-/** A list that is loading keeps its row rhythm, so nothing jumps when it lands. */
 export const List: Story = {
   render: () => (
     <div className="w-[520px] divide-y divide-border-subtle rounded-md border border-border">
@@ -47,7 +40,6 @@ export const List: Story = {
   ),
 }
 
-/** A pending figure keeps its frame, which is what stops the page reflowing. */
 export const Figure: Story = {
   render: () => (
     <div className="w-[520px] overflow-hidden rounded-lg border border-border bg-surface">

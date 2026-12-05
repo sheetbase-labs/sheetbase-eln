@@ -29,7 +29,19 @@ import {
   operatorLabel,
 } from '#/lib/pipelines/no-code/summary'
 
-/** The pickers of a no-code step. Each change hands back the whole form. */
+function itemKeys<T>(items: readonly T[]): string[] {
+  const seen = new Map<string, number>()
+
+  return items.map((item) => {
+    const base = JSON.stringify(item)
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
+}
+
 export function NoCodeFormFields({
   kind,
   form,
@@ -41,10 +53,10 @@ export function NoCodeFormFields({
   kind: NoCodeKind
   form: NoCodeForm
   onChange: (form: NoCodeForm) => void
-  /** Columns of the rows the step reads, when a try or run has shown them. */
+
   columns: string[]
   inputs: Array<{ name: string }>
-  /** Columns of each declared input, when known. */
+
   inputColumns: Record<string, string[]>
 }) {
   const listId = useId()
@@ -139,6 +151,8 @@ function ConditionRows({
       ),
     })
 
+  const keys = itemKeys(form.conditions)
+
   return (
     <Row label={lead}>
       <div className="flex flex-col gap-1.5">
@@ -160,9 +174,7 @@ function ConditionRows({
         ) : null}
         {form.conditions.map((condition, index) => (
           <div
-            // The list has no ids of its own; a condition is its place in it.
-            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Conditions are edited in place and reordered never, so their position is their identity.
-            key={index}
+            key={keys[index]}
             className="flex flex-wrap items-center gap-1.5"
           >
             <BoardInput
@@ -286,6 +298,7 @@ function JoinFields({
   const withId = useId()
   const rightList = `${listId}-right`
   const known = inputColumns[form.with] ?? []
+  const keys = itemKeys(form.keys)
 
   return (
     <>
@@ -329,8 +342,7 @@ function JoinFields({
         <div className="flex flex-col gap-1.5">
           {form.keys.map((key, index) => (
             <div
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Join keys are edited in place and never reordered, so their position is their identity.
-              key={index}
+              key={keys[index]}
               className="flex flex-wrap items-center gap-1.5"
             >
               <BoardInput
@@ -438,6 +450,8 @@ function CalculateFields({
       terms: form.terms.map((term, i) => (i === index ? patch : term)),
     })
 
+  const keys = itemKeys(form.terms)
+
   return (
     <>
       <Row label={t('data.stepList.newColumn')} htmlFor={nameId}>
@@ -455,10 +469,7 @@ function CalculateFields({
           className="pb-expr"
         >
           {form.terms.map((term, index) => (
-            <Fragment
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Formula terms are edited in place, so their position is their identity.
-              key={index}
-            >
+            <Fragment key={keys[index]}>
               {index > 0 ? (
                 <select
                   className="op"
@@ -587,6 +598,8 @@ function RangeFields({
       ranges: form.ranges.map((r, i) => (i === index ? next : r)),
     })
 
+  const keys = itemKeys(form.ranges)
+
   const limit = (text: string) =>
     text.trim() !== '' && Number.isFinite(Number(text))
       ? Number(text)
@@ -598,8 +611,7 @@ function RangeFields({
         <div className="flex flex-col gap-1.5">
           {form.ranges.map((range, index) => (
             <div
-              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Ranges are edited in place and never reordered, so their position is their identity.
-              key={index}
+              key={keys[index]}
               className="flex flex-wrap items-center gap-1.5"
             >
               <BoardInput

@@ -1,9 +1,3 @@
-/**
- * Searching dataset cell values returns only the datasets the caller can view,
- * and checks that once per dataset rather than once per cell row. The read
- * policy used to call can_access_object for every cell in the workspace, which
- * made each search cost seconds once a few thousand cells existed.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

@@ -1,14 +1,3 @@
-/**
- * Scoped external API credentials. Credentials live in
- * internal.api_credentials (never exposed to PostgREST). The full secret is
- * shown to the user exactly once at creation; only a hash is stored.
- *
- * Exchange verifies the secret, checks revocation and scope, rate-limits
- * guesses, and mints a short-lived PostgREST JWT with a narrower
- * `api_client` role claim. RLS for api_client arrives in a later ticket;
- * for now the token carries the workspace_id and scopes so policy-level
- * enforcement can be added without changing the exchange contract.
- */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
@@ -23,7 +12,6 @@ import type { Scope } from '#/lib/api-credential-scopes'
 import { createCredentialRateLimiter } from '#/lib/credential-rate-limit'
 import { hmacKey } from '#/lib/hmac-key'
 
-/** SET-04.2 — the design's maximum token lifetime. */
 export const MAX_CREDENTIAL_LIFETIME_DAYS = 90
 
 export type { Scope } from '#/lib/api-credential-scopes'
@@ -36,31 +24,14 @@ export {
 
 export type Db = NodePgDatabase<typeof schema>
 
-/**
- * Credential kinds. A `service` credential is the workspace service identity
- * (role `api_client`, no user id). A `personal` token acts as its creating
- * member (role `authenticated` with a real `sub`), inheriting member RLS —
- * including GOV-01 viewer read-only — under the same canonical scopes and
- * the same fail-closed external allowlist.
- */
 export type CredentialKind = 'service' | 'personal'
 
-/**
- * `chk_api_credentials_kind` and `chk_api_credentials_scopes` hold every stored
- * row to these vocabularies, so decoding a row at this boundary cannot refuse one.
- */
 const credentialKindSchema = z.enum(['service', 'personal'])
 const credentialScopesSchema = z.array(z.enum(VALID_SCOPES))
 
-/**
- * The full credential string shown to the user once. Format:
- * `sb_<prefix>_<secret>`, where prefix is 8 hex chars (stored) and secret is
- * 32 hex chars (never stored). The prefix lets users identify a credential
- * without revealing it; the prefix is also the lookup key at exchange time.
- */
 export interface CreatedCredential {
   id: string
-  /** The full credential string. Show once, never store. */
+
   secret: string
   displayPrefix: string
   name: string
@@ -88,14 +59,13 @@ export interface CredentialRecord {
 }
 
 function generatePrefix(): string {
-  return randomBytes(4).toString('hex') // 8 hex chars
+  return randomBytes(4).toString('hex')
 }
 
 function generateSecret(): string {
-  return randomBytes(16).toString('hex') // 32 hex chars
+  return randomBytes(16).toString('hex')
 }
 
-/** Salted hash: SHA-256(prefix + ":" + secret). The prefix is the salt. */
 export function hashSecret(prefix: string, secret: string): string {
   return createHash('sha256').update(`${prefix}:${secret}`).digest('hex')
 }
@@ -104,11 +74,6 @@ export function buildCredentialString(prefix: string, secret: string): string {
   return `sb_${prefix}_${secret}`
 }
 
-/**
- * Parses a credential string of the form `sb_<prefix>_<secret>`. Returns null
- * for anything malformed — callers treat null as an auth failure, never an
- * error, so the endpoint does not leak which part was wrong.
- */
 export function parseCredentialString(
   raw: string,
 ): { prefix: string; secret: string } | null {
@@ -149,11 +114,6 @@ function assertIssuableScopes(scopes: readonly string[]): Scope[] {
   return issued
 }
 
-/**
- * Creates a credential. The full secret is returned exactly once; only the
- * hash and display prefix are stored. Scopes must be the canonical API-01
- * vocabulary.
- */
 export async function createCredential(
   db: Db,
   input: {
@@ -190,8 +150,6 @@ export async function createCredential(
   }
 
   return await db.transaction(async (tx) => {
-    // Generate a unique prefix (collision is astronomically unlikely but the
-    // unique constraint is the backstop).
     let prefix = generatePrefix()
     const secret = generateSecret()
 
@@ -218,8 +176,6 @@ export async function createCredential(
       })
       .returning({ id: apiCredentials.id })
 
-    // The insert returning() always yields a row for a successful insert;
-    // a failure throws before this point.
     return {
       id: row.id,
       secret: buildCredentialString(prefix, secret),
@@ -231,7 +187,6 @@ export async function createCredential(
   })
 }
 
-/** Lists a workspace's credentials (without secrets). */
 export async function listCredentials(
   db: Db,
   workspaceId: string,
@@ -265,8 +220,7 @@ export async function listCredentials(
       lastRefusedAt: row.lastRefusedAt,
       expired,
       unusedDays,
-      // The design asks for a replacement when an expired token is still being
-      // used, or when one has gone unused for 30 days.
+
       needsReplacement:
         row.revokedAt === null &&
         ((expired && row.refusalCount > 0) ||
@@ -276,7 +230,6 @@ export async function listCredentials(
   })
 }
 
-/** Revokes a credential. Revocation is immediate and permanent. */
 export async function revokeCredential(
   db: Db,
   input: {
@@ -295,14 +248,6 @@ export async function revokeCredential(
     )
 }
 
-/**
- * Issues a replacement credential with the same scopes and expiry, then
- * revokes the previous one. Rotation never adds, drops, or substitutes a
- * scope or kind. If the stored scopes are not a non-empty canonical set, it
- * fails. Callers pair this with create(new) / revoke(old) activity events;
- * emit them on the transaction running this call so the rotation cannot
- * land without its audit trail.
- */
 export async function rotateCredential(
   db: Db,
   input: {
@@ -368,12 +313,6 @@ export class CredentialError extends Error {
   }
 }
 
-/**
- * In-memory rate limiter for credential exchange: after 5 failures within 15
- * minutes a prefix is locked for 15 minutes, and a successful exchange clears
- * it. This bounds guessing without adding a durable store; a distributed
- * deployment would move it to Redis, but there is one server process.
- */
 const credentialRateLimiter = createCredentialRateLimiter()
 
 function checkRateLimit(prefix: string): void {
@@ -391,27 +330,17 @@ function clearRateLimit(prefix: string): void {
 }
 
 export interface ExchangeDeps {
-  /** Mints the short-lived PostgREST JWT. */
   mintToken: (input: {
     workspaceId: string
     credentialId: string
     scopes: Scope[]
-    /** Service credentials mint api_client; personal tokens act as userId. */
+
     kind: CredentialKind
-    /** The acting member for a personal token (the credential creator). */
+
     userId?: string
   }) => Promise<string>
 }
 
-/**
- * Verifies a credential string without minting a token. Shared by the
- * PostgREST exchange and the MCP endpoint so both paths apply exactly the
- * same revocation, expiry, membership and scope checks.
- *
- * `requiredScopes` may be empty when the caller does not yet know which
- * scopes a request needs (MCP discovery); the returned `scopes` are then the
- * credential's full issued set and the caller must check each operation.
- */
 export interface VerifiedCredential {
   id: string
   workspaceId: string
@@ -440,8 +369,6 @@ export async function verifyCredential(
     where: eq(apiCredentials.displayPrefix, parsed.prefix),
   })
 
-  // Use a dummy hash comparison so timing does not reveal whether the prefix
-  // existed.
   const expectedHash = row?.secretHash ?? hashSecret(parsed.prefix, 'no-such')
 
   if (
@@ -457,7 +384,6 @@ export async function verifyCredential(
   }
 
   if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) {
-    // SET-04.2: the owner is shown that an expired token is still being used.
     await db
       .update(apiCredentials)
       .set({
@@ -468,10 +394,6 @@ export async function verifyCredential(
     throw new CredentialError('expired', 'Credential has expired.')
   }
 
-  // A personal token acts as its creating member, so it is only usable while
-  // that membership is active. Removing or suspending the member stops the
-  // token at exchange even though the credential row itself is untouched.
-  // Service credentials keep working on the workspace binding alone.
   if (row.kind === 'personal') {
     const member = await db.query.workspaceMemberships.findFirst({
       where: and(
@@ -499,8 +421,6 @@ export async function verifyCredential(
     }
   }
 
-  // Stamp last-used. Best-effort: a failure here must not invalidate an
-  // otherwise-valid exchange.
   try {
     await db
       .update(apiCredentials)
@@ -521,17 +441,6 @@ export async function verifyCredential(
   }
 }
 
-/**
- * Exchanges a credential string for a short-lived PostgREST JWT. The token
- * carries `workspace_id`, `credential_id`, `scopes` and `role: 'api_client'`
- * — narrower than the browser-session claim (AUTH-003), which carries a user
- * id and session id instead.
- *
- * Every failure path returns the same `invalid_credential` code to avoid
- * leaking which part was wrong, except `rate_limited` (actionable) and
- * `revoked` (the owner already knows). Scope mismatch is reported so a
- * caller knows to request broader scopes, not to retry blindly.
- */
 export async function exchangeCredential(
   db: Db,
   rawSecret: string,
@@ -550,7 +459,6 @@ export async function exchangeCredential(
   })
 }
 
-/** Mints a PostgREST JWT for an API client. */
 export async function mintApiClientToken(
   secret: string,
   input: {
@@ -574,17 +482,6 @@ export async function mintApiClientToken(
     .sign(await hmacKey(secret, 'sign'))
 }
 
-/**
- * Mints the short-lived PostgREST JWT for a personal token. A personal token
- * acts as its creating member: the claim set is the browser-session shape
- * (role `authenticated`, real `sub`) plus `credential_id` and `scopes`, so
- * member RLS — including GOV-01 viewer read-only — and human attribution
- * apply, while the proxy still enforces the same canonical allowlist.
- *
- * Deliberately has no `session_id` claim: attestation RPCs that require a
- * live human session stay unusable (they are not on the allowlist either),
- * and there is no revocable browser session behind a token.
- */
 export async function mintPersonalApiToken(
   secret: string,
   input: {
@@ -611,10 +508,6 @@ export async function mintPersonalApiToken(
     .sign(await hmacKey(secret, 'sign'))
 }
 
-/**
- * Verifies the caller is an owner of the workspace before a credential
- * mutation. Used by the route layer to authorise create/revoke/rotate.
- */
 export async function isWorkspaceOwner(
   db: Db,
   userId: string,
@@ -630,7 +523,6 @@ export async function isWorkspaceOwner(
   return membership?.role === 'owner' && !membership.suspendedAt
 }
 
-/** True when the user is a non-suspended member of the workspace. */
 export async function isWorkspaceMember(
   db: Db,
   userId: string,

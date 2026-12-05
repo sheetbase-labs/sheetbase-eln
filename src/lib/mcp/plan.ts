@@ -3,19 +3,6 @@ import { z } from 'zod'
 import { LAB_RPCS } from '../lab-api-surface'
 import type { LabActOutcome } from './lab'
 
-/**
- * MCP lab plans: several lab actions in one call, run in order.
- *
- * It is the MCP face of the assistant's plan card. Each step is a lab action
- * exactly as `sheetbase.lab.act` takes it, and runs through the same agent
- * permissions: Auto runs now, Ask waits for a person, Never is refused. So
- * what may run on its own, and what pauses for approval, is the workspace's own
- * setting per action, role and credential. A later step names what an earlier
- * one made with `{ "$ref": "<key>.<path>" }` in its arguments, for example the
- * `id` of the experiment a first step created. The plan stops at the first
- * step that fails or has to wait, and says which steps are done.
- */
-
 export const LAB_PLAN_TOOL_NAME = 'sheetbase.lab.plan'
 
 export const MIN_LAB_PLAN_STEPS = 2
@@ -83,7 +70,6 @@ export interface LabPlanReport {
 const objectSchema = z.record(z.string(), json)
 const listSchema = z.array(json)
 
-/** The value at a dotted path: object keys, and numbers for array positions. */
 function lookup(
   value: PlanValue | undefined,
   path: readonly string[],
@@ -104,11 +90,6 @@ function lookup(
 
 const refSchema = z.strictObject({ $ref: z.string().min(1).max(200) })
 
-/**
- * Replaces each `{ "$ref": "key.path" }` with what that earlier step returned.
- * A reference to a step that has not run, or to nothing, is an error that
- * names it, so a plan never carries on with a guess.
- */
 export function resolveReferences(
   value: PlanValue,
   results: ReadonlyMap<string, PlanValue>,
@@ -168,10 +149,6 @@ export function resolveReferences(
   return { ok: true, value }
 }
 
-/**
- * Runs the steps in order through `runStep`, which is the guarded lab action.
- * Stops at the first step that fails or waits; later steps are `not_run`.
- */
 export async function runLabPlan(
   input: LabPlanInput,
   runStep: (step: {
@@ -212,7 +189,6 @@ export async function runLabPlan(
     let outcome: LabActOutcome
 
     try {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each step may use what the one before returned, so they run one after another.
       outcome = await runStep({
         action: step.action,
         arguments: objectSchema.parse(resolved.value),

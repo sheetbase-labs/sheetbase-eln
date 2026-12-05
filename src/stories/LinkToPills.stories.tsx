@@ -27,7 +27,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A zero count drops the count suffix but keeps the control. */
 export const Default: Story = {}
 
 export const Empty: Story = { args: { items: [] } }

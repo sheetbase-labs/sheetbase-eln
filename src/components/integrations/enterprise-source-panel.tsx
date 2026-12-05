@@ -1,14 +1,3 @@
-/**
- * INT-03 — enterprise connector source panel (S3 / PostgreSQL).
- * UI port: app-3's v3 kit.
- *
- * Dense product surface for importing from enterprise sources through the
- * connector framework. All external access happens server-side via
- * /api/connectors/source; this panel only renders bounded metadata,
- * previews and import receipts. Imports land in Datasets through the same
- * governed run model as instrument ingestion (run history shows attempts,
- * stage logs and provenance).
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatDate } from '#/lib/format-date'
@@ -72,9 +61,6 @@ export function EnterpriseSourcePanel({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Shared: target Schema Version + Dataset picker, mapping suggestions.
-// ---------------------------------------------------------------------------
 interface TargetState {
   schemaVersionId: string
   datasetId: string
@@ -462,9 +448,6 @@ function TestConnectionButton({
   )
 }
 
-// ---------------------------------------------------------------------------
-// S3-compatible source.
-// ---------------------------------------------------------------------------
 function S3SourcePanel({
   workspaceId,
   connector,
@@ -500,7 +483,6 @@ function S3SourcePanel({
 
   const [projectId, setProjectId] = useState('')
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Listing the source's objects reads the connector and writes nothing, so no cached query can go stale.
   const discoverMutation = useMutation({
     mutationFn: async (token: string | null) =>
       s3DiscoveryPageSchema.parse(
@@ -513,6 +495,10 @@ function S3SourcePanel({
     onSuccess: (page) => {
       setObjects((current) => [...current, ...page.objects])
       setContinuationToken(page.continuationToken)
+      queryClient.setQueryData(
+        ['connectors', 'source', 'discovery', connector.id],
+        page,
+      )
     },
   })
 
@@ -656,9 +642,6 @@ function S3SourcePanel({
   )
 }
 
-// ---------------------------------------------------------------------------
-// External PostgreSQL source (read-only).
-// ---------------------------------------------------------------------------
 function PostgresSourcePanel({
   workspaceId,
   connector,
@@ -678,7 +661,6 @@ function PostgresSourcePanel({
 
   const fields = useTargetFields(target.schemaVersionId)
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Discovering a database's schemas reads the connector and writes nothing, so no cached query can go stale.
   const discoverMutation = useMutation({
     mutationFn: async (querySchema: string) =>
       postgresDiscoveryResultSchema.parse(
@@ -687,6 +669,11 @@ function PostgresSourcePanel({
           connectorId: connector.id,
           query: { schema: querySchema || undefined },
         }),
+      ),
+    onSuccess: (result) =>
+      queryClient.setQueryData(
+        ['connectors', 'source', 'discovery', connector.id],
+        result,
       ),
   })
 

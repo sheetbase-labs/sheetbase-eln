@@ -99,6 +99,7 @@ import type {
   WithdrawDialogInput,
 } from '#/components/samples/withdraw-dialog'
 import { notebookDataClient } from '#/lib/notebook-data'
+import type { DataClient } from '#/lib/data-client'
 import { downloadLineageCsv } from '#/routes/samples/-lineage-csv'
 import { sampleFacts } from '#/routes/samples/-sample-facts'
 import {
@@ -112,13 +113,8 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { undoToast } from '#/lib/undo-toast'
 import { rich, t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): the sample detail frame, wired to real sample
- * records; Withdraw and Move use the canonical custody RPCs. LAB-02 step 3 adds
- * the truthful hold/quarantine/consumed/disposal banner and the capability-gated
- * release, quarantine and disposal actions the design places on the page. */
 export const Route = createFileRoute('/samples/$sampleId')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; the two accepted spellings are compared directly and nothing else is read.
-  validateSearch: (search: Record<string, unknown>): { withdraw?: boolean } =>
+  validateSearch: (search): { withdraw?: boolean } =>
     search.withdraw === true || search.withdraw === 'true'
       ? { withdraw: true }
       : {},
@@ -129,7 +125,6 @@ export const Route = createFileRoute('/samples/$sampleId')({
       throw redirect(signInRedirect(location))
     }
 
-    // "New sample" is a dialog on the list, not a sample called "new".
     if (params.sampleId === 'new')
       throw redirect({ to: '/samples', search: { new: true } })
     await resolveIdentifierParam({
@@ -143,10 +138,13 @@ export const Route = createFileRoute('/samples/$sampleId')({
   component: SampleLayout,
 })
 
-export function useSampleRecord(recordId: string) {
+export function useSampleRecord(
+  recordId: string,
+  client: DataClient = notebookDataClient,
+) {
   return useQuery({
     queryKey: sampleQueryKey(recordId),
-    queryFn: () => fetchSample(notebookDataClient, recordId),
+    queryFn: () => fetchSample(client, recordId),
   })
 }
 
@@ -166,23 +164,21 @@ type SampleDialog =
   | 'archive'
   | 'restore'
 
-/**
- * The record, its reads and every change the page can make, kept apart from the
- * parts that render them.
- */
-function useSamplePage(sampleId: string) {
+function useSamplePage(
+  sampleId: string,
+  client: DataClient = notebookDataClient,
+  resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>,
+) {
   const { context } = Route.useRouteContext()
   const canManageStorage = canManageSettings(context.workspace, 'storage')
   const queryClient = useQueryClient()
-  const query = useSampleRecord(sampleId)
+  const query = useSampleRecord(sampleId, client)
   const sample = query.data
-  useRecentViewTracking('record', sample?.id)
+  useRecentViewTracking('record', sample?.id, client)
   const labelChoice = useLabelTemplateChoice()
   const [dialog, setDialog] = useState<SampleDialog>(null)
   const [withdrawOpened, setWithdrawOpened] = useState(false)
 
-  // The registry's "Withdraw…" opens the record with the dialog already up;
-  // the search is read once the record has arrived, so a slow read still opens it.
   const { withdraw: openWithdraw } = Route.useSearch()
 
   if (openWithdraw && sample && !withdrawOpened) {
@@ -191,37 +187,37 @@ function useSamplePage(sampleId: string) {
     if (canWithdrawSample(sample.status)) setDialog('withdraw')
   }
 
-  // Labels of the release checks the last release attempt failed, shown in the
-  // release dialog with a way to the measurements they read.
   const [releaseFailure, setReleaseFailure] = useState<string[] | null>(null)
 
   const events = useQuery({
     queryKey: sampleEventsQueryKey(sampleId),
-    queryFn: () => fetchSampleEvents(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleEvents(client, sampleId),
   })
 
   const names = useUserNames(
     (events.data ?? []).map((event) => event.actorUserId ?? '').filter(Boolean),
+    undefined,
+    resolveUserNames,
   )
 
   const derivedSamples = useQuery({
     queryKey: sampleDerivedQueryKey(sampleId),
-    queryFn: () => fetchSampleDerivedSamples(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleDerivedSamples(client, sampleId),
   })
 
   const parentCount = useQuery({
     queryKey: sampleParentsQueryKey(sampleId),
-    queryFn: () => fetchSampleParentCount(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleParentCount(client, sampleId),
   })
 
   const reservations = useQuery({
     queryKey: sampleQueryKeys.reservations(sampleId),
-    queryFn: () => fetchSampleReservations(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleReservations(client, sampleId),
   })
 
   const measurements = useQuery({
     queryKey: ['ui-port', 'sample-measurements', sampleId],
-    queryFn: () => fetchSampleMeasurements(notebookDataClient, sampleId),
+    queryFn: () => fetchSampleMeasurements(client, sampleId),
   })
 
   const projectId = sample?.projectId ?? null
@@ -230,7 +226,7 @@ function useSamplePage(sampleId: string) {
     queryKey: ['ui-port', 'sample-project', projectId],
     enabled: Boolean(projectId),
     queryFn: async () => {
-      const rows = await notebookDataClient.list<{ id: string; title: string }>(
+      const rows = await client.list<{ id: string; title: string }>(
         'projects',
         `?id=eq.${projectId}&select=id,title`,
       )
@@ -261,7 +257,7 @@ function useSamplePage(sampleId: string) {
 
   const withdraw = useMutation({
     mutationFn: (input: WithdrawDialogInput) =>
-      withdrawSample(notebookDataClient, {
+      withdrawSample(client, {
         recordId: sampleId,
         quantity: input.quantity,
         unit: input.unit,
@@ -285,7 +281,7 @@ function useSamplePage(sampleId: string) {
 
   const aliquot = useMutation({
     mutationFn: async (input: AliquotDialogInput) => {
-      const result = await aliquotSample(notebookDataClient, {
+      const result = await aliquotSample(client, {
         recordId: sampleId,
         count: input.count,
         quantityEach: input.quantityEach,
@@ -295,8 +291,6 @@ function useSamplePage(sampleId: string) {
         expectedMetadataVersion: sample!.metadataVersion,
       })
 
-      // The tubes are real samples: file them in free positions, starting where
-      // the person chose, else beside the source when it sits in a box.
       const start = input.place
         ? {
             boxId: input.place.box.id,
@@ -304,12 +298,12 @@ function useSamplePage(sampleId: string) {
           }
         : input.newContainer.storageLocation
           ? null
-          : await fetchSamplePosition(notebookDataClient, sampleId).then(
-              (held) => (held ? { boxId: held.boxId } : null),
+          : await fetchSamplePosition(client, sampleId).then((held) =>
+              held ? { boxId: held.boxId } : null,
             )
 
       if (start) {
-        await placeInSequence(notebookDataClient, result.derivedSamples, start)
+        await placeInSequence(client, result.derivedSamples, start)
       }
 
       return result
@@ -333,7 +327,7 @@ function useSamplePage(sampleId: string) {
 
   const pool = useMutation({
     mutationFn: async (input: PoolDialogInput) => {
-      const result = await poolSamples(notebookDataClient, {
+      const result = await poolSamples(client, {
         sources: input.sources,
         purposeExperimentId: input.purposeExperimentId,
         unit: input.unit,
@@ -341,7 +335,7 @@ function useSamplePage(sampleId: string) {
       })
 
       if (input.place) {
-        await placeInSequence(notebookDataClient, [result.pool], {
+        await placeInSequence(client, [result.pool], {
           boxId: input.place.box.id,
           startPositionId: input.place.position.id,
         })
@@ -379,7 +373,7 @@ function useSamplePage(sampleId: string) {
 
   const reserve = useMutation({
     mutationFn: (input: ReserveDialogInput) =>
-      createSampleReservation(notebookDataClient, {
+      createSampleReservation(client, {
         recordId: sampleId,
         experimentId: input.experimentId,
         quantity: input.quantity,
@@ -398,7 +392,7 @@ function useSamplePage(sampleId: string) {
 
   const move = useMutation({
     mutationFn: (input: { choice: PlaceChoice; notes?: string }) =>
-      placeSample(notebookDataClient, {
+      placeSample(client, {
         recordId: sampleId,
         choice: input.choice,
         hasLocation: Boolean(sample!.storageLocation),
@@ -415,7 +409,7 @@ function useSamplePage(sampleId: string) {
 
   const release = useMutation({
     mutationFn: (input: { notes?: string }) =>
-      releaseSample(notebookDataClient, {
+      releaseSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         notes: input.notes,
@@ -441,7 +435,7 @@ function useSamplePage(sampleId: string) {
       tags?: string[]
       reason: string
     }) =>
-      editSample(notebookDataClient, {
+      editSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         title: input.title,
@@ -463,7 +457,7 @@ function useSamplePage(sampleId: string) {
       place?: PlaceChoice
       notes?: string
     }) => {
-      const received = await receiveSample(notebookDataClient, {
+      const received = await receiveSample(client, {
         recordId: sampleId,
         quantity: input.quantity,
         unit: sample?.quantityUnit ?? undefined,
@@ -474,7 +468,7 @@ function useSamplePage(sampleId: string) {
       })
 
       if (input.place?.kind === 'position') {
-        await placeSample(notebookDataClient, {
+        await placeSample(client, {
           recordId: sampleId,
           choice: input.place,
           hasLocation: Boolean(received.storageLocation),
@@ -493,7 +487,7 @@ function useSamplePage(sampleId: string) {
 
   const archive = useMutation({
     mutationFn: (input: { notes?: string }) =>
-      archiveSample(notebookDataClient, {
+      archiveSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         notes: input.notes,
@@ -503,7 +497,7 @@ function useSamplePage(sampleId: string) {
       undoToast(
         t('library.samples.record.sampleArchived'),
         () =>
-          restoreSample(notebookDataClient, {
+          restoreSample(client, {
             recordId: sampleId,
             expectedMetadataVersion: archived.metadataVersion,
           }),
@@ -516,7 +510,7 @@ function useSamplePage(sampleId: string) {
 
   const restore = useMutation({
     mutationFn: (input: { notes?: string }) =>
-      restoreSample(notebookDataClient, {
+      restoreSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         notes: input.notes,
@@ -531,7 +525,7 @@ function useSamplePage(sampleId: string) {
 
   const quarantine = useMutation({
     mutationFn: (input: { reason: string; notes?: string }) =>
-      quarantineSample(notebookDataClient, {
+      quarantineSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         reason: input.reason,
@@ -547,7 +541,7 @@ function useSamplePage(sampleId: string) {
 
   const dispose = useMutation({
     mutationFn: (input: { reason: string; notes?: string }) =>
-      disposeSample(notebookDataClient, {
+      disposeSample(client, {
         recordId: sampleId,
         expectedMetadataVersion: sample!.metadataVersion,
         reason: input.reason,
@@ -563,6 +557,7 @@ function useSamplePage(sampleId: string) {
 
   return {
     sampleId,
+    client,
     context,
     canManageStorage,
     queryClient,
@@ -599,7 +594,6 @@ function useSamplePage(sampleId: string) {
 
 type SamplePage = ReturnType<typeof useSamplePage>
 
-/** The flags the page derives from the record once it has arrived. */
 function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const { context, measurements, events, reservations, derivedSamples } = page
 
@@ -614,10 +608,10 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const state = sampleStateKind(sample)
   const terminal = isTerminalSampleStatus(sample.status)
   const withdrawable = canWithdrawSample(sample.status)
-  // A sample with no volume has nothing to withdraw: it needs a place, or stock.
+
   const noVolume = sample.quantity == null || Number(sample.quantity) <= 0
   const placed = Boolean(sample.storageLocation)
-  // A reading on record settles "Awaiting measurement" for a reserved sample.
+
   const hasReading = (measurements.data?.length ?? 0) > 0
   const awaitingReading = status.tone === 'progress' && !hasReading
   const allowRelease = canReleaseSample(role)
@@ -626,9 +620,6 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const allowEdit = canEditSample(role)
   const archived = Boolean(sample.archivedAt)
 
-  // Release is the quarantine exit. A past-hold or expired sample exits through
-  // disposal, or through release as a re-qualification once the hold has been
-  // extended (the server evaluates the same release checks).
   const showRelease =
     (state === 'quarantined' ||
       state === 'hold_exceeded' ||
@@ -638,8 +629,6 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   const showDispose =
     (state === 'hold_exceeded' || state === 'expired') && allowDispose
 
-  // QA-121: the tab badge counts live usage — consumptions plus reservations
-  // that still hold volume — so a cancelled reservation cannot inflate it.
   const usageCount =
     (events.data ?? []).filter((event) => event.operation === 'consume')
       .length +
@@ -691,7 +680,6 @@ function samplePageFlags(page: SamplePage, sample: SampleRecord) {
   }
 }
 
-/** The one main action the sample's state earns. */
 type SampleMainAction =
   | 'restore'
   | 'export'
@@ -719,7 +707,6 @@ function sampleMainAction(
   return flags.withdrawable && !flags.awaitingReading ? 'withdraw' : 'reading'
 }
 
-/** Record reading goes to the readings page and comes back to this sample. */
 function readingLink(sample: SampleRecord) {
   return (
     <Link
@@ -729,26 +716,23 @@ function readingLink(sample: SampleRecord) {
   )
 }
 
-/**
- * Favourite, then the one main action: Restore for an archived sample, Export
- * lineage for a used-up one, Release while it waits on release, Withdraw for
- * one in stock, else Record reading.
- */
 function SampleActions({
   sample,
   flags,
   onDialog,
+  client,
 }: {
   sample: SampleRecord
   flags: ReturnType<typeof samplePageFlags>
   onDialog: (dialog: SampleDialog) => void
+  client: DataClient
 }) {
   const main = sampleMainAction(flags)
   const spec = main ? mainActionSpec(main, sample, flags, onDialog) : null
 
   return (
     <>
-      <FavouriteToggle kind="record" objectId={sample.id} />
+      <FavouriteToggle kind="record" objectId={sample.id} client={client} />
       {spec ? (
         <Button
           variant={spec.variant}
@@ -763,7 +747,6 @@ function SampleActions({
   )
 }
 
-/** The main action's button: its words, weight and what it does. */
 interface SampleMainActionSpec {
   label: string
   variant: 'primary' | 'secondary'
@@ -826,7 +809,6 @@ function mainActionSpec(
   }
 }
 
-/** Everything else a person may do with a live sample, under ⋯. */
 function SampleMoreItems({
   page,
   sample,
@@ -903,7 +885,6 @@ function SampleMoreItems({
   )
 }
 
-/** The one action the state banner offers for the sample's state. */
 function SampleBannerAction({
   page,
   flags,
@@ -938,9 +919,15 @@ function SampleBannerAction({
   ) : undefined
 }
 
-function SampleLayout() {
+export function SampleLayout({
+  client,
+  resolveUserNames,
+}: {
+  client?: DataClient
+  resolveUserNames?: (userIds: string[]) => Promise<Record<string, string>>
+} = {}) {
   const { sampleId } = Route.useParams()
-  const page = useSamplePage(sampleId)
+  const page = useSamplePage(sampleId, client, resolveUserNames)
   const { sample, query } = page
 
   if (!sample) {
@@ -974,12 +961,6 @@ function SampleLayout() {
   return <SampleRecordPage page={page} sample={sample} />
 }
 
-/**
- * The sample on the shared record page: its ID, status and four facts once,
- * one main action with the rest under ⋯, its state as one line, the tabs from
- * Details to History, and its label, release checks, workflow, hold, links
- * and recent activity in the side panel.
- */
 function SampleRecordPage({
   page,
   sample,
@@ -1021,7 +1002,12 @@ function SampleRecordPage({
       }}
       facts={sampleFacts(sample, project.data ?? null)}
       actions={
-        <SampleActions sample={sample} flags={flags} onDialog={setDialog} />
+        <SampleActions
+          sample={sample}
+          flags={flags}
+          onDialog={setDialog}
+          client={page.client}
+        />
       }
       moreLabel={t('library.samples.record.moreSampleActions')}
       more={
@@ -1103,10 +1089,6 @@ function SampleRecordPage({
   )
 }
 
-/**
- * The side panel: for a live sample its label (with Print), release checks
- * while quarantined, its workflow and hold; then links and recent activity.
- */
 function SampleSidePanel({
   page,
   sample,
@@ -1133,6 +1115,7 @@ function SampleSidePanel({
             <InspectorSection title={t('library.samples.record.releaseChecks')}>
               <ReleaseChecksPanel
                 sampleId={sample.id}
+                client={page.client}
                 measurementCount={measurements.data?.length}
               />
             </InspectorSection>
@@ -1172,7 +1155,6 @@ function SampleSidePanel({
   )
 }
 
-/** Every dialog the record's actions open, and the label document it prints. */
 function SampleDialogs({
   page,
   sample,
@@ -1210,6 +1192,7 @@ function SampleDialogs({
         onOpenChange={(open) => setDialog(open ? 'withdraw' : null)}
         sample={sample}
         busy={withdraw.isPending}
+        client={page.client}
         onSubmit={(input) => withdraw.mutate(input)}
       />
     ),
@@ -1223,6 +1206,7 @@ function SampleDialogs({
         }}
         sample={sample}
         busy={aliquot.isPending}
+        client={page.client}
         canManageStorage={canManageStorage}
         error={
           aliquot.isError

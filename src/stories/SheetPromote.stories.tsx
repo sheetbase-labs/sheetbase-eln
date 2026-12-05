@@ -4,13 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { SheetPromote } from '#/components/sheet/sheet-promote'
 import type { SheetPromoteLocalField } from '#/components/sheet/sheet-promote'
 
-/**
- * The “promote a local column” dialog for a composed Sheet. It is a controlled
- * dialog: with `open` supplied the caller owns it, and `trigger={false}` is
- * how the workspace opens it from the column menu. The request itself is only
- * sent on submit. The target list is one read, so the stories seed it rather
- * than leaving the select empty.
- */
 function client() {
   const instance = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -79,15 +72,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Closed: the trigger the column menu renders. */
 export const Trigger: Story = {}
 
-/** Open, with the target choice and the reason the reviewer will read. */
 export const Open: Story = {
   args: { open: true, trigger: false },
 }
 
-/** A quantity field carries its unit into the promotion. */
 export const QuantityField: Story = {
   args: {
     open: true,
@@ -102,7 +92,6 @@ export const QuantityField: Story = {
   },
 }
 
-/** A caller-named trigger for surfaces that say what is being promoted. */
 export const CustomTriggerLabel: Story = {
   args: { triggerLabel: 'Add to dataset' },
 }

@@ -5,17 +5,8 @@ import type {
   PlanDependency,
   PlanMilestone,
   PlanPhase,
-} from '#/components/projects/milestone-timeline'
+} from '#/components/projects/milestone-timeline-data'
 
-/**
- * The project plan timeline (`src/components/projects/milestone-timeline.tsx`).
- *
- * It draws real milestone dates and real dependency edges: phase bands, a today
- * marker, client-visible rings, and risk colours that follow the risk read
- * model. The stories fix `now` so the today marker and the window are the same
- * on every render; a milestone with no date, and a plan with no dated milestone
- * at all, are the two states the component itself declines to draw.
- */
 const meta = {
   title: 'Projects/Milestone timeline',
   component: MilestoneTimeline,
@@ -83,7 +74,7 @@ const milestones: PlanMilestone[] = [
     risk: 'unknown',
     workstreamId: 'ph-2',
   }),
-  // No due date: the timeline draws only dated milestones.
+
   milestone({ id: 'm-5', title: 'Not scheduled yet', dueAt: null }),
 ]
 
@@ -105,7 +96,6 @@ const baseArgs = {
   now: NOW,
 }
 
-/** Month scale: phase bands, today marker, client-visible rings and elbows. */
 export const MonthScale: Story = {
   decorators: [
     (Story) => (
@@ -117,7 +107,6 @@ export const MonthScale: Story = {
   args: baseArgs,
 }
 
-/** Week scale, with one milestone selected as a click leaves it. */
 export const WeekScaleSelected: Story = {
   decorators: [
     (Story) => (
@@ -129,7 +118,6 @@ export const WeekScaleSelected: Story = {
   args: { ...baseArgs, scale: 'week', selectedId: 'm-2' },
 }
 
-/** No milestone has a date yet, so there is nothing to draw: the contract is silence. */
 export const NothingDated: Story = {
   args: {
     ...baseArgs,

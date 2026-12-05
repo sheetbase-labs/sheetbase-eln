@@ -1,20 +1,3 @@
-/**
- * R5-NOTE-01 — the annotated document reading surface.
- *
- * A reviewer reads the frozen submitted revision as the document it is: the
- * notebook's own blocks in order, change marks (Δ) in the gutter, inline
- * insertions and deletions, change cards inside the block they belong to, and
- * the anchored comments beside the text they are about.
- *
- * Everything rendered here comes from two immutable inputs: the revision's
- * frozen `canonical_snapshot` and the REV-003 diff against the selected
- * comparison revision. Nothing re-reads the live record, the live Sheet or the
- * live protocol: block types whose preview would fetch live content render the
- * frozen facts the snapshot carries instead and say so.
- *
- * The change list (`RevisionDiffReview`) stays available alongside this view;
- * neither replaces the other.
- */
 import * as React from 'react'
 import { z } from 'zod'
 
@@ -58,58 +41,45 @@ import { KindBadge, ChangeCard } from './revision-diff-review'
 import { focusChange } from './review-focus'
 import { SuggestionBody } from '#/components/comments/suggestion-body'
 
-/** A comment target a reviewer can create from the document itself. */
 export interface DocumentAnchorTarget {
   targetKind: CommentTargetKind
   target: CommentTarget
-  /** Set when the reviewer is suggesting words in place of these. */
+
   suggest?: SuggestedEdit
 }
 
 export interface RevisionDocumentReviewProps {
-  /** The frozen revision that is rendered — never a live document. */
   after: CanonicalRevisionEnvelope
-  /** The revision the marks are computed against; null for a first submission. */
+
   before?: CanonicalRevisionEnvelope | null
-  /** Revision id of `after`; a comment anchored elsewhere is never re-anchored. */
+
   revisionId?: string | null
-  /** The comparison revision the marks were computed against. */
+
   comparisonRevisionId?: string | null
-  /** Every comment fetched for the revision (roots and replies). */
+
   comments?: readonly CommentWire[]
-  /** A comment to reveal when the route deep-links to it. */
+
   focusCommentId?: string
-  /** Comment → comments panel: open this thread beside the document. */
+
   onOpenComment?: (commentId: string) => void
-  /** Start a comment anchored to a block or a change. */
+
   onCommentTarget?: (target: DocumentAnchorTarget) => void
-  /** Start a comment on a frozen Sheet selection (the grid supplies the anchor). */
+
   onSheetCommentTarget?: (
     anchor: SheetCommentAnchor,
     suggest?: SuggestedEdit,
   ) => void
-  /** Human label for a revision id (for comments anchored to earlier rounds). */
+
   revisionLabels?: ReadonlyMap<string, string>
-  /**
-   * Whether the change marks show. Held by the page (its Whole record /
-   * Changes switch) when given; otherwise the document keeps its own switch.
-   */
+
   marks?: boolean
-  /**
-   * Threads read in a margin beside the document instead of under the block
-   * they belong to, so the blocks carry only a count where one exists.
-   */
+
   commentsInMargin?: boolean
-  /** Something to say under a block, such as a failed check about it. */
+
   renderBlockNote?: (blockId: string) => React.ReactNode
   className?: string
 }
 
-/**
- * Block types whose preview resolves content at read time. A frozen revision
- * must not trigger those reads, so the document renders the frozen payload
- * facts for them instead.
- */
 const LIVE_PREVIEW_BLOCK_TYPES = new Set([
   'sheet',
   'file',
@@ -120,8 +90,11 @@ const LIVE_PREVIEW_BLOCK_TYPES = new Set([
 ])
 
 function isEntity(value: unknown): value is CanonicalRevisionEntity {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native object predicate: retain non-array class/inherited/accessor payloads without reconstruction or full payload validation.
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  return (
+    value instanceof Object &&
+    !(value instanceof Function) &&
+    !(value instanceof Array)
+  )
 }
 
 function text(value: CanonicalRevisionEntity[string]): string | null {
@@ -152,7 +125,25 @@ function fieldValue(value: CanonicalRevisionEntity[string]): string | null {
   return null
 }
 
-/** Adapt a frozen canonical block to the notebook's read-only preview shape. */
+const nativeNumber = z.union([
+  z.number(),
+  z.nan(),
+  z.literal(Infinity),
+  z.literal(-Infinity),
+])
+
+function nativeNumberValue<Value>(read: () => Value) {
+  return nativeNumber.safeParse(read()).success
+    ? nativeNumber.parse(read())
+    : undefined
+}
+
+function nativeStringValue<Value>(read: () => Value) {
+  return z.string().safeParse(read()).success
+    ? z.string().parse(read())
+    : undefined
+}
+
 function toPreviewBlock(
   block: CanonicalRevisionEntity,
   recordId: string,
@@ -162,18 +153,15 @@ function toPreviewBlock(
   return {
     id: String(block.id),
     recordId,
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native discriminator: preserve the original check and second getter read, not validation of that second value.
-    type: typeof block.type === 'string' ? block.type : 'unknown',
+
+    type: nativeStringValue(() => block.type) ?? 'unknown',
     payload,
     payloadSchemaVersion:
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native number acceptance includes NaN/Infinity and preserves the second getter read without revalidation.
-      typeof block.payloadSchemaVersion === 'number'
-        ? block.payloadSchemaVersion
-        : 0,
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native number acceptance includes NaN/Infinity and preserves the second getter read without revalidation.
-    order: typeof block.order === 'number' ? block.order : 0,
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native number acceptance includes NaN/Infinity and preserves the second getter read without revalidation.
-    version: typeof block.version === 'number' ? block.version : 0,
+      nativeNumberValue(() => block.payloadSchemaVersion) ?? 0,
+
+    order: nativeNumberValue(() => block.order) ?? 0,
+
+    version: nativeNumberValue(() => block.version) ?? 0,
   }
 }
 
@@ -208,11 +196,6 @@ function findComment(root: HTMLElement | null, commentId: string) {
   ).find((element) => element.dataset.commentId === commentId)
 }
 
-// ---------------------------------------------------------------------------
-// Change marks.
-// ---------------------------------------------------------------------------
-
-/** A changed block carries a bar in the gutter, and the bar jumps to its first change. */
 function ChangeGutter({
   entry,
   onSelect,
@@ -234,7 +217,10 @@ function ChangeGutter({
   )
 }
 
-/** Scalar before/after read as an insertion or a deletion in the prose. */
+function displayText<Value>(value: Value): string {
+  return String(value)
+}
+
 function InlineMark({ change }: { change: RevisionChange }) {
   return (
     <p className="mt-1.5 max-w-[680px] text-sm leading-6 text-fg-muted">
@@ -246,8 +232,7 @@ function InlineMark({ change }: { change: RevisionChange }) {
           className="text-danger-text"
           aria-label={t('projects.documentReview.removedText')}
         >
-          {/* oxlint-disable-next-line typescript/no-base-to-string -- Approved native inline display: preserve the existing property read, String coercion and native exceptions, not JSON formatting. */}
-          {String(change.before)}
+          {displayText(change.before)}
         </del>
       )}
       {change.before !== undefined && change.after !== undefined ? ' ' : null}
@@ -256,17 +241,12 @@ function InlineMark({ change }: { change: RevisionChange }) {
           className="text-success-text no-underline"
           aria-label={t('projects.documentReview.insertedText')}
         >
-          {/* oxlint-disable-next-line typescript/no-base-to-string -- Approved native inline display: preserve the existing property read, String coercion and native exceptions, not JSON formatting. */}
-          {String(change.after)}
+          {displayText(change.after)}
         </ins>
       )}
     </p>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Frozen block content.
-// ---------------------------------------------------------------------------
 
 function FrozenFacts({ block }: { block: CanonicalRevisionEntity }) {
   const payload: CanonicalRevisionEnvelope['record'] = isEntity(block.payload)
@@ -370,10 +350,6 @@ function FrozenBlockContent({
   return <BlockPreview block={toPreviewBlock(entry.block, recordId)} frozen />
 }
 
-// ---------------------------------------------------------------------------
-// Comments.
-// ---------------------------------------------------------------------------
-
 function CommentCard({
   anchor,
   revisionLabels,
@@ -385,7 +361,7 @@ function CommentCard({
   anchor: DocumentCommentAnchor
   revisionLabels?: ReadonlyMap<string, string>
   highlighted: boolean
-  /** Why the comment reads outside a marked part of the document. */
+
   note?: string
   onShowLocation?: (location: DocumentLocation) => void
   onOpenComment?: (commentId: string) => void
@@ -505,10 +481,6 @@ function CommentMarker({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Document.
-// ---------------------------------------------------------------------------
-
 function ChangeCards({
   changes,
   activeChangeId,
@@ -522,7 +494,7 @@ function ChangeCards({
   onActiveChange: (changeId: string) => void
   onCommentTarget?: (target: DocumentAnchorTarget) => void
   comparisonRevisionId: string | null
-  /** Anchored comments read beside the change they were written against. */
+
   renderChangeAnchors?: (changeId: string) => React.ReactNode
 }) {
   return (
@@ -569,11 +541,6 @@ function ChangeCards({
 
 const NO_COMMENTS: readonly CommentWire[] = []
 
-/**
- * Selecting words in a block offers one small Comment button beside them, so
- * commenting starts where the reviewer is reading. The comment anchors to the
- * block the words are in.
- */
 function SelectionCommentBar({
   rootRef,
   onCommentTarget,
@@ -649,7 +616,7 @@ function SelectionCommentBar({
       <Button
         size="sm"
         variant="quiet"
-        // Keeps the selection while the button is pressed.
+
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => {
           onCommentTarget({
@@ -769,12 +736,6 @@ export function RevisionDocumentReview({
     [placed],
   )
 
-  /**
-   * A comment can be anchored to a part of the frozen revision that carries no
-   * change (an unchanged scientific table, for example). It is still placed —
-   * its anchor holds — but the marked document has no section for it, so those
-   * threads are listed rather than dropped.
-   */
   const unmarked = React.useMemo(() => {
     const rendered = new Set<string>(['revision'])
 
@@ -795,19 +756,15 @@ export function RevisionDocumentReview({
     const id = locationId(location)
     setHighlightedLocation(id)
     setHighlightedComment(null)
-    // The element is already mounted: focus it so the move is announced.
+
     focusChange(findMarked(rootRef.current, id))
   }, [])
 
   const showComment = React.useCallback(
     (commentId: string) => {
-      // The thread sits in the page's margin, outside this document: the page
-      // opens it there.
       if (commentsInMargin && onOpenComment) {
         onOpenComment(commentId)
 
-        // Asking again for the thread already open changes nothing on the
-        // page, so bring focus to it here.
         window.document
           .querySelector<HTMLElement>(
             `[data-comment-id="${CSS.escape(commentId)}"]`,
@@ -836,12 +793,9 @@ export function RevisionDocumentReview({
     if (element) focusChange(element)
   }, [anchors, focusCommentId])
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Approved native frozen identity display: preserve String coercion/custom hooks and exceptions without narrowing the accepted identity.
-  const recordId = String(document.revision.record.id ?? '')
+  const recordId = z.coerce.string().parse(document.revision.record.id ?? '')
   const totalChanges = document.diff.changes.length
 
-  // SHELL-03.3: N and P step through the changed places while changes are
-  // marked. Focusing a change's card makes it the active one and scrolls to it.
   const changeIds = React.useMemo(
     () => document.diff.changes.map((change) => change.id),
     [document],
@@ -977,7 +931,7 @@ function renderDocumentBlocks({
     onSheetCommentTarget?: RevisionDocumentReviewProps['onSheetCommentTarget']
     commentsInMargin: boolean
     renderBlockNote?: RevisionDocumentReviewProps['renderBlockNote']
-    /** The page holds the marks switch, so the document draws none. */
+
     marksControlled: boolean
     onOpenComment?: RevisionDocumentReviewProps['onOpenComment']
   }

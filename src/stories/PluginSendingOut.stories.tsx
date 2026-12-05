@@ -11,11 +11,6 @@ import type {
 } from '#/lib/extensions/outgoing-client'
 import { withApiReads } from './screen-stories'
 
-/**
- * The places a plugin sends data out: a connection an administrator sets up,
- * a notification channel a person turns on, a dataset sent to another system,
- * and the plugin operations. None of them presses a button that sends.
- */
 const connections: ConnectionWire[] = [
   {
     extensionId: 'e1',

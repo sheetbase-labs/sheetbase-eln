@@ -13,7 +13,6 @@ import { PIPELINE_CONFIG_VERSION } from '../config'
 import { EVENT_PERSON, RECIPE_SOURCE_INPUT, recipeSchema } from './recipe'
 import type { PipelineRecipe, RecipeAction, RecipeCondition } from './recipe'
 
-/** Where the recipe lives on a stored version, beside the steps it compiled to. */
 export type SimpleConfig = PipelineConfig & { recipe: PipelineRecipe }
 
 const SQL_OPERATORS = {
@@ -25,7 +24,6 @@ const SQL_OPERATORS = {
   not_equals: '<>',
 } as const
 
-/** One condition as SQL, with its value left to a parameter so it is quoted safely. */
 function conditionSql(condition: RecipeCondition, parameter: string): string {
   const { column, operator } = condition
 
@@ -92,13 +90,6 @@ function actionStep(
   }
 }
 
-/**
- * The steps, inputs, parameters and output a recipe stands for. A recipe line
- * becomes one step, in order: the condition is a SQL step that keeps the
- * matching rows, each action a step after it, and a keep-results line the
- * version's output. Values are parameters, so they stay editable on the
- * compiled steps after Convert.
- */
 export function compileRecipe(
   recipe: PipelineRecipe,
 ): Pick<PipelineConfig, 'inputs' | 'parameters' | 'steps' | 'output'> {
@@ -121,8 +112,6 @@ export function compileRecipe(
   })
 
   if (started) {
-    // No snapshot: the run starts from what the event says. The scheduler fills
-    // these two parameters in for a failed run or a decided review.
     for (const name of ['event_person', 'event_subject'])
       parameters.push({ name, type: 'text', required: false, default: '' })
 
@@ -294,8 +283,6 @@ export function compileRecipe(
     }
   })
 
-  // Keeping results keeps every row of the snapshot, not only the ones the
-  // conditions matched: the output takes the last data step, so this goes last.
   if (output.mode !== 'none')
     steps.push({
       name: 'keep_rows',
@@ -306,10 +293,6 @@ export function compileRecipe(
   return { inputs, parameters, steps, output }
 }
 
-/**
- * The data steps up to the rows the conditions leave, for the dry run: the
- * same steps a run would start with, writing nothing and asking no one.
- */
 export function matchOnlyConfig(recipe: PipelineRecipe): PipelineConfig {
   const compiled = compileRecipe(recipe)
 
@@ -324,11 +307,6 @@ export function matchOnlyConfig(recipe: PipelineRecipe): PipelineConfig {
   }
 }
 
-/**
- * Up to 50 points of the first numeric condition's column, for the dry run's
- * strip: every row the condition keeps, and an even sample of the rest, with
- * each row's place in the snapshot. Null when there is no such condition.
- */
 export function stripConfig(recipe: PipelineRecipe): PipelineConfig | null {
   const index = recipe.conditions.findIndex(
     (condition) =>
@@ -355,7 +333,6 @@ export function stripConfig(recipe: PipelineRecipe): PipelineConfig | null {
   }
 }
 
-/** Every row of the snapshot, for the dry run's total. */
 export function allRowsConfig(): PipelineConfig {
   return {
     configVersion: PIPELINE_CONFIG_VERSION,
@@ -373,7 +350,6 @@ export function allRowsConfig(): PipelineConfig {
   }
 }
 
-/** A Simple configuration for a recipe: the recipe and what it compiles to. */
 export function simpleConfig(
   recipe: PipelineRecipe,
   description?: string,
@@ -390,7 +366,6 @@ export function simpleConfig(
   return config
 }
 
-/** A stored version's configuration, as the data layer returns it. */
 export interface StoredConfiguration {
   mode?: unknown
   recipe?: unknown
@@ -401,7 +376,6 @@ const storedSimple = z.object({
   recipe: recipeSchema,
 })
 
-/** The recipe of a stored configuration, when it is a Simple one that holds it. */
 export function recipeOf(
   configuration: StoredConfiguration | null | undefined,
 ): PipelineRecipe | null {
@@ -410,12 +384,6 @@ export function recipeOf(
   return parsed.success ? parsed.data.recipe : null
 }
 
-/**
- * Convert Simple to Standard: the compiled steps stay exactly as they are and
- * become the Standard version's steps; the recipe, and with it the sentence
- * editor and the dry run, go. One way: the database refuses a later version
- * that goes back to Simple.
- */
 export function convertToStandard<T extends { recipe?: PipelineRecipe }>(
   configuration: T,
 ): Omit<T, 'recipe'> & { mode: 'standard' } {

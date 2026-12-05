@@ -1,4 +1,3 @@
-/** Parameter set cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isParameterSetAction } from './cards'
 import type { ParameterSetAction, ParameterSetProposeToolName } from './cards'

@@ -1,30 +1,39 @@
-/**
- * Keep the screen on while someone is doing something they cannot touch the
- * phone for: a timer running, a code being scanned, a protocol being followed.
- * The browser drops the lock whenever the page is hidden, so it is taken again
- * when the page comes back. Browsers without the API just let the screen dim.
- */
 import { useEffect } from 'react'
 
 export function wakeLockSupported(nav: Navigator = navigator): boolean {
   return 'wakeLock' in nav
 }
 
-/**
- * Holds a screen wake lock while `active`. Returns nothing: the lock is a
- * courtesy, never a requirement, so a refusal is silent.
- */
+function watchRelease(
+  target: WakeLockSentinel,
+  onRelease: () => void,
+): () => void {
+  const controller = new AbortController()
+
+  target.addEventListener('release', onRelease, {
+    once: true,
+    signal: controller.signal,
+  })
+
+  return () => controller.abort()
+}
+
 export function useWakeLock(active: boolean): void {
-  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- Release subscriptions use the effect's AbortSignal and cleanup aborts it; Chrome native listener controls verify none survive unmount.
   useEffect(() => {
     if (!active || typeof navigator === 'undefined') return
 
     if (!wakeLockSupported()) return
     const api = navigator.wakeLock
-    const releases = new AbortController()
     let sentinel: WakeLockSentinel | null = null
+    let releaseTarget: WakeLockSentinel | null = null
+    let stopWatching: (() => void) | null = null
     const state = { cancelled: false }
     const stopped = () => state.cancelled
+
+    const onRelease = () => {
+      if (sentinel === releaseTarget) sentinel = null
+      releaseTarget = null
+    }
 
     const acquire = async () => {
       if (stopped() || sentinel || document.visibilityState !== 'visible')
@@ -40,13 +49,8 @@ export function useWakeLock(active: boolean): void {
         }
 
         sentinel = next
-        next.addEventListener(
-          'release',
-          () => {
-            if (sentinel === next) sentinel = null
-          },
-          { once: true, signal: releases.signal },
-        )
+        releaseTarget = next
+        stopWatching = watchRelease(next, onRelease)
       } catch {
         // Low battery or a policy refused it; the screen may dim as usual.
       }
@@ -60,7 +64,9 @@ export function useWakeLock(active: boolean): void {
     return () => {
       state.cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
-      releases.abort()
+      stopWatching?.()
+      stopWatching = null
+      releaseTarget = null
       const held = sentinel
       sentinel = null
 

@@ -1,61 +1,88 @@
-/**
- * KNOW-01 — RelationshipPanel component tests.
- *
- * Section rendering, honest row states and stable-ID destinations, with the
- * live query hook mocked at the module boundary.
- */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type * as Relationships from '#/lib/relationships'
-import type * as ModelRelationships from '#/lib/model-relationships'
-import { useRelationships } from '#/lib/relationships'
-import { useRelationshipTypeLabels } from '#/lib/model-relationships'
-import type { RelationshipRow } from '#/lib/relationships'
+import { notebookDataClient } from '#/lib/notebook-data'
+import type { NotebookLink } from '#/lib/notebook-data'
+import { relationshipQueryKeys } from '#/lib/relationships'
+import type {
+  RelationshipEndpoint,
+  RelationshipLinks,
+  RelationshipRow,
+} from '#/lib/relationships'
 import {
   PinnedRelationshipPanel,
   RelationshipList,
   RelationshipPanel,
 } from './relationship-panel'
 
-// Stub the router Link as a plain anchor so no route tree is required.
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the panel renders its rows through the router's Link at import time; a plain anchor is what lets the suite assert destinations without a route tree, and every other router export stays real.
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    children,
-    ...props
-  }: {
-    to: string
-    children: React.ReactNode
-  } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
-    <a href={to} {...props}>
-      {children}
-    </a>
-  ),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the panel reads relationships through the shared data client this hook opens at import time; the hook itself is the seam under test, and the module's other exports stay real.
-vi.mock('#/lib/relationships', async (importOriginal) => {
-  const actual = await importOriginal<typeof Relationships>()
-
-  return { ...actual, useRelationships: vi.fn() }
-})
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the panel reads type labels through the shared client at import time; only this hook is replaced, and the module's other exports stay real.
-vi.mock('#/lib/model-relationships', async (importOriginal) => {
-  const actual = await importOriginal<typeof ModelRelationships>()
-
-  return { ...actual, useRelationshipTypeLabels: vi.fn(() => undefined) }
-})
-
-const mockedHook = vi.mocked(useRelationships)
-const mockedLabelsHook = vi.mocked(useRelationshipTypeLabels)
-
 afterEach(() => {
   cleanup()
-  vi.resetAllMocks()
+  vi.restoreAllMocks()
 })
+
+interface PanelData {
+  links: RelationshipLinks
+  endpoints?: Map<string, RelationshipEndpoint>
+  rules?: Array<{ linkType: string; label: string }>
+}
+
+async function show(ui: React.ReactNode, data?: PanelData) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+
+  if (data) {
+    client.setQueryData(relationshipQueryKeys.links('rec-1'), data.links)
+    client.setQueryData(
+      relationshipQueryKeys.endpoints(
+        JSON.stringify([
+          [
+            ...new Set([
+              ...data.links.outgoing.map((link) => link.targetRecordId ?? ''),
+              ...data.links.incoming.map((link) => link.sourceRecordId),
+            ]),
+          ].filter((id) => id !== '' && id !== 'rec-1'),
+          [],
+        ]),
+      ),
+      data.endpoints ?? new Map(),
+    )
+  }
+
+  if (data?.rules) {
+    client.setQueryData(
+      ['model-relationship-rules', 'experiment'],
+      data.rules.map((rule, index) => ({
+        id: `rule-${index}`,
+        sourceModelKey: 'experiment',
+        targetModelKey: 'sample',
+        minLinks: 0,
+        maxLinks: null,
+        ...rule,
+      })),
+    )
+  }
+
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  await router.load()
+
+  return render(<RouterProvider router={router} />)
+}
 
 const outgoing: RelationshipRow[] = [
   {
@@ -105,30 +132,83 @@ const incoming: RelationshipRow[] = [
   },
 ]
 
+const link = (
+  id: string,
+  sourceRecordId: string,
+  targetRecordId: string | null,
+  targetKind: string,
+  targetIdentifier: string,
+  linkType: string,
+): NotebookLink => ({
+  id,
+  sourceRecordId,
+  targetRecordId,
+  targetKind,
+  targetIdentifier,
+  linkType,
+  createdAt: '2026-08-03T00:00:00Z',
+  createdByUserId: null,
+})
+
+const PANEL_LINKS: RelationshipLinks = {
+  outgoing: [
+    link('out-1', 'rec-1', 'rec-2', 'sample', 'SMP-2', 'sample'),
+    link('out-arch', 'rec-1', 'rec-3', 'experiment', 'EXP-3', 'general'),
+  ],
+  incoming: [
+    link('in-1', 'rec-hidden', 'rec-1', 'experiment', 'EXP-9', 'general'),
+  ],
+}
+
+const ENDPOINTS = new Map<string, RelationshipEndpoint>([
+  [
+    'rec-2',
+    {
+      id: 'rec-2',
+      kind: 'sample',
+      identifier: 'SMP-2',
+      title: 'Cell line',
+      archivedAt: null,
+      deletedAt: null,
+    },
+  ],
+  [
+    'rec-3',
+    {
+      id: 'rec-3',
+      kind: 'experiment',
+      identifier: 'EXP-3',
+      title: 'Old run',
+      archivedAt: '2026-08-04T00:00:00Z',
+      deletedAt: null,
+    },
+  ],
+])
+
 describe('RelationshipList', () => {
-  it('renders outgoing and incoming sections with counts', () => {
-    render(<RelationshipList outgoing={outgoing} incoming={incoming} />)
+  it('renders outgoing and incoming sections with counts', async () => {
+    await show(<RelationshipList outgoing={outgoing} incoming={incoming} />)
     expect(screen.getByText('Outgoing (2)')).toBeTruthy()
     expect(screen.getByText('Incoming (1)')).toBeTruthy()
   })
 
-  it('links available rows to their stable-ID destinations', () => {
-    render(<RelationshipList outgoing={outgoing} incoming={[]} />)
-    const link = screen.getByRole('link', { name: /Cell line/ })
-    expect(link.getAttribute('href')).toBe('/samples/rec-2')
+  it('links available rows to their stable-ID destinations', async () => {
+    await show(<RelationshipList outgoing={outgoing} incoming={[]} />)
+    const anchor = screen.getByRole('link', { name: /Cell line/ })
+    expect(anchor.getAttribute('href')).toBe('/samples/rec-2')
     expect(screen.getByText('SMP-2')).toBeTruthy()
     expect(screen.getByText('uses')).toBeTruthy()
   })
 
-  it('renders restricted rows honestly with no link and no identifier', () => {
-    render(<RelationshipList outgoing={[]} incoming={incoming} />)
+  it('renders restricted rows honestly with no link and no identifier', async () => {
+    await show(<RelationshipList outgoing={[]} incoming={incoming} />)
     expect(screen.getByText('Restricted record')).toBeTruthy()
     expect(screen.getByText('Permission restricted')).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('renders archived rows distinctly without navigation', () => {
-    render(<RelationshipList outgoing={[outgoing[1]]} incoming={[]} />)
+  it('renders archived rows distinctly without navigation', async () => {
+    await show(<RelationshipList outgoing={[outgoing[1]]} incoming={[]} />)
     expect(screen.getByText('Old run')).toBeTruthy()
     expect(screen.getByText('Archived')).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
@@ -136,25 +216,28 @@ describe('RelationshipList', () => {
 })
 
 describe('RelationshipPanel', () => {
-  it('shows a loading hint while fetching', () => {
-    mockedHook.mockReturnValue({ outgoing: [], incoming: [], isLoading: true })
-    render(<RelationshipPanel recordId="rec-1" />)
+  it('shows a loading hint while fetching', async () => {
+    vi.spyOn(notebookDataClient, 'list').mockReturnValue(
+      new Promise(() => undefined),
+    )
+    await show(<RelationshipPanel recordId="rec-1" />)
     expect(screen.getByText(/Loading relationships/)).toBeTruthy()
   })
 
-  it('stays silent when there are no relationships', () => {
-    mockedHook.mockReturnValue({
-      outgoing: [],
-      incoming: [],
-      isLoading: false,
+  it('stays silent when there are no relationships', async () => {
+    const { container } = await show(<RelationshipPanel recordId="rec-1" />, {
+      links: { outgoing: [], incoming: [] },
     })
-    const { container } = render(<RelationshipPanel recordId="rec-1" />)
+
     expect(container.textContent).toBe('')
   })
 
-  it('renders both sections once rows resolve', () => {
-    mockedHook.mockReturnValue({ outgoing, incoming, isLoading: false })
-    render(<RelationshipPanel recordId="rec-1" />)
+  it('renders both sections once rows resolve', async () => {
+    await show(<RelationshipPanel recordId="rec-1" />, {
+      links: PANEL_LINKS,
+      endpoints: ENDPOINTS,
+    })
+
     expect(screen.getByText('Relationships')).toBeTruthy()
     expect(
       screen.getByRole('link', { name: /Cell line/ }).getAttribute('href'),
@@ -162,20 +245,23 @@ describe('RelationshipPanel', () => {
     expect(screen.getByText('Restricted record')).toBeTruthy()
   })
 
-  it('feeds the source Model rules into the relationship labels', () => {
-    mockedLabelsHook.mockReturnValue({ sample: 'consumes' })
-    mockedHook.mockReturnValue({ outgoing, incoming, isLoading: false })
-    render(<RelationshipPanel recordId="rec-1" sourceModelKey="experiment" />)
-    expect(useRelationshipTypeLabels).toHaveBeenCalledWith('experiment')
-    expect(mockedHook).toHaveBeenCalledWith('rec-1', true, {
-      sample: 'consumes',
-    })
+  it('feeds the source Model rules into the relationship labels', async () => {
+    await show(
+      <RelationshipPanel recordId="rec-1" sourceModelKey="experiment" />,
+      {
+        links: PANEL_LINKS,
+        endpoints: ENDPOINTS,
+        rules: [{ linkType: 'sample', label: 'consumes' }],
+      },
+    )
+
+    expect(screen.getByText('consumes')).toBeTruthy()
   })
 })
 
 describe('PinnedRelationshipPanel', () => {
-  it('renders the pinned snapshot without links or actions', () => {
-    render(
+  it('renders the pinned snapshot without links or actions', async () => {
+    await show(
       <PinnedRelationshipPanel
         links={[
           {
@@ -191,14 +277,16 @@ describe('PinnedRelationshipPanel', () => {
         ]}
       />,
     )
+
     expect(screen.getByText('Relationships')).toBeTruthy()
     expect(screen.getByText('SMP-2')).toBeTruthy()
     expect(screen.getByText('uses')).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('renders nothing when the snapshot has no links', () => {
-    const { container } = render(<PinnedRelationshipPanel links={[]} />)
+  it('renders nothing when the snapshot has no links', async () => {
+    const { container } = await show(<PinnedRelationshipPanel links={[]} />)
+
     expect(container.textContent).toBe('')
   })
 })
@@ -221,8 +309,8 @@ describe('RelationshipList windowing and metadata', () => {
     }))
   }
 
-  it('windows heavy directions but keeps exact counts', () => {
-    render(<RelationshipList outgoing={manyRows(30)} incoming={[]} />)
+  it('windows heavy directions but keeps exact counts', async () => {
+    await show(<RelationshipList outgoing={manyRows(30)} incoming={[]} />)
     expect(screen.getByText('Outgoing (30)')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Show all 30' })).toBeTruthy()
     expect(screen.getByText('Record 0')).toBeTruthy()
@@ -230,15 +318,15 @@ describe('RelationshipList windowing and metadata', () => {
     expect(screen.queryByText('Record 25')).toBeNull()
   })
 
-  it('expands to the full list on Show all', () => {
-    render(<RelationshipList outgoing={manyRows(30)} incoming={[]} />)
+  it('expands to the full list on Show all', async () => {
+    await show(<RelationshipList outgoing={manyRows(30)} incoming={[]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Show all 30' }))
     expect(screen.getByText('Record 29')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull()
   })
 
-  it('shows a count badge for collapsed duplicate edges', () => {
-    render(
+  it('shows a count badge for collapsed duplicate edges', async () => {
+    await show(
       <RelationshipList
         outgoing={[{ ...outgoing[0], linkId: 'dup', duplicateCount: 3 }]}
         incoming={[]}
@@ -248,8 +336,8 @@ describe('RelationshipList windowing and metadata', () => {
     expect(badge.getAttribute('aria-label')).toBe('3 identical links')
   })
 
-  it('exposes link creation metadata as hover detail', () => {
-    const { container } = render(
+  it('exposes link creation metadata as hover detail', async () => {
+    const { container } = await show(
       <RelationshipList outgoing={[outgoing[0]]} incoming={[]} />,
     )
 

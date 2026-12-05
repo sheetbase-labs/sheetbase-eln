@@ -1,10 +1,3 @@
-/**
- * SCI-008 database integration proof: the api.search RPC enforces workspace
- * isolation, finds updated block text immediately (real-time), returns mixed
- * result types, includes archived records with an archived flag, searches
- * file metadata and record-relationship context, and applies structured
- * filters and pagination. PostgreSQL and RLS remain authoritative.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -57,7 +50,6 @@ async function createRecord(
   return rows[0]
 }
 
-/** Insert a record directly as migrator (for kinds not supported by create_record). */
 async function insertRecord(
   workspace: string,
   project: string,
@@ -96,8 +88,6 @@ async function insertFileObject(
   mediaType: string,
   owner: string,
 ): Promise<void> {
-  // storage_key must match the chk_file_objects_storage_key format:
-  // <uuid>/<uuid>/<32 hex chars>
   const hash = recordId.replace(/-/g, '').padEnd(32, '0').slice(0, 32)
   await migrator.query(
     `INSERT INTO api.file_objects
@@ -296,12 +286,9 @@ describe('SCI-008 search — archived records', () => {
       [archivedB.id],
     )
 
-    // Including archived does not widen the permission boundary: workspace
-    // isolation is enforced by RLS regardless of the scope.
     const forA = await search(ownerA, 'zzzq', { p_include_archived: true })
     expect(forA.find((r) => r.record_id === archivedB.id)).toBeUndefined()
 
-    // The owning workspace only sees it when it asks for archived work.
     const off = await search(ownerB, 'zzzq', { p_include_archived: false })
     expect(off.find((r) => r.record_id === archivedB.id)).toBeUndefined()
     const on = await search(ownerB, 'zzzq', { p_include_archived: true })
@@ -318,10 +305,10 @@ describe('SCI-008 search — updated block text is immediately searchable', () =
       'experiment',
       'Real-time text experiment',
     )
-    // No blocks yet — search by block text should not match.
+
     const before = await search(owner, 'freshly indexed content')
     expect(before.find((r) => r.record_id === record.id)).toBeUndefined()
-    // Insert a block with distinct text.
+
     await insertBlock(
       owner,
       record.id,
@@ -425,9 +412,7 @@ describe('SCI-008 search — file metadata', () => {
       OWNER_A,
       'active',
     )
-    // Use a display name with spaces; PostgreSQL FTS treats dot/hyphen-delimited
-    // filenames as single host tokens, so words within them are not individually
-    // searchable. Display names with spaces tokenize correctly.
+
     await insertFileObject(
       fileRec.id,
       WS_A,
@@ -500,7 +485,7 @@ describe('SCI-008 search — structured filters', () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
     const future = '2099-01-01T00:00:00Z'
     const results = await search(owner, '', { p_date_from: future })
-    // No records created after 2099.
+
     expect(results).toHaveLength(0)
   })
 
@@ -525,7 +510,7 @@ describe('SCI-008 search — structured filters', () => {
 describe('SCI-008 search — pagination', () => {
   it('respects limit and offset and reports total_count', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Create enough records to exercise pagination.
+
     for (let i = 0; i < 5; i++) {
       await createRecord(
         owner,
@@ -544,11 +529,11 @@ describe('SCI-008 search — pagination', () => {
     })
     expect(page1).toHaveLength(2)
     expect(page2).toHaveLength(2)
-    // total_count is the same on every row (bigint → Number).
+
     const total = Number(page1[0].total_count)
     expect(total).toBeGreaterThanOrEqual(5)
     expect(Number(page2[0].total_count)).toBe(total)
-    // No overlap between pages.
+
     const ids1 = new Set(page1.map((r) => r.record_id))
     expect(page2.every((r) => !ids1.has(r.record_id))).toBe(true)
   })
@@ -559,7 +544,7 @@ describe('SCI-008 search — empty query browse mode', () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
     const results = await search(owner, '', { p_limit: 100 })
     expect(results.length).toBeGreaterThan(0)
-    // Browse mode: matched_field is 'title' and rank is 0.
+
     expect(results.every((r) => r.matched_field === 'title')).toBe(true)
     expect(results.every((r) => r.rank === 0)).toBe(true)
   })
@@ -624,19 +609,10 @@ describe('SCI-008 search — deep links', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// SEARCH-001 — Relevance ranking fixtures.
-//
-// The RPC returns matched_field for each result. The client ranks by tier:
-// exact identifier (tier 0) → identifier (tier 1) → title (tier 2) →
-// structured (tier 3) → fuzzy text (tier 4). These DB tests verify the RPC
-// returns correct matched_field values so the client can rank predictably.
-// ---------------------------------------------------------------------------
-
 describe('SEARCH-001 search — relevance ranking by matched_field', () => {
   it('reports matched_field=identifier when the query matches an identifier', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Create a record whose identifier contains a unique searchable term.
+
     const {
       rows: [rec],
     } = await migrator.query(
@@ -703,8 +679,7 @@ describe('SEARCH-001 search — relevance ranking by matched_field', () => {
 
   it('identifier match ranks before block_text match (ts_rank weight A > C)', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)
-    // Create two records: one matching on identifier, one on block text,
-    // both containing the same searchable term "rankscore".
+
     const {
       rows: [idRec],
     } = await migrator.query(
@@ -746,40 +721,29 @@ describe('SEARCH-001 search — relevance ranking by matched_field', () => {
     const blockHit = results.find((r) => r.record_id === blockRec.id)
     expect(idHit).toBeDefined()
     expect(blockHit).toBeDefined()
-    // The identifier match should have a higher rank (weight A > C).
+
     expect(Number(idHit.rank)).toBeGreaterThan(Number(blockHit.rank))
   })
 })
-
-// ---------------------------------------------------------------------------
-// SEARCH-001 — Permission regression tests.
-//
-// Verifies that restricted snippets, counts and relationship context never
-// leak across workspace boundaries. The RPC is SECURITY INVOKER and all
-// table reads are RLS-filtered, so cross-workspace records are invisible.
-// These tests guard against regressions that might expose restricted data
-// through counts, suggestions or relationship graphs.
-// ---------------------------------------------------------------------------
 
 describe('SEARCH-001 search — permission regression', () => {
   it('total_count does not include cross-workspace records', async () => {
     const ownerA = await asAuthenticated(OWNER_A, WS_A)
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
-    // Create a record in WS_B with a unique term.
+
     await createRecord(
       ownerB,
       PROJ_B,
       'experiment',
       'Permission count leak unique qqqxxx',
     )
-    // Search in WS_A for that term — should return 0 results.
+
     const results = await search(ownerA, 'qqqxxx')
     expect(results).toHaveLength(0)
-    // Even if other results exist, total_count on those rows should not
-    // include the cross-workspace record.
+
     if (results.length > 0) {
       const total = Number(results[0].total_count)
-      // No cross-workspace hits in the count.
+
       expect(results.every((r) => !r.title.includes('qqqxxx'))).toBe(true)
       expect(total).toBe(results.length)
     }
@@ -788,7 +752,7 @@ describe('SEARCH-001 search — permission regression', () => {
   it('matched_context does not contain cross-workspace snippets', async () => {
     const ownerA = await asAuthenticated(OWNER_A, WS_A)
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
-    // Create a record in WS_B with a distinct phrase in block text.
+
     const recB = await createRecord(
       ownerB,
       PROJ_B,
@@ -817,10 +781,10 @@ describe('SEARCH-001 search — permission regression', () => {
       },
       OWNER_B,
     )
-    // Search in WS_A for the secret phrase.
+
     const results = await search(ownerA, 'pppqqq')
     expect(results).toHaveLength(0)
-    // Also verify no snippet contains the marker.
+
     const allSnippets = await search(ownerA, '', { p_limit: 100 })
     expect(
       allSnippets.every((r) => !r.matched_context.includes('pppqqq')),
@@ -830,7 +794,7 @@ describe('SEARCH-001 search — permission regression', () => {
   it('relationship context does not reveal cross-workspace link targets', async () => {
     const ownerA = await asAuthenticated(OWNER_A, WS_A)
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
-    // Create a record in WS_B with a link to another WS_B record.
+
     const sampleB = await createRecord(
       ownerB,
       PROJ_B,
@@ -848,8 +812,7 @@ describe('SEARCH-001 search — permission regression', () => {
       `SELECT * FROM api.create_record_link($1, 'sample', $2, 'sample', $3, NULL)`,
       [experimentB.id, sampleB.identifier, sampleB.id],
     )
-    // Search in WS_A for the WS_B sample identifier — should not find the
-    // WS_B experiment through relationship context.
+
     const results = await search(ownerA, sampleB.identifier)
     expect(results.find((r) => r.record_id === experimentB.id)).toBeUndefined()
   })
@@ -873,13 +836,13 @@ describe('SEARCH-001 search — permission regression', () => {
     const results = await search(owner, 'permission restricted file')
     const hit = results.find((r) => r.record_id === fileRec.id)
     expect(hit).toBeDefined()
-    // No restricted fields in the result.
+
     expect(hit).not.toHaveProperty('storage_key')
     expect(hit).not.toHaveProperty('checksum')
     expect(hit).not.toHaveProperty('payload')
     expect(hit).not.toHaveProperty('properties')
     expect(hit).not.toHaveProperty('byte_size')
-    // The matched context is a short snippet, not full content.
+
     expect(hit.matched_context.length).toBeLessThan(500)
   })
 })

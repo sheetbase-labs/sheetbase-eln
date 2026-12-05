@@ -21,13 +21,6 @@ import { t } from '#/copy'
 import { pickerKinds, searchPickerRecords } from './record-picker-data'
 import type { PickerItem, PickerKind, PickerResult } from './record-picker-data'
 
-/**
- * Record picker: find a sample, material, dataset or experiment by ID or name
- * and link it. Built on Command. An empty query shows the person's own recent
- * records (`api.recently_viewed`, FIND-01); a person with no history sees the
- * honest "Nothing recent" line rather than fabricated rows. Type chips narrow
- * the search; records already linked are shown but can't be picked.
- */
 const kindIcon: Record<PickerKind, IconName> = {
   Sample: 'tube',
   Material: 'box',
@@ -35,7 +28,6 @@ const kindIcon: Record<PickerKind, IconName> = {
   Experiment: 'flask',
 }
 
-/** The default "nothing is linked yet" list, shared so it keeps its identity. */
 const NO_EXCLUDE: string[] = []
 
 const plural: Record<PickerKind, string> = {
@@ -45,12 +37,16 @@ const plural: Record<PickerKind, string> = {
   Experiment: t('projects.recordPicker.kinds.Experiment'),
 }
 
-export type RecordPickerProps = {
-  /** Which types the chips start on. Empty or undefined: all types. */
+export type PickerSearch = (input: {
+  q: string
   kinds?: PickerKind[]
-  /** Offer only these types (no chips for the others). */
+}) => Promise<PickerResult>
+
+export type RecordPickerProps = {
+  kinds?: PickerKind[]
+
   allowed?: PickerKind[]
-  /** IDs already linked: shown with "Linked" and not selectable. */
+
   exclude?: string[]
   multiple?: boolean
   confirmLabel?: (n: number) => string
@@ -58,6 +54,7 @@ export type RecordPickerProps = {
   onCancel?: () => void
   autoFocus?: boolean
   className?: string
+  search?: PickerSearch
 }
 
 export function RecordPicker({
@@ -70,6 +67,7 @@ export function RecordPicker({
   onCancel,
   autoFocus = true,
   className,
+  search = searchPickerRecords,
 }: RecordPickerProps) {
   const [q, setQ] = useState('')
   const [kinds, setKinds] = useState<PickerKind[]>(initialKinds ?? [])
@@ -89,7 +87,7 @@ export function RecordPicker({
 
     const timer = setTimeout(
       () => {
-        void searchPickerRecords({ q, kinds: filter }).then(
+        void search({ q, kinds: filter }).then(
           (r) => {
             if (live) {
               setRes(r)
@@ -98,7 +96,6 @@ export function RecordPicker({
             }
           },
           () => {
-            // A failed search must not leave the list on "Searching…".
             if (live) {
               setRes(null)
               setFailed(true)
@@ -114,7 +111,7 @@ export function RecordPicker({
       live = false
       clearTimeout(timer)
     }
-  }, [q, filter])
+  }, [q, filter, search])
 
   const toggleKind = (k: PickerKind | null) =>
     setKinds(k === null ? [] : kinds.length === 1 && kinds[0] === k ? [] : [k])
@@ -185,7 +182,6 @@ export function RecordPicker({
   )
 }
 
-/** The list's empty line: a failed search, no match, or no history yet. */
 function PickerNotice({
   failed,
   loading,
@@ -225,7 +221,6 @@ function PickerNotice({
   )
 }
 
-/** What the footer offers: link the picked rows, or how many the search found. */
 function PickerFooter({
   multiple,
   picked,
@@ -282,7 +277,6 @@ function PickerFooter({
   )
 }
 
-/** The headings the list shows: recent records, or one group per offered type. */
 function groupPickerItems(
   res: PickerResult | null,
   allowed: PickerKind[],
@@ -302,7 +296,6 @@ function groupPickerItems(
   return groups
 }
 
-/** What the search covers, in the words the placeholder and empty state use. */
 function scopeLabel(kinds: PickerKind[], allowed: PickerKind[]): string {
   if (kinds.length === 1) return plural[kinds[0]].toLowerCase()
 
@@ -312,7 +305,6 @@ function scopeLabel(kinds: PickerKind[], allowed: PickerKind[]): string {
   return allowed.map((k) => plural[k].toLowerCase()).join(', ')
 }
 
-/** The type chips: all types, or one narrows the search. */
 function KindChips({
   allowed,
   kinds,
@@ -353,7 +345,6 @@ function KindChips({
   )
 }
 
-/** One row per record the search found, grouped by its recent or type heading. */
 function PickerGroups({
   loading,
   groups,
@@ -440,7 +431,6 @@ function PickerGroups({
   )
 }
 
-/** The picker in a dialog (bottom sheet on phones). */
 export function RecordPickerDialog({
   open,
   onOpenChange,

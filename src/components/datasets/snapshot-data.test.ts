@@ -1,8 +1,3 @@
-/**
- * DSET-03.1/03.3 — snapshot read-model presentation and compare paging helper
- * tests. These pin the truthful retention/source/citation copy and the
- * response-count-driven "Load more" decision without needing a browser.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -133,7 +128,7 @@ describe('describeSnapshotSource', () => {
         startedAt: null,
       }),
     ).toBe('Imported from qa3-append.csv')
-    // A connector's import has no file behind it.
+
     expect(describeSnapshotSource({ ...sourceDefaults, kind: 'import' })).toBe(
       'Imported',
     )

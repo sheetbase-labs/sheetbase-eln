@@ -1,21 +1,3 @@
-/**
- * INT-03C — generic read-only external PostgreSQL connector adapter
- * (server-only).
- *
- * Not vendor-specific: any PostgreSQL-compatible source (self-hosted,
- * managed warehouses exposing the wire protocol) via host/port/database.
- * Reuses the INT-01 framework through the shared adapter seam.
- *
- * Strictly read-only — this is a source connector, not a SQL IDE:
- *  - no arbitrary SQL, no DML, no DDL, no stored-procedure execution;
- *  - the only statements executed are metadata queries against pg_catalog /
- *    information_schema and a generated `SELECT explicit_columns FROM
- *    schema.table LIMIT n` preview/import read;
- *  - identifiers are validated and quoted — never interpolated raw;
- *  - credentials come from sealed connector secrets (never a DSN in config);
- *  - reads are bounded by an explicit row cap that fails with
- *    `row_limit_exceeded` rather than silently truncating.
- */
 import { Client } from 'pg'
 import { z } from 'zod'
 import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
@@ -46,7 +28,6 @@ export const POSTGRES_PARSER_IDENTITY = 'sheetbase.postgres-table@1'
 
 export { parsePostgresConfig, quoteIdentifier } from './config-validation'
 
-/** Open one short-lived read-only client. Never exposes the connection. */
 async function connect(
   source: PostgresConnectorConfig,
   secrets: Record<string, string>,
@@ -64,8 +45,6 @@ async function connect(
       source.sslMode === 'disable'
         ? false
         : {
-            // `prefer` tolerates self-signed certificates; `require` in this
-            // release does not pin CAs (documented honestly in docs).
             rejectUnauthorized: source.sslMode === 'require' ? true : false,
           },
     options: `-c default_transaction_read_only=on`,
@@ -80,8 +59,6 @@ async function connect(
     throw mapPostgresError(error)
   }
 
-  // Belt and braces: refuse writes for the whole session, not just queries
-  // this adapter generates.
   await client
     .query('SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY')
     .catch(() => {})
@@ -89,13 +66,10 @@ async function connect(
   return client
 }
 
-function mapPostgresError(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Native driver rejections are untrusted; decode their SQLSTATE immediately and bound the original rejection message.
-  error: unknown,
-): ConnectorExecutionError {
-  const decoded = z.object({ code: z.string().optional() }).safeParse(error)
+function mapPostgresError(cause: unknown): ConnectorExecutionError {
+  const decoded = z.object({ code: z.string().optional() }).safeParse(cause)
   const code = decoded.success ? (decoded.data.code ?? '') : ''
-  const message = boundedErrorMessage(error)
+  const message = boundedErrorMessage(cause)
 
   if (/password authentication failed|role .* does not exist/i.test(message)) {
     return new ConnectorExecutionError(
@@ -123,14 +97,6 @@ function mapPostgresError(
 
 const IDENTIFIER = /^[a-zA-Z_][a-zA-Z0-9_$]*$/
 
-/**
- * One authoritative allowlist check for every direct source selector —
- * applied to discovery, preview AND import, so a client cannot bypass
- * discovery and POST a crafted schema/table directly.
- *
- *   allowedSchemas set → schema must be present
- *   allowedTables set  → `schema.table` must be present
- */
 export function assertSourceAllowed(
   source: PostgresConnectorConfig,
   schema: string,
@@ -247,8 +213,6 @@ interface SourceRows {
   truncated: boolean
 }
 
-// Native pg parsers return scalars, Dates, bytea Buffers, arrays, JSON objects
-// and objects such as intervals. Keep these representations until serialization.
 type PostgresValue =
   | string
   | number
@@ -300,8 +264,6 @@ async function readRows(
     columns: selectedColumns,
   } = sourceSelectorSchema.parse(selector)
 
-  // One authoritative allowlist check for every direct selector — preview
-  // and import must not rely on the UI having gone through discovery.
   assertSourceAllowed(source, schema, table)
 
   const client = await connect(source, secrets)
@@ -321,14 +283,12 @@ async function readRows(
       )
     }
 
-    // Explicit column list — no SELECT *, no expressions, no SQL passthrough.
     const columnSql = usable
       .map((column) => quoteIdentifier(column.name))
       .join(', ')
 
     const tableSql = `${quoteIdentifier(schema)}.${quoteIdentifier(table)}`
-    // Bounded read: fetch cap + 1 so a truncating import is impossible —
-    // more rows than the cap is an explicit `row_limit_exceeded` failure.
+
     const limit = rowCap + (hardCap ? 1 : 0)
 
     const result = await client.query<Record<string, PostgresValue>>(
@@ -474,12 +434,6 @@ export const postgresAdapter: EnterpriseConnectorAdapter<PostgresConnectorConfig
       const schema = z.string().catch('').parse(request.source['schema'])
       const table = z.string().catch('').parse(request.source['table'])
 
-      // The governed run starts FIRST; the bounded read, mapping, validation
-      // and commit all happen inside it, so connection/query/limit failures
-      // are recorded as failed runs with bounded codes. The canonical
-      // content-aware request digest is established inside the attempt before
-      // commit: a changed source under the same selector is a new logical
-      // request; an identical source replays the prior result.
       const selectorSource = {
         kind: 'postgres_table',
         host: source.host,
@@ -525,15 +479,12 @@ export const postgresAdapter: EnterpriseConnectorAdapter<PostgresConnectorConfig
             )
           }
 
-          // Request identity includes a hash of the actually-read content: a
-          // changed source under the same selector is a new logical request.
           const contentSha256 = await sha256Hex(JSON.stringify(read.rows))
 
           return {
             payload: {
               headers: read.columns,
-              // NULL → blank so the pinned Schema's fail-closed coercion
-              // decides, as it does for a CSV import.
+
               rows: read.rows.map((row) =>
                 Object.fromEntries(
                   read.columns.map((column) => [column, row[column] ?? '']),
@@ -550,8 +501,7 @@ export const postgresAdapter: EnterpriseConnectorAdapter<PostgresConnectorConfig
             contentSha256,
           }
         },
-        // Database imports have no raw-file evidence by design; the read
-        // content hash is the retained evidence (documented in provenance).
+
         target: request.target,
         mappings: request.mappings,
         resultKind: 'postgres_import',

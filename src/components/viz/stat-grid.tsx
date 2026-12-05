@@ -1,8 +1,3 @@
-/**
- * A small result table (group statistics, an ANOVA, model terms): the app's
- * own grid, so it sorts and exports like every other table. Numbers are set in
- * tabular figures; a column of words passes `text`.
- */
 import { useMemo } from 'react'
 
 import { RegistryGrid, gridHeight } from '#/components/inventory/registry-grid'
@@ -11,15 +6,15 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 export interface StatColumn<T> {
   id: string
   header: string
-  /** What the cell shows. */
+
   value: (row: T) => string | number
-  /** A column of words rather than figures. */
+
   text?: boolean
-  /** The first column names the row. */
+
   strong?: boolean
-  /** What the column sorts by, when that is not what it shows. */
+
   sortBy?: (row: T) => string | number | null
-  /** Classes for a cell that needs its own colour. */
+
   tone?: (row: T) => string | undefined
 }
 
@@ -31,20 +26,18 @@ export function StatGrid<T>({
   maxHeight,
   bare = false,
 }: {
-  /** Drawn without its own border, inside a box that has one. */
   bare?: boolean
   label: string
   rows: readonly T[]
   columns: readonly StatColumn<T>[]
   getRowId: (row: T, index: number) => string
-  /** The tallest the table grows, in px; a short one is only as tall as its rows. */
+
   maxHeight?: number
 }) {
   const keyed = useMemo(
     () => rows.map((row, index) => ({ row, key: getRowId(row, index) })),
-    // The key function is a plain read of the row, so only the rows matter.
-    // react-doctor-disable-next-line react-doctor/exhaustive-deps -- `getRowId` is a pure read of its row; a fresh closure each render must not rebuild the rows.
-    [rows],
+
+    [rows, getRowId],
   )
 
   type Keyed = (typeof keyed)[number]

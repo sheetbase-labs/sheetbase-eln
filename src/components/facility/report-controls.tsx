@@ -1,7 +1,3 @@
-/**
- * The pieces the spend and usage reports share: the period they cover and the
- * row of headline figures above the table.
- */
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
@@ -23,7 +19,6 @@ const UI_PERIODS = [
   'custom',
 ] as const satisfies readonly ReportPeriod[]
 
-/** The period a native select can hand back, decoded at the change boundary. */
 const uiPeriodSchema = z.enum(UI_PERIODS)
 
 export interface ReportRangeState {
@@ -33,14 +28,13 @@ export interface ReportRangeState {
   setFrom: (value: string) => void
   to: string
   setTo: (value: string) => void
-  /** The days covered, or null while custom dates are missing or backwards. */
+
   range: DateRange | null
-  /** The time zone the calendar is read in. */
+
   zone: string
   invalid: boolean
 }
 
-/** The period a report covers, kept as state: a preset, or chosen dates. */
 export function useReportRange(
   initial: ReportPeriod = 'last_month',
 ): ReportRangeState {
@@ -129,11 +123,10 @@ export function PeriodPicker({ state }: { state: ReportRangeState }) {
 export interface Figure {
   label: string
   value: string
-  /** A sentence that explains the figure; shown on hover and focus. */
+
   tip?: string
 }
 
-/** The headline figures for the period, side by side above the table. */
 export function ReportFigures({ figures }: { figures: Figure[] }) {
   return (
     <dl className="m-0 flex flex-wrap gap-x-8 gap-y-2 border-b border-border px-6 py-3 max-md:px-4">

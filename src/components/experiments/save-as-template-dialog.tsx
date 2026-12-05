@@ -22,15 +22,11 @@ import { t } from '#/copy'
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
 
-/**
- * Save an experiment's writing, method and sheet structure as a notebook
- * template. Creating lands on the template, where its first version is a draft
- * to publish; what was not carried over is named in the confirmation.
- */
 export function SaveAsTemplateDialog({
   open,
   onOpenChange,
   experiment,
+  saveExperiment = saveExperimentAsTemplate,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -40,6 +36,10 @@ export function SaveAsTemplateDialog({
     identifier: string
     title: string
   }
+  saveExperiment?: (
+    client: Parameters<typeof saveExperimentAsTemplate>[0],
+    input: Parameters<typeof saveExperimentAsTemplate>[1],
+  ) => Promise<{ template: { id: string; name: string }; leftOut: string[] }>
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -50,7 +50,7 @@ export function SaveAsTemplateDialog({
 
   const save = useMutation({
     mutationFn: () =>
-      saveExperimentAsTemplate(notebookDataClient, {
+      saveExperiment(notebookDataClient, {
         workspaceId: experiment.workspace_id,
         experimentId: experiment.id,
         key: effectiveKey,

@@ -35,7 +35,6 @@ function part(
 
 function input(parts: PlanPart[], over: Partial<PlanInput> = {}): PlanInput {
   return {
-    // Monday 2 November 2026.
     anchorOn: '2026-11-02',
     notBefore: at('2026-11-02', '00:00'),
     hours: DEFAULT_HOURS,
@@ -134,7 +133,6 @@ describe('placing parts', () => {
       ]),
     )
 
-    // Day 5 is Saturday 7 November: the next working day is Monday.
     expect(plan.items[0].plannedOn).toBe('2026-11-09')
     expect(plan.items[0].conflicts.map((c) => c.code)).toContain(
       'later_than_planned',
@@ -184,7 +182,6 @@ describe('placing parts', () => {
       (i) => i.partId === 'b' && i.kind === 'instrument',
     )!
 
-    // Part a (an hour of hands-on time) ends 10:00 Monday; a day later is 10:00 Tuesday.
     expect(b.startsAt).toBe('2026-11-03T10:00:00.000Z')
   })
 

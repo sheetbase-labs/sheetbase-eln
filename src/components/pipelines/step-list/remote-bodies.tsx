@@ -28,7 +28,6 @@ import type {
   PipelineRemoteJobStep,
 } from '#/lib/pipelines/config'
 
-/** A row of the step form: the board's label and its field, with a note under it. */
 function Row({
   label,
   htmlFor,
@@ -39,7 +38,7 @@ function Row({
   label: string
   htmlFor?: string
   hint?: string
-  /** A tall field: its label sits at the top, not the middle. */
+
   top?: boolean
   children: React.ReactNode
 }) {
@@ -54,7 +53,6 @@ function Row({
   )
 }
 
-/** A job on an HPC queue: where it runs, how long it may take and the script. */
 export function RemoteJobStepBody({
   step,
   index,
@@ -77,7 +75,6 @@ export function RemoteJobStepBody({
   const patch = (next: Partial<typeof job>) =>
     onChange({ ...step, remoteJob: { ...job, ...next } })
 
-  // A step that names no secret uses the default, so choosing it leaves the field out.
   const chooseSecret = (secret: string) => {
     const { secret: _secret, ...rest } = job
 
@@ -246,7 +243,6 @@ export function RemoteJobStepBody({
   )
 }
 
-/** SQL over open tables: which tables it reads, and the SQL. */
 export function LakehouseStepBody({
   step,
   index,

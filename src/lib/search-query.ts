@@ -9,22 +9,14 @@ import { z } from 'zod'
 
 import { isEmptyFilter } from '#/lib/search-filter'
 
-/**
- * What the search box means: words for the full-text search, and `key:value`
- * tokens (`type:sample -project:"AAV8 TFF"`) for the filter tree. The box and
- * the palette share this, so the same text finds the same things in both.
- */
 export interface TypedSearch {
-  /** The words left for full-text search, with quotes, `-word` and `OR` intact. */
   q: string
-  /** The filters the tokens became, or undefined when there were none. */
+
   filter?: GroupNode
 }
 
-/** The text a token was typed with; any other value in the tree is not a name. */
 const typedName = z.string()
 
-/** A name typed in a token (`project:"AAV8 TFF"`) stands for an id the search filters on. */
 async function resolveValue(
   field: SheetbaseField,
   value: ConditionNode['value'],
@@ -41,7 +33,6 @@ async function resolveValue(
 
   if (exact) return exact.value
 
-  // One candidate for a partly typed name is the one meant.
   return options.length === 1 && options[0] ? options[0].value : value
 }
 

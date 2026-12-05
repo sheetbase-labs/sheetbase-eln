@@ -78,7 +78,7 @@ it('keeps a surviving release check input mounted and saves only its rule after 
   await user.click(screen.getAllByRole('button', { name: 'Remove check' })[0])
   expect(screen.getByDisplayValue('Survivor')).toBe(survivor)
   await user.type(survivor, ' edited')
-  // The checks save themselves once typing pauses.
+
   await waitFor(
     () =>
       expect(fixture.writes).toEqual([

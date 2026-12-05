@@ -1,9 +1,3 @@
-/**
- * The real connections behind the remote job module (src/lib/pipeline-hpc.server.ts):
- * the connection a step names, its sealed secret, the app's own address, and a
- * transaction on the database. Kept apart so the module itself runs in tests
- * without the database client or the secret key.
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { openSecret, secretKey } from './connector-secrets.server'
@@ -67,7 +61,6 @@ export const realRemoteJobDeps: RemoteJobDeps = {
   now: () => new Date(),
 }
 
-/** One transaction on the app's database; rolled back if the work throws. */
 export async function withAppTransaction<T>(
   fn: (conn: HpcQueryable) => Promise<T>,
 ): Promise<T> {

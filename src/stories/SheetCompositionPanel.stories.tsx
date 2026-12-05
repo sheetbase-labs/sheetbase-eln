@@ -4,11 +4,6 @@ import { SheetCompositionPanel } from '#/components/sheet/sheet-composition-pane
 import type { CanonicalSheetGridColumn } from '#/lib/canonical-sheet-grid'
 import { fieldEditorPresentation } from '#/lib/field-presentation'
 
-/**
- * Details: what a sheet is made of. Each dataset with the columns it brings,
- * the sheet's own columns (which can be offered to a dataset), the
- * calculations, how rows are matched and where the sheet came from.
- */
 function column(
   id: string,
   origin: CanonicalSheetGridColumn['origin'],

@@ -1,22 +1,3 @@
-/**
- * ANALYSIS-001 — Analysis Studio route (`/analysis`).
- *
- * A reproducible chart-authoring surface built from typed ChartSpec controls
- * (SCI-004 decision 0029). The studio composes a data-source, chart-type,
- * axis, grouping, normalisation, aggregation and statistical-overlay
- * controls; a live preview that reads source data through the same `/api/db`
- * boundary and RLS as the rest of the application WITHOUT mutating the source
- * datasets; saved named analysis views (owner, version, source revisions)
- * persisted in `api.analysis_views`; and export with explicit format,
- * dimensions, theme and provenance metadata.
- *
- * Every chart has an accessible data-table alternative, collapsed by default
- * so the plot can occupy most of the studio. Missing columns, stale sources,
- * invalid log values and excessive result sizes are surfaced as explicit,
- * recoverable states rather than blank axes.
- *
- * PostgreSQL and RLS remain authoritative (decisions 0019/0029/0034).
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -138,10 +119,6 @@ export { AnalysisStudioHeader, EmptyAnalysisState }
 
 const Route = getRouteApi('/analysis/new')
 
-// ---------------------------------------------------------------------------
-// Route component
-// ---------------------------------------------------------------------------
-
 const axisScaleSchema = z.enum(AXIS_SCALES)
 
 const exportFormatSchema = z.enum(['json', 'csv', 'svg', 'png'])
@@ -150,8 +127,6 @@ const exportThemeSchema = z.enum(['light', 'dark'])
 
 const filterValueSchema = z.union([z.string(), z.number(), z.boolean()])
 
-/** A filter's value as the field shows it. */
-/** A filter's value as the field shows it. */
 function filterText(
   value: Parameters<typeof filterValueSchema.safeParse>[0],
 ): string {
@@ -160,11 +135,6 @@ function filterText(
   return decoded.success ? `${decoded.data}` : ''
 }
 
-/** The studio's state: what it reads, which dataset and snapshot are selected,
- * the chart draft and its saved views, the compare configuration, and the
- * materialised preview. The reads and writes live in the hooks beside it; the
- * state they feed, and the effects that adjust it, stay here so each effect
- * reads only values this hook owns. */
 function useAnalysisStudio() {
   const instanceId = useId()
   const chartConfigId = `${instanceId}-chart-config`
@@ -177,13 +147,10 @@ function useAnalysisStudio() {
   const reads = useAnalysisStudioReads()
   const { datasets, views } = reads
 
-  // -- Selection ------------------------------------------------------------
   const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(
     search.dataset ?? null,
   )
 
-  // The snapshot named by `?snapshot=` belongs to the dataset named by
-  // `?dataset=`; choosing another dataset leaves it behind.
   const [snapshotId, setSnapshotId] = useState<string | null>(
     search.snapshot ?? null,
   )
@@ -191,14 +158,11 @@ function useAnalysisStudio() {
   const activeSnapshotId =
     snapshotId && selectedDatasetId === search.dataset ? snapshotId : null
 
-  // Read when a default spec is built, without rebuilding (and so discarding
-  // the user's encodings) when they switch back to live data.
   const activeSnapshotRef = useRef(activeSnapshotId)
   useEffect(() => {
     activeSnapshotRef.current = activeSnapshotId
   }, [activeSnapshotId])
 
-  // Auto-select the first dataset once the list loads.
   useEffect(() => {
     if (!selectedDatasetId && datasets.length > 0) {
       setSelectedDatasetId(datasets[0].id)
@@ -220,9 +184,6 @@ function useAnalysisStudio() {
     },
   )
 
-  // The default-spec rebuild below is keyed on the dataset's id, not the
-  // object: a background refetch of the list hands back new objects for the
-  // same dataset, and rebuilding then would drop the saved view just opened.
   const selectedDatasetSnapshot = useRef<
     Parameters<typeof buildDefaultChartSpec>[0] | null
   >(null)
@@ -231,27 +192,20 @@ function useAnalysisStudio() {
     selectedDatasetSnapshot.current = selectedDataset ?? null
   }, [selectedDataset])
 
-  // -- Export settings ------------------------------------------------------
   const [exportSettings, setExportSettings] = useState<ExportSettings>(
     DEFAULT_EXPORT_SETTINGS,
   )
 
-  // The saved-view loads below read the export settings of the moment without
-  // re-running when the person edits them; this snapshot carries the latest
-  // value, and the effect keeps it in step before those loads run.
   const exportSettingsSnapshot = useRef<ExportSettings>(DEFAULT_EXPORT_SETTINGS)
   useEffect(() => {
     exportSettingsSnapshot.current = exportSettings
   }, [exportSettings])
 
-  // -- Chart draft ----------------------------------------------------------
   const [spec, setSpec] = useState<ChartSpec | null>(null)
   const [selectedViewId, setSelectedViewId] = useState<string | null>(null)
   const [viewName, setViewName] = useState('')
   const [cleanChart, setCleanChart] = useState('')
 
-  // What the chart looked like when it was last saved or loaded, so Discard
-  // can put it back.
   const cleanSnapshot = useRef<{
     spec: ChartSpec | null
     name: string
@@ -293,21 +247,12 @@ function useAnalysisStudio() {
     setExportSettings(snapshot.exportSettings)
   }
 
-  // A saved view whose dataset differs from the current selection is applied
-  // by the dataset-change effect below; until then it waits here, so loading
-  // it does not have its spec overwritten by the default rebuild.
   const pendingViewRef = useRef<AnalysisViewWire | null>(null)
-  // The saved view named by `?view=` (the read-only route's "Edit in studio"
-  // link); consumed once the view list resolves.
+
   const requestedViewRef = useRef<string | null>(search.view ?? null)
-  // The dataset a `?view=` was applied on. React's dev double-run of effects
-  // reruns the default-spec rebuild right after the view lands; the rebuild
-  // skips once for this dataset so the opened view survives it.
+
   const requestedViewAppliedOnRef = useRef<string | null>(null)
 
-  // Build a default spec when the dataset changes, or apply the saved view
-  // whose dataset the user just switched to (loadView hands it over here so
-  // the rebuild below cannot discard it).
   useEffect(() => {
     const dataset = selectedDatasetSnapshot.current
 
@@ -351,8 +296,6 @@ function useAnalysisStudio() {
     setSelectedViewId(null)
     setViewName('')
     markClean(next, '', exportSettingsSnapshot.current)
-    // Keyed on the dataset's id: the dataset object itself arrives again on
-    // every list refetch, and the guard above is what keeps the open view.
   }, [selectedDataset?.id, search.x, search.y])
 
   function loadView(view: AnalysisViewWire) {
@@ -362,8 +305,6 @@ function useAnalysisStudio() {
       datasetId && datasets.some((d) => d.id === datasetId) ? datasetId : null
 
     if (targetId && targetId !== selectedDatasetId) {
-      // Switching dataset rebuilds a default spec in the effect above and
-      // would wipe the loaded view, so hand it to that effect instead.
       pendingViewRef.current = view
       setSelectedDatasetId(targetId)
 
@@ -382,14 +323,9 @@ function useAnalysisStudio() {
     )
   }
 
-  // `?view=<id>` (the read-only analysis route's "Edit in studio" link): load
-  // the named saved view once the list resolves, exactly as the Load button
-  // does. Consumed once so a later list refresh does not reapply it.
   useEffect(() => {
     const requested = requestedViewRef.current
 
-    // Wait for the dataset list too: until it loads, the view's dataset cannot
-    // be matched, and the default-spec rebuild after auto-select would wipe it.
     if (!requested || views.length === 0 || reads.summariesQuery.isLoading)
       return
     requestedViewRef.current = null
@@ -421,11 +357,6 @@ function useAnalysisStudio() {
     )
   }, [views, datasets, selectedDatasetId, reads.summariesQuery.isLoading])
 
-  // -- Mode and inspector ---------------------------------------------------
-  // SCI-02: the studio serves both chart authoring and reusable analysis
-  // definitions; the mode is session state, never persisted server-side.
-  // VIEW-03 adds the compare mode: grouped time-series / distribution
-  // inspection over the same live rows, promoting into the chart builder.
   const [mode, setMode] = useState<StudioMode>(
     search.mode === 'analyse' || search.mode === 'compare'
       ? search.mode
@@ -439,17 +370,11 @@ function useAnalysisStudio() {
     null,
   )
 
-  // -- Compare configuration ------------------------------------------------
   const [compareConfig, setCompareConfig] =
     useState<ComparativeViewConfig | null>(null)
 
-  // ASSIST-03: whether the live compare config was promoted through the
-  // canonical hand-off (CompareView Promote or the guide accept — both feed
-  // the same follow-on). Session state only; resets with the dataset.
   const [comparePromoted, setComparePromoted] = useState(false)
 
-  // Build a default compare config when the dataset (or its columns) change.
-  // Explicit source fields only — never label-inferred.
   useEffect(() => {
     if (selectedSource) {
       setCompareConfig(
@@ -468,9 +393,6 @@ function useAnalysisStudio() {
     setComparePromoted(false)
   }, [selectedSource])
 
-  // Canonical hand-off shared by the CompareView Promote button and the
-  // ASSIST-03 guide accept: the promoted ChartSpec becomes the chart builder
-  // spec, where save/export/freeze already live.
   function promoteCompareToChart(promoted: ChartSpec) {
     setSpec(promoted)
     setSelectedViewId(null)
@@ -479,10 +401,8 @@ function useAnalysisStudio() {
     setMode('chart')
   }
 
-  // -- Preview --------------------------------------------------------------
   const chart = useAnalysisStudioChartData({ spec })
 
-  // -- Saved views ----------------------------------------------------------
   const savedViews = useAnalysisStudioSavedViews({
     search,
     workspaceId,
@@ -505,7 +425,6 @@ function useAnalysisStudio() {
 
   const router = useRouter()
 
-  // Back to the live dataset: forget the snapshot and unpin the spec's sources.
   function clearSnapshot() {
     setSnapshotId(null)
     setSpec((current) =>
@@ -518,8 +437,6 @@ function useAnalysisStudio() {
     )
   }
 
-  // Chart settings belong to a chart: none while analysing or comparing, and
-  // none until the chart builder has points to plot.
   const hasChart = useMemo(
     () =>
       mode === 'chart' &&
@@ -660,7 +577,6 @@ export function AnalysisStudio() {
   )
 }
 
-/** Whether the preview draws anything: the same test the chart itself makes. */
 function chartHasPoints(spec: ChartSpec, drawn: MaterialisedChart): boolean {
   if (drawn.state.kind !== 'ok') return false
 
@@ -674,13 +590,8 @@ function chartHasPoints(spec: ChartSpec, drawn: MaterialisedChart): boolean {
   )
 }
 
-/** What the studio's own hook returns: the state every section reads. */
 type AnalysisStudioState = ReturnType<typeof useAnalysisStudio>
 
-/**
- * The Chart builder body: the encodings rail beside the live preview, or the
- * empty state until a dataset with a spec is chosen.
- */
 function ChartModeSection({ studio }: { studio: AnalysisStudioState }) {
   const { selectedSource, spec } = studio
 
@@ -742,11 +653,6 @@ function ChartModeSection({ studio }: { studio: AnalysisStudioState }) {
   )
 }
 
-/**
- * The chart-settings inspector beside the studio, and its narrow-screen
- * dialog: the same `AnalysisInspector` content either way, drawn only once the
- * chart builder has a chart to set.
- */
 function StudioInspector({ studio }: { studio: AnalysisStudioState }) {
   const { selectedSource, spec } = studio
 
@@ -795,10 +701,6 @@ function StudioInspector({ studio }: { studio: AnalysisStudioState }) {
     </InspectorPanel>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Filters
-// ---------------------------------------------------------------------------
 
 export function FilterControls({
   source,
@@ -977,7 +879,7 @@ function AnalysisInspector({
   citationsLoading: boolean
   citationsError: string | null
   sourceStatus: AnalysisViewSourceStatus | null
-  /** The experiment this analysis was opened from; Cite offers it first. */
+
   experimentId?: string
 }) {
   const id = useId()
@@ -1165,10 +1067,6 @@ function AnalysisInspector({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Saved views panel
-// ---------------------------------------------------------------------------
-
 interface SavedViewsPanelProps {
   views: AnalysisViewWire[]
   selectedViewId: string | null
@@ -1292,10 +1190,6 @@ export function SavedViewsPanel({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Export panel
-// ---------------------------------------------------------------------------
-
 interface ExportPanelProps {
   chartRoot: React.RefObject<HTMLDivElement | null>
   spec: ChartSpec
@@ -1309,14 +1203,10 @@ interface ExportPanelProps {
   user: { id: string; name: string }
   workspaceId: string
   materialised: ReturnType<typeof materialiseLiveChart>
-  /** The experiment the studio was opened from, if any. */
+
   defaultExperimentId?: string
 }
 
-/**
- * The studio edits one chart. Saving over an existing analysis keeps the
- * charts after the first that the analysis page added.
- */
 export function ExportPanel({
   chartRoot,
   spec,
@@ -1339,8 +1229,6 @@ export function ExportPanel({
   const [pickedTarget, setTarget] = useState<PickerItem | null>(null)
   const [citing, setCiting] = useState(false)
 
-  // The experiment the studio was opened from is the first choice; picking
-  // another in the dialog replaces it.
   const handedExperiment = useQuery({
     queryKey: ['analysis-studio', 'cite-target', defaultExperimentId],
     enabled: Boolean(defaultExperimentId),
@@ -1366,7 +1254,7 @@ export function ExportPanel({
           id: handedExperiment.data.id,
           identifier: handedExperiment.data.identifier,
           name: handedExperiment.data.title,
-          // copy-ignore-next-line
+
           kind: 'Experiment',
           status: { tone: 'none', label: handedExperiment.data.status },
           project: '',
@@ -1391,8 +1279,6 @@ export function ExportPanel({
         user.id,
       )
 
-      // A figure is cited as a frozen analysis block (or a frozen chart when it
-      // spans several datasets); the shared helper does both.
       const cited = await citeViewInNotebook(notebookDataClient, {
         view,
         recordId: target.id,
@@ -1438,16 +1324,11 @@ export function ExportPanel({
   }
 
   async function doExport(): Promise<void> {
-    // The inspector may be portalled into a dialog. Its source remains the
-    // owning Studio preview, never the first chart in the browser document.
     const chartSvg =
       chartRoot.current?.querySelector<SVGSVGElement>(
         '[data-analysis-chart] svg',
       ) ?? null
 
-    // Provenance names a view that exists: the selected id is resolved against
-    // the loaded list, so an id whose row is gone (deleted since the list was
-    // read) is never stamped onto the file.
     const selectedView = views.find((v) => v.id === selectedViewId) ?? null
     const sourceRevisions = captureSourceRevisions(sources, spec)
 
@@ -1490,8 +1371,7 @@ export function ExportPanel({
           width: settings.width,
           height: settings.height + captionBlockHeight(caption, settings.width),
           scale: 2,
-          // The SVG carries the themed surface, so a dark export must not be
-          // painted over with white by the rasteriser.
+
           background: settings.theme === 'dark' ? 'transparent' : 'opaque',
           includeProvenance: settings.includeProvenance,
         })
@@ -1574,10 +1454,6 @@ export function ExportPanel({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Preview — live chart + accessible data table + error states
-// ---------------------------------------------------------------------------
-
 interface AnalysisPreviewProps {
   source: CanonicalDatasetSource
   spec: ChartSpec
@@ -1589,7 +1465,7 @@ interface AnalysisPreviewProps {
   facets: FacetedResult | null
   selection: ChartSelection | null
   onSelectionChange: (selection: ChartSelection | null) => void
-  /** Canonical staleness answer for the loaded view (R5-STUDIO-03). */
+
   sourceStatus: AnalysisViewSourceStatus | null
   sourceStatusError: string | null
   resolving: boolean
@@ -1620,8 +1496,6 @@ export function AnalysisPreview({
     [spec, datasetQuery.data],
   )
 
-  // Local mirror of the canonical comparison, used only until the status read
-  // arrives (or when it fails); the resolution actions need the server answer.
   const localStaleDetail = useMemo(() => {
     if (!selectedViewId) return null
     const view = views.find((v) => v.id === selectedViewId)
@@ -1634,8 +1508,6 @@ export function AnalysisPreview({
   const movedSources =
     sourceStatus?.sources.filter((item) => item.status !== 'current') ?? []
 
-  // `.at(0)` (not `[0]`) so the type admits the empty list: nothing has moved
-  // whenever the status says the sources are current.
   const firstMoved = movedSources.at(0)
 
   const staleDetail = sourceStatus
@@ -1693,6 +1565,8 @@ export function AnalysisPreview({
     [analysisMaterialised.series],
   )
 
+  const errorCounts = new Map<string, number>()
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -1715,10 +1589,13 @@ export function AnalysisPreview({
               {t('data.analysisStudio.specificationProblems')}
             </p>
             <ul className="mt-1 list-disc pl-4">
-              {validation.errors.map((e, i) => (
-                // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- A specification problem is its sentence; the list is ordered and has no other identity.
-                <li key={i}>{e}</li>
-              ))}
+              {validation.errors.map((e) => {
+                const occurrence = errorCounts.get(e) ?? 0
+
+                errorCounts.set(e, occurrence + 1)
+
+                return <li key={`${e}:${occurrence}`}>{e}</li>
+              })}
             </ul>
           </div>
         ) : null}
@@ -1814,11 +1691,6 @@ export function AnalysisPreview({
   )
 }
 
-/**
- * Serialise the rows a data preview shows, so the download matches the table
- * on screen (the exact columns and the same 50-row window).
- */
-/** A materialised column, as the preview and the data table read it. */
 type MaterialisedColumn = ReturnType<
   typeof materialiseLiveChart
 >['columns'][number]
@@ -1828,7 +1700,6 @@ const unitSchema = z.union([
   z.object({ symbol: z.string() }).transform((held) => held.symbol),
 ])
 
-/** A column's unit as it is written after the label. */
 function unitSuffix(unit: MaterialisedColumn['unit']): string {
   const decoded = unitSchema.safeParse(unit)
 
@@ -1838,7 +1709,6 @@ function unitSuffix(unit: MaterialisedColumn['unit']): string {
   return plain.success ? `${plain.data}` : ''
 }
 
-/** A preview cell as text: empty when absent, its JSON when it is a structure. */
 function cellText(value: ChartRow[string]): string {
   if (value === null || value === undefined) return ''
   const scalar = z.union([z.string(), z.number(), z.boolean()]).safeParse(value)
@@ -1846,7 +1716,6 @@ function cellText(value: ChartRow[string]): string {
   return scalar.success ? `${scalar.data}` : JSON.stringify(value)
 }
 
-/** A data-table cell: numbers in scientific notation, everything else as text. */
 function tableCell(value: ChartRow[string]): string {
   const numeric = z.number().safeParse(value)
 
@@ -1874,12 +1743,6 @@ function previewCsv(
   ].join('\n')
 }
 
-/**
- * The full accessible data table that underlies every chart. Renders the
- * exact rows the chart plots so the data is reachable without the visual.
- * This is the studio-level table; the chart's own collapsed alternative
- * lives inside ChartRenderer.
- */
 export function DataTableAlternative({
   materialised,
   loading,
@@ -1889,7 +1752,7 @@ export function DataTableAlternative({
   materialised: ReturnType<typeof materialiseLiveChart>
   loading: boolean
   selection?: ChartSelection | null
-  /** The dataset the rows came from; the full grid lives at its Rows tab. */
+
   datasetId: string
 }) {
   const id = useId()
@@ -2015,13 +1878,8 @@ export function DataTableAlternative({
   )
 }
 
-// ---------------------------------------------------------------------------
-// Empty state
-// ---------------------------------------------------------------------------
-
 export { CHART_PALETTE, CHART_SPEC_VERSION }
 
-/** The export format, theme, size and provenance controls. */
 function ExportSettingsGrid({
   id,
   settings,
@@ -2118,7 +1976,6 @@ function ExportSettingsGrid({
   )
 }
 
-/** Saves the analysis into a notebook as a frozen figure, with its caption. */
 function CiteNotebookDialog({
   caption,
   onCaption,
@@ -2194,7 +2051,6 @@ function CiteNotebookDialog({
   )
 }
 
-/** Why the loaded view's pinned sources moved, and how to settle them. */
 function SourceMovedBanner({
   staleDetail,
   movedSources,
@@ -2279,7 +2135,6 @@ function SourceMovedBanner({
   )
 }
 
-/** The moved sources' own lines: what changed, what is acknowledged, what blocks. */
 function MovedSourceNotes({
   staleDetail,
   movedSources,
@@ -2330,7 +2185,6 @@ function MovedSourceNotes({
   )
 }
 
-/** The panel's two actions: run the export, or save the analysis to a notebook. */
 function ExportActions({
   format,
   canExport,
@@ -2360,7 +2214,6 @@ function ExportActions({
   )
 }
 
-/** The note that only the chart mode exports the rendered figure. */
 function ExportModeNotice() {
   return (
     <Notice tone="info" title={t('data.analysisStudio.exportUsesChartBuilder')}>
@@ -2369,7 +2222,6 @@ function ExportModeNotice() {
   )
 }
 
-/** Whether the file records its owner, the view version and the source revisions. */
 function ProvenanceToggle({
   id,
   checked,
@@ -2394,7 +2246,6 @@ function ProvenanceToggle({
   )
 }
 
-/** One series' summary, as the preview row and its fold change read it. */
 type SeriesSummary = {
   identifier: string
   label: string
@@ -2404,7 +2255,6 @@ type SeriesSummary = {
   direction: 'increase' | 'decrease'
 }
 
-/** The preview's own summary row: rows, transformations and the leading series. */
 function PreviewSummaryBadges({
   loading,
   rowCount,
@@ -2448,7 +2298,6 @@ function PreviewSummaryBadges({
   )
 }
 
-/** How far the leading series moved between its first and last point. */
 function FoldChange({ summary }: { summary: SeriesSummary | undefined }) {
   if (!summary?.foldChange) return null
 

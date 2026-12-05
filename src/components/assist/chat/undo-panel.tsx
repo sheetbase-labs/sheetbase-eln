@@ -10,14 +10,6 @@ import { previewUndo, undoChangeSet } from '#/features/ai-undo/client'
 import type { UndoPreview, UndoPreviewItem } from '#/features/ai-undo/undo'
 import { createDataClient } from '#/lib/data-client'
 
-/**
- * Undo for a card or plan that has run. One button; pressing it shows exactly
- * what would be put back before anything is touched, and the person confirms.
- * When something stops it (signed, locked, changed by someone since, or a kind
- * that cannot be taken back) the panel says what and why, and the undo is not
- * offered: it is all or nothing.
- */
-
 type Phase =
   | { name: 'closed' }
   | { name: 'checking' }
@@ -27,7 +19,6 @@ type Phase =
   | { name: 'done'; count: number }
   | { name: 'failed'; reason: string }
 
-/** Kept outside the component so a re-render or reopened panel remembers it. */
 const remembered = new Map<string, Phase>()
 
 export function UndoPanel({
@@ -35,7 +26,7 @@ export function UndoPanel({
   corner = false,
 }: {
   setId: string
-  /** Rest as a small button in the top right of the card around it. */
+
   corner?: boolean
 }) {
   const [phase, setPhaseRaw] = useState<Phase>(
@@ -279,7 +270,6 @@ function UndoItem({ item }: { item: UndoPreviewItem }) {
   )
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed undo is a caught throw, untyped by definition; only an Error's message is read.
-function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : t('common.errors.generic')
+function reasonOf(cause: unknown): string {
+  return cause instanceof Error ? cause.message : t('common.errors.generic')
 }

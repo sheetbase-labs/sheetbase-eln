@@ -170,12 +170,6 @@ function narrativeOnlyTemplateConfig() {
   }
 }
 
-/**
- * A Template whose only parameter declares a scalar default and maps onto the
- * definition's optional scalar. The definition parameter declares no default,
- * so any value on the instantiated Sheet Instance must have come from the
- * Template's declared default.
- */
 function templateWithDeclaredScalarDefault(
   definitionVersionId: string,
   defaultValue: string,
@@ -211,7 +205,6 @@ function templateWithDeclaredScalarDefault(
   }
 }
 
-/** The canonical instantiate inputs the retired create-notebook dialog built. */
 function canonicalTemplateInputs(configuration: unknown) {
   const parsed = parseNotebookTemplateConfiguration(configuration)
   return buildParameterInputs(
@@ -383,7 +376,7 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
         `select api.instantiate_notebook_template_version($1,$2,'Nope','[]'::jsonb,'other')`,
         [published.id, PROJECT],
       ),
-      // The 0323 entry guard fails closed before the template validation.
+
       '42501',
     )
 
@@ -1049,10 +1042,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
       }),
     ])
 
-    // api_client holds no EXECUTE grant on insert_block: the forged insert
-    // dies at the permission layer (42501) before any payload check fires.
-    // The spoof fails either way; direct-update coverage below proves the
-    // payload check itself fires where the caller can reach it.
     await expectDenied(
       apiClient.query(
         `select api.insert_block($1,'sheet',$2::jsonb,1,NULL,NULL)`,
@@ -1134,8 +1123,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
       `select set_config('sheetbase.template_placement_assign', 'v1', true)`,
     )
 
-    // Same permission-layer denial as above (no EXECUTE grant): the forged
-    // GUC cannot promote the call past it.
     await expectDenied(
       apiClient.query(
         `select api.insert_block($1,'sheet',$2::jsonb,1,NULL,NULL)`,
@@ -1315,7 +1302,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
         .rows[0].count as number
     const before = await recordCount()
 
-    // Required inputs fail closed naming the missing key; nothing is created.
     const missing = await member
       .query(
         `select api.instantiate_notebook_template_version($1,$2,'Fail','[]'::jsonb,'reuse02-missing')`,
@@ -1329,7 +1315,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
     expect(String(missing?.message)).toContain('passage_count')
     expect(await recordCount()).toBe(before)
 
-    // Duplicate and unknown inputs are rejected before any write.
     const duplicateInput = JSON.stringify([
       { parameterId: TEMPLATE_PARAMETER, kind: 'scalar', value: 3 },
       { parameterId: TEMPLATE_PARAMETER, kind: 'scalar', value: 4 },
@@ -1360,8 +1345,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
     )
     expect(await recordCount()).toBe(before)
 
-    // A resolved instantiation stores per-part composition pins while each
-    // composed part keeps independent working state.
     const supplied = JSON.stringify([
       { parameterId: TEMPLATE_PARAMETER, kind: 'scalar', value: 3 },
     ])
@@ -1393,8 +1376,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
     expect(narrative.blockType).toBe('rich_text')
     expect(narrative.blockId).toBeTruthy()
 
-    // Pins are durable: the record, both instances and both blocks each name
-    // their governed source, and the stored receipt carries the composition.
     const stored = (
       await member.query(
         `select result from api.notebook_template_instantiations
@@ -1493,8 +1474,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
         [versionId, PROJECT, JSON.stringify(inputs), key],
       )
 
-    // A NULL parameterId must read as malformed — the shape gate runs before
-    // duplicate/unknown/required checks — never as a missing required key.
     const nullId = await attempt(
       published.id,
       [{ parameterId: null, kind: 'scalar', value: 3 }],
@@ -1552,8 +1531,7 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
       ),
       'SB091',
     )
-    // On a template with no parameters at all, malformed entries were
-    // previously dropped silently and instantiation succeeded; they now fail.
+
     await expectDenied(
       attempt(
         emptyPublished.id,
@@ -1565,11 +1543,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
     expect(await recordCount()).toBe(before)
   })
 
-  // SHEET-04.1 (REUSE-02): the retired create-notebook dialog pre-filled a
-  // Template Version's declared scalar defaults and submitted them through
-  // `defaultParameterDrafts` + `buildParameterInputs`. This pins the equivalent
-  // acceptance against the code that exists now: those declared defaults are
-  // what instantiation applies, and an explicit draft still overrides them.
   it('applies a declared Template parameter default on instantiation', async () => {
     const owner = await actor(OWNER, WS)
     const definition = (
@@ -1638,7 +1611,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
       }),
     ])
 
-    // A visible, overridable draft wins over the declared default.
     const overridden = buildParameterInputs(parsed.parameters, {
       [TEMPLATE_DEFAULT_PARAM]: 'typed-override',
     })
@@ -1658,9 +1630,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
     ])
   })
 
-  // SHEET-04.1 (REUSE-02/REUSE-03): a Template Version update never rewrites
-  // existing work. It applies only the new version's placements while the
-  // existing Sheet Instance, its resolved parameters and its blocks survive.
   it('preserves an existing Notebook while a Template Version update applies its changes', async () => {
     const owner = await actor(OWNER, WS)
     const definition = (
@@ -1770,7 +1739,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
       )
     ).rows[0].result
 
-    // Publishing v2 leaves the notebook pinned to v1 until it is applied.
     const pinned = (
       await owner.query(
         `select source_notebook_template_version_id source, structure_version
@@ -1804,7 +1772,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
     ).rows[0].result
     expect(applied.record.source_notebook_template_version_id).toBe(v2.id)
 
-    // The version's change lands...
     const blocksAfter = (
       await owner.query(
         `select type, id, payload from api.blocks
@@ -1818,8 +1785,6 @@ describe('CORE-06.5 / 06.6 / 06.10 instantiate, share and upgrade', () => {
       'rich_text',
     ])
 
-    // ...while the existing Sheet Instance keeps its identity, its declared
-    // default and its whole working state, and the v1 narrative is untouched.
     const sheetAfter = blocksAfter[0]
     expect(sheetAfter.id).toBe(before.block_id)
     expect(sheetAfter.payload.instanceId).toBe(before.instance_id)
@@ -1944,7 +1909,6 @@ describe('templates written with the Template editor’s block shapes', () => {
       'rich_text',
     ])
 
-    // Every block passes the same check the notebook draws blocks with.
     for (const block of blocks) {
       expect(
         validateBlock({
@@ -1956,7 +1920,6 @@ describe('templates written with the Template editor’s block shapes', () => {
       ).toBe(true)
     }
 
-    // The title became the heading, the field names became a list.
     expect(JSON.stringify(blocks[0].payload)).toContain('"Objective"')
     expect(blocks[1].payload).toEqual({ items: [] })
     expect(JSON.stringify(blocks[4].payload)).toContain('Best load')

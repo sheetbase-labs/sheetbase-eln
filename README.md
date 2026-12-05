@@ -16,7 +16,7 @@ Self-hosted: you run it on your own server and your data stays in your own Postg
 | Read my data with SQL or the API                   | [Data access](docs/operations/data-access.md), [External API](docs/api/external-api.md)                                                                     |
 | Browse the manual as a site                        | [`docs-site/`](docs-site/README.md) builds `docs/` with Blume                                                                                               |
 | Develop on it                                      | The sections below and [`docs/development/`](docs/development/)                                                                                             |
-| Understand the product and decisions               | [`docs/knowledge/`](docs/knowledge/README.md)                                                                                                               |
+| Understand the product and architecture            | [Documentation index](docs/README.md), [product](docs/knowledge/PRODUCT.md), [design](docs/knowledge/DESIGN.md)                                             |
 
 ## Stack
 
@@ -102,29 +102,26 @@ Runbooks and reference live under [`docs/`](docs/README.md): operations, develop
 
 ## Repository knowledge
 
-Canonical development knowledge lives under [`docs/knowledge/`](./docs/knowledge/):
+Agent-facing documentation is the generated index at [`docs/README.md`](./docs/README.md).
+Each feature has a page rendered from its declaration, and each cross-cutting
+aspect has one page that names the code and checks it describes.
 
 ```text
-docs/knowledge/
-├── PRODUCT.md
-├── DESIGN.md
-├── ROADMAP.md
-├── roadmap-1/        # complete
-├── roadmap-2/        # active scope recorded closed; GOV-02 deferred
-├── roadmap-3/        # merged implementation with qualified acceptance
-├── roadmap-4/        # active; reconciled remaining tasks
-├── decisions/        # ADRs + decision context
-├── product/
-├── architecture/
-├── design/
-├── references/
-├── history/
-└── agent/
+docs/
+├── README.md          # generated index: every feature and aspect
+├── features/          # generated, one page per src/features/<name>
+├── aspects/           # architecture, data, API, MCP, assistant, events, testing, ...
+├── api/               # API reference and the generated OpenAPI contract
+├── development/       # setup, conventions, migrations, testing, components
+├── operations/        # run, configure, deploy, back up, recover
+├── trust/             # security, SSO and validation evidence
+└── knowledge/         # PRODUCT, DESIGN, architecture, durable product docs
 ```
 
-## Current roadmap state
-
-Roadmaps 1 to 4 are recorded complete in [current work](docs/knowledge/NEXT.md), with the deferrals and limits listed in the [Roadmap 4 evidence register](docs/knowledge/roadmap-4/RECONCILIATION.md). Task completion is not release acceptance. Roadmap 5's interface-closure tasks are implemented ([programme map](docs/knowledge/roadmap-5/PROGRAMME_MAP.md)); the scientific-workflows work in [`proposals/`](docs/knowledge/proposals/scientific-workflows/README.md) is still a proposal.
+There is no roadmap or hand-off queue in the documentation. Work from the
+feature or aspect you are changing; the repository history keeps the old
+programme material. The known limits of an area belong in its source and tests,
+not a status page.
 
 ## Core mental model
 

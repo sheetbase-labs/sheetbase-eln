@@ -1,21 +1,3 @@
-/**
- * LAB-02 step 2 contract: release checks, quarantine, disposal and the
- * withdrawal enforcement that depends on them.
- *
- * Proves, against a freshly migrated sheetbase_test database:
- *  - a sample's effective release rule set is the exact per-sample-type row,
- *    else the workspace '*' row, else the canonical fallback;
- *  - release is refused (SB093) when a required check is missing or a check
- *    fails, and succeeds (with the release recorded and audited) when every
- *    check passes;
- *  - quarantine records a required reason and a canonical event;
- *  - disposal records a required reason, reaches the terminal disposed state
- *    and appends a canonical event;
- *  - a quarantined/hold_exceeded sample cannot be withdrawn unless the
- *    experiment is in its allowed-use list, and a disposed sample never can;
- *  - a viewer lacks the release/quarantine/dispose capabilities, and another
- *    workspace's samples and rules stay invisible.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -72,10 +54,6 @@ async function createSample(
   return rows[0]
 }
 
-/**
- * Create an integration/QC measurement for a sample: a completed instrument run
- * linked to the sample plus one QC check, which the LAB-03 read model surfaces.
- */
 async function addQc(
   workspaceId: string,
   instrumentId: string,
@@ -170,7 +148,6 @@ beforeAll(async () => {
   )
   instrumentB = instB[0].id
 
-  // Workspace default: Endotoxin must be measured and no measurement may fail.
   await setRules(WS_A, '*', [
     {
       key: 'endotoxin-required',
@@ -278,7 +255,6 @@ describe('LAB-02 release checks', () => {
     expect(events[0].actor_user_id).toBe(OWNER_A)
     expect(events[0].notes).toBe('QC released')
 
-    // The release reaches the durable change stream as a status change.
     const { rows: changes } = await owner.query(
       `SELECT payload FROM api.change_events
         WHERE entity_type = 'record' AND entity_uuid = $1
@@ -374,7 +350,6 @@ describe('LAB-02 quarantine and disposal', () => {
     expect(events[0].actor_user_id).toBe(SCIENTIST_A)
     expect(events[0].notes).toBe('Autoclaved after contamination')
 
-    // Disposed is terminal.
     await expect(
       scientist.query(`SELECT * FROM api.dispose_sample($1, $2, 'again')`, [
         sample.id,
@@ -417,7 +392,6 @@ describe('LAB-02 withdrawal enforcement', () => {
       [sample.id, sample.metadata_version],
     )
 
-    // No experiment context: refused.
     await expect(
       owner.query(
         `SELECT * FROM api.consume_sample(p_record_id => $1, p_quantity => 1, p_expected_metadata_version => $2)`,
@@ -425,7 +399,6 @@ describe('LAB-02 withdrawal enforcement', () => {
       ),
     ).rejects.toMatchObject({ code: 'SB004' })
 
-    // A different experiment: refused.
     await expect(
       owner.query(
         `SELECT * FROM api.consume_sample(p_record_id => $1, p_quantity => 1, p_expected_metadata_version => $2, p_experiment_id => $3)`,
@@ -433,7 +406,6 @@ describe('LAB-02 withdrawal enforcement', () => {
       ),
     ).rejects.toMatchObject({ code: 'SB004' })
 
-    // An allowed experiment: permitted.
     const { rows: consumed } = await owner.query(
       `SELECT * FROM api.consume_sample(p_record_id => $1, p_quantity => 2, p_expected_metadata_version => $2, p_experiment_id => $3)`,
       [sample.id, quarantined[0].metadata_version, ALLOWED_EXP],
@@ -469,9 +441,6 @@ describe('LAB-02 workspace isolation', () => {
     const ownerA = await asAuthenticated(OWNER_A, WS_A)
     const ownerB = await asAuthenticated(OWNER_B, WS_B)
 
-    // Workspace B has its own sample + passing QC. It uses the canonical
-    // fallback (no Endotoxin requirement), so it releases even though A's
-    // workspace rule would not.
     const sampleB = await createSample(ownerB, PROJ_B, 'B releasable', {
       quantity: 4,
       sampleType: 'unknown-type',
@@ -492,7 +461,6 @@ describe('LAB-02 workspace isolation', () => {
     expect(releasedB[0].status).toBe('available')
     expect(releasedB[0].properties.releaseChecks.passed).toBe(true)
 
-    // A cannot see or release B's sample.
     const { rows: hidden } = await ownerA.query(
       `SELECT id FROM api.records WHERE id = $1`,
       [sampleB.id],
@@ -505,7 +473,6 @@ describe('LAB-02 workspace isolation', () => {
       ]),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // A cannot read B's rule rows.
     const { rows: crossRules } = await ownerA.query(
       `SELECT sample_type FROM api.sample_release_rules WHERE workspace_id = $1`,
       [WS_B],

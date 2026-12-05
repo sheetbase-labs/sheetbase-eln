@@ -1,19 +1,8 @@
-/**
- * Lab watchers.
- *
- * A watcher is a review a lab turns on from a list: it looks at the lab on a
- * schedule and leaves a finding in the Inbox of the person who turned it on,
- * with a link to the record and, where one makes sense, a button for the next
- * step. The looking is rule-based and runs in the database, so it works with
- * AI switched off and gives the same answer twice.
- */
 import type { z } from 'zod'
 
 import type { DataClient } from './data-client'
 import { agentActionByKey } from './agent-action-policy'
 
-/** A JSON object a watcher row carries: a watcher's settings, or the arguments
- * of the action a finding suggests. */
 export type WatcherJsonObject = Record<string, z.core.util.JSONType>
 
 export const WATCHER_KINDS = [
@@ -39,9 +28,9 @@ export const WATCHER_SCHEDULE_LABEL: Record<WatcherSchedule, string> = {
 export interface WatcherMeta {
   kind: WatcherKind
   label: string
-  /** What it looks for, in a sentence a scientist would say. */
+
   description: string
-  /** A setting the watcher takes, if any. */
+
   param?: {
     key: 'days' | 'sigma'
     label: string
@@ -225,10 +214,6 @@ export async function setFindingStatus(
   })
 }
 
-/**
- * Do what a finding suggests, as the person pressing the button. Only a lab
- * action the app knows is run; the ordinary RPC applies the person's own access.
- */
 export async function runSuggestedAction(
   client: Pick<DataClient, 'rpc'>,
   finding: Pick<LabWatcherFindingRow, 'suggested_action'>,
@@ -244,7 +229,6 @@ export async function runSuggestedAction(
   await client.rpc(suggestion.action, suggestion.arguments)
 }
 
-/** Snooze lengths offered on a finding. */
 export const SNOOZE_CHOICES = [
   { label: 'Tomorrow', days: 1 },
   { label: 'Next week', days: 7 },

@@ -1,7 +1,3 @@
-/**
- * EXT-01 client surface: pins the DataClient → RPC argument mapping so a
- * renamed parameter fails here instead of at runtime.
- */
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -15,7 +11,6 @@ import {
   updateExtension,
 } from './client'
 
-/** One RPC the fake transport received, named as the wire names it. */
 const sentRpcSchema = z.object({
   name: z.string(),
   args: z.record(z.string(), z.json()),
@@ -23,10 +18,6 @@ const sentRpcSchema = z.object({
 
 type SentRpc = z.infer<typeof sentRpcSchema>
 
-/**
- * A data client over a fake transport, so the test reads the request the app
- * actually sends instead of a mock's idea of it.
- */
 function stubClient() {
   const sent: SentRpc[] = []
 

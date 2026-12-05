@@ -5,7 +5,6 @@ import { isSequenceFileName } from '#/lib/sequence'
 import type { SequenceSummary } from '#/lib/sequence'
 
 export interface LinkedSequence {
-  /** The file's record id: what the download route takes. */
   fileRecordId: string
   name: string
   summary: SequenceSummary | null
@@ -27,7 +26,6 @@ interface FileWire {
 export const linkedSequencesKey = (recordId: string) =>
   ['ui-port', 'linked-sequences', recordId] as const
 
-/** The sequence files linked to a record, a sample or a notebook. */
 export function useLinkedSequences(recordId: string | null) {
   return useQuery({
     queryKey: linkedSequencesKey(recordId ?? ''),
@@ -53,7 +51,6 @@ export function useLinkedSequences(recordId: string | null) {
         `?record_id=in.(${ids.map(encodeURIComponent).join(',')})&select=record_id,display_name,created_at,version,sequence_summary&order=version.asc`,
       )
 
-      // The latest version of each file is the one that counts.
       const latest = new Map<string, FileWire>()
 
       for (const f of files) latest.set(f.record_id, f)

@@ -17,7 +17,6 @@ import {
   devUserEmail,
 } from '#/lib/dev-identity'
 
-/** Stable identity used by the disposable auth-free development environment. */
 export { DEV_SESSION_ID }
 
 export { DEFAULT_DEV_USER_EMAIL as DEV_USER_EMAIL, DEV_USER_NAME }
@@ -33,22 +32,15 @@ export interface AppSession {
   }
 }
 
-/**
- * Auth-free access is deliberately opt-in for the disposable development
- * surface. The deployment validator rejects this flag outside development
- * as a second boundary against accidentally publishing an open environment.
- */
 export function isDevAuthFreeEnabled(): boolean {
   return env.SHEETBASE_ENV === 'development' && env.SHEETBASE_DEV_AUTH_FREE
 }
 
-/** The identity columns the chrome needs from a person's `internal.user` row. */
 export interface DevIdentityRow {
   name: string
   email: string
 }
 
-/** Reads a person's `internal.user` row; the seam the session tests replace. */
 export type FindDevIdentity = (
   userId: string,
 ) => Promise<DevIdentityRow | undefined>
@@ -59,12 +51,6 @@ const findDevIdentityRow: FindDevIdentity = (userId) =>
     columns: { name: true, email: true },
   })
 
-/**
- * The name and email of the configured development identity. The app chrome and
- * the data-driven surfaces must name the same person the same way, so read the
- * name from the same `internal.user` row the RPCs resolve; an identity with no
- * row keeps the documented placeholder.
- */
 async function devIdentity(
   userId: string,
   findIdentity: FindDevIdentity,
@@ -77,10 +63,6 @@ async function devIdentity(
   }
 }
 
-/**
- * The workspace the demo opens in: the configured identity's active one. Every
- * person viewed-as stays in it, so switching changes who is acting, not where.
- */
 async function demoWorkspaceId(): Promise<string | null> {
   const id = env.SHEETBASE_DEV_USER_ID
 
@@ -100,12 +82,6 @@ async function demoWorkspaceId(): Promise<string | null> {
   )
 }
 
-/**
- * The person the demo is being viewed as: the one chosen in the account menu
- * (a cookie), provided they belong to the demo workspace. Anything else,
- * including a stale or hand-edited cookie, falls back to the configured
- * identity.
- */
 async function resolveViewAs(
   headers: Headers | undefined,
 ): Promise<{ userId: string; workspaceId: string } | null> {
@@ -131,15 +107,8 @@ async function resolveViewAs(
   return member.length > 0 ? { userId: chosen, workspaceId } : null
 }
 
-/** Sessions already written this process, so a switch costs one insert. */
 const personaSessions = new Set<string>()
 
-/**
- * Signing and certification look the caller's session up by id and require it
- * to belong to them, so each person viewed-as needs a session row of their own.
- * The first time, they are also pointed at the demo workspace, since someone
- * with several would otherwise land in their own first one.
- */
 async function ensurePersonaSession(
   userId: string,
   workspaceId: string,

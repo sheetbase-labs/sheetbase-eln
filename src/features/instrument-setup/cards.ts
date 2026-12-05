@@ -3,18 +3,6 @@ import { z } from 'zod'
 import { cardWords } from '#/lib/assistant-call-cards'
 import type { RpcCardAction } from '#/lib/assistant-call-cards'
 
-/**
- * Instrument set-up from the assistant: robot jobs and settings, live-feed
- * limits, who is qualified, bookings copied forward, bookable resources,
- * connectors and parsers. Like every write, each is a card: the model names
- * things the way the lab does (an instrument by name or INS number), the
- * server finds them and sends back a card that says what will change, and
- * nothing happens until the person presses its button, which calls the
- * ordinary RPC as them. The tool names are on the gateway allowlist through
- * `agent-tool-catalogue.ts`.
- */
-
-/** Each card's kind, the tool that proposes it, and the function it calls. */
 export const INSTRUMENT_SETUP_CARDS = {
   'instrument.job_queue': {
     tool: 'sheetbase.instrument.queue_job',

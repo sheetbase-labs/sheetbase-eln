@@ -1,12 +1,3 @@
-/**
- * ADR-0054 / R5-CONFIG-06 — Schedule books instruments.
- *
- * The route is rendered over the real read models with only the `/api/db`
- * boundary faked, so the reader (which instruments are bookable), the week grid
- * and the picker all run for real: each grid row is an instrument linking to
- * /instruments/$id with its INS display id, and the picker offers the same
- * instruments by display id and name.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   RouterProvider,
@@ -25,10 +16,6 @@ import { Schedule } from './-schedule-page'
 const AMBR = '00000000-0000-4000-8000-0000000003e1'
 const PR01 = '00000000-0000-4000-8000-0000000003e0'
 
-/**
- * The `/api/db` boundary and the app's pinned clock. Hoisted so both are in
- * place before the data client and `#/lib/clock` are first imported.
- */
 const api = vi.hoisted(() => {
   const today = new Date().toISOString().slice(0, 10)
 
@@ -62,7 +49,6 @@ const api = vi.hoisted(() => {
   const bookings: CalendarBookingWire[] = []
   const rpcs: Array<{ name: string; args: unknown }> = []
 
-  /** A PostgREST error body, when a refusal is tested. */
   interface Refusal {
     code: string
     message: string
@@ -74,7 +60,7 @@ const api = vi.hoisted(() => {
 
   const state = {
     today,
-    /** When set, the bookings answer waits for it. */
+
     get bookingsGate() {
       return gate
     },
@@ -179,7 +165,6 @@ function renderSchedule() {
   )
 }
 
-/** A calendar_bookings row as the PostgREST boundary returns it. */
 function bookingRow(
   overrides: Partial<CalendarBookingWire>,
 ): CalendarBookingWire {
@@ -224,7 +209,6 @@ describe('ADR-0054 Schedule', () => {
     expect(plate.getAttribute('href')).toBe(`/instruments/${PR01}`)
     expect(plate.textContent).toContain('Plate reader PR-01')
 
-    // A retired instrument is not a Schedule row at all.
     expect(screen.queryByRole('link', { name: /INS-0006/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Retired reader/ })).toBeNull()
   })
@@ -257,7 +241,6 @@ describe('Schedule grid bounds, empty state and phone navigation', () => {
     renderSchedule()
     await user.click(await screen.findByRole('tab', { name: 'Day' }))
 
-    // The 20:00 hour is only drawn because the window widened to the booking.
     expect(await screen.findByText('20:00')).toBeTruthy()
 
     const bar = screen.getByTitle(
@@ -306,7 +289,6 @@ describe('Schedule grid bounds, empty state and phone navigation', () => {
     const marker = line.querySelector('div')
     const left = Number(/([\d.]+)%/.exec(marker?.style.left ?? '')?.[1])
 
-    // 08:00–18:00 window: 10:30 is a quarter of the way along.
     expect(left).toBeCloseTo(25, 0)
 
     await user.click(screen.getByRole('button', { name: /next/i }))
@@ -318,7 +300,7 @@ describe('Schedule grid bounds, empty state and phone navigation', () => {
     renderSchedule()
 
     expect(await screen.findByText('No instruments configured')).toBeTruthy()
-    // No empty frame and no instrument rows behind the statement.
+
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByLabelText('Instrument schedule')).toBeNull()
   })
@@ -331,7 +313,6 @@ describe('Schedule grid bounds, empty state and phone navigation', () => {
     })
     renderSchedule()
 
-    // The instruments are drawn while the bookings are still on their way.
     await screen.findByRole('link', { name: /INS-0008/ })
     expect(screen.queryByText(/Nothing booked on these instruments/)).toBeNull()
 
@@ -366,7 +347,6 @@ describe('Schedule booking cancellation', () => {
     renderSchedule()
     await user.click(await screen.findByRole('tab', { name: 'Day' }))
 
-    // A booking is no longer inert: clicking it opens the detail/cancel dialog.
     await user.click(screen.getByTitle(TITLE))
     const dialog = await screen.findByRole('dialog')
     await user.click(
@@ -377,7 +357,7 @@ describe('Schedule booking cancellation', () => {
       name: 'cancel_booking',
       args: { p_booking_id: 'b-1', p_expected_metadata_version: null },
     })
-    // The row is gone once the server accepts the cancellation.
+
     await vi.waitFor(() => expect(screen.queryByTitle(TITLE)).toBeNull())
   })
 
@@ -397,7 +377,6 @@ describe('Schedule booking cancellation', () => {
       within(dialog).getByRole('button', { name: 'Cancel booking' }),
     )
 
-    // The refusal is the server's reason, and the dialog stays open.
     expect((await within(dialog).findByRole('alert')).textContent).toMatch(
       /already cancelled/i,
     )
@@ -459,7 +438,7 @@ describe('Schedule booking detail and edit', () => {
         }),
       }),
     )
-    // The grid shows the saved booking, not the old one.
+
     await vi.waitFor(() =>
       expect(
         screen.getByTitle(

@@ -88,7 +88,7 @@ describe('status transitions', () => {
     }
 
     // SAFETY: both transitions below read the record version through `list` and
-    // make one `rpc` call; nothing else on the data client is reached.
+
     return fake as typeof fake & DataClient
   }
 

@@ -51,7 +51,6 @@ import { JsonEditor } from '#/components/code-editor/json-editor'
 const client = createDataClient()
 const definitionSchema = z.record(z.string(), z.json())
 
-/** The advanced JSON boxes, with a plain refusal rather than a parser's message. */
 function parseDefinition(text: string) {
   try {
     return definitionSchema.parse(JSON.parse(text))
@@ -113,7 +112,6 @@ function useParserDraft(
 
   const [prefilled, setPrefilled] = useState(false)
 
-  // A late instrument read fills an untouched draft once, without overwriting edits or a selected version.
   if (instrument && !selectedId && !prefilled && !draft.key && !draft.name) {
     setPrefilled(true)
     setDraft({ ...draft, name: `${instrument.name} export` })
@@ -186,7 +184,7 @@ export function ParserSettings({
   role: string | undefined
   fileId?: string
   versionId?: string
-  /** The instrument the person came from, so its parser is the one in front of them. */
+
   instrumentId?: string
 }) {
   const qc = useQueryClient()
@@ -214,7 +212,6 @@ export function ParserSettings({
     selectedId,
   )
 
-  // The instrument whose parsers are listed; blank lists every parser.
   const [shownInstrumentId, setShownInstrumentId] = useState(
     forInstrumentId ?? '',
   )
@@ -289,10 +286,14 @@ export function ParserSettings({
     },
   })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Rotation returns a one-use secret shown in local newKey state; the parser version/list contains no readable key to refetch.
   const rotate = useMutation({
     mutationFn: (parserId: string) => rotateWebhookParserKey(parserId),
-    onSuccess: (result) => setNewKey(result.secret),
+    onSuccess: async (result) => {
+      setNewKey(result.secret)
+      await qc.invalidateQueries({
+        queryKey: parserSettingsQueryKeys.list(workspaceId),
+      })
+    },
   })
 
   const upload = useMutation({
@@ -451,7 +452,6 @@ function ParserCatalogue({
   )
 }
 
-/** Upload refusals remain on FileDrop's own row; other actions report here. */
 function ParserFeedback({
   errors,
   message,

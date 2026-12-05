@@ -1,9 +1,3 @@
-/**
- * The Triggers and outputs board for PL-0007: a draft v2 that keeps nothing,
- * proposes a figure block for a person to accept, and tells a Teams channel;
- * plus a trigger that starts the pipeline when DS-0311 gets a new snapshot.
- * Idempotent: it does nothing once the draft and trigger exist.
- */
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { core } from 'zod'
@@ -13,7 +7,6 @@ import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
 
-/** An ELN action or notify step; this board replaces those of the published version. */
 const effectStep = z.looseObject({ kind: z.enum(['action', 'notify']) })
 
 const PROCESS = '00000000-0000-4000-8000-000000000300'
@@ -29,7 +22,6 @@ export async function seedDesignPipelineTriggers(db: Db): Promise<void> {
 
   if (!definitionId) return
 
-  // The Teams destination the notification table names.
   await db.execute(sql`
     insert into api.webhook_subscriptions (workspace_id, key, description, url, event_types, status)
     select ${PROCESS}, 'aav9-process-teams', 'Teams · #aav9-process',

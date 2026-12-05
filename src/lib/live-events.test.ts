@@ -10,15 +10,8 @@ import type {
 } from './live-events'
 import { notebookQueryKeys } from './notebook-data'
 
-// ---------------------------------------------------------------------------
-// Fake EventSource. Captures listeners so tests can dispatch synthetic
-// `open`, `error`, `change`, `hello`, `reset` and `bye` events, and
-// records the URL the coordinator connected with (to assert ?after= use).
-// ---------------------------------------------------------------------------
-
 type EventListener = (ev: { type: string; data: string }) => void
 
-/** The payload a test encodes into a synthetic event: what the server sends. */
 type SyntheticEventData =
   | ChangeEventWire
   | { workspaceId: string; resumeFrom: number }
@@ -47,7 +40,6 @@ class FakeEventSource implements EventSourceLike {
     this.closed = true
   }
 
-  /** Dispatch a synthetic event whose data this encodes from the payload. */
   dispatch(type: string, data: SyntheticEventData): void {
     this.emit(type, JSON.stringify(data))
   }
@@ -71,14 +63,12 @@ class FakeEventSource implements EventSourceLike {
   }
 }
 
-/** The coordinator under test, the cache it invalidates, and the sources it opened. */
 interface LiveEventsHarness {
   coordinator: LiveCoordinator
   qc: QueryClient
   sources: FakeEventSource[]
 }
 
-/** Whether a query key names one of the Home collections. */
 function isHomeKey(key: readonly unknown[] | undefined): boolean {
   const first = z.string().safeParse(key?.[0])
 
@@ -204,7 +194,7 @@ describe('createLiveEventCoordinator', () => {
     const keys = spy.mock.calls.map((c) => c[0]!.queryKey)
     expect(keys).toContainEqual(notebookQueryKeys.blocks('rec-1'))
     expect(keys).toContainEqual(notebookQueryKeys.record('rec-1'))
-    // No global invalidation for a single event.
+
     expect(keys).not.toContainEqual(['notebook'])
   })
 
@@ -373,10 +363,10 @@ describe('createLiveEventCoordinator', () => {
 
     sources[0].dispatch('change', changeEvent(5))
     spy.mockClear()
-    // Same sequence delivered again (replay overlap or dup live).
+
     sources[0].dispatch('change', changeEvent(5))
     expect(spy).not.toHaveBeenCalled()
-    // Lower sequence (stale replay) is also dropped.
+
     sources[0].dispatch('change', changeEvent(3))
     expect(spy).not.toHaveBeenCalled()
     expect(coordinator.getStatus().lastAppliedSeq).toBe(5)
@@ -389,7 +379,6 @@ describe('createLiveEventCoordinator', () => {
     sources[0].dispatch('hello', { workspaceId: 'ws-1', resumeFrom: 0 })
     spy.mockClear()
 
-    // project event
     sources[0].dispatch(
       'change',
       changeEvent(1, {
@@ -404,7 +393,6 @@ describe('createLiveEventCoordinator', () => {
     expect(keys).not.toContainEqual(notebookQueryKeys.blocks('rec-1'))
     spy.mockClear()
 
-    // record event
     sources[0].dispatch(
       'change',
       changeEvent(2, {
@@ -419,7 +407,6 @@ describe('createLiveEventCoordinator', () => {
     expect(keys).not.toContainEqual(notebookQueryKeys.blocks('rec-1'))
     spy.mockClear()
 
-    // record_link event
     sources[0].dispatch('change', changeEvent(3, { entityType: 'record_link' }))
     keys = spy.mock.calls.map((c) => c[0]!.queryKey)
     expect(keys).toContainEqual(notebookQueryKeys.links('rec-1'))
@@ -535,7 +522,6 @@ describe('createLiveEventCoordinator', () => {
       expect(keys).toContainEqual([prefix])
     expect(sources[0].closed).toBe(true)
 
-    // scheduleReconnect(0) → reconnect after 500ms.
     vi.advanceTimersByTime(500)
     expect(sources).toHaveLength(2)
     expect(sources[1].url).toBe('/api/events?after=50')
@@ -561,7 +547,7 @@ describe('createLiveEventCoordinator', () => {
 
     sources[0].error()
     expect(coordinator.getStatus().status).toBe('reconnecting')
-    // Native EventSource keeps the connection; we did not close it.
+
     expect(sources[0].closed).toBe(false)
   })
 
@@ -610,13 +596,12 @@ describe('createLiveEventCoordinator', () => {
     bSources[0].dispatch('hello', { workspaceId: 'ws-1', resumeFrom: 0 })
     spy.mockClear()
 
-    // Tab A's own echo: A skips, B applies.
     aSources[0].dispatch('change', changeEvent(1, { clientId: 'tab-a' }))
     bSources[0].dispatch('change', changeEvent(1, { clientId: 'tab-a' }))
 
     expect(tabA.getStatus().lastAppliedSeq).toBe(1)
     expect(tabB.getStatus().lastAppliedSeq).toBe(1)
-    // Tab A skipped (no invalidation for its echo); Tab B invalidated.
+
     expect(spy).toHaveBeenCalled()
   })
 
@@ -714,7 +699,7 @@ describe('createLiveEventCoordinator', () => {
 
     unsub()
     sources[0].error()
-    // No more updates after unsubscribe.
+
     expect(seen).toEqual(['offline', 'connecting', 'live'])
   })
 })

@@ -7,7 +7,6 @@ import {
 } from './plate-assay'
 import type { AssayWell } from './plate-assay'
 
-// A 4-parameter curve: 0.05 at nothing, 2.5 at saturation, half way at 20, slope 1.
 const reading = (c: number) => 0.05 + (2.5 - 0.05) / (1 + (20 / c) ** 1)
 
 const standards = (concs: number[]): AssayWell[] =>

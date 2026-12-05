@@ -69,7 +69,6 @@ const sections = [
   },
 ]
 
-/** A client that keeps what it was asked to do, and answers with `reply`. */
 function recorder(reply: core.util.JSONType = {}) {
   const calls: { name: string; body: string }[] = []
 

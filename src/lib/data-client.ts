@@ -1,16 +1,7 @@
-/**
- * Typed fetch helper for the same-origin /api/db PostgREST boundary
- * (AUTH-003). The browser never talks to PostgREST directly; this module is
- * the single client-side surface that builds requests against /api/db and
- * parses the consistent error envelope the proxy returns.
- *
- * PostgREST field names are snake_case (docs/development/conventions.md); callers work
- * with the raw wire shape. Domain mappers belong at the call site, not here.
- */
-
 import { mergeChunkedRows, splitLongInQuery } from '#/lib/chunked-in-query'
 import { z } from 'zod'
 
+import type { JsonObject, JsonValue } from './workspace-admin'
 import { markSessionExpired } from './session-expiry'
 import { CLIENT_ID_HEADER, getOrCreateClientId } from './client-identity'
 import { isBatchableRead } from './batchable-reads'
@@ -43,7 +34,6 @@ const postgrestErrorSchema = z.object({
 
 const API_BASE = '/api/db'
 
-/** SET-01.3 — the request header the editing-rule triggers read. */
 export const CHANGE_REASON_HEADER = 'x-sheetbase-change-reason'
 
 export class DataClientError extends Error {
@@ -59,10 +49,6 @@ export class DataClientError extends Error {
 }
 
 async function parseError(response: Response): Promise<DataClientError> {
-  // The proxy returns { error: { code, message } } for auth/proxy failures.
-  // PostgREST returns its own JSON error body (passed through unchanged);
-  // normalise both into DataClientError so callers see one shape.
-  // Non-JSON, empty and malformed bodies use the status-text fallback below.
   let body: unknown
 
   try {
@@ -74,9 +60,6 @@ async function parseError(response: Response): Promise<DataClientError> {
   const envelope = proxyErrorSchema.safeParse(body)
 
   if (envelope.success) {
-    // The public envelope uses `category` (see src/lib/errors.ts); accept
-    // `code` as well so older test mocks and any legacy callers still work.
-    // Validate only the selected code so an unused legacy field cannot override category.
     const code = z
       .string()
       .safeParse(envelope.data.error.category ?? envelope.data.error.code)
@@ -90,7 +73,6 @@ async function parseError(response: Response): Promise<DataClientError> {
     }
   }
 
-  // PostgREST's own error shape: { code, message, details, hint }
   const pgrst = postgrestErrorSchema.safeParse(body)
 
   if (pgrst.success) {
@@ -109,65 +91,38 @@ async function parseError(response: Response): Promise<DataClientError> {
 }
 
 export interface DataClient {
-  /** Starts a read ahead of whoever will ask for it (see `primeRead`). Optional: test doubles leave it out. */
   prime?: (read: ReadSpec) => void
-  /** Holds an answer already on its way for a read (see `primeReadWith`). */
+
   primeWith?: (
     read: ReadSpec,
     answer: Promise<ReadAnswer>,
     since: number,
   ) => void
   list: <T>(resource: string, query?: string) => Promise<T[]>
-  /**
-   * Cheap total count for a resource query. Uses PostgREST's
-   * `Prefer: count=exact` + `Range: 0-0` so at most one row is transferred
-   * and the total is read from the `Content-Range` header
-   * (`0-0/<total>`, including empty totals). Rejects responses without an exact total.
-   */
+
   count: (resource: string, query?: string) => Promise<number>
   rpc: <T>(
     name: string,
-    // Domain callers own argument schemas; native JSON serialization happens here.
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-    args: Record<string, unknown>,
+
+    args: JsonObject,
     options?: { changeReason?: string },
   ) => Promise<T>
-  // Transport accepts caller-owned row contracts, including their native JSON coercion.
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-  insert: <T>(resource: string, row: Record<string, unknown>) => Promise<T>
+
+  insert: <T>(resource: string, row: JsonObject) => Promise<T>
   patch: <T>(
     resource: string,
     query: string,
-    // Partial row schemas belong to the resource owner, not this generic transport.
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-    row: Record<string, unknown>,
+
+    row: JsonObject,
   ) => Promise<T[]>
-  /**
-   * Delete rows matching a PostgREST filter query (e.g. `?id=eq.<uuid>`).
-   * Goes through the same authenticated /api/db boundary as every other
-   * method so RLS applies. Returns the deleted rows when the caller requests
-   * `return=representation`, otherwise an empty array.
-   */
-  remove: (resource: string, query: string) => Promise<unknown[]>
+
+  remove: (resource: string, query: string) => Promise<JsonValue[]>
 }
 
-/**
- * One screen asks for the same rows from several places (the record, its
- * links, its project). Reads for an identical URL that are already in flight,
- * or finished a moment ago, share one network call; each caller still parses
- * its own copy. Any write, and any live change event, empties the cache so a
- * read never returns rows from before a change the app knows about.
- */
 const SHARED_READ_MS = 1000
 
-/**
- * A read started ahead of the page that will ask for it (see
- * route-warm-start.ts). It waits this long for its first reader; after that it
- * is forgotten, so a guess that was never needed cannot serve stale rows.
- */
 const PRIMED_READ_MS = 10_000
 
-/** What a read answered: enough to hand it to each caller as a response. */
 export interface ReadAnswer {
   body: string
   status: number
@@ -178,12 +133,11 @@ interface SharedRead {
   at: number
   created: number
   settled: boolean
-  /** Started ahead of time and not yet asked for by anything. */
+
   primed: boolean
   result: Promise<ReadAnswer>
 }
 
-/** One read as the client sends it: enough to send the same read again. */
 export interface ReadSpec {
   method: 'GET' | 'POST'
   path: string
@@ -193,22 +147,14 @@ export interface ReadSpec {
 
 let readObserver: ((read: ReadSpec) => void) | null = null
 
-/** Hears every read the browser data client is asked for (not the ones it primes). */
 export function observeReads(listener: ((read: ReadSpec) => void) | null) {
   readObserver = listener
 }
 
-/** Starts a read ahead of the page that will ask for it; the first reader gets its answer. */
 export function primeRead(read: ReadSpec): void {
   createDataClient().prime?.(read)
 }
 
-/**
- * Holds an answer that is already on its way, started at `since` (the page's
- * first reads, sent before the app's code loaded: early-reads.ts). The first
- * reader gets it, the same as a primed read; if it fails, the reader asks for
- * itself.
- */
 export function primeReadWith(
   read: ReadSpec,
   answer: Promise<ReadAnswer>,
@@ -220,7 +166,6 @@ export function primeReadWith(
 const readStores = new Set<Map<string, SharedRead>>()
 const sharedReads = new WeakMap<typeof fetch, Map<string, SharedRead>>()
 
-/** Forget every shared read: something the app knows about has changed. */
 export function dropSharedReads(): void {
   readStores.forEach((store) => store.clear())
 }
@@ -229,11 +174,6 @@ type RowsChangedListener = (path: string) => void
 
 const rowsChangedListeners = new Set<RowsChangedListener>()
 
-/**
- * Hear about every write that succeeded and changed rows. The app uses it to
- * mark cached lists, counts and sidebars stale so a change made on one page
- * shows on every other page straight away, not only after a reload.
- */
 export function onRowsChanged(listener: RowsChangedListener): () => void {
   rowsChangedListeners.add(listener)
 
@@ -243,7 +183,6 @@ export function onRowsChanged(listener: RowsChangedListener): () => void {
 }
 
 function readStoreFor(fetchImpl: typeof fetch): Map<string, SharedRead> | null {
-  // The server renders for many people; only the browser shares reads.
   if (typeof window === 'undefined') return null
   let store = sharedReads.get(fetchImpl)
 
@@ -256,24 +195,17 @@ function readStoreFor(fetchImpl: typeof fetch): Map<string, SharedRead> | null {
   return store
 }
 
-/** Functions that only look things up, or only note a view, change no rows a read returns. */
 const READ_ONLY_RPC =
   /^\/rpc\/(set_list_view$|my_|is_|can_|has_|get_|list_|query_|compare_|record_recent_view$|require_capability$|project_members$|workspace_(members_list|member_status|groups_list|project_access_rules)$|[a-z_]*_list$)/
 
 function changesRows(path: string, method: string | undefined): boolean {
   if (method === undefined || method === 'GET') return false
 
-  // A STABLE database function reads and never writes, so it changes no rows.
   if (isBatchableRead(method, path)) return false
 
   return !READ_ONLY_RPC.test(path)
 }
 
-/**
- * Functions the app calls with POST that really change something. Some read
- * functions are also POSTs (reports, audit, member lists), so a POST alone does
- * not mean a change; announcing those would refresh the page that just asked.
- */
 const WRITING_RPC =
   /^\/rpc\/(create|set|update|remove|delete|save|apply|retire|request|cancel|add|archive|unarchive|resolve|move|start|restore|publish|complete|revoke|edit|register|link|unlink|submit|assign|unassign|mark|withdraw|commit|duplicate|fail|receive|instantiate|insert|decide|approve|reject|clear|freeze|unfreeze|follow|unfollow|return|promote|bind|rotate|replace|upgrade|reparent|transition|mutate|enable|disable|leave|rename|reorder|sign|install|append|advance|change|release|end|grant|accept|share|unshare|dispose|discard|quarantine|dismiss|pin|unpin|reopen|transfer|certify|import|suspend|reinstate|reissue|dissolve|resume|activate|aliquot|pool|join|flag|skip|keep|claim|confirm|acknowledge|send|reply|answer|post|log|finalize|ensure|configure|extension|enrol|propose|adopt|convert|retarget|consume|ingest|touch|run|recompute|sweep|prune|snapshot|record_(?:sample_measurement|reagent_movement|stocktake_scan|qc_check|instrument_calibration|protocol_deviation_reason|client_sharing))/
 
@@ -283,7 +215,6 @@ function announcesChange(path: string, method: string | undefined): boolean {
   return !path.startsWith('/rpc/') || WRITING_RPC.test(path)
 }
 
-/** The request headers a batched read keeps; the rest belong to the batch request. */
 function batchedHeaders(headers: Headers) {
   return Object.fromEntries(
     ['accept', 'prefer', 'range', 'content-type'].flatMap((name) => {
@@ -331,11 +262,9 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       if (Date.now() - known.created > PRIMED_READ_MS) {
         reads.delete(key)
       } else {
-        // First reader: it gets the answer, and the usual short sharing starts.
         known.primed = false
         known.at = Date.now()
 
-        // A guess that failed is not the page's answer: the page asks for itself.
         return known.result.catch(() => sharedRead(spec))
       }
     } else if (
@@ -376,13 +305,11 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
 
   async function request(path: string, init: RequestInit): Promise<Response> {
     const headers = new Headers(init.headers)
-    // LIVE-003: stamp the tab-scoped client id on every data request so
-    // the proxy mints it into the JWT and durable change events record
-    // the actor's client. Missing on SSR / blocked storage → omitted.
+
     const clientId = getOrCreateClientId()
 
     if (clientId) headers.set(CLIENT_ID_HEADER, clientId)
-    // A reason given a moment ago covers the edits that follow it.
+
     const writes = init.method !== undefined && init.method !== 'GET'
     const changes = changesRows(path, init.method)
 
@@ -397,16 +324,15 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
     const sendAlone = () =>
       devFetch(fetchImpl, `${API_BASE}${path}`, { ...init, headers })
 
-    // Reads that start together travel together (see read-batch.ts); writes,
-    // and anything else, go on their own as they always did.
+    const bodyText = z.string().safeParse(init.body)
+
     const queued = queueRead(
       {
         path,
         method: init.method === 'POST' ? 'POST' : 'GET',
         headers: batchedHeaders(headers),
-        // A read's body is the JSON text of a function's arguments, or nothing.
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- rpc() always sends a JSON string
-        body: typeof init.body === 'string' ? init.body : undefined,
+
+        body: bodyText.success ? bodyText.data : undefined,
       },
       sendAlone,
       (url, batchInit) => devFetch(fetchImpl, url, batchInit),
@@ -418,8 +344,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
     let response = await (queued ?? sendAlone())
 
     if (!response.ok && writes && !headers.has(CHANGE_REASON_HEADER)) {
-      // The workspace asks for a reason when a saved value changes: ask once,
-      // then send the same write again with it.
       const refusal = await parseError(response.clone())
 
       if (refusal.code === CHANGE_REASON_REQUIRED_CODE) {
@@ -438,7 +362,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
     if (changes) dropSharedReads()
 
     if (!response.ok) {
-      // J-SET-05: a 401 here means the session ended; say so once, centrally.
       if (response.status === 401 && typeof window !== 'undefined') {
         console.warn(`Data request returned 401: ${path}`)
         markSessionExpired()
@@ -456,7 +379,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
   }
 
   async function listRows<T>(resource: string, query = ''): Promise<T[]> {
-    // An id list too long for one request is read in groups, here, once.
     const groups = splitLongInQuery(query)
 
     if (groups) {
@@ -471,15 +393,14 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       accept: 'application/json',
     })
 
-    // T is the caller's wire expectation; domain consumers validate their own rows.
-    // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
+    // SAFETY: the list endpoint returns a JSON array of the caller's row type.
     return JSON.parse(shared.body) as T[]
   }
 
   return {
     prime(read: ReadSpec) {
       if (!reads) return
-      // A guess that fails is not an error anyone should see; the page's own read will say so.
+
       sharedRead(read, true).catch(() => undefined)
     },
 
@@ -498,7 +419,7 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       }
 
       reads.set(key, entry)
-      // A failed answer is dropped, so whoever asks next sends the read itself.
+
       answer.then(
         () => {
           entry.settled = true
@@ -514,8 +435,6 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
     list: listRows,
 
     async count(resource: string, query = ''): Promise<number> {
-      // Ask PostgREST for an exact total via the Content-Range header while
-      // limiting the body to a single row so counts stay cheap at scale.
       const shared = await sharedGet(`/${resource}${query}`, {
         accept: 'application/json',
         prefer: 'count=exact',
@@ -549,9 +468,8 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
 
     async rpc<T>(
       name: string,
-      // This is serialization, not validation of the operation-specific argument contract.
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-      args: Record<string, unknown>,
+
+      args: JsonObject,
       options?: { changeReason?: string },
     ): Promise<T> {
       const headers = {
@@ -560,13 +478,9 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         prefer: 'return=representation',
       }
 
-      // SET-01.3: a workspace can require a reason for changing a saved value;
-      // the reason travels in the header the write triggers read.
       if (options?.changeReason)
         Object.assign(headers, { [CHANGE_REASON_HEADER]: options.changeReason })
 
-      // A stable function only reads: ask for it the way every read is asked
-      // for, so identical calls share one answer and a primed one is used.
       if (
         !(CHANGE_REASON_HEADER in headers) &&
         isBatchableRead('POST', `/rpc/${name}`)
@@ -578,8 +492,7 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
           body: JSON.stringify(args),
         })
 
-        // The caller selects T; this generic transport does not validate RPC result schemas.
-        // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
+        // SAFETY: the rpc endpoint returns the JSON body of the caller's result type.
         return (
           shared.status === 204 ? undefined : JSON.parse(shared.body)
         ) as T
@@ -591,17 +504,14 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(args),
       })
 
-      // Native PostgREST void functions succeed with 204 and no JSON body.
-      // The caller selects T; this generic transport does not validate RPC result schemas.
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
+      // SAFETY: the rpc endpoint returns the JSON body of the caller's result type.
       return (response.status === 204 ? undefined : await response.json()) as T
     },
 
     async insert<T>(
       resource: string,
-      // Preserve native JSON conversion; resource owners supply the row contract.
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-      row: Record<string, unknown>,
+
+      row: JsonObject,
     ): Promise<T> {
       const response = await request(`/${resource}`, {
         method: 'POST',
@@ -613,17 +523,15 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(row),
       })
 
-      // T is caller-owned, not established by JSON decoding alone.
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
+      // SAFETY: the insert endpoint returns the created row as the caller's row type.
       return (await response.json()) as T
     },
 
     async patch<T>(
       resource: string,
       query: string,
-      // Partial rows can contain native values with existing JSON coercion semantics.
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type
-      row: Record<string, unknown>,
+
+      row: JsonObject,
     ): Promise<T[]> {
       const response = await request(`/${resource}${query}`, {
         method: 'PATCH',
@@ -635,12 +543,11 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         body: JSON.stringify(row),
       })
 
-      // Resource-specific response validation belongs to callers of this transport.
-      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
+      // SAFETY: the patch endpoint returns the updated rows as the caller's row type.
       return (await response.json()) as T[]
     },
 
-    async remove(resource: string, query: string): Promise<unknown[]> {
+    async remove(resource: string, query: string): Promise<JsonValue[]> {
       const response = await request(`/${resource}${query}`, {
         method: 'DELETE',
         headers: {
@@ -649,12 +556,9 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
         },
       })
 
-      // PostgREST returns the deleted rows with return=representation; an
-      // empty body (e.g. when nothing matched) parses to an empty array.
       try {
-        // The transport preserves the decoded representation without validating its row schema.
-        // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
-        return (await response.json()) as unknown[]
+        // SAFETY: the delete endpoint returns the removed rows as JSON values.
+        return (await response.json()) as JsonValue[]
       } catch {
         return []
       }

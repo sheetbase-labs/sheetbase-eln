@@ -1,16 +1,9 @@
-/**
- * Record workflows: the statuses a kind of record moves through in a
- * workspace, each in one of five fixed categories, and the rules before a
- * record is done.
- *
- * The database is authoritative (`api.record_workflow`, `api.status_category`
- * on a record). A lab names its own statuses, so code that needs to know what
- * a status means asks for its category, never for a key such as `approved`.
- */
 import { z } from 'zod'
+import { toJson } from '#/lib/json'
 
 import type { Tone } from '#/components/ui/status'
 import type { DataClient } from '#/lib/data-client'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 export const STATUS_CATEGORIES = [
   'not_started',
@@ -22,7 +15,6 @@ export const STATUS_CATEGORIES = [
 
 export type StatusCategory = (typeof STATUS_CATEGORIES)[number]
 
-/** The ring a category draws when a status has no tone of its own. */
 export const CATEGORY_TONES: Record<StatusCategory, Tone> = {
   not_started: 'draft',
   active: 'progress',
@@ -31,7 +23,6 @@ export const CATEGORY_TONES: Record<StatusCategory, Tone> = {
   cancelled: 'stored',
 }
 
-/** Kinds whose status describes the stock or the file, not the work. */
 const KINDS_WITHOUT_WORKFLOW: ReadonlySet<string> = new Set([
   'sample',
   'material',
@@ -49,7 +40,6 @@ export const WORKFLOW_PRESETS = [
   'custom',
 ] as const
 
-/** What alone may put a record in a status. */
 export const STATUS_SET_BY = [
   'review',
   'return',
@@ -90,7 +80,6 @@ export const recordWorkflowKeys = {
   kind: (kind: string) => ['record-workflows', kind] as const,
 }
 
-/** The workflow a kind follows in the current workspace. */
 export async function fetchRecordWorkflow(
   client: DataClient,
   kind: string,
@@ -100,10 +89,6 @@ export async function fetchRecordWorkflow(
   )
 }
 
-/**
- * The category a stored key means when no workflow names it, as
- * `internal.builtin_status_category` decides. Keep the two in step.
- */
 const BUILT_IN_CATEGORIES = {
   draft: 'not_started',
   planned: 'not_started',
@@ -148,11 +133,6 @@ const BUILT_IN_CATEGORIES = {
   superseded: 'cancelled',
 } satisfies Record<string, StatusCategory>
 
-/**
- * The category of a record's status: the workflow's own when it names the
- * key, else the built-in meaning, else active. Null for kinds with no
- * workflow (samples, materials, files).
- */
 export function statusCategory(
   kind: string,
   status: string,
@@ -174,7 +154,6 @@ export function statusCategory(
     : 'active'
 }
 
-/** Where a category sits on the way to done, as `internal.workflow_category_rank` has it. */
 const CATEGORY_RANK: Record<StatusCategory, number> = {
   not_started: 0,
   active: 1,
@@ -183,7 +162,6 @@ const CATEGORY_RANK: Record<StatusCategory, number> = {
   cancelled: 3,
 }
 
-/** Whether moving between two categories goes back, which asks for a reason. */
 export function movesBackwards(
   from: StatusCategory | null,
   to: StatusCategory,
@@ -196,7 +174,6 @@ export interface StatusGroup {
   statuses: WorkflowStatus[]
 }
 
-/** A workflow's statuses grouped by category, in category order, each group in position order. */
 export function groupStatuses(
   workflow: Pick<RecordWorkflow, 'statuses'>,
 ): StatusGroup[] {
@@ -209,7 +186,6 @@ export function groupStatuses(
   })
 }
 
-/** Moves a record to another status of its workflow; the database enforces the rules. */
 export async function moveRecord(
   client: Pick<DataClient, 'rpc'>,
   input: {
@@ -242,11 +218,6 @@ const storedWorkflowSchema = z.object({
 
 export type StoredWorkflow = z.infer<typeof storedWorkflowSchema>
 
-/**
- * The workflows a lab wrote, with their statuses, so every list and header can
- * word and ring a status the way the lab does. Built-in workflows are not
- * stored: they read as they always have.
- */
 export async function fetchStoredWorkflows(
   client: Pick<DataClient, 'list'>,
 ): Promise<StoredWorkflow[]> {
@@ -258,11 +229,6 @@ export async function fetchStoredWorkflows(
   return z.array(storedWorkflowSchema).parse(rows)
 }
 
-/**
- * The moves a built-in workflow has always allowed by hand, as the database
- * decides them (`set_experiment_status`, `transition_record_status`). A kind
- * not listed moves anywhere in its workflow.
- */
 const BUILT_IN_MOVES = {
   experiment: {
     in_progress: ['on_hold', 'completed'],
@@ -282,7 +248,6 @@ const BUILT_IN_MOVES = {
   },
 } as const satisfies Record<string, Record<string, readonly string[]>>
 
-/** Whether a person may move a record from one status to another by hand. */
 export function builtInMoveAllowed(
   workflow: Pick<RecordWorkflow, 'source'>,
   kind: string,
@@ -300,10 +265,6 @@ export function builtInMoveAllowed(
   return (table[from] ?? []).includes(to)
 }
 
-// ---------------------------------------------------------------------------
-// Changing workflows (Settings → Workflows, the API, the assistant)
-// ---------------------------------------------------------------------------
-
 export const RECORD_WORKFLOW_FIELDS = [
   'assignee',
   'reviewer',
@@ -313,7 +274,6 @@ export const RECORD_WORKFLOW_FIELDS = [
 
 export type RecordWorkflowField = (typeof RECORD_WORKFLOW_FIELDS)[number]
 
-/** The three starting points a kind can be given. */
 export const WORKFLOW_PRESET_NAMES = [
   'simple',
   'reviewed',
@@ -418,7 +378,6 @@ export async function fetchWorkflowPreview(
   )
 }
 
-/** What a save sends: the statuses in order and the rules. */
 export interface WorkflowPayload {
   statuses: {
     key?: string
@@ -447,7 +406,7 @@ export async function saveRecordWorkflow(
   return writtenSchema.parse(
     await client.rpc('save_record_workflow', {
       p_kind: kind,
-      p_workflow: workflow,
+      p_workflow: pipelineJsonObjectSchema.parse(toJson(workflow)),
       p_expected_version: options.expectedVersion ?? null,
       p_remap: options.remap ?? null,
       p_reason: options.reason ?? null,
@@ -491,12 +450,6 @@ export async function removeRecordWorkflow(
   )
 }
 
-/**
- * What finishing means in a lab's own workflow: whether work reaches done only
- * through review, and the first done status that no review, approval or
- * signature alone sets (what a plain Finish moves to). Null for a built-in
- * workflow, whose words and moves have not changed.
- */
 export function customFinish(
   workflow:
     | Pick<RecordWorkflow, 'source' | 'needsReview' | 'statuses'>

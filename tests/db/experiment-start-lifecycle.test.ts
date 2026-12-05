@@ -1,12 +1,3 @@
-/**
- * EXP-03 / LAB-07 — the controlled experiment lifecycle and its server start gate.
- *
- * `api.start_experiment` is the only transition out of `draft`. It enforces
- * PROJ-03 (`require_effective_protocol`) and LAB-07 (effective version,
- * exact-version acknowledgement, exact project pin) before an experiment can
- * begin, and records the exact version the experiment started on.
- * `api.set_experiment_status` owns the remaining transitions.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -215,18 +206,6 @@ async function acknowledge(userId: string, versionId: string) {
   ])
 }
 
-/**
- * A notebook template version whose single parameter is required and mapped, plus the resolved
- * Sheet instance state the notebook would carry. Inserted directly: this exercises the start
- * check, not instantiation, and the instantiation path that would normally produce these rows
- * refuses while a required parameter has no supplied input - which is exactly why the draft
- * being changed afterwards is the case worth covering.
- */
-/**
- * A Sheet Definition with one declared reference column and one scalar parameter - the shape
- * `optionalScalarDefinitionConfiguration` uses in the template suite, so the parameter is
- * genuinely declared and its binding list is consistent.
- */
 function scalarDefinitionConfiguration(): Record<string, unknown> {
   const configuration = structuredClone(
     validSheetDefinitionConfiguration(),
@@ -271,7 +250,6 @@ function scalarDefinitionConfiguration(): Record<string, unknown> {
   return configuration
 }
 
-/** The state a freshly created instance carries before any parameters are resolved. */
 function emptyInstanceState(): Record<string, unknown> {
   return {
     bindings: [],
@@ -367,8 +345,6 @@ async function requiredItemNotebook(
     [experimentId, templateVersionId],
   )
 
-  // The controlled RPC, so the instance and its resolved parameters are written the way the
-  // application writes them: supplied when the value is present, unresolved when it is not.
   await author.query(
     `select api.create_sheet_instance_from_definition($1,'Required items',null,$2,$3,$4,$5::jsonb,$6::jsonb)`,
     [
@@ -404,7 +380,7 @@ describe('EXP-03 controlled experiment start and lifecycle', () => {
     const author = await actor(AUTHOR)
     const versionId = await effectiveVersion()
     const experiment = await draftExperiment()
-    // Effective and pinned, but this actor has not read and acknowledged it.
+
     await expectDenied(start(author, experiment), '42501')
     await acknowledge(AUTHOR, versionId)
     await expect(start(author, experiment)).resolves.toBeDefined()
@@ -421,8 +397,7 @@ describe('EXP-03 controlled experiment start and lifecycle', () => {
   it('refuses a version the project is not pinned to', async () => {
     const author = await actor(AUTHOR)
     const pinned = await effectiveVersion()
-    // A different protocol is effective in the workspace, but the project's pin
-    // still names the first protocol's version.
+
     const other = await effectiveVersion(false, OTHER_PROTOCOL)
     const experiment = await draftExperiment()
     await acknowledge(AUTHOR, other)
@@ -442,7 +417,7 @@ describe('EXP-03 controlled experiment start and lifecycle', () => {
       protocol_version_id: versionId,
       metadata_version: experiment.metadataVersion + 1,
     })
-    // A started experiment is no longer a draft, so it cannot start twice.
+
     await expectDenied(
       start(author, {
         id: experiment.id,
@@ -500,8 +475,6 @@ describe('EXP-03 controlled experiment start and lifecycle', () => {
     const started = (await start(author, experiment, versionId, 'Begin work'))
       .rows[0]
 
-    // In review, Returned and Approved are facts about a review. Nobody sets
-    // them directly, whatever their authority.
     for (const status of ['approved', 'in_review', 'returned']) {
       await expectDenied(
         author.query('select api.set_experiment_status($1,$2,$3,$4)', [
@@ -524,7 +497,6 @@ describe('EXP-03 controlled experiment start and lifecycle', () => {
       'SB116',
     )
 
-    // Hold and resume still work, and need a reason.
     await expectDenied(
       author.query('select api.set_experiment_status($1,$2,$3,$4)', [
         experiment.id,
@@ -564,7 +536,7 @@ describe('EXP-03 controlled experiment start and lifecycle', () => {
        values($1,$2,'rich_text','{}'::jsonb,1,$3)`,
       [crypto.randomUUID(), experiment.id, AUTHOR],
     )
-    // The status is a fixture here; in the product the approval sets it.
+
     await migrator.query(
       `update api.records set status='approved' where id=$1`,
       [experiment.id],
@@ -589,7 +561,6 @@ describe('EXP-03 controlled experiment start and lifecycle', () => {
       ]),
     ).rejects.toMatchObject({ code: 'SB116' })
 
-    // Reopening hands the notebook back.
     const { rows } = await migrator.query<{ metadata_version: number }>(
       'select metadata_version from api.records where id=$1',
       [experiment.id],
@@ -669,8 +640,7 @@ describe('EXP-03 controlled experiment start and lifecycle', () => {
       () => null,
       (error: { code?: string; message?: string }) => error,
     )
-    // The refusal names the item rather than only saying the experiment cannot start, so the
-    // user knows what to supply.
+
     expect(String(refusal?.message)).toContain(key)
     expect(refusal?.code).toBe('SB111')
 

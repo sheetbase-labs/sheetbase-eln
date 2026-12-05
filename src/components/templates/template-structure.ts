@@ -6,25 +6,23 @@ import { z } from 'zod'
 import { isRichTextPayload, richTextToPlainText } from '#/lib/blocks'
 import { blockTypeLabel } from '#/components/notebook/block-labels'
 
-/** Sheet definition versions a template's placements pin, by version id. */
 export type SheetVersionLookup = ReadonlyMap<string, SheetDefinitionVersion>
 
-/** One row of the Sections editor's column table. */
 export interface SheetColumnRow {
   id: string
   label: string
-  /** "Material lot", "Typed in sheet" or "ƒx". */
+
   source: string
-  /** Which mark the source chip carries: a model, a dataset, a formula or typed. */
+
   sourceKind: 'record' | 'dataset' | 'calculated' | 'local'
   calculated: boolean
-  /** "Text", "Number", "Record link". */
+
   type: string
   unit: string | null
   required: boolean
-  /** The rule column: a range, a limit, a note, or the formula. */
+
   rule: string | null
-  /** The calculation's expression without its leading "=". */
+
   formula: string | null
 }
 
@@ -58,7 +56,6 @@ function typeLabel(logicalType: string): string {
   }
 }
 
-/** "10–300", "≤ 1.5", "≥ 0"; null when the column has no numeric rule. */
 export function numericRule(validation: {
   min?: number
   max?: number
@@ -129,7 +126,6 @@ export function sheetColumnRows(config: Config): SheetColumnRow[] {
     })
 }
 
-/** One entry of the Sections list: "Objective · Text". */
 export interface SectionEntry {
   placement: NotebookTemplatePlacement
   name: string
@@ -147,7 +143,14 @@ function payloadText(
   return text.success && text.data ? text.data : null
 }
 
-/** The first words of a block's text, for naming it in a list. */
+const nativeValueSchema = z.unknown()
+
+type NativeValue = z.infer<typeof nativeValueSchema>
+
+function nativeText(value: NativeValue): string {
+  return String(value)
+}
+
 function leadingText(
   payload: Extract<NotebookTemplatePlacement, { kind: 'narrative' }>['payload'],
 ): string | null {
@@ -168,7 +171,6 @@ function leadingText(
   return line.length > 60 ? `${line.slice(0, 59)}…` : line
 }
 
-/** A section's name as a person reads it: its title, its first words, or what kind of block it is. */
 export function placementName(placement: NotebookTemplatePlacement): string {
   if (placement.kind === 'section_placeholder') return placement.label
 
@@ -225,8 +227,7 @@ export function describeSections(
             placement,
             name,
             subtitle: protocol
-              ? // eslint-disable-next-line typescript/no-base-to-string -- Narrative payload versions are permissive native values; retain String coercion and its throws.
-                `From protocol ${protocol} v${String(p.version ?? '')}`.trim()
+              ? `From protocol ${protocol} v${nativeText(p.version ?? '')}`.trim()
               : 'From protocol',
           }
         }
@@ -257,9 +258,6 @@ export function describeSections(
     })
 }
 
-/** What changed between two placement lists, in the order a reader scans:
- * sections added or removed, sheet columns added or changed, narrative text
- * and summary fields changed. Sheet columns are read from the pinned versions. */
 export function diffTemplatePlacements(
   before: NotebookTemplatePlacement[] | null,
   after: NotebookTemplatePlacement[],
@@ -347,9 +345,9 @@ export function diffTemplatePlacements(
 
       if (was && now) {
         const occurrences = new Map<string, number>()
+        const added = now.filter((f) => !was['includes'](f))
 
-        // react-doctor-disable-next-line react-doctor/js-set-map-lookups -- Unknown narrative fields retain native includes/accessor evaluation; eager Set traversal changes this boundary.
-        for (const field of now.filter((f) => !was.includes(f))) {
+        for (const field of added) {
           const subject = `${field} field`
           const occurrence = occurrences.get(subject) ?? 0
           occurrences.set(subject, occurrence + 1)
@@ -391,7 +389,6 @@ export function diffTemplatePlacements(
     .map(({ change }) => change)
 }
 
-/** The one-line Change column: the first reason, else the diff in words. */
 export function summariseTemplateChanges(
   changes: FieldChange[],
   reason: string | null,

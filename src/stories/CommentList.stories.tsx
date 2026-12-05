@@ -40,7 +40,6 @@ export const Default: Story = {}
 
 export const Empty: Story = { args: { items: [] } }
 
-/** A long unbroken body wraps instead of overflowing the column. */
 export const LongBody: Story = {
   args: {
     items: [

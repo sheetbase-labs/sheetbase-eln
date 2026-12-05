@@ -3,14 +3,12 @@ import { Children } from 'react'
 import { cn } from '#/lib/utils'
 import { Skeleton } from './skeleton'
 
-// Record table (.t): 32px rows, 12px muted headers on surface-muted, tabular numerals in number columns.
 export function Table({
   className,
   caption,
   children,
   ...props
 }: React.ComponentProps<'table'> & {
-  /** Accessible name for the table, rendered as the native caption. */
   caption?: React.ReactNode
 }) {
   return (
@@ -41,11 +39,6 @@ export const TableHeader = (p: React.ComponentProps<'thead'>) => (
   <thead {...p} />
 )
 
-/**
- * The body either holds rows or states why it holds none: `loading` shows a
- * skeleton row, `empty` the message a caller gives. Call sites that pass
- * neither keep rendering their children untouched.
- */
 export function TableBody({
   children,
   loading = false,
@@ -55,7 +48,7 @@ export function TableBody({
 }: React.ComponentProps<'tbody'> & {
   loading?: boolean
   empty?: React.ReactNode
-  /** Columns the loading or empty row spans. */
+
   colSpan?: number
 }) {
   const hasRows = Children.count(children) > 0
@@ -75,7 +68,6 @@ export function TableBody({
   )
 }
 
-/** The one-row body state a table without records renders. */
 export function TableStateRow({
   colSpan,
   children,

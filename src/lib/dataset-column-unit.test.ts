@@ -19,7 +19,6 @@ describe('setDatasetColumnUnit', () => {
   it('calls the single server procedure and returns its result', async () => {
     const rpc = vi.fn(async () => ({ schemaVersion: 2, clearedFlags: 1 }))
 
-    /** The RPC is the recorded mock; the rest of the transport is real. */
     const client: DataClient = Object.assign(createDataClient(), { rpc })
 
     const result = await setDatasetColumnUnit(client, {

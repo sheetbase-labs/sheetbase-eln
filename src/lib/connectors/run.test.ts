@@ -1,9 +1,3 @@
-/**
- * PLAT-02 — connector run observability contract. `executeConnectorRun`
- * invokes the injected server observability hooks with the bounded connector
- * type, bounded error code and duration, and reports failure even when the
- * fail RPC itself dies. Client-executed runs (no observability) still work.
- */
 import { describe, expect, it } from 'vitest'
 
 import { ConnectorStepError, executeConnectorRun } from './run'
@@ -152,13 +146,13 @@ describe('executeConnectorRun observability', () => {
 
     expect(report.status).toBe('failed')
     expect(report.errorCode).toBe('unexpected_error')
-    // The dead-RPC path must not claim a server-acknowledged failure.
+
     expect(obs.events.some((e) => e.event === 'failed')).toBe(false)
   })
 
   it('detects automatic stale reconciliation from lineage (no explicit retry)', async () => {
     const obs = recordingObservability()
-    // The RPC linked the returned run to a reconciled predecessor.
+
     await executeConnectorRun(
       fakeClient(wire({ attempt: 2, retry_of_run_id: 'stale-run-id' })),
       {

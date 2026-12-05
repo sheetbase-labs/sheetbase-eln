@@ -1,12 +1,3 @@
-/**
- * Pipelines and plugins: making, publishing and retiring pipelines, running,
- * retrying and cancelling runs, their schedules, and switching plugins on and
- * off or removing them, on the API, MCP, the assistant, pipelines and webhooks.
- *
- * The pipeline events themselves stay in the core catalogue, next to the
- * general `pipeline.run.updated` and `pipeline.version.updated` they must be
- * tried before.
- */
 import { PIPELINE_LAB_TABLES } from './api-tables'
 import { PIPELINES_EXTENSIONS_OPERATIONS } from './operations'
 import { WEBHOOK_SSE_PIPELINE, defineFeature } from '../define'
@@ -117,14 +108,12 @@ export const feature = defineFeature({
     extension_capabilities:
       'Whether a plugin declared a permission, asked by the plugin runtime before each call it makes; the declared permissions are readable on extensions.manifest.',
   },
-  // Before the built-in groups, so `cancel_pipeline_run` and the plugin calls
-  // are not filed under runs or settings.
+
   agentArea: {
     area: 'Pipelines and plugins',
     match: /pipeline|extension/,
     beforeCore: true,
   },
-  // Deleting a schedule stops future runs only, and the schedule can be added
-  // again; removing a plugin can be undone by installing it again.
+
   agentMayDelete: ['delete_pipeline_schedule'],
 })

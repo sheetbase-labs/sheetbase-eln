@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   PLATES_PROPOSE_TOOL_NAMES,
   PLATE_ANALYSE_TOOL,
@@ -22,12 +24,6 @@ import { plateRunReference } from './plate-runs'
 import { buildHitWorklist, buildWorklist, hitsToPick } from './plate-worklist'
 import type { WorklistFormat } from './plate-worklist'
 import type { PlateFormat } from './plate-map'
-
-/**
- * Cards for plates (see `assistant-plates.ts`). Each builder finds the run the
- * person named under their own access, checks what it can, and returns a card
- * saying exactly what will change. Nothing is written here.
- */
 
 export type PlatesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -106,8 +102,8 @@ async function findRun(
 
 export async function buildPlatesProposal(
   name: PlatesProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the model's tool call arrives as JSON; each case below parses it with its own schema.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PlatesOutcome> {
   switch (name) {
@@ -207,8 +203,6 @@ export async function buildPlatesProposal(
       const mode = input.mode ?? 'stamp'
       const hitList = run.results ? hitsToPick(run.results) : []
 
-      // Picking the called hits is what most people want after an assay, so it
-      // is the default when the plate has hits and no other kind was asked for.
       const fromHits =
         (input.hits ?? input.mode === undefined) && hitList.length > 0
 

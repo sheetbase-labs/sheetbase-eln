@@ -4,12 +4,6 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
 import { PARAMETER_SET_OPERATIONS } from './operations'
 
-/**
- * Parameter sets from the assistant: save one (make it, or replace the one
- * with that key) and delete one. Each is a card; nothing happens until the
- * person presses its button, which calls the ordinary RPC in their own session.
- */
-
 export const PARAMETER_SET_SAVE_TOOL = 'sheetbase.pipeline_parameter_set.save'
 
 export const PARAMETER_SET_DELETE_TOOL =

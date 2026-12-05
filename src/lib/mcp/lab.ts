@@ -6,24 +6,6 @@ import { agentActionResult, recordableResult } from '../agent-action-policy'
 import { isWriteScope, LAB_RPCS } from '../lab-api-surface'
 import type { LabRpc, LabType } from '../lab-api-surface'
 
-/**
- * MCP lab actions.
- *
- * One tool runs the lab RPCs on the external allowlist (`lab-api-surface.ts`):
- * ordering and receiving reagents, logging service visits, stocktakes,
- * shipments, workflows and the rest. It is the MCP face of the same list the
- * API and docs use, so an action added there is reachable here with no extra
- * wiring.
- *
- * It acts as the person a personal token belongs to, within what that person
- * may do (PostgreSQL RLS and the RPC's own role checks stay authoritative).
- * What happens to an action that changes something is the workspace's agent
- * permission for it: Auto runs now, Ask waits for a person to approve it, Never
- * is refused (see agent-action-policy.ts). A service credential is refused, the
- * credential must hold the action's scope, and the owner must have switched on
- * the `mcp_lab` workspace flag.
- */
-
 export const LAB_ACT_TOOL_NAME = 'sheetbase.lab.act'
 
 const ACTIONS = Object.keys(LAB_RPCS)
@@ -103,14 +85,12 @@ export function labActTool() {
   }
 }
 
-/** Every scope an action needs, so a credential with any of them is offered the tool. */
 const ACT_SCOPES: ReadonlySet<string> = new Set(
   Object.values(LAB_RPCS)
     .map((rpc) => rpc.scope)
     .filter((scope) => scope.startsWith('lab:') || isWriteScope(scope)),
 )
 
-/** True when the credential could run at least one lab action. */
 export function hasLabActScope(scopes: readonly Scope[]): boolean {
   return scopes.some((scope) => ACT_SCOPES.has(scope))
 }
@@ -142,9 +122,20 @@ interface ValidatedAction {
   args: z.output<ReturnType<typeof argumentSchema>>
 }
 
+function sendableArgs(
+  args: ValidatedAction['args'],
+): Record<string, z.core.util.JSONType> {
+  return z
+    .record(z.string(), z.json())
+    .parse(
+      Object.fromEntries(
+        Object.entries(args).filter(([, value]) => value !== undefined),
+      ),
+    )
+}
+
 async function checkLabAct(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw MCP action decoder; labActSchema and argumentSchema validate before RPC execution.
-  input: unknown,
+  input: z.core.util.JSONType | undefined,
   scopes: readonly Scope[],
 ): Promise<ValidatedAction | Extract<LabActOutcome, { ok: false }>> {
   const parsed = labActSchema.safeParse(input)
@@ -183,13 +174,8 @@ async function checkLabAct(
   return { action, rpc, args: args.data }
 }
 
-/**
- * Validate and run one lab action straight away. Used for lookups, and by
- * code that has already decided the action may run.
- */
 export async function runLabAct(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public transport entrypoint forwards raw input directly to checkLabAct's schema decoder.
-  input: unknown,
+  input: z.core.util.JSONType | undefined,
   scopes: readonly Scope[],
   client: DataClient,
 ): Promise<LabActOutcome> {
@@ -199,7 +185,10 @@ export async function runLabAct(
 
   const result = agentActionResult(
     checked.action,
-    await client.rpc<unknown>(checked.action, checked.args),
+    await client.rpc<z.core.util.JSONType>(
+      checked.action,
+      sendableArgs(checked.args),
+    ),
   )
 
   return { ok: true, action: checked.action, result }
@@ -207,21 +196,14 @@ export async function runLabAct(
 
 export interface GuardedLabActContext {
   workspaceId: string
-  /** Who is asking, for the record: the credential's id. */
+
   credentialId: string
   scopes: readonly Scope[]
   client: DataClient
 }
 
-/**
- * Run one lab action through the workspace's agent permissions. A lookup runs
- * at once. An action that changes something is recorded as a request, then:
- * Never is refused, Ask waits for a person to approve it in the Inbox, and Auto
- * runs now as the person the token belongs to and the outcome is recorded.
- */
 export async function runGuardedLabAct(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public transport entrypoint forwards raw input directly to checkLabAct's schema decoder.
-  input: unknown,
+  input: z.core.util.JSONType | undefined,
   context: GuardedLabActContext,
 ): Promise<LabActOutcome> {
   const checked = await checkLabAct(input, context.scopes)
@@ -234,12 +216,14 @@ export async function runGuardedLabAct(
     action === 'request_agent_action' ||
     action === 'finish_agent_action'
   ) {
-    const result = await context.client.rpc<unknown>(action, args)
+    const result = await context.client.rpc<z.core.util.JSONType>(
+      action,
+      sendableArgs(args),
+    )
 
     return { ok: true, action, result }
   }
 
-  // The same request, still waiting, is not asked twice.
   const waiting = await context.client.list<{
     id: string
     status: string
@@ -270,7 +254,7 @@ export async function runGuardedLabAct(
   }>('request_agent_action', {
     p_workspace_id: context.workspaceId,
     p_action_key: action,
-    p_arguments: args,
+    p_arguments: sendableArgs(args),
     p_summary: `${rpc.summary}${summariseArguments(args)}`.slice(0, 500),
     p_provenance: {
       agentId: `mcp:${context.credentialId}`,
@@ -298,17 +282,19 @@ export async function runGuardedLabAct(
     return { ok: 'waiting', action, message: WAITING_MESSAGE, request: ref }
   }
 
-  // Auto: run now, then record how it ended.
   try {
     const result = agentActionResult(
       action,
-      await context.client.rpc<unknown>(action, args),
+      await context.client.rpc<z.core.util.JSONType>(
+        action,
+        sendableArgs(args),
+      ),
     )
 
     await context.client.rpc('finish_agent_action', {
       p_request_id: request.id,
       p_ok: true,
-      p_result: result === undefined ? null : recordableResult(action, result),
+      p_result: recordableResult(action, result),
       p_error: null,
     })
 
@@ -335,16 +321,18 @@ const WAITING_MESSAGE =
   'This is waiting for a person to approve it in Sheetbase (it is in their Inbox). Nothing has changed yet. Check the request later with sheetbase.canonical.read on agent_action_requests.'
 
 export function summariseArguments(args: ValidatedAction['args']): string {
+  const scalar = z.union([z.string(), z.number(), z.boolean()])
+
   const parts = Object.entries(args)
     .filter(([, value]) => value !== null && value !== undefined)
     .slice(0, 6)
-    .map(
-      ([name, value]) =>
-        `${name.replace(/^p_/, '').replace(/_/g, ' ')} ${
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- argumentSchema has validated the primitive/JSON union; objects need JSON display, primitives keep their original display.
-          typeof value === 'object' ? JSON.stringify(value) : String(value)
-        }`,
-    )
+    .map(([name, value]) => {
+      const text = scalar.safeParse(value)
+
+      return `${name.replace(/^p_/, '').replace(/_/g, ' ')} ${
+        text.success ? String(text.data) : JSON.stringify(value)
+      }`
+    })
 
   return parts.length > 0 ? ` (${parts.join(', ')})` : ''
 }

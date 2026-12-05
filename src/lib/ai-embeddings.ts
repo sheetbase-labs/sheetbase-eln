@@ -1,13 +1,5 @@
-/**
- * Search by meaning: what gets read into vectors, how text is cut up, and how
- * the two kinds of ranking are merged. Pure functions only; the job that calls
- * the provider is `embedding-index.server.ts` and the query side is
- * `semantic-search.server.ts`.
- */
-
 import type { SearchResultType } from './search'
 
-/** Kinds of object whose text is embedded (matches internal.semantic_object_types). */
 export const SEMANTIC_OBJECT_TYPES = [
   'record',
   'file',
@@ -20,17 +12,13 @@ export const SEMANTIC_OBJECT_TYPES = [
   'deviation',
 ] as const satisfies readonly SearchResultType[]
 
-/** About 300 words: enough context to mean something, small enough to match one idea. */
 export const CHUNK_TARGET_CHARS = 1400
 
-/** Overlap so an idea that straddles a cut is still whole in one chunk. */
 export const CHUNK_OVERLAP_CHARS = 200
 
-/** Cost bound per object: the first ~60 000 characters. */
 export const MAX_CHARS_PER_OBJECT = 60_000
 export const MAX_CHUNKS_PER_OBJECT = 48
 
-/** Below this similarity a hit is noise, not a match. */
 export const MIN_SIMILARITY = 0.25
 
 export interface TextChunk {
@@ -38,7 +26,6 @@ export interface TextChunk {
   text: string
 }
 
-/** What the indexer reads of one search document. */
 export interface EmbeddableDocument {
   title: string
   identifier: string
@@ -46,7 +33,6 @@ export interface EmbeddableDocument {
   body: string
 }
 
-/** The words every chunk of an object starts with, so a vector knows what it belongs to. */
 export function chunkHeading(doc: EmbeddableDocument): string {
   const words: string[] = []
 
@@ -59,11 +45,6 @@ export function chunkHeading(doc: EmbeddableDocument): string {
   return words.join(' · ')
 }
 
-/**
- * Cut a document into overlapping chunks at paragraph, sentence or word
- * boundaries. Every chunk carries the heading; a document with no body is one
- * chunk holding just its heading, so it can still be found by name.
- */
 export function chunkDocument(doc: EmbeddableDocument): TextChunk[] {
   const heading = chunkHeading(doc)
 
@@ -114,7 +95,6 @@ export function chunkDocument(doc: EmbeddableDocument): TextChunk[] {
   }))
 }
 
-/** One hit from api.semantic_search / api.similar_work. */
 export interface SemanticHitWire {
   object_type: SearchResultType
   object_id: string
@@ -144,16 +124,15 @@ export interface SemanticHit {
   projectId: string | null
   parentType: string | null
   parentId: string | null
-  /** The passage that matched, with the heading stripped. */
+
   passage: string
-  /** 0 to 1, higher is closer. */
+
   similarity: number
 }
 
 export function toSemanticHit(row: SemanticHitWire): SemanticHit {
   const lines = row.passage.split('\n')
 
-  // Chunks open with "IDENTIFIER · Title"; the passage is what follows.
   const passage = (lines.length > 1 ? lines.slice(1).join(' ') : row.passage)
     .replace(/\s+/g, ' ')
     .trim()
@@ -182,11 +161,6 @@ export interface RankedKey {
 
 const RRF_K = 60
 
-/**
- * Reciprocal-rank fusion of any number of ranked lists. An object near the top
- * of both the word search and the meaning search beats one that tops only one;
- * ranks, not scores, are merged because the two scores are not comparable.
- */
 export function fuseRankings<T extends RankedKey>(
   lists: readonly (readonly T[])[],
   limit: number,
@@ -206,7 +180,6 @@ export function fuseRankings<T extends RankedKey>(
   return [...merged.values()].sort((a, b) => b.score - a.score).slice(0, limit)
 }
 
-/** The query vector goes over the wire as a plain array. */
 export function vectorArg(vector: readonly number[]): number[] {
   return vector.map((value) => Math.round(value * 1e6) / 1e6)
 }

@@ -2,7 +2,6 @@ import { ZodError } from 'zod'
 import { t } from '#/copy'
 import { DataClientError } from '#/lib/data-client'
 
-/** Shared refusal wording for the live editor and read-only sheet embed. */
 export function sheetInstanceEmbedErrorMessage(
   error: Error | null | undefined,
   missing: boolean,

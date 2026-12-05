@@ -26,7 +26,6 @@ function subscribe(cb: () => void) {
   }
 }
 
-/** `'1'` shown, `'0'` hidden, `null` never chosen (the build decides). */
 export function useDevSwitch(): '1' | '0' | null {
   return useSyncExternalStore(
     subscribe,

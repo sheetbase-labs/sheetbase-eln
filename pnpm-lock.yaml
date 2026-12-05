@@ -101,8 +101,8 @@ importers:
         specifier: 0.12.3
         version: 0.12.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@sheetbase-labs/sheetbase-table':
-        specifier: 0.12.3
-        version: 0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+        specifier: 0.12.5
+        version: 0.12.5(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@t3-oss/env-core':
         specifier: ^0.13.11
         version: 0.13.11(typescript@6.0.3)(zod@4.6.7)
@@ -3381,8 +3381,21 @@ packages:
       react: '>=18'
       react-dom: '>=18'
 
+  '@sheetbase-labs/sheetbase-shared@0.12.5':
+    resolution: {integrity: sha512-zHuCQFfocoY+vA6DFP7kgF/BIOguGfnOXGSwT2MojS/kT0esEI5nKo854AyGeTxZ9jkG4tpDbRbti3+Xceot9w==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-shared/0.12.5/32742d9fde7f4df1611eacb92f4a116a05ed4a69}
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
+
   '@sheetbase-labs/sheetbase-table@0.12.3':
     resolution: {integrity: sha512-U+aOs8LvxLVtEE6tACKKZkoTyOavPQ48m/3mJwMoOnnPoYusn7Y4JW5tYyjEQgo1o92m2vDhEtFgqw4It+oomQ==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-table/0.12.3/837649b20fb3e7a86269727ec756b6fd4cc3d3ca}
+    peerDependencies:
+      '@tanstack/react-virtual': ^3.14.10
+      react: '>=18'
+      react-dom: '>=18'
+
+  '@sheetbase-labs/sheetbase-table@0.12.5':
+    resolution: {integrity: sha512-YmAr4JlDil1mAG2rj7j6v/fe9Iqe7uBvNQrEvuHX69db9srdDDgx74YvyIT4et+AiO6HD48MgaE/gtkyJlsmAw==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-table/0.12.5/3c947ab71b69c2f27e734d678a64bec743959136}
     peerDependencies:
       '@tanstack/react-virtual': ^3.14.10
       react: '>=18'
@@ -4552,6 +4565,7 @@ packages:
   alasql@4.22.0:
     resolution: {integrity: sha512-0npFw2Ez03NZWBOMB6w/Yau5vzZ5I2zHHAqK14+6saSfbFXa0NxHuzq5j1Kze9Fx0po1eHmMdXQ0Ki99lTSKQQ==}
     engines: {node: '>=15'}
+    deprecated: 'Please upgrade to 4.22.4 or later: https://github.com/AlaSQL/alasql/security/advisories/GHSA-67vj-hh8j-j94f'
     hasBin: true
 
   anser@1.4.10:
@@ -7673,7 +7687,7 @@ packages:
       sass-embedded: ^1.70.0
       stylus: '>=0.54.8'
       sugarss: ^5.0.0
-      terser: ^5.16.0
+      terser: '>=5.51.3'
       tsx: ^4.8.1
       yaml: ^2.4.2
     peerDependenciesMeta:
@@ -10681,9 +10695,22 @@ snapshots:
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
 
+  '@sheetbase-labs/sheetbase-shared@0.12.5(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+    dependencies:
+      react: 19.2.7
+      react-dom: 19.2.7(react@19.2.7)
+
   '@sheetbase-labs/sheetbase-table@0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
       '@sheetbase-labs/sheetbase-shared': 0.12.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@tanstack/react-virtual': 3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      rbush: 4.0.1
+      react: 19.2.7
+      react-dom: 19.2.7(react@19.2.7)
+
+  '@sheetbase-labs/sheetbase-table@0.12.5(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+    dependencies:
+      '@sheetbase-labs/sheetbase-shared': 0.12.5(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@tanstack/react-virtual': 3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       rbush: 4.0.1
       react: 19.2.7

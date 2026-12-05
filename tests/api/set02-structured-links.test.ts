@@ -148,8 +148,7 @@ beforeAll(async () => {
     `INSERT INTO api.projects(id,workspace_id,key,title) VALUES($1,$2,'locked','No explicit grant'),($3,$4,'foreign','Other workspace')`,
     [lockedProject, workspaceId, foreignProject, otherWorkspaceId],
   )
-  // Existing targets are fixtures; the tested link writes are native invoker
-  // RPCs. Separate tests below exercise native Dataset INSERT RETURNING.
+
   const rows = await admin.query(
     `INSERT INTO api.datasets(workspace_id,primary_project_id,schema_version_id,name,display_id)
     VALUES($1,$2,$3,'Readable','DS-0101'),($1,$4,$3,'Denied','DS-0102'),($5,$6,$7,'Foreign','DS-9000') RETURNING id,display_id`,

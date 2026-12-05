@@ -5,21 +5,11 @@ import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Row, RowList } from '#/components/ui/row'
 import { Icon } from '#/components/icons'
-import { FileType, getFileType } from '#/components/reui/file-type'
+import { FileType } from '#/components/reui/file-type'
+import { getFileType } from '#/components/reui/file-type-data'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
-/**
- * Reusable inspector sections — the building blocks that fill an Inspector
- * tab. Each is a small, typed, presentational component.
- *
- * Inspector metadata is compact and flat: sections are divided rather than
- * carded, while statuses and linked records retain their semantic treatment.
- * Every list here is a `RowList` of v3 `Row`s (JH-1), so a file row, a check
- * row and the entity rows beside them share one chrome.
- */
-
-/** Owns the standard 16px cadence between inspector sections. */
 export function InspectorSectionStack({
   children,
   className,
@@ -30,7 +20,6 @@ export function InspectorSectionStack({
   return <div className={cn('space-y-4', className)}>{children}</div>
 }
 
-/** A labelled section inside an inspector tab. */
 export function InspectorSection({
   title,
   action,
@@ -58,23 +47,17 @@ export function InspectorSection({
   )
 }
 
-/** File row. */
 export interface FileItem {
   id: string
   name: string
   meta?: string
-  /** File size string (e.g. "12.6 MB"), shown right-aligned. */
+
   size?: string
-  /** MIME type or extension, used to pick the file-type icon. */
+
   mediaType?: string
   href?: string
 }
 
-/**
- * Resolve a row's type: the file name first, because a stored MIME type of
- * `application/octet-stream` says nothing about a name that ends `.xlsx`; the
- * media type only decides for names with no type in them.
- */
 function fileTypeFor(file: FileItem): string {
   const fromName = getFileType(file.name)
 
@@ -118,7 +101,6 @@ export function FileList({ items }: { items: FileItem[] }) {
   )
 }
 
-/** Compliance/quality check row. */
 export type CheckState = 'pass' | 'fail' | 'pending' | 'warning'
 
 export interface CheckItem {
@@ -180,7 +162,6 @@ export function CheckList({ items }: { items: CheckItem[] }) {
   )
 }
 
-/** Simple activity row. UI-007 hardens this into the full AuditTrail. */
 export interface ActivityItem {
   id: string
   actor: { name: string; initials?: string; userId?: string | null }
@@ -226,7 +207,6 @@ export function ActivityFeed({ items }: { items: ActivityItem[] }) {
   )
 }
 
-/** Comment row. */
 export interface CommentItem {
   id: string
   author: { name: string; initials?: string; userId?: string | null }
@@ -267,17 +247,6 @@ export function EmptyHint({ children }: { children: React.ReactNode }) {
   return <p className="py-1 text-xs text-fg-muted">{children}</p>
 }
 
-// ---------------------------------------------------------------------------
-// Rich inspector components — modelled on the concept mockup's dense,
-// visually rich property panel. These supplement the basic Property/File/
-// Check rows with the compact visual elements the mockup uses: avatar
-// stacks, coloured tag pills, count-annotated link buttons.
-// ---------------------------------------------------------------------------
-
-/**
- * The people who worked on a record: the shared avatar stack, each face ringed
- * so it stays readable where they overlap, with every name on hover.
- */
 export function ContributorAvatars({
   contributors,
   max = 4,
@@ -302,7 +271,6 @@ export function ContributorAvatars({
   )
 }
 
-/** Coloured tag pills with optional add button. */
 export function TagPills({
   tags,
   onAdd,
@@ -333,7 +301,6 @@ export function TagPills({
   )
 }
 
-/** Compact "Link to" count buttons, e.g. Samples 2, Protocol 1. */
 export interface LinkToItem {
   label: string
   count: number
@@ -379,7 +346,6 @@ export function LinkToPills({ items }: { items: LinkToItem[] }) {
   )
 }
 
-/** "Add property" link — the mockup's blue action at the bottom of properties. */
 export function AddPropertyLink({ onClick }: { onClick?: () => void }) {
   return (
     <button

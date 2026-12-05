@@ -28,11 +28,6 @@ import { projectSheetsKey, sheetOrigin } from './project-sheets-values'
 
 export { projectSheetsKey, sheetOrigin } from './project-sheets-values'
 
-/**
- * The project's Sheets tab: every working sheet in the project, where it came
- * from, and the two things worth doing to one from a list, rename and archive.
- * Archived sheets are one toggle away and can be restored.
- */
 export function ProjectSheets({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient()
   const [showArchived, setShowArchived] = useState(false)
@@ -49,14 +44,13 @@ export function ProjectSheets({ projectId }: { projectId: string }) {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['ui-port', 'project-sheets'] })
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A failed mutation carries whatever the transport threw; its message is read only when it is an Error.
-  const failed = (title: string) => (error: unknown) =>
+  const failed = (title: string) => (cause: unknown) =>
     toast.error(
       t('projects.projectSheets.failed', {
         title,
         reason:
-          error instanceof Error
-            ? error.message
+          cause instanceof Error
+            ? cause.message
             : t('projects.projectSheets.pleaseTryAgain'),
       }),
     )

@@ -10,11 +10,6 @@ import { shipmentKeys } from '#/lib/shipments'
 import type { ShipmentRow } from '#/lib/shipments'
 import { screenQueryClient, withApiReads } from './screen-stories'
 
-/**
- * Shipments: samples and materials sent out or expected in, with a manifest
- * and a status of draft, in transit or received. The list is seeded; the
- * manifest read is held, so the dialog shows its loading state.
- */
 const shipment: ShipmentRow = {
   id: 'ship-1',
   number: 1,
@@ -59,15 +54,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The shipments list for a writer. */
 export const Page: Story = {}
 
-/** Creating a shipment. */
 export const New: Story = {
   render: () => <NewShipmentDialog open onOpenChange={() => {}} />,
 }
 
-/** An in-transit shipment open, manifest loading. */
 export const Open: Story = {
   render: () => (
     <ShipmentDialog shipment={shipment} canWrite onClose={() => {}} />

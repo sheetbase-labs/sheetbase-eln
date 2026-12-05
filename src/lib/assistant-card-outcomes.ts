@@ -1,21 +1,15 @@
 import type { UIMessage } from 'ai'
 import { z } from 'zod'
 
-/**
- * What became of each card the assistant showed: applied, dismissed, failed or
- * still waiting, and the record an applied card made. The assistant is told
- * this with every question (`toChatTurns`) and it is saved with the chat, so
- * it knows what it did, in this chat and in later ones.
- */
 export const cardOutcomeSchema = z.object({
   status: z.enum(['applied', 'dismissed', 'failed', 'needs_signature']),
-  /** The card's own title, as the person saw it. */
+
   title: z.string(),
-  /** Why it failed. */
+
   reason: z.string().optional(),
-  /** The record the card made or changed, by the ID the app shows. */
+
   made: z.object({ identifier: z.string(), title: z.string() }).optional(),
-  /** Where the card led to, for a card that made something with no ID. */
+
   opened: z.string().optional(),
   at: z.string(),
 })
@@ -41,7 +35,6 @@ export function subscribeCardOutcomes(listener: () => void): () => void {
   return () => void listeners.delete(listener)
 }
 
-/** For tests: forget every outcome. */
 export function resetCardOutcomes(): void {
   outcomes.clear()
   listeners.clear()
@@ -49,15 +42,12 @@ export function resetCardOutcomes(): void {
 
 const savedOutputSchema = z.looseObject({ outcome: cardOutcomeSchema })
 
-/** An outcome saved on a tool part's output, or null when there is none. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Saved tool output is untyped JSON; the schema below is the boundary.
-export function outcomeFromOutput(output: unknown): CardOutcome | null {
+export function outcomeFromOutput<Value>(output: Value): CardOutcome | null {
   const parsed = savedOutputSchema.safeParse(output)
 
   return parsed.success ? parsed.data.outcome : null
 }
 
-/** One line telling the assistant what a card came to. */
 export function outcomeLine(
   title: string,
   outcome: CardOutcome | undefined,
@@ -95,7 +85,6 @@ const cardOutputSchema = z.looseObject({
   proposal: z.looseObject({ title: z.string().optional() }),
 })
 
-/** The cards in an assistant message, as lines about what each came to. */
 export function cardLines(message: UIMessage): string[] {
   const lines: string[] = []
 
@@ -118,7 +107,6 @@ export function cardLines(message: UIMessage): string[] {
   return lines
 }
 
-/** Load the outcomes saved with a chat, so its cards show and report them again. */
 export function hydrateCardOutcomes(messages: readonly UIMessage[]): void {
   for (const message of messages) {
     for (const part of message.parts) {
@@ -136,7 +124,6 @@ export function hydrateCardOutcomes(messages: readonly UIMessage[]): void {
 const OPENED_RECORD =
   /^\/(?:experiments|records|samples|materials|protocols|instruments|reports)\/([0-9a-f-]{36})(?:\/|$)/i
 
-/** The record id in a page address a card led to, or null. */
 export function recordIdFromHref(
   href: string | null | undefined,
 ): string | null {

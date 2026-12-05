@@ -1,9 +1,3 @@
-/**
- * OPS-002 integration proof: storage hierarchy, transactional sample moves,
- * double-occupation prevention under concurrency, capacity enforcement,
- * quarantine/missing position guards, barcode lookup and movement/custody
- * history. Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -113,9 +107,6 @@ async function buildHierarchy(
   return { site, room, unit, shelf, rack, box, positions }
 }
 
-// Unique suffix source so each buildHierarchy call within a workspace gets
-// distinct storage codes (the (workspace_id, code) unique constraint would
-// otherwise collide across tests sharing the same DB).
 let hierarchySeq = 0
 function nextSuffix(): string {
   hierarchySeq += 1
@@ -218,7 +209,7 @@ describe('OPS-002 transactional sample moves', () => {
         s2.metadata_version,
       ]),
     ).rejects.toMatchObject({ code: 'SB010' })
-    // First sample still occupies; second sample did not take the slot.
+
     const { rows: posRows } = await owner.query(
       `SELECT occupied_record_id FROM api.storage_positions WHERE id = $1`,
       [h.positions.A1],
@@ -276,8 +267,6 @@ describe('OPS-002 transactional sample moves', () => {
     expect(moves[1].from_path).toContain('A1')
     expect(moves[1].to_path).toContain('A2')
 
-    // The chain of custody (sample_events) gets a transfer row per move so
-    // the sample inspector and storage inspector agree.
     const { rows: events } = await owner.query(
       `SELECT operation, from_location, to_location FROM api.sample_events
        WHERE record_id = $1 AND operation = 'transfer' ORDER BY created_at ASC`,
@@ -330,9 +319,7 @@ describe('OPS-002 concurrent moves are serialised', () => {
     const sample = await createSample(owner, PROJ_A, 'Concurrent', {
       barcode: 'CC',
     })
-    // Two simultaneous moves from the same starting state. The row lock on the
-    // sample serialises them: the winner moves the sample; the loser sees a
-    // stale metadata_version (SB001) or an already-occupied target (SB010).
+
     const [r1, r2] = await Promise.allSettled([
       owner.query(`SELECT * FROM api.move_sample_to_position($1, $2, $3)`, [
         sample.id,
@@ -353,7 +340,7 @@ describe('OPS-002 concurrent moves are serialised', () => {
     ).length
     expect(ok).toBe(1)
     expect(failed).toBe(1)
-    // The sample occupies exactly one position.
+
     const { rows: occ } = await owner.query(
       `SELECT count(*)::int AS n FROM api.storage_positions
        WHERE occupied_record_id = $1`,
@@ -595,7 +582,7 @@ describe('OPS-002 custody history is complete', () => {
       [sample.id],
     )
     expect(events[0].n).toBe(3)
-    // Final state: exactly one position occupied.
+
     const { rows: occ } = await owner.query(
       `SELECT count(*)::int AS n FROM api.storage_positions
        WHERE occupied_record_id = $1`,

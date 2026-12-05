@@ -13,18 +13,18 @@ import {
   workspaceMemberQueryKeys,
   withReadDeadline,
   PROJECT_READ_DEADLINE_MS,
+  projectDataClient,
 } from './project-data'
-import type * as DataClient from '#/lib/data-client'
 
-const { rpc, list } = vi.hoisted(() => ({ rpc: vi.fn(), list: vi.fn() }))
+const rpc = vi.spyOn(projectDataClient, 'rpc')
+const list = vi.spyOn(projectDataClient, 'list')
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- project-data builds its client at module scope, so the factory is the only seam a test can replace.
-vi.mock('#/lib/data-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof DataClient>()),
-  createDataClient: () => ({ rpc, list }),
-}))
-
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  rpc.mockReset()
+  list.mockReset()
+  rpc.mockResolvedValue(undefined)
+  list.mockResolvedValue([])
+})
 
 const details = {
   title: '  AAV5 capsid screening  ',
@@ -271,7 +271,6 @@ describe('withReadDeadline', () => {
     vi.useFakeTimers()
 
     try {
-      // Executor form: tsconfig lib predates Promise.withResolvers (ES2024).
       const stalled = withReadDeadline(
         new Promise(() => {}),
         'The project list',
@@ -309,7 +308,6 @@ describe('useWorkspaceMemberNames', () => {
       defaultOptions: { queries: { retry: false } },
     })
 
-    // Another reader of the shared key (the schedule page's neighbours) fills it.
     await client.fetchQuery({
       queryKey: workspaceMemberQueryKeys.identities,
       queryFn: fetchWorkspaceMemberIdentities,

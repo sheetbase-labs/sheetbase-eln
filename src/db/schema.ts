@@ -1,13 +1,3 @@
-/**
- * Database schema. Two schemas:
- *
- * - internal: Better Auth identity tables (user/session/account/verification)
- *   using Better Auth's supported column conventions. PostgREST never sees
- *   this schema.
- * - api: the PostgREST-exposed domain surface (workspaces, memberships,
- *   projects). Grants and RLS are managed in migrations; RLS arrives with
- *   AUTH-004.
- */
 import { relations, sql } from 'drizzle-orm'
 import {
   bigint,
@@ -35,14 +25,12 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 const internal = pgSchema('internal')
 const api = pgSchema('api')
 
-/** Raw binary storage for sealed connector secrets. */
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType() {
     return 'bytea'
   },
 })
 
-/** Full-text search vectors (PostgreSQL `tsvector`). */
 const tsvector = customType<{ data: string }>({
   dataType() {
     return 'tsvector'
@@ -57,14 +45,6 @@ const timestamps = {
     .notNull()
     .defaultNow(),
 }
-
-// ---------------------------------------------------------------------------
-// internal — Better Auth core tables.
-//
-// Column names follow Better Auth's core schema (quoted camelCase). That is a
-// deliberate exception to the snake_case convention in docs/development/conventions.md:
-// these tables belong to Better Auth, not to Sheetbase domain naming.
-// ---------------------------------------------------------------------------
 
 export const user = internal.table('user', {
   id: text('id').primaryKey(),
@@ -81,11 +61,6 @@ export const user = internal.table('user', {
     .defaultNow(),
 })
 
-/**
- * Better Auth two-factor (TOTP) secrets and hashed backup codes. The secret
- * and codes are encrypted by Better Auth with BETTER_AUTH_SECRET; neither is
- * ever returned over HTTP after enrolment.
- */
 export const twoFactor = internal.table(
   'twoFactor',
   {
@@ -107,7 +82,6 @@ export const twoFactor = internal.table(
   (table) => [index('idx_two_factor_user_id').on(table.userId)],
 )
 
-/** Migration 0093: one row per passkey a person has registered to sign in. */
 export const passkey = internal.table(
   'passkey',
   {
@@ -128,10 +102,6 @@ export const passkey = internal.table(
   (table) => [index('idx_passkey_user_id').on(table.userId)],
 )
 
-/**
- * Identity providers for the single sign-on plugin. Ours come from
- * configuration and nothing writes here; the plugin needs the table to exist.
- */
 export const ssoProvider = internal.table('ssoProvider', {
   id: text('id').primaryKey(),
   issuer: text('issuer').notNull(),
@@ -219,7 +189,6 @@ export const verification = internal.table('verification', {
     .defaultNow(),
 })
 
-/** Immutable, versioned workflow definitions used by submitted reviews. */
 export const reviewWorkflowDefinitions = internal.table(
   'review_workflow_definitions',
   {
@@ -244,12 +213,6 @@ export const reviewWorkflowDefinitions = internal.table(
   ],
 )
 
-/**
- * Immutable, versioned reviewer check definitions (REV-005). Each definition
- * describes a configurable set of checklist items and data-integrity checks.
- * Like workflow definitions, versions are append-only so a historical check
- * result always references the exact definition that produced it.
- */
 export const reviewCheckDefinitions = internal.table(
   'review_check_definitions',
   {
@@ -274,13 +237,6 @@ export const reviewCheckDefinitions = internal.table(
   ],
 )
 
-// ---------------------------------------------------------------------------
-// internal — API-005 scoped external API credentials. Never exposed to
-// PostgREST's api schema. Secrets are hashed (SHA-256, salted with the
-// credential id); the full secret is shown to the user only once at
-// creation. Exchange happens server-side (src/lib/api-credentials.ts).
-// ---------------------------------------------------------------------------
-
 export const apiCredentials = internal.table(
   'api_credentials',
   {
@@ -288,8 +244,7 @@ export const apiCredentials = internal.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // 'service' = workspace service identity (API-02); 'personal' =
-    // user-scoped token whose principal is the creating member.
+
     kind: text('kind').notNull().default('service'),
     displayPrefix: text('display_prefix').notNull().unique(),
     secretHash: text('secret_hash').notNull(),
@@ -304,10 +259,7 @@ export const apiCredentials = internal.table(
     lastUsedAt: timestamp('last_used_at', { withTimezone: true, mode: 'date' }),
     revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }),
-    /**
-     * SET-04.2 — an expired token that is still presented is surfaced with its
-     * refusal count so the owner is told to create a replacement.
-     */
+
     refusalCount: integer('refusal_count').notNull().default(0),
     lastRefusedAt: timestamp('last_refused_at', {
       withTimezone: true,
@@ -331,10 +283,6 @@ export const apiCredentials = internal.table(
   ],
 )
 
-// ---------------------------------------------------------------------------
-// api — PostgREST-exposed domain tables.
-// ---------------------------------------------------------------------------
-
 export const workspaces = api.table(
   'workspaces',
   {
@@ -342,7 +290,7 @@ export const workspaces = api.table(
     slug: text('slug').notNull().unique(),
     name: text('name').notNull(),
     status: text('status').notNull().default('active'),
-    // The lab logo: bytes live in object storage; the key names the workspace.
+
     logoStorageKey: text('logo_storage_key'),
     logoMediaType: text('logo_media_type'),
     logoUpdatedAt: timestamp('logo_updated_at', {
@@ -367,17 +315,14 @@ export const workspaceMemberships = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Better Auth owns user identity; membership references it cross-schema.
+
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     role: text('role').notNull(),
-    /** 'idp' when sign-in groups decide the role; 'manual' once set by hand. */
+
     roleSource: text('role_source').notNull().default('manual'),
-    /**
-     * ADR-0049 (client users): when the role is `client_viewer`, the client
-     * whose portal this person belongs to. Null for internal members.
-     */
+
     clientId: uuid('client_id').references(() => clients.id, {
       onDelete: 'set null',
     }),
@@ -385,7 +330,7 @@ export const workspaceMemberships = api.table(
       withTimezone: true,
       mode: 'date',
     }),
-    /** Set by an administrator; unique within the workspace. */
+
     username: text('username'),
     ...timestamps,
   },
@@ -407,10 +352,6 @@ export const workspaceMemberships = api.table(
   ],
 )
 
-/**
- * The email domains whose verified sign-ins join a workspace automatically.
- * One domain belongs to one workspace.
- */
 export const workspaceJoinDomains = api.table(
   'workspace_join_domains',
   {
@@ -435,10 +376,6 @@ export const workspaceJoinDomains = api.table(
   ],
 )
 
-// ---------------------------------------------------------------------------
-// ADMIN-001 — workspace invitations, settings, and project access.
-// ---------------------------------------------------------------------------
-
 export const workspaceInvitations = api.table(
   'workspace_invitations',
   {
@@ -448,14 +385,11 @@ export const workspaceInvitations = api.table(
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     email: text('email').notNull(),
     role: text('role').notNull().default('member'),
-    /** ADR-0049: set when the invited role is `client_viewer`. */
+
     clientId: uuid('client_id').references(() => clients.id, {
       onDelete: 'set null',
     }),
-    /**
-     * The projects the invitation adds the person to when it is accepted: a
-     * list of `{ project_id, access_level }`.
-     */
+
     projectGrants: jsonb('project_grants')
       .notNull()
       .default(sql`'[]'::jsonb`),
@@ -521,17 +455,17 @@ export const workspaceSettings = api.table(
       .notNull()
       .default(sql`'{}'`),
     auditRetentionDays: integer('audit_retention_days').notNull().default(2555),
-    /** How far back the event stream serves history; the change log itself is kept. */
+
     eventStreamRetentionDays: integer('event_stream_retention_days')
       .notNull()
       .default(30),
-    /** The certification statement the workspace words; null is the standard one. */
+
     signatureStatement: text('signature_statement'),
-    /** Raised each time the statement changes; certifications keep the version they were made against. */
+
     signatureStatementVersion: integer('signature_statement_version')
       .notNull()
       .default(1),
-    /** SET-01.1 — workspace general settings. */
+
     site: text('site'),
     timezone: text('timezone').notNull().default('Europe/London'),
     dateFormat: text('date_format').notNull().default('d MMM yyyy'),
@@ -539,44 +473,26 @@ export const workspaceSettings = api.table(
     publicationApprovalRequired: boolean('publication_approval_required')
       .notNull()
       .default(false),
-    /** SET-01.2 — per-kind identifier prefixes, e.g. {"experiment":"EXP"}. */
+
     idPrefixes: jsonb('id_prefixes')
       .notNull()
       .default(sql`'{}'::jsonb`),
-    /**
-     * SET-01.3 — editing rules. The design's SettingsGeneral shows all three
-     * checked; `requireChangeReason` defaults off because enforcement is
-     * server-side, so a workspace opts in (the design seed opts the design
-     * workspace in for parity). Locking on sign is SIGN-002's behaviour and
-     * offline editing is EXP-05's.
-     */
+
     requireChangeReason: boolean('require_change_reason')
       .notNull()
       .default(false),
     lockOnSign: boolean('lock_on_sign').notNull().default(true),
-    /**
-     * Whether the lab runs by regulated-lab rules: a different administrator
-     * must verify a signer, experiments finish only through review, and the
-     * session idles out after 30 minutes. Off for new workspaces.
-     */
+
     regulatedLab: boolean('regulated_lab').notNull().default(false),
-    /** Pages the lab took out of everyone's sidebar (migration 0084). */
+
     hiddenNavPages: text('hidden_nav_pages').array().notNull().default([]),
-    /**
-     * What happens when an instrument that is overdue for calibration, retired
-     * or not qualified for the person takes new data (a run or an import):
-     * `off` ignores it, `warn` takes the data and flags it, `block` refuses it.
-     */
+
     instrumentGateMode: text('instrument_gate_mode').notNull().default('warn'),
-    /**
-     * Whether open protocol steps and a missing decision stop an experiment
-     * being submitted: `off` does not check, `warn` lists them, `block` lists
-     * them and refuses the submit.
-     */
+
     submitReadinessMode: text('submit_readiness_mode')
       .notNull()
       .default('warn'),
-    /** Set when the first admin finishes the short setup. */
+
     setupCompletedAt: timestamp('setup_completed_at', {
       withTimezone: true,
       mode: 'date',
@@ -584,22 +500,12 @@ export const workspaceSettings = api.table(
     allowOfflineEditing: boolean('allow_offline_editing')
       .notNull()
       .default(true),
-    /**
-     * Roles with data access: they see keys, API routes and Postgres names in
-     * the app and can mint a read-only SQL login. Validated by a CHECK against
-     * the workspace role list (never client_viewer).
-     */
+
     dataAccessRoles: text('data_access_roles')
       .array()
       .notNull()
       .default(sql`ARRAY['steward']::text[]`),
-    /**
-     * AI-04 — workspace AI policy. Provider profiles are deployment
-     * configuration; this row selects one and bounds every call. `aiEnabled`
-     * is the workspace kill switch, and cloud profiles additionally require
-     * `aiCloudEgressEnabled` (recorded consent) before any prompt can leave
-     * the deployment.
-     */
+
     aiEnabled: boolean('ai_enabled').notNull().default(false),
     aiProviderProfile: text('ai_provider_profile'),
     aiModel: text('ai_model').notNull().default('sheetbase-assist-1'),
@@ -615,21 +521,13 @@ export const workspaceSettings = api.table(
     aiUpdatedByUserId: text('ai_updated_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    /**
-     * AI access flags. These are owner-controlled coarse switches over the AI
-     * surfaces; they can only reduce what scopes, roles and RLS already allow.
-     * The shape is validated by `internal.valid_ai_feature_flags`.
-     */
+
     aiFeatureFlags: jsonb('ai_feature_flags')
       .notNull()
       .default(
         sql`'{"assistant": true, "mcp_read": true, "mcp_draft": true, "mcp_workflow": false, "mcp_admin_read": false, "mcp_admin_propose": false, "mcp_lab": false}'::jsonb`,
       ),
-    /**
-     * Search by meaning. Off until an owner names an embeddings profile (a
-     * deployment provider, which can be local); literature search sends the
-     * typed query to public indexes and is a separate opt-in.
-     */
+
     semanticSearchEnabled: boolean('semantic_search_enabled')
       .notNull()
       .default(false),
@@ -640,7 +538,7 @@ export const workspaceSettings = api.table(
     integrationSettings: jsonb('integration_settings')
       .notNull()
       .default(sql`'{}'`),
-    /** DSET-04 — snapshot retention periods in years (DEC-11). */
+
     snapshotCitedRetentionYears: integer('snapshot_cited_retention_years')
       .notNull()
       .default(15),
@@ -799,7 +697,7 @@ export const projectAccess = api.table(
     canReview: boolean('can_review').notNull().default(false),
     clientPortal: boolean('client_portal').notNull().default(false),
     canManage: boolean('can_manage').notNull().default(false),
-    // Read-only display projection; the rule flags are the authority.
+
     accessLevel: text('access_level').notNull().default('viewer'),
     grantedByUserId: text('granted_by_user_id')
       .notNull()
@@ -846,10 +744,6 @@ export const projectAccess = api.table(
   ],
 )
 
-/**
- * PROJ-01.1 / DEC-05 — a client organisation a project can belong to. `code` is
- * the stable workspace-scoped display id (CL-nnn), assigned on insert.
- */
 export const clients = api.table(
   'clients',
   {
@@ -876,12 +770,6 @@ export const clients = api.table(
   ],
 )
 
-/**
- * client_portal_shares (ADR-0049) — an explicit share of one approved record to
- * one client's portal. A client viewer reads only records shared here (through
- * the portal RPCs); direct record/block reads are denied for the role. Written
- * by the project lead or a workspace admin.
- */
 export const clientPortalShares = api.table(
   'client_portal_shares',
   {
@@ -915,12 +803,6 @@ export const clientPortalShares = api.table(
   ],
 )
 
-/**
- * client_portal_messages (ADR-0049) — the shared message thread between a client
- * and the CDMO team for that client's portal. Written only through
- * `post_client_portal_message`; read under RLS by internal members and by the
- * client whose portal it belongs to.
- */
 export const clientPortalMessages = api.table(
   'client_portal_messages',
   {
@@ -966,25 +848,21 @@ export const projects = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Stable public identifier, unique within the workspace. Immutable; the
-    // display title changes freely.
+
     key: text('key').notNull(),
     title: text('title').notNull(),
     status: text('status').notNull().default('active'),
     customFields: jsonb('custom_fields')
       .notNull()
       .default(sql`'{}'::jsonb`),
-    // A subtype's published version, when the project has one.
+
     modelVersionId: uuid('model_version_id').references(
       () => recordModelVersions.id,
       { onDelete: 'restrict' },
     ),
-    /**
-     * WORK-01.1 — default review period in days for this project's
-     * submissions. Null falls back to 7 days.
-     */
+
     defaultReviewPeriodDays: integer('default_review_period_days'),
-    /** PROJ-03.2 — project governance settings (all default off). */
+
     requireEffectiveProtocol: boolean('require_effective_protocol')
       .notNull()
       .default(false),
@@ -992,7 +870,7 @@ export const projects = api.table(
       .notNull()
       .default(false),
     autoShareToClient: boolean('auto_share_to_client').notNull().default(false),
-    /** PROJ-01.1 — stable workspace display id, assigned on insert. */
+
     displayId: text('display_id'),
     clientId: uuid('client_id').references(() => clients.id, {
       onDelete: 'set null',
@@ -1008,9 +886,9 @@ export const projects = api.table(
     ),
     agreementReference: text('agreement_reference'),
     startedOn: date('started_on'),
-    /** What the project is for: plain text with light Markdown. */
+
     description: text('description'),
-    /** PROJ-01.1 — optimistic token for update_project_details. */
+
     revision: bigint('revision', { mode: 'bigint' })
       .notNull()
       .default(sql`1`),
@@ -1045,18 +923,6 @@ export const projects = api.table(
   ],
 )
 
-// ---------------------------------------------------------------------------
-// api — notebook domain (ELN-002). Decision record 0015 fixes the vocabulary:
-// workspace > project > folder > record > block, with record_link and
-// revision as first-class tables. "Notebook" is not a separate table; a
-// record's notebook is its ordered set of blocks.
-// ---------------------------------------------------------------------------
-
-/**
- * Folders organise a project's records. Optional: a record's folder_id may
- * be null (record lives at the project root). Folders nest via parent_id.
- * Stable public id F-YYYY-NNNN, unique within the project.
- */
 export const folders = api.table(
   'folders',
   {
@@ -1068,7 +934,7 @@ export const folders = api.table(
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
     parentId: uuid('parent_id'),
-    // Stable public identifier, unique within the project. Immutable.
+
     identifier: text('identifier').notNull(),
     name: text('name').notNull(),
     ...timestamps,
@@ -1084,17 +950,6 @@ export const folders = api.table(
   ],
 )
 
-/**
- * Records are the polymorphic notebook-backed records (experiment,
- * protocol_template, report, ...). The notebook *is* the record's ordered
- * blocks. kind drives the identifier prefix, status vocabulary and header
- * layout; the block document, links and revisions are shared.
- *
- * Optimistic concurrency is split: structure_version bumps on
- * insert/move/delete of a block; block content edits bump the block's own
- * version (see `blocks`). Soft deletion uses archived_at (reversible) and
- * deleted_at (tombstone with retention window).
- */
 export const records = api.table(
   'records',
   {
@@ -1108,83 +963,54 @@ export const records = api.table(
     folderId: uuid('folder_id').references(() => folders.id, {
       onDelete: 'set null',
     }),
-    // experiment | protocol_template | report | ... Widen the check to add
-    // kinds; do not fork the table.
+
     kind: text('kind').notNull(),
-    // Stable public identifier, unique within the project. Immutable.
-    // Prefix is kind-scoped (EXP-, PRT-, RPT-). Assigned by RPC.
+
     identifier: text('identifier').notNull(),
     title: text('title').notNull(),
-    // Free-form status string; the UI maps it to a StatusBadge domain
-    // vocabulary (UI-005). Validated at the application boundary, not by a
-    // DB check, so new kinds can introduce their own vocabulary without a
-    // migration.
+
     status: text('status').notNull().default('draft'),
-    // SCI-001: configurable typed properties for registry-style record kinds
-    // (sample, reagent, protocol_template). A flat JSONB object keyed by
-    // field_name; validated at the application boundary against the
-    // workspace's active record_field_definitions for the record's kind.
+
     properties: jsonb('properties')
       .notNull()
       .default(sql`'{}'`),
-    // Administrator-defined model fields. `properties` remains the legacy
-    // registry/system payload and is deliberately not repurposed.
+
     customFields: jsonb('custom_fields')
       .notNull()
       .default(sql`'{}'::jsonb`),
-    // New-experiment fields: who reviews the submitted notebook, and when the
-    // experiment is planned to end. Written through `set_experiment_fields`.
+
     reviewerUserId: text('reviewer_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    // Who the record is assigned to; set through `assign_record`.
+
     assigneeUserId: text('assignee_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
     plannedEnd: date('planned_end'),
-    // Experiment results (RM-118): the recorded decision and its note.
+
     decision: text('decision'),
     decisionNotes: text('decision_notes'),
-    // Typed tags array; UI renders as badges.
+
     tags: text('tags')
       .array()
       .notNull()
       .default(sql`'{}'`),
-    // Bumped on any structural change (insert/move/delete of a block).
-    // Autosave/content edits do NOT bump this.
+
     structureVersion: integer('structure_version').notNull().default(1),
-    // Bumped on metadata changes (title/status/tags/folder). The audit
-    // trail (LIVE-001) is the history; this column guards against
-    // simultaneous metadata edits.
+
     metadataVersion: integer('metadata_version').notNull().default(1),
-    // ADR-0051 / MDL-03: the published workspace Record Model version this
-    // record is pinned to. Null for built-in kinds. An explicit upgrade RPC
-    // changes only this pin; values are never rewritten. The FK to
-    // api.record_model_versions is declared in the migration SQL to avoid a
-    // forward type-inference reference.
+
     modelVersionId: uuid('model_version_id'),
-    // LAB-07: the exact protocol version an experiment started on. Null for
-    // records that are not protocol-controlled. The FK to api.protocol_versions
-    // is declared in the migration SQL to avoid a forward type-inference
-    // reference. Experiments keep the version they started on.
+
     protocolVersionId: uuid('protocol_version_id'),
     calculationInputRevision: bigint('calculation_input_revision', {
       mode: 'bigint',
     })
       .notNull()
       .default(sql`0`),
-    // SIGN-002: a record is locked when an approve-for-record signature is
-    // recorded against its approved revision. While locked, ordinary CRUD on
-    // the record's scientific evidence (blocks, links, scientific rows,
-    // formulas, metadata) is rejected; a new draft begins only through the
-    // api.create_amendment RPC, which unlocks the record and records an
-    // 'amend' revision. Set/cleared by SECURITY DEFINER functions bypassing
-    // RLS; the consistency check ties the two columns together.
+
     lockedAt: timestamp('locked_at', { withTimezone: true, mode: 'date' }),
-    // Forward reference to revisions (defined below); the FK constraint is
-    // declared in the migration SQL. Omitting .references() here mirrors
-    // revisions.supersededByRevisionId and avoids a circular type-inference
-    // cycle between records and revisions.
+
     lockedByRevisionId: uuid('locked_by_revision_id'),
     sourceNotebookTemplateVersionId: uuid(
       'source_notebook_template_version_id',
@@ -1192,15 +1018,14 @@ export const records = api.table(
     ...timestamps,
     archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
-    // Actor attribution. Cross-schema FK to Better Auth's user table.
+
     createdByUserId: text('created_by_user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     updatedByUserId: text('updated_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    // Service-credential attribution for api_client writes (API-07). Never
-    // both a user and a credential on the same update.
+
     updatedByCredentialId: uuid('updated_by_credential_id').references(
       () => apiCredentials.id,
       { onDelete: 'set null' },
@@ -1215,7 +1040,7 @@ export const records = api.table(
       'records_calculation_input_revision_check',
       sql`${table.calculationInputRevision} >= 0`,
     ),
-    // SIGN-002: lock columns are set/cleared together.
+
     check(
       'chk_records_locked_consistency',
       sql`(${table.lockedAt} IS NULL) = (${table.lockedByRevisionId} IS NULL)`,
@@ -1224,33 +1049,19 @@ export const records = api.table(
       table.projectId,
       table.identifier,
     ),
-    // `kind` is validated by the `guard_record_kind` trigger (ADR-0051
-    // / MDL-01 step 2): it must be a built-in `model_kinds` record kind or a
-    // `record_models` key owned by this record's workspace. A fixed CHECK
-    // cannot query the model registries, so the allowlist is a trigger.
+
     index('idx_records_workspace_id').on(table.workspaceId),
     index('idx_records_project_id').on(table.projectId),
     index('idx_records_folder_id').on(table.folderId),
     index('idx_records_kind').on(table.kind),
     index('idx_records_status').on(table.status),
-    // Partial index of locked records — small, hot lookup for the lock guard.
+
     index('idx_records_locked')
       .on(table.lockedAt)
       .where(sql`${table.lockedAt} IS NOT NULL`),
   ],
 )
 
-/**
- * Blocks are the ordered, typed content units of a record's notebook.
- * Prose headings and lists live inside rich_text documents. `order` is a real so
- * fractional indexing supports insert/move without rewriting every block.
- * `version` is the optimistic-concurrency version for content edits; the
- * record's structure_version moves on insert/move/delete.
- *
- * payload is JSONB validated at the application boundary by
- * (type, payload_schema_version). Unsupported future types are preserved
- * as readable placeholders and never silently rewritten.
- */
 export const blocks = api.table(
   'blocks',
   {
@@ -1258,8 +1069,7 @@ export const blocks = api.table(
     recordId: uuid('record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'cascade' }),
-    // Rich_text, checklist, linked_record, callout, table, chart, plate_map,
-    // file, metric, procedure_step, ...
+
     type: text('type').notNull(),
     payload: jsonb('payload')
       .notNull()
@@ -1267,11 +1077,9 @@ export const blocks = api.table(
     payloadSchemaVersion: integer('payload_schema_version')
       .notNull()
       .default(1),
-    // Fractional indexing: insert at position N gets an order value between
-    // its neighbours. Moves update only the moved block plus, rarely, a
-    // rebalance when precision runs out.
+
     order: real('order').notNull(),
-    // Optimistic concurrency for content edits.
+
     version: integer('version').notNull().default(1),
     ...timestamps,
     createdByUserId: text('created_by_user_id')
@@ -1287,18 +1095,11 @@ export const blocks = api.table(
       sql`${table.type} IN ('rich_text', 'checklist', 'linked_record', 'callout', 'sheet', 'chart', 'analysis', 'plate_map', 'file', 'metric', 'procedure_step', 'protocol_reference', 'materials', 'pipeline_output', 'signature_request', 'corrective_actions', 'conclusion', 'dataset_import', 'structure', 'reaction', 'code_cell', 'gate', 'plugin', 'plate_run')`,
     ),
     index('idx_blocks_record_id').on(table.recordId),
-    // (record_id, order) is the hot loading path for notebook render.
+
     index('idx_blocks_record_order').on(table.recordId, table.order),
   ],
 )
 
-/**
- * record_links are outgoing typed links from a record to another record (or
- * to a structured object by stable id). Separate from blocks because links
- * also drive inspector counts, lineage and review. target_record_id is
- * nullable so the link can render honestly (RecordLink UI-005) when the
- * target is missing, soft-deleted or permission-restricted.
- */
 export const recordLinks = api.table(
   'record_links',
   {
@@ -1306,19 +1107,15 @@ export const recordLinks = api.table(
     sourceRecordId: uuid('source_record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'cascade' }),
-    // Null when the target never existed, was hard-purged, or is not a
-    // notebook-backed record (e.g. a reagents registry entry referenced by
-    // stable id). Preserved so the link can render honestly.
+
     targetRecordId: uuid('target_record_id').references(() => records.id, {
       onDelete: 'set null',
     }),
-    // Preserved so a soft-deleted or permission-restricted target still has
-    // a label and a kind for the UI.
+
     targetKind: text('target_kind').notNull(),
     targetIdentifier: text('target_identifier').notNull(),
     linkType: text('link_type').notNull(),
-    // SCI-006: optional structured metadata for links. Template-instantiation
-    // links carry { template_revision_id } so the source version is durable.
+
     linkMetadata: jsonb('link_metadata')
       .notNull()
       .default(sql`'{}'`),
@@ -1332,9 +1129,7 @@ export const recordLinks = api.table(
       'chk_record_links_link_type',
       sql`${table.linkType} IN ('sample', 'protocol', 'dataset', 'material', 'analysis', 'file', 'general', 'template', 'follows', 'upstream', 'booking')`,
     ),
-    // No duplicate (source, target_identifier, link_type). target_identifier
-    // is used (not target_record_id) so a link to a missing target is still
-    // deduplicated.
+
     unique('uq_record_links_source_target_type').on(
       table.sourceRecordId,
       table.targetIdentifier,
@@ -1346,12 +1141,6 @@ export const recordLinks = api.table(
   ],
 )
 
-/**
- * LAB-06 — a record's "also known as" names. The stable identifier never
- * changes; an alias is a secondary code people scan or type (for example a
- * harvest lot). Readable by workspace members; writes go through the
- * `add_record_alias` / `remove_record_alias` RPCs.
- */
 export const recordAliases = api.table(
   'record_aliases',
   {
@@ -1381,17 +1170,6 @@ export const recordAliases = api.table(
   ],
 )
 
-/**
- * file_objects holds the universal storage-boundary metadata for a `file`
- * record (SCI-003, decision 0028). 1:1 with a file record: the record carries
- * identity, ownership, links, events and audit; this table carries the storage
- * key, checksum, media type, size and lifecycle state. The bytes live behind
- * the object-storage boundary and are never proxied through /api/db.
- *
- * `display_name` is untrusted client metadata, never used as the storage key.
- * `status` is the honest lifecycle state: active | quarantined | deleted |
- * missing. `version` guards optimistic lifecycle transitions.
- */
 export const fileObjects = api.table(
   'file_objects',
   {
@@ -1403,16 +1181,15 @@ export const fileObjects = api.table(
       .notNull()
       .unique()
       .references(() => records.id, { onDelete: 'cascade' }),
-    // Server-generated, unique, independent of the user filename.
+
     storageKey: text('storage_key').notNull().unique(),
-    // Untrusted client filename; display only.
+
     displayName: text('display_name').notNull(),
     mediaType: text('media_type').notNull(),
     byteSize: bigint('byte_size', { mode: 'bigint' }).notNull(),
     checksum: text('checksum'),
     checksumAlgorithm: text('checksum_algorithm').notNull().default('sha256'),
-    // SRCH-01.3 — extracted text for CSV, TXT and JSON uploads, with the
-    // original newlines so search results can name the matching line.
+
     extractedText: text('extracted_text'),
     sequenceSummary: jsonb('sequence_summary'),
     extractedAt: timestamp('extracted_at', {
@@ -1428,13 +1205,9 @@ export const fileObjects = api.table(
     }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
     version: integer('version').notNull().default(1),
-    /**
-     * PROJ-04.3 — the version this one replaced. The chain is how "upload new
-     * version" keeps every earlier file downloadable; the FK is declared in the
-     * migration SQL (self-reference) and deletion is refused there.
-     */
+
     previousVersionId: uuid('previous_version_id'),
-    /** PROJ-04.3 — the workspace retention policy applied at upload. */
+
     retentionUntil: timestamp('retention_until', {
       withTimezone: true,
       mode: 'date',
@@ -1481,19 +1254,11 @@ export const fileObjects = api.table(
   ],
 )
 
-/**
- * revisions are immutable snapshots taken at submit, sign or an explicit
- * "save version" action. The live records/blocks rows continue to evolve;
- * the revision is the authority for review (Phase 6). Never deleted with
- * the record (audit-safe).
- */
 export const revisions = api.table(
   'revisions',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // Populated by the controlled submission RPC. The database insert trigger
-    // also derives it for legacy migrator/seed revisions created before
-    // REV-002; request roles no longer have direct INSERT permission.
+
     workspaceId: uuid('workspace_id')
       .notNull()
       .default(sql`NULL`)
@@ -1501,8 +1266,7 @@ export const revisions = api.table(
     recordId: uuid('record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'restrict' }),
-    // The structure_version and metadata_version captured at snapshot time,
-    // so a reader can correlate the revision with the live row's history.
+
     structureVersion: integer('structure_version').notNull(),
     metadataVersion: integer('metadata_version').notNull(),
     metadataSnapshot: jsonb('metadata_snapshot').notNull(),
@@ -1514,9 +1278,9 @@ export const revisions = api.table(
     integrityDigest: text('integrity_digest')
       .notNull()
       .default(sql`NULL`),
-    // submit | sign | manual
+
     reason: text('reason').notNull(),
-    // Set when a later revision supersedes this one; the row is kept.
+
     supersededByRevisionId: uuid('superseded_by_revision_id'),
     ...timestamps,
     createdByUserId: text('created_by_user_id')
@@ -1542,11 +1306,6 @@ export const revisions = api.table(
   ],
 )
 
-/**
- * A review submission binds one immutable revision to the versioned workflow
- * and first-step reviewers selected at submit time. REV-002 exposes it as a
- * read-only REST resource; later review tickets add controlled transitions.
- */
 export const reviewSubmissions = api.table(
   'review_submissions',
   {
@@ -1576,10 +1335,7 @@ export const reviewSubmissions = api.table(
       withTimezone: true,
       mode: 'date',
     }).notNull(),
-    /**
-     * WORK-01.1 — the review's due date, set from the project's default
-     * review period when the submission omits one (see the insert trigger).
-     */
+
     dueAt: timestamp('due_at', { withTimezone: true, mode: 'date' }),
     idempotencyKey: text('idempotency_key').notNull(),
     ...timestamps,
@@ -1630,14 +1386,6 @@ export const reviewSubmissions = api.table(
   ],
 )
 
-/**
- * Immutable reviewer check results (REV-005). Each row records the outcome of
- * running a versioned check definition against a frozen revision's canonical
- * snapshot. The inputs (the snapshot) and the check definition are pinned by
- * their SHA-256 digests so live data changes can never rewrite historical
- * evidence. Like revisions, results are write-once — the immutability trigger
- * prevents updates and deletes by application roles.
- */
 export const reviewCheckResults = api.table(
   'review_check_results',
   {
@@ -1735,16 +1483,6 @@ export const reviewCheckResults = api.table(
   ],
 )
 
-/**
- * review_decisions (REV-007) is the append-only audit log of every
- * request-changes / reject / approve / withdraw decision on a review
- * submission. Each row pins the revision integrity digest the actor was
- * acting on, the actor, session and role, and an optional note. Writes go
- * only through the four SECURITY DEFINER transition RPCs; request roles get
- * SELECT and EXECUTE and nothing else, so the transition logic and
- * permission boundary live in one place. The submission's new state is set
- * by the same RPC; no direct UPDATE grant on `review_submissions` exists.
- */
 export const reviewDecisions = api.table(
   'review_decisions',
   {
@@ -1761,7 +1499,7 @@ export const reviewDecisions = api.table(
     recordId: uuid('record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'restrict' }),
-    // request_changes | reject | approve | withdraw
+
     decision: text('decision').notNull(),
     note: text('note'),
     revisionIntegrityDigest: text('revision_integrity_digest').notNull(),
@@ -1799,21 +1537,6 @@ export const reviewDecisions = api.table(
   ],
 )
 
-/**
- * signatures (SIGN-001) are immutable, workspace-scoped electronic
- * signatures that record a signer's post-approval attestation against a
- * frozen revision. Each row pins the signer identity, the stated signature
- * meaning, the assurance level, the revision integrity digest the signer was
- * looking at, and the authentication evidence (session id, role, auth method,
- * confirmation phrase). Writes go only through the `sign_revision` SECURITY
- * DEFINER RPC; request roles get SELECT and EXECUTE and nothing else, and an
- * immutability trigger prevents UPDATE/DELETE by application roles.
- *
- * The assurance level is a stated property of the evidence, not a compliance
- * certification — no 21 CFR Part 11 / EU Annex 11 claim is made or implied.
- * The initial assurance level is 'standard', verified by the authenticated
- * session plus a typed confirmation that matches the signer's recorded name.
- */
 export const signatures = api.table(
   'signatures',
   {
@@ -1830,14 +1553,14 @@ export const signatures = api.table(
     recordId: uuid('record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'restrict' }),
-    // Legacy evidence retains approve-for-record/witness unchanged.
+
     signatureMeaning: text('signature_meaning').notNull(),
     assuranceLevel: text('assurance_level').notNull().default('standard'),
     revisionIntegrityDigest: text('revision_integrity_digest').notNull(),
     signerUserId: text('signer_user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'restrict' }),
-    // Nullable only for historical signatures, which must never be rewritten.
+
     signerName: text('signer_name'),
     signerSessionId: text('signer_session_id').notNull(),
     signerRole: text('signer_role').notNull(),
@@ -1886,11 +1609,6 @@ export const signatures = api.table(
   ],
 )
 
-/**
- * signature_timestamps hold the RFC 3161 timestamp token a time-stamping
- * authority issued for a signature (migration 0107). Only the server writes
- * them, through internal.record_signature_timestamp; request roles can read.
- */
 export const signatureTimestamps = api.table(
   'signature_timestamps',
   {
@@ -1939,11 +1657,6 @@ export const signatureTimestamps = api.table(
   ],
 )
 
-/**
- * validation_runs are the evidence of each installation and operation check run
- * on a regulated-lab install (migration 0108). Written only through
- * internal.record_validation_run and never changed or deleted afterwards.
- */
 export const validationRuns = api.table(
   'validation_runs',
   {
@@ -1985,12 +1698,6 @@ export const validationRuns = api.table(
   ],
 )
 
-/**
- * A data contract: rules for what good data looks like on a dataset schema or
- * a record model (migration 20261107090735). Written only through the
- * `save_data_contract` family of functions; each check is a data_contract_runs
- * row.
- */
 export const dataContracts = api.table(
   'data_contracts',
   {
@@ -2048,7 +1755,6 @@ export const dataContracts = api.table(
   ],
 )
 
-/** One check of a data contract: what each rule found, and whether it blocked. */
 export const dataContractRuns = api.table(
   'data_contract_runs',
   {
@@ -2093,7 +1799,6 @@ export const dataContractRuns = api.table(
   ],
 )
 
-/** Explicit human request, pinned to the same frozen revision as its signature. */
 export const signatureWitnessRequests = api.table(
   'signature_witness_requests',
   {
@@ -2133,26 +1838,6 @@ export const signatureWitnessRequests = api.table(
   ],
 )
 
-/**
- * comments (REV-004) are anchored review discussions on an immutable
- * submitted revision. The anchor is `revision_id` plus a stable `target`
- * descriptor referencing an entity by its snapshot identity (block id, table
- * id / row / column, or a deterministic diff change id between two immutable
- * revisions). Because both sides of the anchor are frozen, later draft edits
- * can never silently move a comment to unrelated content.
- *
- * Threading uses `rootId` (self for a top-level comment) and `parentId` (the
- * direct parent for a reply; null for top-level). Resolution is a
- * thread-level state stored on the root; replies are always 'open' and
- * inherit the thread state for display.
- *
- * Author attribution is honest about departed users: `authorUserId` is ON
- * DELETE SET NULL and the UI renders "Deleted user" when it is null. Writes
- * go only through SECURITY DEFINER RPCs (create/reply/resolve/reopen), so
- * target validation, workspace membership and mention checks are enforced in
- * one place; request roles get SELECT plus EXECUTE on the RPCs and nothing
- * else.
- */
 export const comments = api.table(
   'comments',
   {
@@ -2170,20 +1855,20 @@ export const comments = api.table(
       () => sheetInstances.id,
       { onDelete: 'restrict' },
     ),
-    // Self for a top-level comment; the thread root for replies.
+
     rootId: uuid('root_id')
       .notNull()
       .references((): AnyPgColumn => comments.id, { onDelete: 'restrict' }),
     parentId: uuid('parent_id').references((): AnyPgColumn => comments.id, {
       onDelete: 'restrict',
     }),
-    // Frozen revision targets or stable live/frozen Sheet identities.
+
     targetKind: text('target_kind').notNull(),
     target: jsonb('target')
       .notNull()
       .default(sql`'{}'`),
     body: text('body').notNull(),
-    // Generated full-text vector for comment search (SRCH-01.1).
+
     searchVector: tsvector('search_vector').generatedAlwaysAs(
       sql`to_tsvector('english', coalesce(body, ''))`,
     ),
@@ -2191,7 +1876,7 @@ export const comments = api.table(
       .array()
       .notNull()
       .default(sql`'{}'`),
-    // open | resolved (thread-level state on the root).
+
     state: text('state').notNull().default('open'),
     resolvedAt: timestamp('resolved_at', { withTimezone: true, mode: 'date' }),
     resolvedByUserId: text('resolved_by_user_id').references(() => user.id, {
@@ -2241,11 +1926,6 @@ export const comments = api.table(
   ],
 )
 
-/**
- * Normalized retention references for every physical file object captured in
- * an immutable revision envelope. This internal table pins the exact storage
- * identity, checksum and size so later draft uploads cannot replace evidence.
- */
 export const revisionFileObjects = internal.table(
   'revision_file_objects',
   {
@@ -2293,10 +1973,6 @@ export const revisionFileObjects = internal.table(
   ],
 )
 
-/**
- * System-owned model registry. Request roles may select these rows but all
- * writes are migration-owned; capabilities are descriptive, never SQL.
- */
 export const modelKinds = api.table('model_kinds', {
   key: text('key').primaryKey(),
   label: text('label').notNull(),
@@ -2323,11 +1999,6 @@ export const modelBaseFields = api.table(
   (table) => [primaryKey({ columns: [table.modelKey, table.fieldKey] })],
 )
 
-/**
- * Workspace model-field definitions. The physical `kind` column is retained
- * to preserve IDs/data and now stores a model_kinds.key (model key). Values
- * live in each model host's custom_fields JSON object, not records.properties.
- */
 export const recordFieldDefinitions = api.table(
   'record_field_definitions',
   {
@@ -2335,24 +2006,18 @@ export const recordFieldDefinitions = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Compatibility name: this is the model key. ADR-0051 / MDL-01 step 2
-    // allows a built-in `model_kinds` key or a workspace-owned
-    // `record_models` key in the same workspace; the
-    // `record_field_definitions_kind_guard` trigger enforces that, so the
-    // column carries no single-table foreign key.
+
     kind: text('kind').notNull(),
-    // Stable slug; the key in the model host's custom_fields object. Immutable
-    // once active rows reference it; rename the label, not the field_name.
+
     fieldName: text('field_name').notNull(),
     label: text('label').notNull(),
     description: text('description'),
     displayOrder: integer('display_order').notNull(),
-    // Reuses the scientific_columns type vocabulary (decision 0019).
+
     logicalType: text('logical_type').notNull(),
     nullable: boolean('nullable').notNull().default(true),
     defaultValue: jsonb('default_value'),
-    // Canonical semantic metadata. Legacy unit/validation columns remain
-    // readable for API compatibility and are projected when these are null.
+
     quantity: jsonb('quantity'),
     cardinality: text('cardinality').notNull().default('one'),
     categorySource: jsonb('category_source'),
@@ -2362,9 +2027,7 @@ export const recordFieldDefinitions = api.table(
       .notNull()
       .default(sql`'{}'`),
     lifecycle: text('lifecycle').notNull().default('draft'),
-    // Placement on screen, editable after activation: the heading the field
-    // sits under on a record page, whether lists offer it as a column, and
-    // whether the create form asks for it.
+
     section: text('section'),
     showInList: boolean('show_in_list').notNull().default(false),
     askOnCreate: boolean('ask_on_create').notNull().default(true),
@@ -2427,27 +2090,6 @@ export const modelFieldOptions = api.table(
   ],
 )
 
-/**
- * MODEL-03: per-workspace, per-model typed-relationship rules. A rule
- * declares that records of `sourceModelKey` accept `link_type` edges to
- * records of `targetModelKey`, with count bounds (`maxLinks` NULL means
- * unbounded) and an optional display `label` for the typed relationship.
- *
- * Storage decision: the 0060 semantic-config shape cannot honestly hold
- * this. `model_kinds` is a global registry with no workspace scope, and
- * `record_field_definitions.relationship` is per reference-field grain
- * (one target model, one/many cardinality) — not per-model link
- * acceptance with count bounds. This table extends the canonical Models
- * without a parallel ontology: the source is a built-in `model_kinds` key or
- * a same-workspace `record_models` key (ADR-0051), the target is a built-in
- * `model_kinds` key, and the links themselves stay authoritative in
- * `record_links`.
- *
- * Enforcement grain: the world closes per source Model. A source model
- * with no declared rules keeps current behaviour untouched; a model with
- * any rule allows only its declared (link type, target model) pairs, and
- * over-maximum edges fail closed in `assert_model_relationship_rule`.
- */
 export const modelRelationshipRules = api.table(
   'model_relationship_rules',
   {
@@ -2455,9 +2097,7 @@ export const modelRelationshipRules = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Built-in `model_kinds.key` or workspace `record_models.key` (ADR-0051);
-    // the `model_relationship_rules_source_guard` trigger enforces that union.
-    // The column carries no single-table foreign key (0292).
+
     sourceModelKey: text('source_model_key').notNull(),
     linkType: text('link_type').notNull(),
     targetModelKey: text('target_model_key')
@@ -2491,31 +2131,6 @@ export const modelRelationshipRules = api.table(
   ],
 )
 
-/**
- * ADR-0051 / MDL-01 step 1 — workspace-owned record model identity.
- *
- * A workspace can define its own record model (e.g. "Cell bank", prefix
- * `CB`) without a migration. This row is the model's identity: a stable
- * workspace-unique `key`, display `name`, `identifier_prefix`, lifecycle and
- * a `current_version` reference. `api.record_field_definitions.kind` already
- * stores a model key, so fields attach to a workspace model without a
- * parallel field store.
- *
- * Step 1 deliberately does **not** add a version table or the `records.kind`
- * refactor. ADR-0051 §2 (versioned schemas with approval) is MDL-03; step 1
- * is identity, identifier prefix and RLS. `current_version` is the published
- * version reference MDL-03 will increment; the versioned field/rule snapshot
- * and approval workflow are MDL-03/MDL-02, not here.
- *
- * Built-in kinds stay canonical in `model_kinds` (a global, migration-owned
- * registry) and are **not** duplicated or seeded here. A workspace model is
- * exactly a `record_models` row; `api.create_workspace_model` refuses a key
- * that collides with a `model_kinds` key so the two registries cannot fork.
- * The step-2 `records.kind` refactor reconciles them.
- *
- * Members read; writes require the `schema.edit` capability, matching the
- * Dataset schema edit gate. Export is state (`lifecycle`), never a delete.
- */
 export const recordModels = api.table(
   'record_models',
   {
@@ -2523,15 +2138,13 @@ export const recordModels = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Stable, immutable, workspace-unique slug. Never reused.
+
     key: text('key').notNull(),
     name: text('name').notNull(),
     description: text('description'),
-    // Identifier family prefix, e.g. `CB`; identifier `CB-0001`.
+
     identifierPrefix: text('identifier_prefix').notNull(),
-    // The model this one is a subtype of: a built-in model key or another
-    // record model's key. Objects of a subtype stay objects of the model at
-    // the top of the chain and pin the subtype's version.
+
     parentKey: text('parent_key'),
     lifecycle: text('lifecycle').notNull().default('draft'),
     currentVersion: integer('current_version').notNull().default(1),
@@ -2574,15 +2187,6 @@ export const recordModels = api.table(
   ],
 )
 
-/**
- * ADR-0051 / MDL-03 — versioned workspace Record Model definitions.
- *
- * Each row is one snapshot of a workspace model's field definition. A draft may
- * be edited (revision bumps) and submitted for approval; publishing requires a
- * completed approval request covering every required approver role. Publishing
- * never rewrites existing Record values: a Record keeps the `model_version_id`
- * it was created or upgraded to until an explicit upgrade RPC changes the pin.
- */
 export const recordModelVersions = api.table(
   'record_model_versions',
   {
@@ -2628,14 +2232,6 @@ export const recordModelVersions = api.table(
   ],
 )
 
-/**
- * ADR-0051 / MDL-03 — explicit Record Model pin upgrades.
- *
- * A row records that a Record moved from one published model version to
- * another. Values are never rewritten by an upgrade, so this log is what lets
- * `record_model_version_usage` separate records created at a version from
- * records upgraded to it.
- */
 export const recordModelVersionUpgrades = api.table(
   'record_model_version_upgrades',
   {
@@ -2667,14 +2263,6 @@ export const recordModelVersionUpgrades = api.table(
   ],
 )
 
-/**
- * LAB-07 — controlled protocol versions.
- *
- * A protocol is a `protocol_template` Record. Each version is a frozen revision
- * of that Record: `id` is the `api.revisions` id, so the scientific text of a
- * version can never be rewritten. Lifecycle is separate from approval: an
- * approved version is not yet effective.
- */
 export const protocolVersions = api.table(
   'protocol_versions',
   {
@@ -2693,8 +2281,7 @@ export const protocolVersions = api.table(
       withTimezone: true,
       mode: 'date',
     }),
-    // LAB-07: the periodic review date. Confirming the version as current
-    // extends it; starting a new version supersedes the old one instead.
+
     reviewDueAt: timestamp('review_due_at', {
       withTimezone: true,
       mode: 'date',
@@ -2722,9 +2309,6 @@ export const protocolVersions = api.table(
   ],
 )
 
-/**
- * LAB-07 — read-and-acknowledge training, per exact protocol version.
- */
 export const protocolAcknowledgements = api.table(
   'protocol_acknowledgements',
   {
@@ -2744,7 +2328,7 @@ export const protocolAcknowledgements = api.table(
     })
       .notNull()
       .defaultNow(),
-    /** Set when a trainer recorded the training for the person. */
+
     recordedByUserId: text('recorded_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
@@ -2759,9 +2343,6 @@ export const protocolAcknowledgements = api.table(
   ],
 )
 
-/**
- * LAB-07 / PROJ-01 — the current protocol version pinned per project.
- */
 export const projectProtocols = api.table(
   'project_protocols',
   {
@@ -2795,31 +2376,6 @@ export const projectProtocols = api.table(
   ],
 )
 
-/**
- * ADR-0051 / MDL-02 step 2 — workspace-owned model rules.
- *
- * A rule belongs to one model (a built-in `model_kinds` key or a
- * workspace-owned `record_models` key), names the field(s) it applies to and
- * carries a `condition` plus an `effect`:
- *
- * - `block`            — the write is refused.
- * - `flag_block_submit` — the write is accepted but the record cannot be
- *   submitted for review until it no longer matches.
- * - `warn`             — the write and submission both proceed; a
- *   non-blocking notice is reported.
- *
- * `field_keys` is the human-facing "applies to" metadata; the condition is
- * authoritative and may reference other fields of the same model (cross-field
- * business rules). `condition` uses a small JSON DSL evaluated by
- * `internal.model_rule_condition_matches`: `{}` (always), `{"all":[...]}`,
- * `{"any":[...]}`, `{"not":{...}}`, or a leaf
- * `{"field":"x","op":"gt|gte|lt|lte|eq|neq|in|not_in|is_null|not_null|matches","value":...}`.
- *
- * Versioning: like `record_field_definitions`, rules attach to the model key
- * without a parallel version table. ADR-0051 §2's versioned schema snapshot
- * and approval are MDL-03; this keeps the canonical field/rule store and
- * defers version grain to that task.
- */
 export const modelRules = api.table(
   'model_rules',
   {
@@ -2827,23 +2383,20 @@ export const modelRules = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Built-in `model_kinds.key` or workspace `record_models.key`; the
-    // `model_rule_guard` trigger enforces the same union as
-    // `record_field_definitions`.
+
     modelKey: text('model_key').notNull(),
     name: text('name').notNull(),
-    // "Applies to" fields: one or more model fields. Empty is refused by the
-    // guard trigger.
+
     fieldKeys: text('field_keys')
       .array()
       .notNull()
       .default(sql`'{}'`),
-    // Predicate DSL; `{}` always matches.
+
     condition: jsonb('condition')
       .notNull()
       .default(sql`'{}'::jsonb`),
     effect: text('effect').notNull(),
-    // Non-blocking notice (warn) or refusal reason (block / submit block).
+
     message: text('message').notNull(),
     ...timestamps,
     createdByUserId: text('created_by_user_id')
@@ -2871,15 +2424,6 @@ export const modelRules = api.table(
   ],
 )
 
-/**
- * label_templates (LAB-05.1) describes what a printed label carries for a kind of
- * record: its name, which kind it labels, and whether the storage condition and the
- * hold use-by date are printed. The 2D code's payload is fixed by DEC-10
- * (`https://<host>/r/<identifier>`) and built in `src/lib/labels.ts`, so it is not a
- * column here — a template cannot silently change what a printed code resolves to.
- * Readable by workspace members; a template is workspace configuration, so writes are
- * left to the RPCs that own configuration.
- */
 export const labelTemplates = api.table(
   'label_templates',
   {
@@ -2895,9 +2439,9 @@ export const labelTemplates = api.table(
     showSampleType: boolean('show_sample_type').notNull().default(false),
     widthMm: integer('width_mm').notNull().default(50),
     heightMm: integer('height_mm').notNull().default(25),
-    // qr | code128 | plugin.<plugin>.<format>
+
     barcodeType: text('barcode_type').notNull().default('qr'),
-    // standard | plugin.<plugin>.<format>
+
     layout: text('layout').notNull().default('standard'),
     isDefault: boolean('is_default').notNull().default(false),
     archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
@@ -2928,18 +2472,6 @@ export const labelTemplates = api.table(
   ],
 )
 
-/**
- * sample_events (REG-002) is the append-only chain-of-custody and quantity
- * event log for sample records. Every controlled receive/consume/transfer
- * appends one row with actor attribution; the authoritative quantity and
- * storage location stay in `records.properties`. RLS gives workspace members
- * read access and lets the SECURITY INVOKER RPCs insert (with
- * actor = current_user_id), but no role can UPDATE or DELETE — the history is
- * durable. `quantity_delta`, `quantity_before` and `quantity_after` are either
- * all present (quantity-bearing operations) or all absent (transfer/edit/
- * archive/restore), and `quantity_after = quantity_before + quantity_delta`
- * with no negative result.
- */
 export const sampleEvents = api.table(
   'sample_events',
   {
@@ -2950,12 +2482,9 @@ export const sampleEvents = api.table(
     recordId: uuid('record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'cascade' }),
-    // create | receive | consume | transfer | edit | archive | restore |
-    // hold_exceeded | quarantine | release | dispose (LAB-02: the scheduled
-    // System transition past the hold limit and the release/quarantine/disposal
-    // lifecycle; part of this same chain-of-custody log, not a second log)
+
     operation: text('operation').notNull(),
-    // Signed: receive > 0, consume < 0, null for non-quantity operations.
+
     quantityDelta: numeric('quantity_delta'),
     quantityBefore: numeric('quantity_before'),
     quantityAfter: numeric('quantity_after'),
@@ -2965,9 +2494,7 @@ export const sampleEvents = api.table(
     actorUserId: text('actor_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    // LAB-01 step 1: the record (normally an experiment) a quantity-bearing
-    // event was performed for. Set by `api.consume_sample` /
-    // `api.withdraw_sample`; null for non-purpose operations.
+
     purposeRecordId: uuid('purpose_record_id').references(() => records.id, {
       onDelete: 'set null',
     }),
@@ -3013,21 +2540,6 @@ export const sampleEvents = api.table(
   ],
 )
 
-/**
- * sample_reservations (LAB-01 step 2) — volume held for a planned experiment.
- *
- * A reservation is separate from the canonical consume/quantity ledger in
- * `api.sample_events`: it does not change `records.properties.quantity`.
- * Instead it holds part of the sample's current volume for a named experiment
- * so `internal.sample_reserved_quantity` can subtract it from the free balance
- * and `api.withdraw_sample` refuses a withdrawal into reserved volume.
- *
- * `state` is `active` (holding), `cancelled` (released by a person) or
- * `fulfilled` (the planned use was consumed; retained for history). Only
- * `active` rows count toward reserved volume. Workspace members read; writing
- * requires the `record.create` writer capability, enforced by RLS, with the
- * create/cancel RPCs as the only application writers.
- */
 export const sampleReservations = api.table(
   'sample_reservations',
   {
@@ -3038,15 +2550,15 @@ export const sampleReservations = api.table(
     sampleRecordId: uuid('sample_record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'cascade' }),
-    // The planned experiment the reserved volume is held for.
+
     experimentRecordId: uuid('experiment_record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'cascade' }),
     quantity: numeric('quantity').notNull(),
     unit: text('unit'),
-    // True for a reservation created against a planned (not yet run) use.
+
     planned: boolean('planned').notNull().default(true),
-    // active | cancelled | fulfilled
+
     state: text('state').notNull().default('active'),
     notes: text('notes'),
     createdByUserId: text('created_by_user_id').references(() => user.id, {
@@ -3076,22 +2588,13 @@ export const sampleReservations = api.table(
   ],
 )
 
-/**
- * sample_release_rules (LAB-02 step 2) — workspace-owned release-check rule
- * sets, one row per sample type (`'*'` is the workspace-wide default). `rules`
- * is a bounded JSONB array of checks evaluated against a sample's
- * authoritative measurements (`api.sample_measurement_provenance`) before
- * `api.release_sample` may release it. The minimal canonical fallback lives in
- * `internal.canonical_sample_release_rules()`; a workspace row overrides it.
- * Members read; writing requires the `sample.release` capability.
- */
 export const sampleReleaseRules = api.table(
   'sample_release_rules',
   {
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Matches records.properties.sampleType (case-insensitive); '*' = default.
+
     sampleType: text('sample_type').notNull().default('*'),
     rules: jsonb('rules')
       .notNull()
@@ -3115,17 +2618,6 @@ export const sampleReleaseRules = api.table(
   ],
 )
 
-// ---------------------------------------------------------------------------
-// OPS-002: Freezer & Storage Map. A workspace-scoped physical storage
-// hierarchy (site > room > unit > shelf > rack > box > position) with capacity
-// and environment metadata, plus an append-only movement log. Samples occupy
-// positions; the controlled move RPCs enforce single-occupancy and
-// traceability transactionally (migration 0048). RLS gives workspace members
-// read/write on the hierarchy levels and read-only on positions/movements; the
-// SECURITY INVOKER RPCs are the only writers for occupancy, position status
-// and movements.
-// ---------------------------------------------------------------------------
-
 export const storageSites = api.table(
   'storage_sites',
   {
@@ -3138,7 +2630,7 @@ export const storageSites = api.table(
     description: text('description'),
     temperatureMinC: numeric('temperature_min_c'),
     temperatureMaxC: numeric('temperature_max_c'),
-    // 0 = unlimited.
+
     capacity: integer('capacity').notNull().default(0),
     metadata: jsonb('metadata')
       .notNull()
@@ -3225,7 +2717,7 @@ export const storageUnits = api.table(
       .references(() => storageRooms.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     code: text('code').notNull(),
-    // freezer | fridge | cryo | incubator | ambient | dewar | cabinet
+
     unitType: text('unit_type').notNull().default('freezer'),
     temperatureMinC: numeric('temperature_min_c'),
     temperatureMaxC: numeric('temperature_max_c'),
@@ -3385,7 +2877,7 @@ export const storagePositions = api.table(
     rowIndex: integer('row_index').notNull(),
     colIndex: integer('col_index').notNull(),
     label: text('label').notNull(),
-    // available | occupied | quarantined | missing
+
     status: text('status').notNull().default('available'),
     occupiedRecordId: uuid('occupied_record_id').references(() => records.id, {
       onDelete: 'set null',
@@ -3437,7 +2929,7 @@ export const storageMovements = api.table(
     recordId: uuid('record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'cascade' }),
-    // place | move | remove
+
     operation: text('operation').notNull(),
     fromPositionId: uuid('from_position_id').references(
       () => storagePositions.id,
@@ -3478,10 +2970,6 @@ export const storageMovements = api.table(
   ],
 )
 
-// SCI-010: workspace-level dataset schema registry (decision 0034). A stable,
-// versioned, permission-managed metadata layer over the per-sheet physical
-// tables. Cross-sheet queries join on dataset_schema_field_id, not physical
-// column names.
 export const datasetSchemas = api.table(
   'dataset_schemas',
   {
@@ -3489,11 +2977,11 @@ export const datasetSchemas = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Stable, immutable, workspace-unique slug. The cross-sheet schema identity.
+
     slug: text('slug').notNull(),
     name: text('name').notNull(),
     description: text('description'),
-    // Immutable once published; starts at 1. Each revision is a separate row.
+
     revision: integer('revision').notNull().default(1),
     status: text('status').notNull().default('draft'),
     customFields: jsonb('custom_fields')
@@ -3536,12 +3024,12 @@ export const datasetSchemaFields = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Stable, immutable within (schema_id, slug). The cross-sheet join key.
+
     slug: text('slug').notNull(),
     label: text('label').notNull(),
     description: text('description'),
     displayOrder: integer('display_order').notNull(),
-    // Reuses the scientific_columns type vocabulary (decision 0019).
+
     logicalType: text('logical_type').notNull(),
     nullable: boolean('nullable').notNull().default(true),
     defaultValue: jsonb('default_value'),
@@ -3574,9 +3062,6 @@ export const datasetSchemaFields = api.table(
   ],
 )
 
-// CORE-02: canonical Dataset Schema identity is separate from the legacy
-// revision-row registry above. Versions carry immutable FieldDefinition
-// metadata; existing scientific tables remain a compatibility source.
 export const datasetSchemaDefinitions = api.table(
   'dataset_schema_definitions',
   {
@@ -3587,15 +3072,15 @@ export const datasetSchemaDefinitions = api.table(
     key: text('key').notNull(),
     name: text('name').notNull(),
     description: text('description'),
-    /** DSYS-05.4 — stable workspace display id, e.g. MDL-0012. */
+
     displayId: text('display_id'),
-    /** The measurement table this one is a subtype of. */
+
     parentId: uuid('parent_id').references(
       (): AnyPgColumn => datasetSchemaDefinitions.id,
       { onDelete: 'restrict' },
     ),
     lifecycle: text('lifecycle').notNull().default('draft'),
-    /** Where the table came from: designed by a steward, a starter table, or made from an imported file. */
+
     origin: text('origin').notNull().default('designed'),
     ...timestamps,
     createdByUserId: text('created_by_user_id').references(() => user.id, {
@@ -3717,11 +3202,6 @@ export const datasetSchemaVersionFields = api.table(
   ],
 )
 
-// MDL-03.1: reusable approval requests. The object kind is generic so a
-// version, parser, protocol or promotion can share one request/decision store
-// without a second approval engine. Required role(s) are the governed
-// workspace roles; a request must be completed before its publish sibling
-// will activate the object. Decisions are the immutable trail.
 export const approvalRequests = api.table(
   'approval_requests',
   {
@@ -3729,11 +3209,10 @@ export const approvalRequests = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Generic governed object, e.g. dataset_schema_version, parser_version,
-    // protocol_version, local_field_promotion.
+
     objectKind: text('object_kind').notNull(),
     objectId: uuid('object_id').notNull(),
-    // Immutable revision of the object at submission, when the object has one.
+
     objectRevision: bigint('object_revision', { mode: 'number' }),
     requiredApproverRoles: text('required_approver_roles')
       .array()
@@ -3853,9 +3332,6 @@ export const configurationChangeLog = api.table(
   ],
 )
 
-// CORE-03: reusable Sheet configuration is a workspace-owned identity with
-// explicit immutable versions. Working/local values belong to future Sheet
-// Instances and must never be stored in either of these tables.
 export const sheetDefinitions = api.table(
   'sheet_definitions',
   {
@@ -3963,7 +3439,7 @@ export const notebookTemplates = api.table(
     key: text('key').notNull(),
     name: text('name').notNull(),
     description: text('description'),
-    /** DSYS-05.4 — stable workspace display id, e.g. TPL-0012. */
+
     displayId: text('display_id'),
     lifecycle: text('lifecycle').notNull().default('active'),
     revision: bigint('revision', { mode: 'bigint' })
@@ -4025,9 +3501,9 @@ export const notebookTemplateVersions = api.table(
     publishedByUserId: text('published_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    /** Why this version was published or retired (governance record). */
+
     reason: text('reason'),
-    /** The retire e-signature: who signed, its meaning and the server time. */
+
     signedByUserId: text('signed_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
@@ -4160,10 +3636,6 @@ export const revisionSheetEvidence = api.table(
   ],
 )
 
-// CORE-03.3: a working Sheet is deliberately separate from a reusable
-// Definition.  All mutable working configuration is contained in `state`;
-// the optional source is an immutable Definition Version, never a writable
-// Definition pointer.
 export const sheetInstances = api.table(
   'sheet_instances',
   {
@@ -4183,7 +3655,7 @@ export const sheetInstances = api.table(
     ),
     name: text('name').notNull(),
     description: text('description'),
-    /** DSYS-05.4 — stable workspace display id, e.g. SHT-0019. */
+
     displayId: text('display_id'),
     lifecycle: text('lifecycle').notNull().default('active'),
     revision: bigint('revision', { mode: 'bigint' })
@@ -4469,15 +3941,15 @@ export const datasets = api.table(
       .references(() => datasetSchemaVersions.id, { onDelete: 'restrict' }),
     name: text('name').notNull(),
     description: text('description'),
-    /** Stable per-workspace display id, e.g. DS-0298. Assigned on insert. */
+
     displayId: text('display_id'),
     lifecycle: text('lifecycle').notNull().default('active'),
-    /** ADR-0045 intended use; regulated imports require a QA-approved parser. */
+
     intendedUse: text('intended_use').notNull().default('exploratory_research'),
     revision: bigint('revision', { mode: 'bigint' })
       .notNull()
       .default(sql`1`),
-    /** DSET-04 — when the dataset was archived, for snapshot retention. */
+
     archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
     ...timestamps,
     createdByUserId: text('created_by_user_id').references(() => user.id, {
@@ -4528,13 +4000,9 @@ export const datasetRows = api.table(
     revision: bigint('revision', { mode: 'bigint' })
       .notNull()
       .default(sql`1`),
-    /** DSET-01.3 — a planned row (repeat requested) holds no values yet. */
+
     status: text('status').notNull().default('recorded'),
-    /**
-     * DSET-01.3 — stable import matching key. A later import whose row carries
-     * the same key (scoped to this Dataset) fills the planned row instead of
-     * inserting a duplicate. NULL for ordinary rows.
-     */
+
     plannedKey: text('planned_key'),
     scheduledAt: timestamp('scheduled_at', {
       withTimezone: true,
@@ -4562,12 +4030,6 @@ export const datasetRows = api.table(
   ],
 )
 
-/**
- * Immutable Dataset Versions (migration 0068 / ADR 0037). Created only by
- * api.snapshot_dataset; rows and values are write-once evidence. Declared
- * here so later schema additions (pipeline_run_outputs) can reference the
- * canonical version identity the same way the migration does.
- */
 export const datasetVersions = api.table(
   'dataset_versions',
   {
@@ -4658,11 +4120,6 @@ export const datasetVersionValues = api.table(
   ],
 )
 
-/**
- * SRCH-01.2 — full-text index over published Dataset cell values, maintained by
- * a trigger on dataset_version_values. Search returns the dataset, the matched
- * field label and the row identity.
- */
 export const datasetCellSearch = api.table(
   'dataset_cell_search',
   {
@@ -4699,12 +4156,6 @@ export const datasetCellSearch = api.table(
   ],
 )
 
-/**
- * PROJ-04.1 — placement for object kinds that have no folder column. Records keep
- * `records.folder_id` (existing behaviour and readers), so this table is the one
- * home for sheets, datasets, analyses and pipelines: one folder per object, in
- * one workspace.
- */
 export const folderItems = api.table(
   'folder_items',
   {
@@ -4736,11 +4187,6 @@ export const folderItems = api.table(
   ],
 )
 
-/**
- * LAB-06.2 — a person's qualification to run one instrument until a date. The
- * instrument page shows who is qualified and when it expires; the booking path
- * (LAB-06.3) refuses an unqualified booker.
- */
 export const instrumentQualifications = api.table(
   'instrument_qualifications',
   {
@@ -4772,12 +4218,6 @@ export const instrumentQualifications = api.table(
   ],
 )
 
-/**
- * SRCH-01.2 — one row per Sheet Instance cell value, so sheet values are
- * searchable with their column label the way dataset cells are. A trigger
- * rebuilds an instance's rows whenever its state changes; the table is
- * RLS-scoped to the workspace and read through `api.search_sheet_cells`.
- */
 export const sheetCellSearch = api.table(
   'sheet_cell_search',
   {
@@ -4806,11 +4246,6 @@ export const sheetCellSearch = api.table(
   ],
 )
 
-/**
- * dataset_version_keeps (DSET-04.3) — a manual "Keep" on an immutable snapshot.
- * The snapshot itself is frozen evidence, so the keep is stored beside it, one
- * row per version, and read by the retention function.
- */
 export const datasetVersionKeeps = api.table(
   'dataset_version_keeps',
   {
@@ -4837,10 +4272,6 @@ export const datasetVersionKeeps = api.table(
   ],
 )
 
-/**
- * dataset_version_prunes (DSET-04.2) — records that a snapshot's row data was
- * removed by the retention job, keeping the snapshot's identity and history.
- */
 export const datasetVersionPrunes = api.table('dataset_version_prunes', {
   datasetVersionId: uuid('dataset_version_id')
     .primaryKey()
@@ -4854,12 +4285,6 @@ export const datasetVersionPrunes = api.table('dataset_version_prunes', {
   prunedRowCount: integer('pruned_row_count').notNull().default(0),
 })
 
-/**
- * dataset_value_flags (DSET-01.1) — a flag on a recorded value (out of range,
- * missing unit, above curve, high replicate CV). The value stays as recorded;
- * a flag excludes it from criteria and analyses until cleared. Written through
- * `flag_dataset_value` / `clear_dataset_value_flag`.
- */
 export const datasetValueFlags = api.table(
   'dataset_value_flags',
   {
@@ -4874,12 +4299,7 @@ export const datasetValueFlags = api.table(
     fieldId: uuid('field_id').notNull(),
     kind: text('kind').notNull(),
     source: text('source').notNull().default('manual'),
-    /**
-     * DSET-01.1 — the rule that produced a `system` flag (`out_of_range`,
-     * `missing_unit` or `high_cv`), NULL for a manual flag. The evaluated value,
-     * the rule's parameters (`threshold`) and when it last ran make a system
-     * flag distinguishable from a person's decision.
-     */
+
     systemRule: text('system_rule'),
     reason: text('reason').notNull(),
     comment: text('comment'),
@@ -4899,7 +4319,7 @@ export const datasetValueFlags = api.table(
     clearedByUserId: text('cleared_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    /** DSET-01.1 — why a person cleared a flag (required for a system flag). */
+
     clearedReason: text('cleared_reason'),
   },
   (table) => [
@@ -4935,16 +4355,6 @@ export const datasetValueFlags = api.table(
   ],
 )
 
-/**
- * `api.sample_measurements` is a read-only view over the rows of the
- * workspace's built-in "Sample measurement" dataset (migration
- * 20261125000100). It has no table of its own, so nothing is declared here.
- */
-
-/**
- * work_item_views (RM-116) — which Inbox work items a person has seen, so
- * "Mark all seen" clears the needs-action list. Own rows only.
- */
 export const workItemViews = api.table(
   'work_item_views',
   {
@@ -4965,12 +4375,6 @@ export const workItemViews = api.table(
   ],
 )
 
-/**
- * protocol_training (RM-104) — the roster of a protocol record: who is
- * expected to keep up with it, and by when. Whether someone is trained is
- * read from `protocol_acknowledgements` (the `protocol_training_status`
- * view); writes go through `assign_protocol_training`.
- */
 export const protocolTraining = api.table(
   'protocol_training',
   {
@@ -5001,10 +4405,6 @@ export const protocolTraining = api.table(
   ],
 )
 
-/**
- * dataset_version_flags (DSET-01.1) — the active value flags frozen into a
- * snapshot at capture, so a review sees the flags as they were.
- */
 export const datasetVersionFlags = api.table(
   'dataset_version_flags',
   {
@@ -5015,7 +4415,7 @@ export const datasetVersionFlags = api.table(
     fieldId: uuid('field_id').notNull(),
     kind: text('kind').notNull(),
     source: text('source').notNull().default('manual'),
-    /** DSET-01.1 — frozen rule provenance (mirrors `dataset_value_flags`). */
+
     systemRule: text('system_rule'),
     reason: text('reason').notNull(),
     comment: text('comment'),
@@ -5101,11 +4501,6 @@ export const datasetRowValues = api.table(
   ],
 )
 
-/**
- * Durable receipts for canonical Dataset bulk commits. The unique actor/key
- * pair makes a retried spreadsheet paste return its original result instead
- * of creating another set of rows.
- */
 export const datasetBulkCommits = api.table(
   'dataset_bulk_commits',
   {
@@ -5153,13 +4548,6 @@ export const datasetBulkCommits = api.table(
   ],
 )
 
-/**
- * DSET-06.1 — a parser definition: the named, versioned reading of one
- * instrument file format. A parser is workspace-scoped and optionally linked
- * to the instrument that produces the format; versions carry the recognition
- * signature and the governance state, and every import cites the exact
- * version it used.
- */
 export const parsers = api.table(
   'parsers',
   {
@@ -5196,13 +4584,6 @@ export const parsers = api.table(
   ],
 )
 
-/**
- * DSET-06.1 — one version of a parser. `status` gates use of GxP data:
- * a `draft` parser may not import into a GxP Dataset until QA approves it.
- * `signature` is the structural evidence recognition matches against;
- * `mapping` is the parser's default column mapping, seeded into the import's
- * map step.
- */
 export const parserVersions = api.table(
   'parser_versions',
   {
@@ -5256,11 +4637,6 @@ export const parserVersions = api.table(
   ],
 )
 
-/**
- * DSET-05.3 — the mapping a parser remembers. One row per (parser, target):
- * `target_key` is `dataset:<uuid>` or `schema:<uuid>`, so the same parser can
- * remember a different mapping per dataset while defaulting for the format.
- */
 export const parserMappings = api.table(
   'parser_mappings',
   {
@@ -5293,12 +4669,6 @@ export const parserMappings = api.table(
   ],
 )
 
-/**
- * DSET-05.1 — the raw file an import read. The bytes live in object storage
- * under `storage_key`; this row records the identity (name, size, sha256)
- * before any parsing happens, so a failed import still keeps the file for
- * retry and every imported value traces to immutable evidence.
- */
 export const datasetImportFiles = api.table(
   'dataset_import_files',
   {
@@ -5342,12 +4712,6 @@ export const datasetImportFiles = api.table(
   ],
 )
 
-/**
- * DSET-05.4 — one committed (or failed) import: the file, the parser version,
- * the mapping used, the row outcomes and the snapshot it produced. The import
- * itself changes no values directly; it is the receipt for the canonical
- * Dataset batch commit plus the one snapshot taken afterwards.
- */
 export const datasetImports = api.table(
   'dataset_imports',
   {
@@ -5375,7 +4739,7 @@ export const datasetImports = api.table(
     fileId: uuid('file_id').references(() => datasetImportFiles.id, {
       onDelete: 'cascade',
     }),
-    /** SQL connector sources have run evidence rather than a raw file. */
+
     connectorRunId: uuid('connector_run_id').references(
       () => connectorRuns.id,
       {
@@ -5385,7 +4749,7 @@ export const datasetImports = api.table(
     importedRowIds: jsonb('imported_row_ids')
       .notNull()
       .default(sql`'[]'`),
-    /** Frozen at commit, never reconstructed from a mutable parser catalogue. */
+
     parserProvenance: jsonb('parser_provenance')
       .notNull()
       .default(sql`'{}'`),
@@ -5436,9 +4800,6 @@ export const datasetImports = api.table(
   ],
 )
 
-// SCI-011: typed, directed relationships between dataset schemas (decision
-// 0035). Slug-level (not revision-level): source/target point to the latest
-// published revision and are repointed on publish. Soft-deleted via lifecycle.
 export const datasetSchemaRelationships = api.table(
   'dataset_schema_relationships',
   {
@@ -5524,8 +4885,7 @@ export const scientificTables = api.table(
     customFields: jsonb('custom_fields')
       .notNull()
       .default(sql`'{}'::jsonb`),
-    // SCI-010: nullable binding to the dataset schema registry. null = legacy
-    // unbound sheet (migration 0013 behaviour preserved).
+
     datasetSchemaId: uuid('dataset_schema_id').references(
       () => datasetSchemas.id,
       {
@@ -5590,8 +4950,7 @@ export const scientificColumns = api.table(
       .default(sql`'{}'`),
     width: integer('width'),
     lifecycle: text('lifecycle').notNull().default('active'),
-    // SCI-010: link to the stable dataset schema field identity. null = local
-    // ad-hoc column with no cross-sheet identity.
+
     datasetSchemaFieldId: uuid('dataset_schema_field_id').references(
       () => datasetSchemaFields.id,
       { onDelete: 'set null' },
@@ -5891,36 +5250,13 @@ export const formulaResultCache = internal.table(
   ],
 )
 
-// ---------------------------------------------------------------------------
-// api — durable workspace change events (LIVE-001). Append-only,
-// workspace-scoped history of every durable mutation to the notebook and
-// project domain. Populated exclusively by SECURITY DEFINER triggers on the
-// domain tables (internal schema), so every mutation — RPC or direct
-// PostgREST CRUD — emits transactionally, and request roles can neither
-// write nor forge events directly (no INSERT/UPDATE/DELETE grants; RLS
-// members-read-only). Decision record 0016.
-//
-// `sequence` is a per-workspace, gapless, monotonic bigint assigned from
-// api.workspace_change_seq. The pair (workspace_id, sequence) is the stable
-// replay cursor for LIVE-002 SSE reconnection. `payload` is a lightweight
-// summary (changed fields, new order, bumped version) — never the full
-// source of truth; clients refetch the entity after seeing an event.
-// ---------------------------------------------------------------------------
-
-/**
- * Per-workspace monotonic counter backing change_events.sequence. Written
- * only by the SECURITY DEFINER emit helper under a row lock; no request-role
- * grants. One row per workspace, created on first mutation.
- */
 export const workspaceChangeSeq = api.table(
   'workspace_change_seq',
   {
     workspaceId: uuid('workspace_id')
       .primaryKey()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Per-workspace monotonic counter, incremented under a row lock by the
-    // SECURITY DEFINER emit helper. Not a global serial — one independent
-    // counter per workspace.
+
     lastSeq: bigint('last_seq', { mode: 'bigint' })
       .notNull()
       .default(sql`0`),
@@ -5931,14 +5267,6 @@ export const workspaceChangeSeq = api.table(
   ],
 )
 
-/**
- * Append-only durable change event. RLS: workspace members can read; no
- * request role can write. `operation` is the semantic operation
- * (create|update|move|delete|archive|restore|link|unlink), derived from
- * OLD/NEW comparison in the trigger. `record_id` and `project_id` are
- * nullable scoping hints so LIVE-003 can invalidate only the affected
- * collections. `client_id` lets a client reconcile its own echoed events.
- */
 export const changeEvents = api.table(
   'change_events',
   {
@@ -5946,23 +5274,18 @@ export const changeEvents = api.table(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    // Per-workspace gapless sequence. (workspace_id, sequence) is unique and
-    // is the SSE replay cursor.
+
     sequence: bigint('sequence', { mode: 'bigint' }).notNull(),
-    // project | folder | record | block | record_link | … | api_credential
+
     entityType: text('entity_type').notNull(),
     entityUuid: uuid('entity_uuid').notNull(),
-    // create | update | move | delete | archive | restore | link | unlink
+
     operation: text('operation').notNull(),
-    // Record identity when the event is about a block or link; null for
-    // project/folder events. Lets LIVE-003 invalidate record-scoped caches.
+
     recordId: uuid('record_id'),
-    // Project context for record/block/link/folder events; for project
-    // events this equals entity_uuid.
+
     projectId: uuid('project_id'),
-    // Actor attribution (Better Auth user id). Nullable for bootstrap paths
-    // that run without request claims; LIVE-001 emits only when an actor is
-    // present, so seed/migration events are skipped.
+
     actorUserId: text('actor_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
@@ -5970,11 +5293,9 @@ export const changeEvents = api.table(
       () => apiCredentials.id,
       { onDelete: 'set null' },
     ),
-    // Stable client identity for self-reconciliation (LIVE-003). Populated
-    // from the `client_id` JWT claim; null until the client sends one.
+
     clientId: text('client_id'),
-    // Lightweight summary (e.g. {blockId, type, order, structureVersion}).
-    // Never the full source of truth; clients refetch after seeing an event.
+
     payload: jsonb('payload')
       .notNull()
       .default(sql`'{}'`),
@@ -5995,30 +5316,21 @@ export const changeEvents = api.table(
       'chk_change_events_operation',
       sql`${table.operation} IN ('create', 'update', 'move', 'delete', 'archive', 'restore', 'link', 'unlink', 'quarantine', 'resolve', 'reopen', 'lock', 'amend', 'suspend', 'revoke')`,
     ),
-    // Hot replay path: WHERE workspace_id = $1 AND sequence > $2 ORDER BY sequence.
+
     index('idx_change_events_workspace_sequence').on(
       table.workspaceId,
       table.sequence,
     ),
-    // Record-scoped invalidation: WHERE workspace_id = $1 AND record_id = $2.
+
     index('idx_change_events_workspace_record').on(
       table.workspaceId,
       table.recordId,
     ),
-    // Retention/cleanup boundary.
+
     index('idx_change_events_created_at').on(table.createdAt),
   ],
 )
 
-/**
- * recently_viewed (FIND-01) — thin per-user view tracking for work
- * resumption. One row per (user, object kind, object) recording when the
- * user last opened the object. Written exclusively through the
- * `record_recent_view` SECURITY DEFINER RPC (no direct INSERT/UPDATE grants
- * to request roles); the browser reads rows back under RLS to render the
- * home "Recent" surface. Edited/reviewed recency is never stored here — it
- * derives from the canonical `change_events` audit trail.
- */
 export const recentlyViewed = api.table(
   'recently_viewed',
   {
@@ -6029,7 +5341,7 @@ export const recentlyViewed = api.table(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    // record | dataset | sheet | project | notebook_template
+
     objectKind: text('object_kind').notNull(),
     objectId: uuid('object_id').notNull(),
     viewedAt: timestamp('viewed_at', { withTimezone: true, mode: 'date' })
@@ -6046,23 +5358,11 @@ export const recentlyViewed = api.table(
       'chk_recently_viewed_object_kind',
       sql`${table.objectKind} IN ('record', 'dataset', 'sheet', 'project', 'notebook_template', 'instrument', 'pipeline', 'analysis_view')`,
     ),
-    // Read path: WHERE user_id = $1 ORDER BY viewed_at DESC LIMIT n.
+
     index('idx_recently_viewed_user_viewed').on(table.userId, table.viewedAt),
   ],
 )
 
-/**
- * user_favourites (FIND-02) — deliberate per-user pins over canonical
- * objects. One row per (user, object kind, object); unlike
- * `recently_viewed` a favourite is an explicit user decision, so it is never
- * garbage-collected by an activity cap and never auto-removed when the
- * object is archived/retired — the home surface simply drops such objects at
- * read time, and unfavouriting through the `set_record_favourite` SECURITY
- * DEFINER RPC is the only removal path. Written exclusively through that RPC
- * (no direct INSERT/UPDATE/DELETE grants to request roles); the browser reads
- * rows back under RLS to render the home "Favourites" surface and the star
- * toggle state on canonical object pages.
- */
 export const userFavourites = api.table(
   'user_favourites',
   {
@@ -6073,11 +5373,10 @@ export const userFavourites = api.table(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    // record | dataset | sheet | project | notebook_template
+
     objectKind: text('object_kind').notNull(),
     objectId: uuid('object_id').notNull(),
-    // When the user favourited the object; re-favouriting after an
-    // unfavourite re-stamps this (the row is deleted then re-inserted).
+
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -6092,18 +5391,11 @@ export const userFavourites = api.table(
       'chk_user_favourites_object_kind',
       sql`${table.objectKind} IN ('record', 'dataset', 'sheet', 'project', 'notebook_template', 'instrument', 'pipeline', 'analysis_view')`,
     ),
-    // Read path: WHERE user_id = $1 ORDER BY created_at DESC LIMIT n.
+
     index('idx_user_favourites_user_created').on(table.userId, table.createdAt),
   ],
 )
 
-/**
- * saved_searches — a search a person keeps to return to, with the results-page
- * facets it had. Private to the person who saved it (newest twenty kept) unless
- * they share it with the workspace (up to a hundred, unique names). `arguments`
- * are the inputs `api.search` takes, so the API can run it. Written through
- * `save_search`, `update_saved_search` and `delete_saved_search`; read under RLS.
- */
 export const savedSearches = api.table(
   'saved_searches',
   {
@@ -6149,11 +5441,6 @@ export const savedSearches = api.table(
   ],
 )
 
-/**
- * saved_search_uses — when a person last opened a saved search, for them alone.
- * The results page lists the ones they used most recently. Written through
- * `touch_saved_search`.
- */
 export const savedSearchUses = api.table(
   'saved_search_uses',
   {
@@ -6170,11 +5457,6 @@ export const savedSearchUses = api.table(
   (table) => [primaryKey({ columns: [table.savedSearchId, table.userId] })],
 )
 
-/**
- * workspace_layouts — a saved multiplex pane arrangement the whole workspace
- * can open (destinations and tiling only). Written through `save_team_layout`
- * and `delete_team_layout`; members read it under RLS.
- */
 export const workspaceLayouts = api.table(
   'workspace_layouts',
   {
@@ -6213,11 +5495,6 @@ export const workspaceLayouts = api.table(
   ],
 )
 
-/**
- * trail_evidence — the path someone took through the app, saved against a
- * record as part of its evidence. Append-only: written through
- * `save_trail_evidence`, never updated.
- */
 export const trailEvidence = api.table(
   'trail_evidence',
   {
@@ -6228,7 +5505,7 @@ export const trailEvidence = api.table(
     recordId: uuid('record_id')
       .notNull()
       .references(() => records.id, { onDelete: 'cascade' }),
-    // [{ href, title, identifier?, at }], oldest first.
+
     steps: jsonb('steps').notNull(),
     note: text('note'),
     savedByUserId: text('saved_by_user_id').references(() => user.id, {
@@ -6251,12 +5528,6 @@ export const trailEvidence = api.table(
   ],
 )
 
-/**
- * work_item_follows (WORK-01.3) — a per-user follow of a record so it appears
- * in the caller's Inbox work list. Only the follow itself is stored; the work
- * item is derived from canonical state. Written through `follow_record` /
- * `unfollow_record`; read under RLS for the row owner only.
- */
 export const workItemFollows = api.table(
   'work_item_follows',
   {
@@ -6276,7 +5547,7 @@ export const workItemFollows = api.table(
   },
   (table) => [
     unique('uq_work_item_follows_user_record').on(table.userId, table.recordId),
-    // Read path: WHERE user_id = $1 ORDER BY created_at DESC LIMIT n.
+
     index('idx_work_item_follows_user_created').on(
       table.userId,
       table.createdAt,
@@ -6284,12 +5555,6 @@ export const workItemFollows = api.table(
   ],
 )
 
-/**
- * Out of office (migration 0091): who is away, from when to when, and which
- * colleague covers the reviews waiting on them. Set through
- * `set_member_absence` / `cancel_member_absence`; read under RLS by workspace
- * members.
- */
 export const memberAbsences = api.table(
   'member_absences',
   {
@@ -6326,10 +5591,6 @@ export const memberAbsences = api.table(
   ],
 )
 
-/**
- * Each review an absence's cover reached (migration 0091), kept as history:
- * `endedAt` is set when the colleague stops covering it.
- */
 export const reviewCover = api.table(
   'review_cover',
   {
@@ -6363,12 +5624,6 @@ export const reviewCover = api.table(
   ],
 )
 
-/**
- * assistant_conversations (migration 20261115200500) — a person's saved chats
- * on the Agent page. Written through `save_assistant_conversation`,
- * `rename_assistant_conversation` and `delete_assistant_conversation`; read
- * under RLS by its owner alone.
- */
 export const assistantConversations = api.table(
   'assistant_conversations',
   {
@@ -6399,14 +5654,6 @@ export const assistantConversations = api.table(
   ],
 )
 
-/**
- * ai_change_sets (migration 20261116092541) — the stretch of the audit trail
- * that one assistant card or plan wrote, kept so the person can undo it.
- * Written through `begin_ai_change_set` and `finish_ai_change_set`, undone with
- * `undo_ai_change_set`; read under RLS by its owner alone. `windows` holds
- * `{from, to}` change-event sequences, `untracked` the steps whose changes the
- * audit trail does not carry.
- */
 export const aiChangeSets = api.table(
   'ai_change_sets',
   {
@@ -6418,7 +5665,7 @@ export const aiChangeSets = api.table(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
-    // card | plan
+
     kind: text('kind').notNull(),
     windows: jsonb('windows')
       .notNull()
@@ -6426,7 +5673,7 @@ export const aiChangeSets = api.table(
     untracked: jsonb('untracked')
       .notNull()
       .default(sql`'[]'::jsonb`),
-    // open | applied | undone
+
     status: text('status').notNull().default('open'),
     openedAt: timestamp('opened_at', { withTimezone: true, mode: 'date' })
       .notNull()
@@ -6445,11 +5692,6 @@ export const aiChangeSets = api.table(
   ],
 )
 
-/**
- * project_follows (migration 0088) — a per-user follow of a project, so it
- * appears in the caller's Inbox Following tab like a followed record. Written
- * through `follow_project` / `unfollow_project`; read under RLS by its owner.
- */
 export const projectFollows = api.table(
   'project_follows',
   {
@@ -6473,15 +5715,6 @@ export const projectFollows = api.table(
   ],
 )
 
-/**
- * notification_preferences (WORK-03.1) — per-user preferences per event type
- * and channel. Rows are own-row; written through `save_notification_preference`.
- */
-/**
- * notification_events (migration 0035) — every event a person can mute or
- * email, and the Inbox kinds each one covers. The list is mirrored in
- * `src/lib/notification-preferences.ts` and a database test keeps them equal.
- */
 export const notificationEvents = api.table(
   'notification_events',
   {
@@ -6526,12 +5759,6 @@ export const notificationPreferences = api.table(
   ],
 )
 
-/**
- * user_preferences (SHELL-02) — one row per user holding their appearance
- * choice (System/Light/Dark) and navigation state. Written exclusively through
- * the `set_user_preference` SECURITY DEFINER RPC so the user id always comes
- * from request claims; read back under RLS for the row owner only.
- */
 export const userPreferences = api.table(
   'user_preferences',
   {
@@ -6541,12 +5768,9 @@ export const userPreferences = api.table(
       .references(() => user.id, { onDelete: 'cascade' }),
     appearance: text('appearance').notNull().default('system'),
     navCollapsed: boolean('nav_collapsed').notNull().default(false),
-    /** Sidebar groups this person folded (migration 0084). */
+
     navFolded: text('nav_folded').array().notNull().default([]),
-    /**
-     * The workspace the user last switched to (SHELL-01.4). Resolution uses it
-     * only while the user is still a member; otherwise the first membership.
-     */
+
     activeWorkspaceId: uuid('active_workspace_id'),
     preferences: jsonb('preferences').notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
@@ -6555,15 +5779,11 @@ export const userPreferences = api.table(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
-    /**
-     * SET-03.1 — the profile fields the SettingsProfile board shows. Initials are
-     * derived from the name when unset; the time zone is validated against the
-     * database's zone names by a trigger in the migration SQL.
-     */
+
     initials: text('initials'),
     jobTitle: text('job_title'),
     timezone: text('timezone'),
-    /** WORK-03.1 — notification quiet hours (HH:MM) and daily digest time (HH:MM). */
+
     quietHoursStart: text('quiet_hours_start'),
     digestLastSentOn: date('digest_last_sent_on'),
     quietHoursEnd: text('quiet_hours_end'),
@@ -6578,14 +5798,6 @@ export const userPreferences = api.table(
   ],
 )
 
-/**
- * user_signature_certifications (SIGN-003) — a person's electronic-signature
- * certification for a workspace. One row per (workspace, user); certifying
- * again updates `certified_at` and the agreed statement version, and withdrawing
- * sets `revoked_at`. Written only through the `certify_signature` /
- * `withdraw_signature_certification` SECURITY DEFINER RPCs; read under RLS by
- * workspace members so the policy screen can list who has not certified.
- */
 export const userSignatureCertifications = api.table(
   'user_signature_certifications',
   {
@@ -6629,7 +5841,6 @@ export const userSignatureCertifications = api.table(
   ],
 )
 
-/** Server-issued, hashed, single-use password evidence; never exposed by PostgREST. */
 export const signatureGrants = internal.table(
   'signature_grants',
   {
@@ -6676,7 +5887,6 @@ export const signatureGrants = internal.table(
   ],
 )
 
-/** A user-wide lockout is durable across sessions, workspaces and processes. */
 export const signaturePasswordAttempts = internal.table(
   'signature_password_attempts',
   {
@@ -6706,19 +5916,6 @@ export const signatureAuthenticationEvents = internal.table(
   },
 )
 
-/**
- * reagent_movements (REG-003) — the auditable inventory ledger for reagents.
- * One row per receive/consume/quarantine/restore movement, written exclusively
- * by the `record_reagent_movement` SECURITY DEFINER RPC (no direct INSERT
- * grant to request roles). Snapshots supplier/catalog_no/lot/expiry at
- * movement time so the historical identity used by experiments is preserved
- * when the reagent record's properties are later updated.
- *
- * `quantity_delta` is signed: positive for receive, negative for consume, zero
- * for quarantine/restore. `resulting_quantity` is the absolute stock after the
- * movement. Low-stock and expiry attention are derived by the application from
- * configured thresholds; they are never stored as a status here.
- */
 export const reagentMovements = api.table(
   'reagent_movements',
   {
@@ -6771,10 +5968,6 @@ export const reagentMovements = api.table(
     ),
   ],
 )
-
-// ---------------------------------------------------------------------------
-// Relations for drizzle query API (no migration impact).
-// ---------------------------------------------------------------------------
 
 export const workspacesRelations = relations(workspaces, ({ many }) => ({
   memberships: many(workspaceMemberships),
@@ -6855,7 +6048,6 @@ export const sampleEventsRelations = relations(sampleEvents, ({ one }) => ({
   }),
 }))
 
-// OPS-002 storage hierarchy relations.
 export const storageSitesRelations = relations(
   storageSites,
   ({ one, many }) => ({
@@ -7191,12 +6383,6 @@ export const commentsRelations = relations(comments, ({ one }) => ({
   }),
 }))
 
-// ANALYSIS-001: saved analysis views from the Analysis Studio. Each view
-// stores a reproducible ChartSpec (decision 0029) plus the source revisions
-// captured at save time so a later reader can detect a stale source. The
-// owner is the user who created it; version bumps on every update. RLS lets
-// workspace members read shared analysis evidence while only the owner can
-// mutate their own views.
 export const analysisViews = api.table(
   'analysis_views',
   {
@@ -7208,11 +6394,11 @@ export const analysisViews = api.table(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    /** DSYS-05.4 — stable workspace display id, e.g. AN-0057. */
+
     displayId: text('display_id'),
-    // Bumped by the bump_analysis_view_version trigger on every UPDATE.
+
     version: integer('version').notNull().default(1),
-    /** The charts, in order, each a full ChartSpec on the same source. */
+
     charts: jsonb('charts').notNull(),
     sourceRevisions: jsonb('source_revisions')
       .notNull()
@@ -7236,11 +6422,6 @@ export const analysisViews = api.table(
   ],
 )
 
-// SCI-02: reusable, named analysis definitions (the analysis counterpart of
-// analysis_views). Each stores a versioned AnalysisDefinition JSONB plus the
-// source revisions captured at save time; version bumps on every update so
-// notebook analysis blocks can pin what they rendered. RLS lets workspace
-// members read shared definitions while only the owner mutates their own.
 export const analysisDefinitions = api.table(
   'analysis_definitions',
   {
@@ -7252,7 +6433,7 @@ export const analysisDefinitions = api.table(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    // Bumped by the bump_analysis_definition_version trigger on every UPDATE.
+
     version: integer('version').notNull().default(1),
     definition: jsonb('definition').notNull(),
     sourceRevisions: jsonb('source_revisions')
@@ -7283,11 +6464,6 @@ export const analysisDefinitions = api.table(
   ],
 )
 
-/**
- * Earlier saves of an analysis view. The current version stays on
- * analysis_views; the archive_analysis_view_version trigger copies the version
- * a save replaces here. Read-only to users.
- */
 export const analysisViewVersions = api.table(
   'analysis_view_versions',
   {
@@ -7321,13 +6497,6 @@ export const analysisViewsRelations = relations(analysisViews, ({ one }) => ({
   }),
 }))
 
-// OPS-003: Plate Designer — standalone plate designs, well assignments, and
-// reusable layout templates. The Plate Designer UI performs auto-fill,
-// randomisation, replicate patterning and CSV import in local state with an
-// undo stack, then persists the final layout through the save_plate_design
-// RPC (migration 0049). RLS is the access-control boundary; the controlled
-// RPCs are the only writers for plate_wells and the only path to bump
-// metadata_version, so concurrent saves are rejected with SB001.
 export const plateDesigns = api.table(
   'plate_designs',
   {
@@ -7350,8 +6519,7 @@ export const plateDesigns = api.table(
     customFields: jsonb('custom_fields')
       .notNull()
       .default(sql`'{}'::jsonb`),
-    // How the assay is read (controls, normalisation, hit rule, curve model),
-    // remembered so the next plate of the assay needs nothing typed again.
+
     assaySetup: jsonb('assay_setup'),
     ...timestamps,
     createdByUserId: text('created_by_user_id').references(() => user.id, {
@@ -7539,14 +6707,6 @@ export const plateLayoutTemplatesRelations = relations(
   }),
 )
 
-// ---------------------------------------------------------------------------
-// api — Lab Calendar (OPS-004). Bookable resources, time-range bookings,
-// participants and required samples. Timestamps are timestamptz (UTC-stored,
-// zone-aware); the booking's `timezone` column fixes the display/DST
-// boundary. Controlled RPCs (migration 0050) are the only writers for
-// bookings/participants/samples and enforce transactional overlap detection.
-// ---------------------------------------------------------------------------
-
 export const calendarResources = api.table(
   'calendar_resources',
   {
@@ -7620,7 +6780,7 @@ export const calendarBookings = api.table(
       onDelete: 'set null',
     }),
     title: text('title').notNull(),
-    /** Stable per-workspace display id, e.g. CAL-0913. Assigned on insert. */
+
     displayId: text('display_id'),
     status: text('status').notNull().default('tentative'),
     allDay: boolean('all_day').notNull().default(false),
@@ -7813,16 +6973,6 @@ export const calendarBookingSamplesRelations = relations(
     }),
   }),
 )
-
-// ---------------------------------------------------------------------------
-// api — Study Planner (OPS-005). Workstreams (swimlanes), tasks and
-// milestones, dependencies (directed edges with circular-dependency
-// detection), assignments, resource bookings (with overbooking detection)
-// and deliverables. Timestamps are timestamptz (UTC-stored, zone-aware); the
-// task's `timezone` column fixes the display/DST boundary. Controlled RPCs
-// (migration 0051) are the only writers for tasks/dependencies/assignments/
-// resources so circular-dependency and overbooking checks are always enforced.
-// ---------------------------------------------------------------------------
 
 export const studies = api.table(
   'studies',
@@ -8024,13 +7174,13 @@ export const studyTasks = api.table(
     linkedProtocolIdentifier: text('linked_protocol_identifier'),
     approvalRequired: boolean('approval_required').notNull().default(false),
     approvalStatus: text('approval_status').notNull().default('not_required'),
-    /** PROJ-02: whether the client portal shows this milestone. */
+
     clientVisible: boolean('client_visible').notNull().default(false),
     sharedSince: timestamp('shared_since', {
       withTimezone: true,
       mode: 'date',
     }),
-    /** Why visibility was last changed (required when hiding). */
+
     clientVisibleReason: text('client_visible_reason'),
     tags: text('tags')
       .notNull()
@@ -8242,7 +7392,6 @@ export const studyDeliverables = api.table(
   ],
 )
 
-/** PROJ-02: append-only history of milestone date changes. */
 export const studyTaskDueChanges = api.table(
   'study_task_due_changes',
   {
@@ -8281,19 +7430,19 @@ export const instruments = api.table(
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    /** Stable per-workspace display id, e.g. INS-0007. Assigned on insert. */
+
     displayId: text('display_id'),
     instrumentType: text('instrument_type').notNull().default('qpcr'),
     model: text('model'),
     serialNumber: text('serial_number'),
     vendor: text('vendor'),
-    /** Where the instrument sits, e.g. "Analytical lab 2". */
+
     location: text('location'),
-    /** Who owns the instrument (a workspace member). */
+
     ownerId: text('owner_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    /** Retired instruments stay for history; they cannot be booked or cited. */
+
     retiredAt: timestamp('retired_at', { withTimezone: true, mode: 'date' }),
     connectionStatus: text('connection_status')
       .notNull()
@@ -8302,17 +7451,13 @@ export const instruments = api.table(
       withTimezone: true,
       mode: 'date',
     }),
-    /**
-     * R5-CONFIG-02 — how this instrument's data arrives: filedrop, webhook,
-     * manual or none. Configuration for future data only; an import keeps the
-     * parser and source provenance it was committed with.
-     */
+
     intakeMethod: text('intake_method').notNull().default('none'),
     config: jsonb('config')
       .notNull()
       .default(sql`'{}'::jsonb`),
     position: integer('position').notNull().default(0),
-    // A subtype's published version, when the instrument has one.
+
     modelVersionId: uuid('model_version_id').references(
       () => recordModelVersions.id,
       { onDelete: 'restrict' },
@@ -8320,7 +7465,7 @@ export const instruments = api.table(
     customFields: jsonb('custom_fields')
       .notNull()
       .default(sql`'{}'::jsonb`),
-    /** LAB-06.2 — what this instrument is qualified to run, e.g. "qPCR". */
+
     qualifiedFor: text('qualified_for'),
     ...timestamps,
     createdByUserId: text('created_by_user_id').references(() => user.id, {
@@ -8382,7 +7527,7 @@ export const instrumentCalibrations = api.table(
       withTimezone: true,
       mode: 'date',
     }).notNull(),
-    // LAB-06 — the certificate is an uploaded file (SCI-003 storage boundary).
+
     certificateFileId: uuid('certificate_file_id').references(
       () => fileObjects.id,
       { onDelete: 'set null' },
@@ -8996,18 +8141,6 @@ export const instrumentRunLinksRelations = relations(
   }),
 )
 
-// ---------------------------------------------------------------------------
-// OPS-007 — Report Builder
-//
-// report_definitions: the report document. report_sections: ordered sections
-// bound to frozen revision evidence (REV-003/REV-005/REV-008). The
-// canonical_snapshot captured at bind time lives in frozenPayload so preview
-// and export never silently substitute live data. report_generations records
-// generation inputs, version, actor and output checksum for deterministic
-// regeneration. Templates (SCI-006) and review submissions (REV-002) are
-// reused by reference.
-// ---------------------------------------------------------------------------
-
 export const reportDefinitions = api.table(
   'report_definitions',
   {
@@ -9252,15 +8385,6 @@ export const reportGenerationsRelations = relations(
   }),
 )
 
-// ---------------------------------------------------------------------------
-// ADMIN-001 relations.
-// ---------------------------------------------------------------------------
-
-/**
- * DATA-02 export receipts. Written only by the export routes over the
- * application connection (request roles hold SELECT-only grants), with
- * workspace and actor derived from the verified session.
- */
 export const dataExports = api.table(
   'data_exports',
   {
@@ -9280,7 +8404,7 @@ export const dataExports = api.table(
       () => apiCredentials.id,
       { onDelete: 'set null' },
     ),
-    // Append-only audit row: created_at only, no update semantics.
+
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),
@@ -9358,14 +8482,6 @@ export const projectAccessRelations = relations(projectAccess, ({ one }) => ({
   }),
 }))
 
-// ---------------------------------------------------------------------------
-// INT-01 — Generic Connector Framework.
-//
-// Connector identity, runs and execution logs on the api (PostgREST) surface;
-// third-party secrets sealed in the internal schema where PostgREST cannot
-// reach them. Writes land through RPCs only. See docs/subsystems/integrations.md.
-// ---------------------------------------------------------------------------
-
 export const connectors = api.table(
   'connectors',
   {
@@ -9378,9 +8494,9 @@ export const connectors = api.table(
     connectorType: text('connector_type').notNull().default('custom'),
     direction: text('direction').notNull().default('inbound'),
     status: text('status').notNull().default('active'),
-    /** Registered ingestion parser identity, e.g. `sheetbase.plate-reader-csv`. */
+
     parserId: text('parser_id'),
-    /** Non-secret settings only; credentials live in internal.connector_secrets. */
+
     config: jsonb('config')
       .notNull()
       .default(sql`'{}'::jsonb`),
@@ -9394,7 +8510,7 @@ export const connectors = api.table(
   },
   (table) => [
     uniqueIndex('uq_connectors_workspace_key').on(table.workspaceId, table.key),
-    // Composite identity target for run/log/secret parent links.
+
     unique('uq_connectors_workspace_id').on(table.workspaceId, table.id),
     index('idx_connectors_workspace').on(table.workspaceId),
     check('chk_connectors_key', sql`${table.key} ~ '^[a-z][a-z0-9-]{0,48}$'`),
@@ -9427,23 +8543,16 @@ export const extensions = api.table(
     key: text('key').notNull(),
     name: text('name').notNull(),
     version: text('version').notNull(),
-    /** Source identity: https URL or namespaced scheme:id reference. */
+
     source: text('source').notNull(),
-    /**
-     * Validated manifest (identity, declared capabilities/scopes,
-     * contribution-point declarations). EXT-02 registers the points;
-     * EXT-01 stores and validates them.
-     */
+
     manifest: jsonb('manifest')
       .notNull()
       .default(sql`'{}'::jsonb`),
     status: text('status').notNull().default('installed'),
-    /**
-     * Runner points an administrator switched off for this plugin
-     * ('operations', 'analysis-kinds').
-     */
+
     disabledPoints: text('disabled_points').array().notNull().default([]),
-    /** Per-extension scoped credential (minimal manifest-declared scopes). */
+
     credentialId: uuid('credential_id').references(() => apiCredentials.id, {
       onDelete: 'set null',
     }),
@@ -9457,8 +8566,7 @@ export const extensions = api.table(
   },
   (table) => [
     uniqueIndex('uq_extensions_workspace_key').on(table.workspaceId, table.key),
-    // Composite identity target so future child rows cannot join a foreign
-    // workspace's extension.
+
     unique('uq_extensions_workspace_id').on(table.workspaceId, table.id),
     index('idx_extensions_workspace').on(table.workspaceId),
     check('chk_extensions_key', sql`${table.key} ~ '^[a-z][a-z0-9-]{0,48}$'`),
@@ -9477,11 +8585,6 @@ export const extensions = api.table(
   ],
 )
 
-/**
- * The code of an installed plugin: its `.sbplugin` files as text, by path.
- * Only the server reads it, to run the plugin's Python in the isolated runner;
- * the API never exposes it. One per install; an update replaces it.
- */
 export const extensionPackages = internal.table('extension_packages', {
   extensionId: uuid('extension_id')
     .primaryKey()
@@ -9489,19 +8592,19 @@ export const extensionPackages = internal.table('extension_packages', {
   workspaceId: uuid('workspace_id')
     .notNull()
     .references(() => workspaces.id, { onDelete: 'cascade' }),
-  /** SHA-256 of the files, so an audit can say exactly which code ran. */
+
   sha256: text('sha256').notNull(),
   size: integer('size').notNull(),
   files: jsonb('files').notNull(),
-  /** pip requirement lines the plugin installs (from its package). */
+
   requirements: text('requirements').array().notNull().default([]),
-  /** Hosts its code may reach, as approved when this version was added. */
+
   networkHosts: text('network_hosts').array().notNull().default([]),
-  /** Run limits an administrator changed from the defaults; survives updates. */
+
   limitOverrides: jsonb('limit_overrides')
     .notNull()
     .default(sql`'{}'::jsonb`),
-  /** The runner's name for the build of `requirements`, once asked for. */
+
   environmentId: text('environment_id'),
   environmentState: text('environment_state').notNull().default('none'),
   environmentError: text('environment_error'),
@@ -9520,7 +8623,6 @@ export const extensionPackages = internal.table('extension_packages', {
   }),
 })
 
-/** Which plugin field type a model field was given; the field keeps the type's checks as its own validation. */
 export const fieldPluginTypes = api.table(
   'field_plugin_types',
   {
@@ -9554,13 +8656,7 @@ export const connectorRuns = api.table(
     attempt: integer('attempt').notNull().default(1),
     retryOfRunId: uuid('retry_of_run_id'),
     requestDigest: text('request_digest'),
-    /**
-     * INT-03 provisional (selector) identity. Enterprise imports start a run
-     * before external source work with this digest — it guards concurrent
-     * duplicate attempts and carries retry lineage — while the canonical
-     * content-aware `request_digest` is established inside the running
-     * attempt, before commit, via api.establish_connector_run_request.
-     */
+
     selectorDigest: text('selector_digest'),
     result: jsonb('result')
       .notNull()
@@ -9583,8 +8679,6 @@ export const connectorRuns = api.table(
       .defaultNow(),
   },
   (table) => [
-    // Composite parent link: a run can never reference another workspace's
-    // connector. (workspace_id, id) pair must agree on both sides.
     foreignKey({
       name: 'fk_connector_runs_connector',
       columns: [table.workspaceId, table.connectorId],
@@ -9596,7 +8690,7 @@ export const connectorRuns = api.table(
     uniqueIndex('uq_connector_runs_digest')
       .on(table.connectorId, table.requestDigest)
       .where(sql`request_digest IS NOT NULL AND status = 'succeeded'`),
-    // INT-03: one running attempt per logical selector identity.
+
     uniqueIndex('uq_connector_runs_selector_running')
       .on(table.connectorId, table.selectorDigest)
       .where(sql`selector_digest IS NOT NULL AND status = 'running'`),
@@ -9654,11 +8748,6 @@ export const connectorRunLogs = api.table(
   ],
 )
 
-/**
- * INT-01 third-party connector secrets. Lives in the internal schema so
- * PostgREST never sees it. Values are AES-256-GCM ciphertext produced by the
- * app server; plaintext only exists transiently server-side.
- */
 export const connectorSecrets = internal.table(
   'connector_secrets',
   {
@@ -9680,8 +8769,6 @@ export const connectorSecrets = internal.table(
     }),
   },
   (table) => [
-    // Composite parent link: a secret can never attach a foreign workspace's
-    // connector, even when both ids are individually valid.
     foreignKey({
       name: 'fk_connector_secrets_connector',
       columns: [table.workspaceId, table.connectorId],
@@ -9690,10 +8777,6 @@ export const connectorSecrets = internal.table(
   ],
 )
 
-/**
- * The signing key a webhook parser's service checks on every call. Sealed
- * with the same envelope as connector secrets; one per parser.
- */
 export const parserWebhookSecrets = internal.table('parser_webhook_secrets', {
   parserId: uuid('parser_id')
     .primaryKey()
@@ -9713,11 +8796,6 @@ export const parserWebhookSecrets = internal.table('parser_webhook_secrets', {
   }),
 })
 
-/**
- * A place a pipeline web call may reach: an approved https address. Secrets are
- * sealed in `internal.pipeline_connection_secrets`; `secretNames` lists their
- * names only.
- */
 export const pipelineConnections = api.table(
   'pipeline_connections',
   {
@@ -9736,9 +8814,9 @@ export const pipelineConnections = api.table(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    /** `web` (an https address a web call reaches) or `hpc` (a cluster scheduler). */
+
     kind: text('kind').notNull().default('web'),
-    /** `hpc` only: scheduler, user, queues, callbackUrl, apiVersion. */
+
     settings: jsonb('settings')
       .notNull()
       .default(sql`'{}'::jsonb`),
@@ -9799,19 +8877,6 @@ export const connectorRunsRelations = relations(connectorRuns, ({ one }) => ({
   }),
 }))
 
-// ---------------------------------------------------------------------------
-// API-06 — Webhooks & Event Delivery.
-//
-// Webhook subscriptions, delivery history, and signing secrets. Subscriptions
-// filter change_events by stable event type (e.g. record.created,
-// dataset.versioned, notebook.submitted). The delivery engine (app server)
-// LISTENs on sheetbase_change, finds matching subscriptions, creates delivery
-// rows, and attempts HTTP POST with HMAC-SHA256 signed payloads. Retries use
-// exponential backoff; repeated consecutive failures auto-disable the
-// endpoint. Signing secrets live in internal.webhook_secrets (PostgREST-
-// invisible).
-// ---------------------------------------------------------------------------
-
 export const webhookSubscriptions = api.table(
   'webhook_subscriptions',
   {
@@ -9822,20 +8887,16 @@ export const webhookSubscriptions = api.table(
     key: text('key').notNull(),
     description: text('description'),
     url: text('url').notNull(),
-    /** Stable event type filters (e.g. ["record.created","dataset.versioned"]). Empty = all. */
+
     eventTypes: jsonb('event_types')
       .notNull()
       .default(sql`'[]'`),
     maxRetries: integer('max_retries').notNull().default(5),
     consecutiveFailures: integer('consecutive_failures').notNull().default(0),
-    /** Auto-disable after this many consecutive failures (0 = never). */
+
     failureThreshold: integer('failure_threshold').notNull().default(10),
     status: text('status').notNull().default('active'),
-    /**
-     * EVENT-02: max delivery attempts per rolling minute for this endpoint
-     * (NULL = unlimited). The engine defers (never drops) over-budget
-     * attempts by pushing next_attempt_at forward.
-     */
+
     rateLimitPerMinute: integer('rate_limit_per_minute'),
     ...timestamps,
     createdByUserId: text('created_by_user_id').references(() => user.id, {
@@ -9910,15 +8971,15 @@ export const webhookDeliveries = api.table(
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     subscriptionId: uuid('subscription_id').notNull(),
-    /** Links to the source change_event. */
+
     changeEventId: uuid('change_event_id').notNull(),
-    /** Stable external event type (e.g. record.created, dataset.versioned). */
+
     eventType: text('event_type').notNull(),
-    /** Full signed JSON payload sent to the endpoint. */
+
     payload: jsonb('payload').notNull(),
-    /** Exact signed body text (preserved for retry/replay byte-accuracy). */
+
     body: text('body').notNull(),
-    /** HMAC-SHA256 signature hex for this payload. */
+
     signature: text('signature').notNull(),
     attempt: integer('attempt').notNull().default(0),
     status: text('status').notNull().default('pending'),
@@ -9926,7 +8987,7 @@ export const webhookDeliveries = api.table(
     responseBody: text('response_body'),
     errorCode: text('error_code'),
     errorMessage: text('error_message'),
-    /** Replay lineage: set when this row was created by replay_webhook_delivery. */
+
     replayOfDeliveryId: uuid('replay_of_delivery_id'),
     nextAttemptAt: timestamp('next_attempt_at', {
       withTimezone: true,
@@ -9959,14 +9020,11 @@ export const webhookDeliveries = api.table(
     index('idx_webhook_deliveries_pending')
       .on(table.workspaceId, table.nextAttemptAt)
       .where(sql`status IN ('pending', 'retrying')`),
-    // Idempotency: one initial delivery per (subscription, change_event).
-    // Replays (replay_of_delivery_id IS NOT NULL) are exempt.
+
     uniqueIndex('uq_webhook_deliveries_subscription_event')
       .on(table.subscriptionId, table.changeEventId)
       .where(sql`${table.replayOfDeliveryId} IS NULL`),
-    // EVENT-02: 'dead_letter' is the explicit poison state — retries
-    // exhausted. 'failed' is retained for pre-existing rows and manual
-    // operator marking; the engine no longer writes it on exhaustion.
+
     check(
       'chk_webhook_deliveries_status',
       sql`${table.status} IN ('pending', 'delivered', 'failed', 'retrying', 'dead_letter')`,
@@ -9979,12 +9037,6 @@ export const webhookDeliveries = api.table(
   ],
 )
 
-/**
- * API-06 webhook signing secrets. Lives in the internal schema so PostgREST
- * cannot see them. Values are AES-256-GCM ciphertext produced by the app
- * server (reusing the connector-secrets seal/open infrastructure with a
- * domain-separated key).
- */
 export const webhookSecrets = internal.table(
   'webhook_secrets',
   {
@@ -10043,17 +9095,6 @@ export const webhookDeliveriesRelations = relations(
   }),
 )
 
-// ---------------------------------------------------------------------------
-// AUTO-01/02/03 — deterministic, versioned Pipelines.
-//
-// Versioned Pipeline Definitions mirror the Sheet Definition / Notebook
-// Template pattern (draft → published → retired); runs mirror the connector
-// run model (trigger/attempt/digest lineage, bounded error codes, append-only
-// stage logs). Every run pins the exact definition version, parameters and
-// input Dataset Version ids; outputs are canonical Dataset Versions recorded
-// in pipeline_run_outputs. See docs/subsystems/pipelines.md and ADR 0042.
-// ---------------------------------------------------------------------------
-
 export const pipelineDefinitions = api.table(
   'pipeline_definitions',
   {
@@ -10064,7 +9105,7 @@ export const pipelineDefinitions = api.table(
     key: text('key').notNull(),
     name: text('name').notNull(),
     description: text('description'),
-    /** Stable per-workspace display id, e.g. PL-0014. Assigned on insert. */
+
     displayId: text('display_id'),
     lifecycle: text('lifecycle').notNull().default('active'),
     revision: bigint('revision', { mode: 'bigint' })
@@ -10145,7 +9186,7 @@ export const pipelineDefinitionVersions = api.table(
     retiredByUserId: text('retired_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    /** The last push of the version file into this draft: when, who, and the commit it came from. */
+
     pushedAt: timestamp('pushed_at', { withTimezone: true, mode: 'date' }),
     pushedByUserId: text('pushed_by_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -10193,13 +9234,9 @@ export const pipelineRuns = api.table(
     status: text('status').notNull().default('running'),
     attempt: integer('attempt').notNull().default(1),
     retryOfRunId: uuid('retry_of_run_id'),
-    /**
-     * Stable identity for scheduled/event trigger occurrences
-     * (`sched:<id>:<due_at>` / `evt:<change_event_id>`), driving dedup and
-     * crash recovery. Manual runs never carry one.
-     */
+
     triggerOccurrenceId: text('trigger_occurrence_id'),
-    /** The schedule that triggered this run (scheduled/event runs). */
+
     scheduleId: uuid('schedule_id'),
     inputDigest: text('input_digest'),
     parameters: jsonb('parameters')
@@ -10229,8 +9266,6 @@ export const pipelineRuns = api.table(
       .defaultNow(),
   },
   (table) => [
-    // Composite parent link: a run can never reference another workspace's
-    // definition version.
     foreignKey({
       name: 'fk_pipeline_runs_definition_version',
       columns: [table.workspaceId, table.definitionVersionId],
@@ -10240,25 +9275,23 @@ export const pipelineRuns = api.table(
       ],
     }).onDelete('restrict'),
     unique('uq_pipeline_runs_workspace_id').on(table.workspaceId, table.id),
-    // Idempotency receipt: identical manual inputs against the same
-    // published version replay the prior success. Occurrence-triggered runs
-    // dedupe by trigger_occurrence_id instead.
+
     uniqueIndex('uq_pipeline_runs_digest')
       .on(table.definitionVersionId, table.inputDigest)
       .where(
         sql`input_digest IS NOT NULL AND trigger_occurrence_id IS NULL AND status = 'succeeded'`,
       ),
-    // One running manual attempt per input identity.
+
     uniqueIndex('uq_pipeline_runs_digest_running')
       .on(table.definitionVersionId, table.inputDigest)
       .where(
         sql`input_digest IS NOT NULL AND trigger_occurrence_id IS NULL AND status = 'running'`,
       ),
-    // One running attempt per trigger occurrence (schedule tick / event).
+
     uniqueIndex('uq_pipeline_runs_occurrence_running')
       .on(table.workspaceId, table.triggerOccurrenceId)
       .where(sql`trigger_occurrence_id IS NOT NULL AND status = 'running'`),
-    // One succeeded run per occurrence.
+
     uniqueIndex('uq_pipeline_runs_occurrence_succeeded')
       .on(table.workspaceId, table.triggerOccurrenceId)
       .where(sql`trigger_occurrence_id IS NOT NULL AND status = 'succeeded'`),
@@ -10337,14 +9370,6 @@ export const pipelineRunLogs = api.table(
   ],
 )
 
-/**
- * PIPE-02.1 — a confirm step that pauses the run for a person.
- *
- * The run stops in `waiting` with one prompt recorded here: the step it paused
- * on, the typed form the author configured, who was asked, and — once somebody
- * answers — the answer and who gave it. The answer, its author and its time are
- * all-or-nothing, so a prompt cannot look answered without a named person.
- */
 export const pipelineRunPrompts = api.table(
   'pipeline_run_prompts',
   {
@@ -10429,11 +9454,6 @@ export const pipelineRunOutputs = api.table(
   ],
 )
 
-/**
- * Reproductions: a finished Pipeline run re-run into a scratch result with the
- * version, parameters and inputs it used, and the verdict (matches / differs).
- * Never edited or deleted; see docs/api/provenance-api.md.
- */
 export const pipelineReproductions = api.table(
   'pipeline_reproductions',
   {
@@ -10488,7 +9508,6 @@ export const pipelineReproductions = api.table(
   ],
 )
 
-/** An OpenLineage endpoint a workspace sends RunEvents to; off until an admin adds one. */
 export const pipelineReproductionRequests = api.table(
   'pipeline_reproduction_requests',
   {
@@ -10558,7 +9577,6 @@ export const lineageTargets = api.table(
   ],
 )
 
-/** The outbox: one OpenLineage RunEvent per change, delivered with retries. */
 export const lineageDeliveries = api.table(
   'lineage_deliveries',
   {
@@ -10628,14 +9646,11 @@ export const pipelineSchedules = api.table(
       withTimezone: true,
       mode: 'date',
     }),
-    /** Per-workspace change_events sequence cursor for event schedules. */
+
     lastEvaluatedSequence: bigint('last_evaluated_sequence', {
       mode: 'bigint',
     }),
-    /**
-     * Per-input watermark for `incremental` bindings: the Dataset Version id
-     * this trigger last started a run on, keyed by input name.
-     */
+
     inputWatermarks: jsonb('input_watermarks').notNull().default({}),
     ...timestamps,
     createdByUserId: text('created_by_user_id').references(() => user.id, {
@@ -10655,11 +9670,6 @@ export const pipelineSchedules = api.table(
   ],
 )
 
-/**
- * What a trigger did instead of starting a run: occurrences skipped because
- * they were missed, nothing changed, a run was still going, or inputs could
- * not be resolved. Runs themselves are the history (`pipeline_runs.schedule_id`).
- */
 export const pipelineScheduleActivity = api.table(
   'pipeline_schedule_activity',
   {
@@ -10690,11 +9700,6 @@ export const pipelineScheduleActivity = api.table(
   ],
 )
 
-/**
- * AUTO-02 durable record of trigger occurrences whose run start failed.
- * `pending` occurrences are retried by the sweep; `abandoned` occurrences
- * were retried past the budget and are visible — never silently dropped.
- */
 export const pipelineTriggerFailures = api.table(
   'pipeline_trigger_failures',
   {
@@ -10741,15 +9746,6 @@ export const pipelineTriggerFailures = api.table(
   ],
 )
 
-// ---------------------------------------------------------------------------
-// AUTO-04 — inspectable agent-authored operation policies and proposals.
-//
-// Policies delegate only bounded consequential writes. Proposals are durable
-// envelopes around ordinary canonical mutations. They never become a second
-// write path: execution RPCs call the Dataset Schema, Sheet Definition,
-// Pipeline Definition, or Dataset row RPC that a human client would call.
-// ---------------------------------------------------------------------------
-
 export const agentOperationPolicies = api.table(
   'agent_operation_policies',
   {
@@ -10768,9 +9764,9 @@ export const agentOperationPolicies = api.table(
       .notNull()
       .default(sql`'{}'::jsonb`),
     enabled: boolean('enabled').notNull().default(true),
-    /** Why the policy was created or changed (change-control record). */
+
     reason: text('reason'),
-    /** The change e-signature: who signed, its meaning and the server time. */
+
     signedByUserId: text('signed_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
@@ -10889,8 +9885,7 @@ export const agentOperationProposals = api.table(
     result: jsonb('result'),
     errorCode: text('error_code'),
     errorMessage: text('error_message'),
-    // The agent registry (migration 0018): where the proposal came from, its
-    // PR-0000 number, who should approve it, and whether approval is a signature.
+
     displayId: text('display_id'),
     agentDefinitionId: uuid('agent_definition_id').references(
       (): AnyPgColumn => agentDefinitions.id,
@@ -10965,12 +9960,6 @@ export const agentOperationProposals = api.table(
   ],
 )
 
-/**
- * agent_definitions — a named automation the Agents page lists: its trigger, owner,
- * the projects it covers and what it may do on its own (`policy`, one of never,
- * allowed, needs_approval or needs_signature for each capability). Changed only
- * through change_agent_policy and set_agent_definition_enabled.
- */
 export const agentDefinitions = api.table(
   'agent_definitions',
   {
@@ -10983,7 +9972,7 @@ export const agentDefinitions = api.table(
     kind: text('kind').notNull().default('ai'),
     description: text('description').notNull().default(''),
     triggerLabel: text('trigger_label').notNull(),
-    // Empty means every project.
+
     projectIds: uuid('project_ids')
       .array()
       .notNull()
@@ -11022,7 +10011,6 @@ export const agentDefinitions = api.table(
   ],
 )
 
-/** agent_policy_revisions — each signed change to an agent policy, numbered per workspace. */
 export const agentPolicyRevisions = api.table(
   'agent_policy_revisions',
   {
@@ -11051,7 +10039,6 @@ export const agentPolicyRevisions = api.table(
   ],
 )
 
-/** agent_runs — one run of an agent workflow and what came of it. */
 export const agentRuns = api.table(
   'agent_runs',
   {
@@ -11135,14 +10122,6 @@ export const agentOperationEvents = api.table(
     ),
   ],
 )
-
-// ---------------------------------------------------------------------------
-// AUTO-05 — bounded multi-step agent workflows.
-//
-// A workflow pins an ordered plan and emits one AUTO-04 proposal at a time.
-// It has no mutation executor of its own. Steps retain exact operations and
-// input references; proposals retain approval and canonical execution evidence.
-// ---------------------------------------------------------------------------
 
 export const agentWorkflows = api.table(
   'agent_workflows',
@@ -11386,10 +10365,6 @@ export const pipelineRunOutputsRelations = relations(
   }),
 )
 
-/**
- * Migration 0092: which sign-in group gives which role. Roles follow a
- * person's groups each time they sign in through the identity provider.
- */
 export const idpGroupMappings = api.table(
   'idp_group_mappings',
   {
@@ -11414,10 +10389,6 @@ export const idpGroupMappings = api.table(
   ],
 )
 
-/**
- * Directory sync (SCIM, migration 0106): the tokens an identity provider
- * calls with. The secret itself is kept only as a hash, in `internal`.
- */
 export const scimTokens = api.table('scim_tokens', {
   id: uuid('id').primaryKey().defaultRandom(),
   workspaceId: uuid('workspace_id')
@@ -11434,7 +10405,6 @@ export const scimTokens = api.table('scim_tokens', {
   revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
 })
 
-/** Groups the identity provider has pushed; a name matching a sign-in group mapping gives that role. */
 export const scimGroups = api.table('scim_groups', {
   id: uuid('id').primaryKey().defaultRandom(),
   workspaceId: uuid('workspace_id')

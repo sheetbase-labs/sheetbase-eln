@@ -1,32 +1,30 @@
 import type { DataClient } from '#/lib/data-client'
 import { fetchRecord, formatNotebookDateTime } from '#/lib/notebook-data'
 import { insertBlock } from '#/lib/notebook-mutations'
+import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type {
   RichTextPayload,
   RichTextTextNode,
 } from '#/lib/blocks/rich-text-data'
 import type { PipelineRunWire } from './types'
+import { toJson } from '#/lib/json'
 
-/** A stretch of citation text, a link when it has an `href`. */
 export interface CitationSegment {
   text: string
   href?: string
 }
 
-/** One paragraph of a citation. */
 export type CitationParagraph = CitationSegment[]
 
-/** An input a run was pinned to, with the names a reader recognises. */
 export interface CitedInput {
   name: string
   datasetVersionId: string
   datasetId?: string
-  /** "DS-0001 · Readings". */
+
   datasetName?: string
   versionLabel?: string
 }
 
-/** A dataset a run kept a version in. */
 export interface CitedOutput {
   label: string
   datasetVersionId: string
@@ -39,13 +37,6 @@ const plain = (text: string): CitationSegment => ({ text })
 const snapshotsPath = (datasetId: string) => `/datasets/${datasetId}/snapshots`
 const shortId = (id: string) => id.slice(0, 8)
 
-/**
- * What a notebook says about a pipeline run it cites. It names the pipeline and
- * version, when the run started and how it ended, the datasets it read and the
- * ones it kept, each as a link to the thing itself, so a reader of the signed
- * notebook can follow it to the exact run. It is a plain statement: the
- * notebook's own signing covers it like any other block.
- */
 export function runCitation(
   run: Pick<PipelineRunWire, 'id' | 'status' | 'started_at'>,
   options: {
@@ -135,7 +126,6 @@ export function runCitationPayload(
   }
 }
 
-/** Insert the run's citation at the end of a notebook. */
 export async function addRunToNotebook(
   client: DataClient,
   args: {
@@ -147,7 +137,9 @@ export async function addRunToNotebook(
   await insertBlock(client, {
     recordId: args.recordId,
     type: 'rich_text',
-    payload: runCitationPayload(args.paragraphs),
+    payload: pipelineJsonObjectSchema.parse(
+      toJson(runCitationPayload(args.paragraphs)),
+    ),
     expectedStructureVersion: record?.structureVersion,
   })
 

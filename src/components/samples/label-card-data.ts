@@ -105,7 +105,6 @@ export function labelCodeDrawing({
   return { payload, pluginCodePending, isBarcode, code, bars }
 }
 
-/** CSS pixels in a millimetre on a 96 dpi screen. */
 const PX_PER_MM = 96 / 25.4
 
 export function labelDimensions(

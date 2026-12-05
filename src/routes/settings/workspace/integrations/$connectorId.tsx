@@ -34,9 +34,6 @@ import {
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): connector detail under Settings — config, run
- * history and instrument ingestion, with pause/activate through the connector
- * RPCs. */
 export const Route = createFileRoute(
   '/settings/workspace/integrations/$connectorId',
 )({

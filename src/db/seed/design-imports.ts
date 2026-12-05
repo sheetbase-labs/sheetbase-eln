@@ -1,10 +1,3 @@
-/**
- * Two stored import files, so the Import map and review screens can be reached
- * from the design data: a plate export that maps onto the planned ELISA
- * dataset (with a high-CV replicate and a control), and an export the parser
- * cannot read (the Import failed board). The bytes are written to the local
- * object store the way an upload would leave them. Idempotent.
- */
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'

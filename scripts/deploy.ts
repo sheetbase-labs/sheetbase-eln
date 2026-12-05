@@ -63,7 +63,7 @@ if (pythonImages) {
 
   if (!/^\d+$/.test(required('PIPELINE_DOCKER_SOCKET_GID')))
     throw new Error('Python Docker socket group must be numeric')
-  // Plan mode remains read-only. Images must be installed through the reviewed delivery flow.
+
   capture('docker', [
     'image',
     'inspect',
@@ -100,9 +100,6 @@ const imageLabels = z
 
 const imageMetadata = validateArtifactImageMetadata(imageLabels)
 
-// These names resolve on the private Compose network. They are deployment
-// topology, not host-level secrets, so keep the controller aligned with
-// compose.deploy.yaml when they are not present in .env.production.
 const postgrestUrl = process.env.POSTGREST_URL ?? 'http://postgrest:3000'
 
 const postgrestAdminUrl =
@@ -153,9 +150,7 @@ const plan = buildDeploymentPlan({
   postgrestImage,
   pythonImages,
   expectedMigration: deployment.expectedMigration,
-  // The documented public HTTPS endpoint remains part of the deployment
-  // contract. The controller can optionally prove readiness through the
-  // VPS-local listener after Compose starts.
+
   readinessUrl: required('SHEETBASE_READINESS_URL'),
   publicOrigin: required('BETTER_AUTH_URL'),
 })
@@ -170,7 +165,6 @@ process.stdout.write(`${JSON.stringify({ mode, plan }, null, 2)}\n`)
 
 if (mode === '--plan') process.exit(0)
 
-// Keep the database container, object volume and Compose rollout on one project.
 process.env.COMPOSE_PROJECT_NAME =
   process.env.SHEETBASE_COMPOSE_PROJECT ??
   process.env.COMPOSE_PROJECT_NAME ??
@@ -201,8 +195,6 @@ function isolateFailedRollout() {
   }
 }
 
-// A fresh complete set is mandatory, not an age check of an unrelated nightly
-// backup. Plan stays read-only; release.sh and manual Actions share this gate.
 const backupStarted = Date.now()
 
 const backup = spawnSync(

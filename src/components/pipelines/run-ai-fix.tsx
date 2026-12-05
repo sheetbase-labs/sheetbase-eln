@@ -29,13 +29,6 @@ import type { PipelineConfig } from '#/lib/pipelines/config'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 
-/**
- * On a failed run: AI explains the error and, when a code change would fix it,
- * proposes one corrected step as an Apply / Dismiss card. Apply writes the
- * draft version (or creates the first one). It never publishes, and it is
- * hidden when AI is off or only the built-in model is connected.
- */
-
 type Phase =
   | { name: 'idle' }
   | { name: 'asking' }
@@ -121,11 +114,11 @@ export function RunAiFix({
   pipelineId: string
   errorCode: string | null
   errorMessage: string | null
-  /** The run's error-level log lines, oldest first. */
+
   logLines: string[]
-  /** The name of the step the run stopped on, when known. */
+
   failedStep: string | null
-  /** The configuration of the version the run used. */
+
   runConfig: Partial<PipelineConfig>
   draft: PipelineDefinitionVersionWire | undefined
   pageAi?: PageAi
@@ -144,7 +137,6 @@ export function RunAiFix({
     setPhase,
   })
 
-  // Off, not ready, or only the built-in model (it can't read code): no card.
   if (!ai.available || !ai.live) return null
 
   async function ask() {

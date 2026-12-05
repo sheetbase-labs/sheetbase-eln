@@ -3,11 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { DateField } from '#/components/ui/date-field'
 
-/**
- * A day picked from a calendar and shown in the workspace's date format. The
- * value stays a bare `YYYY-MM-DD` day, so it round-trips through a URL or a
- * form like a native date input, without the browser's mm/dd/yyyy control.
- */
 const meta = {
   title: 'UI/DateField',
   component: DateField,

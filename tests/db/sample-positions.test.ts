@@ -1,10 +1,3 @@
-/**
- * Where a sample sits: moving between positions, the typed-place transfer that
- * frees a held position, consumption freeing it, the matcher that files
- * samples whose typed place names one position, and the results an instrument
- * run records for the samples it measured (which the release gate reads).
- * Runs against a freshly migrated sheetbase_test database.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -290,8 +283,7 @@ describe('results recorded for a run', () => {
       [s.id],
     )
     expect(mine.rows[0].r.passed).toBe(true)
-    // The reading is also a measurement of the sample, in the one dataset every
-    // measurement goes to, with the instrument as its method.
+
     const reading = await owner.query(
       `select name, value::float as value, unit, method from api.sample_measurements where sample_record_id = $1`,
       [s.id],
@@ -304,7 +296,7 @@ describe('results recorded for a run', () => {
         method: 'Reader',
       },
     ])
-    // The same run says nothing about the other sample.
+
     const theirs = await owner.query(
       `select api.sample_release_check_status($1) as r`,
       [other.id],

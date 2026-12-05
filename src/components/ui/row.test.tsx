@@ -1,11 +1,3 @@
-/**
- * Row / RowList — the row chrome primitive (JH-1).
- *
- * The contract under test is the one ≈30 hand-rolled rows kept re-deciding:
- * which element a row is (link, anchor, button, or read-only), that a row in a
- * list is a list item, that a list with no rows says what it has instead, and
- * that a heavy list can window itself.
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import {
   RouterProvider,
@@ -17,7 +9,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Row, RowList } from './row'
 
-/** Render a row inside a real router, which is where its `to` links resolve. */
 function renderRow(ui: React.ReactNode) {
   const router = createRouter({
     routeTree: createRootRoute({ component: () => ui }),

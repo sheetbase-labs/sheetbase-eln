@@ -5,12 +5,6 @@ import { PeekCard } from '#/components/workspace/peek-card'
 import type { PeekSummary } from '#/lib/peek-summary'
 import { screenQueryClient, holdRead } from './screen-stories'
 
-/**
- * A card for the record under the cursor: what it is, where it was named, and
- * the three things to do with it. Opening is a separate step, so a peek never
- * changes what is on screen. The summary is read through the query cache, so
- * the stories seed it (or hold it) rather than reaching a database.
- */
 const HREF = '/experiments/exp-1'
 
 const SUMMARY: PeekSummary = {
@@ -67,8 +61,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** Already kept on the shelf. */
 export const Pinned: Story = { args: { pinned: true } }
 
-/** The summary has not arrived: the card says it is reading. */
 export const Reading: Story = { decorators: [withSummary(null)] }

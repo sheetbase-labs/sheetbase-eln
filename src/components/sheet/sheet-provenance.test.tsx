@@ -1,10 +1,3 @@
-/**
- * NAV-02 provenance navigation — the Sheet footer provenance line resolves
- * bound provenance to the canonical related object with reconstructable
- * context: Dataset provenance opens the Dataset explorer, Record provenance
- * the owning Record. Destinations are always stable-UUID routes from the
- * canonical destinations, never label-derived paths.
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -45,7 +38,7 @@ describe('Sheet provenance navigation (NAV-02)', () => {
     })
     const link = screen.getByRole('link')
     const href = new URL(link.getAttribute('href') ?? '', 'http://localhost')
-    // The dataset's own page, not the list it appears in.
+
     expect(href.pathname).toBe('/datasets/770e8400-e29b-41d4-a716-446655440020')
     expect(link.textContent).toBe('Open dataset')
   })

@@ -11,8 +11,6 @@ describe('PLAT-03 security pipeline', () => {
   }
 
   it('does not run CodeQL; audit visibility stays on main pushes and schedule', () => {
-    // CodeQL was removed: it failed on token scope in this account and SAST
-    // is not part of the merge gate. The audit job is the remaining signal.
     expect(Object.keys(workflow.on)).toEqual(
       expect.arrayContaining(['push', 'schedule']),
     )
@@ -24,10 +22,7 @@ describe('PLAT-03 security pipeline', () => {
   it('enforces the dependency audit as a release gate and defers pre-merge PR auditing', () => {
     const deploy = readFileSync('.github/workflows/deploy.yml', 'utf8')
     expect(deploy).toContain('pnpm audit --prod --audit-level=high')
-    // Pre-merge PR auditing is documented as deferred while the account
-    // cannot run CI (GitHub marks billing-blocked jobs "failed", with no
-    // skipped outcome); a PR check would be red for environmental reasons.
-    // The enforced audit command is identical wherever it runs.
+
     expect(readFileSync('.github/workflows/security.yml', 'utf8')).toContain(
       'Deliberately not triggered on pull_request',
     )

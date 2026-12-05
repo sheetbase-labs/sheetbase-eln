@@ -1,8 +1,3 @@
-/**
- * Sample workflows: an admin defines steps, where a sample may go next, what
- * must be filled in, and what happens on arrival. Moves are checked by the
- * database, automations are recorded and never block a move.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -142,14 +137,13 @@ describe('sample workflows', () => {
     )
     expect(notified.rows[0].n).toBe(1)
 
-    // Cannot skip a step.
     await expect(
       owner.query(`SELECT api.advance_sample_workflow($1,$2,NULL)`, [
         run.id,
         pass.id,
       ]),
     ).rejects.toThrow(/cannot move/)
-    // Missing required field blocks entry to QC.
+
     await expect(
       owner.query(`SELECT api.advance_sample_workflow($1,$2,NULL)`, [
         run.id,
@@ -174,7 +168,6 @@ describe('sample workflows', () => {
     )
     expect(after.rows[0].q).toBe('QC-PENDING')
 
-    // A failing automation is recorded, the move still happens and finishes the run.
     const fin = await owner.query(
       `SELECT api.advance_sample_workflow($1,$2,NULL) AS r`,
       [run.id, pass.id],

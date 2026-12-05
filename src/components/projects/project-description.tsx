@@ -14,17 +14,8 @@ import { t } from '#/copy'
 import { PROJECTS_KEY, setProjectDescription } from './project-data'
 import type { ProjectSummary } from './project-data'
 
-/** How long the text must rest before it is saved without the person leaving it. */
 const REST_MS = 1500
 
-/**
- * What the project is for, at the top of its Overview, written in the same
- * editor as a notebook entry: click in and type, with headings, lists, bold,
- * links and record IDs. It is always editable, so there is nothing to press:
- * the text saves as it rests and when the person leaves it, and a toast
- * offers Undo. People who cannot manage the project read it, and a project
- * with nothing written shows them nothing.
- */
 export function ProjectDescription({
   project,
   canEdit,
@@ -40,11 +31,9 @@ export function ProjectDescription({
     doc: markdownToRichText(saved),
   }))
 
-  // What was last written, and what it was when the person started typing.
   const written = useRef(saved)
   const baseline = useRef(saved)
-  // The text the editor itself last made, so a saved copy that matches it
-  // never resets the caret.
+
   const typed = useRef(saved)
   const focused = useRef(false)
   const rest = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -71,8 +60,6 @@ export function ProjectDescription({
     },
   })
 
-  // A change that did not come from this editor (Undo, another tab, the
-  // assistant) replaces the text, unless the person is in the middle of typing.
   useEffect(() => {
     if (focused.current || saved === typed.current) return
     typed.current = saved
@@ -146,7 +133,6 @@ export function ProjectDescription({
   )
 }
 
-/** Puts a description into the cached project list, so the page shows it before the write is read back. */
 function setShown(
   queryClient: ReturnType<typeof useQueryClient>,
   projectId: string,

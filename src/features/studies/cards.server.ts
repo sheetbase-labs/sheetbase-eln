@@ -16,7 +16,7 @@ import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { ProposalChange } from '#/lib/assistant-proposals'
 import type { DataClient } from '#/lib/data-client'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   STUDIES_PROPOSE_TOOL_NAMES,
   STUDY_ADD_EXPERIMENT_TOOL,
@@ -49,13 +49,6 @@ import {
   proposeStudyWorkstreamAddSchema,
 } from './cards'
 import type { StudiesProposeToolName } from './cards'
-
-/**
- * The study and planner cards (see `cards.ts`). Each builder finds what the
- * model named under the signed-in person's own access, by ID as well as by
- * name, and returns a card that says exactly what will change. Nothing is
- * written here.
- */
 
 export function isStudiesProposalTool(
   name: string,
@@ -194,7 +187,6 @@ const studyLink = (id: string): string => `/records/${id}`
 const label = (row: { identifier: string; title: string }): string =>
   `${row.identifier} · ${row.title}`
 
-/** A local date and time the person gave, as the instant it names. */
 const instant = (local: string, timeZone: string): string | null => {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null
   const date = instantFromLocal(local, timeZone)
@@ -204,8 +196,8 @@ const instant = (local: string, timeZone: string): string | null => {
 
 export async function buildStudiesProposal(
   name: StudiesProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

@@ -1,9 +1,3 @@
-/**
- * EXP-05.2 — offline mode UI. Covers the three promises the surface makes:
- * the banner appears offline and names the last sync; an unsynced edit marks
- * its block and cell and appears in the inspector list; a connection-requiring
- * action is disabled with its reason stated.
- */
 import {
   cleanup,
   act,
@@ -252,7 +246,6 @@ describe('unsynced edits', () => {
     expect(list.textContent).toContain('Train C breached the 20 NTU limit.')
     expect(list.textContent).toContain('column-titre · row row-6')
 
-    // The list is the store, not a copy: a new draft appears after refresh.
     await store.putEdit(SCOPE, {
       kind: 'comment',
       sheetInstanceId: 'sheet-1',

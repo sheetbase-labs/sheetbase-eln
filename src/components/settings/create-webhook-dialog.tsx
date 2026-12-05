@@ -28,7 +28,6 @@ import { WEBHOOK_EVENT_OPTIONS } from '#/lib/event-catalogue'
 import { t } from '#/copy'
 import { CreationDialogFooter } from './creation-dialog-footer'
 
-/** The events a webhook can listen for, under their group headings. */
 const eventGroups = WEBHOOK_EVENT_OPTIONS.reduce<
   Array<{
     name: string
@@ -43,8 +42,6 @@ const eventGroups = WEBHOOK_EVENT_OPTIONS.reduce<
   return groups
 }, [])
 
-/** Add an outgoing webhook: where to send, and which events. The signing
- * secret is shown once when it is created, because it can't be read again. */
 export function CreateWebhookDialog({
   workspaceId,
   onClose,

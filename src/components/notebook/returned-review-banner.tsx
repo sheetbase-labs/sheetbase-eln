@@ -19,12 +19,6 @@ import { reviewsDataClient } from '#/lib/reviews'
 import type { ReviewSubmissionWire } from '#/lib/reviews'
 import { useUserNames } from '#/lib/user-names'
 
-/**
- * A review that came back with changes, shown in the notebook where the changes
- * are made. The reviewer's comments live on the review page; this says who sent
- * the notebook back, how many comments are still open, what to do next, and
- * opens them.
- */
 export function ReturnedReviewBanner({
   submission,
   currentUserId,

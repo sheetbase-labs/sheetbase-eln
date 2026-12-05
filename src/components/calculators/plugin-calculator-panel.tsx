@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import {
@@ -22,13 +21,10 @@ import type { ExtensionOperationDeclaration } from '#/lib/extensions/points'
 
 type Calculator = RunnerItem<ExtensionOperationDeclaration>
 
-/** What a calculator's declared fields produce: the plugin's own input object. */
 type PluginInput = Extract<ReadFieldValues, { ok: true }>['input']
 
-/** A returned value, when it is a number: the one kind a result card can show. */
 const pluginNumber = z.number()
 
-/** What the dialog's result card and "Insert" use: the first number the plugin returned. */
 export interface PluginAnswer {
   value: number
   unitLabel: string
@@ -37,18 +33,17 @@ export interface PluginAnswer {
   note?: string
 }
 
-/** What one finished run can show: its first declared number, and the rest. */
 interface PluginRun {
   input: PluginInput
   output: PluginRunAnswer['output']
 }
 
-/**
- * The result card for one run. The first declared output the plugin answered
- * with a number becomes the answer; every declared input and every other
- * returned value is named in the workings, so the card never shows a figure
- * without saying what produced it.
- */
+type PluginRunState =
+  | { status: 'idle' }
+  | { status: 'pending' }
+  | { status: 'error'; error: Error }
+  | { status: 'success'; data: PluginRun }
+
 function pluginAnswer(
   calculator: Calculator,
   run: PluginRun,
@@ -98,11 +93,6 @@ function pluginAnswer(
   }
 }
 
-/**
- * Calculators that installed plugins add. The person picks one, fills in what
- * it asks for and presses Calculate; the plugin's Python runs in the isolated
- * runner and every result it declared comes back here. Nothing is saved.
- */
 export function PluginCalculatorPanel({
   calculators,
   onAnswer,
@@ -114,23 +104,33 @@ export function PluginCalculatorPanel({
   const [values, setValues] = useState<FieldValues>({})
   const active = calculators.find((c) => c.name === name) ?? calculators[0]
   const [missing, setMissing] = useState<string | null>(null)
+  const [run, setRun] = useState<PluginRunState>({ status: 'idle' })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- A calculation writes nothing: this mutation only carries the plugin's answer back, which the panel reads from its own result, so no cached query changes.
-  const run = useMutation({
-    mutationFn: async (input: PluginInput) => ({
-      input,
-      ...(await runPluginCallable({
-        extensionKey: active.extensionKey,
-        itemId: active.id,
+  const runCalculator = async (input: PluginInput) => {
+    setRun({ status: 'pending' })
+
+    try {
+      const data = {
         input,
-      })),
-    }),
-    onSuccess: (data) => onAnswer(pluginAnswer(active, data)),
-  })
+        ...(await runPluginCallable({
+          extensionKey: active.extensionKey,
+          itemId: active.id,
+          input,
+        })),
+      }
 
-  /** Drop the last run and the answer the dialog is showing for it. */
+      setRun({ status: 'success', data })
+      onAnswer(pluginAnswer(active, data))
+    } catch (cause) {
+      setRun({
+        status: 'error',
+        error: cause instanceof Error ? cause : new Error(String(cause)),
+      })
+    }
+  }
+
   function forget() {
-    run.reset()
+    setRun({ status: 'idle' })
     onAnswer(null)
   }
 
@@ -144,11 +144,13 @@ export function PluginCalculatorPanel({
     }
 
     setMissing(null)
-    run.mutate(read.input)
+    void runCalculator(read.input)
   }
 
   const outputs = active.declaration.outputs
-  const result = run.data
+  const result = run.status === 'success' ? run.data : undefined
+  const error = run.status === 'error' ? run.error : undefined
+  const pending = run.status === 'pending'
 
   return (
     <div className="grid gap-3">
@@ -183,26 +185,22 @@ export function PluginCalculatorPanel({
         onChange={(next) => {
           setValues(next)
 
-          if (run.data) forget()
+          if (result) forget()
         }}
       />
       <div>
-        <Button
-          variant="secondary"
-          disabled={run.isPending}
-          onClick={calculate}
-        >
-          {run.isPending
+        <Button variant="secondary" disabled={pending} onClick={calculate}>
+          {pending
             ? t('calculators.plugin.calculating')
             : t('calculators.plugin.calculate')}
         </Button>
       </div>
-      {missing || run.error ? (
+      {missing || error ? (
         <p className="text-label text-danger-text" role="status">
           {missing
             ? t('calculators.plugin.needsInputs', { name: missing })
             : t('calculators.plugin.failed', {
-                reason: run.error?.message ?? '',
+                reason: error?.message ?? '',
               })}
         </p>
       ) : null}

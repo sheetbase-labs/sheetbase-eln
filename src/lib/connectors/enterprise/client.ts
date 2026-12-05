@@ -1,10 +1,3 @@
-/**
- * INT-03 — browser surface for enterprise connector source operations.
- *
- * Thin fetch wrapper over `/api/connectors/source`. All external-system
- * access happens server-side; this module only ships bounded results back
- * (object metadata, schema/table metadata, previews, import receipts).
- */
 import { z } from 'zod'
 import { connectorImportResultSchema } from './adapter'
 import type {

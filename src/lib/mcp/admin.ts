@@ -3,19 +3,6 @@ import { z } from 'zod'
 import type { AiContextActor } from '../ai-context'
 import type { DataClient } from '../data-client'
 
-/**
- * MCP administration read surface.
- *
- * Every call is a personal-token read: a service credential is refused, the
- * caller must hold `admin:read`, and the caller's current workspace role must
- * be owner, admin or steward. PostgreSQL RLS still bounds each table; this is
- * an additional gate, not a replacement for RLS.
- *
- * Reads are deliberately bounded and metadata-only where the underlying row
- * may carry sensitive content (no file text, no pipeline parameters/results,
- * no credential hashes).
- */
-
 export const ADMIN_READ_TOOL_NAME = 'sheetbase.admin.read'
 
 export const ADMIN_RESOURCES = [
@@ -40,7 +27,7 @@ export const adminReadSchema = z.strictObject({
   resource: z.enum(ADMIN_RESOURCES),
   limit: z.number().int().min(1).max(100).default(20),
   offset: z.number().int().min(0).max(10_000).default(0),
-  /** Required only for `comments`; scopes the read to one record. */
+
   recordId: z.string().uuid().optional(),
 })
 
@@ -116,9 +103,6 @@ export async function readAdminResource(
     throw new Error('Administration reads require a personal token.')
   }
 
-  // The RPC is member-readable and returns the caller's workspace members.
-  // Finding the caller by id is the role check; a member without a row is
-  // treated as not a member.
   const members = await context.client.rpc<MemberRow[]>(
     'workspace_members_list',
     {},

@@ -5,11 +5,6 @@ import { NotificationsBell } from '#/components/collaboration/notifications-bell
 import { notificationsQueryKeys } from '#/lib/notifications-data'
 import type { NotificationItem } from '#/lib/notifications-data'
 
-/**
- * WORK-03.3 notification popover. The list is fed by a query, so stories
- * seed the cache with static items; the popover opens on the trigger, and
- * the row links resolve through the Storybook TanStack router.
- */
 function item(overrides: Partial<NotificationItem> = {}): NotificationItem {
   return {
     id: 'n1',
@@ -82,10 +77,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Two unread items, so the unread dot shows on the trigger. */
 export const Unread: Story = {}
 
-/** Everything read: no dot, and “Mark all read” is disabled. */
 export const AllRead: Story = {
   decorators: [
     (Story) => (
@@ -114,7 +107,6 @@ export const Empty: Story = {
   ],
 }
 
-/** A long body truncates on one line inside the popover. */
 export const LongBody: Story = {
   decorators: [
     (Story) => (

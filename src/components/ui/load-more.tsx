@@ -4,22 +4,8 @@ import { Button } from './button'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/** How far before the end of the list the next page starts to load, so a
- * reader scrolling at speed rarely reaches the bottom. */
 const PRELOAD_MARGIN_PX = 480
 
-/**
- * The tail of a growing-window list: a cursor page, a raised `limit`, a
- * continuation token. The next page loads by itself as the tail scrolls into
- * view, so a reader never has to count what is loaded or ask for more.
- *
- * The control only shows something when it is working or has failed: a quiet
- * "Loading…" while a page is read, and the error with a retry when it was not.
- * Where the browser cannot watch for the tail (no `IntersectionObserver`) a
- * "Load more" button stands in.
- *
- * The state a screen is in is the caller's (`hasMore`, `loading`, `error`).
- */
 export function LoadMore({
   label,
   hasMore,
@@ -28,15 +14,10 @@ export function LoadMore({
   onLoadMore,
   className,
 }: {
-  /** Accessible name for the landmark, e.g. "Search results". */
   label: string
   hasMore: boolean
   loading?: boolean
-  /**
-   * What to say when the last read failed. Given, the control becomes the
-   * retry; the screen supplies the words, because it is the screen that knows
-   * what failed.
-   */
+
   error?: React.ReactNode
   onLoadMore: () => void
   className?: string
@@ -50,8 +31,6 @@ export function LoadMore({
     onLoadMoreRef.current = onLoadMore
   })
 
-  // Watch again after every page: a short page can leave the tail still in
-  // view, and a fresh observer reports that straight away.
   useEffect(() => {
     const el = tail.current
 

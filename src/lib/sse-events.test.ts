@@ -11,7 +11,6 @@ import {
 import type { ChangeEventWire, SseDeps } from './sse-events'
 import { mapChangeEventRow } from './sse-subscribe'
 
-/** Holder for a live callback that `subscribe` replaces once the stream starts. */
 interface LiveEventHolder {
   cb: (event: ChangeEventWire) => void
 }
@@ -93,11 +92,6 @@ async function readStream(response: Response): Promise<string> {
   return out + decoder.decode()
 }
 
-/**
- * Read chunks until `predicate(body)` is true or the stream closes, then
- * cancel the reader and return what was collected. Avoids waiting on
- * heartbeat-kept-alive streams that never close naturally.
- */
 async function readUntil(
   response: Response,
   predicate: (body: string) => boolean,
@@ -260,7 +254,7 @@ describe('handleSseRequest — stream', () => {
           hasMore: false,
           earliestAvailableSeq: 1,
         }),
-        // No live events; unsubscribe immediately is fine.
+
         subscribe: async () => () => {},
       }),
       { heartbeatIntervalMs: 100_000, sessionCheckIntervalMs: 100_000 },
@@ -333,8 +327,6 @@ describe('handleSseRequest — stream', () => {
   })
 
   it('forwards live events after replay, skipping duplicates already replayed', async () => {
-    // Holder for the live callback; starts as a no-op so it is always
-    // callable. subscribe() replaces it with the real onEvent.
     const live: LiveEventHolder = {
       cb: () => {},
     }
@@ -358,16 +350,15 @@ describe('handleSseRequest — stream', () => {
       { heartbeatIntervalMs: 100_000, sessionCheckIntervalMs: 100_000 },
     )
 
-    // Drain the stream in parallel; deliver live events once replay done.
     const bodyPromise = readUntil(response, (b) => b.includes('id: 2'))
-    // Wait a tick for start() to subscribe and finish replay before delivering.
+
     await new Promise((r) => setTimeout(r, 20))
-    live.cb(event(1)) // duplicate of replayed seq 1 → must be dropped
-    live.cb(event(2)) // new → forwarded
+    live.cb(event(1))
+    live.cb(event(2))
     const body = await bodyPromise
     expect(body).toContain('id: 1')
     expect(body).toContain('id: 2')
-    // No second id: 1 line beyond the single replay delivery.
+
     const occurrences = (body.match(/id: 1\b/g) ?? []).length
     expect(occurrences).toBe(1)
   })
@@ -393,7 +384,6 @@ describe('handleSseRequest — stream', () => {
         isSessionValid: async () => {
           sessionChecks++
 
-          // Expire on the first check.
           return false
         },
       }),

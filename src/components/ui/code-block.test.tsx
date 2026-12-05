@@ -5,13 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Toaster, toast } from '#/components/ui/sonner'
 import { CodeBlock, codeText } from './code-block'
 
-/**
- * The code block treats its payload as text: it is never executed or
- * interpreted, content that is not valid UTF-16 renders as visibly broken text
- * rather than throwing, and the payload can be copied out — which is what the
- * JSON dumps are for.
- */
-
 afterEach(() => {
   cleanup()
   toast.dismiss()
@@ -19,7 +12,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** The block with the app's real toast surface, so what it says is on screen. */
 function renderWithToaster(element: React.ReactElement) {
   return render(
     <>
@@ -184,7 +176,6 @@ describe('CodeBlock', () => {
     ).toBeTruthy()
     expect(screen.queryByText('Copied')).toBeNull()
 
-    // An empty payload has nothing to hand over.
     rerender(<CodeBlock code="   " label="Payload" />)
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
   })

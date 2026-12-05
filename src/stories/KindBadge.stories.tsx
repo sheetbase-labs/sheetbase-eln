@@ -3,10 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { KindBadge } from '#/components/review/revision-diff-review'
 import { Badge } from '#/components/ui/badge'
 
-/**
- * The badge naming what a change did. The four kinds are the canonical set,
- * each with its own icon and tone.
- */
 const meta = {
   title: 'Review/Kind badge',
   component: KindBadge,
@@ -20,7 +16,6 @@ type Story = StoryObj<typeof meta>
 
 export const Modified: Story = {}
 
-/** All four kinds together, which is how a diff legend reads. */
 export const AllKinds: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-2">

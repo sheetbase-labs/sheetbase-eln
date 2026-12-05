@@ -1,9 +1,3 @@
-/**
- * Where a sample sits: a position in a box, from the storage tree under
- * Settings → Storage and labels. A box is a grid; a position is a cell in it
- * and holds one sample. The database keeps the count (`storage_positions`), so
- * a freezer that still holds a sample cannot be archived.
- */
 import type { DataClient } from '#/lib/data-client'
 import {
   fetchStorageTree,
@@ -24,9 +18,9 @@ export interface BoxChoice {
   cols: number
   held: number
   free: number
-  /** The names above the box, outermost first: site, room, unit, shelf, rack. */
+
   above: string[]
-  /** Site / Room / Unit / … / Box */
+
   path: string
 }
 
@@ -35,20 +29,18 @@ export interface PositionCell {
   boxId: string
   rowIndex: number
   colIndex: number
-  /** A1, B7 … */
+
   label: string
   status: PositionStatus
   occupant: { id: string; identifier: string; title: string | null } | null
 }
 
-/** Where a sample is going: a position in a box, or a place typed in. */
 export type PlaceChoice =
   | { kind: 'position'; position: PositionCell; box: BoxChoice }
   | { kind: 'text'; text: string }
 
 export type PositionChoice = Extract<PlaceChoice, { kind: 'position' }>
 
-/** The words for a choice, the way the sample's location will read. */
 export function describePlace(choice: PlaceChoice | null): string {
   if (!choice) return ''
 
@@ -59,12 +51,10 @@ export function describePlace(choice: PlaceChoice | null): string {
   )
 }
 
-/** Letters down the side of a box: 0 → A, 25 → Z. */
 export function rowLetter(rowIndex: number): string {
   return String.fromCharCode(65 + rowIndex)
 }
 
-/** Every box a sample can be put in: not archived, nor inside something archived. */
 export function boxChoices(tree: StorageTree): BoxChoice[] {
   return tree.nodes
     .filter(
@@ -108,7 +98,6 @@ interface PositionRow {
   occupied_record_id: string | null
 }
 
-/** The positions of one box, with who sits in each occupied one. */
 export async function fetchBoxPositions(
   client: DataClient,
   boxId: string,
@@ -157,7 +146,6 @@ export async function fetchBoxPositions(
   })
 }
 
-/** The first free position reading along the rows, or null when the box is full. */
 export function firstFreePosition(
   cells: readonly PositionCell[],
 ): PositionCell | null {
@@ -168,10 +156,6 @@ export function firstFreePosition(
   )
 }
 
-/**
- * Free positions to fill, in reading order, starting from the first free one.
- * Used by bulk registration, which files a list of new tubes in one go.
- */
 export function freePositions(
   cells: readonly PositionCell[],
   count: number,
@@ -204,7 +188,6 @@ export async function moveSampleToPosition(
   )
 }
 
-/** Files samples whose typed place names exactly one free position. */
 export async function matchSampleLocations(
   client: DataClient,
   workspaceId: string,
@@ -220,7 +203,6 @@ export const positionKeys = {
   box: (boxId: string) => ['storage-positions', 'box', boxId] as const,
 }
 
-/** The position a sample holds now, if it is filed in one. */
 export async function fetchSamplePosition(
   client: DataClient,
   recordId: string,

@@ -8,11 +8,6 @@ import {
   CollapsibleTrigger,
 } from './collapsible'
 
-/**
- * The disclosure contract six sites now depend on: the control states whether
- * the panel is open, and the panel is associated with it.
- */
-
 afterEach(cleanup)
 
 function Disclosure() {

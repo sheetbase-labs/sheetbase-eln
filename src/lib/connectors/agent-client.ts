@@ -1,18 +1,13 @@
-/**
- * The browser's side of the folder-agent download and its check-in status
- * (`/api/connectors/agent`).
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
 import type { AgentSystem, LiveSourceInput, RobotInput } from './agent-package'
 
 export interface AgentStatus {
-  /** A token for an agent has been made and not replaced. */
   downloaded: boolean
-  /** The last time the agent signed in, if ever. */
+
   lastSeenAt: string | null
-  /** It signed in recently enough to be running. */
+
   running: boolean
 }
 
@@ -61,7 +56,6 @@ export async function fetchAgentStatus(
   return agentStatusSchema.parse(await response.json())
 }
 
-/** Is the live-readings agent for this instrument running? */
 export async function fetchLiveAgentStatus(
   instrumentId: string,
   fetchImpl: typeof fetch = fetch,
@@ -76,7 +70,6 @@ export async function fetchLiveAgentStatus(
   return agentStatusSchema.parse(await response.json())
 }
 
-/** Is the robot agent for this instrument running? */
 export async function fetchRobotAgentStatus(
   instrumentId: string,
   fetchImpl: typeof fetch = fetch,
@@ -91,7 +84,6 @@ export async function fetchRobotAgentStatus(
   return agentStatusSchema.parse(await response.json())
 }
 
-/** The robot agent: how it reaches the robot, with its access key already in. */
 export async function downloadRobotAgent(
   input: { instrumentId: string; system: AgentSystem; robot: RobotInput },
   fetchImpl: typeof fetch = fetch,
@@ -99,7 +91,6 @@ export async function downloadRobotAgent(
   return downloadZip(input, fetchImpl)
 }
 
-/** Asks for the zip and hands it to the browser as a file download. */
 export async function downloadAgent(
   input: { connectorId: string; system: AgentSystem; folder: string },
   fetchImpl: typeof fetch = fetch,
@@ -107,7 +98,6 @@ export async function downloadAgent(
   return downloadZip(input, fetchImpl)
 }
 
-/** The live-readings agent: where the readings come from, no results folder. */
 export async function downloadLiveAgent(
   input: {
     instrumentId: string

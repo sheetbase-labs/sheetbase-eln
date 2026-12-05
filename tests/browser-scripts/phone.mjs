@@ -1,15 +1,3 @@
-// Phone and tablet shell checks, ported from sheetbase-app-3's tests/phone.mjs.
-//
-// The ELN runs on its own data: identifiers come from the same-origin /api/db
-// proxy (helpers.discover), not fixtures. Behaviours checked: the phone bottom
-// bar (Today, Scan, Inbox), the Scan screen resolving a real identifier, the
-// navigation drawer, the inspector and dialogs as bottom sheets, the tablet
-// drawer and the laptop icon rail.
-//
-// MOB-02's bench flows are covered at phone width: the withdraw dialog and its
-// numeric keypad, and the record-a-reading form against the seeded bench
-// dataset. The reading is never submitted, so a repeatable suite does not
-// consume the four planned rows it renders.
 import { chromium } from 'playwright'
 
 import { base, check, discover } from './helpers.mjs'
@@ -38,8 +26,7 @@ const track = (page) => {
 const go = async (page, path) => {
   await page.goto(base + path, { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(1200)
-  // The TanStack Devtools trigger sits bottom-right in dev and overlaps the
-  // phone bottom bar. It is not part of the product; remove it for the suite.
+
   await page.evaluate(() => {
     for (const b of document.querySelectorAll('button')) {
       if (b.querySelector('img[alt="TanStack Devtools"]')) {
@@ -49,7 +36,6 @@ const go = async (page, path) => {
   })
 }
 
-// ---- Phone (390) -----------------------------------------------------------
 const phone = await b.newContext({
   viewport: { width: 390, height: 844 },
   isMobile: true,
@@ -148,7 +134,6 @@ check(
 )
 await p.keyboard.press('Escape')
 
-// ---- MOB-02: bench withdraw and record-a-reading at phone width ------------
 if (ids.sample) {
   await go(p, `/samples/${ids.sample}/usage`)
   const openWithdraw = p.getByRole('button', { name: 'Withdraw volume…' })
@@ -159,10 +144,7 @@ if (ids.sample) {
   await openWithdraw.tap()
   await p.waitForTimeout(500)
   const withdrawDialog = p.getByRole('dialog')
-  check(
-    await withdrawDialog.isVisible(),
-    'Withdraw: the dialog opens on phone',
-  )
+  check(await withdrawDialog.isVisible(), 'Withdraw: the dialog opens on phone')
   const wbox = await withdrawDialog.boundingBox()
   check(
     wbox &&
@@ -183,15 +165,13 @@ if (ids.sample) {
     (await withdrawDialog.locator('input').first().inputValue()) === '7',
     'Withdraw: the keypad enters a volume',
   )
-  // Close without submitting: a withdrawal consumes the sample quantity.
+
   await p.keyboard.press('Escape')
   check(
-    await withdrawDialog
-      .waitFor({ state: 'hidden', timeout: 3000 })
-      .then(
-        () => true,
-        () => false,
-      ),
+    await withdrawDialog.waitFor({ state: 'hidden', timeout: 3000 }).then(
+      () => true,
+      () => false,
+    ),
     'Withdraw: closes without submitting',
   )
 } else {
@@ -199,9 +179,11 @@ if (ids.sample) {
 }
 
 await go(p, '/readings/new')
-check(p.url().endsWith('/readings/new'), 'Reading: /readings/new opens on phone')
-// The form renders four native selects in order: sample, dataset, planned row,
-// measurement. Native selects expose role=combobox.
+check(
+  p.url().endsWith('/readings/new'),
+  'Reading: /readings/new opens on phone',
+)
+
 const selects = p.getByRole('combobox')
 const sampleSelect = selects.nth(0)
 const datasetSelect = selects.nth(1)
@@ -246,11 +228,7 @@ check(
   await p.getByRole('button', { name: /Save reading/ }).isEnabled(),
   'Reading: the form is operable (Save enables)',
 )
-// Deliberately no submit: filling a planned row consumes it, and the seeded
-// bench dataset only has four (SMP-2231..SMP-2234), so a repeating suite would
-// exhaust them. This stays a read-only operability check.
 
-// ---- Tablet (834) ----------------------------------------------------------
 const tablet = await b.newContext({
   viewport: { width: 834, height: 1112 },
   hasTouch: true,
@@ -264,7 +242,6 @@ check(
   'Tablet: hamburger opens the navigation drawer',
 )
 
-// ---- Laptop (1100) ---------------------------------------------------------
 const laptop = await b.newContext({ viewport: { width: 1100, height: 800 } })
 p = await laptop.newPage()
 track(p)

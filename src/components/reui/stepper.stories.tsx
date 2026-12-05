@@ -10,22 +10,6 @@ import {
   StepperTrigger,
 } from '#/components/reui/stepper'
 
-/**
- * The ReUI `stepper` candidate (`src/components/reui/stepper.tsx`), installed
- * from the pinned base-nova registry and composed the way its own API intends.
- *
- * It is a wizard-navigation primitive, not the product's progress row: the
- * steps are buttons that change the active step (a roving tab stop), the
- * wrapper is a `role="tablist"`, `StepperNav` renders a `<nav>`, and its states
- * are active / completed / inactive — there is no failed step. The comparison
- * that declined it for the import flow is in
- * `docs/knowledge/design/component-comparison-record.md` (row 2), and the
- * measurements it rests on are pinned in
- * `src/components/component-compare/component-compare.a11y.test.tsx` (S1).
- *
- * Kept as a story so the declined candidate stays reviewable in the repository
- * rather than only in the record's prose.
- */
 const STEPS = ['Upload', 'Map columns', 'Review and import']
 
 function Row({ active }: { active: number }) {
@@ -69,8 +53,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Part-way through: step one completed, step two active, step three inactive. */
 export const InProgress: Story = { render: () => <Row active={2} /> }
 
-/** Every step completed. */
 export const Completed: Story = { render: () => <Row active={4} /> }

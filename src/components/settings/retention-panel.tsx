@@ -1,8 +1,3 @@
-/**
- * Settings > Retention and holds: how long records of each model are kept, the
- * records now due for archiving, and the legal holds that freeze records.
- * Everything here is a lab choice, switched on under General.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'

@@ -15,7 +15,7 @@ interface ShortcutContextValue {
   scope: ShortcutScope
   registerScope: (id: string, scope: ShortcutScope) => () => void
   registry: ReturnType<typeof createShortcutRegistry>
-  /** Register route-scoped definitions; returns an unregister function. */
+
   register: (id: string, definitions: ShortcutDefinition[]) => () => void
 }
 
@@ -23,8 +23,6 @@ const ShortcutContext = React.createContext<ShortcutContextValue | null>(null)
 
 const SEQUENCE_TIMEOUT_MS = 1500
 
-/** A notebook is a page you type into, so its bare-letter workspace shortcuts
- * (create, go-to, pane keys) stand down there and keep their modifier forms. */
 function typesIntoPage(
   definition: { scope: string; keys: string[] },
   scope: string,
@@ -36,12 +34,6 @@ function typesIntoPage(
   )
 }
 
-/**
- * Single keydown listener for the whole app (SHELL-03). Shortcuts are matched
- * in the active scope (plus `global`); sequences like `g h` buffer for a short
- * time. Shortcuts are suppressed inside text inputs and contenteditable unless
- * the definition sets `allowInInput`.
- */
 export function ShortcutProvider({
   definitions,
   children,
@@ -69,8 +61,6 @@ export function ShortcutProvider({
     [],
   )
 
-  // Route-scoped definitions (SHELL-03.3): screens register their list,
-  // notebook and review shortcuts while they are mounted.
   const [scoped, setScoped] = React.useState<
     Record<string, ShortcutDefinition[]>
   >({})
@@ -96,9 +86,6 @@ export function ShortcutProvider({
     [],
   )
 
-  // A nested provider (a workspace pane) listens only for its own keys, but
-  // still lists the enclosing app's shortcuts so help pages and the shortcuts
-  // dialog read the same inside a pane.
   const parent = React.useContext(ShortcutContext)
   const inherited = parent?.registry.definitions
 
@@ -126,31 +113,28 @@ export function ShortcutProvider({
     [allDefinitions],
   )
 
-  const pending = React.useRef<{ steps: string[]; index: number }>({
+  const pending = React.useRef<{
+    steps: string[]
+    index: number
+    expires: number
+  }>({
     steps: [],
     index: 0,
+    expires: 0,
   })
 
-  const timer = React.useRef<number | null>(null)
-
-  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- The cleanup returned at the end of this effect removes the capture listener and clears the pending-sequence timer.
   React.useEffect(() => {
     if (!enabled) return
     const platform = currentPlatform()
 
     function clearPending() {
-      pending.current = { steps: [], index: 0 }
-
-      if (timer.current !== null) {
-        window.clearTimeout(timer.current)
-        timer.current = null
-      }
+      pending.current = { steps: [], index: 0, expires: 0 }
     }
 
     function onKeyDown(event: KeyboardEvent) {
-      // Modal primitives own overlay keys, especially Escape. Capture gives
-      // the registered grid actions priority over the engine's different
-      // Enter behaviour; unregistered keys continue to the control normally.
+      if (pending.current.expires > 0 && Date.now() >= pending.current.expires)
+        clearPending()
+
       if (
         event.defaultPrevented ||
         event.isComposing ||
@@ -180,7 +164,6 @@ export function ShortcutProvider({
         return
       }
 
-      // Continue a sequence in progress.
       if (pending.current.steps.length > 0) {
         const next = pending.current.index
 
@@ -219,7 +202,7 @@ export function ShortcutProvider({
           } else {
             pending.current.steps.push(event.key)
             pending.current.index += 1
-            timer.current = window.setTimeout(clearPending, SEQUENCE_TIMEOUT_MS)
+            pending.current.expires = Date.now() + SEQUENCE_TIMEOUT_MS
           }
 
           return
@@ -228,7 +211,6 @@ export function ShortcutProvider({
         clearPending()
       }
 
-      // Single-binding shortcuts.
       const match = active.find((definition) =>
         definition.keys.some(
           (key) => !key.includes(' ') && stepMatches(event, key, platform),
@@ -243,7 +225,6 @@ export function ShortcutProvider({
         return
       }
 
-      // Start a sequence.
       const starts = active.filter((definition) =>
         definition.keys.some((key) => {
           const steps = sequenceSteps(key)
@@ -255,8 +236,11 @@ export function ShortcutProvider({
       if (starts.length > 0) {
         event.preventDefault()
         event.stopPropagation()
-        pending.current = { steps: [event.key], index: 1 }
-        timer.current = window.setTimeout(clearPending, SEQUENCE_TIMEOUT_MS)
+        pending.current = {
+          steps: [event.key],
+          index: 1,
+          expires: Date.now() + SEQUENCE_TIMEOUT_MS,
+        }
       }
     }
 
@@ -291,11 +275,6 @@ export function useShortcutScope(scope: ShortcutScope) {
   }, [registerScope, id, scope])
 }
 
-/**
- * Registers route-scoped shortcuts (SHELL-03.3) for as long as the calling
- * component is mounted. Pass a `useMemo`-stable array; the definitions are
- * merged into the active scope by the single provider listener.
- */
 export function useRegisterShortcuts(definitions: ShortcutDefinition[]) {
   const context = React.useContext(ShortcutContext)
   const register = context?.register

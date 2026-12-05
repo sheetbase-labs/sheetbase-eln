@@ -171,9 +171,6 @@ function renderWithQuery(ui: ReactNode) {
 }
 
 describe('SignNotebookDialog', () => {
-  // R5-NOTE-02: the Notebook flow now renders the one shared ESignDialog. The
-  // step-up and the sign_revision write are unchanged; this pins the shared
-  // affordances (attestation statement + server time) onto the flow.
   it('renders the shared e-sign dialog affordances', async () => {
     renderWithQuery(
       <SignNotebookDialog
@@ -420,8 +417,7 @@ describe('SignNotebookDialog', () => {
         /Re-enter your local signing password for this signature/,
       ),
     ).toBeTruthy()
-    // The signature is tied to the submitted version; the hash stays out of
-    // the way, and the dialog still says what is being signed.
+
     expect(screen.getByText('The version submitted for review')).toBeTruthy()
     expect(screen.queryByText('abc123digest')).toBeNull()
   })
@@ -539,7 +535,7 @@ describe('SignNotebookDialog', () => {
         .getByRole('link', { name: 'Open signature settings' })
         .getAttribute('href'),
     ).toBe('/settings/account/signature?returnTo=%2F%3Freopen%3Dsign')
-    // No password field and no Sign button: the attempt cannot be started.
+
     expect(screen.queryByLabelText('Signing password')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sign' })).toBeNull()
     expect(transport.mock.calls.map(([url]) => url)).not.toContain(

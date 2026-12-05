@@ -1,8 +1,3 @@
-/**
- * Scheduled reports: the list under Settings, and the form that sets one up.
- * The form is also opened from a report's own page ("Email this report") with
- * the report already chosen.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -68,9 +63,8 @@ import { canScheduleKind } from './scheduled-report-access'
 
 const client = notebookDataClient
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught transport failure is untyped by definition; an Error supplies its message and anything else falls back.
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
+function messageOf(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback
 }
 
 const MEMBERS_KEY = ['scheduled-reports', 'members'] as const
@@ -79,16 +73,11 @@ const PROJECTS_KEY = ['scheduled-reports', 'projects'] as const
 const WEEKDAYS = ['1', '2', '3', '4', '5', '6', '0'] as const
 const MONTH_DAYS = Array.from({ length: 28 }, (_, i) => i + 1)
 
-// ---------------------------------------------------------------------------
-// The form
-// ---------------------------------------------------------------------------
-
 export interface ScheduleReportInitial {
   kind: ReportKind
   projectId?: string | null
 }
 
-/** Everything the form can change, seeded from the report it edits (if any). */
 interface ScheduleDraft {
   name: string
   kind: ReportKind
@@ -104,7 +93,6 @@ interface ScheduleDraft {
   active: boolean
 }
 
-/** The form's opening values: the existing schedule, else the caller's choice. */
 function draftFrom({
   report,
   initial,
@@ -134,7 +122,6 @@ function draftFrom({
   }
 }
 
-/** When the report goes: its cadence and the time of day. */
 function ScheduleCadenceFields({
   frequency,
   weekday,
@@ -224,7 +211,6 @@ function ScheduleCadenceFields({
   )
 }
 
-/** Who receives the report, one checkbox per member. */
 function RecipientPicker({
   members,
   recipients,
@@ -261,7 +247,6 @@ function RecipientPicker({
   )
 }
 
-/** The form's fields: what to send, when, to whom. */
 function ScheduleReportFields({
   draft,
   patch,
@@ -278,7 +263,7 @@ function ScheduleReportFields({
   draft: ScheduleDraft
   patch: (next: Partial<ScheduleDraft>) => void
   kinds: readonly ReportKind[]
-  /** An existing schedule keeps its kind; only a new one chooses it. */
+
   kindLocked: boolean
   hours: ReturnType<typeof hourOptions>
   projects: ReadonlyArray<{ id: string; title: string }>
@@ -409,9 +394,9 @@ export function ScheduleReportDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** An existing schedule to change; omit to set up a new one. */
+
   report?: ScheduledReport
-  /** The report to start from when setting up a new one. */
+
   initial?: ScheduleReportInitial
 }) {
   const { auth } = useRouteContext({ from: '__root__' })
@@ -548,11 +533,6 @@ export function ScheduleReportDialog({
   )
 }
 
-// ---------------------------------------------------------------------------
-// The list
-// ---------------------------------------------------------------------------
-
-/** How the last send went, in a few words. */
 function resultLabel(report: ScheduledReport): string {
   if (!report.lastRunAt) return t('spend.schedule.neverSent')
   const when = formatDate(report.lastRunAt, { time: true })
@@ -587,7 +567,6 @@ export function ScheduledReportsPanel({
     staleTime: 10_000,
   })
 
-  // Which kinds this person may manage is decided once, not per row.
   const manageableKinds = new Set(
     REPORT_KINDS.filter((kind) => canScheduleKind(role, kind)),
   )

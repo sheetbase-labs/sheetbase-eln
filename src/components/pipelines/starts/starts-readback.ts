@@ -1,5 +1,3 @@
-/** The rules as a short paragraph of plain sentences, so a person can check
- * them without reading the form. Pure, so the card and the tab say the same. */
 import { t } from '#/copy'
 import type { StartRules } from '#/lib/pipelines/start-rules'
 
@@ -10,7 +8,6 @@ const joinWords = (parts: string[], word: string): string =>
     ? (parts[0] ?? '')
     : `${parts.slice(0, -1).join(', ')} ${word} ${parts[parts.length - 1]}`
 
-/** What has to hold before a start becomes a run, in words; empty for none. */
 export function conditionWords(rules: StartRules): string {
   const parts: string[] = []
 

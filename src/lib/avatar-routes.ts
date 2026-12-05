@@ -1,14 +1,3 @@
-/**
- * Profile photo byte routes. The photo is a person's own: it is stored through
- * the same object-storage layer as files, and its pointer lives on the
- * caller's `user_preferences` row, set and cleared by RPCs that take the user
- * from the request claims. Co-members of the caller's workspace can read it.
- *
- * - `PUT /api/avatars/me` stores a new photo (PNG, JPEG or WebP, up to
- *   `AVATAR_MAX_BYTES`) and removes the one it replaces.
- * - `DELETE /api/avatars/me` removes the photo.
- * - `GET /api/avatars/{userId}` serves a photo.
- */
 import { webcrypto } from 'node:crypto'
 
 import { z } from 'zod'
@@ -23,12 +12,10 @@ import {
 import type { SessionAuthDeps } from '#/lib/request-auth'
 import { logger } from '#/lib/logger'
 
-/** The cropped photo the browser sends is far smaller; this is the hard cap. */
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024
 
 export type AvatarMediaType = 'image/png' | 'image/jpeg' | 'image/webp'
 
-/** Reads the image type from the leading bytes, never from the request. */
 export function sniffAvatarType(bytes: Uint8Array): AvatarMediaType | null {
   const at = (index: number) => bytes[index]
 
@@ -61,7 +48,6 @@ export function sniffAvatarType(bytes: Uint8Array): AvatarMediaType | null {
   return null
 }
 
-/** `avatars/<userId>/<random32hex>`; the database checks the same shape. */
 export function avatarStorageKey(userId: string): string {
   return `avatars/${userId}/${webcrypto.randomUUID().replace(/-/g, '')}`
 }
@@ -113,7 +99,6 @@ function previousKey<Body>(body: Body): string | null {
   return z.string().startsWith('avatars/').safeParse(body).data ?? null
 }
 
-/** The message from a caught throw, whose type JavaScript does not narrow. */
 function messageOf<Cause>(cause: Cause): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -127,7 +112,6 @@ async function removeQuietly(storage: ObjectStorage, key: string | null) {
   })
 }
 
-/** `PUT` and `DELETE /api/avatars/me`. */
 export async function handleMyAvatar(
   request: Request,
   deps: SessionAuthDeps,
@@ -208,7 +192,6 @@ export async function handleMyAvatar(
   })
 }
 
-/** `GET /api/avatars/{userId}`. */
 export async function handleAvatarDownload(
   request: Request,
   userId: string,
@@ -239,8 +222,6 @@ export async function handleAvatarDownload(
   if (!head) return requestErrorResponse(404, 'not_found', 'No photo.')
   const { stream, byteSize } = await storage.getStream(row.storage_key)
 
-  // The client asks with `?v=<version>`, which changes with every new photo,
-  // so a long private cache never shows a stale one.
   return new Response(stream, {
     status: 200,
     headers: {

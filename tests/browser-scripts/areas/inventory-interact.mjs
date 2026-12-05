@@ -1,5 +1,3 @@
-// Inventory interaction suite: samples detail tabs and the materials registry
-// tabs (ported from sheetbase-app-3 tests/areas/inventory-interact.mjs).
 import { check, discover, done, go, launch } from '../helpers.mjs'
 
 const ids = await discover()

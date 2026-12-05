@@ -1,14 +1,3 @@
-/**
- * Joining the design workspace as its lead scientist. The seed's own person
- * (Gareth P.) owns Process Development and its projects; whoever joins gets
- * the same standing: owner of the workspace, the same project access, groups,
- * favourites and followed items. Without the project access, Projects,
- * Experiments and every list or page built on them would be empty for them,
- * because a project's records are read only through a project access grant.
- *
- * Both ways in use it: the Demo workspace a person asks for in lab setup, and
- * the auth-free development user that `pnpm db:seed --design` signs in as.
- */
 import { sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 

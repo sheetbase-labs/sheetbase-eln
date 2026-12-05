@@ -1,7 +1,3 @@
-/**
- * Rules in words, and the checks a rule form makes before it asks the database
- * (which checks again). Pure: no data is read here.
- */
 import { t } from '#/copy'
 import type {
   ContractMode,
@@ -18,7 +14,6 @@ export const isFieldRule = (kind: ContractRuleKind): boolean =>
 
 const RANK: Record<ContractStatus, number> = { pass: 0, warning: 1, fail: 2 }
 
-/** The worse of two standings; "not checked" (null) is the best. */
 export function worseStatus(
   a: ContractStatus | null | undefined,
   b: ContractStatus | null | undefined,
@@ -30,7 +25,6 @@ export function worseStatus(
   return RANK[a] >= RANK[b] ? a : b
 }
 
-/** A quantity of minutes as the biggest whole unit: "2 days", "90 minutes". */
 export function describeMinutes(minutes: number): string {
   if (minutes % 1440 === 0)
     return t('contracts.duration.days', { count: minutes / 1440 })
@@ -41,7 +35,6 @@ export function describeMinutes(minutes: number): string {
   return t('contracts.duration.minutes', { count: minutes })
 }
 
-/** "0 to 100", "at least 5", "at most 9". */
 export function describeLimits(
   min: number | undefined,
   max: number | undefined,
@@ -56,7 +49,6 @@ export function describeLimits(
   return ''
 }
 
-/** What a rule asks for, in a phrase. */
 export function describeRule(rule: ContractRule): string {
   switch (rule.kind) {
     case 'required':
@@ -96,7 +88,6 @@ export function statusLabel(status: ContractStatus | null | undefined): string {
     : t('contracts.status.unchecked')
 }
 
-/** What a rule found, in a phrase. `limit` is what the rule asked for. */
 export function describeFinding(
   result: ContractRuleResult,
   rule: ContractRule | undefined,
@@ -149,7 +140,6 @@ export function describeFinding(
   }
 }
 
-/** A form's text for one rule, before it is a rule. */
 export interface RuleDraft {
   kind: ContractRuleKind
   field: string
@@ -185,7 +175,6 @@ function num(text: string): number | undefined {
   return Number.isFinite(n) ? n : Number.NaN
 }
 
-/** Why a draft cannot be a rule yet, or null when it can. */
 export function draftProblem(draft: RuleDraft): string | null {
   if (isFieldRule(draft.kind) && !draft.field)
     return t('contracts.problem.needsField')
@@ -248,7 +237,6 @@ export function splitUnits(text: string): string[] {
     .filter(Boolean)
 }
 
-/** The rule a valid draft stands for. The id is made by the database. */
 export function draftToRule(draft: RuleDraft, id?: string): ContractRule {
   const rule: ContractRule = {
     id: id ?? '',
@@ -309,7 +297,6 @@ export function ruleToDraft(rule: ContractRule): RuleDraft {
   return draft
 }
 
-/** The same rule twice would only repeat itself: is this one already there? */
 export function sameRule(a: ContractRule, b: ContractRule): boolean {
   return (
     a.kind === b.kind &&
@@ -322,7 +309,6 @@ export function sameRule(a: ContractRule, b: ContractRule): boolean {
   )
 }
 
-/** The model a contract belongs to, as the target the client functions take. */
 export function contractTarget(contract: {
   datasetSchemaId: string | null
   recordModelKey: string | null

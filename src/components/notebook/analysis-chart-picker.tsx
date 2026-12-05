@@ -15,18 +15,11 @@ import {
   fetchAnalysisViews,
 } from '#/lib/analysis-studio-data'
 
-/**
- * Adds a saved chart to an analysis block. The chart is one of the workspace's
- * saved chart views; it joins the block's statistic when one is chosen, or
- * becomes the whole analysis when none is. Choosing saves a new analysis that
- * holds the chart, so the saved view and the statistic are left as they were.
- */
 export function AnalysisChartPicker({
   statistic,
   disabled = false,
   onComposed,
 }: {
-  /** The saved analysis the block uses now, if any. */
   statistic: Pick<AnalysisDefinitionWire, 'id' | 'name'> | null
   disabled?: boolean
   onComposed: (definition: AnalysisDefinitionWire) => void

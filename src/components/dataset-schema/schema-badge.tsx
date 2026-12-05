@@ -1,9 +1,3 @@
-/**
- * SCI-010 Phase 3: Bound schema badge + upgrade indicator for the sheet
- * editor header. Shows the bound schema name and revision, and an
- * "Upgrade available" indicator when a newer published revision exists.
- */
-
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import { Badge } from '#/components/ui/badge'

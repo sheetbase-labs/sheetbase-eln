@@ -1,17 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
-/**
- * Data request instrumentation for the dev toolbar: a log of recent requests
- * with timings, and optional simulated latency or failure so a developer can
- * feel a slow or broken API. Inert (a plain pass-through) unless the toolbar is
- * active, and never runs on the server.
- */
 export interface DevRequest {
   id: number
   method: string
   path: string
-  /** HTTP status, or 0 for a request that failed before a response. */
+
   status: number
   ms: number
   simulated: boolean
@@ -19,7 +13,7 @@ export interface DevRequest {
 
 export interface DevNetworkSettings {
   latencyMs: number
-  /** 0 to 1: the share of requests answered with a simulated 503. */
+
   failRate: number
   offline: boolean
 }
@@ -30,11 +24,6 @@ export const noSimulation: DevNetworkSettings = {
   offline: false,
 }
 
-/**
- * What the toolbar last stored. Each field keeps its own fallback so one bad
- * value never discards the others, and a payload that is not an object at all
- * reads as no simulation.
- */
 const storedNetworkSettings = z
   .object({
     latencyMs: z.number().min(0).catch(noSimulation.latencyMs),
@@ -141,7 +130,6 @@ export function useDevRequests() {
   )
 }
 
-/** Summary numbers over the logged requests. */
 export function summariseRequests(requests: readonly DevRequest[]) {
   const total = requests.reduce((sum, r) => sum + r.ms, 0)
 
@@ -159,7 +147,6 @@ function record(entry: Omit<DevRequest, 'id'>) {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** `fetch` for the data client: logs, and applies any simulation, when active. */
 export async function devFetch(
   fetchImpl: typeof fetch,
   url: string,

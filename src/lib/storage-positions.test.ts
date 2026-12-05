@@ -95,7 +95,6 @@ describe('placing a sample', () => {
       })),
     )
 
-    // The occupant lookup is a second list call.
     list.mockResolvedValueOnce(await list()).mockResolvedValue([])
 
     // SAFETY: `placeInSequence` reads the box through `list` and moves samples through `rpc`; those two methods are the whole double.

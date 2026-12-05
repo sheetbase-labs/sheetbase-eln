@@ -117,7 +117,6 @@ const fixtureFetch: typeof fetch = async (input, init) => {
   throw new Error(`Unexpected request: ${request.method} ${request.url}`)
 }
 
-// Keep Router, Query and the singleton DataClient real; fixture only HTTP.
 vi.stubGlobal('fetch', fixtureFetch)
 
 const { Route } = await import('./edit')

@@ -1,12 +1,3 @@
-/**
- * The columns every record list ends with: Status, Owner and Updated, in that
- * order, drawn the same way on every list. A list names where each value lives
- * on its rows; how it reads, sorts, groups and exports is decided here once.
- *
- * Owner is a face and a name (`Person`), Updated is the workspace's date, and
- * Status is the ring and its word. Each column has a value, so the toolbar's
- * Sort and Group menus (`useListArrange`) offer it without anything more.
- */
 import type { RowData } from '@tanstack/react-table'
 
 import { Person } from '#/components/ui/person'
@@ -22,7 +13,6 @@ export interface ListStatus {
   tone: Tone
 }
 
-/** A stored status word as a person reads it: "on_hold" reads "On hold". */
 export function readableStatus(value: string): string {
   const spaced = value.replaceAll(/[_-]+/g, ' ').trim()
 
@@ -49,14 +39,10 @@ export function statusColumn<T extends RowData>(
   }
 }
 
-/**
- * Who owns each row, by user id, named from the workspace's members. Pass
- * `names` when the list already holds them; otherwise they are looked up.
- */
 export function ownerColumn<T extends RowData>(
   read: (row: T) => string | null | undefined,
   names: ReadonlyMap<string, string> | ((userId: string) => string) | undefined,
-  /** What the list calls its owner, when it is not "Owner" ("Asked by"). */
+
   header: string = t('common.filter.owner'),
 ): RegistryColumn<T> {
   const nameOf = (row: T) => {
@@ -84,12 +70,10 @@ export function ownerColumn<T extends RowData>(
   }
 }
 
-/** The workspace members' names by user id, for `ownerColumn`. */
 export function useOwnerNames(): ReadonlyMap<string, string> | undefined {
   return useWorkspaceMemberNames().data
 }
 
-/** When the row last changed, as the workspace writes a date. */
 export function updatedColumn<T extends RowData>(
   read: (row: T) => string | null | undefined,
   header: string = t('common.filter.updated'),

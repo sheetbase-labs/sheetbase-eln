@@ -6,7 +6,6 @@ import type { ModelVersionField } from './record-model-fields'
 import { InheritedChangeOn } from './inherited-change-on'
 import { t } from '#/copy'
 
-/** A field a subtype gets from a model above it: shown, never edited here. */
 export interface InheritedRow {
   readonly __inherited: true
   id: string
@@ -30,7 +29,6 @@ export function isInherited(
   return '__inherited' in row
 }
 
-/** Bands and read-only fields, from the top of the inheritance chain down. */
 export function inheritedRows(
   groups: readonly InheritedGroup[],
 ): (InheritedRow | BandRow)[] {

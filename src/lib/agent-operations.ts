@@ -1,25 +1,13 @@
-/**
- * AUTO-04 typed contract for agent-authored operation proposals.
- *
- * The proposal envelope is durable, but execution always delegates to the
- * existing canonical RPC named by the operation variant. Safe draft changes
- * can run automatically; consequential writes use human approval or an
- * explicit bounded policy. Publish, submit, sign, amend, lock, and multi-step
- * workflow actions are intentionally absent.
- */
+import { z } from 'zod'
+
 import type { DataClient } from './data-client'
 import type { DatasetCommitRow } from './dataset-product'
 import type { DatasetSchemaFieldInput } from './dataset-schema-definition-rpc'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
 import type { PipelineConfig } from './pipelines/config'
+import type { JsonObject } from './workspace-admin'
 
-/**
- * A JSONB document an operation or its proposal record carries. Its keys
- * belong to the feature whose RPC the operation names, so this contract cannot
- * name them; every executor hands it to that feature's validated write.
- */
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
-export type AgentJsonDocument = Record<string, unknown>
+export type AgentJsonDocument = JsonObject
 
 export interface AgentProvenance {
   agentId: string
@@ -92,7 +80,7 @@ export type AgentOperation =
       afterBlockId?: string | null
       block: {
         type: string
-        // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
         payload: AgentJsonDocument
         payloadSchemaVersion?: number
       }
@@ -102,7 +90,7 @@ export type AgentOperation =
       kind: 'notebook_block.update'
       blockId: string
       expectedVersion: number
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       payload: AgentJsonDocument
       payloadSchemaVersion?: number
     }
@@ -126,14 +114,14 @@ export type AgentOperation =
       title: string
       status?: string
       tags?: string[]
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       properties?: AgentJsonDocument
     }
   | {
       kind: 'record.custom_fields.update'
       recordId: string
       expectedMetadataVersion: number
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       values: AgentJsonDocument
     }
   | {
@@ -144,16 +132,16 @@ export type AgentOperation =
       sourceDefinitionVersionId: string
       projectId?: string | null
       notebookRecordId?: string | null
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       state: AgentJsonDocument
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       parameterInputs?: AgentJsonDocument
     }
   | {
       kind: 'sheet_instance.update'
       instanceId: string
       expectedRevision: number
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       state: AgentJsonDocument
     }
   | {
@@ -178,9 +166,9 @@ export type AgentOperation =
       recordId: string
       expectedStructureVersion: number
       targetVersionId: string
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       decisions: AgentJsonDocument[]
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       parameterInputs: AgentJsonDocument[]
     }
   | {
@@ -212,16 +200,16 @@ export type AgentOperation =
         | 'reference'
       nullable?: boolean
       defaultValue?: unknown
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       validation?: AgentJsonDocument
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       unit?: AgentJsonDocument | null
       description?: string | null
     }
   | {
       kind: 'model_field.update'
       definitionId: string
-      // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The document's keys belong to the feature whose RPC the operation names; that feature validates it on the way in.
+
       patch: AgentJsonDocument
     }
   | {
@@ -241,14 +229,14 @@ export type AgentOperation =
   | {
       kind: 'reagent_order.set_price'
       orderId: string
-      /** `null` clears the price. */
+
       totalPrice: number | null
       currency?: string
     }
   | {
       kind: 'instrument_rate.set'
       instrumentId: string
-      /** `null` clears the rate. */
+
       ratePerHour: number | null
       currency?: string
     }
@@ -382,13 +370,13 @@ export interface AgentOperationProposal {
   result: unknown
   error_code: string | null
   error_message: string | null
-  /** PR-0412: the number a person can quote. */
+
   display_id: string | null
   agent_definition_id: string | null
   agent_run_id: string | null
-  /** Who the proposal is routed to, when someone in particular. */
+
   approver_user_id: string | null
-  /** Approval is an electronic signature, signed before it is approved. */
+
   signature_required: boolean
   approval_meaning: string | null
   approval_signed_at: string | null
@@ -414,7 +402,6 @@ export interface AgentOperationEvent {
   created_at: string
 }
 
-// The full column list outgrew the proxy's 500-character query-value limit.
 const PROPOSAL_FIELDS = '*'
 
 export async function proposeAgentOperation(
@@ -432,8 +419,8 @@ export async function proposeAgentOperation(
     p_workspace_id: input.workspaceId,
     p_title: input.title,
     p_summary: input.summary,
-    p_operation: input.operation,
-    p_provenance: input.provenance,
+    p_operation: z.json().parse(input.operation),
+    p_provenance: z.json().parse(input.provenance),
     p_idempotency_key: input.idempotencyKey,
   })
 }
@@ -447,11 +434,6 @@ export async function listAgentOperationProposals(
   )
 }
 
-/**
- * Read one proposal by id (PIPE-03 notebook proposal block). Returns null when
- * the row is absent or not readable for the caller rather than throwing, so a
- * block linked to a withdrawn proposal renders an honest "not available" state.
- */
 export async function fetchAgentOperationProposal(
   client: DataClient,
   proposalId: string,

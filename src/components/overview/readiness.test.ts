@@ -48,21 +48,11 @@ function readiness(results: ReadinessCheckResult[] = []): ExperimentReadiness {
 }
 
 describe('protocolStepProgress native evidence', () => {
-  it('retains native number acceptance and stable ordering, excluding empty or non-text steps', () => {
+  it('accepts finite numeric steps and excludes empty or non-text steps', () => {
     const blocks: ReadinessBlock[] = [
       { id: 'ignored', type: 'metric', payload: { text: 'not a step' } },
       { id: 'blank', type: 'procedure_step', payload: { text: ' ' } },
-      {
-        id: 'object',
-        type: 'procedure_step',
-        payload: {
-          text: {
-            trim() {
-              throw new Error('do not coerce')
-            },
-          },
-        },
-      },
+      { id: 'non-text', type: 'procedure_step', payload: { text: 7 } },
       ...[NaN, Infinity, -Infinity, 0].map((stepNumber, index) => ({
         id: `native-${index}`,
         type: 'procedure_step',
@@ -71,16 +61,18 @@ describe('protocolStepProgress native evidence', () => {
     ]
 
     const result = protocolStepProgress(blocks)
-    expect(result.map((step) => step.blockId)).toEqual([
+    const steps = new Map(result.map((step) => [step.blockId, step.stepNumber]))
+    expect([...steps.keys()].sort()).toEqual([
       'native-0',
+      'native-1',
       'native-2',
       'native-3',
-      'native-1',
     ])
-    expect(result[0].stepNumber).toBeNaN()
-    expect(result[1].stepNumber).toBe(-Infinity)
-    expect(result[3].stepNumber).toBe(Infinity)
-    expect(result[2]).toMatchObject({
+    expect(steps.get('native-0')).toBeNull()
+    expect(steps.get('native-1')).toBeNull()
+    expect(steps.get('native-2')).toBeNull()
+    expect(steps.get('native-3')).toBe(0)
+    expect(result.find((step) => step.blockId === 'native-3')).toMatchObject({
       text: 'Step 3',
       completed: false,
       note: null,
@@ -88,53 +80,51 @@ describe('protocolStepProgress native evidence', () => {
     })
   })
 
-  it('retains repeated accessor reads, including the third note value', () => {
+  it('reads each payload field once in order', () => {
     const reads: string[] = []
-    let noteReads = 0
 
     const payload = {
-      get text() {
+      get text(): string {
         reads.push('text')
 
         return ' Step '
       },
-      get stepNumber() {
+      get stepNumber(): number {
         reads.push('stepNumber')
 
-        return Infinity
+        return 4
       },
-      get completed() {
+      get completed(): boolean {
         reads.push('completed')
 
         return true
       },
-      get completedAt() {
+      get completedAt(): string {
         reads.push('completedAt')
 
         return 'date'
       },
-      get completedByUserId() {
+      get completedByUserId(): string {
         reads.push('completedByUserId')
 
         return 'author'
       },
-      get note() {
+      get note(): string {
         reads.push('note')
-        noteReads += 1
 
-        return noteReads === 3 ? 'third value' : 'probe'
+        return 'the note'
       },
-      get sourceProtocolRevisionId() {
+      get sourceProtocolRevisionId(): string {
         reads.push('sourceProtocolRevisionId')
 
         return 'revision'
       },
-      get sourceStepBlockId() {
+      get sourceStepBlockId(): string {
         reads.push('sourceStepBlockId')
 
         return 'source'
       },
-      get unrelated() {
+      get unrelated(): string {
         throw new Error('not read')
       },
     }
@@ -143,40 +133,27 @@ describe('protocolStepProgress native evidence', () => {
       protocolStepProgress([
         { id: 'step', type: 'procedure_step', payload },
       ])[0],
-    ).toMatchObject({ text: 'Step', stepNumber: Infinity, note: 'third value' })
+    ).toMatchObject({ text: 'Step', stepNumber: 4, note: 'the note' })
     expect(reads).toEqual([
       'text',
-      'text',
-      'stepNumber',
       'stepNumber',
       'completed',
       'completedAt',
-      'completedAt',
-      'completedByUserId',
       'completedByUserId',
       'note',
-      'note',
-      'note',
       'sourceProtocolRevisionId',
-      'sourceProtocolRevisionId',
-      'sourceStepBlockId',
       'sourceStepBlockId',
     ])
   })
 
-  it('propagates the original second-read exception without reading later fields', () => {
-    let reads = 0
-    const failure = new Error('second text read')
+  it('propagates a payload read failure without reading later fields', () => {
+    const failure = new Error('text read')
 
     const payload = {
-      get text() {
-        reads += 1
-
-        if (reads === 2) throw failure
-
-        return 'Step'
+      get text(): string {
+        throw failure
       },
-      get stepNumber() {
+      get stepNumber(): number {
         throw new Error('must not reach number')
       },
     }
@@ -184,7 +161,6 @@ describe('protocolStepProgress native evidence', () => {
     expect(() =>
       protocolStepProgress([{ id: 'step', type: 'procedure_step', payload }]),
     ).toThrow(failure)
-    expect(reads).toBe(2)
   })
 })
 
@@ -280,99 +256,47 @@ describe('readinessItems evidence resolution', () => {
     ).toMatchObject({ blockId: null, detail: 'Formula :no-block ( ).' })
   })
 
-  it('preserves native count values, getter/coercion order and object identity', () => {
-    const events: string[] = []
-
-    const count = {
-      toString() {
-        events.push('count coercion')
-
-        return 'two'
-      },
-    }
-
-    const minimum = {
-      toString() {
-        events.push('minimum coercion')
-
-        return 'five'
-      },
-    }
-
-    const evidence = {
-      path: 'measurements',
-      get count() {
-        events.push('count getter')
-
-        return count
-      },
-      get minCount() {
-        events.push('minimum getter')
-
-        return minimum
-      },
-    }
-
-    expect(readinessItems(readiness([check(evidence)]), [])[0].detail).toBe(
-      'Found two of five required at measurements.',
-    )
-    expect(events).toEqual([
-      'count getter',
-      'minimum getter',
-      'count coercion',
-      'minimum coercion',
-    ])
+  it('uses text or numeric counts and falls back to zero', () => {
     expect(
       readinessItems(
         readiness([
-          check({ path: 'x', count: Symbol('count'), minCount: [1, 2] }),
+          check({ path: 'measurements', count: 'two', minCount: 'five' }),
         ]),
         [],
       )[0].detail,
-    ).toBe('Found Symbol(count) of 1,2 required at x.')
+    ).toBe('Found two of five required at measurements.')
+    expect(
+      readinessItems(
+        readiness([check({ path: 'x', count: 2, minCount: 'three' })]),
+        [],
+      )[0].detail,
+    ).toBe('Found 2 of three required at x.')
     expect(
       readinessItems(readiness([check({ path: 'x', count: null })]), [])[0]
         .detail,
     ).toBe('Found 0 of 0 required at x.')
   })
 
-  it('propagates native coercion failure before later coercions', () => {
-    const failure = new Error('native String failure')
-    let coercedMinimum = false
-
-    const evidence = {
-      path: 'measurements',
-      count: {
-        toString() {
-          throw failure
-        },
-      },
-      minCount: {
-        toString() {
-          coercedMinimum = true
-
-          return '5'
-        },
-      },
-    }
-
-    expect(() => readinessItems(readiness([check(evidence)]), [])).toThrow(
-      failure,
-    )
-    expect(coercedMinimum).toBe(false)
+  it('falls back to zero for counts that are not text or numbers', () => {
+    expect(
+      readinessItems(
+        readiness([check({ path: 'x', count: { value: 2 }, minCount: true })]),
+        [],
+      )[0].detail,
+    ).toBe('Found 0 of 0 required at x.')
   })
 
-  it('retains native missing-link text rather than filtering or coercing it to JSON', () => {
+  it('renders missing-link types with native string conversion', () => {
     expect(
       readinessItems(
         readiness([
-          check({ missingLinkTypes: [Symbol('protocol'), 0, false, [1, 2]] }),
+          check({ missingLinkTypes: ['protocol', 0, false, [1, 2]] }),
         ]),
         [],
       )[0],
     ).toMatchObject({
       blockId: null,
-      detail: 'Missing required link: Symbol(protocol), 0, false, 1,2.',
+      detail: 'Missing required link: protocol, 0, false, 1,2.',
       unresolvedReason:
         'The check is record-level; no cell location resolves it.',
     })

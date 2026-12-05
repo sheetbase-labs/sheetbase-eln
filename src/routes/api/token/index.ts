@@ -12,16 +12,6 @@ import {
   mintPersonalApiToken,
 } from '#/lib/api-credentials'
 
-/**
- * API-005: external credential exchange. POST /api/token with
- * { credential, scopes } returns a short-lived PostgREST JWT that carries
- * the workspace_id, credential_id, scopes and role: 'api_client'. The
- * endpoint is unauthenticated by design — the credential is the auth.
- *
- * Rate-limiting, revocation and scope checks happen in exchangeCredential.
- * The response is a consistent, non-sensitive envelope; errors never echo
- * the credential or hint which part was wrong.
- */
 const exchangeSchema = z.object({
   credential: z.string().min(1),
   scopes: z.array(z.string()).min(1),

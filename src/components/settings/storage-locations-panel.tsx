@@ -71,11 +71,6 @@ function plural(count: number, level: StorageLevel): string {
   return `${count} ${count === 1 ? LEVEL_META[level].label.toLowerCase() : LEVEL_META[level].plural}`
 }
 
-/**
- * Storage locations as a tree: sites down to boxes. Pick a location to rename
- * it, set its type and temperature, add what goes inside it, or archive it.
- * Everything is read-only when the person can view but not manage.
- */
 export function StorageLocationsPanel({
   workspaceId,
   canManage,
@@ -104,7 +99,6 @@ export function StorageLocationsPanel({
 
   const data = tree.data
 
-  // Sites and rooms start open so the freezers are in view; the rest on demand.
   const open = useMemo(() => {
     if (expanded) return expanded
 
@@ -346,13 +340,8 @@ function TreeBranch({
           }
         }}
       >
-        {/* A span, not a button: the settings layout disables every button in a
-            read-only section, and a person who can only view still opens the
-            tree. The arrow keys on the row do the same for the keyboard. */}
-        {/* react-doctor-disable-next-line react-doctor/click-events-have-key-events -- The containing focusable treeitem handles ArrowLeft/ArrowRight; this pointer-only disclosure is deliberately outside the tab order. */}
-        <span
-          // react-doctor-disable-next-line react-doctor/prefer-tag-over-role -- Read-only settings disable native buttons; viewers must still expand the tree through this disclosure and the parent treeitem's arrow keys.
-          role="button"
+        <button
+          type="button"
           aria-label={
             isOpen
               ? t('settings.storageLocationsPanel.collapse', {
@@ -371,7 +360,7 @@ function TreeBranch({
           }}
         >
           <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={12} />
-        </span>
+        </button>
         <StorageNodeLabels node={node} outOfRange={outOfRange} />
       </div>
       {isOpen
@@ -873,11 +862,6 @@ function AddLocationDialog({
   )
 }
 
-/**
- * Samples whose place is typed text rather than a position don't count toward
- * any box. This says how many there are and files the ones whose text names
- * exactly one free position ("F-2, box 14, A1"), leaving the rest as typed.
- */
 function MatchSamples({
   client,
   workspaceId,
@@ -886,7 +870,7 @@ function MatchSamples({
 }: {
   client: DataClient
   workspaceId: string
-  /** Samples already filed in a position, across every box. */
+
   held: number
   onMatched: () => void
 }) {

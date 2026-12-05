@@ -1,7 +1,3 @@
-/**
- * The top of the new-run dialog: drop the reader's file, and say which plate
- * of it to take when it holds more than one.
- */
 import { Notice } from '#/components/ui/alert'
 import { FileDrop } from '#/components/ui/file-drop'
 import { Field } from '#/components/ui/input'

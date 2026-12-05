@@ -1,18 +1,3 @@
-/**
- * R5-STUDIO-03 — the list of records that cite a saved analysis.
- *
- * A citation is an existing citation record: a `record_links` row with
- * `link_type`/`target_kind` = 'analysis' whose `target_identifier` is the
- * analysis's stable `display_id`. The list is read through
- * `api.analysis_view_citations`, so the signed/locked state of each citing
- * record comes from the same canonical records the review surfaces use rather
- * than from a client-side guess.
- *
- * Honest states: an explicit empty state when nothing cites the analysis, a
- * loading state, a failed-read state, and — per row — signed, locked or draft.
- * A cited analysis cannot change the sources it cited; this panel is how a
- * reader sees why.
- */
 import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 
@@ -28,7 +13,7 @@ export interface CitationListProps {
   citations: AnalysisViewCitation[]
   loading?: boolean
   error?: string | null
-  /** Body for the empty state; callers state why nothing cites the analysis. */
+
   emptyBody?: string
 }
 

@@ -51,6 +51,7 @@ import {
 } from '#/lib/offline/store'
 import { clearOfflinePages } from '#/lib/offline/service-worker'
 import { createDataClient } from '#/lib/data-client'
+import type { DataClient } from '#/lib/data-client'
 import {
   fetchMyProfile,
   fetchUserPreferences,
@@ -115,10 +116,8 @@ import { t } from '#/copy'
 const SIDEBAR_COLLAPSE_KEY = 'sheetbase-sidebar-collapsed'
 const SIDEBAR_FOLDED_KEY = 'sheetbase-sidebar-folded'
 
-/** The groups a browser remembered as folded: their page names. */
 const foldedGroupsSchema = z.array(z.string())
 
-/** The label for a workspace role; an unknown role reads as itself. */
 function roleLabel(role: string): string {
   const labels = new Map(Object.entries(WORKSPACE_ROLE_LABELS))
 
@@ -144,7 +143,6 @@ function writeFolded(groups: readonly string[]) {
   }
 }
 
-/** The `G` then key destinations the design lists (plus the real routes). */
 const G_DESTINATIONS: GlobalShortcutDestination[] = [
   { key: 'h', to: '/', label: t('settings.shell.appShell.home') },
   { key: 'i', to: '/inbox', label: t('settings.shell.appShell.inbox') },
@@ -165,39 +163,42 @@ type ShellData = {
     initials: string
     role: string
     settingsAccess?: SettingsAccessMap
-    /** The demo has no sign-in, so the menu offers "View as" instead. */
+
     authFree?: boolean
   }
   notifications: Notification[]
-  /** Things this person pinned, each listed under its sidebar page. */
+
   pinned: { kind: string; id: string; name: string; page: string; to: string }[]
-  /** Pages the lab took out of everyone's sidebar. */
+
   hiddenPages?: string[]
-  /** Live counts keyed by nav label: Inbox, Datasets, Pipelines. */
+
   counts?: ShellCounts
-  /** SHELL-01: the caller's active workspace and all their memberships. */
+
   workspace?: { id: string; name: string } | null
   workspaces?: { id: string; name: string }[]
 }
 
-/**
- * UI port (branch roadmap-4/ui-app3): sheetbase-app-3's shell, adapted to the
- * ELN's route tree. The ⌘K search palette reads the real search RPC.
- */
-// react-doctor-disable-next-line react-doctor/no-giant-component -- the shell owns the one set of layout state (rail, drawer, panes, fold requests) its children read; splitting it would pass that state down through props.
 export function AppShell({
   data,
   banner,
   workspaceMenuExtra,
   children,
+  client: clientProp,
+  signOutRequest = () => authClient.signOut(),
 }: {
   data: ShellData
-  /** A page-wide strip under the top bar, e.g. the offer to join a lab. */
+
   banner?: React.ReactNode
-  /** Extra rows at the foot of the workspace menu. */
+
   workspaceMenuExtra?: React.ReactNode
   children: React.ReactNode
+  client?: DataClient
+  signOutRequest?: () => Promise<{
+    data?: { success?: boolean } | null
+    error?: { message?: string } | null
+  }>
 }) {
+  const client = useMemo(() => clientProp ?? createDataClient(), [clientProp])
   const navigate = useNavigate()
   const router = useRouter()
   const theme = useTheme()
@@ -210,7 +211,7 @@ export function AppShell({
   const [createOpen, setCreateOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
-  /** Pages that ask for the width (a review being read) show the rail only. */
+
   const [foldRequests, setFoldRequests] = useState(0)
 
   const requestFold = useCallback(
@@ -219,26 +220,16 @@ export function AppShell({
     [],
   )
 
-  /** Phone only: the navigation opens as a drawer, since there is no room for a rail. */
   const [navOpen, setNavOpen] = useState(false)
-  /** SHELL-01/03: a toggle the user has already made outranks the slower fetch. */
+
   const collapseTouched = useRef(false)
 
-  /**
-   * SHELL-02: the ids marked read in this session. The bell's rows come from the
-   * server snapshot, so the action has to be remembered here until the shell
-   * re-resolves — otherwise the rows revert to unread on the next render.
-   */
   const [readNotifications, setReadNotifications] = useState<
     ReadonlySet<string>
   >(() => new Set())
 
-  // Owners and administrators bring the plugins that ship with Sheetbase
-  // (sequence tools, chemistry) up to date once per browser session.
   useBuiltInPlugins(data.workspace?.id ?? null, data.me.role)
 
-  // SHELL-01.2: omit navigation a workspace role cannot open. Everyday
-  // scientific items declare no `roles`/`capability`, so they stay visible.
   const role = data.me.role
   const settingsTo = settingsHomePath(role, data.me.settingsAccess)
   const primaryItems = useMemo(() => filterNavForRole(primaryNav, role), [role])
@@ -254,7 +245,6 @@ export function AppShell({
       hiddenPages ?? [],
     )
 
-    // Pages the lab's plugins add, under a group of their own.
     if (pluginPages.length === 0) return shown
 
     return [
@@ -275,7 +265,6 @@ export function AppShell({
     ]
   }, [role, hiddenPages, pluginPages])
 
-  /** The sidebar groups this person folded; follows them between devices. */
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set())
   const foldTouched = useRef(false)
 
@@ -289,22 +278,19 @@ export function AppShell({
       const list = [...next].sort()
       setFolded(next)
       writeFolded(list)
-      void setNavFolded(createDataClient(), list).catch(() => undefined)
+      void setNavFolded(client, list).catch(() => undefined)
     },
-    [folded],
+    [client, folded],
   )
 
-  // A swipe in from the left edge opens the phone drawer.
   const openNav = useCallback(() => setNavOpen(true), [])
   useEdgeSwipeOpen(openNav)
   const drawerSwipe = useSwipeToClose(() => setNavOpen(false))
 
-  // The drawer closes on navigation, whichever link was tapped.
   useEffect(() => {
     setNavOpen(false)
   }, [pathname])
 
-  // SHELL-01/03: the sidebar collapse is a per-user preference.
   useEffect(() => {
     let saved = false
 
@@ -317,7 +303,7 @@ export function AppShell({
     setCollapsed(saved)
     setFolded(new Set(readFolded()))
     let cancelled = false
-    void fetchUserPreferences(createDataClient())
+    void fetchUserPreferences(client)
       .then((preferences) => {
         if (cancelled || !preferences) return
 
@@ -327,10 +313,6 @@ export function AppShell({
           writeFolded(stored)
         }
 
-        // SHELL-01/03: the stored preference is the source of truth, but it must
-        // not overwrite a toggle the user has already made while it was in
-        // flight. Applying it also reconciles the local mirror, so the next load
-        // starts from the same value.
         if (collapseTouched.current) return
         setCollapsed(preferences.navCollapsed)
 
@@ -348,7 +330,7 @@ export function AppShell({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [client])
 
   const toggleCollapsed = useCallback(() => {
     collapseTouched.current = true
@@ -361,46 +343,37 @@ export function AppShell({
       /* ignore */
     }
 
-    void setUserPreference(createDataClient(), {
+    void setUserPreference(client, {
       appearance: theme.pref,
       navCollapsed: next,
     }).catch(() => undefined)
-  }, [collapsed, theme.pref])
+  }, [client, collapsed, theme.pref])
 
-  // SHELL-01: switch the active workspace, then re-resolve the shell context
-  // (and every workspace-scoped query) for the new workspace. A refused switch
-  // throws: the switcher shows the reason, and the shell is not re-resolved onto
-  // a workspace the caller never became active in.
   const switchWorkspace = useCallback(
     async (workspaceId: string) => {
       if (!(await requestWorkspaceLeave()))
         throw new Error(t('settings.shell.appShell.savePendingEdits'))
-      await setActiveWorkspace(createDataClient(), workspaceId)
+      await setActiveWorkspace(client, workspaceId)
       clearOfflinePages()
       await router.options.context.queryClient.cancelQueries()
       router.options.context.queryClient.clear()
-      // The page being looked at belongs to the workspace just left, so the
-      // person lands on the new workspace's Home rather than a page that may
-      // not exist there.
+
       await router.navigate({ to: '/', ignoreBlocker: true })
       await router.invalidate()
     },
-    [router],
+    [client, router],
   )
 
-  // SHELL-02: mark read is a real write through the same RPC the legacy bell
-  // uses, so the rows stay read after a reload instead of reverting.
   const markNotifications = useCallback(
     async (ids: string[]) => {
       if (ids.length === 0) return
-      await markNotificationsRead(createDataClient(), ids)
+      await markNotificationsRead(client, ids)
       setReadNotifications((current) => new Set([...current, ...ids]))
       await router.invalidate()
     },
-    [router],
+    [client, router],
   )
 
-  /** SHELL-02: unread means unread on the server and not marked read here. */
   const unreadIds = useMemo(
     () =>
       new Set(
@@ -413,7 +386,6 @@ export function AppShell({
 
   useInstalledAppSignals(unreadIds.size)
 
-  // SHELL-03: one registry for the shell; the `?` dialog is generated from it.
   const globalShortcuts = useMemo(
     () =>
       createGlobalShortcuts({
@@ -422,15 +394,13 @@ export function AppShell({
         openCreate: () => setCreateOpen(true),
         toggleRail: toggleCollapsed,
         // SAFETY: the shell's shortcut destinations are the route paths it
-        // builds itself, which the generated route union does not name as
-        // literals.
+
         navigate: (to) => void navigate({ to: to as never }),
         destinations: G_DESTINATIONS,
       }),
     [navigate, toggleCollapsed],
   )
 
-  // The Help page opens the same dialog through the shared event.
   useEffect(() => {
     const onOpen = () => setHelpOpen(true)
     window.addEventListener(OPEN_SHORTCUTS_EVENT, onOpen)
@@ -460,6 +430,8 @@ export function AppShell({
                 navCollapsed={collapsed}
                 onToggleNav={toggleCollapsed}
                 onOpenNav={() => setNavOpen(true)}
+                client={client}
+                signOutRequest={signOutRequest}
               />
               {banner}
               <InstallPrompt />
@@ -498,10 +470,6 @@ export function AppShell({
   )
 }
 
-/**
- * The installed app's icon shows how many things are unread, and this device
- * tells the server who is signed in so phone alerts reach the right person.
- */
 function useInstalledAppSignals(unreadCount: number) {
   useEffect(() => {
     applyAppBadge(unreadCount)
@@ -512,10 +480,6 @@ function useInstalledAppSignals(unreadCount: number) {
   }, [])
 }
 
-/**
- * The shell's navigation and the page: the phone drawer, the icon rail, the full
- * sidebar and the main area.
- */
 function ShellNavigation({
   data,
   navOpen,
@@ -538,7 +502,7 @@ function ShellNavigation({
   collapsed: boolean
   primaryItems: NavItem[]
   groups: NavGroup[]
-  /** The groups this person folded. */
+
   folded: ReadonlySet<string>
   onToggleFold: (group: string) => void
   settingsTo: string
@@ -699,6 +663,8 @@ function TopBar({
   navCollapsed,
   onToggleNav,
   onOpenNav,
+  client,
+  signOutRequest,
 }: {
   data: ShellData
   unreadIds: ReadonlySet<string>
@@ -709,14 +675,15 @@ function TopBar({
   navCollapsed: boolean
   onToggleNav: () => void
   onOpenNav: () => void
+  client: DataClient
+  signOutRequest: () => Promise<{
+    data?: { success?: boolean } | null
+    error?: { message?: string } | null
+  }>
 }) {
   const platform = usePlatform()
 
   return (
-    // WCAG 1.4.10: below `md` the controls must all fit the 44px row at 320.
-    // The brand link shrinks to the mark and search takes the spare room, so
-    // nothing is clipped and the bar never wraps. The workspace switcher lives
-    // in the sidebar and the assistant in the Agent page (and ⌘J).
     <header
       data-print-hide
       className="flex h-topbar shrink-0 standalone:box-content standalone:pt-[env(safe-area-inset-top)] items-center gap-2 border-b border-border bg-surface px-2 max-md:border-transparent max-md:bg-background md:gap-3 md:px-3"
@@ -794,22 +761,15 @@ function TopBar({
         unreadIds={unreadIds}
         onMarkRead={onMarkNotificationsRead}
       />
-      <AccountMenu me={data.me} />
+      <AccountMenu
+        me={data.me}
+        client={client}
+        signOutRequest={signOutRequest}
+      />
     </header>
   )
 }
 
-/**
- * SHELL-01: the workspace switcher. Lists the caller's memberships and sets the
- * active workspace for the session; a non-member workspace is refused by the
- * `set_active_workspace` RPC, which the menu reports instead of silently
- * staying on the old workspace. There is no phone drawer, so the trigger is
- * visible at every width: it is the one place the shell chrome names the active
- * workspace.
- *
- * There is no non-membership entry: a workspace is provisioned by its owner, and
- * no surface in the product creates one from here.
- */
 function WorkspaceSwitcher({
   workspace,
   workspaces,
@@ -821,7 +781,7 @@ function WorkspaceSwitcher({
   workspaces: { id: string; name: string }[]
   onSwitch: (workspaceId: string) => Promise<void>
   extra?: React.ReactNode
-  /** The icon rail has room for the initial only. */
+
   compact?: boolean
 }) {
   const [error, setError] = useState<string | null>(null)
@@ -836,7 +796,6 @@ function WorkspaceSwitcher({
       await onSwitch(workspaceId)
       setOpen(false)
     } catch {
-      // The menu stays open so the reason is visible where the click was made.
       setError(t('settings.shell.appShell.workspaceCouldOpened'))
     } finally {
       setPending(false)
@@ -897,8 +856,6 @@ function WorkspaceSwitcher({
               disabled={pending}
               closeOnClick={false}
               onClick={() => {
-                // Choosing the workspace you are already in is a dismissal, not
-                // a switch.
                 if (item.id === workspace?.id) {
                   setOpen(false)
 
@@ -929,17 +886,10 @@ const PlanDialog = lazy(() =>
   })),
 )
 
-/**
- * The top bar's primary New action. A page that makes its item in place (a
- * dialog) takes the click itself; any other page is reached by a pane link, so
- * Alt opens the destination beside and the click goes to the focused pane.
- */
 function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
   const inPlace = useHasPageCreate(primary.kind)
   const runPageCreate = useRunPageCreate()
 
-  // On a phone it is one icon among the header's icons: a 32px square with
-  // the same corners as every button.
   const className = 'max-md:size-8 max-md:px-0'
 
   const label = <span className="max-md:hidden">{primary.label}</span>
@@ -969,8 +919,7 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
       className={className}
       render={
         // SAFETY: the primary action's destination is a route path and
-        // search built by `primaryCreate`, which the generated route union
-        // does not name as literals.
+
         <Link to={primary.to as never} search={primary.search as never} />
       }
       onClick={openAnchorBesideOnAlt}
@@ -991,7 +940,6 @@ function NewMenu({
 
   const [planOpen, setPlanOpen] = useState(false)
 
-  // The create routes prefill whatever the page behind this menu is about.
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
@@ -999,9 +947,6 @@ function NewMenu({
   const search = createMenuSearch(pathname)
   const primary = primaryCreate(pathname)
 
-  // A link item that renders a router Link does not close this menu in a
-  // real browser, so it stayed open over the dialog or page it opened. The
-  // menu closes whenever the address changes.
   const href = useRouterState({ select: (state) => state.location.href })
   const previousHref = useRef(href)
   useEffect(() => {
@@ -1031,8 +976,7 @@ function NewMenu({
           <DropdownMenuContent
             align="end"
             className="w-[240px]"
-            // The open menu blocks the panes underneath, so a drag out of it
-            // closes it (after the drag has started) to leave them to drop on.
+
             onDragStart={() => window.setTimeout(() => onOpenChange(false), 0)}
           >
             <DropdownMenuLinkItem
@@ -1162,7 +1106,6 @@ function NewMenu({
   )
 }
 
-/** Where a notification's server-computed target leads in the route tree. */
 function notificationLink(target: NotificationTarget) {
   switch (target.kind) {
     case 'pipeline-run':
@@ -1193,11 +1136,6 @@ function notificationLink(target: NotificationTarget) {
   }
 }
 
-/**
- * SHELL-02: the bell. Every row opens the record its target names and marks
- * itself read; "Mark all read" is a real write through the RPC the legacy bell
- * uses, so both the list and the bottom-tab badge stay clear after it.
- */
 function Notifications({
   items,
   unreadIds,
@@ -1229,11 +1167,6 @@ function Notifications({
     }
   }
 
-  /**
-   * A row is a link, so its navigation does not wait for the write. The popover
-   * closes once the row is read; when the write fails it stays open, because the
-   * reason has to be readable where the click was made.
-   */
   async function readRow(id: string) {
     if (await markRead([id])) setOpen(false)
   }
@@ -1302,8 +1235,6 @@ function Notifications({
                   key={n.id}
                   {...notificationLink(n.to)}
                   onClick={() => {
-                    // A row that is already read has nothing to write; it still
-                    // dismisses, like the ones whose write resolves.
                     if (isUnread) void readRow(n.id)
                     else setOpen(false)
                   }}
@@ -1337,13 +1268,6 @@ function Notifications({
   )
 }
 
-const appearanceClient = createDataClient()
-
-/**
- * EXP-05.5 — the device's offline edit store, created on first use so SSR never
- * opens IndexedDB. Sign-out reads it to record what this device is holding; it
- * must never clear it, because the drafts are what survives.
- */
 let deviceOfflineStore: ReturnType<typeof createOfflineEditStore> | null = null
 
 function offlineEditStore() {
@@ -1352,7 +1276,6 @@ function offlineEditStore() {
   return deviceOfflineStore
 }
 
-/** Demo only: switch to a teammate so review and signing can be shown. */
 function ViewAsSection({ currentId }: { currentId: string }) {
   const people = useQuery({
     queryKey: ['demo-personas'],
@@ -1389,12 +1312,21 @@ function ViewAsSection({ currentId }: { currentId: string }) {
   )
 }
 
-function AccountMenu({ me }: { me: ShellData['me'] }) {
-  // The initials you set in your profile, once read; until then (and with no
-  // signed-in user) the ones derived from your name.
+function AccountMenu({
+  me,
+  client,
+  signOutRequest,
+}: {
+  me: ShellData['me']
+  client: DataClient
+  signOutRequest: () => Promise<{
+    data?: { success?: boolean } | null
+    error?: { message?: string } | null
+  }>
+}) {
   const profile = useQuery({
     queryKey: myProfileQueryKey,
-    queryFn: () => fetchMyProfile(appearanceClient),
+    queryFn: () => fetchMyProfile(client),
     enabled: Boolean(me.id),
     staleTime: 5 * 60_000,
   })
@@ -1408,12 +1340,10 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
 
   async function signOut() {
     setSignOutError(null)
-    // Reuse the editors' native leave guard before terminating their session.
+
     const leaving = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(leaving)
 
-    // EXP-05.5: unsynced edits survive sign-out, so being offline is no longer a
-    // reason to refuse it. Only an editor with work it has not saved blocks it.
     if (leaving.defaultPrevented) {
       setSignOutError(t('settings.shell.appShell.savePendingEdits'))
 
@@ -1429,8 +1359,6 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
     setSigningOut(true)
 
     try {
-      // Record that this device is holding drafts for this user, before the
-      // session ends. It never deletes: the drafts are the point.
       await retainDraftsOnSignOut(
         {
           listScopes: (userId) => offlineEditStore().listScopes(userId),
@@ -1439,12 +1367,12 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
         webSignOutRetentionStorage(window.localStorage),
         me.id,
       ).catch(() => undefined)
-      // This phone stops getting this person's alerts the moment they leave.
+
       await disablePush().catch(() => undefined)
       applyAppBadge(0)
-      const result = await authClient.signOut()
+      const result = await signOutRequest()
 
-      if (result.error || !result.data.success)
+      if (result.error || !result.data?.success)
         throw new Error(t('settings.shell.appShell.signOutFailed'))
       await router.options.context.queryClient.cancelQueries()
       router.options.context.queryClient.clear()
@@ -1461,11 +1389,9 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
     }
   }
 
-  // Cache locally for an instant switch and persist the per-user preference;
-  // the server value is the source of truth on the next load.
   const choose = (value: ThemePref) => {
     setPref(value)
-    void setUserAppearance(appearanceClient, value).catch(() => undefined)
+    void setUserAppearance(client, value).catch(() => undefined)
   }
 
   const opts: [ThemePref, string][] = [
@@ -1561,12 +1487,10 @@ function AccountMenu({ me }: { me: ShellData['me'] }) {
   )
 }
 
-/** The fold key for the pins under a page, beside the groups' keys. */
 function pinsFoldKey(page: string): string {
   return `pins-${page}`
 }
 
-/** A sidebar group heading that folds and unfolds the group under it. */
 function FoldHeading({
   label,
   folded,
@@ -1632,10 +1556,6 @@ function NavLink({ item }: { item: NavItem }) {
   )
 }
 
-/**
- * A sidebar page with the things this person pinned from it listed under it,
- * indented. A small chevron beside the page folds its pins away.
- */
 function NavEntry({
   item,
   pins,
@@ -1713,7 +1633,7 @@ function SideNav({
   counts?: ShellData['counts']
   primaryItems: NavItem[]
   groups: NavGroup[]
-  /** The groups this person folded. */
+
   folded: ReadonlySet<string>
   onToggleFold: (group: string) => void
   settingsTo: string
@@ -1725,9 +1645,6 @@ function SideNav({
   const withCount = (item: NavItem): NavItem => {
     const live = countsByPage.get(item.label.toLowerCase())
 
-    // Only a number is a number: an unknown count (`null` — the read failed,
-    // see `shell-counts.server.ts`) renders no number at all, rather than a
-    // zero the server could not back, while the counts that did read still show.
     return live === null || live === undefined ? item : { ...item, count: live }
   }
 
@@ -1758,8 +1675,7 @@ function SideNav({
       ))}
       {groups.map((g) => {
         const isFolded = folded.has(g.key)
-        // A folded group still shows the page you are on, so the sidebar
-        // never loses track of where you are.
+
         const items = isFolded ? g.items.filter(isOpen) : g.items
 
         return (
@@ -1778,7 +1694,7 @@ function SideNav({
               <NavEntry
                 key={i.label}
                 item={withCount(i)}
-                // A folded group keeps only the page you are on, not its pins.
+
                 pins={isFolded ? [] : pinsByPage(i.key)}
                 folded={folded.has(pinsFoldKey(i.key))}
                 onToggle={() => onToggleFold(pinsFoldKey(i.key))}

@@ -21,10 +21,6 @@ import {
   sheetFieldDefinitionSchema,
 } from './sheet-definition'
 
-/** Structural canonical-value validation shared by non-DB callers. Delegates
- * to the MODEL-02 kernel (`validateFieldValue`) so Sheet cells, Record
- * input and the parity suite validate one semantics. Reference
- * existence/model compatibility remains an authoritative server check. */
 export function sheetLocalValueError(
   field: FieldDefinition,
   value: SheetLocalValue,
@@ -37,7 +33,7 @@ const addressedRow = z.discriminatedUnion('kind', [
     kind: z.literal('composed'),
     rowKey: composedRowKeySchema,
     identityValues: z.array(z.unknown()).min(1).max(8),
-    /** Offset of the current bounded composition page (at most 200 rows). */
+
     compositionOffset: z.number().int().min(0).max(10_000),
   }),
   z.strictObject({ kind: z.literal('local'), rowKey: uuid }),
@@ -95,9 +91,9 @@ export async function mutateSheetLocalState(
       p_instance_id: input.instanceId,
       p_expected_revision: input.expectedRevision,
       p_retry_token: uuid.parse(input.retryToken),
-      p_field_changes: fieldChanges,
-      p_rows: rows,
-      p_cells: cells,
+      p_field_changes: pipelineJsonValueSchema.parse(fieldChanges),
+      p_rows: pipelineJsonValueSchema.parse(rows),
+      p_cells: pipelineJsonValueSchema.parse(cells),
     },
   )
 
@@ -156,9 +152,8 @@ export async function mutateSheetInstanceCalculations(
   },
   client: DataClient = createDataClient(),
 ) {
-  // Validate raw scientific values before owner schemas can clone nested objects.
-  pipelineJsonValueSchema.parse(input.changes)
-  z.array(calculationChangeSchema).min(1).max(32).parse(input.changes)
+  const changes = pipelineJsonValueSchema.parse(input.changes)
+  z.array(calculationChangeSchema).min(1).max(32).parse(changes)
 
   const result = await client.rpc<unknown>(
     'mutate_sheet_instance_calculations',
@@ -166,7 +161,7 @@ export async function mutateSheetInstanceCalculations(
       p_instance_id: uuid.parse(input.instanceId),
       p_expected_revision: input.expectedRevision,
       p_retry_token: uuid.parse(input.retryToken),
-      p_changes: input.changes,
+      p_changes: changes,
     },
   )
 
@@ -195,7 +190,7 @@ const calculationResultSchema = z.strictObject({
   scope: z.enum(['definition', 'instance']),
   definitionVersionId: uuid.nullable(),
   calculationStatus: z.enum(['current', 'stale']),
-  // A number, or the text or boolean of a pass/fail style formula.
+
   calculatedValue: z
     .union([z.number().finite(), z.string(), z.boolean()])
     .nullable(),
@@ -203,9 +198,9 @@ const calculationResultSchema = z.strictObject({
   errorCode: z.string().nullable(),
   diagnostic: z.string().nullable(),
   expression: sheetInstanceCalculationSchema.shape.expression,
-  // A result of a Definition's calculation can also name a parameter it read.
+
   dependencies: z.array(sheetCalculationDependencySchema).max(64),
-  // Validate the owner contract without replacing scientific extension objects with clones.
+
   outputField: z.custom<z.infer<typeof sheetFieldDefinitionSchema>>(
     (value) =>
       pipelineJsonObjectSchema.safeParse(value).success &&

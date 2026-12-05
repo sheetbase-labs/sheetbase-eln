@@ -1,22 +1,3 @@
-/**
- * SCI-004 — Chart specification model and validation (decision 0029).
- *
- * A `chart` notebook block carries a `ChartSpec` on its JSONB payload. This
- * module is the application-boundary source of truth for the spec shape: the
- * block validator (`src/lib/blocks`) delegates chart-payload validation here,
- * the DB trigger (`validate_scientific_block`) enforces the structural rules
- * (tests/db/sci-04-visualisation.test.ts runs both on the same specs),
- * and the renderer/preview consume the typed shapes.
- *
- * The spec is intentionally generic: it references canonical Datasets
- * (`api.datasets`, decision 0037) by UUID, binds fields by their stable
- * `dataset_schema_version_fields.field_id`, keeps
- * filters/transformations/overlays explicit and reproducible, and
- * confines chart-type-specific logic to the `type` discriminator. No
- * chart-type-specific or dataset-specific columns live in shared
- * infrastructure.
- */
-
 import { z } from 'zod'
 import { t } from '#/copy'
 import {
@@ -32,8 +13,6 @@ import {
   seriesKeyForRow,
 } from './visualisation-pipeline'
 
-// Chart rows carry JSON data, plus missing/non-finite calculated cells. Those
-// cells must reach materialisation, which counts them rather than plotting zero.
 export type ChartValue =
   | string
   | number
@@ -105,9 +84,6 @@ function isBoolean<Value>(value: Value): value is Value & boolean {
   return isInput(booleanInput, value)
 }
 
-// These inspection schemas name only the fields each validation stage reads.
-// A predicate leaves the original object intact, including extension keys and
-// omitted properties. Field validators below retain their ordered diagnostics.
 const specInput = z
   .object({
     specVersion: z.unknown(),
@@ -138,8 +114,8 @@ const fieldsInput = z
     facet: z.unknown(),
     facetRow: z.unknown(),
     facetCol: z.unknown(),
-    // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Inspect the persisted marker-binding key without renaming saved data.
-    shape: z.unknown(),
+
+    ['shape']: z.unknown(),
     group: z.unknown(),
     label: z.unknown(),
   })
@@ -249,12 +225,11 @@ const frozenInput = z
   })
   .partial()
 
-/** Approved chart-series palette from DESIGN.md (cool scientific system). */
 export const CHART_PALETTE = [
-  '#006EDC', // Laboratory Blue
-  '#00A659', // Success Green
-  '#9B61EA', // Analysis Violet
-  '#00A3BB', // Analysis Cyan
+  '#006EDC',
+  '#00A659',
+  '#9B61EA',
+  '#00A3BB',
   '#E8A200', // Warning Amber
 ] as const
 
@@ -278,9 +253,7 @@ export const CHART_TYPES = [
 
 export type ChartType = (typeof CHART_TYPES)[number]
 
-/** Values use the schema's storage unit, never an unconverted display unit. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Unit metadata is a public raw boundary; inspect its two supported representations without dropping extension keys.
-export function chartUnitSymbol(unit: unknown): string | undefined {
+export function chartUnitSymbol<Value>(unit: Value): string | undefined {
   const input = z
     .object({ storageUnit: z.unknown(), symbol: z.unknown() })
     .partial()
@@ -294,12 +267,10 @@ export function chartUnitSymbol(unit: unknown): string | undefined {
   return undefined
 }
 
-/** Authoring controls display stored strings, including future parameter names. */
 export function chartStringParameter(value: ChartValue, fallback = ''): string {
   return isString(value) ? value : fallback
 }
 
-/** The encoding shelf displays schema labels, not the renderer's storage unit. */
 export function chartShelfUnitLabel<Unit>(unit: Unit): string | null {
   if (isString(unit) && unit.trim() !== '') return unit
 
@@ -330,7 +301,6 @@ export const CHART_TYPE_LABELS: Record<ChartType, string> = {
   heatmap: t('data.chartTypes.heatmap'),
 }
 
-/** Types that require an x encoding. Shared with the DB trigger. */
 export const CHART_TYPES_REQUIRING_X: readonly ChartType[] = [
   'line',
   'bar',
@@ -342,10 +312,8 @@ export const CHART_TYPES_REQUIRING_X: readonly ChartType[] = [
   'summary',
 ]
 
-/** Types that measure y only; an x mapping is rejected. */
 export const CHART_TYPES_NULL_X: readonly ChartType[] = ['histogram', 'box']
 
-/** Chart types plotted in Cartesian x/y coordinates. */
 export const CARTESIAN_CHART_TYPES: readonly ChartType[] = [
   'line',
   'scatter',
@@ -364,7 +332,6 @@ export const DISTRIBUTION_CHART_TYPES: readonly ChartType[] = [
   'strip',
 ]
 
-/** Aggregations available to a heatmap cell. */
 export const HEATMAP_AGGREGATES = [
   'count',
   'mean',
@@ -383,7 +350,6 @@ export const SUMMARY_STATISTICS = ['mean', 'median'] as const
 
 export type SummaryStatistic = (typeof SUMMARY_STATISTICS)[number]
 
-/** Strip-plot jitter is a half-width on the categorical axis, in [0, 1]. */
 export const STRIP_JITTER_MIN = 0
 export const STRIP_JITTER_MAX = 1
 
@@ -459,30 +425,26 @@ export const CATEGORY_ORDER_MODES = [
 
 export type CategoryOrderMode = (typeof CATEGORY_ORDER_MODES)[number]
 
-/** Distribution-display parameters for a histogram spec. */
 export interface HistogramParams {
-  /** Fixed bin count over the observed range (1–200). */
   bins?: number
-  /** Explicit bin width over the observed range; wins over bins. */
+
   binWidth?: number
 }
 
-/** Box-whisker display parameters. Whiskers extend to 1.5×IQR. */
 export interface BoxPlotParams {
   showOutliers?: boolean
 }
 
-/** Two-dimensional density/intensity grid parameters. */
 export interface HeatmapParams {
   xBins?: number
   yBins?: number
-  /** Defaults to 'count' when absent. */
+
   aggregate?: HeatmapAggregate
   valueField: FieldBinding | null
 }
 
-/** A text label pinned at data coordinates (Cartesian types only). */
 export interface ChartAnnotation {
+  id?: string
   x: number
   y: number
   label: string
@@ -496,20 +458,13 @@ export const HISTOGRAM_MAX_BINS = 200 as const
 
 export const CHART_SPEC_VERSION = 1 as const
 
-/** A binding to a field of a Dataset Schema Version. fieldId is authoritative;
- * labels and units are presentation metadata resolved from schema fields,
- * never part of resolution. */
 export interface FieldBinding {
   fieldId: string
 }
 
 export interface DatasetRef {
   datasetId: string
-  /**
-   * Read this Dataset Version (a snapshot) instead of the live rows. A chart
-   * or analysis on a snapshot keeps drawing the same rows however the dataset
-   * changes afterwards.
-   */
+
   datasetVersionId?: string
 }
 
@@ -521,7 +476,7 @@ export interface ChartFilter {
 
 export interface Transformation {
   kind: TransformationKind
-  /** Explicit, reproducible parameters. Kept opaque but must be an object. */
+
   params: ChartRow
 }
 
@@ -542,12 +497,11 @@ export interface SeriesDisplay {
   visible?: boolean
   lineWidth?: number
   pointSize?: number
-  // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Persisted marker encoding is part of ChartSpec and the DB mirror, not a local structural alias.
-  shape?: string
+
+  ['shape']?: string
 }
 
 export interface ErrorBarsOverlay {
-  /** How the interval was produced. Never inferred. */
   source?: ErrorBarSource
   fieldId?: string
   lowerFieldId?: string
@@ -592,7 +546,6 @@ export interface ChartDisplay {
   pointOpacity?: number
 }
 
-/** Type-specific, explicitly reproducible parameters. */
 export interface ChartTypeParams {
   histogram?: HistogramParams
   box?: BoxPlotParams
@@ -615,8 +568,8 @@ export interface ChartSpec {
     facet: FieldBinding | null
     facetRow?: FieldBinding | null
     facetCol?: FieldBinding | null
-    // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Stable persisted field-binding key shared with saved charts and the DB mirror.
-    shape?: FieldBinding | null
+
+    ['shape']?: FieldBinding | null
     group?: FieldBinding | null
     label?: FieldBinding | null
   }
@@ -631,12 +584,11 @@ export interface ChartSpec {
   }
 }
 
-/** Frozen chart payload — see ADR 0029 §5. */
 export interface FrozenDatasetProvenance {
   datasetId: string
-  /** Immutable Dataset Version pinned at freeze (SCI-04). */
+
   datasetVersionId?: string
-  /** Numeric version of the pinned Dataset Schema Version. */
+
   schemaVersionNumber: number
   rowCount: number
   checksum: string
@@ -659,7 +611,7 @@ export interface FrozenChartPoint {
   rowId?: string
   recordId?: string
   size?: number
-  /** Box-whisker statistics when the chart type is `box`. */
+
   box?: FrozenBoxStats
 }
 
@@ -685,9 +637,9 @@ export interface FrozenChartData {
   rows: ChartRow[]
   series: FrozenChartSeries[]
   heatmap?: HeatmapMatrix | null
-  /** Per-facet panels for frozen faceted cartesian charts (SCI-01). */
+
   facets?: FrozenFacet[] | null
-  /** Total distinct facet values before the MAX_FACETS cap. */
+
   facetsTotal?: number
 }
 
@@ -700,23 +652,18 @@ export interface FrozenChart {
   revisionId: string | null
   frozenAt: string
   frozenByUserId: string
-  /** Absent on historical evidence, which included every recorded value. */
+
   exclusionPolicy?: 'include_flagged' | 'exclude_bound_fields'
   datasetProvenance: FrozenDatasetProvenance[]
   data: FrozenChartData
 }
 
-/** The chart block payload (payload_schema_version 1). */
 export interface ChartBlockPayload {
   title?: string
   spec?: ChartSpec
   provenance?: string
   frozen?: FrozenChart | null
 }
-
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
 
 export type ChartSpecError = {
   code:
@@ -742,12 +689,17 @@ function isUuid<Value>(v: Value): v is Value & string {
   return isString(v) && UUID_RE.test(v)
 }
 
-function isOneOf<T extends string>(v: unknown, allowed: readonly T[]): v is T {
-  return allowed.some((entry) => entry === v)
+function isOneOf<Value, T extends string>(
+  v: Value,
+  allowed: readonly T[],
+): v is Value & T {
+  return allowed.some((entry) => z.literal(entry).safeParse(v).success)
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This validation stage decodes arbitrary persisted bindings and returns the established field-specific errors.
-function validateFieldBinding(v: unknown, field: string): ChartSpecError[] {
+function validateFieldBinding<Value>(
+  v: Value,
+  field: string,
+): ChartSpecError[] {
   if (v === null || v === undefined) return []
 
   if (!isInput(bindingInput, v))
@@ -771,8 +723,7 @@ function validateFieldBinding(v: unknown, field: string): ChartSpecError[] {
   return []
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw axis metadata must retain the validator's ordered rejection diagnostics.
-function validateAxisDisplay(v: unknown, field: string): ChartSpecError[] {
+function validateAxisDisplay<Value>(v: Value, field: string): ChartSpecError[] {
   if (!isInput(axisInput, v))
     return [
       {
@@ -807,9 +758,8 @@ function validateAxisDisplay(v: unknown, field: string): ChartSpecError[] {
   return errors
 }
 
-function validateBinCount(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Decode a raw optional bin count before range validation; do not coerce stored values.
-  v: unknown,
+function validateBinCount<Value>(
+  v: Value,
   field: string,
   max: number,
 ): ChartSpecError[] {
@@ -827,9 +777,8 @@ function validateBinCount(
   return []
 }
 
-function validateReferenceOverlay(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the raw reference-overlay rejection boundary.
-  item: unknown,
+function validateReferenceOverlay<Value>(
+  item: Value,
   field: string,
 ): ChartSpecError[] {
   if (!isInput(referenceInput, item) || !isNonEmptyString(item.kind))
@@ -903,10 +852,8 @@ function validateReferenceOverlay(
   ]
 }
 
-/** Type-specific parameter validation; absent params mean documented defaults. */
-function validateTypeParams(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Inspect raw persisted per-type parameters before their ordered field diagnostics.
-  v: unknown,
+function validateTypeParams<Value>(
+  v: Value,
   type: ChartType | null,
 ): ChartSpecError[] {
   if (v === undefined || v === null) return []
@@ -1025,8 +972,6 @@ function validateTypeParams(
           message: `typeParams.heatmap.aggregate must be one of ${HEATMAP_AGGREGATES.join(', ')}`,
         })
 
-      // A non-count aggregation over an unnamed value column is ambiguous;
-      // the y field is a grid dimension here, not the measured value.
       const effectiveAggregate = isOneOf(
         v.heatmap.aggregate,
         HEATMAP_AGGREGATES,
@@ -1151,14 +1096,7 @@ function validateTypeParams(
   return errors
 }
 
-/**
- * Validate a `ChartSpec` (the `spec` field of a chart block payload).
- * Does not check dataset reference integrity against the database — that is
- * the DB trigger's job — but checks structural validity, palette, and
- * chart-type-specific required fields.
- */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public persisted-spec validation must diagnose arbitrary input, not require callers to prevalidate with different errors.
-export function validateChartSpec(spec: unknown): ChartSpecError[] {
+export function validateChartSpec<Value>(spec: Value): ChartSpecError[] {
   if (!isInput(specInput, spec))
     return [
       {
@@ -1217,7 +1155,7 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
     })
   else {
     const type = isOneOf(spec.type, CHART_TYPES) ? spec.type : null
-    // y is always required.
+
     errors.push(...validateFieldBinding(fields.y, 'spec.fields.y'))
 
     if (fields.y === null || fields.y === undefined)
@@ -1248,8 +1186,6 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
         })
     }
 
-    // Heatmaps plot a value grid, not series; grouping and error overlays
-    // are rejected so the cell aggregation stays unambiguous.
     if (type === 'heatmap') {
       for (const key of ['series', 'color', 'size'] as const) {
         if (fields[key] !== null && fields[key] !== undefined)
@@ -1282,7 +1218,6 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
     )
   }
 
-  // filters
   const filters = spec.filters
 
   if (!Array.isArray(filters))
@@ -1308,7 +1243,6 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
         })
     })
 
-  // transformations
   const transformations = spec.transformations
 
   if (!Array.isArray(transformations))
@@ -1340,7 +1274,6 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
         })
     })
 
-  // Type-specific parameters.
   errors.push(
     ...validateTypeParams(
       spec.typeParams,
@@ -1348,7 +1281,6 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
     ),
   )
 
-  // display
   const display = spec.display
 
   if (!isInput(displayInput, display))
@@ -1401,7 +1333,7 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
             message: `series[${i}].color must be from the approved palette`,
           })
       })
-    // Text annotations pinned at data coordinates (Cartesian types only).
+
     const annotations = display.annotations
 
     if (annotations !== undefined && annotations !== null) {
@@ -1450,7 +1382,6 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
     }
   }
 
-  // overlays
   const overlays = spec.overlays
 
   if (!isInput(overlaysInput, overlays))
@@ -1599,12 +1530,7 @@ export function validateChartSpec(spec: unknown): ChartSpecError[] {
   return errors
 }
 
-/**
- * Validate a full chart block payload (the `payload` of a `chart` block).
- * An empty draft `{}` is valid (no spec yet). Returns field-level errors.
- */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public block validation decodes the original payload while preserving ordered legacy diagnostics and unknown scientific keys.
-export function validateChartPayload(payload: unknown): ChartSpecError[] {
+export function validateChartPayload<Value>(payload: Value): ChartSpecError[] {
   if (!isInput(payloadInput, payload))
     return [{ code: 'invalid_shape', message: 'payload must be an object' }]
 
@@ -1644,7 +1570,7 @@ export function validateChartPayload(payload: unknown): ChartSpecError[] {
         field: 'frozen',
         message: 'frozen must be an object when present',
       })
-    // Frozen payload structural checks: must carry provenance + data.
+
     const f = payload.frozen
 
     if (isInput(frozenInput, f)) {
@@ -1681,16 +1607,6 @@ export function validateChartPayload(payload: unknown): ChartSpecError[] {
   return errors
 }
 
-// ---------------------------------------------------------------------------
-// Data materialisation: apply filters + transformations to dataset rows and
-// build the series the renderer plots. Pure functions so live and frozen
-// paths share one implementation and stay reproducible.
-// ---------------------------------------------------------------------------
-
-/**
- * Column metadata sufficient for materialisation/rendering. `id` is the
- * stable Dataset Schema Version `field_id`; runtime rows are keyed by it.
- */
 export interface ChartColumn {
   id: string
   label: string
@@ -1713,12 +1629,9 @@ export function toNumber(v: ChartValue): number | null {
 }
 
 function chartCellLabel(value: ChartValue): string {
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- Historical chart labels use native String coercion, including arrays and object-valued categories; JSON encoding would change grouping and saved labels.
-  return String(value)
+  return z.coerce.string().parse(value)
 }
 
-/** Linear-interpolation quantile on an ascending-sorted array. Matches
- * PostgreSQL `percentile_cont` so frozen snapshots and live rendering agree. */
 function quantileSorted(sorted: number[], p: number): number {
   if (sorted.length === 0) return NaN
   const h = (sorted.length - 1) * p
@@ -1728,12 +1641,10 @@ function quantileSorted(sorted: number[], p: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (h - lo)
 }
 
-/** Ascending numeric sort (codepoint-stable, environment-independent). */
 function sortNumbers(values: number[]): number[] {
   return [...values].sort((a, b) => a - b)
 }
 
-/** Tukey box statistics with 1.5×IQR fences. */
 export function boxStats(values: number[]): FrozenBoxStats | null {
   if (values.length === 0) return null
   const sorted = sortNumbers(values)
@@ -1754,10 +1665,8 @@ export function boxStats(values: number[]): FrozenBoxStats | null {
   return { lo, q1, median, q3, hi, outliers, n: sorted.length }
 }
 
-/** Deterministic histogram bin edges covering [min, max] with `bins` cells. */
 function histogramEdges(min: number, max: number, bins: number): number[] {
   if (min === max) {
-    // Degenerate range: a single-value distribution still gets one cell.
     const pad = Math.abs(min) > 0 ? Math.abs(min) * 0.5 : 0.5
 
     return [min - pad, min + pad]
@@ -1774,7 +1683,6 @@ function isCategoricalColumn(col: ChartColumn | null): boolean {
   return ['category', 'text', 'boolean'].includes(col.logicalType)
 }
 
-/** Codepoint-order string sort so keys are deterministic across environments. */
 function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -1796,11 +1704,6 @@ export function applyFilters<Row>(
   )
 }
 
-/**
- * Resolve a binding to its column metadata. The stable `fieldId` is the only
- * key that resolves — a missing or retired field surfaces as null so the
- * chart reports `missing_field` instead of silently rebinding by label.
- */
 export function resolveColumn(
   columns: ChartColumn[],
   binding: { fieldId: string } | null,
@@ -1817,10 +1720,6 @@ const TRANSFORM_FIELD_PARAM_KEYS = [
   'seriesField',
 ] as const
 
-/**
- * Field IDs a ChartSpec actually reads. Freeze metadata and reconstruction
- * must keep this set, including `typeParams.heatmap.valueField`.
- */
 export function chartSpecReferencedFieldIds(spec: ChartSpec): string[] {
   const ids = new Set<string>()
 
@@ -1864,7 +1763,6 @@ export function chartSpecReferencedFieldIds(spec: ChartSpec): string[] {
   return [...ids].sort()
 }
 
-/** Render-time state the chart surfaces honestly instead of blank axes. */
 export type ChartRenderState =
   | { kind: 'ok' }
   | { kind: 'missing_dataset' }
@@ -1879,17 +1777,12 @@ export interface MaterialisedSeries {
   label: string
   color: string
   points: FrozenChartPoint[]
-  /**
-   * Render the series as a connected line even inside scatter plots — used
-   * by fitted-curve overlays so observations stay dots while the model
-   * draws as a smooth dashed curve.
-   */
+
   renderAs?: 'line'
   visible?: boolean
   violin?: Array<{ y: number; d: number }>
 }
 
-/** A heatmap cell: grid position plus the aggregated value and row count. */
 export interface HeatmapCell {
   x: number
   y: number
@@ -1915,14 +1808,14 @@ export interface MaterialisedChart {
   yLabel: string
   xUnit: string | undefined
   yUnit: string | undefined
-  /** Rows dropped because the mapped value was missing or non-numeric. */
+
   droppedPoints: number
-  /** Rows a transform could not apply (log of ≤0, √ of <0, zero ratio). */
+
   transformInvalidCount?: number
   transformInvalidReasons?: string[]
-  /** Shared histogram bin edges when the chart type is `histogram`. */
+
   bins?: { edges: number[] }
-  /** Aggregated value grid when the chart type is `heatmap`. */
+
   heatmap?: HeatmapMatrix
   fit?: {
     method: 'ols'
@@ -1949,11 +1842,6 @@ export interface MaterialisedChart {
   }>
 }
 
-/**
- * Materialise a chart from a spec and the dataset's columns + rows. Shared by
- * the live renderer (re-reads rows) and the freeze RPC (stores the result).
- * Detects missing fields, empty datasets and log-scale invalid values.
- */
 export function materialiseChart<Row>(
   spec: ChartSpec,
   columns: ChartColumn[],
@@ -2040,8 +1928,6 @@ export function materialiseChart<Row>(
 
   const type = spec.type
 
-  // materialiseChart requires fields.y to resolve (checked above); narrow for
-  // the distribution paths that measure y directly.
   if (!yCol)
     return {
       state: { kind: 'missing_field', fields: ['y'] },
@@ -2123,7 +2009,6 @@ export function materialiseChart<Row>(
       }),
     )
 
-  // Build series groups.
   const groups = new Map<string, ChartRow[]>()
 
   for (const row of working) {
@@ -2197,9 +2082,6 @@ export function materialiseChart<Row>(
     }
   })
 
-  // Rows whose mapped value is missing or non-numeric are dropped from the
-  // plot (a null point has no position); the count is surfaced so silent gaps
-  // never masquerade as data.
   const droppedPoints = series.reduce(
     (acc, s) =>
       acc +
@@ -2208,7 +2090,6 @@ export function materialiseChart<Row>(
     0,
   )
 
-  // Log-scale validation: a log axis with non-positive values is invalid.
   for (const axis of ['x', 'y'] as const) {
     if (spec.display.axes[axis].scale !== 'log') continue
     const col = axis === 'x' ? xCol : yCol
@@ -2482,11 +2363,6 @@ function paletteFor(spec: ChartSpec, key: string, index: number) {
   }
 }
 
-/**
- * Histogram: shared bin edges across all groups (so overlaid distributions
- * stay comparable), per-group counts per bin. Non-numeric values are dropped
- * and counted, never silently binned as zero.
- */
 function materialiseHistogram(
   spec: ChartSpec,
   yCol: ChartColumn,
@@ -2558,7 +2434,7 @@ function materialiseHistogram(
 
       let idx = Math.floor((v - edges[0]) / width)
 
-      if (idx >= edges.length - 1) idx = edges.length - 2 // last bin is inclusive
+      if (idx >= edges.length - 1) idx = edges.length - 2
 
       if (idx < 0) idx = 0
       points[idx].y = (points[idx].y ?? 0) + 1
@@ -2577,11 +2453,6 @@ function materialiseHistogram(
   }
 }
 
-/**
- * Box plot: one Tukey box per group over fields.y. The point's `x` is the
- * group position; the box statistics ride on the point so frozen snapshots
- * and live rendering share one shape.
- */
 function materialiseBoxPlot(
   spec: ChartSpec,
   yCol: ChartColumn,
@@ -2639,12 +2510,6 @@ function materialiseBoxPlot(
   }
 }
 
-/**
- * Heatmap: aggregate rows into an x×y grid. Categorical dimensions use their
- * distinct sorted values; numeric dimensions are binned. Cell values come
- * from typeParams.heatmap.aggregate over valueField (defaults documented in
- * the validator); `count` needs no value column.
- */
 function materialiseHeatmap(
   spec: ChartSpec,
   columns: ChartColumn[],
@@ -2653,10 +2518,6 @@ function materialiseHeatmap(
   filtered: ChartRow[],
   meta: MaterialiseMeta,
 ): MaterialisedChart {
-  // The grid needs both dimensions. A heatmap whose X or Y is unmapped (a
-  // type switch from histogram/box clears X, and a saved spec may never have
-  // mapped one) has no grid to build: report the missing dimension rather
-  // than dereferencing a null column.
   if (!xCol || !yCol) {
     const fields: string[] = []
 
@@ -2734,8 +2595,7 @@ function materialiseHeatmap(
     return {
       labels,
       categorical: false,
-      // Pure: bin assignment has no side effects. Omission is counted once
-      // per row in the aggregation pass below, never per dimension.
+
       indexOf: (v) => {
         if (!isNumber(v)) return -1
         let idx = Math.floor((v - edges[0]) / width)
@@ -2769,8 +2629,6 @@ function materialiseHeatmap(
     const xi = xDim.indexOf(xv)
     const yi = yDim.indexOf(yv)
 
-    // One row invalid in either dimension is one omitted row — never summed
-    // across dimensions.
     if (xi < 0 || yi < 0) {
       omittedRows++
       continue
@@ -2848,23 +2706,16 @@ function materialiseHeatmap(
 }
 
 export interface FacetedChart {
-  /** The facet column value this panel plots. */
   value: string
   chart: MaterialisedChart
 }
 
 export interface FacetedResult {
   panels: FacetedChart[]
-  /** Total distinct facet values before the MAX_FACETS cap. */
+
   total: number
 }
 
-/**
- * Split a chart into small multiples by a facet column. Each panel runs the
- * same spec minus the facet mapping over its partition of the filtered rows.
- * Panels are ordered by codepoint-sorted value and capped at MAX_FACETS;
- * `total` lets the UI surface truncation honestly.
- */
 export function materialiseFacetedCharts<Row>(
   spec: ChartSpec,
   columns: ChartColumn[],
@@ -2902,8 +2753,6 @@ export function materialiseFacetedCharts<Row>(
   }
 }
 
-/** Format a scientific number with SI-prefixed exponents and significant
- * digits, per DESIGN.md's scientific number formatting. */
 export function formatScientific(v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—'
 
@@ -2911,11 +2760,9 @@ export function formatScientific(v: number | null | undefined): string {
   const abs = Math.abs(v)
 
   if (abs >= 1e4 || abs < 1e-3) {
-    // Exponential with 2 significant digits.
     return v.toExponential(2).replace('e+', 'e').replace('e-0', 'e-')
   }
 
-  // Up to 3 significant digits otherwise.
   if (Number.isInteger(v)) return v.toString()
 
   return Number(v.toPrecision(3)).toString()

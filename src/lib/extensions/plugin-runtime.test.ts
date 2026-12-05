@@ -1,8 +1,3 @@
-/**
- * A plugin from upload to answer: the manifest, the generated surfaces, the
- * gate every call passes through, and a real run of the plugin's Python in the
- * runner's own worker.
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -456,9 +451,6 @@ describe.skipIf(!pythonAvailable)(
     })
 
     it('cannot reach the network or other files', async () => {
-      // The runner's container has no network; here we only prove the loader
-      // serves the plugin's own files, so an import of anything else is the
-      // standard library or nothing.
       const peek = {
         ...files,
         'python/counting.py':

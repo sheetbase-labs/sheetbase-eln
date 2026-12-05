@@ -219,8 +219,7 @@ so whole conversations are tested too.
 
 ## Phase 1 fresh-environment proof (API-007)
 
-`pnpm test:phase1` runs the Phase 1 exit gate from `ROADMAP.md` in one
-target. It lives at `tests/db/phase1-proof.test.ts` and proves, against a
+`pnpm test:phase1` runs the fresh-environment proof in one target. It lives at `tests/db/phase1-proof.test.ts` and proves, against a
 freshly dropped/recreated/migrated `sheetbase_test`:
 
 - every migration applies cleanly to an empty database and the expected

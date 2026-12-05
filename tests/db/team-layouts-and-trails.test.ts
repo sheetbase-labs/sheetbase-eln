@@ -1,13 +1,3 @@
-/**
- * Team layouts and trail evidence.
- *
- * - A team layout is readable by every member, written only by someone who
- *   can write, and replaced or removed only by its author or an administrator.
- * - A saved trail attaches to a record the caller can edit, is visible to
- *   anyone who can view that record, and can never be changed.
- *
- * NOTE: requires a real PostgreSQL database; run via `pnpm test:db`.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -117,7 +107,7 @@ describe('team layouts', () => {
         JSON.stringify(layout),
       ]),
     ).rejects.toThrow(/not permitted/)
-    // Direct writes are not granted at all.
+
     await expect(
       viewer.query(`DELETE FROM api.workspace_layouts`),
     ).rejects.toThrow()

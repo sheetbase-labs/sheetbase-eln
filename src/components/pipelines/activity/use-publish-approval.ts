@@ -26,16 +26,10 @@ export interface PublishApprovalActor {
   userId: string | null | undefined
 }
 
-/**
- * One pipeline's publish requests, read under the person's own access, and
- * the four things they can do with one. Asking is any pipeline maker's;
- * deciding is an owner's or admin's; withdrawing is the asker's. The database
- * re-checks all of it (`request_pipeline_publish`, `approve_approval_request`).
- */
 export function usePublishApproval(
   versions: readonly PipelineDefinitionVersionWire[],
   actor: PublishApprovalActor,
-  /** When the page edits the draft: saves what is on screen and returns the draft's id. */
+
   prepare?: () => Promise<string>,
 ) {
   const queryClient = useQueryClient()

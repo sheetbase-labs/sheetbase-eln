@@ -1,19 +1,3 @@
-/**
- * DSET-01.1 — system rule-generated flags: missing_unit, high_cv and the
- * clear-reason contract.
- *
- * The existing `dataset-system-flags.test.ts` covers the out_of_range rule that
- * landed first. This file covers the rules added by the DSET-01.1 slice:
- *
- * - `missing_unit` fires for a numeric field that requires a unit and has none.
- * - `high_cv` fires across a replicate group whose coefficient of variation
- *   exceeds the configured limit, and clears when the group is corrected.
- * - every system flag records its rule, evaluated value, threshold and time.
- * - clearing a system flag needs a reason, records the actor and stands while
- *   the value is unchanged; manual flags and their clear path are unchanged.
- * - a denied caller, another workspace, an already-cleared flag and a stale
- *   revision are all refused.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -97,8 +81,7 @@ beforeAll(async () => {
   await migrator.query(
     `INSERT INTO api.dataset_schema_versions (id, schema_id, version, lifecycle) VALUES ('${SCHEMA_VERSION}', '${SCHEMA_DEF}', 1, 'draft')`,
   )
-  // FIELD_UNIT is numeric with no quantity metadata and opts into missing_unit.
-  // FIELD_CV opts into high_cv, grouping rows by FIELD_GROUP's value.
+
   await migrator.query(
     `INSERT INTO api.dataset_schema_version_fields (id, schema_version_id, field_id, key, label, logical_type, nullable, validation, quantity, display_order) VALUES
       (gen_random_uuid(), '${SCHEMA_VERSION}', '${FIELD_UNIT}', 'titre_unitless', 'Titre', 'decimal', true, '{"extensions":{"systemFlags":{"missing_unit":{"requiresUnit":true}}}}'::jsonb, NULL, 1),
@@ -119,7 +102,7 @@ beforeAll(async () => {
       ('${R3}', '${DATASET}', '${WS_A}'),
       ('${R4}', '${DATASET}', '${WS_A}')`,
   )
-  // R1–R3 are replicates of S1 (CV 20.4%); R4 is alone in S2.
+
   await migrator.query(
     `INSERT INTO api.dataset_row_values (row_id, field_id, ordinal, numeric_value) VALUES
       ('${R1}', '${FIELD_UNIT}', 0, 3), ('${R2}', '${FIELD_UNIT}', 0, 3),
@@ -224,8 +207,7 @@ describe('missing_unit system rule', () => {
 
   it('clears the flags once the field has a unit in a new schema version', async () => {
     const member = await asUser(MEMBER, WS_A)
-    // Published fields are immutable, so a unit is set the way DSET-02.4 will:
-    // publish a new schema version and point the dataset at it.
+
     await migrator.query(
       `INSERT INTO api.dataset_schema_versions (id, schema_id, version, lifecycle) VALUES ('${SCHEMA_VERSION_2}', '${SCHEMA_DEF}', 2, 'draft')`,
     )
@@ -245,7 +227,6 @@ describe('missing_unit system rule', () => {
     await recompute(member)
     expect(await activeFlags(member, `kind = 'missing_unit'`)).toHaveLength(0)
 
-    // Restore for the remaining tests: the original unitless version re-flags.
     await migrator.query(
       `UPDATE api.datasets SET schema_version_id = '${SCHEMA_VERSION}' WHERE id = '${DATASET}'`,
     )
@@ -303,7 +284,7 @@ describe('high_cv system rule', () => {
 describe('clear-reason contract', () => {
   it('requires a reason for a system flag, records the actor and keeps the override', async () => {
     const member = await asUser(MEMBER, WS_A)
-    // Re-establish an active high_cv flag on R3 (value 15 again).
+
     await commitUpdate(member, 'ruleflag-refire', R3, { [FIELD_CV]: 15 })
     const [target] = await activeFlags(
       member,
@@ -324,12 +305,11 @@ describe('clear-reason contract', () => {
       cleared_by_user_id: MEMBER,
     })
 
-    // Recomputing must not resurrect a rule a person dismissed for this value.
     await recompute(member)
     expect(
       await activeFlags(member, `kind = 'high_cv' AND row_id = '${R3}'`),
     ).toHaveLength(0)
-    // The rest of the group is still flagged.
+
     expect(
       (await activeFlags(member, `kind = 'high_cv'`))
         .map((f) => f.row_id)
@@ -383,7 +363,7 @@ describe('clear-reason contract', () => {
 describe('denials and stale input', () => {
   it('does not let a viewer read, flag, clear or recompute', async () => {
     const viewer = await asUser(VIEWER, WS_A)
-    // A viewer can read flags in their workspace but cannot write them.
+
     expect(await activeFlags(viewer)).not.toHaveLength(0)
     await expectDenied(
       viewer.query(

@@ -79,12 +79,6 @@ import type { PluginCheckResult } from '#/lib/extensions/install.server'
 import type { ExtensionRunnerPoint } from '#/lib/extensions/points'
 import { EXTENSION_RUNNER_POINTS } from '#/lib/extensions/points'
 
-/**
- * Settings → Plugins: what each installed plugin adds, with a switch for the
- * plugin and one for each part (operations, analyses). Only owners and
- * administrators add, switch or remove plugins; the database checks the same
- * permission on every change.
- */
 export const Route = createFileRoute('/settings/workspace/plugins')({
   component: Plugins,
 })
@@ -101,9 +95,6 @@ function addDetailLabel(detail: string) {
   return t(`plugins.admin.access.${key}`)
 }
 
-/** The installs table's columns, in the order it shows them. */
-
-/** Turning a plugin or one of its parts on and off, and removing it. */
 function usePluginActions({
   workspaceId,
   onRemoved,
@@ -177,7 +168,6 @@ function usePluginActions({
   return { toggle, togglePoint, remove, refresh }
 }
 
-/** Asks before a plugin is taken out of the lab. */
 function RemovePluginDialog({
   removing,
   pending,
@@ -227,7 +217,6 @@ function Plugins() {
   const { context } = Route.useRouteContext()
   const workspaceId = context.workspace?.id ?? ''
 
-  // Owners and administrators only; the database checks the same on every change.
   const canManage =
     context.workspace?.role === 'owner' || context.workspace?.role === 'admin'
 
@@ -360,7 +349,6 @@ function Plugins() {
   )
 }
 
-/** The installed plugins' columns: what it is, whether it runs, what it adds, and what to do. */
 function pluginColumns({
   runtimeOf,
   connectionsOf,
@@ -586,7 +574,6 @@ async function sendPlugin(
   file: File,
   mode: 'check' | 'install',
 ): Promise<{ plugin: PluginCheckResult } | { problems: string[] }> {
-  // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check -- The response.ok branch validates success; the other branch deliberately parses the API error envelope into problems.
   const response = await fetch(
     `/api/plugins/install?mode=${mode}${mode === 'install' ? '&acknowledge=1' : ''}`,
     {
@@ -596,34 +583,34 @@ async function sendPlugin(
     },
   )
 
-  if (response.ok) {
+  if (!response.ok) {
     const body = z
-      .object({ plugin: pluginCheckSchema })
+      .object({
+        error: z
+          .object({
+            message: z.string().optional(),
+            problems: z.array(z.string()).optional(),
+          })
+          .optional(),
+      })
       .safeParse(await response.json().catch(() => null))
 
-    return body.success
-      ? { plugin: body.data.plugin }
-      : { problems: [t('plugins.admin.install.readFailed')] }
+    return {
+      problems: body.success
+        ? (body.data.error?.problems ?? [
+            body.data.error?.message ?? t('plugins.admin.install.readFailed'),
+          ])
+        : [t('plugins.admin.install.readFailed')],
+    }
   }
 
   const body = z
-    .object({
-      error: z
-        .object({
-          message: z.string().optional(),
-          problems: z.array(z.string()).optional(),
-        })
-        .optional(),
-    })
+    .object({ plugin: pluginCheckSchema })
     .safeParse(await response.json().catch(() => null))
 
-  return {
-    problems: body.success
-      ? (body.data.error?.problems ?? [
-          body.data.error?.message ?? t('plugins.admin.install.readFailed'),
-        ])
-      : [t('plugins.admin.install.readFailed')],
-  }
+  return body.success
+    ? { plugin: body.data.plugin }
+    : { problems: [t('plugins.admin.install.readFailed')] }
 }
 
 function InstallDialog({
@@ -635,6 +622,7 @@ function InstallDialog({
   onOpenChange: (open: boolean) => void
   onInstalled: (message: string) => void
 }) {
+  const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<InstallStep>({ kind: 'choose' })
   const [trusted, setTrusted] = useState(false)
@@ -662,7 +650,6 @@ function InstallDialog({
     )
   }
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- onInstalled calls the parent's refresh(), invalidating extensionQueryKeys.extensions and pluginRuntimeQueryKey.
   const install = useMutation({
     mutationFn: async (file: File) => {
       const result = await sendPlugin(file, 'install')
@@ -671,8 +658,12 @@ function InstallDialog({
 
       return result.plugin
     },
-    onSuccess: (plugin) => {
+    onSuccess: async (plugin) => {
       reset()
+      await queryClient.invalidateQueries({
+        queryKey: extensionQueryKeys.extensions,
+      })
+      await queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
       onInstalled(
         plugin.existing
           ? t('plugins.admin.install.updated', {
@@ -798,12 +789,10 @@ function usePluginConfiguration({
   workspaceId: string
   canManage: boolean
 }) {
-  // A plugin added by a deploy shows when this page opens, not only at the next session.
   useBuiltInPlugins(workspaceId || null, canManage ? 'admin' : '', {
     always: true,
   })
 
-  // Follow the Python build until it ends, independently of the installed-plugin list.
   const runtime = useQuery({
     queryKey: [...pluginRuntimeQueryKey, workspaceId],
     queryFn: listPluginRuntime,

@@ -8,11 +8,6 @@ import {
 
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Step timers. The control sits under a step with a duration; the host is the
- * tray in the app shell. Both read the caller's timers through one query, which
- * a story seeds, with end times set relative to when the story loads.
- */
 const KEY = ['step-timers'] as const
 const now = Date.now()
 
@@ -90,16 +85,12 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** No timer on this step: it offers to start one for its duration. */
 export const NotStarted: Story = { parameters: { client: idle } }
 
-/** A running timer counts down. */
 export const Running: Story = { parameters: { client: running } }
 
-/** A timer that has ended. */
 export const Finished: Story = { parameters: { client: finished } }
 
-/** The shell's tray with running and finished timers. */
 export const Tray: Story = {
   parameters: { client: tray, layout: 'fullscreen' },
   render: () => (

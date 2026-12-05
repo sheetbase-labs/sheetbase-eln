@@ -1,12 +1,3 @@
-/**
- * Analysis version history.
- *
- * - Every save keeps the version it replaced, readable by workspace members.
- * - Nobody can write to the history; only the save trigger does.
- * - Another workspace sees nothing.
- *
- * NOTE: requires a real PostgreSQL database; run via `pnpm test:db`.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

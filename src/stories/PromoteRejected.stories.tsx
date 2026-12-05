@@ -4,12 +4,6 @@ import { PromoteRejected } from '#/components/sheet/promote-rejected'
 import type { ColumnPromotion } from '#/lib/schema-evolution'
 import { stubDataClient } from './screen-stories'
 
-/**
- * The returned-promotion banner. It reads the instance's promotions and
- * renders nothing unless this field's latest promotion came back, so the
- * story seeds that read: a returned promotion shows the banner, an accepted
- * one shows nothing at all.
- */
 const INSTANCE_ID = '0198d970-e266-4000-8000-000000000030'
 const FIELD_ID = '0198d970-e266-4000-8000-00000000f001'
 
@@ -70,13 +64,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Returned: the banner names the decision and offers both next steps. */
 export const Returned: Story = {}
 
-/** With one action only, the banner offers just that one. */
 export const EditOnly: Story = { args: { onKeepLocal: undefined } }
 
-/** No promotion for this field: the banner renders nothing. */
 export const NoPromotion: Story = {
   decorators: [
     (Story) => (
@@ -89,7 +80,6 @@ export const NoPromotion: Story = {
   ],
 }
 
-/** A pending request is not a rejection, so nothing is shown. */
 export const PendingPromotion: Story = {
   decorators: [
     (Story) => (

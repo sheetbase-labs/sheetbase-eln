@@ -10,15 +10,6 @@ import {
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 
-/**
- * The Sort and Group menus every list carries, and the Status, Owner and
- * Updated columns every list ends with.
- *
- * Nothing here names a sort or a group: the menus read the columns. Every named
- * column with a value sorts; Status and Owner group because their values
- * repeat, while the ID, the name, the date and the prose summary do not.
- */
-
 interface Entry {
   id: string
   name: string
@@ -115,5 +106,4 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A registry list: Sort offers every column; Group offers Status and Owner. */
 export const RegistryList: Story = {}

@@ -1,16 +1,5 @@
 #!/usr/bin/env node
-/**
- * A Python runner for a host with no Docker (a Railway or Fly service, a
- * disposable demo). It speaks the same HTTP protocol as pipeline-python-runner.mjs
- * and runs the same worker.py, but WITHOUT container isolation: each call is a
- * child process, and a plugin's packages live in a virtual environment.
- *
- * Hosts a plugin may reach are enforced by the egress proxy for clients that
- * honour HTTPS_PROXY (urllib, requests, httpx do); raw sockets are not blocked.
- * Run it only as its own service that holds no secrets and no database access,
- * and only for a workspace whose administrators you trust with code. See
- * docs/operations/pipeline-python.md.
- */
+
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { access, mkdir, rm } from 'node:fs/promises'
@@ -24,6 +13,7 @@ import {
   createRunnerServer,
   environmentId,
   failureDetails,
+  isText,
   limitsOf,
   validateJob,
   validateRequirements,
@@ -35,7 +25,6 @@ const PYTHON = process.env.PIPELINE_PYTHON_BIN ?? 'python3'
 const ENV_DIR = process.env.PIPELINE_PYTHON_ENV_DIR ?? '/data/environments'
 const PROXY_PORT = Number(process.env.PIPELINE_PYTHON_EGRESS_PORT ?? 3128)
 
-/** Stands in for the image digest the container runner pins. */
 export function directImage(
   version = process.env.PIPELINE_PYTHON_VERSION ?? 'python3',
 ) {
@@ -140,7 +129,6 @@ export function createDirectEnvironments({ image }) {
           await rm(dir, { recursive: true, force: true })
           await mkdir(ENV_DIR, { recursive: true })
 
-          // The base packages (numpy, pandas ...) stay visible to the plugin.
           const created = await run(
             PYTHON,
             ['-m', 'venv', '--system-site-packages', dir],
@@ -256,8 +244,7 @@ export async function runDirectJob(job, image, _command, context = {}) {
 
     if (completed.code !== 0 || result.error)
       throw new RunnerError(
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The worker answers untrusted JSON; only text is shown.
-        typeof result.error === 'string'
+        isText(result.error)
           ? result.error.slice(0, 2000)
           : 'Python execution failed.',
         422,
@@ -310,7 +297,6 @@ if (
   const server = createDirectRunner()
   const emit = server.emit.bind(server)
 
-  // The platform's health check needs one unauthenticated answer.
   server.emit = (event, ...args) => {
     if (event === 'request' && args[0].url === '/api/health/ready') {
       args[1].writeHead(200, { 'Content-Type': 'text/plain' }).end('ok')

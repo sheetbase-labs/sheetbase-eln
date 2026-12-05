@@ -19,7 +19,6 @@ import type { CommentPanelProps } from './comment-panel'
 
 const errorMessageSchema = z.object({ message: z.string().min(1) })
 
-/** A failed action's own message, or the panel's fallback sentence. */
 function renderError(err: Error): string {
   const decoded = errorMessageSchema.safeParse(err)
 
@@ -28,10 +27,6 @@ function renderError(err: Error): string {
     : t('notebook.commentPanel.actionFailed')
 }
 
-/**
- * The panel's four writes and its composer state. Kept beside the panel so the
- * surface itself only reads threads and lays them out.
- */
 export type CommentActions = ReturnType<typeof useCommentActions>
 
 export function useCommentActions(
@@ -118,12 +113,9 @@ export function useCommentActions(
     event.preventDefault()
     const body = newBody.trim()
 
-    // A second submit while the first is in flight would post the comment twice.
     if (!body || createMutation.isPending) return
     setError(null)
 
-    // REV-01.3: a reviewer's new comment is a private draft, not a sent
-    // comment, until it is published with the return decision.
     if (onDraftComment && revisionId !== undefined) {
       onDraftComment({ targetKind, target, body })
       setNewBody('')
@@ -134,7 +126,6 @@ export function useCommentActions(
     try {
       await createMutation.mutateAsync(body)
     } catch {
-      // onError already reports the refusal; the message stays so it can be retried.
       return
     }
 

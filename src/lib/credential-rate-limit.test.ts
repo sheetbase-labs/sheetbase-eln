@@ -35,7 +35,7 @@ describe('credential rate limiter', () => {
 
     for (let i = 0; i < 500; i += 1) limiter.recordFailure(`p${i}`, 0)
     expect(limiter.size()).toBe(500)
-    // A failure after the window sweeps the expired entries out.
+
     limiter.recordFailure('fresh', 16 * MINUTE)
     expect(limiter.size()).toBe(1)
   })
@@ -56,14 +56,13 @@ describe('credential rate limiter', () => {
     const limiter = createCredentialRateLimiter({ sweepAbove: 10 })
 
     for (let i = 0; i < 20; i += 1) limiter.recordFailure(`a${i}`, 0)
-    limiter.recordFailure('b', 16 * MINUTE) // sweeps the a-entries
+    limiter.recordFailure('b', 16 * MINUTE)
     expect(limiter.size()).toBe(1)
 
-    // Entries already past their window, recorded with an earlier clock.
     for (let i = 0; i < 20; i += 1) limiter.recordFailure(`c${i}`, MINUTE)
     limiter.recordFailure('d', 16 * MINUTE + 30_000)
-    expect(limiter.size()).toBe(22) // within the minute: no second sweep
+    expect(limiter.size()).toBe(22)
     limiter.recordFailure('e', 17 * MINUTE + 1)
-    expect(limiter.size()).toBe(3) // b, d and e remain
+    expect(limiter.size()).toBe(3)
   })
 })

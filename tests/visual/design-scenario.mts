@@ -78,8 +78,6 @@ if (mode !== 'capture') {
       : spawn('postgrest', [], { env, stdio: 'inherit' })
   child.on('exit', (code) => process.exit(code ?? 1))
 } else {
-  // CREATE fails if the exact database already exists: never reset an
-  // ambiguous database, including another worker's unfinished scenario.
   const maintenanceUrl = new URL(env.DATABASE_URL ?? '')
   maintenanceUrl.pathname = '/postgres'
   const maintenance = new Client({

@@ -15,54 +15,81 @@ type ArgumentValue = PipelineStepAction['arguments'][string]
 
 const referenceSchema = z.object({ $ref: z.string() })
 
-/**
- * One box of a plugin step: a table (picked from where it can come from), a
- * yes/no, or a value typed here or taken from a pipeline setting.
- */
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- one argument box covers every input type (table, yes/no, number, text, setting, row column); splitting it would spread one value contract across files.
-export function ArgumentField({
-  input,
-  isTable,
-  value,
-  parameters,
-  tableSources,
-  rows = false,
-  onChange,
-}: {
+interface ArgumentFieldProps {
   input: OperationInput
   isTable: boolean
   value: ArgumentValue | undefined
   parameters: PipelineParameter[]
   tableSources: TableSource[]
-  /** The action runs once for each row: a box may take a column of the row. */
   rows?: boolean
   onChange: (value: ArgumentValue | undefined) => void
-}) {
+}
+
+export function ArgumentField(props: ArgumentFieldProps) {
+  if (props.isTable) return <TableArgumentField {...props} />
+
+  if (props.input.type === 'bool') return <BoolArgumentField {...props} />
+
+  return <ScalarArgumentField {...props} />
+}
+
+function fieldCaption(input: OperationInput): string {
   const label = input.name.replaceAll('_', ' ')
-  const caption = label.charAt(0).toUpperCase() + label.slice(1)
+
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+function TableArgumentField({
+  input,
+  value,
+  tableSources,
+  onChange,
+}: ArgumentFieldProps) {
+  const caption = fieldCaption(input)
   const reference = referenceSchema.safeParse(value)
 
-  if (isTable) {
-    const current = reference.success
-      ? reference.data.$ref
-      : (tableSources.at(0)?.ref ?? 'previous')
+  const current = reference.success
+    ? reference.data.$ref
+    : (tableSources.at(0)?.ref ?? 'previous')
 
-    return (
-      <Field label={caption} hint={input.description} required={input.required}>
-        <Select
-          value={current}
-          aria-label={caption}
-          onChange={(event) => onChange({ $ref: event.target.value })}
-        >
-          {tableSources.map((source) => (
-            <option key={source.ref} value={source.ref}>
-              {source.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
-    )
-  }
+  return (
+    <Field label={caption} hint={input.description} required={input.required}>
+      <Select
+        value={current}
+        aria-label={caption}
+        onChange={(event) => onChange({ $ref: event.target.value })}
+      >
+        {tableSources.map((source) => (
+          <option key={source.ref} value={source.ref}>
+            {source.label}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  )
+}
+
+function BoolArgumentField({ input, value, onChange }: ArgumentFieldProps) {
+  return (
+    <label className="flex items-center gap-2 text-body text-fg">
+      <Checkbox
+        checked={value === true}
+        onCheckedChange={(next) => onChange(next === true)}
+      />
+      {fieldCaption(input)}
+    </label>
+  )
+}
+
+function ScalarArgumentField({
+  input,
+  value,
+  parameters,
+  rows = false,
+  onChange,
+}: ArgumentFieldProps) {
+  const caption = fieldCaption(input)
+  const reference = referenceSchema.safeParse(value)
 
   const matching = parameters.filter((parameter) =>
     input.type === 'num' || input.type === 'int'
@@ -79,49 +106,19 @@ export function ArgumentField({
       : 'typed'
 
   const typed = z.union([z.string(), z.number()]).safeParse(value)
-
-  if (input.type === 'bool')
-    return (
-      <label className="flex items-center gap-2 text-body text-fg">
-        <Checkbox
-          checked={value === true}
-          onCheckedChange={(next) => onChange(next === true)}
-        />
-        {caption}
-      </label>
-    )
+  const numeric = input.type === 'num' || input.type === 'int'
 
   return (
     <Field label={caption} hint={input.description} required={input.required}>
       <div className="flex flex-col gap-1.5">
         {matching.length > 0 || rows ? (
-          <Select
-            size="sm"
-            aria-label={t('data.pluginSteps.takenFrom', { name: caption })}
-            value={mode}
-            onChange={(event) =>
-              onChange(
-                event.target.value === 'typed'
-                  ? undefined
-                  : event.target.value === 'row'
-                    ? { $ref: 'row.' }
-                    : { $ref: event.target.value },
-              )
-            }
-          >
-            <option value="typed">{t('data.pluginSteps.typedHere')}</option>
-            {rows ? (
-              <option value="row">{t('data.stepList.columnOfRow')}</option>
-            ) : null}
-            {matching.map((parameter) => (
-              <option
-                key={parameter.name}
-                value={`parameters.${parameter.name}`}
-              >
-                {t('data.pluginSteps.fromParameter', { name: parameter.name })}
-              </option>
-            ))}
-          </Select>
+          <ReferenceSelect
+            caption={caption}
+            mode={mode}
+            rows={rows}
+            parameters={matching}
+            onChange={onChange}
+          />
         ) : null}
         {mode === 'row' ? (
           <Input
@@ -136,17 +133,13 @@ export function ArgumentField({
         {mode === 'typed' ? (
           <Input
             value={typed.success ? String(typed.data) : ''}
-            inputMode={
-              input.type === 'num' || input.type === 'int'
-                ? 'decimal'
-                : undefined
-            }
+            inputMode={numeric ? 'decimal' : undefined}
             onChange={(event) => {
               const text = event.target.value
 
               if (text === '') return onChange(undefined)
 
-              if (input.type === 'num' || input.type === 'int') {
+              if (numeric) {
                 const n = Number(text)
 
                 return onChange(Number.isFinite(n) ? n : text)
@@ -158,5 +151,46 @@ export function ArgumentField({
         ) : null}
       </div>
     </Field>
+  )
+}
+
+function ReferenceSelect({
+  caption,
+  mode,
+  rows,
+  parameters,
+  onChange,
+}: {
+  caption: string
+  mode: string
+  rows: boolean
+  parameters: PipelineParameter[]
+  onChange: (value: ArgumentValue | undefined) => void
+}) {
+  return (
+    <Select
+      size="sm"
+      aria-label={t('data.pluginSteps.takenFrom', { name: caption })}
+      value={mode}
+      onChange={(event) =>
+        onChange(
+          event.target.value === 'typed'
+            ? undefined
+            : event.target.value === 'row'
+              ? { $ref: 'row.' }
+              : { $ref: event.target.value },
+        )
+      }
+    >
+      <option value="typed">{t('data.pluginSteps.typedHere')}</option>
+      {rows ? (
+        <option value="row">{t('data.stepList.columnOfRow')}</option>
+      ) : null}
+      {parameters.map((parameter) => (
+        <option key={parameter.name} value={`parameters.${parameter.name}`}>
+          {t('data.pluginSteps.fromParameter', { name: parameter.name })}
+        </option>
+      ))}
+    </Select>
   )
 }

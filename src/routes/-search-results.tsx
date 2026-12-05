@@ -15,20 +15,12 @@ import type {
 import { NoResults } from './-search-no-results'
 import { SearchResultsTable } from './-search-results-table'
 
-/** The results page's infinite query, as the table and its footer read it. */
 type ResultsQuery = ReturnType<typeof useSearchResults>['query']
 
-/** The page's by-meaning section, as the model returns it. */
 type MeaningModel = ReturnType<typeof useSearchMeaning>
 
-/** The page's plugin-hits section, as the model returns it. */
 type PluginsModel = ReturnType<typeof useSearchPlugins>
 
-/**
- * Everything under the toolbar: the empty prompt, the failed-search notice,
- * the miss state, the results table, paging, and the by-meaning and plugin
- * sections where they are switched on.
- */
 export function SearchResultsSection({
   active,
   q,
@@ -120,7 +112,6 @@ export function SearchResultsSection({
   )
 }
 
-/** A failed search, said once with the way to try it again. */
 function SearchErrorNotice({ query }: { query: ResultsQuery }) {
   if (!query.isError) return null
 
@@ -144,7 +135,6 @@ function SearchErrorNotice({ query }: { query: ResultsQuery }) {
   )
 }
 
-/** The miss state: shown only once the search has finished with nothing found. */
 function SearchMissState({
   query,
   results,
@@ -196,7 +186,6 @@ function SearchMissState({
   )
 }
 
-/** The word results, sized to their rows when a by-meaning section follows. */
 function SearchWordResults({
   results,
   query,
@@ -213,8 +202,6 @@ function SearchWordResults({
   if (!results.length && !query.isLoading) return null
 
   return (
-    // With a "Close in meaning" section below, the word results take just the
-    // room their rows need instead of the whole pane.
     <div
       className={showMeaning ? 'shrink-0' : 'min-h-0 flex-1'}
       style={

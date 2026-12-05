@@ -23,41 +23,7 @@ import { useHelp } from '#/lib/help'
 import type { ReleaseInfo } from '#/lib/help'
 import { rich, t } from '#/copy'
 
-/**
- * UI port (roadmap-4/ui-app3): the redesigned sign-in, outside the app shell
- * like the client portal.
- *
- * R5-SHELL-05 — the product signs in through Better Auth with company OIDC
- * single sign-on, GitHub OAuth, or an emailed one-time link, each shown only
- * when the environment configures it. There is no password sign-in (the
- * Better Auth password HTTP routes are disabled), and no sign-in attempt
- * limit. Two-factor (TOTP) is asked for after an emailed link, on its own
- * page. The only re-authentication path in the product is REV-03's signing
- * password step-up, which is a step-up, not a sign-in. So of the design's
- * five states:
- *
- *   - `signed-out` — supported (the account menu sends the person here).
- *   - `expired-signing` — supported: the signing surface sends the person
- *     here with `next` when its step-up loses the session, and the SSO
- *     callback returns them to the review.
- *   - `password` — deliberately absent: no email/password form exists, and
- *     none is rendered (a dead form is worse than a plain statement). The
- *     emailed link is a one-time link, not a password.
- *   - `sso-only` — company SSO (and GitHub) only, when no email sign-in is
- *     configured.
- *   - `locked` — deliberately absent for sign-in: there is no sign-in attempt
- *     lock. The one lock in the product is the signing-password lock (three
- *     wrong attempts, 15 minutes, self-lifting); it is stated where it
- *     applies — the signing dialog — and enforced server-side.
- *
- * The `?state=` values are the design's QA affordances; each renders a plain
- * statement rather than a control that cannot work. `?next=` is a validated
- * same-origin path the SSO callback returns to. `SignInSurface` is exported
- * for component tests.
- */
 const getSignInState = createServerFn({ method: 'GET' }).handler(async () => {
-  // Server-only module (reads process env and the DB client); a static import
-  // would pull it into the browser bundle, so it is loaded inside the handler.
   const { isDevAuthFreeEnabled, getAuthMethods } = await import('#/lib/auth')
   const methods = getAuthMethods()
 
@@ -76,7 +42,6 @@ export const Route = createFileRoute('/sign-in')({
   component: SignIn,
 })
 
-/** GitHub mark drawn in the button's text colour (no brand colours in the product). */
 function ProviderGlyph() {
   return (
     <svg
@@ -94,18 +59,18 @@ function ProviderGlyph() {
 export interface SignInSurfaceProps {
   state?: SignInState
   next?: string
-  /** The raw `?error=` code; mapped to a message the person can act on. */
+
   error?: string
   devAuthFree: boolean
   githubEnabled: boolean
-  /** Display name of the company OIDC provider, or `null` when none is configured. */
+
   oidcName?: string | null
-  /** Display name of the company SAML provider, or `null` when none is configured. */
+
   samlName?: string | null
-  /** Whether people can ask for an emailed one-time sign-in link. */
+
   emailLinkEnabled?: boolean
   release: ReleaseInfo | undefined
-  /** EXP-05.5 — drafts this device kept for the person who signed out. */
+
   retainedDrafts: number
 }
 
@@ -137,8 +102,6 @@ function useSignInActions({
     setSsoError(null)
 
     try {
-      // The router already validated `?next=`; the surface validates again
-      // so a callback URL can never reach the provider unvalidated.
       const callbackURL = safeNextPath(next) ?? '/'
 
       const res =
@@ -533,7 +496,7 @@ function SignIn() {
 
   const { state, next, error } = Route.useSearch()
   const help = useHelp()
-  // EXP-05.5: the drafts this device kept when its last user signed out.
+
   const retainedDrafts = useRetainedDrafts()
 
   return (

@@ -4,11 +4,6 @@ import { t } from '#/copy'
 import { Button } from '#/components/ui/button'
 import { Icon } from '#/components/icons'
 
-/**
- * The inspector's stable identity header: what the panel is showing (record type
- * and title), the semantic status beside it, and the close control. It stays
- * visible while the tab content below it scrolls.
- */
 export function InspectorHeader({
   recordType,
   title,

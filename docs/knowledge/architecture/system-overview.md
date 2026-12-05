@@ -101,7 +101,7 @@ Submitted/frozen evidence must be reconstructable from pinned immutable state an
 
 Anything that becomes a canonical scientific artefact should have a clean domain representation beyond local React state. The browser should not own hidden business semantics that SDKs or agents cannot reproduce.
 
-## Major canonical subsystems after Roadmap 2 work
+## Major canonical subsystems
 
 - canonical Sheet Instance and Sheet Definition system;
 - typed Dataset storage, Schema Versions and Dataset Versions;

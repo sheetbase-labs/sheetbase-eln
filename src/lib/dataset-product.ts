@@ -1,11 +1,3 @@
-/**
- * PC-02 — Dataset product helpers over CORE-02 RPCs and catalogue DML.
- *
- * Row writes go through `commit_dataset_row_batch` / `validate_dataset_row_batch`.
- * Catalogue create uses the existing `api.datasets` insert path (there is no
- * `create_dataset` RPC). Snapshots, archive/restore, historical query and
- * dependency inspection reuse the Core RPCs.
- */
 import { z } from 'zod'
 
 import type { ContractGateReport } from '#/lib/data-contracts/types'
@@ -52,11 +44,6 @@ export interface DatasetVersionWire {
   created_by_user_id: string | null
 }
 
-/**
- * One canonical cell value: a scalar, or a nested list of them, or nothing when
- * the cell is empty. Import values arrive with `undefined` for an empty
- * optional cell, so it is part of the contract.
- */
 export type DatasetCellValue =
   | string
   | number
@@ -66,20 +53,12 @@ export type DatasetCellValue =
   | DatasetCellValue[]
   | { [fieldId: string]: DatasetCellValue }
 
-/** A row's values, keyed by canonical field id. */
 export type DatasetRowValues = Record<string, DatasetCellValue>
 
-/**
- * A cell as a caller holds it: stored JSON, or a native value the readers turn
- * into text (a Date, bytes, a bigint, or an object with a text form). Dataset
- * tests exercise exactly those coercions, so the input contract names them.
- */
 export type DatasetCellInput = DatasetCellValue | { toString: () => string }
 
-/** A dataset row as a caller holds it, before any coercion to stored JSON. */
 export type DatasetRowInput = Record<string, DatasetCellInput>
 
-/** One value a sheet export writes: the same shape a cell holds. */
 export type DatasetCsvValue = DatasetCellValue
 
 export interface DatasetCommitRow {
@@ -87,14 +66,44 @@ export interface DatasetCommitRow {
   rowId: string
   expectedRevision?: number
   values: DatasetRowValues
-  /** Captured with the successful canonical cell write, not supplied to History later. */
+
   reason?: string
-  /**
-   * DSET-01.3 — optional sample/well key for creates. A matching active
-   * planned row in the same Dataset is filled (planned→recorded) instead of a
-   * new row being inserted. Rejected on updates.
-   */
+
   plannedKey?: string
+}
+
+interface DatasetCommitRowPayload {
+  operation: DatasetCommitRow['operation']
+  rowId: string
+  values: DatasetRowValues
+  expectedRevision?: number
+  reason?: string
+  plannedKey?: string
+}
+
+const datasetCommitRowsSchema = z.array(z.json())
+
+function datasetCommitRowsPayload(
+  rows: DatasetCommitRow[],
+): z.core.util.JSONType[] {
+  return datasetCommitRowsSchema.parse(
+    rows.map((row) => {
+      const payload: DatasetCommitRowPayload = {
+        operation: row.operation,
+        rowId: row.rowId,
+        values: row.values,
+      }
+
+      if (row.expectedRevision !== undefined)
+        payload.expectedRevision = row.expectedRevision
+
+      if (row.reason !== undefined) payload.reason = row.reason
+
+      if (row.plannedKey !== undefined) payload.plannedKey = row.plannedKey
+
+      return payload
+    }),
+  )
 }
 
 export interface DatasetCommitResult {
@@ -167,11 +176,6 @@ export async function listPublishedDatasetSchemas(
   })
 }
 
-/**
- * The row `api.datasets` returns on insert. A reply that names the row
- * differently is ignored rather than failing the create, and the revision is
- * read exactly as the row carries it.
- */
 const createdDatasetRow = z.looseObject({
   id: z.string(),
   name: z.string().nullish().catch(null),
@@ -193,12 +197,7 @@ export async function createDataset(
     name: string
     description?: string | null
     primaryProjectId?: string | null
-    /**
-     * The signed-in person the new Dataset is attributed to. The catalogue
-     * carries no database-side default for `created_by_user_id` (unlike the
-     * tables whose triggers stamp it from the request claims), so a create that
-     * omits this leaves the Dataset with no recorded owner.
-     */
+
     createdByUserId?: string | null
   },
 ): Promise<{ id: string; revision: number; name: string }> {
@@ -268,7 +267,7 @@ export async function validateDatasetRowBatch(
   return client.rpc('validate_dataset_row_batch', {
     p_dataset_id: input.datasetId,
     p_expected_dataset_revision: input.expectedRevision,
-    p_rows: input.rows,
+    p_rows: datasetCommitRowsPayload(input.rows),
   })
 }
 
@@ -284,18 +283,11 @@ export async function commitDatasetRowBatch(
   return client.rpc('commit_dataset_row_batch', {
     p_dataset_id: input.datasetId,
     p_expected_dataset_revision: input.expectedRevision,
-    p_rows: input.rows,
+    p_rows: datasetCommitRowsPayload(input.rows),
     p_idempotency_key: input.idempotencyKey,
   })
 }
 
-/**
- * PLAT-05 — atomic all-or-nothing Dataset commit. Runs every canonical
- * ≤1000-row chunk inside one database transaction, so a failure in any chunk
- * rolls back every earlier chunk (no partial scientific imports). Accepts up
- * to 100,000 rows. Canonical validation/revision/idempotency semantics are
- * unchanged (the chunks execute the existing governed RPC).
- */
 export async function commitDatasetRowBatchAtomic(
   client: DataClient,
   input: {
@@ -308,7 +300,7 @@ export async function commitDatasetRowBatchAtomic(
   return client.rpc('commit_dataset_row_batch_atomic', {
     p_dataset_id: input.datasetId,
     p_expected_dataset_revision: input.expectedRevision,
-    p_rows: input.rows,
+    p_rows: datasetCommitRowsPayload(input.rows),
     p_idempotency_key: input.idempotencyKey,
   })
 }
@@ -349,7 +341,6 @@ export async function fetchDatasetDependencies(
   return discovery.dependencies
 }
 
-/** One Sheet a Dataset's rows came from. */
 export interface DatasetSheetLink {
   instanceId: string
   name: string
@@ -467,7 +458,6 @@ export function datasetRowsToCsv(
   return [header, ...body].join('\n')
 }
 
-/** The scalar kinds a CSV cell writes as they read. */
 const csvScalar = z.union([z.string(), z.number(), z.boolean()])
 
 function csvCell(value: DatasetCellValue): string {

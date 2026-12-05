@@ -32,10 +32,6 @@ import { requireBuiltInModel } from '#/lib/built-in-models'
 import { saveNewObjectFields } from '#/lib/model-subtypes'
 import { t } from '#/copy'
 
-/** UI port (roadmap-4/ui-app3): the Projects list from sheetbase-app-3, wired
- * to the real `project_list_summary` / `create_project` RPCs. The old ELN list
- * and its shell header are gone; this route renders inside app-3's shell. */
-
 interface ProjectSummaryWire {
   id: string
   key: string
@@ -93,8 +89,7 @@ function statusOf(status: string): ProjectRow['status'] {
   }
 }
 
-// react-doctor-disable-next-line react-doctor/only-export-components -- The wire-to-row mapping is exported so its own test covers the field mapping without rendering the route.
-export function toProjectRow(row: ProjectSummaryWire): ProjectRow {
+function toProjectRow(row: ProjectSummaryWire): ProjectRow {
   return {
     uuid: row.id,
     id: row.display_id ?? row.key,
@@ -115,16 +110,10 @@ export function toProjectRow(row: ProjectSummaryWire): ProjectRow {
 
 const PROJECT_MODEL = requireBuiltInModel('project')
 
-/** The create intent the address bar may carry as `?new`. */
 const createIntent = z.object({ new: z.unknown() })
 
-/** One free-text filter value; anything else in the address bar is dropped. */
 const filterText = z.string().optional().catch(undefined)
 
-/**
- * The list's addressable state. A value the address bar carries that is not
- * one of the named alternatives reads as absent, as it always has.
- */
 const projectsSearchSchema = z.object({
   tab: z
     .enum(['mine', 'inprogress', 'inreview', 'archived', 'all'])
@@ -171,11 +160,6 @@ function ProjectsIndexRoute() {
   const navigate = useNavigate({ from: Route.fullPath })
   const matchSearch = Route.useSearch()
 
-  // Coming back to /projects within the router's cache window renders this page
-  // once with the *previous* visit's search ("?new=true", from the create that
-  // just landed), before the URL's own empty search replaces it. The page opens
-  // its New project dialog from that first render and never closes it again,
-  // so only believe a create intent the address bar itself carries.
   const urlAsksForNew = useRouterState({
     select: (state) => {
       const intent = createIntent.safeParse(state.location.search)
@@ -188,9 +172,7 @@ function ProjectsIndexRoute() {
     ? matchSearch
     : { ...matchSearch, new: undefined }
 
-  /** The filter controls hand their patch back here; nothing calls it on render. */
   const onSearchChange = (patch: Partial<ProjectsSearch>) => {
-    // react-doctor-disable-next-line react-doctor/tanstack-start-no-navigate-in-render -- Only the list's filter controls call this, from their change handlers.
     void navigate({
       to: '/projects',
       search: (s) => ({ ...s, ...patch }),
@@ -202,10 +184,7 @@ function ProjectsIndexRoute() {
 
   const query = useQuery({
     queryKey: [...PROJECTS_KEY, context.workspace?.id],
-    // A stalled data layer used to leave this page on "Loading projects…"
-    // forever and the header asserting a count of 0. One silent retry covers a
-    // blip; the deadline turns an unanswered read into a stated failure the
-    // page can offer a retry for.
+
     retry: 1,
     queryFn: () =>
       withReadDeadline(
@@ -241,8 +220,6 @@ function ProjectsIndexRoute() {
   const workspaceId = context.workspace?.id
 
   const create = useMutation({
-    // A project for a client that does not exist yet creates the client first,
-    // so a workspace's first client project can be set up from this dialog.
     mutationFn: async (input: NewProjectInput) => {
       const { newClientName, customFields, typeKey, description, ...details } =
         input
@@ -276,19 +253,13 @@ function ProjectsIndexRoute() {
 
       return created
     },
-    // The dialog closes and the row appears, but nothing said the write landed.
-    // Same feedback the bulk archive/restore already gives.
+
     onSuccess: (_created, input) => {
       void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
       toast(t('projects.projectsRoute.created', { title: input.title }))
     },
   })
 
-  // Land on the new project, not back on the list it was created from. This is
-  // an effect on the created project rather than a navigate in `onSuccess`:
-  // the router keeps this page on screen while the project loads, and
-  // navigating before the success state has rendered froze it with the New
-  // project dialog still open, which a quick click on Projects then revealed.
   const createdId = create.data?.id
   useEffect(() => {
     if (createdId)
@@ -338,7 +309,6 @@ function ProjectsIndexRoute() {
       setSearch={onSearchChange}
       onCreate={(input) => create.mutate(input)}
       creating={create.isPending}
-      createdProjectId={create.data?.id ?? null}
       createError={
         create.error instanceof DataClientError
           ? create.error.message

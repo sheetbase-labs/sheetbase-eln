@@ -4,30 +4,30 @@ import type { LinkProps } from '@tanstack/react-router'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-/**
- * One step of a page's location.
- *
- * A trail is data, not markup, so every screen's crumbs read the same in the
- * accessibility tree: an `ol` of `li`s, the separator hidden from it, and
- * `aria-current="page"` on the crumb you are standing on. Screens used to spell
- * that line themselves — 12 of them with their own `/` text node, which a
- * screen reader read as content rather than as punctuation.
- */
 export type Crumb = {
   label: React.ReactNode
-  /** Where this crumb goes. Omit it on the crumb you are on. */
+
   link?: LinkProps
-  /** Identifiers are set in the mono face. */
+
   mono?: boolean
 }
 
-/**
- * The trail at the top of a page, and the same element `PageHeader` renders for
- * its `trail` prop.
- *
- * It owns its own `nav` so a screen that composes its own header (the help
- * articles) can use it without taking the rest of `PageHeader`.
- */
+function trailKeys(trail: readonly Crumb[]): string[] {
+  const seen = new Map<string, number>()
+
+  return trail.map((crumb) => {
+    const base = crumb.link
+      ? String(crumb.link.to)
+      : JSON.stringify(crumb.label)
+
+    const occurrence = seen.get(base) ?? 0
+
+    seen.set(base, occurrence + 1)
+
+    return `${base}#${occurrence}`
+  })
+}
+
 export function Breadcrumb({
   trail,
   className,
@@ -35,6 +35,8 @@ export function Breadcrumb({
   trail: readonly Crumb[]
   className?: string
 }) {
+  const keys = trailKeys(trail)
+
   return (
     <nav
       aria-label={t('settings.uiKit.breadcrumb.breadcrumbAria')}
@@ -42,9 +44,8 @@ export function Breadcrumb({
     >
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-0.5 p-0">
         {trail.map((crumb, index) => (
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- A trail is the page's fixed path: it neither reorders nor filters, so a crumb's position is its identity and it is re-rendered whole on every navigation.
           <li
-            key={index}
+            key={keys[index]}
             className="flex min-w-0 items-center gap-1.5"
             aria-current={
               index === trail.length - 1 && !crumb.link ? 'page' : undefined
@@ -59,10 +60,7 @@ export function Breadcrumb({
               <Link
                 {...crumb.link}
                 className={cn('text-link', crumb.mono && 'mono')}
-                // A parent crumb must not claim the page: the router marks a
-                // link active on a path *prefix* by default, so `/samples`
-                // would carry `aria-current="page"` on `/samples/SMP-2025-0001`
-                // and the trail would name two current pages.
+
                 activeOptions={{ exact: true }}
               >
                 {crumb.label}

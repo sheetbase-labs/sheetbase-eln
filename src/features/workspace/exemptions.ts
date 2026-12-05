@@ -1,7 +1,3 @@
-/**
- * The objects of this area that are not on the token API, each with the
- * technical reason. Everything else is in `operations.ts` or `api-tables.ts`.
- */
 export const WORKSPACE_NOT_EXPOSED = {
   accept_invitation:
     'Joining a workspace is the invited person’s own consent, given in the app from the link they were sent; the invitation token is theirs alone.',

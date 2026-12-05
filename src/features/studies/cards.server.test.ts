@@ -24,7 +24,6 @@ const base = { title: 'T', summary: 'S' }
 const urlOf = (input: Parameters<typeof fetch>[0]): URL =>
   input instanceof Request ? new URL(input.url) : new URL(input, 'http://x')
 
-/** Answers each table by name, and keeps what was asked. */
 function context(tables: Record<string, core.util.JSONType[]>) {
   const asked: string[] = []
 
@@ -63,7 +62,6 @@ const task = (id: string, title: string) => ({
   project_id: 'p1',
 })
 
-/** A client that keeps what it was asked to do, and answers with `reply`. */
 function recorder(reply: core.util.JSONType = {}) {
   const calls: { name: string; body: string }[] = []
 

@@ -1,39 +1,12 @@
-/**
- * EVENT-01 — Canonical Event Catalogue.
- *
- * The single pinned list of stable domain events Sheetbase emits. Consumers
- * (webhooks, SSE, pipeline triggers) read this instead of inferring meaning
- * from `change_events` entity_type/operation pairs or database table names.
- *
- * Boundaries (see docs/knowledge/history/archive/roadmap-3/tasks/EVENT.md):
- * - events describe canonical domain changes; they are not a second
- *   audit/evidence store — `payload`/`data` stays a lightweight summary,
- *   never the source of truth (`change_events` remains the durable source).
- * - this module pins names, envelope, versions and producers. Delivery
- *   semantics (retry, replay, health) belong to EVENT-02; trigger mapping
- *   belongs to EVENT-03. Nothing here changes what the delivery engine emits.
- *
- * Wire compatibility: several shipped webhook names leak internal table
- * names (`sheet_instance.*`, `sheet_definition.*`, `notebook_template.*`).
- * Those strings stay on the wire — existing subscriptions keep working —
- * and are recorded on each entry as the emitted `wireName` while `name`
- * carries the canonical domain name. `resolveEventAlias()` maps either form
- * to the canonical name. New consumers should subscribe with canonical
- * names; per `docs/development/conventions.md` event names are added, never
- * renamed, so aliases are retired only with an explicit migration.
- */
-
 import { featureEventLabels, featureEvents } from '../features/collect'
 import { eventEntriesFrom } from './operations/descriptor'
 import { CORE_OPERATIONS } from './operations/registry'
 import type { ChangeEventInput, ChangeEventPayload } from './webhook-events'
 
-/** Payload schema version pinned by this catalogue revision. */
 export const CATALOGUE_SCHEMA_VERSION = '1' as const
 
 export type CatalogueSchemaVersion = typeof CATALOGUE_SCHEMA_VERSION
 
-/** Domain families covered by the catalogue. */
 export type EventFamily =
   | 'record'
   | 'dataset'
@@ -53,42 +26,22 @@ export type EventFamily =
   | 'administration'
   | 'people'
 
-/** Which `change_events` row produces the event. */
 export interface ProducerMapping {
-  /** Internal `change_events.entity_type`. */
   readonly entityType: string
-  /** Internal `change_events.operation`. */
+
   readonly operation: string
-  /**
-   * Narrows the pair to one kind of change when several events share it
-   * (a sample event carries its own operation, an import its status).
-   */
+
   readonly when?: PayloadCondition
 }
 
-/** A test on one key of the `change_events.payload`. */
 export interface PayloadCondition {
   readonly key: string
   readonly equals?: string
   readonly notEquals?: string
 }
 
-/**
- * Catalogue maturity of one entry.
- * - `stable`: shipped on the webhook wire (API-06) or the canonical name for
- *   a shipped wire alias; safe for external consumers to depend on.
- * - `provisional`: pinned name + producer for a real `change_events`
- *   producer that is not webhook-surfaced yet (SSE today; EVENT-03 decides
- *   webhook/trigger surfacing). New names, so no alias baggage.
- * - `reserved`: mapped defensively but with no current producer; never
- *   emitted today. Kept so the name cannot be claimed for another meaning.
- */
 export type CatalogueStatus = 'stable' | 'provisional' | 'reserved'
 
-/**
- * Which introduction introduced (shipped or pinned) the entry. A feature folder
- * may use a tag of its own (`projects-01`) without adding it here.
- */
 export type CatalogueIntroducedIn =
   | (string & {})
   | 'api-06'
@@ -105,28 +58,21 @@ export type CatalogueIntroducedIn =
   | 'data-01'
   | 'extensions-05'
 
-/** Which consumers can observe the event today. */
 export interface EventConsumerMap {
-  /** Delivered to webhook subscriptions (only `stable` entries). */
   readonly webhook: boolean
-  /** Visible over SSE `/api/events` (all produced entries). */
+
   readonly sse: boolean
-  /** Consumed by the pipeline event scheduler today. */
+
   readonly pipeline: boolean
 }
 
 export interface EventCatalogueEntry {
-  /** Canonical stable name — the contract consumers depend on. */
   readonly name: string
   readonly family: EventFamily
   readonly summary: string
-  /** Producing `change_events` entity/operation; null when reserved. */
+
   readonly producer: ProducerMapping | null
-  /**
-   * Name actually emitted on the webhook wire today. Equals `name` for
-   * canonical wire names; differs for table-name leaks kept for
-   * compatibility; null when the entry is not webhook-surfaced.
-   */
+
   readonly wireName: string | null
   readonly status: CatalogueStatus
   readonly introducedIn: CatalogueIntroducedIn
@@ -134,10 +80,9 @@ export interface EventCatalogueEntry {
   readonly notes?: string
 }
 
-/** Internal `change_events` producers intentionally kept out of the catalogue. */
 export interface ExcludedProducer {
   readonly entityType: string
-  /** Operation, or `'*'` for every operation of the entity. */
+
   readonly operation: string
   readonly reason: string
 }
@@ -160,15 +105,7 @@ const webhookSsePipeline: EventConsumerMap = Object.freeze({
   pipeline: true,
 })
 
-/**
- * The canonical event catalogue. One entry per stable event name; producers
- * are the verified `change_events` entity_type/operation pairs from the
- * migration triggers (see former migration 0133,
- * former migration 0054,
- * former migration 0140, former migration 0122).
- */
 export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
-  // -- project --------------------------------------------------------------
   {
     name: 'project.created',
     family: 'administration',
@@ -219,7 +156,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     introducedIn: 'api-06',
     consumers: webhookSsePipeline,
   },
-  // -- record ---------------------------------------------------------------
+
   {
     name: 'record.created',
     family: 'record',
@@ -297,7 +234,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     notes:
       'Emitted by api.create_amendment; visible over SSE today, not webhook-surfaced (EVENT-03 decides).',
   },
-  // -- dataset / version ----------------------------------------------------
+
   {
     name: 'dataset.created',
     family: 'dataset',
@@ -351,7 +288,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     notes:
       'The only event the pipeline scheduler consumes today (event schedules poll dataset_version/create).',
   },
-  // -- sheet ----------------------------------------------------------------
+
   {
     name: 'sheet.created',
     family: 'sheet',
@@ -437,7 +374,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     notes:
       'Wire alias sheet_definition.versioned kept for compatibility; subscribe with sheet.definition.versioned.',
   },
-  // -- notebook / review ----------------------------------------------------
+
   {
     name: 'notebook.submitted',
     family: 'notebook',
@@ -517,7 +454,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     notes:
       'Wire alias notebook_template.versioned kept for compatibility; subscribe with notebook.template.versioned.',
   },
-  // -- samples, bookings, imports, approvals ---------------------------------
+
   {
     name: 'sample.received',
     family: 'sample',
@@ -1127,10 +1064,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     introducedIn: 'notify-01',
     consumers: webhookSsePipeline,
   },
-  // -- pipeline -------------------------------------------------------------
-  // Pipelines, their versions, runs and schedules reach webhooks and can
-  // start other pipelines. A run event never starts its own pipeline again,
-  // directly or through the pipelines it started (pipeline-scheduler.server.ts).
+
   {
     name: 'pipeline.created',
     family: 'pipeline',
@@ -1407,7 +1341,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     introducedIn: 'prov-01',
     consumers: webhookSse,
   },
-  // -- administration ---------------------------------------------------------
+
   {
     name: 'workspace.invitation.created',
     family: 'administration',
@@ -1833,7 +1767,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     introducedIn: 'event-01',
     consumers: sseOnly,
   },
-  // -- people and continuity --------------------------------------------------
+
   {
     name: 'member.work_handed_over',
     family: 'people',
@@ -2083,7 +2017,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     introducedIn: 'scim-01',
     consumers: webhookSse,
   },
-  // -- lab features: stock, shipping, requests, holds, workflows --------------
+
   {
     name: 'reagent.order.requested',
     family: 'inventory',
@@ -3378,9 +3312,9 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     notes:
       'Payload carries runId, reference, recordId, blockId, language, status, matches, reproducesRunId and runtime (the image digest the code ran in).',
   },
-  // -- declared in feature folders (`src/features/<name>/feature.ts`) -------
+
   ...featureEvents(),
-  // -- instruments, bookings, parsers and connectors --------------------
+
   {
     name: 'instrument.created',
     family: 'instrument',
@@ -3765,16 +3699,10 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     consumers: webhookSsePipeline,
     notes: 'Payload carries modelId and version.',
   },
-  // -- declared with their operations (`#/lib/operations`) ---------------
+
   ...eventEntriesFrom(CORE_OPERATIONS, webhookSsePipeline),
 ])
 
-/**
- * Producers that exist in `change_events` but are intentionally not stable
- * catalogue events. Consumers must not infer catalogue membership from the
- * database vocabulary — this list is the closed record of deliberate
- * exclusions.
- */
 export const INTENTIONALLY_EXCLUDED: readonly ExcludedProducer[] =
   Object.freeze([
     {
@@ -3842,10 +3770,6 @@ export const INTENTIONALLY_EXCLUDED: readonly ExcludedProducer[] =
     },
   ])
 
-/**
- * Each webhook-surfaced event in the words a scientist uses, for the webhook
- * and pipeline pickers. An event not listed is spelled out from its name.
- */
 export const EVENT_LABELS: Readonly<Record<string, string>> = Object.freeze({
   'instrument.created': 'An instrument is added',
   'instrument.updated': 'An instrument is renamed or moved',
@@ -4079,11 +4003,6 @@ export const EVENT_LABELS: Readonly<Record<string, string>> = Object.freeze({
   ...featureEventLabels(),
 })
 
-/**
- * An event in the words a scientist uses. A name the table does not know is
- * spelled out ("sheet.row.moved" becomes "Sheet row moved") rather than shown
- * as a code.
- */
 export function eventLabel(name: string): string {
   const canonical = resolveEventAlias(name)
   const known = EVENT_LABELS[canonical]
@@ -4094,7 +4013,6 @@ export function eventLabel(name: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : canonical
 }
 
-/** The group an event sits under in pickers. */
 const FAMILY_GROUPS: Readonly<Record<EventFamily, string>> = Object.freeze({
   record: 'Records',
   dataset: 'Datasets',
@@ -4115,7 +4033,6 @@ const FAMILY_GROUPS: Readonly<Record<EventFamily, string>> = Object.freeze({
   administration: 'Projects',
 })
 
-/** The heading an event is listed under in a picker ("Samples"). */
 export function eventGroup(name: string): string {
   const entry = eventByName(name)
 
@@ -4123,7 +4040,6 @@ export function eventGroup(name: string): string {
 }
 
 export interface WebhookEventOption {
-  /** Canonical name, stored on the subscription. */
   readonly name: string
   readonly label: string
   readonly group: string
@@ -4146,43 +4062,29 @@ for (const entry of EVENT_CATALOGUE) {
   })
 }
 
-/** Every event a webhook can listen for, in catalogue order. */
 export const WEBHOOK_EVENT_OPTIONS: readonly WebhookEventOption[] =
   Object.freeze(webhookEventOptions)
 
-/**
- * Names a subscription may list that are delivered by the pipeline engine
- * rather than read off the change feed (a notification destination listens
- * for a finished run). They are valid event types but have no producer pair.
- */
 export const PIPELINE_DELIVERED_EVENTS: readonly string[] = Object.freeze([
   'pipeline.run.completed',
 ])
 
-/** All canonical stable event names. */
 export const EVENT_NAMES: readonly string[] = Object.freeze(
   EVENT_CATALOGUE.map((entry) => entry.name),
 )
 
-/** Canonical entry by canonical name or wire alias. */
 export function eventByName(name: string): EventCatalogueEntry | undefined {
   return EVENT_CATALOGUE.find(
     (entry) => entry.name === name || entry.wireName === name,
   )
 }
 
-/**
- * Resolve a wire alias (or canonical name) to its canonical catalogue name.
- * Unknown names pass through unchanged so filters over future names fail
- * closed at match time rather than here.
- */
 export function resolveEventAlias(name: string): string {
   const entry = EVENT_CATALOGUE.find((candidate) => candidate.wireName === name)
 
   return entry ? entry.name : name
 }
 
-/** Catalogue entry for a `change_events` entity_type/operation pair, if any. */
 export function eventForProducer(
   entityType: string,
   operation: string,
@@ -4195,7 +4097,6 @@ export function eventForProducer(
   )
 }
 
-/** Canonical name for a producer pair (null when not a catalogue event). */
 export function canonicalNameFor(
   entityType: string,
   operation: string,
@@ -4203,30 +4104,23 @@ export function canonicalNameFor(
   return eventForProducer(entityType, operation)?.name ?? null
 }
 
-/**
- * The canonical payload envelope every catalogue event shares. Stable IDs
- * plus actor/provenance context are required on every event — consumers use
- * `id` for idempotency and `provenance.sequence` for ordering within a
- * workspace. `data` is a lightweight summary, never the source of truth.
- */
 export interface CanonicalEventEnvelope {
-  /** Canonical stable event name (e.g. `sheet.updated`). */
   readonly event: string
-  /** Envelope schema version. */
+
   readonly schemaVersion: CatalogueSchemaVersion
-  /** Globally unique event id (the `change_events` id) — the idempotency key. */
+
   readonly id: string
-  /** Event creation timestamp (ISO 8601). */
+
   readonly occurredAt: string
-  /** Workspace the event belongs to. */
+
   readonly workspaceId: string
-  /** Who caused the event (exactly one of userId/credentialId is set). */
+
   readonly actor: {
     readonly userId: string | null
     readonly credentialId: string | null
     readonly clientId: string | null
   }
-  /** Where the event came from and how it orders. */
+
   readonly provenance: {
     readonly entityType: string
     readonly operation: string
@@ -4235,16 +4129,10 @@ export interface CanonicalEventEnvelope {
     readonly recordId: string | null
     readonly projectId: string | null
   }
-  /** Lightweight event summary (never the full source of truth). */
+
   readonly data: ChangeEventPayload
 }
 
-/**
- * Build the canonical envelope for a catalogue event from an internal
- * `change_events` row. Pure and total — delivery code keeps using the
- * versioned webhook wire payload; this is the documented consumer contract
- * the catalogue pins.
- */
 export function toCanonicalEnvelope(
   event: ChangeEventInput,
   eventName: string,

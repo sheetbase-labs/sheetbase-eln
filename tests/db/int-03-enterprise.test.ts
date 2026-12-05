@@ -1,30 +1,3 @@
-/**
- * INT-03 — Enterprise / data-platform connector proof (S3 + PostgreSQL).
- *
- * Proves the INT-01 framework carries enterprise connectors end-to-end:
- *
- *  S3 (against an in-process S3-compatible HTTP backend — real SDK, real
- *  SigV4 requests):
- *    - connection test; invalid credentials fail safely;
- *    - bounded discovery with pagination + prefix filtering;
- *    - import retains raw object bytes through the canonical file platform
- *      (fileRecordId + sha256), lands rows only via validate/commit batch
- *      RPCs, and stamps bucket/key/version/etag provenance into the run;
- *    - changed content under the same key is a NEW request identity;
- *    - identical content replays the prior successful run;
- *    - failed import leaves the Dataset untouched; retry is a linked attempt;
- *    - oversized objects fail with row_limit_exceeded;
- *    - secret plaintext never appears in run results or stage logs.
- *
- *  PostgreSQL (against an isolated source database in the test cluster):
- *    - connection test; unreachable source fails safely;
- *    - schema/table/view/column discovery, system schemas hidden;
- *    - identifier quoting rejects non-plain names (no SQL injection surface);
- *    - no arbitrary SQL or write path exists on the adapter;
- *    - bounded preview and import row cap (row_limit_exceeded);
- *    - import lands rows via canonical RPCs with full source provenance;
- *    - a changed source (new rows) produces a NEW request identity.
- */
 import { Client } from 'pg'
 import type { Server } from 'node:http'
 import { createServer } from 'node:http'
@@ -83,8 +56,6 @@ vi.mock('#/lib/connectors/enterprise/retain.server', async (original) => ({
   postgrestFileObjectReader: () => dispatch.reader,
 }))
 
-// Only session/transport and secret retrieval are injected. The production
-// dispatcher, both adapters, external network reads and canonical DB writes run.
 async function dispatchImport(
   owner: Client,
   input: import('#/lib/connectors/enterprise/operations.server').ConnectorImportInput,
@@ -149,9 +120,6 @@ async function actor(userId: string, workspaceId: string): Promise<Client> {
   return client
 }
 
-// ---------------------------------------------------------------------------
-// Governed RPC surface over raw SQL (same pattern as int-connectors proof).
-// ---------------------------------------------------------------------------
 function pgDataClient(owner: Client): DataClient {
   return {
     rpc: async (name: string, args: Record<string, unknown>) => {
@@ -230,9 +198,7 @@ function pgDataClient(owner: Client): DataClient {
       if (resource !== 'connector_runs') {
         throw new Error(`unexpected list resource ${resource}`)
       }
-      // Generic enough for the connector library's run lookups: equality
-      // filters over connector_id / request_digest / selector_digest /
-      // status, newest first, optional limit.
+
       const params = new URLSearchParams(query.replace(/^\?/, ''))
       const conditions: string[] = []
       const values: unknown[] = []
@@ -304,7 +270,6 @@ async function readFileObject(
   return rows[0] ?? null
 }
 
-/** Retained file objects in the workspace — replay must not grow this. */
 async function countWorkspaceFiles(): Promise<number> {
   const rows = await migrator.query(
     `select count(*)::int n from api.file_objects where workspace_id=$1`,
@@ -313,9 +278,6 @@ async function countWorkspaceFiles(): Promise<number> {
   return rows.rows[0].n as number
 }
 
-// ---------------------------------------------------------------------------
-// Fixtures.
-// ---------------------------------------------------------------------------
 function secretKey(): Buffer {
   return deriveConnectorSecretKey(required('BETTER_AUTH_SECRET'))
 }
@@ -342,7 +304,7 @@ async function openStored(connectorId: string, name: string): Promise<string> {
       [connectorId, name],
     )
   ).rows
-  // Same decryption path loadConnectorSecrets uses server-side.
+
   const { openSecret } = await import('#/lib/connector-secrets.server')
   return openSecret(
     Buffer.from(rows[0].ciphertext).toString('utf8'),
@@ -352,8 +314,7 @@ async function openStored(connectorId: string, name: string): Promise<string> {
 
 async function createProjectFixture(owner: Client): Promise<string> {
   const key = `int03-${crypto.randomUUID().slice(0, 8)}`
-  // No RETURNING: the owner-rule trigger fires after the insert, so the row is
-  // only readable by its new lead once the trigger has run.
+
   await owner.query(
     `insert into api.projects(workspace_id,key,title) values($1,$2,'INT-03 retention')`,
     [WS_A, key],
@@ -521,9 +482,6 @@ function adapterContext(input: {
     })
 }
 
-// ---------------------------------------------------------------------------
-// In-process S3-compatible backend (real SDK traffic, SigV4 included).
-// ---------------------------------------------------------------------------
 const S3_OBJECTS: Record<string, { body: Buffer; contentType: string }> = {}
 
 function startS3Server(): Promise<Server> {
@@ -539,8 +497,7 @@ function startS3Server(): Promise<Server> {
       response.writeHead(status, { 'content-type': type })
       response.end(body)
     }
-    // Fail closed for rejected credentials so the auth failure is a real
-    // HTTP 403 from an S3-compatible surface, not a local shortcut.
+
     if (auth.includes('Credential=invalid')) {
       respond(
         403,
@@ -606,9 +563,6 @@ function startS3Server(): Promise<Server> {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Source database for the PostgreSQL connector.
-// ---------------------------------------------------------------------------
 async function createSourceDatabase(): Promise<{
   connectionString: string
   username: string
@@ -621,8 +575,6 @@ async function createSourceDatabase(): Promise<{
   const admin = new Client({ connectionString: baseUrl.toString() })
   await admin.connect()
   try {
-    // Privileges inside the source database depend on the role, so the
-    // database is dropped before the role on every fresh run.
     await admin.query(`DROP DATABASE IF EXISTS ${SOURCE_DB} WITH (FORCE)`)
     await admin.query(
       `select pg_terminate_backend(pid) from pg_stat_activity where usename='int03_source'`,
@@ -637,8 +589,7 @@ async function createSourceDatabase(): Promise<{
   }
   const sourceUrl = new URL(baseUrl.toString())
   sourceUrl.pathname = `/${SOURCE_DB}`
-  // Dedicated login for the connector so credentials are real (proving auth
-  // failure + secret isolation) instead of trust-auth blanks.
+
   const source = new Client({ connectionString: sourceUrl.toString() })
   await source.connect()
   await source.query(`
@@ -657,7 +608,7 @@ async function createSourceDatabase(): Promise<{
   connectorUrl.password = 'int03-source-pass'
   return {
     connectionString: connectorUrl.toString(),
-    /** Admin connection for fixture mutations the connector must not do. */
+
     adminConnectionString: sourceUrl.toString(),
     username: 'int03_source',
     password: 'int03-source-pass',
@@ -665,7 +616,6 @@ async function createSourceDatabase(): Promise<{
   }
 }
 
-// ---------------------------------------------------------------------------
 let s3Server: Server | null = null
 let s3Endpoint = ''
 let sourceDb: Awaited<ReturnType<typeof createSourceDatabase>>
@@ -673,7 +623,7 @@ let projectId: string
 
 beforeAll(async () => {
   ;({ migrator, asRole } = await prepareTestDatabase())
-  // Retained files go to this worker's migrated test database.
+
   setObjectStorageForTesting(new DatabaseObjectStorage(getPool(migratorUrl())))
   await migrator.query(
     `insert into api.workspaces(id,slug,name,status) values($1,'int03','INT-03','active')
@@ -705,7 +655,6 @@ afterAll(async () => {
     await new Promise<void>((resolve) => s3Server.close(() => resolve()))
 })
 
-// ---------------------------------------------------------------------------
 describe('INT-03B S3 connector', () => {
   async function setupConnector(configOverrides: Record<string, unknown> = {}) {
     const owner = await actor(OWNER_A, WS_A)
@@ -843,14 +792,12 @@ describe('INT-03B S3 connector', () => {
     expect(result.alreadyCompleted).toBe(false)
     expect(result.rowCount).toBe(2)
 
-    // Canonical rows really landed.
     const stored = await owner.query(
       `select count(*)::int n from api.dataset_rows where dataset_id=$1`,
       [fixture.datasetId],
     )
     expect(stored.rows[0].n).toBe(2)
 
-    // Provenance: run result carries retained file identity + source.
     const runRow = await owner.query(
       `select result, status from api.connector_runs where id=$1`,
       [result.runId],
@@ -866,13 +813,10 @@ describe('INT-03B S3 connector', () => {
     expect(provenance.fileSha256).toMatch(/^[0-9a-f]{64}$/)
     expect(provenance.parser).toBe('sheetbase.delimited@1')
 
-    // The retained file exists in the canonical file platform with the same
-    // sha256 receipt — the external object is not the only evidence.
     const fileObject = await readFileObject(WS_A, provenance.fileRecordId)
     expect(fileObject).not.toBeNull()
     expect(fileObject?.status).toBe('active')
 
-    // Secret plaintext appears nowhere in the durable record.
     const runText = JSON.stringify(provenance)
     const logs = await owner.query(
       `select message, detail::text detail from api.connector_run_logs where run_id=$1`,
@@ -915,8 +859,6 @@ describe('INT-03B S3 connector', () => {
     })
     const fileCountAfterFirst = await countWorkspaceFiles()
 
-    // Same content again: replay of the stored result — the attempt succeeds
-    // WITHOUT retaining a duplicate file or committing duplicate rows.
     const refreshed = await owner.query(
       `select revision from api.datasets where id=$1`,
       [fixture.datasetId],
@@ -945,7 +887,6 @@ describe('INT-03B S3 connector', () => {
     )
     expect(rowsAfterReplay.rows[0].n).toBe(1)
 
-    // Changed bytes, same key: a genuinely new logical request that imports.
     S3_OBJECTS['data/changing.csv'] = {
       body: Buffer.from('Sample,Value\ns1,2\n'),
       contentType: 'text/csv',
@@ -967,8 +908,6 @@ describe('INT-03B S3 connector', () => {
   })
 
   it('fails a schema-invalid import without touching the Dataset, then retries linked', async () => {
-    // 'Sample' is required by the Schema but missing from the object: a
-    // deterministic failure under the same request identity.
     S3_OBJECTS['data/bad.csv'] = {
       body: Buffer.from('Value\n12\n'),
       contentType: 'text/csv',
@@ -1004,7 +943,6 @@ describe('INT-03B S3 connector', () => {
     )
     expect(stored.rows[0].n).toBe(0)
 
-    // Re-submitting the same failed request retries as a linked attempt.
     await expect(s3Adapter.ingest(context, source, request)).rejects.toThrow(
       /required|mapping/i,
     )
@@ -1045,7 +983,7 @@ describe('INT-03B S3 connector', () => {
         },
       }),
     ).rejects.toMatchObject({ code: 'row_limit_exceeded' })
-    // The cap failure is recorded as a FAILED RUN, not a bare HTTP error.
+
     const failed = await owner.query(
       `select status, error_code from api.connector_runs
         where connector_id=$1 order by started_at desc limit 1`,
@@ -1056,8 +994,6 @@ describe('INT-03B S3 connector', () => {
   })
 
   it('stops reading at the configured cap (streaming abort regression)', async () => {
-    // Direct regression for the bounded reader: a source that keeps sending
-    // bytes is cut off at the cap — the reader must not buffer the world.
     let served = 0
     const CHUNK = 64 * 1024
     async function* endless(): AsyncGenerator<Uint8Array> {
@@ -1071,7 +1007,7 @@ describe('INT-03B S3 connector', () => {
     await expect(
       readBoundedBytes(endless() as never, 1024 * 1024, 'import'),
     ).rejects.toMatchObject({ code: 'row_limit_exceeded' })
-    // Stopped within cap + one chunk, not after an unbounded read.
+
     expect(served).toBeLessThanOrEqual(1024 * 1024 + CHUNK)
   })
 
@@ -1237,7 +1173,7 @@ describe('INT-03C PostgreSQL connector', () => {
         table: 'int03_measurements; DROP TABLE int03_measurements; --',
       }),
     ).rejects.toMatchObject({ code: 'query_failed' })
-    // The source table still exists.
+
     const src = new Client({ connectionString: sourceDb.adminConnectionString })
     await src.connect()
     const check = await src.query(
@@ -1286,7 +1222,6 @@ describe('INT-03C PostgreSQL connector', () => {
       expect(JSON.stringify(provenance)).not.toContain(sourceDb.password)
     }
 
-    // Identical source content: replay of the stored result — no new rows.
     const rowsBefore = await owner.query(
       `select count(*)::int n from api.dataset_rows where dataset_id=$1`,
       [fixture.datasetId],
@@ -1353,11 +1288,6 @@ describe('INT-03C PostgreSQL connector', () => {
   })
 
   it('is atomic: a failure in a later chunk leaves the Dataset untouched, and a corrected retry succeeds (PLAT-05)', async () => {
-    // A 1500-row source against a target whose `sample` field must start
-    // with `A-`. Row 1001 (the first row of chunk 2) is named `X-…`: it passes
-    // mapping/coercion but fails the canonical Dataset validation, so the
-    // atomic import must fail in chunk 2 without committing chunk 1. (A number
-    // outside its range is stored and flagged, so it cannot be the failure.)
     const adminSource = new Client({
       connectionString: sourceDb.adminConnectionString,
     })
@@ -1376,7 +1306,6 @@ describe('INT-03C PostgreSQL connector', () => {
     `)
     await adminSource.end()
 
-    // Custom target schema: `sample` text with a pattern (DB-side validation).
     const { owner, connectorId, secrets } = await setupConnector({
       import_rows: 5000,
     })
@@ -1397,13 +1326,11 @@ describe('INT-03C PostgreSQL connector', () => {
         fields: fixture.fields,
       },
     }
-    // Chunk 2 fails canonical validation → the whole atomic import fails and
-    // nothing is written (no partial scientific import).
+
     await expect(
       postgresAdapter.ingest(context, source, request),
     ).rejects.toMatchObject({ code: 'validation_failed' })
 
-    // Dataset rows and revision are exactly as before the import.
     const untouched = await owner.query(
       `select count(*)::int n, min(revision)::int min_r, max(revision)::int max_r
          from api.dataset_rows where dataset_id=$1`,
@@ -1424,7 +1351,6 @@ describe('INT-03C PostgreSQL connector', () => {
     )
     expect(failedRun.rows[0].n).toBeGreaterThanOrEqual(1)
 
-    // Correct the offending row and retry: the import succeeds deterministically.
     const fixSource = new Client({
       connectionString: sourceDb.adminConnectionString,
     })
@@ -1467,7 +1393,7 @@ describe('INT-03C PostgreSQL connector', () => {
       source: { schema: 'public', table: 'int03_view' },
       target,
     })
-    // Change the source the view reads from, re-read revision, import again.
+
     const src = new Client({ connectionString: sourceDb.adminConnectionString })
     await src.connect()
     await src.query(`insert into int03_measurements values ('s3', 3.5)`)
@@ -1538,7 +1464,6 @@ describe('INT-03C PostgreSQL connector', () => {
   })
 
   it('enforces allowedSchemas on direct crafted preview/import selectors', async () => {
-    // The source contains a schema the connector does NOT expose.
     const src = new Client({ connectionString: sourceDb.adminConnectionString })
     await src.connect()
     await src.query(`
@@ -1552,19 +1477,19 @@ describe('INT-03C PostgreSQL connector', () => {
     })
     const context = await adapterContext({ connectorId, secrets, owner })
     const source = postgresAdapter.parseConfig(context.connector.config)
-    // Discovery correctly hides it…
+
     const discovery = (await postgresAdapter.discover(context, source, {})) as {
       schemas: string[]
     }
     expect(discovery.schemas).not.toContain('int03_secret')
-    // …but a crafted selector straight to preview is ALSO refused.
+
     await expect(
       postgresAdapter.preview(context, source, {
         schema: 'int03_secret',
         table: 'sensitive',
       }),
     ).rejects.toMatchObject({ code: 'source_forbidden' })
-    // …and a crafted import selector is refused too.
+
     await expect(
       postgresAdapter.ingest(context, source, {
         source: { schema: 'int03_secret', table: 'sensitive' },
@@ -1585,7 +1510,6 @@ describe('INT-03C PostgreSQL connector', () => {
     const context = await adapterContext({ connectorId, secrets, owner })
     const source = postgresAdapter.parseConfig(context.connector.config)
 
-    // Discovery only lists the allowlisted table.
     const discovery = (await postgresAdapter.discover(context, source, {
       schema: 'public',
     })) as { tables: Array<{ name: string }> }
@@ -1593,14 +1517,13 @@ describe('INT-03C PostgreSQL connector', () => {
       'int03_measurements',
     ])
 
-    // A crafted preview selector for a non-allowlisted table is refused.
     await expect(
       postgresAdapter.preview(context, source, {
         schema: 'public',
         table: 'int03_view',
       }),
     ).rejects.toMatchObject({ code: 'source_forbidden' })
-    // …and so is a crafted import selector.
+
     await expect(
       postgresAdapter.ingest(context, source, {
         source: { schema: 'public', table: 'int03_view' },

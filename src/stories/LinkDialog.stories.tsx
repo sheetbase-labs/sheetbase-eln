@@ -4,7 +4,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { Button } from '#/components/ui/button'
 import { LinkDialog } from '#/components/notebook/link-dialog'
 
-/** Asks for a link's address in the notebook's text toolbar. */
 const meta = {
   title: 'Notebook/Link dialog',
   component: LinkDialog,

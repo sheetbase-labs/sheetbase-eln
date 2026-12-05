@@ -41,7 +41,6 @@ const experiment = {
   assignee_user_id: null,
 }
 
-/** One wire row of a fixture resource: the keys the tool under test reads. */
 type FixtureRow = Record<string, z.core.util.JSONType>
 
 function fakeClient(
@@ -59,7 +58,7 @@ function fakeClient(
     signoffs?: Array<FixtureRow>
   } = {},
 ) {
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion -- the double answers only the reads and RPCs these tools call; a whole DataClient would add untested methods to a fixture.
+  // SAFETY: the readers under test use only list and rpc from this test double.
   const client = {
     list: (resource: string, query = '') => {
       switch (resource) {
@@ -161,7 +160,7 @@ function fakeClient(
 
       return Promise.resolve([])
     },
-  } as unknown as DataClient
+  } as DataClient
 
   return client
 }

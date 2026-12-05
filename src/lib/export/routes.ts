@@ -1,18 +1,7 @@
-/**
- * DATA-02 export byte-route handlers.
- *
- * Same architecture as the SCI-003 file routes (`src/lib/file-routes.ts`):
- * thin TanStack Start wrappers delegate here with injected auth deps so tests
- * can stub sessions. All domain data flows through the same `/api/db`
- * boundary contracts — canonical RPCs (`query_dataset_rows`,
- * `query_dataset_version_rows`, `revision_evidence_package`) plus RLS-scoped
- * resource reads — never around them. Cross-workspace requests fail closed
- * as `404 not_found`; nothing about existence leaks. Every export writes a
- * provenance receipt into api.data_exports.
- */
 import { z } from 'zod'
 import { parsePluginName } from '../extensions/points'
 import { runExtensionExporter } from '../extensions/data-runtime.server'
+import { exportCellValueSchema } from './delimited'
 import {
   delimitedHeaderLine,
   delimitedRowLine,
@@ -126,17 +115,9 @@ async function insertReceipt(input: {
   rowCount?: number | null
   byteSize?: number | null
 }): Promise<void> {
-  // Receipt persistence is part of the successful-export contract (review
-  // Option A): if the audit record cannot be written, the export fails. The
-  // writer is server-only — /api/db has no path to api.data_exports.
   await recordDataExportReceipt(input)
 }
 
-/**
- * Persist the receipt after generating every row but before completing the
- * response. An upstream or receipt failure errors the stream, never a valid
- * closed download. A receipt records generated content, not client delivery.
- */
 function streamedRows(args: {
   objectType: 'dataset' | 'dataset_version' | 'sheet_instance'
   target: { workspaceId: string; objectId: string }
@@ -193,10 +174,6 @@ function streamedRows(args: {
   return exportResponse(stream, args.contentType, args.filename)
 }
 
-// ---------------------------------------------------------------------------
-// Shared dataset / dataset-version pipeline.
-// ---------------------------------------------------------------------------
-
 interface DatasetTarget {
   workspaceId: string
   objectId: string
@@ -250,16 +227,12 @@ export async function loadDatasetFields(
   }))
 }
 
-/**
- * Stream pages of the canonical query RPC into a line renderer. Memory stays
- * bounded by one page of rows; CSV/TSV/JSON/NDJSON never materialise fully.
- */
 const queryRowsSchema = z.object({
   rows: z.array(
     z.object({
       rowId: z.uuid(),
       revision: z.union([z.number(), z.string()]),
-      values: z.record(z.string(), z.unknown()),
+      values: z.record(z.string(), exportCellValueSchema),
     }),
   ),
   totalCount: z.number().int().nonnegative(),
@@ -372,16 +345,12 @@ export async function handleDatasetExport(
     return requestErrorResponse(400, 'invalid_format', 'Unknown export format.')
   }
 
-  // A plugin format is written by the plugin after the rows are collected;
-  // the built-in writers below never see it.
   const format: ExportFormat =
     !pluginFormat && isExportFormat(formatParam) ? formatParam : 'json'
 
   let dataset: DatasetWire | null = null
 
   if (variant === 'live') {
-    // Metadata is read through the same RLS the rest of the app uses, so an
-    // inaccessible dataset looks exactly like a missing one (404, no leak).
     const datasetRes = await postgrestSelect<DatasetWire[]>(
       'datasets',
       `id=eq.${encodeURIComponent(datasetId)}&select=id,workspace_id,name,description,lifecycle,revision,schema_version_id&limit=1`,
@@ -418,8 +387,7 @@ export async function handleDatasetExport(
           kind: 'sheetbase.dataset.export',
           state: 'live',
         }
-      : // Filled by the version branch below.
-        {
+      : {
           workspaceId: '',
           objectId: datasetId,
           name: '',
@@ -438,8 +406,6 @@ export async function handleDatasetExport(
   }
 
   if (variant === 'version') {
-    // `datasetId` is the Dataset Version id here. The parent dataset only
-    // contributes its stable name.
     const versionRes = await postgrestSelect<
       Array<{
         id: string
@@ -515,8 +481,6 @@ export async function handleDatasetExport(
     const jsonRow = z.record(z.string(), z.json())
     const all: z.output<typeof jsonRow>[] = []
 
-    // The plugin reads columns by their names (the field keys), not by id. Its
-    // rows cross a JSON boundary, so each one is decoded as the plugin sees it.
     for await (const row of rows.rows)
       all.push(
         jsonRow.parse(
@@ -665,7 +629,6 @@ export async function handleDatasetExport(
     })
   }
 
-  // JSON / NDJSON.
   return streamedRows({
     objectType: variant === 'version' ? 'dataset_version' : 'dataset',
     target,
@@ -695,24 +658,35 @@ function slug(name: string): string {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Sheet Instance export.
-//
-// JSON carries the full instance document (state included). CSV/TSV/XLSX/
-// Parquet render the local grid: active localFields × localValues rows. Bound
-// Dataset data is exported through Dataset/Dataset Version exports (one
-// canonical source per object) instead of being duplicated through Sheets.
-// ---------------------------------------------------------------------------
+const sheetExportFieldSchema = z.looseObject({
+  fieldId: z.string().optional().catch(undefined),
+  key: z.string().optional().catch(undefined),
+  label: z.string().optional().catch(undefined),
+  logicalType: z.string().optional().catch(undefined),
+  lifecycle: z.string().optional().catch(undefined),
+  nullable: z.boolean().optional().catch(undefined),
+  quantity: z
+    .looseObject({ storageUnit: z.string().optional().catch(undefined) })
+    .nullish()
+    .catch(undefined),
+})
 
-interface SheetExportField {
-  fieldId?: z.core.util.JSONType
-  key?: z.core.util.JSONType
-  label?: z.core.util.JSONType
-  logicalType?: z.core.util.JSONType
-  lifecycle?: z.core.util.JSONType
-  nullable?: z.core.util.JSONType
-  quantity?: z.core.util.JSONType
-}
+type SheetExportField = z.output<typeof sheetExportFieldSchema>
+
+const sheetInstanceStateWireSchema = z.looseObject({
+  localFields: z.array(sheetExportFieldSchema).optional().catch(undefined),
+  localValues: z
+    .record(z.string(), z.record(z.string(), exportCellValueSchema))
+    .optional()
+    .catch(undefined),
+  presentation: z
+    .looseObject({
+      columnOrder: z.array(z.string()).optional().catch(undefined),
+      hiddenColumnIds: z.array(z.string()).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+})
 
 interface SheetInstanceWire {
   id: string
@@ -722,17 +696,11 @@ interface SheetInstanceWire {
   name: string
   lifecycle: string
   revision: number | string
-  state: {
-    localFields?: SheetExportField[]
-    localValues?: Record<string, ExportRow['values']>
-    presentation?: { columnOrder?: string[]; hiddenColumnIds?: string[] }
-  }
+  state: unknown
 }
 
 function fieldKey(field: SheetExportField, fallback: string): string {
-  // Preserve native key checks and repeated property reads on legacy fields.
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof
-  return typeof field.key === 'string' && field.key ? field.key : fallback
+  return field.key ?? fallback
 }
 
 export async function handleSheetInstanceExport(
@@ -766,7 +734,8 @@ export async function handleSheetInstanceExport(
 
   const instance = instances[0]
 
-  const state = instance.state
+  const state =
+    sheetInstanceStateWireSchema.safeParse(instance.state).data ?? {}
 
   const activeFields = (state.localFields ?? []).filter(
     (f) => f.lifecycle === undefined || f.lifecycle === 'active',
@@ -774,59 +743,33 @@ export async function handleSheetInstanceExport(
 
   const presentation = state.presentation ?? {}
 
-  const order = Array.isArray(presentation.columnOrder)
-    ? presentation.columnOrder
-    : []
+  const order = presentation.columnOrder ?? []
 
   const orderedIds = new Set(order)
 
-  const hidden = new Set(
-    Array.isArray(presentation.hiddenColumnIds)
-      ? presentation.hiddenColumnIds
-      : [],
-  )
+  const hidden = new Set(presentation.hiddenColumnIds ?? [])
 
   const ordered = [
     ...order
       .map((id) => activeFields.find((f) => f.fieldId === id))
       .filter(
         (f): f is SheetExportField =>
-          // Keep native field-ID coercion when excluding hidden columns.
-          // oxlint-disable-next-line typescript/no-base-to-string
-          Boolean(f) && !hidden.has(String(f?.fieldId)),
+          f !== undefined && !hidden.has(f.fieldId ?? ''),
       ),
     ...activeFields.filter(
-      (f) =>
-        // Both reads preserve the original ordering and hidden-column tests.
-        // oxlint-disable-next-line typescript/no-base-to-string
-        !orderedIds.has(String(f.fieldId)) && !hidden.has(String(f.fieldId)),
+      (f) => !orderedIds.has(f.fieldId ?? '') && !hidden.has(f.fieldId ?? ''),
     ),
   ]
 
   const fields: ExportField[] = ordered.map((f, index) => ({
-    // Export keys preserve native field-ID coercion for legacy field data.
-    // oxlint-disable-next-line typescript/no-base-to-string
-    id: String(f.fieldId),
+    id: f.fieldId ?? '',
     key: fieldKey(f, `field_${index + 1}`),
-    // The fallback uses the same native coercion as the existing export.
-    // oxlint-disable-next-line typescript/no-base-to-string, anti-slop/no-runtime-typeof
-    label: typeof f.label === 'string' ? f.label : String(f.fieldId),
-    // Preserve repeated reads of the original logical type.
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof
-    logicalType: typeof f.logicalType === 'string' ? f.logicalType : 'text',
+
+    label: f.label ?? f.fieldId ?? '',
+
+    logicalType: f.logicalType ?? 'text',
     nullable: f.nullable !== false,
-    unit:
-      f.quantity &&
-      // The legacy check accepts native objects without reconstructing them.
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
-      typeof f.quantity === 'object' &&
-      // The first lookup is unchecked and retains native getter behavior.
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof, anti-slop/require-safety-comment-for-type-assertion
-      typeof (f.quantity as { storageUnit?: unknown }).storageUnit === 'string'
-        ? // The second original lookup may itself invoke a getter.
-          // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion
-          String((f.quantity as { storageUnit: string }).storageUnit)
-        : null,
+    unit: f.quantity?.storageUnit ?? null,
   }))
 
   const rawRows: ExportRow[] = Object.entries(state.localValues ?? {}).map(
@@ -850,9 +793,6 @@ export async function handleSheetInstanceExport(
 
   const filename = `${slug(instance.name)}-sheet.${formatParam}`
 
-  // Receipts are written only after the export content has been generated
-  // successfully, so a serialization failure never leaves a successful
-  // audit row behind (invariant: generated => exactly one receipt).
   async function recordSheetReceipt(byteSize?: number | null): Promise<void> {
     await insertReceipt({
       actorUserId: context.userId,
@@ -926,7 +866,6 @@ export async function handleSheetInstanceExport(
     return binaryExportResponse(bytes, 'application/octet-stream', filename)
   }
 
-  // CSV / TSV of the local grid.
   const delimiter = formatParam === 'csv' ? ',' : '\t'
   const encoder = new TextEncoder()
 
@@ -956,10 +895,6 @@ export async function handleSheetInstanceExport(
     filename,
   )
 }
-
-// ---------------------------------------------------------------------------
-// Record (Notebook) canonical JSON export.
-// ---------------------------------------------------------------------------
 
 interface BlockWire {
   id: string
@@ -1043,10 +978,7 @@ export async function handleRecordExport(
   const doc = {
     _meta: buildExportMeta({
       kind: 'sheetbase.record.export',
-      // A live Record export is never evidence, even when the record is
-      // locked or archived: locked/archived live rows are still mutable
-      // workspace state. Immutable evidence comes from the revision
-      // evidence package (/api/export/revision/$id/package) instead.
+
       state: 'live',
       objectId: record.id,
       workspaceId: record.workspace_id,
@@ -1091,7 +1023,6 @@ export async function handleRecordExport(
   return exportResponse(body, 'application/json; charset=utf-8', filename)
 }
 
-/** Export the selected immutable audit prefix, not events arriving after the view loaded. */
 export async function handleRecordAuditExport(
   request: Request,
   recordId: string,
@@ -1205,10 +1136,6 @@ export async function handleRecordAuditExport(
   )
 }
 
-// ---------------------------------------------------------------------------
-// Revision evidence package (ZIP).
-// ---------------------------------------------------------------------------
-
 export async function handleRevisionEvidencePackage(
   request: Request,
   revisionId: string,
@@ -1227,7 +1154,6 @@ export async function handleRevisionEvidencePackage(
   )
 
   if (rpcRes.status >= 400 || !rpcRes.body) {
-    // Denials and missing revisions are indistinguishable by design.
     return requestErrorResponse(404, 'not_found', 'Revision not found.')
   }
 
@@ -1250,11 +1176,6 @@ export async function handleRevisionEvidencePackage(
   )
 }
 
-/**
- * Signed export bundle: the evidence package plus a manifest signed with the
- * workspace's export key and every trusted timestamp the revision's signatures
- * have. Verifies offline (see signed-bundle.ts).
- */
 export async function handleRevisionSignedBundle(
   request: Request,
   revisionId: string,
@@ -1346,10 +1267,6 @@ export async function handleRevisionSignedBundle(
   )
 }
 
-/**
- * Internal PDF of a signed revision, rendered from the same evidence package
- * as the ZIP. The receipt is written only after the bytes exist.
- */
 export async function handleRevisionPdf(
   request: Request,
   revisionId: string,
@@ -1414,14 +1331,6 @@ function isReportFormat(value: string): value is ReportFormat {
   return REPORT_FORMATS.some((format) => format === value)
 }
 
-/**
- * One generated report as a Word document, a PDF or the stored HTML.
- *
- * Every format is made from the document stored when the report was generated,
- * so the report's fingerprint (the checksum of what it was generated from) is
- * the same in all three. A session or a personal token with `lab:read` may
- * download it, and the database decides which reports that person can see.
- */
 export async function handleReportGenerationExport(
   request: Request,
   generationId: string,

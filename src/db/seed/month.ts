@@ -1,4 +1,3 @@
-/** Additive, deterministic month-scale data for Gareth's production workspace. */
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -19,8 +18,6 @@ import {
 
 const WORKSPACE = '798f250c-99bb-4460-9a2a-e9ec98fbecab'
 
-// Resolved at seed time to the actual workspace owner (the logged-in user).
-// This ensures dashboard queries (which filter by current user) match seeded data.
 let GARETH = 'xB46roJKgzg1CEPqF8JmgkvCMilNGHtn'
 const EPOCH = new Date('2026-06-28T09:00:00Z')
 
@@ -35,7 +32,6 @@ function daysAgo(n: number, hour = 10): Date {
   return d
 }
 
-/** Authenticated connection used by all invariant-enforcing month RPC work. */
 export async function authClient(db: Parameters<SeedStep['run']>[0]) {
   const poolUrl = seedUrl(
     db.$client.options.connectionString ?? '',
@@ -145,8 +141,6 @@ const experimentTitles = [
 ]
 
 async function upsertCore(db: Parameters<SeedStep['run']>[0]) {
-  // Resolve the actual workspace owner (the OAuth-logged-in user, not the
-  // hardcoded seed ID) so seeded data is visible in the dashboard.
   const oldGareth = GARETH
 
   const ownerRow = await db
@@ -158,9 +152,6 @@ async function upsertCore(db: Parameters<SeedStep['run']>[0]) {
     .limit(1)
 
   if (ownerRow[0]?.userId && ownerRow[0].userId !== GARETH) {
-    // Migrate existing data from the old hardcoded user ID to the actual workspace owner.
-    // Bypass triggers (some records may be locked by reviews). session_replication_role
-    // is restored in a finally block so a failing UPDATE never leaves triggers disabled.
     const newGareth = ownerRow[0].userId
     await db.execute(sql`SET session_replication_role = replica`)
 
@@ -216,8 +207,7 @@ async function upsertCore(db: Parameters<SeedStep['run']>[0]) {
         workspaceId: WORKSPACE,
         key,
         title,
-        // The native owner-rule trigger needs a declared lead so the seeded
-        // workspace admin can work in the seeded projects.
+
         leadUserId: uuid(0x201),
       })
       .onConflictDoUpdate({
@@ -341,7 +331,6 @@ async function upsertCore(db: Parameters<SeedStep['run']>[0]) {
       .onConflictDoNothing({ target: schema.records.id })
 
   for (let i = 0; i < 30; i++) {
-    // Skip block creation if blocks already exist (records may be locked by revisions)
     const existingBlocks = await db
       .select({ id: schema.blocks.id })
       .from(schema.blocks)
@@ -537,9 +526,6 @@ async function upsertOperations(db: Parameters<SeedStep['run']>[0]) {
   const auth = await authClient(db)
 
   try {
-    // ADR-0054 — instruments are registered through the canonical RPC and booked by instrument id;
-    // their calendar resource is derived from the registry, so none is authored by hand here. The
-    // meeting room stays a generic calendar resource.
     const instrumentDefs = [
       ['QuantStudio 7', 'qpcr', 'Analytics Lab'],
       ['BD FACSAria', 'other', 'Cell Lab'],
@@ -571,8 +557,6 @@ async function upsertOperations(db: Parameters<SeedStep['run']>[0]) {
       instrumentIds.push(created.rows[0].id)
     }
 
-    // Booking an instrument requires a current qualification (LAB-06.3, unconditional since
-    // ADR-0054), so the seed's booker holds one on every instrument it books.
     const qualifiedUntil = new Date(Date.now() + 365 * 86_400_000)
 
     for (const instrumentId of instrumentIds) {
@@ -757,8 +741,6 @@ async function upsertOperations(db: Parameters<SeedStep['run']>[0]) {
         set: { status: i < 3 ? 'delivered' : 'in_progress' },
       })
 
-  // Stable IDs are used here because these rows have no caller-ID RPC and are
-  // safely convergent; run telemetry is likewise keyed by source ID.
   await db
     .insert(schema.instruments)
     .values({
@@ -874,7 +856,6 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
   const auth = await authClient(db)
 
   try {
-    // --- Reports (RPC-created, lookup-or-create by document_identifier) ---
     const reportDefs = [
       [
         'Cell Therapy Process Development Summary',
@@ -914,14 +895,13 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
         ])
 
         reportId = res.rows[0].id
-        // Update document_identifier to our stable value
+
         await auth.client.query(
           'update api.report_definitions set document_identifier=$1 where id=$2',
           [docId, reportId],
         )
       }
 
-      // Add sections if they don't exist yet
       const existingSections = await auth.client.query(
         'select count(*)::int as n from api.report_sections where report_id=$1',
         [reportId],
@@ -949,8 +929,6 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
       }
     }
 
-    // --- Revisions for 8 completed experiments ---
-    // Create simple revisions that capture the experiment state for review
     const experimentIds = Array.from({ length: 8 }, (_, i) => uuid(0x300 + i))
 
     for (let i = 0; i < 8; i++) {
@@ -1002,14 +980,13 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
       }
     }
 
-    // --- Review submissions (8 submissions with various states) ---
     const reviewerIds = people.map((_, i) => uuid(0x201 + i))
 
     for (let i = 0; i < 8; i++) {
       const subId = uuid(0x420 + i)
       const revId = uuid(0x400 + i)
       const recordId = experimentIds[i]
-      // 5 approved, 2 returned (changes requested), 1 submitted (pending)
+
       const state = i < 5 ? 'approved' : i < 7 ? 'returned' : 'submitted'
 
       const existing = await db
@@ -1029,9 +1006,8 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
             state,
             workflowDefinitionKey: 'default-scientific-review',
             workflowDefinitionVersion: 1,
-            // Assign the pending review (i=7) to Gareth so it appears on his dashboard.
-            // Returned reviews (i=5,6) stay with Anna.
-            assignedReviewerUserIds: i === 7 ? [GARETH] : [reviewerIds[4]], // Anna Kowalski reviews
+
+            assignedReviewerUserIds: i === 7 ? [GARETH] : [reviewerIds[4]],
             submittedByUserId: GARETH,
             submittedSessionId: 'month-seed',
             submittedRole: 'owner',
@@ -1041,7 +1017,6 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
           .onConflictDoNothing({ target: schema.reviewSubmissions.id })
       }
 
-      // Review decisions for approved and changes_requested
       if (i < 7) {
         const decId = uuid(0x440 + i)
         const decision = i < 5 ? 'approve' : 'request_changes'
@@ -1081,7 +1056,6 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
         }
       }
 
-      // Signatures for approved reviews
       if (i < 5) {
         const sigId = uuid(0x460 + i)
 
@@ -1121,9 +1095,6 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
       }
     }
 
-    // --- Two additional pending reviews assigned to Gareth ---
-    // These ensure the dashboard's "My priorities" and "Upcoming approvals"
-    // sections have meaningful content for the signed-in user.
     for (let i = 8; i < 10; i++) {
       const recordId = experimentIds[i] ?? uuid(0x300 + i)
       const revId = uuid(0x408 + (i - 8))
@@ -1201,7 +1172,6 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
       }
     }
 
-    // --- Comments on revisions ---
     const commentBodies = [
       'Can you add the raw fluorescence data to the appendix?',
       'The acceptance criteria for this assay should be referenced explicitly.',
@@ -1249,7 +1219,6 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
       }
     }
 
-    // --- Reply comments (threaded) ---
     const replies = [
       'Good point — will add in the next revision.',
       'Agreed, the reference is in section 2.1 of the protocol.',
@@ -1294,11 +1263,6 @@ async function upsertReviewsAndReports(db: Parameters<SeedStep['run']>[0]) {
     await auth.close()
   }
 }
-
-// ---------------------------------------------------------------------------
-// Showcase notebook — one experiment with every supported block type so the
-// dense notebook layout can be evaluated with representative content.
-// ---------------------------------------------------------------------------
 
 const SHOWCASE_RECORD = uuid(0x3fe)
 
@@ -1347,7 +1311,6 @@ function buildPlateMapWells() {
       } else if (c < 9) {
         role = 'blank'
       } else {
-        // Samples in columns 10-12, 4 samples across rows
         const sampleIdx = r % 4
         role = 'sample'
         sampleRef = {
@@ -1377,7 +1340,6 @@ function buildPlateMapWells() {
 }
 
 async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
-  // --- Create the showcase experiment record ---
   const existingRecord = await db
     .select({ id: schema.records.id })
     .from(schema.records)
@@ -1405,25 +1367,22 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
       .onConflictDoNothing({ target: schema.records.id })
   }
 
-  // --- Delete existing showcase blocks for idempotency ---
-  // Delete old manual change events first to avoid sequence conflicts
   await db
     .delete(schema.changeEvents)
     .where(sql`id::text LIKE '00000000-0000-4000-8000-000000000d0%'`)
-  // Sync the workspace change sequence counter to MAX(sequence)
+
   await db.execute(sql`
     INSERT INTO api.workspace_change_seq (workspace_id, last_seq)
     SELECT ${WORKSPACE}, COALESCE(MAX(sequence), 0)
     FROM api.change_events WHERE workspace_id = ${WORKSPACE}
     ON CONFLICT (workspace_id) DO UPDATE SET last_seq = EXCLUDED.last_seq, updated_at = now()
   `)
-  // Unlock the showcase record if it was locked by a previous review
+
   await db
     .update(schema.records)
     .set({ lockedAt: null, lockedByRevisionId: null })
     .where(eq(schema.records.id, SHOWCASE_RECORD))
 
-  // Clean up orphaned scientific tables BEFORE deleting blocks (FK constraint)
   const orphanedTables = await db
     .select({
       id: schema.scientificTables.id,
@@ -1441,21 +1400,17 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
   await db
     .delete(schema.scientificTables)
     .where(eq(schema.scientificTables.recordId, SHOWCASE_RECORD))
-  // Now safe to delete blocks
+
   await db
     .delete(schema.blocks)
     .where(eq(schema.blocks.recordId, SHOWCASE_RECORD))
-  // Clean up record links from previous runs
+
   await db
     .delete(schema.recordLinks)
     .where(eq(schema.recordLinks.sourceRecordId, SHOWCASE_RECORD))
 
   const protocolRecordId = uuid(0x360)
 
-  // --- Add procedure_step blocks to the protocol template record ---
-  // These will be copied into the experiment by pin_protocol_reference.
-  // The DB trigger requires procedure_step blocks in experiments to come from
-  // the pin_protocol_reference RPC, not direct inserts.
   const existingProtocolBlocks = await db
     .select({ id: schema.blocks.id })
     .from(schema.blocks)
@@ -1489,7 +1444,6 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
     }
   }
 
-  // --- Helper for rich text payloads ---
   const doc = (
     content: Array<
       ReturnType<typeof para> | ReturnType<typeof h> | ReturnType<typeof bullet>
@@ -1517,11 +1471,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
     })),
   })
 
-  // --- Phase 1: Insert blocks before the protocol reference ---
-  // These go in first, then we pin the protocol (which copies procedure_step
-  // blocks and reorders), then we insert the remaining blocks after.
   const preProtocolBlocks = [
-    // 1. Rich text — Objective
     {
       type: 'rich_text',
       payload: doc([
@@ -1531,7 +1481,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
         ),
       ]),
     },
-    // 2. Rich text — Background with bullet list
+
     {
       type: 'rich_text',
       payload: doc([
@@ -1547,7 +1497,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
         ),
       ]),
     },
-    // 3. Materials
+
     {
       type: 'materials',
       payload: {
@@ -1585,7 +1535,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
         ],
       },
     },
-    // 4. Checklist
+
     {
       type: 'checklist',
       payload: {
@@ -1612,7 +1562,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
         ],
       },
     },
-    // 5. Callout
+
     {
       type: 'callout',
       payload: {
@@ -1620,7 +1570,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
         text: 'This study follows the comparability protocol approved in revision REV-2026-0042. Any deviation must be documented as an amendment and approved by QA before proceeding.',
       },
     },
-    // 6. Protocol reference (draft — pinned via RPC below)
+
     { type: 'protocol_reference', payload: {} },
   ]
 
@@ -1638,11 +1588,8 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
       .onConflictDoNothing({ target: schema.blocks.id })
   }
 
-  // --- Phase 2: Pin the protocol reference via RPC ---
-  // This populates the protocol_reference block AND copies procedure_step
-  // blocks from the protocol template into the experiment.
-  const protocolBlockId = uuid(0x5f0 + 5) // block index 5 = protocol_reference
-  // Reset structure_version to 1 for idempotency (pin increments it)
+  const protocolBlockId = uuid(0x5f0 + 5)
+
   await db
     .update(schema.records)
     .set({ structureVersion: 1 })
@@ -1651,7 +1598,6 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
 
   try {
     try {
-      // Query the current block version (defaults to 1 for new blocks)
       const blockVersionRow = await db
         .select({ version: schema.blocks.version })
         .from(schema.blocks)
@@ -1669,10 +1615,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
       // If pinning fails, the draft block renders "No protocol pinned" — acceptable fallback.
     }
 
-    // --- Phase 3: Insert remaining blocks after the protocol steps ---
-    // Use high order values so they come after the pinned procedure_step blocks.
     const postProtocolBlocks = [
-      // Linked record
       {
         type: 'linked_record',
         payload: {
@@ -1682,7 +1625,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
           label: 'Transduction efficiency optimization - Batch 001',
         },
       },
-      // Metric
+
       {
         type: 'metric',
         payload: {
@@ -1692,7 +1635,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
           provenance: 'qPCR \u2014 QuantStudio 7, triplicate',
         },
       },
-      // Grid — stability timecourse results, written as an ad hoc sheet
+
       {
         type: 'grid' as const,
         payload: {
@@ -1712,7 +1655,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
           ],
         },
       },
-      // Plate map — 96-well qPCR layout
+
       {
         type: 'plate_map',
         payload: {
@@ -1733,7 +1676,7 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
           provenance: 'QuantStudio 7 \u2014 run QS7-2026-0042',
         },
       },
-      // File — attached data
+
       {
         type: 'file',
         payload: {
@@ -1779,7 +1722,6 @@ async function upsertShowcaseNotebook(db: Parameters<SeedStep['run']>[0]) {
     await auth.close()
   }
 
-  // --- Add change events for record/block operations (variety in activity feed) ---
   const activityDefs = [
     [
       'record',

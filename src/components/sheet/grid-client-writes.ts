@@ -60,7 +60,6 @@ export function gridWrites(
     if (source === 'sort' || source === 'structure' || source === 'revert')
       return undefined
 
-    // A bound grid must never move values between record addresses.
     if (source === 'move') return false
 
     const neutral: SheetbaseGridCellChange[] = changes.map((change) => ({
@@ -106,8 +105,7 @@ export function gridWrites(
         rowIndex: row,
         rowId: layout.rows[row]?.id,
         columnId: definition.id,
-        // An undo reports the mutation it reversed: the cell goes from
-        // `after` back to `before`, and that is what must be saved.
+
         previous: (backward ? cell.after : cell.before) ?? null,
         next: (backward ? cell.before : cell.after) ?? null,
       })

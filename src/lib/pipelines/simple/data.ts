@@ -4,7 +4,6 @@ import type {
   PipelineDefinitionWire,
 } from '../types'
 
-/** Convert a Simple pipeline to Standard. One way; the database keeps the rule. */
 export function convertPipelineToStandard(
   client: DataClient,
   input: { workspaceId: string; definitionId: string },
@@ -15,7 +14,6 @@ export function convertPipelineToStandard(
   })
 }
 
-/** Copy one version of a pipeline into a new pipeline, in the mode it was written in. */
 export function duplicatePipelineDefinition(
   client: DataClient,
   input: { workspaceId: string; versionId: string; key: string; name: string },

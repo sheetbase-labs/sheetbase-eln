@@ -1,59 +1,42 @@
-/**
- * FIND-03 — RelatedWorkPanel component tests.
- *
- * Rendering, destination links and the silent-empty contract, with the live
- * query hook mocked at the module boundary.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render as plainRender, screen } from '@testing-library/react'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import type { ReactElement } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import type * as RelatedWork from '#/lib/related-work'
-import { RelatedWorkList, RelatedWorkPanel } from './related-work-panel'
-import { useRelatedWork } from '#/lib/related-work'
+import { relatedWorkQueryKeys } from '#/lib/related-work'
 import type { RelatedWorkItem } from '#/lib/related-work'
+import { RelatedWorkList, RelatedWorkPanel } from './related-work-panel'
 
-/** The panel reads the lab's model names, so it needs a query client. */
-function render(ui: ReactElement) {
-  return plainRender(
-    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
-  )
+async function render(ui: ReactElement, data?: RelatedWorkItem[]) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+
+  if (data) {
+    client.setQueryData(relatedWorkQueryKeys.related('record', 'rec-1'), data)
+  }
+
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  await router.load()
+
+  return plainRender(<RouterProvider router={router} />)
 }
 
-// Stub the router Link as a plain anchor so no route tree is required.
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The router's Link is bound to the generated route tree at import time; this suite renders the panel's own markup, so the boundary supplies the anchor it draws.
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({
-    to,
-    children,
-    ...props
-  }: {
-    to: string
-    children: React.ReactNode
-  } & React.ComponentProps<'a'>) => (
-    <a href={to} {...props}>
-      {children}
-    </a>
-  ),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `useRelatedWork` reads links from the database; this suite is about the panel's rendering contract, so the module boundary replaces the query hook with a scripted one.
-vi.mock('#/lib/related-work', async (importOriginal) => {
-  const actual = await importOriginal<typeof RelatedWork>()
-
-  return { ...actual, useRelatedWork: vi.fn() }
-})
-
-const mockedHook = vi.mocked(useRelatedWork)
-
-/** The query result the panel reads: its items and whether they are loading. */
-type RelatedWorkQuery = ReturnType<typeof useRelatedWork>
-
-afterEach(() => {
-  cleanup()
-  vi.resetAllMocks()
-})
+afterEach(cleanup)
 
 const items: RelatedWorkItem[] = [
   {
@@ -77,8 +60,8 @@ const items: RelatedWorkItem[] = [
 ]
 
 describe('RelatedWorkList', () => {
-  it('renders kind labels, titles, reasons and destination links', () => {
-    render(<RelatedWorkList items={items} />)
+  it('renders kind labels, titles, reasons and destination links', async () => {
+    await render(<RelatedWorkList items={items} />)
     expect(screen.getByText('Second run')).toBeTruthy()
     expect(screen.getByText(/Linked to EXP-2/)).toBeTruthy()
     expect(screen.getByText(/Derived from dataset Assay data/)).toBeTruthy()
@@ -90,35 +73,22 @@ describe('RelatedWorkList', () => {
 })
 
 describe('RelatedWorkPanel', () => {
-  it('shows a loading hint while fetching', () => {
-    // SAFETY: `useRelatedWork` is a TanStack query result and the panel destructures only `data` and `isLoading`; the double supplies exactly those.
-    mockedHook.mockReturnValue({
-      data: undefined,
-      isLoading: true,
-    } as RelatedWorkQuery)
-    render(<RelatedWorkPanel kind="record" id="rec-1" />)
+  it('shows a loading hint while fetching', async () => {
+    await render(<RelatedWorkPanel kind="record" id="rec-1" />)
     expect(screen.getByText(/Loading related work/)).toBeTruthy()
   })
 
-  it('stays silent when there is nothing related', () => {
-    const none: RelatedWorkItem[] = []
+  it('stays silent when there is nothing related', async () => {
+    const { container } = await render(
+      <RelatedWorkPanel kind="record" id="rec-1" />,
+      [],
+    )
 
-    // SAFETY: `useRelatedWork` is a TanStack query result and the panel destructures only `data` and `isLoading`; the double supplies exactly those.
-    mockedHook.mockReturnValue({
-      data: none,
-      isLoading: false,
-    } as RelatedWorkQuery)
-    const { container } = render(<RelatedWorkPanel kind="record" id="rec-1" />)
     expect(container.textContent).toBe('')
   })
 
-  it('renders the section once items resolve', () => {
-    // SAFETY: `useRelatedWork` is a TanStack query result and the panel destructures only `data` and `isLoading`; the double supplies exactly those.
-    mockedHook.mockReturnValue({
-      data: items,
-      isLoading: false,
-    } as RelatedWorkQuery)
-    render(<RelatedWorkPanel kind="record" id="rec-1" />)
+  it('renders the section once items resolve', async () => {
+    await render(<RelatedWorkPanel kind="record" id="rec-1" />, items)
     expect(screen.getByText('Related work')).toBeTruthy()
     expect(screen.getByText('Second run')).toBeTruthy()
     expect(

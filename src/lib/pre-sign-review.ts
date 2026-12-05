@@ -1,10 +1,3 @@
-/**
- * Before someone signs: a plain summary of what changed and a short list of
- * things worth a second look. Everything here is advisory. It reads the frozen
- * revision the signature would attach to, never blocks a signature, and never
- * changes anything. The model, when the workspace has one on, only rephrases
- * the facts built here; the facts are always shown.
- */
 import { z } from 'zod'
 
 import { t } from '#/copy'
@@ -21,13 +14,13 @@ export type PreSignWarningKind =
 export interface PreSignWarning {
   id: string
   kind: PreSignWarningKind
-  /** The table or sheet the warning is about. */
+
   where: string
-  /** The column or field. */
+
   field: string
-  /** How many cells or rows are affected. */
+
   count: number
-  /** The limit that was crossed, for out-of-spec values. */
+
   limit?: string
 }
 
@@ -37,32 +30,25 @@ export interface PreSignChangeLine {
 }
 
 export interface PreSignReview {
-  /** One line per area that changed, or the contents of a first version. */
   changes: PreSignChangeLine[]
   warnings: PreSignWarning[]
-  /** True when there is something to compare against. */
+
   compared: boolean
 }
 
-/** One stored JSON object from a frozen revision: a payload, a state, a validation. */
 const recordSchema = z.record(z.string(), z.unknown())
 
 export type Rec = z.infer<typeof recordSchema>
 
-/** Older envelopes can lack a collection altogether. */
 function list<T>(value: readonly T[] | null | undefined): readonly T[] {
   return Array.isArray(value) ? value : []
 }
 
-/** A stored JSON object, or null when the value is anything else. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A frozen revision stores these as JSON; this is where an object is decoded from it.
-function asRec(value: unknown): Rec | null {
+function asRec<Value>(value: Value): Rec | null {
   return recordSchema.safeParse(value).data ?? null
 }
 
-/** A cell with nothing in it: absent, blank text or an empty list. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A frozen cell is stored JSON; its blank and empty-list forms are tested here.
-function isEmptyCell(value: unknown): boolean {
+function isEmptyCell<Value>(value: Value): boolean {
   if (value === null || value === undefined) return true
 
   return (
@@ -71,9 +57,7 @@ function isEmptyCell(value: unknown): boolean {
   )
 }
 
-/** A stored number, or a number written as text; null for anything else. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A frozen cell is stored JSON; a number or numeric text is read from it here.
-function asNumber(value: unknown): number | null {
+function asNumber<Value>(value: Value): number | null {
   const stored = z.number().finite().safeParse(value).data
 
   if (stored !== undefined) return stored
@@ -96,7 +80,6 @@ function sheetLabel(
   return title ?? `Sheet ${index + 1}`
 }
 
-/** The name a sheet block carries in its payload, when it has one. */
 export function sheetPayloadTitle(
   payloadValue: Rec | undefined,
 ): string | undefined {
@@ -118,7 +101,6 @@ function fieldLabel(field: Rec): string {
   return 'Column'
 }
 
-/** Warnings from a frozen sheet: empty required cells and out-of-range values. */
 function sheetWarnings(envelope: CanonicalRevisionEnvelope): PreSignWarning[] {
   const warnings: PreSignWarning[] = []
   list(envelope.sheetEvidence).forEach((sheet, index) => {
@@ -134,10 +116,6 @@ function sheetWarnings(envelope: CanonicalRevisionEnvelope): PreSignWarning[] {
   return warnings
 }
 
-/**
- * Warnings from one sheet's state, frozen or live: the same checks the signer
- * sees, so the author can fix them before submitting.
- */
 export function sheetStateWarnings(
   blockId: string,
   where: string,
@@ -233,7 +211,6 @@ export function sheetStateWarnings(
   return warnings
 }
 
-/** Warnings from the record's scientific tables: numbers in a column with no unit. */
 function tableWarnings(envelope: CanonicalRevisionEnvelope): PreSignWarning[] {
   const warnings: PreSignWarning[] = []
 
@@ -261,8 +238,6 @@ function tableWarnings(envelope: CanonicalRevisionEnvelope): PreSignWarning[] {
         (row) => asNumber(row[apiName]) !== null,
       ).length
 
-      // A column of plain labels or identifiers is not a missing unit: only
-      // flag a column where most of what is there is a number.
       const filled = rows.filter((row) => !isEmptyCell(row[apiName])).length
 
       if (numbers > 0 && numbers === filled) {
@@ -286,11 +261,6 @@ const KIND_ORDER: Record<PreSignWarningKind, number> = {
   'missing-unit': 2,
 }
 
-/**
- * Build the review for one frozen revision. `diff` is the comparison with the
- * earlier version the reviewer chose; without one, the contents of the first
- * version are counted instead.
- */
 export function buildPreSignReview(
   revision: CanonicalRevisionEnvelope,
   diff: RevisionDiffResult | null,
@@ -331,11 +301,6 @@ export function buildPreSignReview(
   return { changes, warnings, compared: diff !== null }
 }
 
-/**
- * A compact, citable description of the review, handed to the model so it can
- * phrase the summary. Only counts, labels and limits; no record text, so the
- * prompt carries what the signer is about to see and nothing more.
- */
 export function preSignFacts(
   review: PreSignReview,
   diff: RevisionDiffResult | null,
@@ -366,7 +331,6 @@ export function preSignFacts(
   return lines.join('\n')
 }
 
-/** One warning as a sentence, for the signer and for the author. */
 export function preSignWarningText(warning: PreSignWarning): string {
   const values = {
     count: warning.count,

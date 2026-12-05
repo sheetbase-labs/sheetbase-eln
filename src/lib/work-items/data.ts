@@ -1,12 +1,3 @@
-/**
- * WORK-01.5 — the Inbox work-items data layer.
- *
- * Reads the `api.my_work_items` security-invoker view (WORK-01.2), which
- * already applies the caller's RLS, and presents it as the Inbox list: typed
- * items, type counts and due-date groups (today, next 7 days, later) plus the
- * following bucket. The list is invalidated by change events in
- * `src/lib/live-events.ts`.
- */
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -57,7 +48,6 @@ export type WorkItemKind =
 export type WorkItemState =
   'needs_action' | 'following' | 'overdue' | 'done_today'
 
-/** Wire shape of `api.my_work_items` (snake_case via PostgREST). */
 export interface WorkItemWire {
   kind: string
   record_id: string | null
@@ -78,7 +68,6 @@ export interface WorkItemWire {
   field_id?: string | null
 }
 
-/** A resolved work item ready to render. */
 export interface WorkItem {
   kind: WorkItemKind
   recordId: string | null
@@ -143,10 +132,8 @@ const STATES = [
   'done_today',
 ] as const satisfies readonly WorkItemState[]
 
-/** A wire kind this client does not know yet reads as a plain following item. */
 const kindSchema = z.enum(KINDS).catch('following')
 
-/** A wire state this client does not know yet reads as needing action. */
 const stateSchema = z.enum(STATES).catch('needs_action')
 
 function asKind(value: string): WorkItemKind {
@@ -157,7 +144,6 @@ function asState(value: string): WorkItemState {
   return stateSchema.parse(value)
 }
 
-/** A `snake_case` key a person never types or reads. */
 function sentenceFromKey(key: string): string {
   const words = key.replace(/_+/g, ' ').trim()
 
@@ -172,14 +158,10 @@ export function toWorkItem(row: WorkItemWire, now: Date = appNow()): WorkItem {
   const dueAt = row.due_at
   let state = asState(row.state)
 
-  // The view computes overdueness from the due date; keep it authoritative but
-  // never let a client clock disagree about a future due date.
   if (state === 'needs_action' && dueAt && Date.parse(dueAt) < now.getTime()) {
     state = 'overdue'
   }
 
-  // A pipeline's item carries its internal key (ambr_250_daily_import_check)
-  // as both identifier and title: the title says it as words.
   const keyOnly = !row.title && isMachineKey(row.identifier)
 
   const item: WorkItem = {
@@ -211,10 +193,6 @@ export function toWorkItem(row: WorkItemWire, now: Date = appNow()): WorkItem {
   return item
 }
 
-// ---------------------------------------------------------------------------
-// Query keys and fetch.
-// ---------------------------------------------------------------------------
-
 export const workItemsQueryKeys = {
   list: () => ['work-items', 'list'] as const,
   seen: () => ['work-items', 'seen'] as const,
@@ -222,11 +200,6 @@ export const workItemsQueryKeys = {
 
 export const WORK_ITEMS_FETCH_LIMIT = 200
 
-/**
- * QA2-Inbox-2 — a stalled read must fail, not spin forever. The Inbox route
- * has an error branch with a Try again control, but only a settled read reaches
- * it; without a bound the tab row sat on counters of 0 indefinitely.
- */
 const WORK_ITEMS_TIMEOUT_MS = 30_000
 
 async function fetchWithTimeout<T>(work: Promise<T>): Promise<T> {
@@ -268,7 +241,6 @@ export async function fetchWorkItems(
   return rows.map((row) => toWorkItem(row))
 }
 
-/** The caller's seen item keys, the other half of the Inbox predicate. */
 export async function fetchSeenItemKeys(
   client: DataClient = notebookDataClient,
 ): Promise<Set<string>> {
@@ -280,25 +252,11 @@ export async function fetchSeenItemKeys(
   return new Set(rows.map((row) => row.item_key))
 }
 
-/**
- * The server-side count the sidebar badge is built from, over the same two
- * read models the list reads: `api.my_work_items` (the predicate's rows) and
- * `api.work_item_views` (the caller's seen keys). `fetchWorkItems` is a
- * `limit=200` preview, so its length understates a workspace with more than
- * 200 waiting items; this counts every row the caller can see, so Home states
- * the same number as the sidebar however large the workspace is.
- *
- * The predicate itself is restated in the function
- * (former migration 0433), which is the only place both
- * the seen state and the item identity are known without transferring rows.
- */
 export async function fetchNeedsActionCounts(
   client: DataClient = notebookDataClient,
 ): Promise<InboxCounts> {
   const rows = await client.rpc<InboxCounts[]>('inbox_needs_action_counts', {})
 
-  // An answer with no row is a failed count, not a zero: the same rule the
-  // `count=exact` reads follow, so a degraded read cannot read as calm.
   if (rows.length === 0) {
     throw new DataClientError(
       'invalid_count',
@@ -312,7 +270,6 @@ export async function fetchNeedsActionCounts(
   return { total: counts.total, reviews: counts.reviews }
 }
 
-/** The Inbox list, refetched when a change event invalidates its key. */
 export function useWorkItems(client: DataClient = notebookDataClient) {
   return useQuery({
     queryKey: workItemsQueryKeys.list(),
@@ -330,7 +287,6 @@ export interface InboxPage {
   types: Partial<Record<WorkItemType, number>>
 }
 
-/** Seen/tab/type predicates run before the page window, with exact counts. */
 export async function fetchInboxPage(
   client: DataClient,
   tab: InboxTab,
@@ -366,10 +322,6 @@ export function useInboxPage(
     retry: false,
   })
 }
-
-// ---------------------------------------------------------------------------
-// Counts and grouping.
-// ---------------------------------------------------------------------------
 
 export function countByKind(
   items: readonly WorkItem[],
@@ -417,32 +369,23 @@ export function countByKind(
 }
 
 export interface WorkItemGroups {
-  /** Needs action, due before today. */
   overdue: WorkItem[]
-  /** Needs action, due today. */
+
   today: WorkItem[]
-  /** Needs action, due within the next seven days. */
+
   nextSevenDays: WorkItem[]
-  /** Needs action, due later or with no due date. */
+
   later: WorkItem[]
-  /** Items the user follows (no action needed). */
+
   following: WorkItem[]
 }
 
-/**
- * The Inbox view builds its reason sentences on the server with ISO dates
- * ("Calibration was due 2026-09-18"); show them in the workspace's date format.
- */
 export function readableReason(reason: string): string {
   return reason.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) =>
     formatDate(`${day}T12:00:00Z`),
   )
 }
 
-/**
- * The due column of an Inbox row: "Due 18 Sep", with how late it is once the
- * day has passed ("39 days overdue"), or a dash for an item with no due date.
- */
 export function dueLabel(dueAt: string | null, now: Date = appNow()): string {
   if (!dueAt) return '—'
   const due = Date.parse(dueAt)
@@ -456,10 +399,6 @@ export function dueLabel(dueAt: string | null, now: Date = appNow()): string {
   return `Due ${day} · ${late} ${late === 1 ? 'day' : 'days'} overdue`
 }
 
-/**
- * Groups needs-action items by due date (overdue, today, next seven days, later) and
- * keeps follows separate, matching the Inbox design's sections.
- */
 export function groupWorkItems(
   items: readonly WorkItem[],
   now: Date = appNow(),

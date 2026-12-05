@@ -1,10 +1,3 @@
-/**
- * VIEW-02 plate_map block preview tests. Verifies the PlateMapBlockPreview
- * renders inside the shared representation frame (Live vs Snapshot badge),
- * resolves well→record links honestly (active/archived/missing), surfaces
- * linked-record context on well click with a stable-ID open action, and —
- * in frozen mode — reconstructs the pinned spec with no live reads.
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -25,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BlockPreview } from './block-preview'
 import { BlockEditor } from './block-editor'
+import { parseNotebookBlockPayload } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { dropSharedReads } from '#/lib/data-client'
 import type { PlateMapSpec } from '#/lib/plate-map'
@@ -133,12 +127,12 @@ function specWithSample(): PlateMapSpec {
   }
 }
 
-function makeBlock(payload: NotebookBlock['payload']): NotebookBlock {
+function makeBlock<Value>(payload: Value): NotebookBlock {
   return {
     id: 'block-plate',
     recordId: 'experiment-1',
     type: 'plate_map',
-    payload,
+    payload: parseNotebookBlockPayload(payload),
     payloadSchemaVersion: 1,
     order: 1,
     version: 1,
@@ -185,7 +179,7 @@ describe('PlateMapBlockPreview — live representation', () => {
         expect.objectContaining({ method: 'GET' }),
       )
     })
-    // Canonical open affordance carries the stable record ID.
+
     const sampleLink = screen.getByRole('link', { name: 'SMP-991' })
     expect(sampleLink.getAttribute('href')).toContain(RECORD_ID)
   })
@@ -236,7 +230,7 @@ describe('PlateMapBlockPreview — live representation', () => {
     })
     await user.click(screen.getByRole('button', { name: /A1 · Sample/ }))
     expect(screen.getByText(/missing — deleted or inaccessible/)).toBeTruthy()
-    // The stored observation stays visible even though the record is gone.
+
     expect(screen.getByRole('link', { name: 'SMP-991' })).toBeTruthy()
   })
 
@@ -261,7 +255,7 @@ describe('PlateMapBlockPreview — frozen reconstruction', () => {
     expect(screen.getByText('Submitted plate')).toBeTruthy()
     expect(screen.getByText('Snapshot')).toBeTruthy()
     expect(screen.queryByText('Live')).toBeNull()
-    // No live record reads in historical mode — not even after settling.
+
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /A1 · Sample/ })).toBeTruthy()
     })

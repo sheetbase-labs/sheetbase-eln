@@ -1,9 +1,3 @@
-/**
- * The shared record page on a dataset of the design seed: the header says its
- * ID, validation and four facts once, Analyse is the main action with Chart
- * and downloads under ⋯, and the Overview shows the first rows and the
- * dataset's checks instead of repeating the header.
- */
 import { expect, test } from 'playwright/test'
 
 import { DESIGN_USER_IDS } from '../../visual/design-states'
@@ -46,7 +40,6 @@ test('opens on the first rows and the checks', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Checks' })).toBeVisible()
   await expect(page.getByText('Glucose, Osmolality')).toBeVisible()
 
-  // The Rows tab is the way to every row, so no second link says so.
   await expect(page.getByRole('link', { name: 'Open all rows' })).toHaveCount(0)
 })
 

@@ -18,12 +18,7 @@ import {
   setRowSchema,
 } from './undo'
 import type { ChangeSetRow, UndoAction, UndoPreview } from './undo'
-
-/**
- * The undo cards and the read that finds what can be undone (see
- * `assistant.ts`). The builder previews as the signed-in person, so what comes
- * back is what undoing would do right now; the button runs the ordinary RPC.
- */
+import type { ToolArguments } from '../define.server'
 
 export type ChangesOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -86,8 +81,8 @@ function summarise(preview: UndoPreview): string[] {
 
 export async function runChangesReadTool(
   _name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool input is checked by recentChangesSchema before use.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<{ text: string; isError: boolean }> {
   const parsed = recentChangesSchema.safeParse(args)
@@ -165,8 +160,8 @@ function changesFrom(preview: UndoPreview): ProposalChange[] {
 
 export async function buildChangesProposal(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<ChangesOutcome> {
   if (name !== CHANGES_UNDO_TOOL) return { ok: false, message: 'Unknown tool.' }

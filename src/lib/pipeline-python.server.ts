@@ -1,4 +1,3 @@
-/** Server-only client for the isolated Python runner; never execute code in Node. */
 import { z } from 'zod'
 import {
   EXECUTION_TIMEOUT_SECONDS,
@@ -23,7 +22,6 @@ import {
 
 export type { PythonEnvironment }
 
-/** Original scientific values, before serialization enforces the finite-JSON wire contract. */
 export type PythonInputValue =
   | string
   | number
@@ -54,7 +52,6 @@ export const pythonInputValueSchema: z.ZodType<PythonInputValue> = z.lazy(() =>
   ]),
 )
 
-// Return the original object, preserving Date values, absent/undefined properties and own __proto__ keys.
 export const pythonInputRowSchema = z.custom<{
   [key: string]: PythonInputValue
 }>((value) => {
@@ -89,32 +86,23 @@ export const pythonInputsSchema = z.custom<Record<string, PythonInputRows>>(
 
 export interface PythonTransformInput {
   statement: string
-  /**
-   * PIPE-04.1: where the runner keeps the files this step returns. Omitted, the step
-   * returns no files — the runner only collects a declared output directory when it is
-   * told which run the files belong to.
-   */
+
   artefactKey?: string
   runtime?: string
-  /** Pinned `name==version` packages the runtime must provide; nothing is installed. */
+
   requirements?: string[]
-  /** The columns the step reads and the DataFrame it must return. */
+
   contract?: PythonContract
   inputs: z.infer<typeof pythonInputsSchema>
   parameters: PythonInputRow
-  /**
-   * A plugin call's own limits, set per plugin by an administrator. They replace
-   * the fixed pipeline limits for this call: time, memory, processes, scratch
-   * disk, bytes each way and rows. Absent for a pipeline step.
-   */
+
   limits?: RunnerLimits
-  /** The runner's name for the plugin's installed packages (`pe-…`). */
+
   environment?: string
-  /** Hosts the plugin's code may reach, as approved by an administrator. */
+
   network?: string[]
 }
 
-/** One file a Python step produced, as the runner reports it. */
 export interface PythonArtefact {
   name: string
   size: number
@@ -123,33 +111,23 @@ export interface PythonArtefact {
 export interface PythonTransformResult {
   rows: PythonResultRow[]
   logs: string[]
-  /** Immutable image identity returned by the trusted runner, for run provenance. */
+
   runtime: string
-  /** What the declared requirements resolved to inside that image. */
+
   environment?: PythonEnvironment
-  /**
-   * PIPE-04.1: files the step wrote to the declared output directory, with their sizes.
-   * The bytes stay with the runner; a run records what was produced and where.
-   */
+
   files?: PythonArtefact[]
-  /**
-   * Measured payload usage of the step: the serialized request size, the
-   * response size, and the result row/cell counts. Always present from the real
-   * client; optional so an alternate `executePython` implementation that does
-   * not measure can be injected in tests. See PIPE-04.3.
-   */
+
   usage?: PythonTransformUsage
 }
 
-/** Measured payload usage of one Python step (bytes and result shape). */
 export interface PythonTransformUsage {
-  /** Bytes of the JSON request body (pipeline inputs, parameters and code). */
   inputBytes: number
-  /** Bytes of the JSON result body returned by the runner. */
+
   outputBytes: number
-  /** Rows returned by the step. */
+
   rows: number
-  /** Cells (field values across all rows) returned by the step. */
+
   cells: number
 }
 
@@ -159,9 +137,8 @@ interface PythonFailureDetail {
 }
 
 export class PipelinePythonError extends Error {
-  /** What the step printed before it failed. */
   readonly logs: string[]
-  /** The line of the step's code the failure came from. */
+
   readonly line?: number
   constructor(
     message: string,
@@ -184,13 +161,11 @@ export class PipelinePythonError extends Error {
 
 const MAX_LOG_BYTES = 64 * 1024
 
-/** Log output kept from a plugin call; it only trims what is shown after a failure. */
 const PLUGIN_LOG_BYTES = 1024 * 1024
 const DIGEST_IMAGE = /^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$/
 
 const rawRowRecordSchema = z.record(z.string(), z.unknown())
 
-// Count original own keys, including __proto__; a parsed Zod record drops that key.
 const rowObjectSchema = z.custom<object>(
   (value) => rawRowRecordSchema.safeParse(value).success,
 )
@@ -254,11 +229,6 @@ function readPackages(value: WorkerObject['packages']) {
   )
 }
 
-/**
- * Validate row shape and count rows/cells, naming the measured number in any
- * limit failure so a rejected step reports what was hit, not just that a limit
- * exists.
- */
 function measureRows(
   rows: PythonInputRow[] | z.infer<typeof pipelineJsonValueSchema> | undefined,
   side: 'input' | 'result',
@@ -266,8 +236,7 @@ function measureRows(
 ) {
   const label = side === 'input' ? 'Python input' : 'Python result'
   const code = side === 'input' ? 'input_too_large' : 'output_too_large'
-  // A plugin call is bounded by its rows and bytes alone; a pipeline step also
-  // by the width of a row and the number of cells.
+
   const rowLimit = limits?.rows ?? INPUT_ROW_LIMIT
   const fieldLimit = limits ? Infinity : INPUT_FIELD_LIMIT
   const cellLimit = limits ? Infinity : RESULT_CELL_LIMIT
@@ -317,7 +286,6 @@ function serialize(input: PythonTransformInput): string {
 
   if (
     !input.statement.trim() ||
-    // A plugin's files travel inside its steps, bounded by its data limit instead.
     (!limits && input.statement.length > 128_000) ||
     !rowObjectSchema.safeParse(input.inputs).success ||
     !rowObjectSchema.safeParse(input.parameters).success
@@ -344,8 +312,7 @@ function serialize(input: PythonTransformInput): string {
   let body: string
 
   try {
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON.stringify supplies raw post-toJSON nodes; reject unsupported values without cloning scientific keys.
-    body = JSON.stringify(input, (_key, value: unknown) => {
+    body = JSON.stringify(input, (_key, value: z.core.util.JSONType) => {
       serializationNodeSchema.parse(value)
 
       return value
@@ -367,7 +334,6 @@ function serialize(input: PythonTransformInput): string {
   return body
 }
 
-/** The logs and line a failed step reported, kept only in the expected shape and size. */
 function failureDetail(result: WorkerObject, logLimit: number = MAX_LOG_BYTES) {
   const detail: PythonFailureDetail = {}
   const logs = z.array(z.string()).safeParse(result.logs)
@@ -446,13 +412,6 @@ async function boundedJson(
   }
 }
 
-/**
- * PIPE-04.2 — release a run's artefacts, keeping them only if the run says so.
- *
- * A failure here is reported, not swallowed: artefacts that were meant to be discarded and
- * were not are a privacy problem, and artefacts that were meant to be kept and were not are a
- * lost figure. The caller decides what to do about it; this only says what happened.
- */
 export async function releasePythonArtefacts(
   artefactKey: string,
   keep: boolean,
@@ -530,8 +489,7 @@ export async function executePythonTransform(
         Authorization: `Bearer ${token}`,
       },
       body,
-      // The job has its time limit (60 seconds for a pipeline step, the
-      // plugin's own setting for a plugin call); allow Docker create/remove overhead.
+
       signal: AbortSignal.timeout(
         ((input.limits?.timeoutSeconds ?? EXECUTION_TIMEOUT_SECONDS) + 30) *
           1000,
@@ -556,7 +514,7 @@ export async function executePythonTransform(
 
   const { value, bytes: outputBytes } = await boundedJson(
     response,
-    // The answer within the plugin's data limit, plus its logs and framing.
+
     input.limits
       ? input.limits.bytes + PLUGIN_LOG_BYTES + 1024 * 1024
       : undefined,
@@ -599,7 +557,6 @@ export async function executePythonTransform(
       'runner_unavailable',
     )
 
-  // PIPE-04.1: the runner reports the files it collected, if the step declared a key.
   const files = Array.isArray(result.files)
     ? result.files.map((entry) => {
         const file = z
@@ -651,14 +608,12 @@ export async function executePythonTransform(
   }
 }
 
-/** What the runner offers: the immutable image, and when it could be read, its contents. */
 export interface PythonRuntimeInfo {
   runtime: string
   python?: string
   packages?: Record<string, string>
 }
 
-/** Fetch the configured immutable runtime only after the runner checks it is installed. */
 export async function getPythonRuntimeInfo(): Promise<PythonRuntimeInfo> {
   const runnerUrl = process.env.PIPELINE_PYTHON_RUNNER_URL
   const token = process.env.PIPELINE_PYTHON_RUNNER_TOKEN
@@ -716,7 +671,6 @@ export async function getPythonRuntime(): Promise<string> {
   return (await getPythonRuntimeInfo()).runtime
 }
 
-/** What the runner says about a plugin's installed packages. */
 export interface PythonEnvironmentStatus {
   id: string
   state: 'ready' | 'building' | 'failed' | 'missing'
@@ -786,7 +740,6 @@ async function environmentAnswer(
   return status
 }
 
-/** Asks the runner to install a plugin's packages (a no-op when they are already there). */
 export async function requestPythonEnvironment(
   requirements: string[],
 ): Promise<PythonEnvironmentStatus> {
@@ -809,7 +762,6 @@ export async function requestPythonEnvironment(
   return environmentAnswer(response)
 }
 
-/** Where a plugin's packages stand on the runner. */
 export async function getPythonEnvironment(
   id: string,
 ): Promise<PythonEnvironmentStatus> {

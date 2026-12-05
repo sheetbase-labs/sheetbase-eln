@@ -14,12 +14,7 @@ import {
   openDatasetInSheetSchema,
 } from './cards'
 import type { DataInAction } from './cards'
-
-/**
- * The card that puts a dataset in a sheet (see `assistant.ts`). The builder
- * looks up the dataset and the experiment as the signed-in person, so a card
- * only ever names things they can see.
- */
+import type { ToolArguments } from '../define.server'
 
 export type DataInOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -80,8 +75,8 @@ async function findDataset(
 
 export async function buildDataInProposal(
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<DataInOutcome> {
   if (name !== SHEET_OPEN_DATASET_TOOL)

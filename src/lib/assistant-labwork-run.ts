@@ -28,8 +28,6 @@ import {
 import { requestShellRefresh } from './shell-refresh'
 import type { LabworkAction, LabworkActionResult } from './assistant-labwork'
 
-/** Runs a lab-work card's action. Loaded only in the browser, when a button is pressed. */
-
 async function sendLogo(method: 'PUT' | 'DELETE', body?: Blob): Promise<void> {
   const response = await fetch('/api/workspace-logo', {
     method,
@@ -117,9 +115,11 @@ export async function runLabworkAction(
       })
 
       if (made?.id) {
-        for (const parent of action.parents ?? [])
-          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each parent is one write to the same new record: they must not overlap, and a refusal stops the rest so no half-linked entry is left.
-          await addParent(client, made.id, parent.recordId, asRole(parent.role))
+        await Promise.all(
+          (action.parents ?? []).map((parent) =>
+            addParent(client, made.id, parent.recordId, asRole(parent.role)),
+          ),
+        )
       }
 
       return { openHref: made?.id ? `/records/${made.id}` : '/registry' }

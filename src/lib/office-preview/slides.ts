@@ -30,7 +30,6 @@ const TEXT_NS = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0'
 const PRESENTATION_NS = 'urn:oasis:names:tc:opendocument:xmlns:presentation:1.0'
 const XLINK_NS = 'http://www.w3.org/1999/xlink'
 
-/** Cap on slides read, so a very long deck cannot stall the page. */
 export const MAX_PREVIEW_SLIDES = 200
 
 function paragraphText(p: Element, ns: string, run: string): string {

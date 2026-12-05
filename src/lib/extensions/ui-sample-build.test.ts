@@ -1,9 +1,6 @@
 // @vitest-environment node
-/**
- * The sample plugin's checked-in `ui/` folder is exactly what its `ui-src/`
- * builds to, so the two cannot drift apart. Skipped where the sample's npm
- * libraries are not installed.
- */
+
+import { execFileSync } from 'node:child_process'
 import {
   cpSync,
   existsSync,
@@ -34,16 +31,18 @@ describe('the sample is built from its source', () => {
           dereference: true,
         })
 
-        const {
-          buildPluginUi,
-        }: {
-          buildPluginUi: (options: { dir: string }) => Promise<void>
-        } = await import(
-          // @ts-expect-error the build tool is plain JavaScript
-          '../../../sdks/plugin-ui/build.mjs'
+        execFileSync(
+          process.execPath,
+          [
+            path.resolve(
+              __dirname,
+              '../../../sdks/plugin-ui/bin/sheetbase-plugin-ui.mjs',
+            ),
+            'build',
+            work,
+          ],
+          { stdio: 'pipe' },
         )
-
-        await buildPluginUi({ dir: work })
         const built = readdirSync(path.join(work, 'ui')).sort()
         expect(built).toEqual(readdirSync(path.join(dir, 'ui')).sort())
 

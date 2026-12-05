@@ -15,10 +15,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const NO_FIELDS: readonly SheetbaseField[] = []
 
-/**
- * Type-ahead lookups for the Project and Owner pickers: shared by the search
- * builder and the filter on every list.
- */
 export function useFieldSources(): SearchFieldSources {
   const queryClient = useQueryClient()
 
@@ -26,7 +22,6 @@ export function useFieldSources(): SearchFieldSources {
     const loadProjects = async (query: string): Promise<SearchOption[]> => {
       const needle = query.trim().replace(/[*,()]/g, ' ')
 
-      // A value already in a filter is looked up by itself to find its name.
       if (UUID.test(needle)) {
         const found = await notebookDataClient.list<{
           id: string
@@ -63,15 +58,9 @@ export function useFieldSources(): SearchFieldSources {
   }, [queryClient])
 }
 
-/**
- * The fields the search builder offers, with Project and Owner looked up as
- * the person types. Owner goes through the query cache the page already fills,
- * so opening the picker rarely costs a request.
- */
 export function useSearchFields(
   typeFields: readonly SheetbaseField[] = NO_FIELDS,
 ): SheetbaseField[] {
-  // The fields workspaces add to their models, offered whatever the results.
   const modelFields = useQuery({
     queryKey: ['search', 'model-fields'],
     queryFn: () => fetchModelSearchFields(notebookDataClient),
@@ -81,7 +70,6 @@ export function useSearchFields(
   const sources = useFieldSources()
 
   return useMemo(() => {
-    // A value a result carries under a model field's key is that model field.
     const modelKeys = new Set(
       (modelFields ?? []).map((field) => field.id.split(':').at(-1)),
     )

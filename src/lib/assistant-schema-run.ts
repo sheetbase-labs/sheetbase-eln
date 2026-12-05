@@ -1,10 +1,14 @@
+import { z } from 'zod'
+
 import type { DataClient } from './data-client'
 import type { SchemaAction, SchemaActionResult } from './assistant-schema'
 
-/**
- * Runs a record type, sheet definition or template card's action as the
- * person. Loaded only in the browser, when a button is pressed.
- */
+const jsonObject = z.record(z.string(), z.json())
+
+function jsonObjectOf<Value>(value: Value) {
+  return jsonObject.parse(value)
+}
+
 export async function runSchemaAction(
   client: DataClient,
   action: SchemaAction,
@@ -65,7 +69,7 @@ export async function runSchemaAction(
         p_model_key: action.modelKey,
         p_name: action.name,
         p_field_keys: action.fieldKeys,
-        p_condition: action.condition,
+        p_condition: jsonObjectOf(action.condition),
         p_effect: action.effect,
         p_message: action.message,
       })
@@ -74,7 +78,7 @@ export async function runSchemaAction(
     case 'schema.rule_update':
       await client.rpc('update_model_rule', {
         p_rule_id: action.ruleId,
-        p_patch: action.patch,
+        p_patch: jsonObjectOf(action.patch),
       })
 
       return
@@ -146,7 +150,7 @@ export async function runSchemaAction(
           p_key: action.key,
           p_name: action.name,
           p_description: action.description,
-          p_configuration: action.configuration,
+          p_configuration: jsonObjectOf(action.configuration),
         },
       )
 
@@ -158,13 +162,13 @@ export async function runSchemaAction(
         await client.rpc('update_notebook_template_version', {
           p_version_id: action.draft.versionId,
           p_expected_revision: action.draft.revision,
-          p_configuration: action.configuration,
+          p_configuration: jsonObjectOf(action.configuration),
         })
       } else {
         await client.rpc('create_notebook_template_version', {
           p_template_id: action.templateId,
           p_expected_template_revision: action.templateRevision,
-          p_configuration: action.configuration,
+          p_configuration: jsonObjectOf(action.configuration),
         })
       }
 

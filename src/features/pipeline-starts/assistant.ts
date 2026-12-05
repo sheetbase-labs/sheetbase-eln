@@ -1,4 +1,3 @@
-/** Start-rule cards in the browser: which action is ours, how it runs, its words. */
 import { defineAssistant } from '../define'
 import { isPipelineStartsAction } from './cards'
 import type {
@@ -12,7 +11,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isPipelineStartsAction,
   async run(client, action) {
-    // Loaded only when the card's button is pressed.
     const { runPipelineStartsAction } = await import('./cards-run')
 
     return runPipelineStartsAction(client, action)

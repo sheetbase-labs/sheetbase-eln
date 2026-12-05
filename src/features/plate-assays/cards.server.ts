@@ -23,7 +23,7 @@ import type { PlateDesignWire, PlateWellWire } from '#/lib/plate-designer'
 import { fillPlate } from '#/lib/plate-map-fill'
 import { plateRunReference, worklistReference } from '#/lib/plate-runs'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   PLATE_ASSAYS_PROPOSE_TOOL_NAMES,
   PLATE_DESIGN_CREATE_TOOL,
@@ -46,12 +46,6 @@ import {
   WORKLIST_COMPLETE_TOOL,
 } from './cards'
 import type { PlateAssaysAction, PlateAssaysProposeToolName } from './cards'
-
-/**
- * The plate cards (see `cards.ts`). Each builder finds what the model named
- * by number or name under the signed-in person's own access and returns a card
- * that says what will change. Nothing is written here.
- */
 
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
@@ -204,7 +198,6 @@ async function findWorklist(
   )
 }
 
-/** Samples by ID or exact name, so a layout can link them. */
 async function findSamples(
   client: DataClient,
   labels: readonly string[],
@@ -216,26 +209,31 @@ async function findSamples(
 
   const unique = [...new Set(labels.map((label) => label.trim()))]
 
-  for (let start = 0; start < unique.length; start += 100) {
-    const batch = unique
-      .slice(start, start + 100)
-      .map((label) => `"${label.replaceAll(/[",()\\]/g, '')}"`)
-      .join(',')
+  const batches = Array.from(
+    { length: Math.ceil(unique.length / 100) },
+    (_, index) => unique.slice(index * 100, index * 100 + 100),
+  )
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Batches are read in order so the first record to claim a title keeps it.
-    const rows = await client.list<{
-      id: string
-      identifier: string
-      title: string
-    }>(
-      'records',
-      `?kind=eq.sample&deleted_at=is.null&or=(identifier.in.(${batch}),title.in.(${batch}))&select=id,identifier,title&limit=500`,
-    )
+  const pages = await Promise.all(
+    batches.map((batchLabels) => {
+      const batch = batchLabels
+        .map((label) => `"${label.replaceAll(/[",()\\]/g, '')}"`)
+        .join(',')
 
-    for (const row of rows) {
-      for (const key of [row.identifier, row.title]) {
-        if (!found.has(key)) found.set(key, row)
-      }
+      return client.list<{
+        id: string
+        identifier: string
+        title: string
+      }>(
+        'records',
+        `?kind=eq.sample&deleted_at=is.null&or=(identifier.in.(${batch}),title.in.(${batch}))&select=id,identifier,title&limit=500`,
+      )
+    }),
+  )
+
+  for (const row of pages.flat()) {
+    for (const key of [row.identifier, row.title]) {
+      if (!found.has(key)) found.set(key, row)
     }
   }
 
@@ -244,8 +242,8 @@ async function findSamples(
 
 export async function buildPlateAssaysProposal(
   name: PlateAssaysProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

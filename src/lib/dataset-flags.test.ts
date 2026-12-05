@@ -93,7 +93,7 @@ describe('excluding flagged values', () => {
 
     const summary = summariseExcludedValues([
       { rowId: 'r2', fieldId: 'titre', flag: flagged },
-      // Same flagged value reached from two calculations must count once.
+
       { rowId: 'r2', fieldId: 'titre', flag: flagged },
       {
         rowId: 'r3',

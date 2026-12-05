@@ -1,11 +1,5 @@
 import { featureAssistantCardActions } from '../features/collect'
 
-/**
- * What each change-proposing tool does, in plain words that follow "a card to":
- * "Preparing a card to move a sample". One entry per tool, so the step list
- * never has to guess from a tool's name. `assistant-steps.server.test.ts`
- * fails when a tool the assistant can offer has no entry here.
- */
 export const CARD_ACTIONS = {
   'sheetbase.plan.propose': 'run several changes as one plan',
   'sheetbase.analysis.add_to_notebook': 'add an analysis to the notebook',
@@ -422,7 +416,6 @@ export const CARD_ACTIONS = {
   'sheetbase.events.set_retention': 'change how long the event stream is kept',
 } as const satisfies Record<string, string>
 
-/** The plain action for a card tool, or null when the tool has no entry. */
 export function cardAction(name: string): string | null {
   return (
     new Map<string, string>(Object.entries(CARD_ACTIONS)).get(name) ??

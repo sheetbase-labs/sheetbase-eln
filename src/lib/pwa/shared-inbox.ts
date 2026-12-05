@@ -1,11 +1,3 @@
-/**
- * Files handed to Sheetbase from outside: the phone's share sheet ("Share to
- * Sheetbase") and the desktop's "Open with" both land on /share-target. The
- * service worker (public/sw.js) receives a share as a POST and parks the files
- * in this cache before sending the person to the page; opened files arrive
- * through the launch queue. Keep the cache name and key shape in step with the
- * worker.
- */
 export const SHARE_CACHE = 'sheetbase-share-v1'
 export const SHARE_KEY_PREFIX = '/__shared/'
 
@@ -21,7 +13,6 @@ declare global {
   }
 }
 
-/** Files the service worker parked for this page, oldest share first. */
 export async function readSharedFiles(): Promise<File[]> {
   if (typeof caches === 'undefined') return []
 
@@ -32,23 +23,23 @@ export async function readSharedFiles(): Promise<File[]> {
       a.url.localeCompare(b.url, undefined, { numeric: true }),
     )
 
-    const files: File[] = []
+    const files = await Promise.all(
+      keys.map(async (key) => {
+        const response = await cache.match(key)
 
-    for (const key of keys) {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Read one parked file at a time; stop on the first failure before reading later cache entries or bodies.
-      const response = await cache.match(key)
+        if (!response) return null
 
-      if (!response) continue
+        const name = decodeURIComponent(
+          response.headers.get('x-file-name') ?? 'shared-file',
+        )
 
-      const name = decodeURIComponent(
-        response.headers.get('x-file-name') ?? 'shared-file',
-      )
+        const type = response.headers.get('content-type') ?? ''
 
-      const type = response.headers.get('content-type') ?? ''
-      files.push(new File([await response.blob()], name, { type }))
-    }
+        return new File([await response.blob()], name, { type })
+      }),
+    )
 
-    return files
+    return files.filter((file): file is File => file !== null)
   } catch {
     return []
   }
@@ -64,11 +55,6 @@ export async function clearSharedFiles(): Promise<void> {
   }
 }
 
-/**
- * Files the person opened Sheetbase with ("Open with…" on a desktop that
- * installed the app). Calls back once per launch; returns a function that
- * stops listening.
- */
 export function onLaunchedWithFiles(
   callback: (files: File[]) => void,
 ): () => void {

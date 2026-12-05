@@ -1,8 +1,6 @@
 import { z } from 'zod'
 import type { MaterialItem } from '#/lib/protocol-materials'
 
-/** Decode stored material lines for both reading and editing. The save-time
- * block validator still enforces identifiers, positive amounts and timestamps. */
 export const materialItems = z
   .array(
     z.looseObject({

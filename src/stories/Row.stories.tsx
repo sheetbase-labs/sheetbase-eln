@@ -4,13 +4,6 @@ import { Icon } from '#/components/icons'
 import { Badge } from '#/components/ui/badge'
 import { Row, RowList } from '#/components/ui/row'
 
-/**
- * The row chrome every list in the app composes (JH-1): one frame with a
- * leading slot, a title, an optional label and meta line, and a trailing slot.
- * A row is a link, an anchor, a button or read-only, and all four forms share
- * the same chrome — which is the point: the ≈30 hand-rolled rows this replaces
- * each spelled the link and the static branch differently.
- */
 const meta = {
   title: 'UI/Row',
   component: Row,

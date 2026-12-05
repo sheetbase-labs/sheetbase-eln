@@ -1,19 +1,3 @@
-/**
- * INT-02 — scientific instrument ingestion over the generic framework.
- *
- * One canonical path per concept:
- *
- *   raw file (retained via file platform) → registered parser identity
- *     → mapping → target Dataset (created only after input validates)
- *     → validate_dataset_row_batch → commit_dataset_row_batch
- *     → connector run result provenance
- *
- * The governed run semantics (digest idempotency, linked retries, bounded
- * errors, provenance) live in the shared tabular ingestion primitive; this
- * module adds the instrument-specific parser registry step. Enterprise
- * connectors (INT-03) reuse the same primitive with their own source
- * descriptors.
- */
 import type { DataClient } from '../data-client'
 import type { ImportColumnMapping, ImportTargetField } from '../import-mapping'
 import type { ParsedInstrumentPayload } from './registry'
@@ -36,40 +20,30 @@ import { sha256Hex } from './digest'
 export interface InstrumentIngestionInput {
   workspaceId: string
   connectorId: string
-  /** Key of the workspace parser that reads the file; its newest approved version is used. */
+
   parserId: string
-  /**
-   * Runs a webhook parser. Only the server can (it holds the signing key), so
-   * a caller that can't passes nothing and a webhook parser is refused.
-   */
+
   readWithWebhook?: (parser: ResolvedParser) => Promise<ParsedInstrumentPayload>
-  /**
-   * Converts the file to Allotrope in the Python runtime. Only the server can,
-   * so a caller that can't passes nothing and a converter parser is refused.
-   */
+
   readWithConverter?: (
     parser: ResolvedParser,
   ) => Promise<ParsedInstrumentPayload>
-  /** Raw payload text exactly as received (never transformed client-side). */
+
   text: string
   fileName: string
-  /**
-   * Canonical file-platform identity of the retained raw file. The product
-   * upload path always supplies this; retention is a first-class guarantee.
-   */
+
   fileRecordId?: string | null
-  /** sha256 of the retained bytes, from the file platform upload receipt. */
+
   checksum?: string | null
   byteSize?: number | null
   triggerKind?: 'manual' | 'scheduled' | 'event'
-  /** The instrument that produced the file, recorded on the import receipt. */
+
   instrumentId?: string | null
   target: {
-    /** Existing target Dataset; when omitted a new one is created. */
     datasetId?: string | null
-    /** Expected revision when targeting an existing Dataset. */
+
     expectedRevision?: number | null
-    /** Required when creating a new Dataset. */
+
     newDatasetName?: string | null
     schemaVersionId: string
     fields: ImportTargetField[]
@@ -87,13 +61,12 @@ export interface InstrumentIngestionResult {
   rowCount: number
   datasetId: string
   datasetRevision?: number
-  /** What the parser read, when this call read the file (not on a replay). */
+
   parsed: ParsedInstrumentPayload | null
 }
 
 export { ingestionRequestDigest }
 
-/** How a resolved version reads the file, or why it can't. */
 function readerFor(
   parser: ResolvedParser,
   input: InstrumentIngestionInput,
@@ -167,8 +140,7 @@ export async function ingestInstrumentPayload(
       parserVersionId: parser.parserVersionId,
     },
     sheetName: input.fileName,
-    // Parse inside the governed run so an unreadable payload records a
-    // failed run with the bounded `parse_failed` code.
+
     parse: async () => {
       parsed = await read()
 
@@ -183,13 +155,11 @@ export async function ingestInstrumentPayload(
     target: input.target,
     mappings: input.mappings,
     resultKind: 'instrument_ingestion',
-    // Preserve the merged INT-01/INT-02 run-result wire keys.
+
     metadataResultKey: 'instrumentMetadata',
     nameResultKey: 'fileName',
   })
 
-  // Replay of a prior successful run: the stored payload already carries the
-  // parsed metadata; nothing else needs reconstruction for instruments.
   return {
     runId: result.runId,
     attempt: result.attempt,

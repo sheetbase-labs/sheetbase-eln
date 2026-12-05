@@ -6,12 +6,6 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { InspectorTabs } from './inspector-tabs'
 import type { InspectorTab } from './inspector-tabs'
 
-/**
- * What the inspector is showing, when there is nothing to tab through: a
- * skeleton while it loads, nothing selected, a record that is gone, or one this
- * person may not read. Each is a state with its own words rather than an empty
- * panel, and the panel says which.
- */
 export type InspectorState =
   'loaded' | 'skeleton' | 'no-selection' | 'unavailable' | 'permission-denied'
 

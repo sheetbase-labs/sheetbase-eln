@@ -19,15 +19,6 @@ import { t } from '#/copy'
 
 export { twoFactorQueryKey } from './settings-two-factor-data'
 
-/**
- * Two-factor (TOTP) for the signed-in person. Better Auth holds the secret;
- * enrolment is two steps so a typo can never lock someone out: the secret is
- * created unverified and only counts once a first code from the authenticator
- * is accepted. Backup codes are shown once.
- *
- * Two-factor is asked for after an emailed sign-in link. GitHub and company
- * SSO sign-ins rely on that provider's own multi-factor policy.
- */
 interface Enrolment {
   secret: string
   qr: string
@@ -73,11 +64,8 @@ function TwoFactorControls({ data }: { data: TwoFactorStatus }) {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: twoFactorQueryKey })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- Beginning enrolment only reveals an unverified secret/QR locally; confirm invalidates status after the first accepted code actually enables two-factor.
   const begin = useMutation({
     mutationFn: async () => {
-      // Better Auth ignores the password for an account with no signing
-      // credential, and refuses a wrong or missing one for an account with one.
       const { data: setup, error } = await authClient.twoFactor.enable({
         password,
         method: 'totp',
@@ -99,6 +87,8 @@ function TwoFactorControls({ data }: { data: TwoFactorStatus }) {
       })
       setPassword('')
     },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: twoFactorQueryKey }),
   })
 
   const confirm = useMutation({

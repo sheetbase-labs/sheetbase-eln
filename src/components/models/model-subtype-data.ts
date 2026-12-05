@@ -16,7 +16,6 @@ export const modelTypeQueryKeys = {
     ['ui-port', 'model-types', 'fields', rootKey, typeKey, pinned] as const,
 }
 
-/** Every workspace record type with its parent, for subtype lookups. */
 export function useModelTypes(client: DataClient = notebookDataClient) {
   return useQuery({
     queryKey: modelTypeQueryKeys.all,
@@ -25,7 +24,6 @@ export function useModelTypes(client: DataClient = notebookDataClient) {
   })
 }
 
-/** The published subtypes an object of `rootKey` can be given. */
 export function usePickableTypes(rootKey: string) {
   const types = useModelTypes()
 
@@ -36,8 +34,6 @@ export function usePickableTypes(rootKey: string) {
   }
 }
 
-/** The fields an object of `typeKey` carries, grouped by the model they come
- * from, top of the chain first. */
 export function useTypeFields(
   types: readonly ModelType[] | undefined,
   rootKey: string,
@@ -89,7 +85,6 @@ export async function reparentRecordModel(
   })
 }
 
-/** A refused subtype or type change, in a scientist's words. */
 export function describeTypeError(error: Error): string {
   const code = error instanceof DataClientError ? error.code : undefined
   const message = error instanceof Error ? error.message : ''

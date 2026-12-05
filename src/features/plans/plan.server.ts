@@ -1,9 +1,3 @@
-/**
- * The plan card, server half: checks the steps the model listed and sends back
- * one card that carries them. Nothing is built or written here. Each step is
- * built when its turn comes (`step.ts`), so it can name what an earlier step
- * made.
- */
 import { ASSISTANT_PROPOSE_TOOL_NAMES } from '#/lib/agent-tool-catalogue'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 import { toolDef } from '#/lib/assistant-lab-tools.server'
@@ -22,6 +16,7 @@ import {
   proposePlanSchema,
 } from './plan'
 import type { PlanAction } from './plan'
+import type { ToolArguments } from '../define.server'
 
 export type PlanOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -37,7 +32,6 @@ export function isPlanProposalTool(name: string): boolean {
   return name === PLAN_TOOL
 }
 
-/** Every card tool a step may use: the assistant's own and each feature's. */
 export function planStepTools(): ReadonlySet<string> {
   const features = FEATURE_ASSISTANT_SERVERS.flatMap((feature) =>
     (feature.proposalDefs?.() ?? []).map((def) =>
@@ -52,11 +46,6 @@ export function planStepTools(): ReadonlySet<string> {
   )
 }
 
-/**
- * The workspace rule that applies to this person, from the agent permissions:
- * the level resolved for their role. An unset rule is Ask, which for these two
- * means "pause at a destructive step" and "no Run all button".
- */
 async function level(
   client: DataClient,
   workspaceId: string,
@@ -74,10 +63,6 @@ async function level(
   }
 }
 
-/**
- * The model sometimes writes a step's tool the way the provider spells it
- * (`sheetbase__project__create`); a plan names tools with dots.
- */
 function withDottedTools<T extends { steps: { tool: string }[] }>(input: T): T {
   return {
     ...input,
@@ -89,8 +74,7 @@ function withDottedTools<T extends { steps: { tool: string }[] }>(input: T): T {
 }
 
 export async function buildPlanProposal(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The tool case parses raw model arguments before using them.
-  args: unknown,
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<PlanOutcome> {
   const parsed = parse(proposePlanSchema, args)

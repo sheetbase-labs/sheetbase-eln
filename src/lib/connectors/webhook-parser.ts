@@ -1,22 +1,3 @@
-/**
- * The contract between Sheetbase and a parser that runs somewhere else.
- *
- * Sheetbase sends the file to the parser's address and the service answers
- * with the file's rows. This module is the shared, dependency-free half: the
- * wire shapes and the checks on an answer. The Python helper in
- * `sdks/python` (`sheetbase.parsers`) implements the other side.
- *
- *   POST <address>
- *   Content-Type: the file's type
- *   X-Sheetbase-File-Name: the file's name, URL-encoded
- *   X-Sheetbase-Parser: <parser key>@<version>
- *   X-Sheetbase-Timestamp: seconds since the epoch
- *   X-Sheetbase-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>." + body>
- *   body: the raw file
- *
- *   200 { "headers": [...], "rows": [{...}], "metadata": {...}, "warnings": [...] }
- *   4xx { "error": { "code": "...", "message": "..." } }
- */
 import { z } from 'zod'
 
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
@@ -58,17 +39,13 @@ const responseSchema = z.object({
 })
 
 function asText(value: string | number | boolean | null): string {
-  // A blank stays blank: a service that has no value says null, and Sheetbase
-  // never turns that into a zero or a word.
   if (value === null) return ''
 
   return String(value)
 }
 
-/** Checks a service's answer and turns it into the shape every parser returns. */
 export function readWebhookParserAnswer(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- External HTTP JSON is immediately validated by responseSchema before any rows are accessed.
-  body: unknown,
+  body: z.core.util.JSONType | null | undefined,
 ): ParsedInstrumentPayload {
   const parsed = responseSchema.safeParse(body)
 
@@ -119,15 +96,14 @@ export function readWebhookParserAnswer(
   }
 }
 
-/** The error a service reports for a file it won't read. */
 const refusalSchema = z.object({
   error: z.object({ message: z.string().trim().min(1) }),
 })
 
 export function readWebhookParserError(
   status: number,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- External HTTP error JSON is immediately validated by refusalSchema before its message is used.
-  body: unknown,
+
+  body: z.core.util.JSONType | null | undefined,
 ): WebhookParserError {
   const refusal = refusalSchema.safeParse(body)
 
@@ -144,7 +120,6 @@ export function readWebhookParserError(
   )
 }
 
-/** The address a parser version sends files to, if it is a webhook parser. */
 const targetSchema = z.object({ webhook: z.object({ url: z.string().min(1) }) })
 
 export function webhookTarget(
@@ -155,7 +130,6 @@ export function webhookTarget(
   return target.success ? target.data.webhook : null
 }
 
-/** The type a file is sent as, from its name; the service gets the raw bytes either way. */
 export function webhookMediaType(fileName: string): string {
   if (/\.json$/i.test(fileName)) return 'application/json'
 

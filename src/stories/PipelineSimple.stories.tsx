@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
+import { toJsonObject } from '#/lib/json'
 
 import { ConvertDialog } from '#/components/pipelines/convert-dialog'
 import { DuplicateDialog } from '#/components/pipelines/history/duplicate-dialog'
@@ -20,15 +21,6 @@ import type { PipelineRecipe } from '#/lib/pipelines/simple/recipe'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * A Simple pipeline (`src/components/pipelines/simple/`).
- *
- * The recipe as a sentence (When, if, then), the menu of actions, a dry run of
- * the draft on the latest snapshot, how the pipeline starts and runs, Convert to
- * Standard, and the History and Duplicate that open any version in the mode it
- * was written in. Reads are seeded by query key; no story saves, converts or
- * duplicates anything.
- */
 const meta = {
   title: 'Pipelines/Simple',
   parameters: {
@@ -102,10 +94,9 @@ const wire = (
   retired_by_user_id: null,
 })
 
-// SAFETY: a compiled recipe is plain JSON; the round trip only drops the contract's class types.
-const stored: PipelineDefinitionVersionWire['configuration'] =
-  // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone -- this narrows the contract's class types to plain JSON, which a structured clone would keep.
-  JSON.parse(JSON.stringify(simpleConfig(recipe)))
+const stored: PipelineDefinitionVersionWire['configuration'] = toJsonObject(
+  simpleConfig(recipe),
+)
 
 const versions = [
   wire('v-3', 3, 'draft', stored),
@@ -164,7 +155,6 @@ const withClient = (Story: () => React.ReactNode) => (
   </QueryClientProvider>
 )
 
-/** The recipe sentence: every choice is a chip that opens a list. */
 export const Recipe: Story = {
   decorators: [withClient],
   render: function Render() {
@@ -182,7 +172,6 @@ export const Recipe: Story = {
   },
 }
 
-/** A version of the recipe that can no longer be changed. */
 export const RecipeReadOnly: Story = {
   decorators: [withClient],
   render: () => (
@@ -197,7 +186,6 @@ export const RecipeReadOnly: Story = {
   ),
 }
 
-/** The chips on their own: a list to choose from and a value to type. */
 export const Tokens: Story = {
   render: function Render() {
     const [choice, setChoice] = useState('above')
@@ -227,7 +215,6 @@ export const Tokens: Story = {
   },
 }
 
-/** Everything Simple can do, and where it stops. */
 export const Actions: Story = {
   decorators: [withClient],
   render: () => (
@@ -242,7 +229,6 @@ export const Actions: Story = {
   ),
 }
 
-/** How the pipeline starts and what a run does about the rest. */
 export const HowItRunsCard: Story = {
   decorators: [withClient],
   render: () => (
@@ -257,7 +243,6 @@ export const HowItRunsCard: Story = {
   ),
 }
 
-/** The draft tried on the latest snapshot; nothing runs until Try again. */
 export const DryRun: Story = {
   decorators: [withClient],
   render: () => (
@@ -280,14 +265,12 @@ export const RecentRuns: Story = {
   render: () => <LastRuns pipelineId="pl-1" published={2} draft={3} />,
 }
 
-/** The whole Steps tab of a Simple pipeline. */
 export const Editor: Story = {
   decorators: [withClient],
   parameters: { layout: 'fullscreen' },
   render: () => <SimpleEditor pipelineId="pl-1" workspaceId="ws-1" />,
 }
 
-/** The one-way step from Simple to Standard, with the way out beside it. */
 export const Convert: Story = {
   render: () => (
     <ConvertDialog
@@ -320,7 +303,6 @@ export const Duplicate: Story = {
   ),
 }
 
-/** Every version, each in the mode it was written in. */
 export const History: Story = {
   decorators: [withClient],
   render: () => (
@@ -334,7 +316,6 @@ export const History: Story = {
   ),
 }
 
-/** History as a section of the Activity tab. */
 export const HistoryInActivity: Story = {
   decorators: [withClient],
   render: () => <HistorySection pipelineId="pl-1" workspaceId="ws-1" />,

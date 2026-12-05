@@ -1,4 +1,3 @@
-/** Agent page copy, read as `t('features.assistantConversations.…')`. */
 export const copy = {
   page: {
     title: 'Agent',

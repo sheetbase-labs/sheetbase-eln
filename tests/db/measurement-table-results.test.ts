@@ -1,9 +1,3 @@
-/**
- * One kind of result across datasets: the rows of a measurement table from
- * every dataset the caller can open, live or at snapshots, with the dataset and
- * snapshot of each row. A dataset in a project the caller cannot see is never
- * read, listed or confirmed to exist.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -123,7 +117,7 @@ beforeAll(async () => {
      values($1,$2,'mtr_table','MTR table','draft')`,
     [SCHEMA, WS],
   )
-  // Version 1 has the value; version 2 adds a note. Fields keep their ids.
+
   await migrator.query(
     `insert into api.dataset_schema_versions(id,schema_id,version,lifecycle) values($1,$3,1,'draft'),($2,$3,2,'draft')`,
     [V1, V2, SCHEMA],
@@ -270,7 +264,7 @@ describe('a measurement table read across datasets', () => {
         join api.dataset_rows r on r.id=v.row_id where r.dataset_id=$2`,
       [snapshot, DS_OPEN],
     )
-    // The live dataset moves on after the snapshot was taken.
+
     await migrator.query(
       `update api.dataset_row_values set numeric_value=99 where row_id=$1`,
       [row],

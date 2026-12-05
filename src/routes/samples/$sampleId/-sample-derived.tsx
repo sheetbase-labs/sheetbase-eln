@@ -10,7 +10,6 @@ import { groupDerivedSamples } from '#/lib/samples'
 import type { DerivedDisplayEntry, DerivedSample } from '#/lib/samples'
 import { t } from '#/copy'
 
-/** The lineage-derived samples, indented as the tree they came from. */
 export function DerivedSamplesSection({
   derived,
   sampleId,
@@ -23,7 +22,6 @@ export function DerivedSamplesSection({
       id: 'identifier',
       header: t('library.samples.summary.id'),
       cell: ({ row }) => (
-        // The tree indent the bespoke row carried as an inline cell padding.
         <span
           className="mono"
           style={row.original.depth > 0 ? { marginLeft: 2 } : undefined}

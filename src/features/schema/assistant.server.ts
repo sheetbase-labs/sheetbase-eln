@@ -1,4 +1,3 @@
-/** Record type, sheet definition and template tools for the model: reads that answer, and cards that propose. */
 import {
   buildSchemaProposal,
   isSchemaProposalTool,

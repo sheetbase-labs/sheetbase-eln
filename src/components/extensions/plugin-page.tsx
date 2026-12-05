@@ -1,9 +1,3 @@
-/**
- * A page a plugin draws itself: in the sidebar (`pages`) or in Settings
- * (`settings-pages`). The plugin's bundle fills the space under the page
- * header, in the sandboxed frame; if the plugin was switched off, removed or no
- * longer offers the page, the page says so and offers a way back.
- */
 import { Link } from '@tanstack/react-router'
 
 import { EmptyState } from '#/components/ui/empty-state'

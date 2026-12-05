@@ -50,17 +50,11 @@ export interface PublicProviderProfile {
   model: string
   dataClass: 'cloud' | 'local'
   keyAvailable: boolean
-  /** Can be chosen for search by meaning. */
+
   embeddings?: boolean
   embeddingModel?: string | null
 }
 
-/**
- * Parse and validate `AI_PROVIDER_PROFILES`. The value is deployment
- * configuration, not user input, but it is still validated fail-closed: an
- * unknown kind or a credential-bearing URL must stop the profile from being
- * offered rather than silently fall back to a different provider.
- */
 export function parseProviderProfiles(
   raw: string | undefined,
 ): ProviderProfile[] {
@@ -110,7 +104,6 @@ export function parseProviderProfiles(
   return profiles
 }
 
-/** Validate the non-schema rules: URL shape, TLS and key naming. */
 export function assertProviderProfile(profile: ProviderProfile): void {
   let url: URL
 
@@ -199,11 +192,6 @@ export function createModelProvider(
   return new OpenAiCompatibleProvider(config, deps)
 }
 
-/**
- * Conservative per-token estimate for the gateway's pre-call budget check.
- * The provider returns authoritative cost after the call; this estimate only
- * prevents a call that plainly cannot fit.
- */
 export function estimatedMicrousdPerToken(pricing: ProviderPricing): number {
   const worst = Math.max(
     pricing.inputMicrousdPerMillionTokens,

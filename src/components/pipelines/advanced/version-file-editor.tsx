@@ -15,7 +15,12 @@ import { usePipelineEditor } from '#/components/pipelines/step-list/use-pipeline
 import { FileDiff } from './file-diff'
 import { VersionFileStacked } from './version-file-sidebar'
 
-/** The one-line note for a suggested key. */
+type VersionEditor = ReturnType<typeof usePipelineEditor>
+
+type EditorProblems = React.ComponentProps<typeof CodeEditor>['problems']
+
+type EditorFold = React.ComponentProps<typeof CodeEditor>['fold']
+
 function hintNote(key: string) {
   // SAFETY: every key `hintsAt` offers has a plain note under hints.keys in the copy; the one literal stands for them all.
   return t(
@@ -23,13 +28,162 @@ function hintNote(key: string) {
   )
 }
 
-/**
- * The version file as the editor: the text on the board's line-numbered
- * frame, mistakes marked on their lines with the message and fix under them.
- * The text is the working copy; the version it says is what Try, Save and
- * Publish use.
- */
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function -- the toolbar, the editor and the file's problems share the working text.
+function VersionFileToolbar({
+  editor,
+  view,
+  onViewChange,
+  published,
+  savedAt,
+  validatedAt,
+  fileName,
+  lineCount,
+  onValidate,
+  onFormat,
+}: {
+  editor: VersionEditor
+  view: 'edit' | 'diff'
+  onViewChange: (view: 'edit' | 'diff') => void
+  published: { version: number } | undefined
+  savedAt: string | undefined
+  validatedAt: Date | null
+  fileName: string
+  lineCount: number
+  onValidate: () => void
+  onFormat: () => void
+}) {
+  return (
+    <div className="ye-bar">
+      <span
+        className="pls-seg"
+        role="group"
+        aria-label={t('features.pipelineVersionFile.editor.view')}
+      >
+        <button
+          type="button"
+          aria-pressed={view === 'edit'}
+          onClick={() => onViewChange('edit')}
+        >
+          {t('features.pipelineVersionFile.editor.edit')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === 'diff'}
+          disabled={!published}
+          onClick={() => onViewChange('diff')}
+        >
+          {published
+            ? t('features.pipelineVersionFile.editor.diffWith', {
+                version: published.version,
+              })
+            : t('features.pipelineVersionFile.editor.diff')}
+        </button>
+      </span>
+      <BoardButton size="sm" icon="check" onClick={onValidate}>
+        {t('features.pipelineVersionFile.editor.validate')}
+      </BoardButton>
+      <BoardButton variant="quiet" size="sm" onClick={onFormat}>
+        {t('features.pipelineVersionFile.editor.format')}
+      </BoardButton>
+      <span className="muted">
+        {savedAt
+          ? t('features.pipelineVersionFile.editor.savedAt', {
+              when: formatTime(savedAt),
+            })
+          : t('features.pipelineVersionFile.editor.notSaved')}
+        {validatedAt
+          ? ` · ${t('features.pipelineVersionFile.editor.validatedAt', {
+              when: formatTime(validatedAt),
+            })}`
+          : ''}
+      </span>
+      <span style={{ flexGrow: 1 }} />
+      {editor.dirty ? (
+        <BoardButton
+          size="sm"
+          disabled={!editor.canSave || editor.saveDraft.isPending}
+          onClick={() => editor.saveDraft.mutate()}
+        >
+          {t('data.stepList.saveDraft')}
+        </BoardButton>
+      ) : null}
+      <span className="muted mono" style={{ fontSize: 11 }}>
+        {t('features.pipelineVersionFile.editor.fileLines', {
+          name: fileName,
+          count: lineCount,
+        })}
+      </span>
+    </div>
+  )
+}
+
+function VersionFileCode({
+  view,
+  published,
+  area,
+  editor,
+  fileText,
+  onFileTextChange,
+  pipeline,
+  draftLabel,
+  problems,
+  fold,
+}: {
+  view: 'edit' | 'diff'
+  published: unknown
+  area: React.RefObject<CodeEditorHandle | null>
+  editor: VersionEditor
+  fileText: string
+  onFileTextChange: (text: string) => void
+  pipeline: string
+  draftLabel: string
+  problems: EditorProblems
+  fold: EditorFold
+}) {
+  return (
+    <div className="ye-wrap">
+      {view === 'diff' && published ? <FileDiff /> : null}
+      <div hidden={view === 'diff' && Boolean(published)}>
+        <CodeEditor
+          ref={area}
+          value={fileText}
+          onChange={onFileTextChange}
+          ariaLabel={t('features.pipelineVersionFile.editor.ariaFile', {
+            id: pipeline,
+            version: draftLabel,
+          })}
+          className="ye-ed"
+          highlight={fileTokens}
+          problems={problems}
+          fold={fold}
+          indentAfter={/(:|\|[-+]?)\s*$/}
+          onSave={() => {
+            if (editor.dirty && editor.canSave) editor.saveDraft.mutate()
+          }}
+          suggest={(text, line, column) => {
+            const found = hintsAt(text, line, column)
+
+            return found
+              ? {
+                  prefixLength: found.prefix.length,
+                  options: found.keys.slice(0, 6).map((key) => ({
+                    label: key,
+                    insert: `${key}: `,
+                    note: hintNote(key),
+                  })),
+                }
+              : null
+          }}
+          suggestFooter={t('features.pipelineVersionFile.hints.footer')}
+          maxHeight="max(240px, calc(100dvh - 360px))"
+        />
+      </div>
+      <span id="ye-tab-hint" className="sr-only">
+        {t('features.pipelineVersionFile.editor.tabHint')}
+      </span>
+    </div>
+  )
+}
+
 export function VersionFileEditor() {
   const editor = usePipelineEditor()
 
@@ -64,8 +218,6 @@ export function VersionFileEditor() {
     [fileCheck, fileText, setFileText],
   )
 
-  // The header (everything before `steps:`) folds to one row until the caret
-  // or a mistake is in it.
   const fold =
     facts.headerLines >= 3 && !problems.some((p) => p.line <= facts.headerLines)
       ? {
@@ -80,7 +232,6 @@ export function VersionFileEditor() {
         }
       : undefined
 
-  // The outline asks for a line through the editor model.
   useEffect(() => {
     editor.fileJump.current = (line, column) => area.current?.jump(line, column)
 
@@ -124,110 +275,31 @@ export function VersionFileEditor() {
 
   return (
     <>
-      <div className="ye-bar">
-        <span
-          className="pls-seg"
-          role="group"
-          aria-label={t('features.pipelineVersionFile.editor.view')}
-        >
-          <button
-            type="button"
-            aria-pressed={view === 'edit'}
-            onClick={() => setView('edit')}
-          >
-            {t('features.pipelineVersionFile.editor.edit')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'diff'}
-            disabled={!published}
-            onClick={() => setView('diff')}
-          >
-            {published
-              ? t('features.pipelineVersionFile.editor.diffWith', {
-                  version: published.version,
-                })
-              : t('features.pipelineVersionFile.editor.diff')}
-          </button>
-        </span>
-        <BoardButton size="sm" icon="check" onClick={validate}>
-          {t('features.pipelineVersionFile.editor.validate')}
-        </BoardButton>
-        <BoardButton variant="quiet" size="sm" onClick={format}>
-          {t('features.pipelineVersionFile.editor.format')}
-        </BoardButton>
-        <span className="muted">
-          {savedAt
-            ? t('features.pipelineVersionFile.editor.savedAt', {
-                when: formatTime(savedAt),
-              })
-            : t('features.pipelineVersionFile.editor.notSaved')}
-          {validatedAt
-            ? ` · ${t('features.pipelineVersionFile.editor.validatedAt', {
-                when: formatTime(validatedAt),
-              })}`
-            : ''}
-        </span>
-        <span style={{ flexGrow: 1 }} />
-        {editor.dirty ? (
-          <BoardButton
-            size="sm"
-            disabled={!editor.canSave || editor.saveDraft.isPending}
-            onClick={() => editor.saveDraft.mutate()}
-          >
-            {t('data.stepList.saveDraft')}
-          </BoardButton>
-        ) : null}
-        <span className="muted mono" style={{ fontSize: 11 }}>
-          {t('features.pipelineVersionFile.editor.fileLines', {
-            name: fileName,
-            count: fileCheck?.lineCount ?? fileText.split('\n').length,
-          })}
-        </span>
-      </div>
+      <VersionFileToolbar
+        editor={editor}
+        view={view}
+        onViewChange={setView}
+        published={published}
+        savedAt={savedAt}
+        validatedAt={validatedAt}
+        fileName={fileName}
+        lineCount={fileCheck?.lineCount ?? fileText.split('\n').length}
+        onValidate={validate}
+        onFormat={format}
+      />
 
-      <div className="ye-wrap">
-        {view === 'diff' && published ? <FileDiff /> : null}
-        <div hidden={view === 'diff' && !!published}>
-          <CodeEditor
-            ref={area}
-            value={fileText}
-            onChange={setFileText}
-            ariaLabel={t('features.pipelineVersionFile.editor.ariaFile', {
-              id: pipeline,
-              version: draftLabel,
-            })}
-            className="ye-ed"
-            highlight={fileTokens}
-            problems={problems}
-            fold={fold}
-            indentAfter={/(:|\|[-+]?)\s*$/}
-            onSave={() => {
-              if (editor.dirty && editor.canSave) editor.saveDraft.mutate()
-            }}
-            suggest={(text, line, column) => {
-              const found = hintsAt(text, line, column)
-
-              return found
-                ? {
-                    prefixLength: found.prefix.length,
-                    options: found.keys.slice(0, 6).map((key) => ({
-                      label: key,
-                      insert: `${key}: `,
-                      note: hintNote(key),
-                    })),
-                  }
-                : null
-            }}
-            suggestFooter={t('features.pipelineVersionFile.hints.footer')}
-            maxHeight="max(240px, calc(100dvh - 360px))"
-          />
-        </div>
-        <span id="ye-tab-hint" className="sr-only">
-          {t('features.pipelineVersionFile.editor.tabHint')}
-        </span>
-      </div>
-
+      <VersionFileCode
+        view={view}
+        published={published}
+        area={area}
+        editor={editor}
+        fileText={fileText}
+        onFileTextChange={setFileText}
+        pipeline={pipeline}
+        draftLabel={draftLabel}
+        problems={problems}
+        fold={fold}
+      />
       <VersionFileStacked />
     </>
   )

@@ -1,24 +1,3 @@
-/**
- * Fail on a date or time formatted by hand.
- *
- * Every date the app shows is written one way, through `#/lib/format-date`
- * (`formatDate`, `formatDay`, `formatMonth`, `formatTime`, `formatRange`,
- * `formatAgo`), so it reads "25 Sep 2026" or "09:40" on the person's own zone
- * and clock wherever it appears. This check finds the ways round it:
- *
- * - `toLocaleDateString()` and `toLocaleTimeString()`;
- * - `toLocaleString()` with date options, or on a `new Date(…)`;
- * - `Intl.DateTimeFormat` with display options (a bare zone check is fine);
- * - an ISO string cut up for display (`.slice(0, 16).replace('T', ' ')`,
- *   `.slice(11, 16)`, `.slice(5, 10)`);
- * - a date built from its parts in a template (`${d.getUTCDate()} ${month}`);
- * - `formatInstant` called directly rather than through a named formatter.
- *
- * A machine format that is not for reading (a file name, a zone offset sum)
- * takes `// date-format-ignore-next-line -- <why>` on the line above.
- *
- * Run with `pnpm check:dates` (part of `pnpm check`).
- */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
@@ -26,14 +5,12 @@ import ts from 'typescript'
 const ROOT = process.cwd()
 const SRC = join(ROOT, 'src')
 
-/** Modules that are the formatters, or do time zone arithmetic with Intl. */
 const ALLOWLIST = new Set([
-  // The formatters themselves.
   'src/lib/format-date.ts',
   'src/lib/list-date.ts',
   'src/lib/display-time-zone.ts',
   'src/lib/intl-cache.ts',
-  // Wall-clock arithmetic: reads a zone's date parts to convert instants.
+
   'src/lib/assistant-booking.ts',
   'src/lib/scheduler/plan.ts',
   'src/lib/calendar.ts',
@@ -191,8 +168,6 @@ function scan(file: string): Array<Finding> {
         callsPartGetter(span.expression),
       )
 
-      // A key like `${y}-${m}` joins numbers with dashes; a date for reading
-      // spells words or a month name out.
       const forReading =
         node.templateSpans.some((span) => span.literal.text.startsWith(' ')) ||
         node.templateSpans.some((span) =>

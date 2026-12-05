@@ -11,14 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 
-/**
- * The forward kit's menu: a list of commands or destinations on a trigger. Base
- * UI gives it the keyboard contract the kit relies on — focus moves into the
- * menu and is trapped, Esc closes, focus returns to the trigger, and the arrow
- * keys walk the items.
- *
- * The legacy `UI/DropdownMenu` story covers `src/components/ui/dropdown-menu.tsx`.
- */
 const meta = {
   title: 'UI/Dropdown menu',
   component: DropdownMenu,
@@ -30,7 +22,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Commands, hints and a destructive item last, which is the app's row menu. */
 export const Default: Story = {
   render: () => (
     <DropdownMenu defaultOpen>
@@ -51,7 +42,6 @@ export const Default: Story = {
   ),
 }
 
-/** Grouped by heading, when one menu carries two kinds of command. */
 export const Grouped: Story = {
   render: () => (
     <DropdownMenu defaultOpen>
@@ -73,7 +63,6 @@ export const Grouped: Story = {
   ),
 }
 
-/** An item that is not available here stays visible and says so. */
 export const WithDisabledItem: Story = {
   render: () => (
     <DropdownMenu defaultOpen>

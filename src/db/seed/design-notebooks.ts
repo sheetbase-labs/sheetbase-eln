@@ -1,18 +1,3 @@
-/**
- * Real work in the demo's experiments. Two steps:
- *
- * 1. `seedDesignNotebooks` writes each empty experiment's notebook (objective,
- *    method, results, observations, conclusion) from the project's kit, and
- *    gives the numbered runs proper titles.
- * 2. `seedDesignNotebookReviews` puts the experiments that should be under
- *    review or approved through the real review workflow (submit, run checks,
- *    approve or return) so a status always has a submission and a reviewer
- *    behind it. The review rows are then dated inside the project's own
- *    timeline, so Home does not open on a hundred decisions made "today".
- *
- * Both are convergent: an experiment that already has its notebook, or its
- * submission, is left alone.
- */
 import { createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 
@@ -39,7 +24,6 @@ const MEI = '00000000-0000-4000-8000-000000000312'
 const TOM = '00000000-0000-4000-8000-000000000313'
 const SAM = '00000000-0000-4000-8000-000000000314'
 
-/** The design day (25 Sep 2026, 09:40 Europe/London); the clock sweep moves it. */
 const CLOCK = new Date('2026-09-25T09:40:00+01:00')
 const DAY = 86_400_000
 
@@ -51,17 +35,10 @@ const SESSIONS = new Map([
   [TOM, DESIGN_SESSION_IDS.tom],
 ])
 
-/** Experiments whose notebook the design story already tells in full. */
 const HAND_WRITTEN = new Set(['EXP-0142'])
 
-/** Reviewed by "design review lifecycle" itself (signed, amended or returned). */
 const HAND_REVIEWED = new Set(['EXP-0127', 'EXP-0130', 'EXP-0136', 'EXP-0138'])
 
-/**
- * Archived projects take no new work, and the retired runs belong to them. The
- * projects are opened while their notebooks and reviews are written, then put
- * back exactly as they were, without leaving an event in the audit log.
- */
 async function withArchivedProjectsOpen<T>(
   db: Db,
   fn: () => Promise<T>,
@@ -120,7 +97,7 @@ interface Planned {
   row: ExperimentRow
   topic: Topic
   status: string
-  /** Position within the project's numbered runs, oldest first. */
+
   index: number
   count: number
   generated: boolean
@@ -181,7 +158,6 @@ async function loadExperiments(db: Db): Promise<ExperimentRow[]> {
   }))
 }
 
-/** How a project's numbered runs end up: older ones done, the newest still moving. */
 function generatedStatus(
   projectStatus: string,
   index: number,
@@ -267,7 +243,6 @@ export function planExperiments(rows: ExperimentRow[]): Planned[] {
   return planned
 }
 
-/** Hours and minutes of a working day, stable per key. */
 function atWorkingHour(day: Date, key: string): Date {
   const minutes = Math.floor(unit01(`${key}:hm`) * 8 * 60)
   const d = new Date(day)
@@ -286,8 +261,7 @@ interface Timeline {
 function timelineFor(p: Planned): Timeline {
   const { row } = p
   const done = p.status === 'approved' || p.status === 'returned'
-  // Finished work sits before the design's 30-day window ("design list data"
-  // dates every other experiment to mid-August); work still moving is recent.
+
   const pos = p.count > 0 ? p.index / p.count : 0
   const first = done ? Date.UTC(2026, 5, 1) : Date.UTC(2026, 7, 15)
   const length = done ? 57 : 36
@@ -367,8 +341,7 @@ async function writeNotebooks(db: Db): Promise<void> {
   try {
     for (const p of planned) {
       if (HAND_WRITTEN.has(p.row.identifier)) continue
-      // Records the design seeded with an Objective only are extended; any
-      // other record with blocks has its own story.
+
       const objectiveOnly = p.row.blocks === 1 && !p.generated
 
       if (p.row.blocks > 0 && !objectiveOnly) continue
@@ -388,10 +361,8 @@ async function writeNotebooks(db: Db): Promise<void> {
         firstOrder: p.row.maxOrder + 1,
       })
 
-      // An existing Objective stays; the new one is only for empty notebooks.
       const fresh = objectiveOnly ? blocks.slice(1) : blocks
-      // An approved notebook is closed to edits: open it while writing and
-      // put it back as it was.
+
       const reopen = p.row.status === 'approved'
 
       if (reopen) await setStatus(db, p.row.id, 'in_progress')
@@ -431,10 +402,6 @@ async function writeNotebooks(db: Db): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Reviews
-// ---------------------------------------------------------------------------
-
 interface Marks {
   recordId: string
   submissionId: string
@@ -457,8 +424,7 @@ async function dbNow(db: Db): Promise<Date> {
 function people(p: Planned) {
   const lead = p.row.projectLead ?? p.row.createdBy
   const odd = unit01(`${p.row.identifier}:r`) > 0.5
-  // Analytical reviews everywhere; Gareth reviews what Mei leads, and shares
-  // the stability work with her (the design gives him review there).
+
   let reviewers: string[]
 
   if (lead === MEI) reviewers = [GARETH]
@@ -540,8 +506,6 @@ async function submitAndDecide(
         continue
       }
 
-      // The checks run as whoever is about to decide, or as the author while
-      // the record waits.
       const runner = p.status === 'in_review' ? submitter : reviewer
       let tDecide: Date | null = null
 
@@ -644,8 +608,6 @@ async function stampTimeline(db: Db, marks: Marks[]): Promise<void> {
       const tSub = t.submitted ?? t.created
       const tDec = t.decided ?? tSub
 
-      // Everything the submit, the checks and the decision wrote moves into
-      // the project's own timeline, keeping its order.
       const decideFrom = (
         m.tDecide ?? new Date('9999-01-01T00:00:00Z')
       ).toISOString()
@@ -688,7 +650,6 @@ async function stampTimeline(db: Db, marks: Marks[]): Promise<void> {
   }
 }
 
-/** Dates, reviewer and decision on the record itself, for every planned experiment. */
 async function stampRecords(
   db: Db,
   planned: Planned[],
@@ -794,8 +755,6 @@ async function runReviews(db: Db): Promise<void> {
     if (p.row.identifier === 'EXP-0142' || HAND_REVIEWED.has(p.row.identifier))
       continue
 
-    // Seeded with a status and no review behind it: start from work in
-    // progress and let the workflow say the rest.
     if (p.row.status !== 'in_progress') {
       await setStatus(db, p.row.id, 'in_progress')
     }
@@ -809,7 +768,6 @@ async function runReviews(db: Db): Promise<void> {
     }
   }
 
-  // Statuses with no review behind them: paused work.
   await db.execute(sql`alter table api.records disable trigger user`)
 
   try {
@@ -829,11 +787,6 @@ async function runReviews(db: Db): Promise<void> {
   await rechainAuditLog(db, CLOCK.toISOString())
 }
 
-/**
- * "design list data" dates every experiment it does not list to mid-August.
- * Work that is still moving is recent, so its last update goes back to where
- * the project's timeline puts it.
- */
 export async function seedDesignNotebookDates(db: Db): Promise<void> {
   const planned = planExperiments(await loadExperiments(db))
   await db.execute(sql`alter table api.records disable trigger user`)

@@ -32,7 +32,7 @@ describe('buildModelFieldImpact', () => {
       { versionId: 'v-2', version: 2, recordCount: 5 },
       { versionId: 'v-1', version: 1, recordCount: 2 },
     ])
-    // A closed historical record is usage, but not a migration candidate.
+
     expect(impact.migratableRecords).toBe(1)
   })
 

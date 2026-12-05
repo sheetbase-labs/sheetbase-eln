@@ -1,23 +1,10 @@
-/**
- * DSET-05.2 / DSET-06.1 — the built-in import parser registry.
- *
- * A parser definition is the code side of `api.parsers` / `api.parser_versions`:
- * `ensure_parser` writes these into the workspace's canonical parser registry,
- * and recognition matches a parsed file against the stored signature. Parsers
- * are pure — they never write; the canonical Dataset RPCs do that afterwards.
- *
- * Signatures are deliberately structural (required/optional header tokens and
- * an optional metadata requirement) so a file that does not match is reported
- * as unrecognised instead of being force-fitted to the nearest parser.
- */
 import type { ImportFormat, ImportPreview } from '#/lib/import-parse'
 
 export interface ImportParserSignature {
-  /** Header tokens that must all be present (case-insensitive). */
   requiredHeaders: string[]
-  /** Header tokens that raise confidence when present. */
+
   optionalHeaders?: string[]
-  /** Text formats only: the file must carry a `# Key: value` metadata block. */
+
   requiresMetadata?: boolean
 }
 
@@ -26,16 +13,12 @@ export interface ImportParserDefinition {
   label: string
   format: ImportFormat
   version: number
-  /** Governance: only an approved parser is auto-recognised. DSET-06.1. */
+
   status: 'approved' | 'draft'
   signature: ImportParserSignature
-  /**
-   * Source headers joined (with `/`) into a row's planned key, so an import
-   * fills a matching active planned row instead of duplicating it. Empty means
-   * the import creates new rows only.
-   */
+
   plannedKeyHeaders: string[]
-  /** Source header whose value marks a control row (skipped, not imported). */
+
   controlHeader?: string
   controlPattern: string
 }
@@ -100,7 +83,7 @@ function headerTokens(headers: string[]): Set<string> {
   for (const header of headers) {
     const normalised = header.trim().toLowerCase()
     set.add(normalised)
-    // `OD450 (AU)` also matches the token `od450`.
+
     const first = normalised.split(/[\s(/[]/)[0]
 
     if (first) set.add(first)
@@ -109,11 +92,6 @@ function headerTokens(headers: string[]): Set<string> {
   return set
 }
 
-/**
- * Match a parsed preview against the built-in parsers. Returns the highest
- * confidence match whose required headers are all present, or null when the
- * file does not match a registered format.
- */
 export function recogniseImportParser(
   input: {
     format: ImportFormat
@@ -133,8 +111,6 @@ export function recogniseImportParser(
   for (const parser of parsers) {
     if (parser.format !== input.format) continue
 
-    // Only an approved parser recognises a file; a draft is offered on the
-    // failure page as an experiment instead. DSET-06.1.
     if (parser.status !== 'approved') continue
 
     if (parser.signature.requiresMetadata && !hasMetadata) continue

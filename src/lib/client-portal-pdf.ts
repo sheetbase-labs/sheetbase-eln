@@ -1,16 +1,3 @@
-/**
- * PORTAL-02.3 — the approved-record PDF a client downloads from the portal.
- *
- * The bytes are built from the guarded document payload
- * (`client_portal_record_document`), never from live reads: the content is the
- * signed revision's frozen blocks and the signature page carries the signer,
- * the signed time and a verification code derived from the revision integrity
- * digest. A client who has the code can check it against the CDMO audit trail.
- *
- * Rendering is deliberately plain (pdf-lib standard fonts, a single column) so
- * the output is deterministic and testable; the portal's download button, not
- * the renderer, owns presentation.
- */
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { z } from 'zod'
 
@@ -39,16 +26,13 @@ const scientificTablesSchema = z.array(
   }),
 )
 
-/** One ProseMirror-style node: its own text, and the nodes inside it. */
 interface ProseNode {
   text?: string
   content?: ProseNode[]
 }
 
-/** A stored body: one node, or a list of the document's top-level nodes. */
 type ProseContent = ProseNode | ProseNode[]
 
-/** A frozen rich-text node as the database stores it. */
 const proseNode: z.ZodType<ProseNode> = z.lazy(() =>
   z.object({
     text: z.string().optional(),
@@ -56,20 +40,16 @@ const proseNode: z.ZodType<ProseNode> = z.lazy(() =>
   }),
 )
 
-/** A stored rich-text document: its top-level nodes, one rendered line each. */
 const proseDocument = z.object({ content: z.array(proseNode).optional() })
 
-/** A stored rich-text body: one node, or a list of them. */
 const proseBody = z.union([proseNode, z.array(proseNode)])
 
-/** One frozen block: the payload it carries, of which this reads `doc`. */
 const frozenBlocks = z.array(
   z.object({
     payload: z.object({ doc: proseDocument.optional() }).optional(),
   }),
 )
 
-/** Flatten a ProseMirror-style node to its text, inline children joined. */
 function nodeText(node: ProseContent | null | undefined): string {
   if (!node) return ''
 
@@ -78,11 +58,6 @@ function nodeText(node: ProseContent | null | undefined): string {
   return (node.text ?? '') + (node.content ?? []).map(nodeText).join('')
 }
 
-/**
- * Plain-text lines for the record body. Frozen blocks carry rich-text payloads
- * (payload.doc) and file/link references; only text is rendered, one top-level
- * document node per line.
- */
 export function blockSnapshotLines(
   snapshot: ClientPortalRecordDocument['blockSnapshot'],
 ): string[] {
@@ -106,7 +81,6 @@ export function blockSnapshotLines(
   return lines
 }
 
-/** Section payloads of a report are JSON blobs; render their text compactly. */
 function reportSectionLines(
   payload: ClientPortalRecordDocument['reportSections'][number]['payload'],
 ): string[] {
@@ -124,11 +98,9 @@ function reportSectionLines(
 
   if (flattened) return [flattened]
 
-  // Anything that is not rich text is shown as the JSON that was stored.
   return [JSON.stringify(payload)]
 }
 
-/** Greedy word wrap to a fixed character width for the standard font. */
 function wrap(text: string, maxChars: number): string[] {
   const words = text.split(/\s+/)
   const lines: string[] = []
@@ -162,11 +134,6 @@ function asDate(value: string | null): string {
   return formatDate(new Date(parsed))
 }
 
-/**
- * The standard fonts encode WinAnsi only. Frozen content can carry scientific
- * notation (× 10⁶, µg, ≤); map the common cases to ASCII and drop anything
- * else rather than fail the download.
- */
 const WIN_ANSI_FALLBACK = new Map<string, string>([
   ['\u2070', '^0'],
   ['\u00b9', '^1'],
@@ -212,11 +179,6 @@ export function safeText(value: string): string {
   return out
 }
 
-/**
- * Render one approved record/report document to PDF bytes. The first page is
- * the metadata strip; the body follows; the last page is the signature page
- * (records) or the report sections.
- */
 export async function renderClientPortalRecordPdf(
   doc: ClientPortalRecordDocument,
   render: { logo?: { bytes: Uint8Array; mediaType: string } | null } = {},
@@ -275,7 +237,6 @@ export async function renderClientPortalRecordPdf(
     y -= 18
   }
 
-  // The lab's own logo heads the first page when it has one.
   const logoImage = render.logo
     ? await (
         render.logo.mediaType === 'image/png'

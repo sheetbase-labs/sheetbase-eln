@@ -1,18 +1,3 @@
-/**
- * AUTO-PLUS-03 database evaluation suite.
- *
- * Repeatable semantic/security evals for agentic scientific work, run
- * against local PostgreSQL (`pnpm test:db agent-evaluations`):
- *
- * - correctness: a representative multi-step workflow produces the
- *   expected canonical effects, with the full run → step → proposal →
- *   version-pin chain readable as one inspectable join;
- * - permission isolation: the agent actor cannot exceed its credential
- *   scope — every human-only or cross-principal path fails closed at
- *   the database layer (42501), never in UI code;
- * - failure behaviour: rejected, failed-exhaustion, and cancelled runs
- *   stay inspectable (statuses, actors, reasons, event timelines).
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -87,7 +72,6 @@ const provenance = {
   invocationId: 'auto03-eval-invocation',
 }
 
-/** Schema + dataset + immutable version pin for workflow input refs. */
 async function pinnedDataset(owner: Client, suffix: string) {
   const schema = await owner.query<{
     result: { schema_version_id: string }
@@ -240,10 +224,9 @@ describe('AUTO-PLUS-03 eval: correctness', () => {
       ],
     }
     const created = await createWorkflow(agentClient, 'correctness', plan)
-    // Safe draft auto-succeeds; the Dataset write waits for a human.
+
     expect(created.status).toBe('waiting_approval')
 
-    // Canonical effect 1: the draft Pipeline Definition exists.
     const definitions = await migrator.query<{ id: string; key: string }>(
       `SELECT id,key FROM api.pipeline_definitions
         WHERE workspace_id=$1 AND key='auto03_eval_pipe'`,
@@ -251,7 +234,6 @@ describe('AUTO-PLUS-03 eval: correctness', () => {
     )
     expect(definitions.rows).toHaveLength(1)
 
-    // Human approves + executes the consequential write, then advances.
     const pending = await owner.query<{ id: string; revision: string }>(
       `SELECT p.id,p.revision FROM api.agent_workflow_steps s
          JOIN api.agent_operation_proposals p ON p.id=s.proposal_id
@@ -284,8 +266,6 @@ describe('AUTO-PLUS-03 eval: correctness', () => {
     expect(values.rows).toHaveLength(1)
     expect(Number(values.rows[0].integer_value)).toBe(42)
 
-    // One inspectable join: run → steps → proposals → version pins,
-    // with actor and policy decisions on every row.
     const chain = await owner.query<{
       position: number
       step_status: string
@@ -331,8 +311,7 @@ describe('AUTO-PLUS-03 eval: correctness', () => {
         { kind: 'dataset_version', id: pinned.versionId },
       ])
     }
-    // Output reference honesty: the draft step result pins the created
-    // definition id — the same id a client projection would surface.
+
     const result = await owner.query<{ result: { id: string } }>(
       `SELECT result FROM api.agent_operation_proposals p
          JOIN api.agent_workflow_steps s ON s.proposal_id=p.id
@@ -365,7 +344,6 @@ describe('AUTO-PLUS-03 eval: permission isolation', () => {
       })),
     }
 
-    // Read-only credential cannot create a workflow.
     const reader = await credential(WS, READ_CREDENTIAL, [
       'agent_operations:read',
     ])
@@ -374,21 +352,18 @@ describe('AUTO-PLUS-03 eval: permission isolation', () => {
       '42501',
     )
 
-    // Non-writer workspace member cannot create a workflow.
     const viewer = await actor(VIEWER, WS)
     await expectDenied(
       createWorkflow(viewer, 'isolation_viewer', plan),
       '42501',
     )
 
-    // Cross-workspace actor cannot create in this workspace.
     const outsider = await actor(OUTSIDER, OTHER_WS)
     await expectDenied(
       createWorkflow(outsider, 'isolation_outsider', plan),
       '42501',
     )
 
-    // The agent cannot approve, execute, or resume — human session only.
     const created = await createWorkflow(agentClient, 'isolation', plan)
     const proposalRow = await owner.query<{ id: string }>(
       `SELECT proposal_id AS id FROM api.agent_workflow_steps
@@ -414,7 +389,6 @@ describe('AUTO-PLUS-03 eval: permission isolation', () => {
       '42501',
     )
 
-    // A different credential cannot advance or report usage on this run.
     const other = await credential(WS, OTHER_CREDENTIAL, [
       'agent_operations:read',
       'agent_operations:write',
@@ -430,7 +404,6 @@ describe('AUTO-PLUS-03 eval: permission isolation', () => {
       '42501',
     )
 
-    // RLS: the outsider workspace sees none of this workspace's runs.
     const hidden = await outsider.query(
       `SELECT id FROM api.agent_workflows WHERE id=$1`,
       [created.id],
@@ -491,7 +464,6 @@ describe('AUTO-PLUS-03 eval: failure behaviour', () => {
     ])
     expect(paused.rows[0].status).toBe('paused')
 
-    // Inspectable paused state: step + proposal + reason + timeline.
     const state = await owner.query<{
       step_status: string
       attempt: number
@@ -520,7 +492,6 @@ describe('AUTO-PLUS-03 eval: failure behaviour', () => {
     )
     expect(events.rows.map((event) => event.event_type)).toContain('paused')
 
-    // Resume retries the same pinned operation as a new attempt.
     const resumed = await owner.query<{
       revision: string
       status: string
@@ -571,8 +542,7 @@ describe('AUTO-PLUS-03 eval: failure behaviour', () => {
       { ...plan },
       { maxOperations: 4, maxTokens: 200, maxCostMicrousd: 500_000 },
     )
-    // Push token usage past the budget: the pending proposal is
-    // cancelled with budget_exhausted and the run terminates.
+
     const exhausted = await agentClient.query<{ status: string }>(
       `SELECT status FROM api.report_agent_workflow_usage($1,2,150,1000)`,
       [created.id],
@@ -601,7 +571,7 @@ describe('AUTO-PLUS-03 eval: failure behaviour', () => {
     expect(events.rows.map((event) => event.event_type)).toContain(
       'budget_exhausted',
     )
-    // Terminal runs reject further control but stay readable.
+
     await expectDenied(
       agentClient.query(`SELECT api.advance_agent_workflow($1,3)`, [
         created.id,

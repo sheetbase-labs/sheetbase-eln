@@ -2,12 +2,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { TodayBookingsList } from '#/components/home/today-bookings-list'
 
-/**
- * Today's bookings (`src/components/home/today-bookings-list.tsx`).
- *
- * The one way Home, the quiet Home inspector and the phone's bookings section
- * state a booking: its start time, what it is and where.
- */
 const meta = {
   title: 'Home/Today bookings',
   component: TodayBookingsList,

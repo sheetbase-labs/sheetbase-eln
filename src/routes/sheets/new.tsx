@@ -7,7 +7,7 @@ import {
   redirect,
   useNavigate,
 } from '@tanstack/react-router'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { PageHeader, Muted } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
@@ -37,15 +37,8 @@ import { cancelTarget, parseCreateContext } from '#/lib/create-context-search'
 import type { CreateContextSearch } from '#/lib/create-context-search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-/** A new working sheet. It takes the shared create-context params, so a page
- * that links here hands over what it is about: `project` picks the project,
- * `experiment` puts the sheet in that notebook, `dataset` opens that dataset in
- * the sheet, and `returnTo` is where Cancel goes. The sheet is created through
- * the canonical RPCs and the person lands on it. */
 export const Route = createFileRoute('/sheets/new')({
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; parseCreateContext decodes every value before use.
-  validateSearch: (search: Record<string, unknown>): CreateContextSearch =>
-    parseCreateContext(search),
+  validateSearch: (search): CreateContextSearch => parseCreateContext(search),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
 
@@ -77,7 +70,6 @@ function blankState(): SheetInstanceState {
   }
 }
 
-/** The notebook a link handed over, as this screen reads it. */
 type NewSheetExperiment = {
   id: string
   identifier: string
@@ -86,7 +78,6 @@ type NewSheetExperiment = {
   locked_at: string | null
 }
 
-/** The dataset a link handed over, as this screen reads it. */
 type NewSheetDataset = {
   id: string
   name: string
@@ -94,7 +85,6 @@ type NewSheetDataset = {
   primary_project_id: string | null
 }
 
-/** One blank-sheet start the screen offers. */
 type SheetStart = (typeof starts)[number]
 
 const starts = [
@@ -134,6 +124,7 @@ function NewSheet() {
   const search = Route.useSearch()
   const workspaceId = context.workspace?.id ?? ''
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const projects = useQuery({
     queryKey: ['ui-port', 'sheets', 'new', 'projects'],
@@ -188,7 +179,6 @@ function NewSheet() {
       fetchDatasetSheetOptions(notebookDataClient, search.dataset!),
   })
 
-  // The project a handed-over context implies, until the person picks another.
   const impliedProject = impliedProjectOf(search, experiment.data, dataset.data)
 
   const [chosenProject, setChosenProject] = useState<string | null>(null)
@@ -200,7 +190,7 @@ function NewSheet() {
     ''
 
   const [name, setName] = useState('Untitled sheet')
-  // Set by the Paste a table start: the new sheet opens its Paste data dialog.
+
   const [pasteFirst, setPasteFirst] = useState(false)
   const [optionId, setOptionId] = useState('')
 
@@ -219,7 +209,6 @@ function NewSheet() {
       },
     })
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The flow lands on the sheet it just created, so no list is left on screen; every other sheet list reads its own key when it next mounts.
   const create = useMutation({
     mutationFn: () =>
       createSheet({
@@ -234,6 +223,9 @@ function NewSheet() {
       const inNotebook =
         placed ?? (await attachToNotebook(experiment.data, instance.id))
 
+      await queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'project-sheets'],
+      })
       toast(t('notebook.sheetsNew.sheetCreated'), {
         description: createdDescription({
           experiment: experiment.data,
@@ -325,7 +317,6 @@ function NewSheet() {
   )
 }
 
-/** The banner naming the notebook, dataset or project a link handed over. */
 function NewSheetContext({
   experiment,
   dataset,
@@ -385,7 +376,6 @@ function NewSheetContext({
   )
 }
 
-/** The blank-sheet starts a person can pick from when no context came in. */
 function SheetStarts({ onStart }: { onStart: (start: SheetStart) => void }) {
   return (
     <>
@@ -433,7 +423,6 @@ function SheetStarts({ onStart }: { onStart: (start: SheetStart) => void }) {
   )
 }
 
-/** The sheet-definition choice a dataset brings, or why it cannot open here. */
 function DatasetSheetOption({
   required,
   options,
@@ -496,7 +485,6 @@ function DatasetSheetOption({
   )
 }
 
-/** The create form: what the sheet is called, where it lives and how it starts. */
 function CreateSheetForm({
   formRef,
   nameRef,
@@ -608,7 +596,6 @@ function CreateSheetForm({
   )
 }
 
-/** What the form asked for, decoded: the sheet's name, place and starting data. */
 type CreateSheetInput = {
   workspaceId: string
   name: string
@@ -618,18 +605,14 @@ type CreateSheetInput = {
   notebookRecordId: string | null
 }
 
-/** The sheet the form made, and whether the database also put it in the notebook. */
 type CreatedSheet = {
   instance: { id: string }
   inNotebook: boolean | null
 }
 
-/** Create the sheet the form described: from the chosen dataset, or blank. */
 async function createSheet(input: CreateSheetInput): Promise<CreatedSheet> {
   const sheetName = input.name.trim() || t('notebook.sheetsNew.untitledSheet')
 
-  // No saved sheet layout fits the dataset: the database makes one from the
-  // dataset's own columns, so nobody has to ask a steward first.
   if (input.datasetId && !input.option) {
     const opened = await openDatasetInNewSheet(notebookDataClient, {
       datasetId: input.datasetId,
@@ -670,7 +653,6 @@ async function createSheet(input: CreateSheetInput): Promise<CreatedSheet> {
   }
 }
 
-/** Put the new sheet in the notebook it was started from, when there is one. */
 async function attachToNotebook(
   experiment: NewSheetExperiment | null | undefined,
   instanceId: string,
@@ -689,7 +671,6 @@ async function attachToNotebook(
   }
 }
 
-/** The toast's second line: where the sheet went and what it holds. */
 function createdDescription({
   experiment,
   datasetLabel,
@@ -718,7 +699,6 @@ function createdDescription({
   return t('notebook.sheetsNew.bringInDataYouDescription')
 }
 
-/** The sheet-definition option the form starts on: the chosen one, else the first usable. */
 function chosenDatasetOption(
   options: readonly DatasetSheetOption[] | undefined,
   optionId: string,
@@ -733,7 +713,6 @@ function chosenDatasetOption(
   return chosen ?? (options ?? []).find(usable)
 }
 
-/** The dataset's display label, or nothing when no dataset came with the link. */
 function datasetLabelOf(
   dataset: NewSheetDataset | null | undefined,
 ): string | null {
@@ -742,7 +721,6 @@ function datasetLabelOf(
   return dataset.display_id ?? dataset.name
 }
 
-/** The project a handed-over context implies, until the person picks another. */
 function impliedProjectOf(
   search: CreateContextSearch,
   experiment: NewSheetExperiment | null | undefined,
@@ -756,12 +734,10 @@ function impliedProjectOf(
   )
 }
 
-/** Whether a link handed over a project, notebook or dataset to start from. */
 function hasCreateContext(search: CreateContextSearch): boolean {
   return Boolean(search.project || search.experiment || search.dataset)
 }
 
-/** The create button's words: what the sheet will be and where it comes from. */
 function actionLabel({
   datasetOpen,
   pasteFirst,
@@ -776,7 +752,6 @@ function actionLabel({
     : t('notebook.sheetsNew.createBlankSheet')
 }
 
-/** The form's buttons and the create failure. */
 function CreateSheetActions({
   projectId,
   isPending,

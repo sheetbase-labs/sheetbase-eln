@@ -258,7 +258,7 @@ describe('RecordModelVersionEditor — field change contract', () => {
       'Restore classification',
       'new-records-only',
     )
-    // Removing all choices retires them without deleting their identities.
+
     fireEvent.change(choices, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     expect(save).toHaveBeenLastCalledWith(

@@ -1,12 +1,3 @@
-/**
- * REV-005: reviewer check results display with per-item evidence inspection.
- * UI port: app-3's v3 kit.
- *
- * Renders the immutable check results from a frozen revision, distinguishing
- * blocking failures, warnings and informational checks. Each item can be
- * expanded to inspect the evidence behind its result.
- */
-
 import { useState } from 'react'
 
 import { Badge } from '#/components/ui/badge'
@@ -62,12 +53,7 @@ function itemIcon(status: CheckItemResult['status']) {
 }
 
 function formatEvidence(evidence: CheckItemResult['evidence']): string {
-  try {
-    return JSON.stringify(evidence, null, 2)
-  } catch {
-    // oxlint-disable-next-line typescript/no-base-to-string -- Approved native evidence display: attempt JSON/toJSON first, then preserve String fallback and its custom coercion or throws.
-    return String(evidence)
-  }
+  return JSON.stringify(evidence, null, 2)
 }
 
 function CheckResultItem({ item }: { item: CheckItemResult }) {
@@ -133,11 +119,6 @@ export interface ReviewCheckResultsProps {
   result: ReviewCheckResultWire
 }
 
-/**
- * Display immutable reviewer check results for a frozen revision. Shows the
- * overall status, summary counts, and an expandable list of per-item results
- * with evidence inspection.
- */
 export function ReviewCheckResults({ result }: ReviewCheckResultsProps) {
   const config = overallStatusConfig[result.overall_status]
 

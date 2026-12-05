@@ -1,12 +1,3 @@
-/**
- * Compare one measure across two sources: two datasets, or a dataset and one of
- * its snapshots. Each side names its own value field, and rows are paired by a
- * rule the panel states in words (see `pairComparativeSources`); nothing is
- * matched by guessing at labels.
- *
- * Side A is the source the studio is already on. Side B is chosen here and read
- * the same way as any studio source, so a snapshot is the fixed rows it holds.
- */
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { datasetOption } from '#/components/record-picker/entity-options'
@@ -67,11 +58,10 @@ function statsOf(rows: ResolvedDataset['rows'], field: string) {
 }
 
 export interface SourceComparisonProps {
-  /** Side A: the studio's current source, its rows and the snapshot it reads. */
   sourceA: CanonicalDatasetSource
   rowsA: ResolvedDataset['rows']
   snapshotA: string | null
-  /** Every dataset side B can come from. */
+
   sources: CanonicalDatasetSource[]
   client?: DataClient
 }
@@ -117,7 +107,6 @@ function useSourceComparison({
   const valueFieldA = selectedField(columnsA, valueA)
   const valueFieldB = selectedField(columnsB, valueB)
 
-  // Row keys are only shared within one dataset's lineage.
   const effectiveMatch: ComparativeMatchMode =
     !sameDataset && matchBy === 'row_key' ? 'field' : matchBy
 

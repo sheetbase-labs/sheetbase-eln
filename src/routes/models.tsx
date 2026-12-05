@@ -63,8 +63,6 @@ const tabs = ['all', 'published', 'drafts', 'retired'] as const
 
 type ModelTab = (typeof tabs)[number]
 
-/** The views offered. Published held the same models as All, so it is not a
- * tab; an old link that names it still works and shows its tab. */
 const STRIP_TABS = [
   'all',
   'drafts',
@@ -78,19 +76,10 @@ const tabLabel: Record<ModelTab, string> = {
   retired: t('library.models.list.retired'),
 }
 
-/**
- * Why a role that cannot create is told so rather than shown the control:
- * `api.create_dataset_schema_definition` requires `schema.edit`, which
- * `api.has_capability` grants to owner/admin/steward only.
- */
 const CREATE_DENIED_REASON = t(
   'library.models.list.yourWorkspaceRoleCannotCreate',
 )
 
-/** UI port (roadmap-4/ui-app3): the Models board on the canonical dataset
- * schema registry. A model is a schema definition; its fields and versions are
- * its own child routes. */
-/** The board's filters, as the URL carries them. */
 interface ModelsSearch {
   q?: string
   tab?: ModelTab
@@ -100,9 +89,6 @@ interface ModelsSearch {
   filter?: FilterParam
 }
 
-/** A page that needs a model sends the person here to make one (`create`)
- * and says where to come back to (`returnTo`). A URL that names none of them
- * usable reads as an unfiltered board. */
 const modelsSearchSchema = z.object({
   filter: filterParamSchema,
   create: z
@@ -121,10 +107,7 @@ const modelsSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/models')({
-  validateSearch: (
-    // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- TanStack Router hands validateSearch the raw URL values as Record<string, unknown>; modelsSearchSchema decodes every key this route reads.
-    search: Record<string, unknown>,
-  ): ModelsSearch => modelsSearchSchema.parse(search),
+  validateSearch: (search): ModelsSearch => modelsSearchSchema.parse(search),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
 
@@ -156,11 +139,6 @@ function inTab(model: ModelRow, tab: ModelTab): boolean {
   return model.lifecycle === 'retired'
 }
 
-/**
- * The version whose fields/datasets the board reports: the published version
- * when one exists, else the newest (marked as the draft it is), so the label
- * and the counts cannot describe different versions.
- */
 function modelVersionLabel(model: ModelRow): string {
   if (model.kind === 'builtin') return '—'
   const version = model.publishedVersion ?? model.latestVersion
@@ -193,9 +171,6 @@ function usedByLabel(model: ModelRow): string {
     : countOf(model.datasetCount, 'dataset')
 }
 
-/**
- * Who owns a model, or an em dash for a builtin that has no owner.
- */
 function modelOwnerName(
   id: string | null,
   names: Map<string, string> | undefined,
@@ -203,7 +178,6 @@ function modelOwnerName(
   return id ? (names?.get(id) ?? '—') : '—'
 }
 
-/** The board's columns: identity, kind, version, size and status. */
 function useModelColumns(
   memberNames: Map<string, string> | undefined,
   openModel: (row: ModelRow, event?: React.MouseEvent) => void,
@@ -215,8 +189,7 @@ function useModelColumns(
         header: t('library.models.list.id'),
         accessorFn: (m) => m.display_id ?? m.idPattern ?? m.key,
         enableHiding: false,
-        // One ID column: the model's own ID, or for a built-in the pattern its
-        // records are numbered by, rather than a second column half of dashes.
+
         cell: ({ row }) =>
           row.original.display_id ? (
             <span className="mono">{row.original.display_id}</span>
@@ -323,7 +296,6 @@ function useModelColumns(
   )
 }
 
-/** The header's New model control, or why the person cannot make one. */
 function ModelsCreateActions({
   canCreate,
   returnTo,
@@ -349,7 +321,6 @@ function ModelsCreateActions({
   )
 }
 
-/** The board's rows: the table, the phone list and the empty state. */
 function ModelsListBody({
   isPending,
   visible,
@@ -469,9 +440,7 @@ function ModelsList() {
   const { context } = Route.useRouteContext()
   const queryClient = useQueryClient()
   const workspaceId = context.workspace?.id ?? null
-  // `api.create_dataset_schema_definition` requires schema.edit
-  // (`api.require_capability`): the board offers the control only to a role
-  // that holds it, and states why when it does not.
+
   const canCreate = hasCapability(context.workspace?.role, 'schema.edit')
 
   const [createOpen, setCreateOpen] = useState(
@@ -490,7 +459,7 @@ function ModelsList() {
             p_workspace_id: workspaceId,
             p_key: input.key,
             p_name: input.name,
-            p_identifier_prefix: input.identifierPrefix,
+            p_identifier_prefix: input.identifierPrefix ?? null,
             p_description: input.description,
           },
         )
@@ -524,8 +493,7 @@ function ModelsList() {
           label: returnLabel(back),
           onClick: () => {
             // SAFETY: `safeReturnTo` accepted this path when the URL was read,
-            // so it is one of the app's own routes; TanStack's route union
-            // cannot name a path computed from URL state.
+
             void navigate({
               to: returnWithContext(back, { model: created.routeId }) as never,
             })
@@ -536,8 +504,7 @@ function ModelsList() {
         t('library.models.list.modelCreated', { name: input.name }),
         toastOptions,
       )
-      // A new definition is a draft, so it belongs to the All tab whatever tab
-      // the board is on: show it there and select its row.
+
       void navigate({
         to: '/models',
         search: (s) => ({
@@ -551,7 +518,6 @@ function ModelsList() {
     },
   })
 
-  // The top bar's New opens the dialog from here, on the page it is on.
   usePageCreate(
     'model',
     () => {
@@ -669,8 +635,6 @@ function ModelsList() {
         onOpenChange={(next) => {
           setCreateOpen(next)
 
-          // A refusal belongs to the attempt that earned it; reopening starts
-          // from a clean slate rather than showing the last refusal forever.
           if (next) create.reset()
         }}
         onCreate={(input) => create.mutate(input)}

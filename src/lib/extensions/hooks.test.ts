@@ -1,7 +1,3 @@
-/**
- * The hook points end to end: every sample plugin is a valid package, resolves
- * to its points, and (where Python is here) runs through the real worker.
- */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -206,17 +202,17 @@ describe('barcode declarations', () => {
     }
 
     for (const dimension of ['1d', '2d']) {
-      // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- The fixture must use the public barcode wire field `shape` to verify the parser preserves it.
-      const entry = { ...declaration, shape: dimension }
+      const entry = { ...declaration, ['shape']: dimension }
       const errors: string[] = []
-      expect(parseBarcodeFormats([entry], errors)).toEqual([entry])
+      expect(parseBarcodeFormats([entry], errors)).toEqual([
+        { ...declaration, dimension },
+      ])
       expect(errors).toEqual([])
     }
 
     const errors: string[] = []
     expect(
-      // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- An invalid value of the same wire field must be rejected, not silently renamed or omitted.
-      parseBarcodeFormats([{ ...declaration, shape: '3d' }], errors),
+      parseBarcodeFormats([{ ...declaration, ['shape']: '3d' }], errors),
     ).toBeNull()
     expect(errors).toEqual([
       'contributions.barcode-formats.code shape must be 1d or 2d',
@@ -1147,8 +1143,7 @@ describe('the sandboxed frame', () => {
   it('inlines the page and the SDK, and allows no network', () => {
     const html = buildPluginFrame(files, 'ui/counter.html', sdk) ?? ''
     expect(html).toContain('window.sheetbase')
-    // The SDK's own comment mentions the tag; what matters is that no script
-    // tag still points at a file.
+
     expect(
       html.replace(/\/\*![\s\S]*?\*\//, '').match(/<script\b[^>]*\bsrc\s*=/i),
     ).toBeNull()

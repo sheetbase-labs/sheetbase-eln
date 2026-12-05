@@ -22,19 +22,16 @@ import { t } from '#/copy'
 
 import { PaneHeaderSlot } from './pane-header-slot'
 
-/** One fact the header shows beside the ID and status: "Expires 12 Dec". */
 export interface RecordFact {
   label: string
   value: React.ReactNode
-  /** Identifiers and numbers read in the mono face. */
+
   mono?: boolean
 }
 
-/** The header shows this many facts; the rest belong in the side panel. */
 export const RECORD_FACT_LIMIT = 4
 
 export interface RecordPageProps {
-  /** The record behind the page; its Follow bell goes in the pane header. */
   recordId: string | null | undefined
   followKind?: FollowKind
   trail: readonly Crumb[]
@@ -42,49 +39,39 @@ export interface RecordPageProps {
   paneTitle?: string
   identifier: string
   status?: { tone: Tone; label: React.ReactNode }
-  /** Replaces the plain status with something that can change it (a menu). */
+
   statusSlot?: React.ReactNode
-  /** Up to four facts, in the order the model gives them. */
+
   facts?: readonly RecordFact[]
-  /** Marks that are not facts (hazard pictograms), after the facts. */
+
   marks?: React.ReactNode
-  /** The one main action, or a decision pair. */
+
   actions?: React.ReactNode
-  /** Everything else a person can do: `DropdownMenuItem`s for the ⋯ menu. */
+
   more?: React.ReactNode
-  /** The ⋯ button's name, e.g. "More lot actions". */
+
   moreLabel?: string
-  /** At most one `RecordStateLine`. */
+
   stateLine?: React.ReactNode
   tabs: TabsProps
-  /** The side panel's sections: Properties, kind sections, Links, Activity. */
+
   side?: React.ReactNode
   sideLabel?: string
-  /** Dialogs and print views the page owns; rendered outside the scroll. */
+
   overlays?: React.ReactNode
-  /**
-   * The tab content sets its own padding and width (a document read at a
-   * comfortable measure), so the body adds none.
-   */
+
   flush?: boolean
-  /**
-   * The tab content owns its scrolling and panes (a notebook with its own
-   * outline and inspector), so the body only fills the space.
-   */
+
   fill?: boolean
-  /** A phone header that folds to the title and actions as you scroll. */
+
   compact?: boolean
-  /** A row that belongs with the tabs, such as a series' runs. */
+
   aboveTabs?: React.ReactNode
-  /**
-   * The actions bring their own ⋯ menu (an experiment's lifecycle), which
-   * then holds `FollowMenuItem` for a phone; the page adds no second one.
-   */
+
   actionsOwnMenu?: boolean
   children: React.ReactNode
 }
 
-/** A count of nothing says nothing, so the tab shows its name alone. */
 function withoutZeroCounts(tabs: TabsProps): TabsProps {
   const hide = <Item extends { count?: React.ReactNode }>(item: Item): Item =>
     item.count === 0 ? { ...item, count: undefined } : item
@@ -94,13 +81,6 @@ function withoutZeroCounts(tabs: TabsProps): TabsProps {
     : { ...tabs, items: tabs.items.map(hide) }
 }
 
-/**
- * The one record page every kind uses: the pane header carries Follow; the
- * header names the record (its title may wrap), says its ID and status once
- * with up to four facts, and offers one main action with the rest under ⋯;
- * one state line replaces the banners; the tabs open on the record and end on
- * History; the side panel holds its other fields, links and recent activity.
- */
 export function RecordPage({
   recordId,
   followKind = 'record',
@@ -249,7 +229,6 @@ function RecordActions({
   followKind: FollowKind
   recordId: string | null | undefined
 }) {
-  // A page with nothing under ⋯ and nothing to follow has no menu at all.
   if (!more && !recordId) return <>{actions}</>
 
   return (
@@ -263,8 +242,7 @@ function RecordActions({
               aria-label={moreLabel ?? t('notebook.recordPage.moreActions')}
               title={moreLabel ?? t('notebook.recordPage.moreActions')}
               icon="more"
-              // With nothing else to offer, the menu only holds the phone's
-              // Follow, so a computer does without it.
+
               className={more ? undefined : 'md:hidden'}
             />
           }
@@ -278,10 +256,6 @@ function RecordActions({
   )
 }
 
-/**
- * A phone shows one page with no pane header, so the bell the header carries
- * on a computer is the last item of the ⋯ menu there.
- */
 export function FollowMenuItem({
   kind,
   objectId,

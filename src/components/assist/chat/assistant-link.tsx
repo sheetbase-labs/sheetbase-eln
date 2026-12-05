@@ -21,8 +21,6 @@ function InternalLink({
   const ref = recordRefFromPath(path)
   const kind = useRecordRef(ref ?? '')
 
-  // A record reference becomes the shared record link: the right page for its
-  // kind, with peek and Alt-click like every other identifier.
   if (ref && kind) {
     return (
       <ObjectLink kind={kind} identifier={ref} mono={false}>
@@ -44,11 +42,6 @@ function InternalLink({
   )
 }
 
-/**
- * The link renderer for the assistant's Markdown. Anything that is this app
- * opens in-app; only a genuinely external address keeps Streamdown's link
- * check.
- */
 export function AssistantLink(props: ComponentProps<'a'>) {
   const path = appPathFromHref(props.href)
 

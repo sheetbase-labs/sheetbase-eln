@@ -1,8 +1,3 @@
-/**
- * Same-thing rules from plugins for registry models (migration
- * registry_sameness_rules). The plugin turns an entry's fields into a key; the
- * database keeps the key and warns before a repeat is added.
- */
 import type { DataClient } from './data-client'
 import type { ModelFieldRecordValues } from './model-fields'
 import { listExtensions } from './extensions/client'
@@ -69,19 +64,13 @@ export async function setSamenessValue(
   })
 }
 
-/** A record's custom-field values, as the model owner stores them. */
 type CustomFieldValues = ModelFieldRecordValues['customFields']
 
-/** What a rule reads from a record, and which required fields it could not find. */
 export interface SamenessInputs {
   values: CustomFieldValues
   missing: string[]
 }
 
-/**
- * What a rule reads: each declared input is taken from the model field of the
- * same name (ignoring case). The title is offered as `title`.
- */
 export function samenessInputs(
   declared: readonly ExtensionField[],
   title: string,
@@ -112,12 +101,6 @@ export function samenessInputs(
   return { values, missing }
 }
 
-/**
- * The key a model's plugin rule gives for an entry about to be added, or null
- * when the model has no rule. Every way of adding an entry (the screen, an
- * import, the assistant) uses this, because the database only takes entries of
- * such a model with a key.
- */
 export async function samenessKeyFor(
   client: DataClient,
   input: {

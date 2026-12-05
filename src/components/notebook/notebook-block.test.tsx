@@ -60,7 +60,7 @@ describe('NotebookBlock', () => {
     await user.click(screen.getByRole('button', { name: 'Block actions' }))
     const editItem = await screen.findByRole('menuitem', { name: 'Edit' })
     await user.click(editItem)
-    expect(onEdit).not.toHaveBeenCalled() // disabled by readOnly
+    expect(onEdit).not.toHaveBeenCalled()
   })
 
   it('shows an invalid indicator', () => {

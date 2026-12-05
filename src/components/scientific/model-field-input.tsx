@@ -63,24 +63,21 @@ export function ModelFieldInput({
   value: string | boolean
   onChange: (value: string | boolean) => void
   showLabel?: boolean
-  /** A plugin field type's own screen to type in, instead of the standard box. */
+
   pluginInput?: PluginFieldInputSource
-  /** What a text or number box shows while empty, such as a plugin field type's example. */
+
   placeholder?: string
-  /** Test seam: drive the reference search without a live client. */
+
   searchReferenceRecords?: (query: string) => Promise<SheetRecordSearchHit[]>
-  /** Test seam: resolve the current reference without a live client. */
+
   resolveReferenceSnapshot?: (
     recordId: string,
   ) => Promise<RecordReferenceSnapshot | null>
-  /**
-   * MODEL-03: the source record's Model key for relationship rules.
-   * Defaults to the field's own Model.
-   */
+
   sourceModelKey?: string
-  /** MODEL-03: declared relationship rules for the source Model. */
+
   relationshipRules?: ModelRelationshipRule[]
-  /** The project a File field's upload goes to; without one, only existing files can be picked. */
+
   projectId?: string | null
 }) {
   if (pluginInput)
@@ -173,11 +170,6 @@ export function ModelFieldInput({
   )
 }
 
-/**
- * The input and hint for a typed value. A number with a unit takes "2 g" as
- * well as a number, so it is typed as text: a number box would drop the
- * unit. The database converts it.
- */
 function textBox(
   presentation: ReturnType<typeof fieldEditorPresentation>,
   unit: string | null,
@@ -213,7 +205,6 @@ interface TextBox {
 type TextInputType =
   'number' | 'date' | 'datetime-local' | 'time' | 'text' | null
 
-/** A true/false field: one box with its label beside it. */
 function CheckboxField({
   definition,
   value,
@@ -239,7 +230,6 @@ function CheckboxField({
   )
 }
 
-/** A category field: the field's own options, plus unset when it is nullable. */
 function CategorySelectField({
   definition,
   field,
@@ -276,7 +266,6 @@ function CategorySelectField({
   )
 }
 
-/** Someone in the workspace, chosen by name and stored as their user id. */
 function PersonField({
   definition,
   value,
@@ -310,7 +299,6 @@ function PersonField({
   )
 }
 
-/** The standard box: a text, number, date or date-time input with its label. */
 function TextField({
   definition,
   presentation,
@@ -371,8 +359,7 @@ async function defaultResolveSnapshot(
   const row = rows.at(0)
 
   if (!row || row.id !== recordId) return null
-  // Model key is authoritative metadata, not the storage kind: resolve it
-  // through the registry, falling back to the kind when it is not visible.
+
   let modelKey = row.kind
 
   try {
@@ -399,13 +386,6 @@ async function defaultResolveSnapshot(
   }
 }
 
-/**
- * MODEL-02 Record/reference editor. Reuses the Sheet `SheetRecordPicker`
- * (Record search scoped to the relationship target) and persists the
- * stable Record UUID. Resolution states stay honest: present, archived,
- * wrong-model and missing/restricted (RLS-filtered rows read as missing).
- */
-/** What the picker says about the stored reference, before and after it resolves. */
 type ReferencePickerState =
   | { kind: 'invalid'; message: string }
   | { kind: 'empty' }
@@ -481,7 +461,6 @@ function ModelReferencePicker({
         if (!cancelled) setSnapshot(resolved)
       })
       .catch(() => {
-        // Restricted rows fail closed as missing, never as present.
         if (!cancelled) setSnapshot(null)
       })
 
@@ -490,8 +469,6 @@ function ModelReferencePicker({
     }
   }, [value, nullable, client, resolveReferenceSnapshot])
 
-  // Search is scoped to the target model on the server, so a reference to a
-  // model with subtypes lists the records of every subtype.
   const search = useMemo(
     () =>
       searchReferenceRecords
@@ -527,9 +504,6 @@ function ModelReferencePicker({
     )
   }
 
-  // MODEL-03: the source Model's declared relationships disallow this
-  // target — offer nothing, say so honestly, and keep the stored value
-  // untouched for a Steward to resolve.
   const targetAllowed =
     !relationshipRules ||
     !sourceModelKey ||
@@ -573,8 +547,7 @@ function ModelReferencePicker({
           readOnly: false,
           writeTarget: { kind: 'model' },
         },
-        // Search is scoped to the target Model server-side, so hits carry
-        // the target membership by construction.
+
         record: {
           recordId: id,
           modelKey: targetModelKey,
@@ -593,7 +566,6 @@ function ModelReferencePicker({
     }
   }
 
-  // A File field uploads in place when the record has a project to hold it.
   async function handleUpload(file: File) {
     if (!projectId) return
     setUploading(true)
@@ -639,7 +611,6 @@ function ModelReferencePicker({
   )
 }
 
-/** The reference as the form shows it: what it reads as, and what can be done with it. */
 function ReferenceRow({
   label,
   description,
@@ -661,7 +632,7 @@ function ReferenceRow({
   value: string
   showLabel: boolean
   targetModelKey: string
-  /** A File field's in-place upload; null where only existing files can be picked. */
+
   upload: {
     busy: boolean
     error: string | null
@@ -738,7 +709,6 @@ function ReferenceRow({
   )
 }
 
-/** Upload a file from the device into a File field or File sheet cell. */
 export function UploadFileButton({
   upload,
   replace,
@@ -780,7 +750,6 @@ export function UploadFileButton({
   )
 }
 
-/** What the stored reference reads as right now: one line, or nothing to say. */
 function ReferenceStateLine({
   state,
   nullable,

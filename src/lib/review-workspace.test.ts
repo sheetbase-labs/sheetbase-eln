@@ -1,11 +1,3 @@
-/**
- * REV-007 Review & Approvals workspace data-layer tests.
- *
- * Covers permission derivation (active / superseded / reviewer / submitter
- * guards), terminal/superseded state handling, canonical-envelope fallback
- * for legacy revisions, decision next-state mapping, and the wire shape the
- * transition RPC wrappers send to PostgREST.
- */
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -121,8 +113,6 @@ describe('deriveReviewActionPermission', () => {
   })
 
   it('reports not_active when both terminal and superseded', () => {
-    // The active-state guard fires first (mirroring the RPC), so a
-    // terminal-but-also-superseded submission surfaces the terminal reason.
     const p = deriveReviewActionPermission(
       ctx({ state: 'approved', supersededByRevisionId: 'rev-2' }),
     )
@@ -166,8 +156,7 @@ describe('DECISION_CONSEQUENCE', () => {
       'withdraw',
     ] as const) {
       const text = DECISION_CONSEQUENCE[kind]
-      // Every consequence must warn that the action cannot be trivially
-      // reversed — the workspace dialog relies on this.
+
       expect(text.length).toBeGreaterThan(20)
     }
 
@@ -266,8 +255,6 @@ describe('toCanonicalEnvelope', () => {
   })
 
   it('falls back when canonical_snapshot is not an object with blocks', () => {
-    // A stored envelope the server would never write: the reader must fall
-    // back to the block snapshot instead of trusting it.
     const malformed = z
       .custom<RevisionWire['canonical_snapshot']>()
       .parse('not-an-envelope')

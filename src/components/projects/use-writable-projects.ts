@@ -14,12 +14,6 @@ export interface WritableProject {
   modality?: string | null
 }
 
-/**
- * The projects the signed-in account can create records in: editable and not
- * archived. `api.projects` returns every project the account can view, and the
- * create RPCs fail on a view-only one with a raw row-level-security error, so
- * pickers filter first. Reads only while `enabled`.
- */
 export function useWritableProjects(
   enabled: boolean,
   client: typeof notebookDataClient = notebookDataClient,

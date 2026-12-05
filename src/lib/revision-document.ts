@@ -1,22 +1,3 @@
-/**
- * R5-NOTE-01 — the annotated-document read model.
- *
- * The review workspace already computes exactly one deterministic comparison
- * (`diffRevisionEnvelopes`, REV-003). This module turns that same result into a
- * reading model for the frozen revision under review: the document's own
- * order, which of its parts changed, the scalar before/after pairs that read
- * as an inline insertion or deletion, and where each anchored comment belongs.
- *
- * Two rules hold throughout:
- *
- * 1. The document is the immutable `canonical_snapshot` of the revision being
- *    reviewed — never the live record and never a live re-read. Anything the
- *    snapshot does not carry is stated as unavailable instead of fetched.
- * 2. An anchor is never moved. A comment whose target is not part of the
- *    revision and comparison actually being read keeps its recorded anchor and
- *    is reported as no longer applying; it is not re-pointed at whatever
- *    similar change happens to exist now.
- */
 import { t } from '#/copy'
 import { z } from 'zod'
 import { diffRevisionEnvelopes } from './revision-diff'
@@ -30,11 +11,6 @@ import type {
 import type { CommentWire } from './comments-data'
 import type { FrozenSheetEvidence } from './sheet-evidence'
 
-// ---------------------------------------------------------------------------
-// Document model.
-// ---------------------------------------------------------------------------
-
-/** Areas of the frozen revision that are not notebook blocks. */
 export type DocumentAreaKey = 'metadata' | 'links' | 'formulas' | 'files'
 
 export interface DocumentAreaSection {
@@ -51,19 +27,15 @@ export interface DocumentBlockEntry {
   label: string
   order: number
   presence: DocumentBlockPresence
-  /**
-   * The block as it reads in the frozen revision. For a removal there is no
-   * successor block, so this is the predecessor: the document still shows what
-   * was removed.
-   */
+
   block: CanonicalRevisionEntity
-  /** The predecessor block when it differs from `block`. */
+
   before?: CanonicalRevisionEntity
-  /** Frozen Sheet evidence attached to this block, when the revision carries it. */
+
   evidence?: FrozenSheetEvidence
-  /** Scalar before/after pairs read as inline <del>/<ins> marks. */
+
   inline: RevisionChange[]
-  /** Every change attributed to this block, for its change cards. */
+
   changes: RevisionChange[]
 }
 
@@ -74,18 +46,14 @@ export interface DocumentTableEntry {
 }
 
 export interface RevisionDocument {
-  /** The frozen revision the document renders. */
   revision: CanonicalRevisionEnvelope
-  /** The revision the marks were computed against, when one is available. */
+
   comparison: CanonicalRevisionEnvelope | null
   diff: RevisionDiffResult
   blocks: DocumentBlockEntry[]
   tables: DocumentTableEntry[]
   areas: DocumentAreaSection[]
-  /**
-   * Changes the document cannot place inside a block, table or area section.
-   * Kept so a change is never silently dropped from the reading view.
-   */
+
   unattributed: RevisionChange[]
   counts: Record<RevisionChangeKind, number>
   changedBlockCount: number
@@ -131,7 +99,6 @@ const BLOCK_TYPE_LABELS = new Map<string, string>([
   ['procedure_step', t('projects.revisionDocument.procedureStep')],
 ])
 
-/** A frozen revision entity is a JSON object; arrays and scalars are not. */
 const canonicalEntity = z
   .record(z.string(), z.unknown())
   .refine((value) => !Array.isArray(value))
@@ -145,22 +112,18 @@ function isEntity(value: unknown): value is CanonicalRevisionEntity {
   return canonicalEntity.safeParse(value).success
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Frozen entity fields are raw JSON; this is the decoder that yields readable text or nothing.
-function asString(value: unknown): string | null {
+function asString<Value>(value: Value): string | null {
   const parsed = nonEmptyText.safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-/** A numeric entity field, or `undefined` when the frozen JSON holds another type. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Frozen entity fields are raw JSON; this is the decoder that yields a number or nothing.
-function numericField(value: unknown): number | undefined {
+function numericField<Value>(value: Value): number | undefined {
   const parsed = z.number().safeParse(value)
 
   return parsed.success ? parsed.data : undefined
 }
 
-/** The first readable line of a frozen block payload, without any live read. */
 export function blockLabel(block: CanonicalRevisionEntity): string {
   const payload = isEntity(block.payload) ? block.payload : null
 
@@ -180,15 +143,12 @@ export function blockLabel(block: CanonicalRevisionEntity): string {
   )
 }
 
-/** The entity identity of a notebook block inside the canonical envelope. */
 function blockId(block: CanonicalRevisionEntity): string | null {
   return asString(block.id)
 }
 
-/** A value that reads as an insertion or deletion in the prose. */
 const scalarChangeValue = z.union([z.string(), z.number(), z.boolean()])
 
-/** A scalar change reads as an inline insertion or deletion; an object does not. */
 function isScalarChange(change: RevisionChange): boolean {
   if (change.kind === 'moved') return false
 
@@ -207,12 +167,6 @@ function isScalarChange(change: RevisionChange): boolean {
   return true
 }
 
-/**
- * A change reads inline in the prose when it is the text of the block (area
- * `text`, path `doc`) or a scalar leaf of the block's own payload (a checklist
- * item's text). Structural block changes and cell changes are cards, not
- * prose.
- */
 function isInlineTextChange(change: RevisionChange): boolean {
   if (!isScalarChange(change)) return false
 
@@ -223,12 +177,10 @@ function isInlineTextChange(change: RevisionChange): boolean {
   return false
 }
 
-/** Which block a change belongs to, using the identities the diff engine emits. */
 function changeBlockId(change: RevisionChange): string | null {
   if (change.area === 'tables') return change.tableId ?? null
 
   if (change.area === 'formulas') {
-    // Sheet formula identities are `${blockId}:${calculationId}`.
     const separator = change.identity.indexOf(':')
 
     return separator > 0 ? change.identity.slice(0, separator) : null
@@ -252,11 +204,6 @@ function sheetEvidenceByBlock(
   return map
 }
 
-/**
- * Build the reading model for the frozen revision `after`, marked against
- * `before`. `before === null` (a first submission) renders the document with no
- * marks rather than inventing a comparison.
- */
 export function buildRevisionDocument(
   before: CanonicalRevisionEnvelope | null,
   after: CanonicalRevisionEnvelope,
@@ -394,10 +341,6 @@ export function buildRevisionDocument(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Comment anchors.
-// ---------------------------------------------------------------------------
-
 export type DocumentLocation =
   | { kind: 'revision' }
   | { kind: 'block'; blockId: string }
@@ -406,47 +349,35 @@ export type DocumentLocation =
   | { kind: 'change'; changeId: string }
 
 export type CommentOrphanReason =
-  /** The thread is anchored to a different revision (an earlier round). */
   | 'anchored-to-another-revision'
-  /** The thread was written against a different comparison revision. */
   | 'comparison-changed'
-  /** The change it named is not part of the comparison being read. */
   | 'change-not-in-comparison'
-  /** The block it named is not in this revision. */
   | 'block-not-in-revision'
-  /** The table it named is not in this revision. */
   | 'table-not-in-revision'
-  /** The frozen Sheet instance it named is not in this revision. */
   | 'sheet-not-in-revision'
 
 export interface DocumentCommentAnchor {
   comment: CommentWire
   replies: CommentWire[]
   resolved: boolean
-  /** Where the comment reads in the document; absent when it is an orphan. */
+
   location?: DocumentLocation
-  /** Why the comment no longer applies to the document being read. */
+
   orphanReason?: CommentOrphanReason
-  /** The revision the thread is anchored to (its own immutable revision id). */
+
   anchoredRevisionId: string | null
 }
 
 export interface PlaceDocumentCommentsInput {
   document: RevisionDocument
-  /** Every comment fetched for the revision (roots and replies). */
+
   comments: readonly CommentWire[]
-  /** The revision being read; a thread anchored elsewhere is never re-anchored. */
+
   revisionId: string | null
-  /** The comparison revision the marks were computed against. */
+
   comparisonRevisionId: string | null
 }
 
-/**
- * Resolve every comment thread to a document location, or to the honest reason
- * it no longer applies. Resolution uses only identities present in the frozen
- * revision and the comparison it is marked against; nothing is matched by
- * similarity.
- */
 export function placeDocumentComments({
   document,
   comments,
@@ -527,8 +458,6 @@ export function placeDocumentComments({
         orphanReason = 'sheet-not-in-revision'
       }
     } else {
-      // A diff thread names both the comparison it was written against and the
-      // deterministic change id. Both must still hold.
       const comparison = asString(target.comparisonRevisionId)
       const changeId = asString(target.changeId)
 
@@ -550,7 +479,6 @@ export function placeDocumentComments({
   return anchors
 }
 
-/** True when the anchor reads inside the document rather than in the orphans. */
 export function isPlaced(
   anchor: DocumentCommentAnchor,
 ): anchor is DocumentCommentAnchor & { location: DocumentLocation } {

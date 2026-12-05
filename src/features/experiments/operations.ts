@@ -1,13 +1,3 @@
-/**
- * Experiments, reviews, record aliases, formulas and label templates on the
- * token API, MCP, the assistant and pipelines. One
- * declaration each (see `docs/development/adding-an-operation.md`).
- *
- * What stays in the app: the review steps that run in a signed-in session
- * (`submit_record_revision`, `run_revision_checks`, `create_amendment`), which
- * the database refuses without one. Their reasons are in
- * `integration-exemptions.ts`.
- */
 import { defineOperations, input } from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 
@@ -42,7 +32,6 @@ const RECORD_FAMILY = 'record' as const
 const ADMIN_FAMILY = 'administration' as const
 
 export const EXPERIMENT_OPERATIONS = defineOperations([
-  // -- Experiments ------------------------------------------------------------
   {
     name: 'start_experiment',
     label: 'Start an experiment',
@@ -161,7 +150,7 @@ export const EXPERIMENT_OPERATIONS = defineOperations([
     ],
     result: 'rows:status=text,archived=bool,total=int,mine=int',
   },
-  // -- Records: aliases and the delete preview ---------------------------------
+
   {
     name: 'add_record_alias',
     label: 'Add another name to a record',
@@ -217,7 +206,7 @@ export const EXPERIMENT_OPERATIONS = defineOperations([
     ],
     result: 'json',
   },
-  // -- Reviews -----------------------------------------------------------------
+
   {
     name: 'available_review_workflows',
     label: 'List the review workflows',
@@ -262,7 +251,7 @@ export const EXPERIMENT_OPERATIONS = defineOperations([
     inputs: [REVISION_ID],
     result: 'json',
   },
-  // -- Instruments and labels --------------------------------------------------
+
   {
     name: 'record_qc_check',
     label: 'Record a QC check on a run',

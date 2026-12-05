@@ -10,14 +10,6 @@ import {
   ProtocolUsedBy,
 } from './protocol-inspector-sections'
 
-/**
- * The ProtocolDetail board's right-hand panel for the version being read: who
- * approved it, what changed since the version before, who is trained on it and
- * which experiments run on it. Everything is read from the approval store, the
- * version's change summary, the training roster and the experiments' pinned
- * protocol version; the reading lives in `protocol-inspector-data.ts` and the
- * three lists in `protocol-inspector-sections.tsx`.
- */
 export function ProtocolInspector(props: {
   protocolId: string
   version: ProtocolVersion | undefined
@@ -33,10 +25,6 @@ export function ProtocolInspector(props: {
   )
 }
 
-/**
- * The panel's sections without its frame, for the shared record page's side
- * panel: approvals, what changed, the added fields, training and use.
- */
 export function ProtocolVersionSections({
   protocolId,
   version,

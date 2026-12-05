@@ -1,7 +1,3 @@
-/**
- * DSET — datasets get a stable per-workspace DS-nnnn display id, assigned on
- * insert and immutable afterwards.
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

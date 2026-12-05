@@ -2,11 +2,6 @@ import type { z } from 'zod'
 
 import type { PlanStepAnswer, buildStepSchema } from './step'
 
-/**
- * The server half of building one plan step: finds the tool the model listed,
- * runs it as the person (so what they may see decides what it finds) and hands
- * back the card it made. Nothing is written here.
- */
 export async function buildPlanStepAnswer(
   data: z.input<typeof buildStepSchema>,
   headers?: Headers,

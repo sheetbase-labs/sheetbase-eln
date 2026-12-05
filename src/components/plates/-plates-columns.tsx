@@ -1,8 +1,3 @@
-/**
- * The Plates page's table columns: one set for the runs, one for the worklists.
- * Each is built once per page; the values they read are formatted by the
- * shared plate helpers.
- */
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -20,7 +15,6 @@ import type { PlateRunRow, PlateWorklistRow } from '#/lib/plate-runs'
 
 import { qcTone, qualityLabel } from './plates-shared'
 
-/** The sections the Plates page offers. */
 export const platesTabSchema = z.enum([
   'runs',
   'potency',
@@ -30,7 +24,6 @@ export const platesTabSchema = z.enum([
 
 export type PlatesTab = z.infer<typeof platesTabSchema>
 
-/** Where a worklist is: the robot it was sent to and how far the job has got. */
 function WorklistRobot({ worklistId }: { worklistId: string }) {
   const jobs = useQuery({
     queryKey: robotQueryKeys.recentJobs,
@@ -58,7 +51,7 @@ export function usePlateRunColumns(
   runs: readonly PlateRunRow[],
 ): RegistryColumn<PlateRunRow>[] {
   const owners = useOwnerNames()
-  // Z′ is a column only once some run has one: a column of blanks says nothing.
+
   const hasZPrime = runs.some((r) => r.results?.qc.zPrime != null)
 
   return useMemo<RegistryColumn<PlateRunRow>[]>(() => {

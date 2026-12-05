@@ -1,6 +1,5 @@
 import { CopyButton } from './copy-button'
 
-// A value shown once (a new API token). Pair with a warn Notice; never show it again after the dialog closes.
 export function Secret({
   value,
   copyLabel = 'Copy',

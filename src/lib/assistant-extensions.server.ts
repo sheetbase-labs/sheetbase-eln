@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { listExtensions } from './extensions/client'
 import { invokeWithHostCalls } from './extensions/operation-host.server'
 import { pluginOperationName, fieldsJsonSchema } from './extensions/points'
@@ -18,18 +20,13 @@ import type { ExtensionToolAction } from './assistant-extensions'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { DataClient } from './data-client'
 import type { ProviderToolDef } from './ai-providers/types'
-
-/**
- * The assistant's view of extension tools (see `assistant-extensions.ts`).
- * Tools are looked up per question from the person's own view of the
- * workspace's installs, so a switched-off or removed extension is gone at once.
- */
+import type { JsonObject } from './workspace-admin'
 
 export type ExtensionToolItem = RunnerItem<ExtensionOperationDeclaration>
 
 export interface ExtensionToolset {
   items: ExtensionToolItem[]
-  /** The tools as the model sees them. Writes only when agents may draft. */
+
   defs: (allowWrites: boolean) => ProviderToolDef[]
   find: (name: string) => ExtensionToolItem | undefined
 }
@@ -44,7 +41,6 @@ export async function loadExtensionToolset(
   try {
     const installs = await listExtensions(client)
     items = resolveRunnerPoints(installs).operations.filter(
-      // A name providers would refuse never reaches the model.
       (item) => wireName(item.name).length <= MAX_WIRE_TOOL_NAME,
     )
   } catch {
@@ -62,7 +58,10 @@ export async function loadExtensionToolset(
             item.declaration.access === 'write'
               ? `${item.declaration.description} (From the ${item.extensionName} extension. Proposes a change: the person sees a card and presses a button to do it; nothing happens until they do.)`
               : `${item.declaration.description} (From the ${item.extensionName} extension. Reads only.)`,
-          parameters: fieldsJsonSchema(item.declaration.inputs),
+          parameters: {
+            ...fieldsJsonSchema(item.declaration.inputs),
+            type: 'object' as const,
+          },
         })),
     find: (name) => items.find((item) => item.name === name),
   }
@@ -76,17 +75,16 @@ export type ExtensionToolOutcome =
   | { ok: true; text: string; proposal?: AssistantProposal }
   | { ok: false; message: string }
 
-/** Runs a read tool, or builds the card for a write tool. */
 export async function runExtensionTool(
   toolset: ExtensionToolset,
   name: string,
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- The model's tool call arrives unparsed; checkDeclaredValues decodes it against the operation's declared fields before a read or a card uses it.
-  args: Record<string, unknown>,
+
+  args: JsonObject,
   context: {
     workspaceId: string
     userId: string
     allowWrites: boolean
-    /** The person's own access, for an operation that calls into the app. */
+
     client?: DataClient
   },
 ): Promise<ExtensionToolOutcome> {
@@ -109,19 +107,21 @@ export async function runExtensionTool(
       }
     }
 
+    const declared = z.record(z.string(), z.json()).parse(input)
+
     const changes: ProposalChange[] = declaration.inputs
-      .filter((field) => input[field.name] !== undefined)
+      .filter((field) => Object.hasOwn(declared, field.name))
       .map((field) => ({
         label: field.description?.slice(0, 40) ?? field.name,
         before: null,
-        after: describeFieldValue(field, input[field.name]),
+        after: describeFieldValue(field, declared[field.name]),
       }))
 
     const action: ExtensionToolAction = {
       kind: 'plugin.run',
       extensionKey: item.extensionKey,
       operationId: item.id,
-      input,
+      input: declared,
     }
 
     return {
@@ -152,7 +152,6 @@ export async function runExtensionTool(
       input: args,
     }
 
-    // A read may call into the app (`host_call`) for what it needs to read.
     const hostClient = context.client
 
     const outcome = hostClient

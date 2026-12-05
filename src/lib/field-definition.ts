@@ -21,13 +21,6 @@ export type FieldLifecycle = 'draft' | 'backfilling' | 'active' | 'retired'
 
 export type FieldCardinality = 'one' | 'many'
 
-/**
- * Scientific quantity semantics for numeric fields.
- *
- * `kind` preserves scientific meaning (for example viability vs MOI), while
- * `dimension` supports dimensional/unit compatibility. Governed values are
- * persisted in one canonical storage unit; input/display units may differ.
- */
 export interface FieldQuantityDefinition {
   kind: string
   dimension: string
@@ -36,10 +29,6 @@ export interface FieldQuantityDefinition {
   preferredDisplayUnit?: string
 }
 
-/**
- * A value a Model or Dataset field's opaque `unit` and `validation` columns
- * hold, as PostgreSQL JSONB stores it.
- */
 export type PersistedFieldJson =
   | string
   | number
@@ -59,7 +48,7 @@ const persistedFieldJsonSchema: z.ZodType<PersistedFieldJson> = z.lazy(() =>
   ]),
 )
 
-const persistedFieldJsonObjectSchema = z.record(
+export const persistedFieldJsonObjectSchema = z.record(
   z.string(),
   persistedFieldJsonSchema,
 )
@@ -70,8 +59,8 @@ export interface FieldValidation {
   minLength?: number
   maxLength?: number
   pattern?: string
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Extensions hold the per-field JSONB rule metadata owned by the field's scientific type; each reader decodes the keys it knows (readings-data parses systemFlags.out_of_range).
-  extensions?: Record<string, unknown>
+
+  extensions?: Record<string, PersistedFieldJson>
 }
 
 export interface FieldOption {
@@ -86,8 +75,6 @@ export type FieldCategorySource =
   | { kind: 'embedded'; options: FieldOption[] }
   | { kind: 'vocabulary'; vocabularyId: string }
 
-/** Source metadata persisted by the current Model storage. Embedded options
- * remain in `model_field_options`, so they are joined by the projection. */
 export type PersistedModelFieldCategorySource =
   { kind: 'embedded' } | { kind: 'vocabulary'; vocabularyId: string }
 
@@ -103,14 +90,6 @@ export interface FieldRelationship {
 export type FieldComputation =
   { mode: 'stored' } | { mode: 'computed'; expressionId?: string }
 
-/**
- * Canonical semantic field contract shared by Models and Dataset Schemas.
- * Durable dependencies bind to fieldId. key is the stable API/storage key;
- * label is presentation-only.
- *
- * Compatibility rule: defaultValue === null means no explicit default in the
- * current Model/scientific storage contracts.
- */
 export interface FieldDefinition {
   fieldId: string
   key: string
@@ -128,7 +107,6 @@ export interface FieldDefinition {
   lifecycle: FieldLifecycle
 }
 
-/** Current production Model-field shape used by the compatibility adapter. */
 export interface ExistingModelFieldLike {
   id: string
   fieldName: string
@@ -147,8 +125,6 @@ export interface ExistingModelFieldLike {
   options: FieldOption[]
 }
 
-/** Current Dataset-schema field shape used by the compatibility adapter.
- * Dataset relationship edges remain the source of reference targets. */
 export interface ExistingDatasetSchemaFieldLike {
   id: string
   slug: string
@@ -176,21 +152,18 @@ function nonBlank(value: string): boolean {
   return value.trim().length > 0
 }
 
-/** `value` as a stored JSON string, or null when it holds another JSON type. */
 function persistedString(value: PersistedFieldJson | undefined): string | null {
   const parsed = z.string().safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-/** `value` as a stored JSON number, or null when it holds another JSON type. */
 function persistedNumber(value: PersistedFieldJson | undefined): number | null {
   const parsed = z.number().safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
 
-/** `value` as stored JSON strings, or null when any entry is another type. */
 function persistedStrings(
   value: PersistedFieldJson | undefined,
 ): string[] | null {
@@ -199,15 +172,8 @@ function persistedStrings(
   return parsed.success ? parsed.data : null
 }
 
-/**
- * Compatibility projection for the current opaque Model `unit` JSON.
- * CORE-01.3 may improve production storage, but existing values are not
- * reinterpreted silently. Missing semantic metadata is preserved as an
- * intentionally weak legacy projection until explicitly configured.
- */
-export function fieldQuantityFromPersistedUnit(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This adapter is the decode boundary for the unit column's opaque JSONB: it parses that JSON with persistedFieldJsonObjectSchema and every read below is a decoded value.
-  value: unknown,
+export function fieldQuantityFromPersistedUnit<Value>(
+  value: Value,
 ): FieldQuantityDefinition | null {
   const parsed = persistedFieldJsonObjectSchema.safeParse(value)
 
@@ -250,10 +216,7 @@ export function fieldQuantityFromPersistedUnit(
   return quantity
 }
 
-function asValidation(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This adapter is the decode boundary for the validation column's opaque JSONB: it parses that JSON with persistedFieldJsonObjectSchema and every read below is a decoded value.
-  value: unknown,
-): FieldValidation {
+function asValidation<Value>(value: Value): FieldValidation {
   const parsed = persistedFieldJsonObjectSchema.safeParse(value)
   const validation: FieldValidation = {}
 
@@ -285,7 +248,6 @@ function asValidation(
   return validation
 }
 
-/** Lossless-as-possible semantic adapter for the current Model-field contract. */
 export function fieldDefinitionFromModelField(
   field: ExistingModelFieldLike,
 ): FieldDefinition {
@@ -330,13 +292,6 @@ export function fieldDefinitionFromModelField(
   }
 }
 
-/**
- * Compatibility projection for the Dataset-schema registry. A Dataset field
- * uses `slug` as its durable row-shape key. Reference targets are supplied
- * from the registry's first-class relationship edge rather than inferred from
- * an opaque validation property. Current Dataset rows are scalar, so the
- * projection deliberately keeps their cardinality at `one`.
- */
 export function fieldDefinitionFromDatasetSchemaField(
   field: ExistingDatasetSchemaFieldLike,
 ): FieldDefinition {

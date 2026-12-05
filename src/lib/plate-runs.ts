@@ -1,13 +1,3 @@
-/**
- * Plate runs and worklists (migration 0104): one plate read on an instrument,
- * with its layout, readout, analysis settings and the last analysis; and the
- * transfer lists a liquid handler runs.
- *
- * Reads go straight to the tables under row-level security. Every change goes
- * through an RPC so the rules (who may write, what a well may hold, clearing a
- * stale analysis) stay in the database. The analysis itself is computed here by
- * `plate-assay.ts` from the stored layout and readout, then saved beside them.
- */
 import type { DataClient } from '#/lib/data-client'
 import { analysePlate, normaliseAssayConfig } from '#/lib/plate-assay'
 import type {
@@ -23,6 +13,7 @@ import type {
   WorklistFormat,
   WorklistMode,
 } from '#/lib/plate-worklist'
+import { pipelineJsonObjectSchema } from './pipelines/types'
 
 export const plateRunKeys = {
   all: ['plate-runs'] as const,
@@ -107,7 +98,6 @@ export async function fetchPlateRun(
   return rows.length ? toRun(rows[0]) : null
 }
 
-/** The plate runs that belong to one experiment, newest first. */
 export async function fetchPlateRunsForRecord(
   client: DataClient,
   recordId: string,
@@ -120,7 +110,6 @@ export async function fetchPlateRunsForRecord(
   return rows.map(toRun)
 }
 
-/** Attach a run to an experiment, move it to another, or detach it (null). */
 export async function linkPlateRun(
   client: DataClient,
   id: string,
@@ -149,16 +138,21 @@ export async function createPlateRun(
   client: DataClient,
   input: NewPlateRun,
 ): Promise<PlateRunRow> {
-  const wire = await client.rpc<PlateRunWire>('create_plate_run', {
-    p_name: input.name.trim(),
-    p_format: input.format,
-    p_wells: input.wells,
-    p_readout: input.readout,
-    p_config: input.config,
-    p_project_id: input.projectId ?? null,
-    p_record_id: input.recordId ?? null,
-    p_design_id: input.designId ?? null,
-  })
+  const wire = await client.rpc<PlateRunWire>(
+    'create_plate_run',
+    pipelineJsonObjectSchema.parse(
+      structuredClone({
+        p_name: input.name.trim(),
+        p_format: input.format,
+        p_wells: input.wells,
+        p_readout: input.readout,
+        p_config: input.config,
+        p_project_id: input.projectId ?? null,
+        p_record_id: input.recordId ?? null,
+        p_design_id: input.designId ?? null,
+      }),
+    ),
+  )
 
   return toRun(wire)
 }
@@ -174,19 +168,23 @@ export async function updatePlateRun(
   },
   expectedVersion?: number,
 ): Promise<PlateRunRow> {
-  const wire = await client.rpc<PlateRunWire>('update_plate_run', {
-    p_plate_run_id: id,
-    p_name: patch.name ?? null,
-    p_wells: patch.wells ?? null,
-    p_readout: patch.readout ?? null,
-    p_config: patch.config ?? null,
-    p_expected_metadata_version: expectedVersion ?? null,
-  })
+  const wire = await client.rpc<PlateRunWire>(
+    'update_plate_run',
+    pipelineJsonObjectSchema.parse(
+      structuredClone({
+        p_plate_run_id: id,
+        p_name: patch.name ?? null,
+        p_wells: patch.wells ?? null,
+        p_readout: patch.readout ?? null,
+        p_config: patch.config ?? null,
+        p_expected_metadata_version: expectedVersion ?? null,
+      }),
+    ),
+  )
 
   return toRun(wire)
 }
 
-/** Analyse a run from what it stores and keep the result beside it. */
 export async function analyseAndSavePlateRun(
   client: DataClient,
   run: Pick<
@@ -196,20 +194,21 @@ export async function analyseAndSavePlateRun(
 ): Promise<{ run: PlateRunRow; analysis: PlateAnalysis }> {
   const analysis = analysePlate(run.wells, run.readout, run.config)
 
-  const wire = await client.rpc<PlateRunWire>('save_plate_run_analysis', {
-    p_plate_run_id: run.id,
-    p_analysis: analysis,
-    p_qc_status: analysis.qc.status,
-    p_expected_metadata_version: run.metadata_version,
-  })
+  const wire = await client.rpc<PlateRunWire>(
+    'save_plate_run_analysis',
+    pipelineJsonObjectSchema.parse(
+      structuredClone({
+        p_plate_run_id: run.id,
+        p_analysis: analysis,
+        p_qc_status: analysis.qc.status,
+        p_expected_metadata_version: run.metadata_version,
+      }),
+    ),
+  )
 
   return { run: toRun(wire), analysis }
 }
 
-/**
- * Write what a quantified run read for each sample to that sample, so its page
- * shows the result. Earlier numbers this run wrote are replaced.
- */
 export async function publishPlateRunMeasurements(
   client: DataClient,
   id: string,
@@ -228,11 +227,6 @@ export async function archivePlateRun(
   await client.rpc<unknown>('archive_plate_run', { p_plate_run_id: id })
 }
 
-/**
- * Link layout labels to sample records. A label that is a sample's identifier
- * (SMP-0012) or exact title gets that sample's id, so a worklist can withdraw
- * from it. Anything else stays a plain label.
- */
 export async function resolveSampleIds(
   client: DataClient,
   labels: readonly string[],
@@ -249,35 +243,35 @@ export async function resolveSampleIds(
 
   const found = new Map<string, string>()
 
-  for (let i = 0; i < unique.length; i += 100) {
-    const batch = unique.slice(i, i + 100)
-    const list = batch.map((l) => `"${l.replace(/[",()\\]/g, '')}"`).join(',')
+  const batches = Array.from(
+    { length: Math.ceil(unique.length / 100) },
+    (_, index) => unique.slice(index * 100, index * 100 + 100),
+  )
 
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Batches are read in order so the first record to claim a title keeps it; a parallel read would make that tie non-deterministic.
-    const rows = await client.list<{
-      id: string
-      identifier: string
-      title: string
-    }>(
-      'records',
-      `?select=id,identifier,title&kind=eq.sample&deleted_at=is.null&or=(identifier.in.(${list}),title.in.(${list}))&limit=500`,
-    )
+  const pages = await Promise.all(
+    batches.map((batch) => {
+      const list = batch.map((l) => `"${l.replace(/[",()\\]/g, '')}"`).join(',')
 
-    for (const r of rows) {
-      found.set(r.identifier, r.id)
+      return client.list<{
+        id: string
+        identifier: string
+        title: string
+      }>(
+        'records',
+        `?select=id,identifier,title&kind=eq.sample&deleted_at=is.null&or=(identifier.in.(${list}),title.in.(${list}))&limit=500`,
+      )
+    }),
+  )
 
-      if (!found.has(r.title)) found.set(r.title, r.id)
-    }
+  for (const r of pages.flat()) {
+    found.set(r.identifier, r.id)
+
+    if (!found.has(r.title)) found.set(r.title, r.id)
   }
 
   return found
 }
 
-// ---------------------------------------------------------------------------
-// Worklists
-// ---------------------------------------------------------------------------
-
-/** One JSON value a worklist's JSONB columns hold. */
 export type WorklistJsonValue =
   | string
   | number
@@ -286,7 +280,6 @@ export type WorklistJsonValue =
   | WorklistJsonValue[]
   | { [key: string]: WorklistJsonValue }
 
-/** A worklist JSONB object: its layout options, or one reconciliation row. */
 export type WorklistJsonObject = Record<string, WorklistJsonValue>
 
 export interface PlateWorklistRow {
@@ -332,7 +325,6 @@ export async function fetchPlateWorklists(
   )
 }
 
-/** The worklists made for one experiment, newest first. */
 export async function fetchExperimentWorklists(
   client: DataClient,
   recordId: string,
@@ -404,10 +396,6 @@ export async function cancelPlateWorklist(
   await client.rpc<unknown>('cancel_plate_worklist', { p_worklist_id: id })
 }
 
-export function messageOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A caught throw is untyped by definition; an Error supplies its message and anything else falls back.
-  error: unknown,
-  fallback: string,
-): string {
+export function messageOf<Cause>(error: Cause, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }

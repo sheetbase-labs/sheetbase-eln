@@ -33,7 +33,6 @@ import { KIND_ICON } from './composer-model'
 import { Group, LinkButton, Row, RowButton } from './composer-parts'
 import { useDatasetNameMap } from './starts-data'
 
-/** The ways this pipeline starts: stored starts and the webhook. */
 export function StartsGroup({
   pipelineId,
   workspaceId,

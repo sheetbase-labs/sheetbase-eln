@@ -1,11 +1,3 @@
-/**
- * EXP-05.4 — the conflict surface (`NbConflict`).
- *
- * Both sides render with their authors; a decision goes through
- * `resolve_cell_conflict` with the chosen value and a reason; a decision
- * without a reason is blocked; and a settled conflict shows its decision
- * instead of the controls.
- */
 import {
   cleanup,
   fireEvent,
@@ -116,7 +108,6 @@ describe('CellConflictPanel', () => {
       />,
     )
 
-    // The second option is the signed-in user's own offline edit.
     fireEvent.click(screen.getAllByRole('radio')[1])
     fireEvent.change(screen.getByLabelText('Reason'), {
       target: { value: 'Use my re-read from plate 2' },

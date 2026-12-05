@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
@@ -12,7 +12,11 @@ import type { PickerOption } from '#/components/record-picker/entity-picker'
 import { recordSearch } from '#/components/record-picker/entity-options'
 import { uploadFileToExperiment } from '#/lib/experiment-files'
 import { insertBlock } from '#/lib/notebook-mutations'
-import { fetchRecord, notebookDataClient } from '#/lib/notebook-data'
+import {
+  fetchRecord,
+  notebookDataClient,
+  notebookQueryKeys,
+} from '#/lib/notebook-data'
 import {
   clearSharedFiles,
   onLaunchedWithFiles,
@@ -22,13 +26,6 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { formatFileSize } from '#/lib/format-numbers'
 import { t } from '#/copy'
 
-/**
- * Where "Share to Sheetbase" (a phone's share sheet) and "Open with Sheetbase"
- * (an installed desktop app) land. The service worker has already parked any
- * shared files; the person picks the experiment and they go in as its files,
- * with shared text or a link as a note in its notebook.
- */
-/** What the share sheet handed over: the title, text and link it sent. */
 interface SharedContent {
   title?: string
   text?: string
@@ -70,7 +67,6 @@ function noteText(shared: SharedContent) {
     .join('\n')
 }
 
-/** A file shared in, with the identity its row is keyed by. */
 interface SharedFile {
   id: string
   file: File
@@ -82,6 +78,7 @@ const sharedFile = (file: File): SharedFile => ({
 })
 
 function ShareTargetPage() {
+  const queryClient = useQueryClient()
   const shared = Route.useSearch()
   const navigate = Route.useNavigate()
   const [files, setFiles] = useState<SharedFile[]>([])
@@ -106,21 +103,23 @@ function ShareTargetPage() {
   const note = noteText(shared)
   const hasContent = files.length > 0 || note.length > 0
 
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- The success path navigates to the experiment, which reads its own notebook; this screen holds no cached notebook or work-item entry to invalidate.
   const add = useMutation({
     mutationFn: async (target: PickerOption) => {
       const record = await fetchRecord(notebookDataClient, target.id)
 
       if (!record?.projectId) throw new Error(t('pwa.shareTarget.failed'))
 
-      for (const { file } of files) {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each upload links its file record to the experiment in turn; overlapping them would interleave the record links the person then sees in order.
-        await uploadFileToExperiment(notebookDataClient, {
-          projectId: record.projectId,
-          experimentId: record.id,
-          file,
-        })
-      }
+      const projectId = record.projectId
+
+      await Promise.all(
+        files.map(({ file }) =>
+          uploadFileToExperiment(notebookDataClient, {
+            projectId,
+            experimentId: record.id,
+            file,
+          }),
+        ),
+      )
 
       if (note) {
         await insertBlock(notebookDataClient, {
@@ -144,6 +143,14 @@ function ShareTargetPage() {
       return record
     },
     onSuccess: (record) => {
+      void Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.record(record.id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.blocks(record.id),
+        }),
+      ])
       toast(t('pwa.shareTarget.added', { identifier: record.identifier }))
       void navigate({
         to: '/experiments/$expId',

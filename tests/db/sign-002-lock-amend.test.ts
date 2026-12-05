@@ -1,14 +1,3 @@
-/**
- * SIGN-002 database contract: lock approved records, amendment workflow,
- * complete history timeline and machine-readable evidence export.
- *
- * Builds on SIGN-001: a reviewed-and-approved signature locks the owning
- * record's scientific evidence against ordinary CRUD. A new draft begins only
- * through api.create_amendment, which records an 'amend' revision, supersedes
- * the locked revision and unlocks the record. The timeline and evidence
- * export RPCs expose the complete, ordered, machine-readable history.
- */
-// @requirement VAL-SIG-03
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { createHmac } from 'node:crypto'
 import type { Client } from 'pg'
@@ -265,8 +254,7 @@ beforeAll(async () => {
     [PROJECT_A, WS_A, OWNER_A],
   )
   await ensureSessions(migrator, [OWNER_A, REVIEWER_A, OWNER_B])
-  // Since SET-02 / ADR-0050 a project is private to its lead until an explicit
-  // rule exists, so the fixture grants the authority its actors act through.
+
   await grantProjectAccess(migrator!, {
     workspaceId: WS_A,
     projectId: PROJECT_A,
@@ -315,7 +303,6 @@ afterAll(async () => {
   await migrator?.end()
 })
 
-/** Build a fully approved, checks-passed submission ready to sign + lock. */
 async function buildApprovedAndSign(
   recordId = RECORD_A,
   reviewerId = REVIEWER_A,
@@ -371,8 +358,7 @@ describe('SIGN-002 lock + amendment + timeline + evidence', () => {
 
   it('rejects ordinary record metadata UPDATE on a locked record', async () => {
     const owner = await authenticated(OWNER_A, WS_A)
-    // RLS makes the locked row invisible to UPDATE, so 0 rows are affected
-    // and the title is preserved.
+
     await owner.query(
       `UPDATE api.records SET title = 'tampered' WHERE id = $1`,
       [RECORD_A],
@@ -386,8 +372,7 @@ describe('SIGN-002 lock + amendment + timeline + evidence', () => {
 
   it('rejects a submit on a locked record (amendment is the only path)', async () => {
     const owner = await authenticated(OWNER_A, WS_A)
-    // Read the real source digest so the lock guard (not the digest guard)
-    // is what rejects the submit.
+
     const { rows: previewRows } = await owner.query(
       `SELECT api.preview_submission_digest($1) AS result`,
       [RECORD_A],
@@ -416,7 +401,6 @@ describe('SIGN-002 lock + amendment + timeline + evidence', () => {
     expect(result.revisionId).toBeTruthy()
     expect(result.supersedesRevisionId).toBeTruthy()
 
-    // The record is unlocked.
     const { rows: recRows } = await migrator!.query(
       `SELECT locked_at, locked_by_revision_id FROM api.records WHERE id = $1`,
       [RECORD_A],
@@ -424,14 +408,12 @@ describe('SIGN-002 lock + amendment + timeline + evidence', () => {
     expect(recRows[0].locked_at).toBeNull()
     expect(recRows[0].locked_by_revision_id).toBeNull()
 
-    // The new revision has reason 'amend'.
     const { rows: amendRows } = await migrator!.query(
       `SELECT reason, superseded_by_revision_id FROM api.revisions WHERE id = $1`,
       [result.revisionId],
     )
     expect(amendRows[0].reason).toBe('amend')
 
-    // The locked revision is superseded by the amendment.
     const { rows: oldRows } = await migrator!.query(
       `SELECT superseded_by_revision_id FROM api.revisions WHERE id = $1`,
       [result.supersedesRevisionId],
@@ -467,14 +449,13 @@ describe('SIGN-002 lock + amendment + timeline + evidence', () => {
     const events = rows[0].result as Array<{ type: string; ts: string }>
     expect(events.length).toBeGreaterThan(0)
     const types = events.map((e) => e.type)
-    // The timeline aggregates revisions, submissions, decisions, checks,
-    // signatures and change_events (lock + amend).
+
     expect(types).toContain('revision')
     expect(types).toContain('submission')
     expect(types).toContain('decision')
     expect(types).toContain('check')
     expect(types).toContain('signature')
-    // Change events for the lock and amendment operations.
+
     const lockEvents = events.filter(
       (e) =>
         e.type === 'change_event' &&
@@ -487,16 +468,13 @@ describe('SIGN-002 lock + amendment + timeline + evidence', () => {
         (e as { operation?: string }).operation === 'amend',
     )
     expect(amendEvents.length).toBe(1)
-    // Chronological order: timestamps non-decreasing.
+
     for (let i = 1; i < events.length; i++) {
       expect(events[i].ts >= events[i - 1].ts).toBe(true)
     }
   })
 
   it('revision_evidence_package returns a machine-readable bundle', async () => {
-    // Lock record B and export its evidence. DATA-02 consolidated the old
-    // export_revision_evidence RPC into api.revision_evidence_package, which
-    // additionally carries Sheet evidence and the retained file manifest.
     const { revisionId } = await buildApprovedAndSign(RECORD_B, REVIEWER_A)
     const owner = await authenticated(OWNER_A, WS_A)
     const { rows } = await owner.query(
@@ -531,15 +509,13 @@ describe('SIGN-002 lock + amendment + timeline + evidence', () => {
 
   it('isolates timeline and evidence by workspace', async () => {
     const ownerB = await authenticated(OWNER_B, WS_B)
-    // Workspace B cannot see RECORD_A: the timeline RPC denies cross-workspace
-    // access rather than leaking an empty history.
+
     await expect(
       ownerB.query(`SELECT api.record_timeline($1) AS result`, [RECORD_A]),
     ).rejects.toMatchObject({ code: '42501' })
   })
 
   it('prevents edits to audit records (review_decisions, signatures)', async () => {
-    // record B is locked; its signature is immutable.
     const { rows: sigRows } = await migrator!.query(
       `SELECT id FROM api.signatures WHERE record_id = $1 LIMIT 1`,
       [RECORD_B],
@@ -552,7 +528,6 @@ describe('SIGN-002 lock + amendment + timeline + evidence', () => {
       ),
     ).rejects.toMatchObject({ code: '42501' })
 
-    // review_decisions has no UPDATE grant for authenticated.
     const { rows: decRows } = await migrator!.query(
       `SELECT id FROM api.review_decisions WHERE record_id = $1 LIMIT 1`,
       [RECORD_B],

@@ -54,12 +54,6 @@ import {
 import type { BoxChoice } from './storage-positions'
 import type { ProviderToolDef } from './ai-providers/types'
 
-/**
- * Cards for everyday bench jobs (see `assistant-bench.ts`). Each builder finds
- * the things the person named, checks what it can, and returns a card that
- * says exactly what will change. Nothing is written here.
- */
-
 export type BenchProposalOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
 
@@ -142,10 +136,6 @@ export function isBenchProposalTool(
   return BENCH_PROPOSE_TOOL_NAMES.some((tool) => tool === name)
 }
 
-// ---------------------------------------------------------------------------
-// Lookups by the words people use.
-// ---------------------------------------------------------------------------
-
 const benchRecordSchema = z.object({
   id: z.string(),
   identifier: z.string(),
@@ -206,7 +196,6 @@ function label(row: { identifier: string; title: string }): string {
 
 type SamplesLog = Extract<BenchAction, { kind: 'samples.log' }>
 
-/** The card's action; the experiment link is added only when one was named. */
 function samplesLogAction(input: {
   projectId: string
   experimentId: string | undefined
@@ -326,7 +315,6 @@ async function findBox(
   }
 }
 
-/** `count` free positions in a box, in reading order, with the words for each. */
 async function freeSpots(
   client: DataClient,
   box: BoxChoice,
@@ -342,10 +330,6 @@ async function freeSpots(
 
   return { ids: free.map((cell) => cell.id), labels: free.map((c) => c.label) }
 }
-
-// ---------------------------------------------------------------------------
-// Form answers, matched to a model's fields.
-// ---------------------------------------------------------------------------
 
 function coerceField(
   field: ModelFieldDefinition,
@@ -401,7 +385,6 @@ function coerceField(
   }
 }
 
-/** Match the person's answers to the form's fields by name or label. */
 function matchFields(
   fields: ModelFieldDefinition[],
   answers: Record<string, string | number | boolean>,
@@ -461,7 +444,6 @@ function matchFields(
   return { ok: true, customFields, changes }
 }
 
-/** The one model among `keys` the person named, or the only one. */
 async function pickForm(
   client: DataClient,
   keys: string[],
@@ -510,14 +492,10 @@ async function pickForm(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Builders.
-// ---------------------------------------------------------------------------
-
 function parse<T extends z.ZodType>(
   schema: T,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each model-supplied argument is decoded by this schema before a builder uses it.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
 ): { ok: true; data: z.infer<T> } | { ok: false; message: string } {
   const parsed = schema.safeParse(args)
 
@@ -556,7 +534,6 @@ interface StoragePlace {
   code: string
 }
 
-/** The freezer-like unit or room the person named. */
 async function resolveStoragePlace(
   client: DataClient,
   workspaceId: string,
@@ -621,8 +598,8 @@ async function resolveStoragePlace(
 
 export async function buildBenchProposal(
   name: BenchProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Assistant tool arguments are untrusted; each selected operation immediately decodes its own schema.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<BenchProposalOutcome> {
   const { client, workspaceId } = context

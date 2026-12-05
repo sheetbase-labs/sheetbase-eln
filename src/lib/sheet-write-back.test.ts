@@ -120,7 +120,6 @@ async function snapshot<T>(wire: T): Promise<ComposedSheetSnapshot> {
   )
 }
 
-// PLAT-05 batching: a second Dataset-bound column on the same binding/row.
 const SECOND_FIELD = '40000000-0000-4000-8000-000000000010'
 const SECOND_COLUMN = '30000000-0000-4000-8000-000000000030'
 
@@ -200,8 +199,6 @@ function twoColumnDatasetWire(matched = true) {
   }
 }
 
-// GRID-02 mixed-authority rejection: a second writable binding with its own
-// Dataset, so a range operation can span two authoritative commit groups.
 const DATASET_B = '30000000-0000-4000-8000-000000000019'
 const ROW_B = '30000000-0000-4000-8000-000000000020'
 const RECORD_B = '30000000-0000-4000-8000-000000000021'
@@ -551,7 +548,7 @@ describe('composed Sheet write-back', () => {
       },
       clientWithRpc(rpc),
     )
-    // One grouped commit instead of one RPC per cell (plus GRID-02 validate).
+
     expect(rpc).toHaveBeenCalledTimes(2)
     expect(rpc).toHaveBeenCalledWith('commit_dataset_row_batch', {
       p_dataset_id: DATASET,
@@ -572,7 +569,7 @@ describe('composed Sheet write-back', () => {
       ],
       p_idempotency_key: expect.stringContaining(TOKEN),
     })
-    // GRID-02: the same batch shape is validated before the commit.
+
     expect(rpc).toHaveBeenNthCalledWith(1, 'validate_dataset_row_batch', {
       p_dataset_id: DATASET,
       p_expected_dataset_revision: 9,
@@ -653,7 +650,7 @@ describe('composed Sheet write-back', () => {
         clientWithRpc(rpc),
       ),
     ).rejects.toThrow('sheet_batch_validation_failed')
-    // The authoritative commit must not run when validation rejects.
+
     expect(rpc).not.toHaveBeenCalledWith(
       'commit_dataset_row_batch',
       expect.anything(),
@@ -702,7 +699,7 @@ describe('composed Sheet write-back', () => {
       },
       clientWithRpc(rpc),
     )
-    // GRID-02: one validate + one commit for the grouped batch.
+
     expect(rpc).toHaveBeenCalledTimes(2)
     expect(rpc).toHaveBeenCalledWith('commit_dataset_row_batch', {
       p_dataset_id: DATASET,
@@ -781,7 +778,7 @@ describe('composed Sheet write-back', () => {
       },
       clientWithRpc(rpc),
     )
-    // 4 cells → 1 validate + 1 commit with exactly 2 row entries (one per row).
+
     expect(rpc).toHaveBeenCalledTimes(2)
     expect(rpc).toHaveBeenCalledWith('commit_dataset_row_batch', {
       p_dataset_id: DATASET,
@@ -827,7 +824,7 @@ describe('composed Sheet write-back', () => {
         clientWithRpc(rpc),
       ),
     ).rejects.toBeInstanceOf(SheetMixedAuthorityWriteError)
-    // Nothing was attempted: no validate, no commit, no local mutation.
+
     expect(rpc).not.toHaveBeenCalled()
   })
 
@@ -893,8 +890,7 @@ describe('GRID-02 mixed-authority rejection', () => {
     ).rejects.toThrow(
       'Range operation rejected: it spans more than one authoritative target; nothing was written.',
     )
-    // Sequential per-dataset commits are no longer attempted: no validate,
-    // no commit, for either dataset.
+
     expect(rpc).not.toHaveBeenCalled()
   })
 

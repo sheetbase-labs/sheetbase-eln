@@ -204,7 +204,6 @@ import { prepareCanonicalWorkspaceWrite } from './canonical-workspace-write-poli
 
 const client = createDataClient()
 
-/** The types a person can pick for a column they add to a sheet. */
 const LOCAL_COLUMN_TYPES = [
   'text',
   'decimal',
@@ -217,41 +216,24 @@ const LOCAL_COLUMN_TYPES = [
 
 type LocalColumnType = (typeof LOCAL_COLUMN_TYPES)[number]
 
-/** GRID-04: keep persisted column widths inside the canonical 40–2000 range. */
 function clampColumnWidth(width: number): number {
   return Math.min(2_000, Math.max(40, Math.round(width)))
 }
 
-/**
- * EXP-04.4 — the selected cell, resolved to what an inspector needs: the
- * canonical column (carrying its `FieldDefinition`), the value the grid is
- * showing and the bound value's provenance. The host receives this from the
- * `onCellSelectionChange` callback rather than reaching into the grid, so the
- * grid contract stays the grid's.
- */
 export interface SheetCellSelection {
   column: CanonicalSheetGridColumn
-  /** The cell's resolved value (local, calculated or composed). */
+
   value: unknown
-  /** Bound provenance for the cell; null for local/calculated columns. */
+
   valueState: BoundValueState | null
-  /** Sheet Instance name, for the host's context line. */
+
   sheetName: string
-  /** 1-based row position, as the grid's row headers number it. */
+
   rowNumber: number
-  /**
-   * EXP-05.4: the row's stable identity. Cell conflicts are addressed by
-   * `row_key` + field id, so a selection can be matched to an open conflict
-   * without depending on display position.
-   */
+
   rowKey: string
 }
 
-/**
- * EXP-05.2 — per-cell presentation state supplied by the host, keyed by the
- * canonical row identity and column id (never by display position). The
- * Notebook uses it to paint `unsynced` on cells with a local draft.
- */
 export type SheetCellStateResolver = (cell: {
   instanceId: string
   rowId: string
@@ -272,16 +254,16 @@ export function CanonicalSheetWorkspace({
   instanceId: string
   projectId: string | null
   readOnly?: boolean
-  /** The sheet's name, at the start of its toolbar (notebook). */
+
   heading?: ReactNode
-  /** Badges and links after the name and its row count. */
+
   headingAside?: ReactNode
   commentId?: string
-  /** Opens the Paste data dialog once, for a sheet created to hold a paste. */
+
   openPasteOnLoad?: boolean
-  /** EXP-05.2: per-cell state (e.g. `unsynced`) resolved by the host. */
+
   cellState?: SheetCellStateResolver
-  /** EXP-04.4: notified when the selected cell changes. */
+
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
 }) {
   const { auth } = useRouteContext({ from: '__root__' })
@@ -324,11 +306,6 @@ export function CanonicalSheetWorkspace({
   )
 }
 
-/**
- * ASSIST-01 entry point: explains a write-back rejection in plain language,
- * grounded in the sheet pre-commit validation with a citation per rule hit.
- * Read-only — no mutation path.
- */
 function WriteBackExplain({
   failure,
 }: {
@@ -373,29 +350,28 @@ function useCanonicalWorkspaceSession({
   headingAside,
 }: {
   instance: SheetInstance
-  /** The sheet's name, at the start of its toolbar. */
+
   heading?: ReactNode
-  /** Badges and links after the name and its row count. */
+
   headingAside?: ReactNode
   projectId: string | null
   readOnly?: boolean
   commentActor?: Pick<CurrentContext, 'user' | 'workspace'> | null
   commentId?: string
   openPasteOnLoad?: boolean
-  /** EXP-05.2: per-cell state (e.g. `unsynced`) resolved by the host. */
+
   cellState?: SheetCellStateResolver
-  /** EXP-04.4: published on every change of the selected cell. */
+
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
 }) {
   const queryClient = useQueryClient()
   const instanceRef = useRef(instance)
-  // Stable grid callbacks read only committed props, never an abandoned
-  // concurrent render. Successful writes still advance this ref immediately.
+
   useLayoutEffect(() => {
     instanceRef.current = instance
   }, [instance])
   const composed = Boolean(instance.sourceDefinitionVersionId)
-  // Only the primary pane of a workspace edits; the others read.
+
   const paneReadOnly = usePaneReadOnly()
 
   const canWrite =
@@ -405,6 +381,11 @@ function useCanonicalWorkspaceSession({
     instance.lifecycle === 'active'
 
   const gridContainerRef = useRef<HTMLDivElement | null>(null)
+
+  const notifySelection = useRef<
+    (selection: SheetCellSelection | null) => void
+  >(() => undefined)
+
   const [gridHandle, setGridHandle] = useState<SheetbaseGridHandle | null>(null)
   const [activeInput, setActiveInput] = useState('')
 
@@ -429,14 +410,10 @@ function useCanonicalWorkspaceSession({
 
   const [pasting, setPasting] = useState(false)
 
-  // Which authoring panel is open under the toolbar; the table comes first.
   const [sheetTool, setSheetTool] = useState<
     'column' | 'calculation' | 'view' | null
   >(null)
 
-  // The Details view shows how the sheet is wired: owner bands, source
-  // badges, where an edit is saved, and the sheet's sources and upgrades. The
-  // everyday view keeps all of that out of the way. Remembered per device.
   const [details, setDetailsState] = useState(() =>
     readSheetPreference(SHEET_DETAILS_KEY),
   )
@@ -448,8 +425,6 @@ function useCanonicalWorkspaceSession({
 
   const [historyOpen, setHistoryOpen] = useState(false)
 
-  // Bench entry: one run at a time, as large fields above the grid.
-  // Remembered per device, like Details.
   const [benchEntry, setBenchEntryState] = useState(() =>
     readSheetPreference(SHEET_BENCH_KEY),
   )
@@ -470,14 +445,9 @@ function useCanonicalWorkspaceSession({
     col: 0,
   })
 
-  // SHEET-02.3: the local column whose Promote dialog is open, or null. The
-  // dialog is mounted only while a field is chosen, so its draft reason never
-  // leaks from one column to the next.
   const [promoteField, setPromoteField] =
     useState<SheetPromoteLocalField | null>(null)
 
-  // QA-156: a destructive menu action is held here until the shared
-  // confirmation dialog is answered.
   const [pendingDestructive, setPendingDestructive] = useState<{
     title: string
     description: string
@@ -485,38 +455,25 @@ function useCanonicalWorkspaceSession({
     run: () => void
   } | null>(null)
 
-  // QA-153: a returned promotion the scientist has acknowledged with "Keep
-  // local" stops being announced for this Sheet session (the promotion row
-  // itself is unchanged — the app has no server path to withdraw it).
   const [keptLocalFields, setKeptLocalFields] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
 
   const [writeStatus, setWriteStatus] = useState<string | null>(null)
 
-  // ASSIST-01: structured write-back rejection kept beside the status line
-  // so the Explain affordance can cite rule codes, rows and fields.
   const [writeBackFailure, setWriteBackFailure] = useState<{
     errors: Array<{ code: string; rowId?: string; fieldId?: string }>
     mixedAuthority: boolean
   } | null>(null)
 
-  // GRID-04: saved working view lives in localStorage per Sheet Instance and
-  // is re-validated against the active columns before restore (untrusted
-  // persisted state, Dataset Explorer saved-view pattern).
   const [savedViewExists, setSavedViewExists] = useState(() =>
     hasSavedSheetView(instance.id),
   )
 
-  // GRID-03: the shared Record picker serves both the toolbar link flow and
-  // record-picker cell edits. `cell` is set when the edit originated in a
-  // specific cell (the pick writes that cell's UUID); null means the toolbar
-  // link flow. The label map feeds the display renderer only — display never
-  // changes stored state.
   const [picker, setPicker] = useState<{
     modelKey: string
     cell: { row: number; col: number } | null
-    /** Grid-side editor handle when the pick originated in a cell. */
+
     editor?: SheetbaseGridRecordEditor
   } | null>(null)
 
@@ -541,16 +498,6 @@ function useCanonicalWorkspaceSession({
     (typeof errors)[number] | null
   >(null)
 
-  // GRID-05: explicit row windowing — the server caps one composition window
-  // at COMPOSED_SHEET_PAGE_SIZE rows and reports overflow via `hasMore`.
-  // Page count grows only through the visible "Load more" action. Each step
-  // fetches ONLY the newly requested window (offset = rows already loaded)
-  // by reusing the previous merged snapshot from the query cache — never
-  // pages 1..N again. Rows merge by stable rowKey (never positions), so
-  // pending edits and write-back attribution survive paging. The first
-  // window pins the authoritative revision; a concurrent change that moves
-  // the revision mid-paging restarts from offset 0 with a visible notice
-  // instead of silently duplicating or skipping rows.
   const [pageCount, setPageCount] = useState(1)
 
   const composition = useCanonicalWorkspaceComposition({
@@ -569,7 +516,6 @@ function useCanonicalWorkspaceSession({
     client,
   })
 
-  // Edits made offline wait on the device; show them where they will land.
   const offlineEdits = useOfflineEdits()
   const offlineEditsRef = useRef(offlineEdits)
   useLayoutEffect(() => {
@@ -590,10 +536,6 @@ function useCanonicalWorkspaceSession({
     [instance, composedSnapshot, calculations.data, offlineEdits.edits],
   )
 
-  // GRID-04: presentation (sort/filter/freeze/hide/widths/order) is local
-  // working state. It resequences the *display* columns only — the canonical
-  // matrix, row identity and write attribution are untouched, and the Dataset
-  // explorer / ChartSpec analysis filters are entirely separate surfaces.
   const presentation = instance.state.presentation
 
   const matrix = useMemo(
@@ -623,8 +565,6 @@ function useCanonicalWorkspaceSession({
     peopleRef.current = people
   }, [people])
 
-  // A link column holds record ids. Look up the records the sheet shows so a
-  // cell reads SMP-2231, not a UUID, whether or not the column can be edited.
   const linkedIds = useMemo(
     () =>
       linkedRecordIds(
@@ -639,8 +579,7 @@ function useCanonicalWorkspaceSession({
 
   const linkedLabels = useRecordLinkLabels(linkedIds).data
   const [labelsVersion, setLabelsVersion] = useState(0)
-  // QA-156: the grid's latest selection report, so a menu action confirmed
-  // later still clears what the user selected.
+
   const selectionRef = useRef<SheetbaseGridSelection | null>(null)
   const compositionRef = useRef<ComposedSheetSnapshot | null>(composedSnapshot)
   useLayoutEffect(() => {
@@ -671,10 +610,6 @@ function useCanonicalWorkspaceSession({
   const selectedColumn = matrix.columns.at(selected.col)
   const selectedRowKey = matrix.rowKeys.at(selected.row)
 
-  // QA-153: a promotion request that is still pending (or already approved and
-  // waiting to be applied) is otherwise invisible on the Sheet — only a
-  // returned one was announced. The read is the same `column_promotions`
-  // query the returned banner uses, so the two surfaces share one answer.
   const promotions = useQuery({
     queryKey: [
       'column-promotions',
@@ -696,24 +631,13 @@ function useCanonicalWorkspaceSession({
       (row) => row.rowKey === selectedRowKey,
     )?.values[selectedColumn?.id ?? ''] ?? null
 
-  // EXP-04.4: the grid's selection only names a row and column, so the value
-  // and bound provenance are resolved here and published to the host. The host
-  // (the Notebook inspector) describes the cell from these facts; it never
-  // reads grid internals.
-  //
-  // `commentSelection` holds the grid's own selection report (it also addresses
-  // Sheet comments) and is only ever set by that callback, whereas the editor's
-  // default cursor is just where a fresh Sheet starts. So an untouched Sheet
-  // publishes nothing — the inspector keeps describing the record — and a
-  // deselect or unmount publishes null so stale facts never survive.
   const selectedCellValue = matrix.data[selected.row]?.[selected.col] ?? null
   useEffect(() => {
+    notifySelection.current = onCellSelectionChange ?? (() => undefined)
+
     if (!onCellSelectionChange) return
-    // Synchronize the notebook inspector after committed async values/provenance.
-    // useNotebookCellFacts keeps these as inspector-only facts; its stable callback
-    // does not feed selection or matrix inputs back into this workspace.
-    // react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent
-    onCellSelectionChange(
+
+    notifySelection.current(
       commentSelection && selectedColumn
         ? {
             column: selectedColumn,
@@ -726,7 +650,7 @@ function useCanonicalWorkspaceSession({
         : null,
     )
 
-    return () => onCellSelectionChange(null)
+    return () => notifySelection.current(null)
   }, [
     onCellSelectionChange,
     commentSelection,
@@ -747,9 +671,6 @@ function useCanonicalWorkspaceSession({
       client,
     })
 
-  // EXP-05.4: reaching a conflict means selecting its cell, which is what the
-  // inspector renders against. Reveal through the grid's own handle so the
-  // selection callback and reveal stay the grid's contract.
   function revealFirstConflict() {
     const first = openConflicts.at(0)
 
@@ -774,17 +695,10 @@ function useCanonicalWorkspaceSession({
 
   const mutateLocalAsync = localMutate.mutateAsync
 
-  /**
-   * Both write paths send the revision they read from `instanceRef`, so a
-   * sibling write landing first makes the server answer 'stale'. Re-read the
-   * authoritative instance and adopt its revision before retrying.
-   */
   const refreshInstanceForRetry = useCallback(async (): Promise<boolean> => {
     const fresh = await queryClient.fetchQuery({
       queryKey: ['sheet-instance', instance.id],
-      // The client default is a 30s staleTime, which would hand back the same
-      // revision that just got rejected: the retry only means anything if it
-      // reads the server's current revision.
+
       staleTime: 0,
       queryFn: () => fetchSheetInstance(instance.id, sheetInstanceDataClient),
     })
@@ -795,11 +709,6 @@ function useCanonicalWorkspaceSession({
     return true
   }, [instance.id, queryClient])
 
-  /**
-   * Without a connection, keep the typed cells (and any row they start) on the
-   * device to send later, instead of failing the write. Returns true when they
-   * were kept. Changes to the columns themselves need the server.
-   */
   const keepCellsOnDevice = useCallback(
     async (
       cells: Array<{
@@ -845,12 +754,11 @@ function useCanonicalWorkspaceSession({
         }
       }
 
-      for (const [rowKey, values] of fresh) {
-        // putEdit reads/assigns/replaces the shared scope array. Parallel rows
-        // overwrite each other; canonical-workspace-offline.test.ts proves it.
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop
-        await offline.queueSheetRow(sheet, { rowKey, values })
-      }
+      await Promise.all(
+        [...fresh].map(([rowKey, values]) =>
+          offline.queueSheetRow(sheet, { rowKey, values }),
+        ),
+      )
 
       if (existing.length > 0) await offline.queueSheetCells(sheet, existing)
       void requestBackgroundSync()
@@ -917,8 +825,6 @@ function useCanonicalWorkspaceSession({
 
         return next
       } catch (error) {
-        // The request never reached the server (the connection dropped between
-        // the last event and this write): keep the cells instead of losing them.
         if (
           error instanceof TypeError &&
           offlineEditsRef.current.canQueue &&
@@ -932,17 +838,22 @@ function useCanonicalWorkspaceSession({
           const known = new Set(matrixRef.current.rowKeys)
           const existing = cells.filter((cell) => known.has(cell.rowKey))
 
-          for (const cell of cells.filter((item) => !known.has(item.rowKey))) {
-            // The same scope read/assign/replace must finish before the next row.
-            // canonical-workspace-offline.test.ts reproduces the parallel loss.
-            // react-doctor-disable-next-line react-doctor/async-await-in-loop
-            await offlineEditsRef.current.queueSheetRow(sheet, {
-              rowKey: cell.rowKey,
-              values: {
-                [cell.fieldId]: pipelineJsonValueSchema.parse(cell.value),
-              },
-            })
-          }
+          await Promise.all(
+            cells.flatMap((cell) =>
+              known.has(cell.rowKey)
+                ? []
+                : [
+                    offlineEditsRef.current.queueSheetRow(sheet, {
+                      rowKey: cell.rowKey,
+                      values: {
+                        [cell.fieldId]: pipelineJsonValueSchema.parse(
+                          cell.value,
+                        ),
+                      },
+                    }),
+                  ],
+            ),
+          )
 
           if (existing.length > 0) {
             await offlineEditsRef.current.queueSheetCells(
@@ -960,12 +871,6 @@ function useCanonicalWorkspaceSession({
           return current
         }
 
-        // GRID-04 review fix: a committed cell reads the same expected revision
-        // a concurrent working-view write reads, so a stale rejection means a
-        // sibling write landed first — not that the value is bad. Re-read the
-        // instance and retry once so the typed value is not dropped.
-        // The server says SB073 "revision conflict" for this; older paths said
-        // "stale".
         if (attempt === 0 && isOfflineReplayOverlap(error)) {
           if (await refreshInstanceForRetry()) {
             return persistLocalCellsNow(cells, extra, attempt + 1)
@@ -978,11 +883,6 @@ function useCanonicalWorkspaceSession({
     [keepCellsOnDevice, mutateLocalAsync, refreshInstanceForRetry],
   )
 
-  /**
-   * Local writes go one at a time. Each sends the revision the one before it
-   * left, so a paste straight after a typed cell no longer races it with the
-   * same expected revision and comes back refused.
-   */
   const localWrites = useRef<Promise<unknown> | null>(null)
 
   const persistLocalCells = useCallback(
@@ -1000,11 +900,6 @@ function useCanonicalWorkspaceSession({
     [persistLocalCellsNow],
   )
 
-  // GRID-04: presentation writes go through the existing sheet-instance state
-  // mutation path (`update_sheet_instance` with an expected revision), which
-  // is the same optimistic-revision contract the rest of the editor uses. The
-  // server rejects any change to localFields/localValues here, so a
-  // presentation write can never smuggle scientific data changes through.
   const persistPresentation = useCallback(
     async (
       patch: Partial<SheetPresentation>,
@@ -1023,14 +918,13 @@ function useCanonicalWorkspaceSession({
           sheetInstanceDataClient,
         )
 
-        instanceRef.current = next
-        queryClient.setQueryData(['sheet-instance', instance.id], next)
+        if (next.revision >= instanceRef.current.revision) {
+          instanceRef.current = next
+          queryClient.setQueryData(['sheet-instance', instance.id], next)
+        }
 
         return true
       } catch (error) {
-        // GRID-04 review fix: rapid view controls read the same expected
-        // revision, so a stale-revision rejection would silently drop the
-        // second write. Re-read the authoritative instance and retry once.
         if (
           attempt === 0 &&
           error instanceof Error &&
@@ -1062,7 +956,6 @@ function useCanonicalWorkspaceSession({
       activeFields.map((item) => item.key),
     )
 
-    // A File column links each cell to an uploaded file.
     const field =
       columnType === 'file'
         ? {
@@ -1102,10 +995,6 @@ function useCanonicalWorkspaceSession({
     setColumnLabel('')
   }
 
-  /**
-   * Bring a pasted table in as local text columns and rows, in groups the
-   * server accepts, so a paste is one visible step however long it is.
-   */
   async function pasteTable(table: PastedTable) {
     setPasting(true)
 
@@ -1126,36 +1015,45 @@ function useCanonicalWorkspaceSession({
         Math.min(200, Math.floor(1_000 / pastedFields.length)),
       )
 
-      for (let start = 0; start < table.rows.length; start += perGroup) {
-        const group = table.rows.slice(start, start + perGroup)
+      const groups = Array.from(
+        { length: Math.ceil(table.rows.length / perGroup) },
+        (_, groupIndex) => {
+          const start = groupIndex * perGroup
+          const group = table.rows.slice(start, start + perGroup)
 
-        const rows = group.map(() => ({
-          kind: 'local' as const,
-          rowKey: crypto.randomUUID(),
-        }))
+          const rows = group.map(() => ({
+            kind: 'local' as const,
+            rowKey: crypto.randomUUID(),
+          }))
 
-        const cells = group.flatMap((values, rowIndex) =>
-          values.map((value, column) => ({
-            rowKey: rows[rowIndex].rowKey,
-            fieldId: pastedFields[column].fieldId,
-            value: value === '' ? null : value,
-          })),
-        )
+          const cells = group.flatMap((values, rowIndex) =>
+            values.map((value, column) => ({
+              rowKey: rows[rowIndex].rowKey,
+              fieldId: pastedFields[column].fieldId,
+              value: value === '' ? null : value,
+            })),
+          )
 
-        // Each batch consumes/advances instanceRef's authoritative revision;
-        // the first also creates the fields required by subsequent batches.
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop
-        await persistLocalCells(cells, {
-          fieldChanges:
-            start === 0
-              ? pastedFields.map((field) => ({
-                  operation: 'add' as const,
-                  field,
-                }))
-              : undefined,
-          rows,
-        })
-      }
+          return { start, cells, rows }
+        },
+      )
+
+      await groups.reduce<Promise<void>>(
+        (previous, { start, cells, rows }) =>
+          previous.then(async () => {
+            await persistLocalCells(cells, {
+              fieldChanges:
+                start === 0
+                  ? pastedFields.map((field) => ({
+                      operation: 'add' as const,
+                      field,
+                    }))
+                  : undefined,
+              rows,
+            })
+          }),
+        Promise.resolve(),
+      )
 
       setPasteOpen(false)
       setWriteStatus(
@@ -1184,9 +1082,6 @@ function useCanonicalWorkspaceSession({
     const nextValues = { ...current.state.localValues }
     delete nextValues[rowKey]
 
-    // QA-155: the grid removes the row as soon as the preflight allows it, so a
-    // refused delete has to say so — otherwise the row silently reappears on
-    // the next read with no explanation.
     try {
       const next = await updateSheetInstance(
         current.id,
@@ -1225,9 +1120,6 @@ function useCanonicalWorkspaceSession({
     })
   }
 
-  // GRID-04 — saved working views. The snapshot is the presentation object
-  // only: sorts, filters, freeze, hidden columns, widths, order, density. It
-  // never carries scientific values, definitions or analysis specs.
   function saveView() {
     saveSheetView(instance.id, instanceRef.current.state.presentation)
     setSavedViewExists(true)
@@ -1237,9 +1129,6 @@ function useCanonicalWorkspaceSession({
   function restoreView() {
     const raw = loadSheetView(instance.id)
 
-    // Validate against the canonical column set, not the display matrix:
-    // columns the view itself hides are absent from the display matrix but
-    // remain restorable canonical columns.
     const columnIds = new Set(
       canonicalMatrix.columns.map((column) => column.id),
     )
@@ -1346,9 +1235,7 @@ function useCanonicalWorkspaceSession({
     },
     onSuccess: (next) => {
       queryClient.setQueryData(['sheet-instance', instance.id], next)
-      // QA-157: the label is part of the request, so it is cleared with the
-      // formula it names — the next calculation must not inherit the last
-      // one's label.
+
       setFormula('')
       setFormulaLabel('')
       setFormulaQuantityColumn('')
@@ -1361,8 +1248,6 @@ function useCanonicalWorkspaceSession({
 
       if (!snapshot) return
 
-      // PLAT-05: one grouped dispatch per dataset/record instead of one RPC
-      // per cell — a multi-cell paste over bound columns is a single batch.
       const cells = Object.entries(pendingValues).flatMap(
         ([rowKey, rowCells]) =>
           Object.entries(rowCells).map(([columnId, value]) => ({
@@ -1417,8 +1302,6 @@ function useCanonicalWorkspaceSession({
     },
     onError: (error) => {
       if (error instanceof SheetBatchValidationError) {
-        // GRID-02: the server rejected the batch before any authoritative
-        // write. Surface the canonical reason; nothing was committed.
         setWriteStatus(
           t('notebook.canonicalSheetWorkspace.writeBackRejected', {
             code: error.errors[0]?.code ?? 'validation_failed',
@@ -1430,10 +1313,6 @@ function useCanonicalWorkspaceSession({
       }
 
       if (error instanceof SheetMixedAuthorityWriteError) {
-        // GRID-02: the range operation spanned more than one authoritative
-        // target and was rejected before any write. Keep the pending values
-        // so the scientist can split the edit; do not claim all-or-nothing
-        // semantics that were never attempted.
         setWriteStatus(error.message)
         setWriteBackFailure({ errors: [], mixedAuthority: true })
 
@@ -1493,9 +1372,7 @@ function useCanonicalWorkspaceSession({
       queryClient.invalidateQueries({
         queryKey: ['composed-sheet', instance.id],
       }),
-    // QA-154: the picker closes on pick, so a refused link would otherwise
-    // look like it worked. The refusal is stated where the other write
-    // reports are (and the cell keeps its previous value).
+
     onError: (error) =>
       setWriteStatus(
         (error instanceof Error ? error.message : null) ??
@@ -1539,8 +1416,7 @@ function useCanonicalWorkspaceSession({
       queryClient.invalidateQueries({
         queryKey: ['composed-sheet', instance.id],
       }),
-    // QA-154: the create form closes on submit, so a refused create-and-link
-    // is reported here instead of looking like it succeeded.
+
     onError: (error) =>
       setWriteStatus(
         (error instanceof Error ? error.message : null) ??
@@ -1561,9 +1437,6 @@ function useCanonicalWorkspaceSession({
     deleteLocalRowAtRef.current = deleteLocalRowAt
   })
 
-  // COMP-06.2: the engine's own row menu drives insert/delete. A bound Sheet
-  // only owns local rows, so bound rows fail the delete preflight; the host
-  // persists the change and the rebuilt rows flow back through `rows`.
   const handleBeforeRowsRemove = useCallback(
     (rowIndex: number) => {
       if (!canWrite) return false
@@ -1586,9 +1459,6 @@ function useCanonicalWorkspaceSession({
     [],
   )
 
-  // COMP-06 step 1: the caller speaks Sheetbase terms only. Validation, write
-  // attribution and presentation persistence stay here; the wrapper maps the
-  // neutral callbacks onto the rendering engine.
   const sheetColumns = useMemo(
     () =>
       matrix.columns.map((column) =>
@@ -1601,7 +1471,7 @@ function useCanonicalWorkspaceSession({
           peopleChoices,
         ),
       ),
-    // `labelsVersion` rebuilds the columns when linked records' names arrive.
+
     [matrix, canWrite, details, labelsVersion, people, peopleChoices],
   )
 
@@ -1638,11 +1508,9 @@ function useCanonicalWorkspaceSession({
     [matrix],
   )
 
-  // Save state per change, shown with Show changes.
   const writeMarks = useCellWriteMarks()
   const trackWrite = writeMarks.track
 
-  // Show changes: off by default, for anyone, in any state.
   const sheetChanges = useSheetChanges({
     instanceId: instance.id,
     revision: instance.revision,
@@ -1655,8 +1523,6 @@ function useCanonicalWorkspaceSession({
   const { showChanges, cellBefore: recordedBefore } = sheetChanges
   const { writeFor } = writeMarks
 
-  // A change still saving, or that failed, shows its old value struck
-  // through like a recorded one.
   const cellBefore = useMemo(() => {
     if (!showChanges) return undefined
 
@@ -1670,8 +1536,6 @@ function useCanonicalWorkspaceSession({
     }
   }, [showChanges, recordedBefore, writeFor, matrix])
 
-  // Show changes: every changed cell carries its own save mark. A cell
-  // changed today is saved; one still writing, or that failed, says so.
   const cellMark = useMemo(() => {
     if (!showChanges) return undefined
 
@@ -1686,12 +1550,6 @@ function useCanonicalWorkspaceSession({
     }
   }, [showChanges, cellBefore, writeFor, matrix])
 
-  // GRID-02/GRID-03: every write source — bulk paste/fill/clear and single
-  // typed edits alike — is coerced and validated against the typed column
-  // contract before the grid applies anything. An invalid value rejects the
-  // whole change, so the cell visibly keeps its previous value and the
-  // canonical reason is announced: the visible grid can never diverge from
-  // the authoritative state.
   const handleBeforeCellsChange = useCallback(
     (changes: SheetbaseGridCellChange[], source: SheetbaseGridWriteSource) => {
       const decision = prepareCanonicalWorkspaceWrite({
@@ -1753,9 +1611,7 @@ function useCanonicalWorkspaceSession({
         }
 
         const value = parseSheetStoredCell(column.field, change.next)
-        // GRID-03 safety net: beforeChange already rejected and reverted
-        // invalid values for every write source, so this branch only fires if
-        // a change reaches the change handler without passing through it.
+
         const invalid = sheetWriteError(column, value)
 
         if (invalid) {
@@ -1822,14 +1678,8 @@ function useCanonicalWorkspaceSession({
 
   const selectionKeyRef = useRef<string | null>(null)
 
-  // GRID-04: selection is stored in physical coordinates so delete, provenance
-  // and status resolve the column/row the user actually selected, whatever the
-  // current sort/filter/move state is.
   const handleSelectionChange = useCallback(
     (selection: SheetbaseGridSelection | null) => {
-      // The grid re-announces an unchanged selection whenever it re-renders;
-      // storing it again as a new object re-renders the grid in turn, so an
-      // identical selection is ignored.
       const key = selection ? JSON.stringify(selection) : null
 
       if (key === selectionKeyRef.current) return
@@ -1839,7 +1689,7 @@ function useCanonicalWorkspaceSession({
 
       if (!selection) return
       setActiveInput(selection.input ?? '')
-      // Bench entry follows the run picked in the grid.
+
       setBenchRow(null)
 
       const columnIndex = matrixRef.current.columns.findIndex(
@@ -1854,7 +1704,6 @@ function useCanonicalWorkspaceSession({
     [],
   )
 
-  // GRID-04: persist resized column widths (presentation state only).
   const handleColumnResize = useCallback(
     (columnId: string, newSize: number) => {
       const current = instanceRef.current.state.presentation.columnWidths
@@ -1865,9 +1714,6 @@ function useCanonicalWorkspaceSession({
     [persistPresentation],
   )
 
-  // GRID-04: persist the new column order as stable column IDs. The wrapper
-  // resets its own visual index map afterwards (`resetColumnOrderOnChange`),
-  // so the rebuilt rows already carry the persisted order.
   const handleColumnOrderChange = useCallback(
     (columnIds: string[]) => {
       void persistPresentation({ columnOrder: columnIds })
@@ -1875,9 +1721,6 @@ function useCanonicalWorkspaceSession({
     [persistPresentation],
   )
 
-  // GRID-04: sorting and filtering are visual only; the wrapper owns the
-  // engine conversion, the caller persists stable ids and skips identical
-  // restores so a replayed view never re-writes state.
   const handleSortsChange = useCallback(
     (sorts: SheetbaseGridSort[]) => {
       if (
@@ -1892,8 +1735,6 @@ function useCanonicalWorkspaceSession({
 
   const handleFiltersChange = useCallback(
     (filters: SheetbaseGridFilter[]) => {
-      // Column-menu Apply moves that column's filter to the end. Unlike sort
-      // precedence, conjunction order does not change the working view.
       const next = [...filters].sort((a, b) =>
         a.columnId.localeCompare(b.columnId),
       )
@@ -1908,8 +1749,6 @@ function useCanonicalWorkspaceSession({
     [persistPresentation],
   )
 
-  // GRID-03: editing a record-picker cell opens the shared Record picker
-  // scoped to the column's own relationship target.
   const handleOpenRecordPicker = useCallback(
     (
       cell: { rowIndex: number; columnIndex: number; columnId: string },
@@ -1942,11 +1781,6 @@ function useCanonicalWorkspaceSession({
     setWriteStatus(t('notebook.canonicalSheetWorkspace.nothingToClearThe'))
   }, [])
 
-  // QA-156: "Clear contents" is a destructive bulk write, so the menu asks
-  // first. The clear is built from the grid's own selection report and flows
-  // through the same change pipeline as every other write (editable check,
-  // parse, validate, then the authoritative local or write-back target),
-  // skipping cells that are already empty.
   const clearSelectedCells = useCallback(() => {
     const current = matrixRef.current
     const selection = selectionRef.current
@@ -1988,8 +1822,6 @@ function useCanonicalWorkspaceSession({
         if (rowIndex === undefined) continue
         const previous = current.data[rowIndex]?.[columnIndex] ?? null
 
-        // The engine skips cells that are already empty; clearing one again
-        // would write nothing.
         if (previous === null || previous === '') continue
         changes.push({ rowIndex, rowId, columnId, previous, next: '' })
       }
@@ -2055,11 +1887,7 @@ function useCanonicalWorkspaceSession({
           void persistPresentation({ hiddenColumnIds: [...hidden] })
         },
       },
-      // SHEET-02.3: promotion is offered only for a column the Sheet owns.
-      // The engine hides an entry whose `disabled` is true, and the menu is
-      // opened for the column the grid has just selected, so the entry is
-      // shown for an active local column and for no other kind. `onSelect`
-      // still checks the column it is handed rather than trusting the gate.
+
       {
         id: 'promote-column',
         label: t('notebook.canonicalSheetWorkspace.promoteColumnLabel'),
@@ -2109,7 +1937,7 @@ function useCanonicalWorkspaceSession({
         id: 'delete-row',
         label: t('notebook.canonicalSheetWorkspace.deleteLocalRowLabel'),
         disabled: () => !canWrite,
-        // QA-156: deleting a local row is destructive and was immediate.
+
         onSelect: () =>
           setPendingDestructive({
             title: t('notebook.canonicalSheetWorkspace.title'),
@@ -2124,8 +1952,7 @@ function useCanonicalWorkspaceSession({
         id: 'delete-column',
         label: t('notebook.canonicalSheetWorkspace.retireLocalColumnLabel'),
         disabled: () => !canWrite,
-        // QA-156: retiring a column changes what the Sheet can hold, so it is
-        // confirmed like the row delete beside it.
+
         onSelect: () =>
           setPendingDestructive({
             title: t(
@@ -2148,8 +1975,7 @@ function useCanonicalWorkspaceSession({
         id: 'clear-contents',
         label: t('notebook.canonicalSheetWorkspace.clearContentsLabel'),
         disabled: () => !canWrite,
-        // QA-156: the previous entry was a bare string the grid wrapper drops,
-        // so it never reached the menu; this one is a real, confirmed action.
+
         onSelect: () =>
           setPendingDestructive({
             title: t(
@@ -2402,7 +2228,6 @@ function useCanonicalWorkspaceSession({
 const SHEET_DETAILS_KEY = 'sheetbase.sheet.details'
 const SHEET_BENCH_KEY = 'sheetbase.sheet.bench'
 
-/** Whether this device last left sheets with this view switched on. */
 function readSheetPreference(key: string): boolean {
   try {
     return globalThis.localStorage.getItem(key) === 'on'
@@ -2420,7 +2245,6 @@ function writeSheetPreference(key: string, on: boolean): void {
   }
 }
 
-/** The table's one save line, from the writes this sheet has in flight. */
 function sheetSaveState(input: {
   canWrite: boolean
   readOnly: boolean
@@ -2448,7 +2272,6 @@ function useCanonicalWorkspace() {
   return session
 }
 
-/** Instance identity owns the editor session, including paging and drafts. */
 export function CanonicalSheetEditor(
   props: Parameters<typeof useCanonicalWorkspaceSession>[0],
 ) {
@@ -2542,7 +2365,6 @@ function CanonicalWorkspaceToolbar() {
   )
 }
 
-/** Document or Bench entry: how a run is typed. */
 function SheetEntryModeSwitch() {
   const { canWrite, matrix, benchEntry, setBenchEntry } =
     useCanonicalWorkspace()
@@ -2577,7 +2399,6 @@ function SheetEntryModeSwitch() {
   )
 }
 
-/** What is on right now: write back, active filters, hidden columns. */
 function SheetToolbarChips() {
   const {
     composed,
@@ -2618,8 +2439,6 @@ function SheetToolbarChips() {
   )
 }
 
-/** Show changes and Columns, shown above phone width. */
-/** Filters, on every width: the same filters the column menus set. */
 function SheetFilters({ compact = false }: { compact?: boolean }) {
   const { sheetColumns, presentation, handleFiltersChange } =
     useCanonicalWorkspace()
@@ -2664,7 +2483,6 @@ function SheetViewSwitches() {
   )
 }
 
-/** The tools a sheet needs now and then, and the dialogs they open. */
 function CanonicalWorkspaceMoreMenu({ phone }: { phone: boolean }) {
   const {
     canWrite,
@@ -2765,9 +2583,6 @@ function CanonicalWorkspaceMoreMenu({ phone }: { phone: boolean }) {
     },
   ]
 
-  // Details, the steward's view of how the sheet is wired, always sits in
-  // More. On a phone the other view switches ride there too, so the toolbar
-  // stays one row.
   const detailsItem: SheetMoreItem = {
     id: 'details',
     label: details
@@ -2881,8 +2696,6 @@ function CanonicalWorkspaceBenchEntry() {
   const selectedIndex = commentSelection?.rowId
     ? matrix.rowKeys.indexOf(commentSelection.rowId)
     : -1
-  // The run on the strip: the one chosen here, else the grid's selected run,
-  // else the last run.
 
   const rowIndex = Math.min(
     benchRow ??
@@ -2919,7 +2732,6 @@ function CanonicalWorkspaceBenchEntry() {
 
         if (handleBeforeCellsChange(gridChanges, 'edit') === false) return
         handleCellsChange(gridChanges, 'edit')
-        // A new run saved: the strip offers the next new run.
 
         if (rowIndex >= rowCount) setBenchRow(rowCount + 1)
       }}
@@ -3273,8 +3085,6 @@ function CanonicalWorkspacePageStatus() {
   const { composition, composedSnapshot, matrix, setPageCount } =
     useCanonicalWorkspace()
 
-  // The header already counts the rows. This line speaks only while rows are
-  // loading, when more are left to fetch, or when the server has a notice.
   if (
     !composition.isLoading &&
     !composedSnapshot?.hasMore &&
@@ -3327,7 +3137,6 @@ function CanonicalWorkspacePageStatus() {
   )
 }
 
-/** The grid, with the change list under it and a cell's history beside it. */
 function CanonicalWorkspaceGridArea() {
   const {
     showChanges,
@@ -3352,7 +3161,6 @@ function CanonicalWorkspaceGridArea() {
     binding.kind === 'dataset' ? [binding] : [],
   )
 
-  // Asked for until the workspace says otherwise, as the amend dialog does.
   const general = useQuery({
     queryKey: workspaceGeneralQueryKey,
     queryFn: () => fetchWorkspaceGeneral(),
@@ -3376,8 +3184,6 @@ function CanonicalWorkspaceGridArea() {
         ? t('notebook.sheetComposition.fromDuplicate')
         : t('notebook.sheetComposition.fromAdHoc')
 
-  // The selected column when it is one of the sheet's own, else the first
-  // of them that can go to a dataset.
   const addToDataset = (columns: readonly CanonicalSheetGridColumn[]) => {
     const preferred = columns.find((column) => column.id === selectedColumn?.id)
 
@@ -3388,7 +3194,6 @@ function CanonicalWorkspaceGridArea() {
     if (field) setPromoteField(field)
   }
 
-  // Changes still saving, or that failed, lead the list with their state.
   const rows = useMemo(() => {
     if (writeMarks.pending.length === 0) return changeRows
 
@@ -3418,8 +3223,6 @@ function CanonicalWorkspaceGridArea() {
     return [...pending, ...changeRows]
   }, [writeMarks.pending, changeRows, matrix])
 
-  // One tree whether or not changes are shown, so switching them on keeps
-  // the grid (and its selection) mounted.
   return (
     <div className="flex min-h-0 shrink-0 flex-initial max-md:flex-col max-md:overflow-y-auto">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:flex-none">
@@ -3458,18 +3261,12 @@ function CanonicalWorkspaceGridArea() {
   )
 }
 
-/** Grid geometry, in pixels, from the engine's own rows and headers. */
 const GRID_ROW_PX = 28
 
 const GRID_HEADER_PX = 31
 
-/** The box's two border lines. */
 const GRID_BOX_EXTRA_PX = 2
 
-/**
- * Comment on selection (Ctrl+Alt+M) from the grid itself, not only through the
- * sheet's menu. It applies only while a cell is selected and may be commented.
- */
 function useCommentSelectionShortcut(
   canComment: boolean | undefined,
   selection: { rowId?: string } | null | undefined,
@@ -3493,7 +3290,6 @@ function useCommentSelectionShortcut(
   useRegisterShortcuts(definitions)
 }
 
-/** The owner bands' height: none, one line, or two when they carry a description. */
 function gridBandHeight(
   columns: readonly { group?: string; groupDescription?: string }[],
 ): number {
@@ -3502,7 +3298,6 @@ function gridBandHeight(
   return columns.some((column) => column.groupDescription) ? 40 : 20
 }
 
-/** How tall the grid's box is to show every row without empty space. */
 function gridBoxHeight(rowCount: number, bandHeight: number): number {
   return (
     bandHeight + GRID_HEADER_PX + rowCount * GRID_ROW_PX + GRID_BOX_EXTRA_PX
@@ -3528,11 +3323,6 @@ function filterMatches(text: string, filter: SheetbaseGridFilter): boolean {
   }
 }
 
-/**
- * About how many rows the grid shows under the sheet's filters, so the box
- * shrinks with them. The grid does the real filtering; a near miss only
- * leaves the box a row too tall or scrolling.
- */
 function shownRowCount(
   rows: readonly SheetbaseGridRow[],
   columns: readonly SheetbaseGridColumn[],
@@ -3553,7 +3343,6 @@ function shownRowCount(
   ).length
 }
 
-/** Enter in a one-line field runs its row's action, as in a form. */
 function pressEnter(event: React.KeyboardEvent, run: () => void) {
   if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
   event.preventDefault()
@@ -3618,8 +3407,7 @@ function CanonicalWorkspaceGrid() {
         <div
           ref={gridContainerRef}
           className="mx-3.5 my-3 max-h-[var(--sheet-grid-max-h,70vh)] min-h-40 shrink overflow-hidden rounded-md border border-border max-md:mx-2 max-md:my-2"
-          // The box is as tall as its rows, as on the design board, and
-          // scrolls inside once it reaches the space it has.
+
           style={{
             height: gridBoxHeight(
               shownRowCount(sheetRows, sheetColumns, presentation.filters) +
@@ -3646,8 +3434,7 @@ function CanonicalWorkspaceGrid() {
             stretch="last"
             height="fill"
             spareRows={canWrite ? 1 : 0}
-            // EXP-04.2: the "New run" draft row is offered only where a run
-            // can actually start — a writable, active Sheet.
+
             appendRow={canWrite}
             columnWidth={(columnId) =>
               instanceRef.current.state.presentation.columnWidths[columnId]
@@ -3666,10 +3453,7 @@ function CanonicalWorkspaceGrid() {
             onCellsChange={handleCellsChange}
             onSelectionChange={handleSelectionChange}
             onReady={setGridHandle}
-            // EXP-05.2: the host's per-cell state, resolved to the grid's
-            // display row index via the canonical row identity.
-            // A value outside its field's range is flagged in danger text
-            // unless the host gives the cell a state of its own.
+
             cellState={(rowIndex, columnId) => {
               const hosted = cellState?.({
                 instanceId: instance.id,
@@ -3724,8 +3508,6 @@ function CanonicalWorkspacePromotionStatus() {
   return (
     <>
       {openConflicts.length > 0 ? (
-        // EXP-05.4: a Sheet-wide count, with a way to reach the first one —
-        // selecting its cell is what puts it in the inspector.
         <p className="flex flex-wrap items-center gap-2" role="status">
           <span>
             {t('notebook.canonicalSheetWorkspace.openConflicts', {
@@ -3781,7 +3563,6 @@ function CanonicalWorkspacePromotionStatus() {
   )
 }
 
-/** What is wrong with the selected value, in plain words, if anything. */
 function selectedBreach(
   matrix: CanonicalSheetGridMatrix,
   selected: { row: number; col: number },
@@ -3796,7 +3577,6 @@ function selectedBreach(
   )
 }
 
-/** The foot of the sheet: which cell, what is wrong with it, its comments. */
 function SelectedCellLine({
   label,
   breach,
@@ -3824,7 +3604,6 @@ function SelectedCellLine({
   )
 }
 
-/** The foot band's line for the selected cell, while Details is closed. */
 function SelectedCellFoot() {
   const {
     selectedColumn,
@@ -3834,7 +3613,6 @@ function SelectedCellFoot() {
     commentSelection,
   } = useCanonicalWorkspace()
 
-  // Nothing is named until a cell is picked: an untouched sheet has no line.
   if (!selectedColumn || !commentSelection) return null
 
   const note = commentAnnotations.find(
@@ -4065,11 +3843,6 @@ function CanonicalWorkspaceDialogs() {
   return (
     <>
       {selectedConflict ? (
-        // EXP-05.4: an open conflict on the selected cell is settled here —
-        // the panel shows both attributable edits and records the decision.
-        // Resolving refreshes the Sheet (held calculations) and the work-item
-        // list (the `cell_conflict` item), so neither keeps describing a
-        // conflict that is already decided.
         <CellConflictPanel
           conflict={selectedConflict}
           currentUserId={commentActor?.user.id ?? null}
@@ -4097,8 +3870,6 @@ function CanonicalWorkspaceDialogs() {
         />
       ) : null}
       {pendingDestructive ? (
-        // QA-156: one confirmation surface for the destructive menu actions
-        // (delete local row, retire local column, clear contents).
         <ConfirmDialog
           open
           onOpenChange={(open) => {
@@ -4138,8 +3909,6 @@ function CanonicalWorkspaceDialogs() {
         onApply={(table) => void pasteTable(table)}
       />
       {promoteField ? (
-        // SHEET-02.3: the column menu opens this dialog, so it carries no
-        // trigger of its own. Closing unmounts it, discarding the draft.
         <SheetPromote
           instanceId={instance.id}
           field={promoteField}
@@ -4151,13 +3920,10 @@ function CanonicalWorkspaceDialogs() {
             if (!next) setPromoteField(null)
           }}
           onSubmitted={() => {
-            // The promotion's state changed, so a banner for an earlier
-            // return must not outlive this request.
             void queryClient.invalidateQueries({
               queryKey: ['column-promotions'],
             })
-            // The promotions panel above the grid and the steward's Inbox read
-            // the same request, so they learn of it now, not on the next visit.
+
             void queryClient.invalidateQueries({
               queryKey: ['ui-port', 'column-promotions'],
             })
@@ -4177,7 +3943,6 @@ function CanonicalWorkspaceDialogs() {
   )
 }
 
-/** A File column's cell: upload a file from the device straight into it. */
 function SheetCellFileUpload({
   projectId,
   onUploaded,
@@ -4245,7 +4010,6 @@ function CanonicalWorkspaceRecords() {
   return (
     <>
       {canWrite && picker && picker.modelKey ? (
-        // Capped so the grid keeps its rows on screen while a picker is open.
         <div className="max-h-[45%] shrink-0 overflow-y-auto border-t">
           {picker.modelKey === FILE_MODEL_KEY && projectId ? (
             <SheetCellFileUpload
@@ -4273,21 +4037,12 @@ function CanonicalWorkspaceRecords() {
             error={search.error}
             onSearch={setQuery}
             onSelect={(result) => {
-              // Record the human label for the display renderer, then persist
-              // the canonical Record UUID. A cell-edit pick flows through the
-              // grid's own change pipeline (beforeChange → afterChange →
-              // parse → validate → authoritative target); the toolbar link
-              // flow keeps its dedicated write path. The server remains the
-              // authority on whether the Record exists and is accessible.
               recordLabelsRef.current[result.id] = {
                 identifier: result.identifier,
                 title: result.title,
               }
 
               if (picker.cell) {
-                // The backend owns the cell editor: commit through its own
-                // pre-commit gate so the picked id is validated and written
-                // like any other edit.
                 picker.editor?.commit(result.id)
               } else {
                 link.mutate(result.id)
@@ -4339,13 +4094,6 @@ function CanonicalWorkspaceRecords() {
   )
 }
 
-/**
- * NAV-02 — provenance line for the selected cell. Bound provenance resolves
- * to the canonical related object: Dataset provenance links to the Dataset
- * explorer, Record provenance to the owning Record — always via stable UUID
- * destinations from the canonical routes, never label-derived paths.
- */
-/** Where an edit to the selected cell goes, for the Details view. */
 function editWhere(input: {
   columnOrigin: 'bound' | 'local' | 'calculation'
   provenance: SheetProvenance
@@ -4384,10 +4132,6 @@ type SheetProvenance =
   | { kind: 'unmatched'; provenance: unknown }
   | null
 
-/**
- * The Details view's edit line: the selected cell, and where an edit to it is
- * written before anyone types. Bound cells link to their dataset or record.
- */
 export function SheetProvenanceLine({
   columnLabel,
   columnOrigin,
@@ -4401,13 +4145,13 @@ export function SheetProvenanceLine({
   columnLabel: string
   columnOrigin: 'bound' | 'local' | 'calculation'
   provenance: SheetProvenance
-  /** 1-based row, as the grid numbers it. */
+
   rowNumber?: number
   canWrite?: boolean
   editable?: boolean
-  /** The sheet revision an edit to a local column makes. */
+
   nextRevision?: number
-  /** The dataset's name and revision, as the column's header band shows it. */
+
   sourceLabel?: string
 }) {
   const source = provenance?.kind === 'present' ? provenance.provenance : null

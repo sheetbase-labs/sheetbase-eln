@@ -10,6 +10,7 @@ import { parse } from '#/lib/assistant-upkeep.server'
 import type { AssistantProposal } from '#/lib/assistant-proposals'
 import type { LakehouseSettings } from '#/lib/pipelines/remote/client'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
+import type { ToolArguments } from '../define.server'
 
 export type PipelineRemoteOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -35,8 +36,8 @@ export function pipelineRemoteProposalDefs(): ProviderToolDef[] {
 
 export async function buildPipelineRemoteProposal(
   name: PipelineRemoteProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<PipelineRemoteOutcome> {
   const { client, workspaceId } = context

@@ -9,10 +9,6 @@ import {
 import type { GatesState } from '#/components/notebook/gates'
 import type { RecordGate } from '#/lib/experiment-gates'
 
-/**
- * Gates between the parts of an experiment: a bar that says what has to be done
- * first, a part that is not open yet, and the dialog that sets the rule.
- */
 const gate = (extra: Partial<RecordGate> = {}): RecordGate => ({
   gateId: 'block:g1',
   kind: 'block',

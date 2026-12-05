@@ -1,15 +1,6 @@
 import { safeReturnTo } from '#/lib/create-context-search'
 import { z } from 'zod'
 
-/**
- * R5-SURF-04 — the flow's addressable state. The path identifies the retained
- * import file (the identity the commit path pins as `p_file_id`); the search
- * pins the same target the commit uses (Dataset, parser, mapping) plus the
- * experiment and instrument the receipt records. Everything the server needs
- * to re-derive validity is either on the file row or in these pins, so a link
- * reloads the same step with the same mapping, and the server stays the
- * authority on whether it is valid.
- */
 export interface ImportSearch {
   step?: 'map' | 'check'
   dataset?: string
@@ -19,9 +10,9 @@ export interface ImportSearch {
   map?: string
   sheet?: string
   units?: string
-  /** The project the import was started from (shared create-context param). */
+
   project?: string
-  /** An in-app path the finished or cancelled import goes back to. */
+
   returnTo?: string
 }
 
@@ -40,10 +31,8 @@ const searchSchema = z.object({
   returnTo: z.unknown().transform(safeReturnTo).optional(),
 })
 
-/** Parse the raw search record; unknown or malformed values are dropped. */
 export const parseImportSearch = searchSchema.parse.bind(searchSchema)
 
-/** Compact, URL-safe `source:field` pairs; skipped columns carry no pair. */
 export function serializeImportMapping(
   values: Record<string, string>,
   keepEmpty = false,

@@ -1,20 +1,18 @@
 # Working conventions
 
 These conventions keep names predictable across PostgreSQL, PostgREST, the
-application and tests. Follow them unless a decision record in
-`docs/knowledge/decisions/` says otherwise.
+application and tests. Follow them; the code, tests and this document are the
+record.
 
 ## Directory boundaries
 
-| Path              | Role                                                            | May import from     |
-| ----------------- | --------------------------------------------------------------- | ------------------- |
-| `src/`            | Production application. Only code here ships.                   | `src/` and packages |
-| `docs/knowledge/` | Product, design, roadmap, architecture, and decision authority. | Never imported      |
-| `docs/`           | Current implementation documentation and operational runbooks.  | Never imported      |
+| Path              | Role                                                           | May import from     |
+| ----------------- | -------------------------------------------------------------- | ------------------- |
+| `src/`            | Production application. Only code here ships.                  | `src/` and packages |
+| `docs/knowledge/` | Product, design, architecture, and decision authority.         | Never imported      |
+| `docs/`           | Current implementation documentation and operational runbooks. | Never imported      |
 
-Durable lessons from the retired UI-system prototype are recorded in
-`docs/knowledge/design/ui-system-v2.md`; the production components and current
-design contracts remain authoritative.
+The current design contracts are in [`docs/knowledge/DESIGN.md`](https://github.com/sheetbase-labs/sheetbase-eln/blob/main/docs/DESIGN.md).
 
 ## Database object naming
 
@@ -38,7 +36,7 @@ design contracts remain authoritative.
   PostgREST must never see. Nothing user-owned lives in `public`.
 - Exception: Better Auth core tables in `internal` keep Better Auth's quoted
   camelCase column names, because those tables implement Better Auth's
-  contract, not Sheetbase domain naming (see decision record 0003). The
+  contract, not Sheetbase domain naming. The
   exception never spreads to domain tables.
 
 ## REST resource naming

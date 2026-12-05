@@ -1,10 +1,3 @@
-/**
- * Waking runs that wait for a remote job. Part of the pipeline sweep: ask the
- * scheduler about every open job (src/lib/pipeline-hpc.server.ts), then put each
- * run whose job is done back in the queue. The worker runs it from its first
- * step again, like any run that resumes; the remote job step finds its job and
- * carries on with the answer, or fails the run with the reason.
- */
 import { sweepRemoteJobs } from './pipeline-hpc.server'
 import type {
   HpcQueryable,
@@ -24,7 +17,6 @@ export interface RemoteResumeReport extends RemoteSweepReport {
   resumed: number
 }
 
-/** Put a waiting run back to running and queue it. False when it was not waiting. */
 export async function resumeWaitingRun(
   conn: HpcQueryable,
   runId: string,
@@ -40,7 +32,6 @@ export async function resumeWaitingRun(
 
   const run = runs.at(0)
 
-  // A run with no person to act as cannot be queued; it stays as it is.
   if (!run || !run.actor_user_id) return false
 
   await conn.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
@@ -51,7 +42,6 @@ export async function resumeWaitingRun(
     }),
   ])
 
-  // The worker that put the run to wait may still hold its job for a moment.
   await conn.query(
     `UPDATE internal.pipeline_run_jobs
         SET state = 'done', finished_at = now(), claimed_by = NULL,
@@ -105,16 +95,16 @@ export async function wakeRemoteJobRuns(
   deps: RemoteJobDeps,
 ): Promise<RemoteResumeReport> {
   const report = await sweepRemoteJobs((fn) => transaction(connect, fn), deps)
-  let resumed = 0
 
-  for (const runId of report.ready) {
-    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Runs are woken one after another so the worker is nudged once, after the last.
-    const woke = await transaction(connect, (conn) =>
-      resumeWaitingRun(conn, runId),
-    ).catch(() => false)
+  const woken = await Promise.all(
+    report.ready.map((runId) =>
+      transaction(connect, (conn) => resumeWaitingRun(conn, runId)).catch(
+        () => false,
+      ),
+    ),
+  )
 
-    if (woke) resumed += 1
-  }
+  const resumed = woken.filter(Boolean).length
 
   if (resumed > 0) wakePipelineWorker()
 

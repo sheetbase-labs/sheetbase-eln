@@ -7,11 +7,6 @@ import { useHelp } from '#/lib/help'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 
-/**
- * Help centre frame: /help (index), /help/records, /help/shortcuts. Help
- * content is static and ships with the release; the release card reads what
- * varies per deployment.
- */
 export const Route = createFileRoute('/help')({
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
@@ -33,7 +28,6 @@ function HelpLayout() {
   )
 }
 
-/** Side card with the running release: used on every help page. */
 export function ReleaseCard() {
   const help = useHelp()
 

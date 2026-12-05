@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+
 import {
   ACCESS_DECIDE_TOOL,
   ACCESS_GRANT_TOOL,
@@ -41,13 +43,6 @@ import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { DataClient } from './data-client'
 import { WORKSPACE_ROLE_LABELS } from './workspace-admin'
 import type { ProviderToolDef } from './ai-providers/types'
-
-/**
- * Cards for people and the workspace (see `assistant-people.ts`). Each builder
- * finds the person, project, group or client the model named under the
- * signed-in person's own access, and returns a card that says exactly what
- * will change. Nothing is written here; the button calls the ordinary RPC.
- */
 
 export type PeopleOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -153,14 +148,12 @@ export function peopleProposalDefs(): ProviderToolDef[] {
 
 const fail = (message: string): PeopleOutcome => ({ ok: false, message })
 
-/** The readable name of every workspace role, by the role key the database stores. */
 const ROLE_LABELS = new Map<string, string>(
   Object.entries(WORKSPACE_ROLE_LABELS),
 )
 
 const roleLabel = (role: string): string => ROLE_LABELS.get(role) ?? role
 
-/** What each project access level is called in a card, by its key. */
 const LEVEL_LABELS = new Map<string, string>([
   ['owner', 'Owner'],
   ['editor', 'Editor'],
@@ -310,8 +303,8 @@ async function findGroup(
 
 export async function buildPeopleProposal(
   name: PeopleProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw tool arguments from the assistant; each case parses them with its own proposal schema before use.
-  args: unknown,
+
+  args: Record<string, z.core.util.JSONType>,
   context: LabToolContext,
 ): Promise<PeopleOutcome> {
   const { client, workspaceId } = context

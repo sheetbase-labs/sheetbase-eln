@@ -16,7 +16,6 @@ import {
   vapidAuthorization,
 } from './web-push.server'
 
-/** A phone, built from the other side of RFC 8291, to read what we send. */
 function makeDevice() {
   const ecdh = createECDH('prime256v1')
   ecdh.generateKeys()
@@ -98,7 +97,7 @@ describe('encryptPayload', () => {
     expect(body.subarray(16, 20).toString('hex')).toBe('00001000')
     expect(body[20]).toBe(65)
     expect(body[21]).toBe(0x04)
-    // header + key + message + delimiter + 16 byte tag
+
     expect(body.length).toBe(21 + 65 + 2 + 1 + 16)
   })
 

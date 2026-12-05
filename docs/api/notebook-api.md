@@ -7,7 +7,7 @@ RPCs handle multi-row operations and optimistic-concurrency checks. The
 browser never talks to PostgREST directly — `src/lib/data-client.ts` is the
 single client surface.
 
-Decision record 0015 fixes the vocabulary; `docs/development/database-access.md` covers
+The vocabulary is fixed here and in the notebook code; `docs/development/database-access.md` covers
 the RLS shape; this document maps notebook operations to HTTP.
 
 ## Resources
@@ -351,7 +351,7 @@ appends a row to `api.change_events`, workspace-scoped and ordered by a
 per-workspace gapless `sequence`. The pair `(workspace_id, sequence)` is the
 stable replay cursor. Events are written by `SECURITY DEFINER` AFTER
 triggers; request roles can read events only for their own workspace and can
-neither write nor forge them. See decision record 0016.
+neither write nor forge them.
 
 ### Event shape
 

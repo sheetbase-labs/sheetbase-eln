@@ -33,8 +33,6 @@ import { Highlight } from './highlight'
 const bodySchema = z.record(z.string(), z.json())
 
 const mocks = (() => {
-  // The palette's project scope comes from the projects list; the search RPC is
-  // mocked per test.
   const projects = [
     { id: 'project-a', title: 'Process Development' },
     { id: 'project-b', title: 'Analytics' },
@@ -120,8 +118,6 @@ const { dropSharedReads } = await import('#/lib/data-client')
 
 afterAll(() => vi.unstubAllGlobals())
 
-// `mod` is ⌘ on macOS, Ctrl elsewhere; pin the platform so the ⌘K binding is
-// exercised deterministically.
 beforeAll(() => {
   Object.defineProperty(window.navigator, 'platform', {
     value: 'MacIntel',
@@ -129,8 +125,6 @@ beforeAll(() => {
   })
 })
 
-// Files share a worker, and a later one would go on running as a Mac: the
-// notebook editor then reads Ctrl+A as a plain key and never selects its text.
 afterAll(() => {
   Reflect.deleteProperty(window.navigator, 'platform')
 })
@@ -146,7 +140,6 @@ function client() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } })
 }
 
-/** The palette plus a trigger, mirroring how the shell opens it. */
 function Harness({ onPalette }: { onPalette?: () => void }) {
   const [open, setOpen] = React.useState(false)
 
@@ -223,8 +216,7 @@ describe('SearchPalette frame (SHELL-03.4)', () => {
     await user.click(input)
     await user.keyboard('g')
     await user.keyboard('h')
-    // The palette is still open and no navigation fired: the registry ignored
-    // the keystrokes because the focused target is a text field.
+
     expect(input).toBe(document.activeElement)
     expect(screen.queryByRole('dialog')).toBeTruthy()
   })
@@ -303,8 +295,7 @@ describe('SearchPalette scope and suggestion (R5-SHELL-04)', () => {
     })
     const { user, input } = await openPalette()
     await user.type(input, 'SMP-224')
-    // The empty state names the correction with its type, sourced from the
-    // canonical did-you-mean boundary.
+
     expect(
       await screen.findByText('Did you mean', { exact: false }),
     ).toBeTruthy()
@@ -325,7 +316,7 @@ describe('SearchPalette scope and suggestion (R5-SHELL-04)', () => {
         expect.objectContaining({ p_include_archived: false }),
       ),
     )
-    // The header toggle (first "Include archived" control) flips the scope.
+
     await user.click(
       screen.getAllByRole('button', { name: 'Include archived' })[0],
     )
@@ -338,7 +329,6 @@ describe('SearchPalette scope and suggestion (R5-SHELL-04)', () => {
   })
 })
 
-/** A search row for a project record, in the wire shape the RPC returns. */
 const RECORD_ROW = {
   result_type: 'record',
   record_id: 'rec-1',
@@ -358,7 +348,6 @@ const RECORD_ROW = {
   total_count: 1,
 }
 
-/** A workspace-level template: it carries no project, so a project scope drops it. */
 const WORKSPACE_TEMPLATE_ROW = {
   ...RECORD_ROW,
   result_type: 'template',
@@ -370,7 +359,6 @@ const WORKSPACE_TEMPLATE_ROW = {
   deep_link: '/templates?protocol=tpl-1',
 }
 
-/** A sheet row: `api.search` fills identifier with the sheet's own id. */
 const SHEET_ROW = {
   ...RECORD_ROW,
   result_type: 'sheet',
@@ -448,7 +436,7 @@ describe('SearchPalette result labels and ranking (SRCH-02)', () => {
         '_blank',
         'noopener,noreferrer',
       )
-      // The shortcut resolves in a new tab, so the palette stays where it is.
+
       expect(screen.queryByRole('dialog')).toBeTruthy()
     } finally {
       open.mockRestore()
@@ -491,14 +479,12 @@ describe('SearchPalette result labels and ranking (SRCH-02)', () => {
     expect(row.textContent).not.toContain('<b>')
     expect(row.textContent).not.toContain('</b>')
     expect(row.textContent).not.toMatch(UUID_RE)
-    // The matched term is still emphasised, as the results page renders it.
+
     const emphasis = row.querySelector('mark')
     expect(emphasis?.textContent).toBe('Clarification')
   })
 
   it('puts the closest match above the section that would otherwise lead', async () => {
-    // The sheet is the higher canonical section but a weaker hit; ⌘K must offer
-    // the record the query matched best first.
     mocks.rpc.mockImplementation(async (name: string) =>
       name === 'search'
         ? [
@@ -516,7 +502,6 @@ describe('SearchPalette result labels and ranking (SRCH-02)', () => {
     expect(options[0].textContent).toContain('EXP-0142')
     expect(options[1].textContent).toContain('Clarification working sheet')
 
-    // Both rows are still grouped: the section order followed relevance.
     const headers = results
       .getAllByRole('presentation')
       .map((h) => h.textContent)
@@ -562,7 +547,7 @@ describe('SearchPalette failure, progress and scope (R5-SHELL-04)', () => {
     await user.type(input, 'plate')
 
     expect(await screen.findByText('Search couldn’t run')).toBeTruthy()
-    // A failed search is not a miss, so it never reads as one.
+
     expect(screen.queryByText(/No matches for/)).toBeNull()
 
     mocks.rpc.mockImplementation(async (name: string) => {
@@ -616,16 +601,13 @@ describe('SearchPalette failure, progress and scope (R5-SHELL-04)', () => {
       return []
     })
     const { user, input } = await openPalette()
-    // No page or create command is named like the query, so only the scope
-    // stands between the person and a match.
+
     await user.type(input, 'PT-0001')
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Search scope' }),
       'project-a',
     )
 
-    // The scope, not the query, removed the only match: the palette says so
-    // and offers the way out of it.
     expect(
       await screen.findByText('No matches in Process Development'),
     ).toBeTruthy()

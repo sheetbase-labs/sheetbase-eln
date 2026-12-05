@@ -1,11 +1,3 @@
-/**
- * The Instruments registry's presentational sections: the denied state, the
- * header and its tabs, the filter toolbar, the table (with its empty states)
- * and the footer.
- *
- * Each section reads the list model and reports intent back; none of them
- * fetch, filter or own the selection.
- */
 import { ListLoadError } from '#/components/ui/list-load-error'
 import { listFailed } from '#/lib/list-failed'
 import { Link } from '@tanstack/react-router'
@@ -32,7 +24,6 @@ import { RegisterInstrument } from './-instruments-register'
 import type { InstrumentsListModel } from './-instruments-model'
 import { tabLabels } from './-instruments-model'
 
-/** The registry when the workspace will not open it to this person. */
 export function InstrumentsDenied({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -58,7 +49,6 @@ export function InstrumentsDenied({ workspaceId }: { workspaceId: string }) {
   )
 }
 
-/** The page title, its two actions, and the tab row with each tab's count. */
 export function InstrumentsHeader({
   list,
   autoOpen,
@@ -104,8 +94,7 @@ export function InstrumentsHeader({
           ).map((key) => ({
             key,
             label: tabLabels[key],
-            // Usage is a different view of the instruments, not a filter of
-            // them: it sits apart at the far end.
+
             end: key === 'usage',
             count: query.isPending || key === 'usage' ? undefined : counts[key],
             link: {
@@ -123,7 +112,6 @@ export function InstrumentsHeader({
   )
 }
 
-/** Search and the column filter, in the list toolbar. */
 export function InstrumentsFilters({ list }: { list: InstrumentsListModel }) {
   const { search, navigate, filter, arrange } = list
 
@@ -145,7 +133,6 @@ export function InstrumentsFilters({ list }: { list: InstrumentsListModel }) {
   )
 }
 
-/** The table, its phone list, and what it says when there is nothing to show. */
 export function InstrumentsTable({ list }: { list: InstrumentsListModel }) {
   const {
     query,
@@ -189,9 +176,7 @@ export function InstrumentsTable({ list }: { list: InstrumentsListModel }) {
                 key: i.id,
                 id: i.displayId ?? i.id.slice(0, 8),
                 title: i.name,
-                // A phone has no table column for the registry state, so the row says
-                // whether the instrument can be booked rather than leaving that to the
-                // inspector or the Schedule page.
+
                 sub: [
                   intakeMethodLabel(i.intakeMethod),
                   i.location ?? t('library.instruments.list.noLocation'),
@@ -251,7 +236,6 @@ export function InstrumentsTable({ list }: { list: InstrumentsListModel }) {
   )
 }
 
-/** Nothing registered, or nothing in this tab: say which, and offer a way on. */
 function InstrumentsEmpty({ list }: { list: InstrumentsListModel }) {
   const { rows, search, tab, filtered, canManageInstruments } = list
 
@@ -311,7 +295,6 @@ function InstrumentsEmpty({ list }: { list: InstrumentsListModel }) {
   )
 }
 
-/** How many of the tab's instruments the search or filter hides. */
 export function InstrumentsFooter({ list }: { list: InstrumentsListModel }) {
   const { visible, counts, tab } = list
 

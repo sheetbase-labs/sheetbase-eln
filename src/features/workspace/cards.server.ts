@@ -23,13 +23,7 @@ import type {
   ProposalChange,
 } from '#/lib/assistant-proposals'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
-
-/**
- * Workspace cards (see `assistant.ts`). Each builder finds what the model
- * named under the signed-in person's own access and returns a card that says
- * exactly what will change. Nothing is written here; the button calls the
- * ordinary RPC, which checks the person's admin or settings access again.
- */
+import type { ToolArguments } from '../define.server'
 
 export type WorkspaceOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -109,8 +103,8 @@ const TABLE_LABELS: Record<(typeof STARTER_TABLE_KEYS)[number], string> = {
 
 export async function buildWorkspaceProposal(
   name: WorkspaceProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Each tool case parses raw input before using it or accessing data.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<WorkspaceOutcome> {
   const { client, workspaceId } = context

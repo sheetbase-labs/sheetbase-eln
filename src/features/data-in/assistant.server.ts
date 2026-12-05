@@ -1,4 +1,3 @@
-/** The tool that puts a dataset in a sheet, offered to the model as a card. */
 import {
   buildDataInProposal,
   dataInProposalDefs,

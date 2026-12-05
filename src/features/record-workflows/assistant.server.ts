@@ -1,4 +1,3 @@
-/** Record workflows for the model: a read that answers, and cards that move a record or change a workflow. */
 import {
   buildMoveRecordProposal,
   isMoveRecordProposalTool,

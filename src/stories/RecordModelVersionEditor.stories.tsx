@@ -4,25 +4,10 @@ import { RecordModelVersionEditor } from '#/components/models/record-model-versi
 import type { ModelFieldImpact } from '#/components/models/model-field-impact'
 import type { RecordModelVersion } from '#/lib/record-model-versions'
 
-/**
- * The draft field editor of a model version
- * (`src/components/models/record-model-version-editor.tsx`), as the Versions
- * screen mounts it in its inspector. Its props are the draft, what the change
- * would touch, which field keys are already published and whether a save is in
- * flight, so the stories set those directly: a draft that keeps two published
- * fields and adds one, a draft with no fields at all, and a save in progress.
- *
- * The editor needs no query context and no client: saving is the host's
- * (`onSave`), and nothing here writes.
- */
 const MODEL_ID = '10000000-0000-4000-8000-000000000001'
 const WORKSPACE_ID = '90000000-0000-4000-8000-000000000001'
 const PUBLISHED_ID = '00000000-0000-4000-8000-0000000000b3'
 
-/**
- * A draft v4: `cell_line` and `passage` were published in v3, so their keys are
- * locked; `viability` is new to this draft, so its key can still change.
- */
 const draft: RecordModelVersion = {
   id: '00000000-0000-4000-8000-0000000000b4',
   model_id: MODEL_ID,
@@ -82,7 +67,6 @@ const draft: RecordModelVersion = {
   published_at: null,
 }
 
-/** A fresh draft v1, before anything has been added to it. */
 const emptyDraft: RecordModelVersion = {
   ...draft,
   id: '00000000-0000-4000-8000-0000000000b1',
@@ -96,7 +80,7 @@ const impact: ModelFieldImpact = {
     { versionId: draft.id, version: 4, recordCount: 2 },
     { versionId: PUBLISHED_ID, version: 3, recordCount: 41 },
   ],
-  // Everything pinned behind the head version is what "also migrate" would move.
+
   migratableRecords: 41,
   templates: 1,
   sheets: 2,
@@ -126,10 +110,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/**
- * The draft as the inspector opens it: the published keys are locked with the
- * reason, the new field's key is free, and Save waits for a reason for change.
- */
 export const Draft: Story = {
   render: () => (
     <RecordModelVersionEditor
@@ -143,7 +123,6 @@ export const Draft: Story = {
   ),
 }
 
-/** A draft with nothing in it yet: add the first field, and no impact to weigh. */
 export const DraftNoFields: Story = {
   render: () => (
     <RecordModelVersionEditor
@@ -157,7 +136,6 @@ export const DraftNoFields: Story = {
   ),
 }
 
-/** A save in flight: every input is held disabled until the server answers. */
 export const Saving: Story = {
   render: () => (
     <RecordModelVersionEditor

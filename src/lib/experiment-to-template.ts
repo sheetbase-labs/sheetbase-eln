@@ -1,12 +1,3 @@
-/**
- * Saving an experiment as a notebook template.
- *
- * A template carries the writing, the method and the sheet structure, never the
- * data: checklists come back unchecked, sheets are taken only when they came
- * from a sheet definition, and anything that points at this experiment's own
- * results (charts, files, metrics, plate maps) is left out. The result says
- * what it left out, so the person is not surprised by a thinner template.
- */
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
@@ -19,7 +10,6 @@ import type { NotebookBlock } from '#/lib/notebook-data'
 import { sheetBlockInstanceId } from '#/lib/sheet-block'
 import { fetchSheetInstance } from '#/lib/sheet-instance-data'
 
-/** Block types that describe the method and carry no results. */
 const STRUCTURAL_TYPES = [
   'rich_text',
   'callout',
@@ -37,7 +27,7 @@ const isStructural = (type: string): type is StructuralType =>
 
 export interface TemplateDraft {
   configuration: NotebookTemplateConfiguration
-  /** Plain-language list of what was not carried over, with counts. */
+
   leftOut: string[]
 }
 
@@ -60,10 +50,8 @@ const LEFT_OUT_LABEL = new Map<string, string>([
   ['conclusion', 'conclusion'],
 ])
 
-/** Checklist items as the block stores them: one JSON object per row. */
 const checklistItemsSchema = z.array(z.record(z.string(), z.json()))
 
-/** A checklist block, re-emitted with every item unchecked. */
 function checklistPayload(
   block: Pick<NotebookBlock, 'type' | 'payload'>,
 ): NotebookBlock['payload'] {
@@ -83,12 +71,6 @@ function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
-/**
- * The template configuration for a set of notebook blocks. `sheetDefinitions`
- * maps a sheet instance id to the definition version it was made from; a sheet
- * missing from it is left out. `newId` makes placement ids (tests pass a
- * counter).
- */
 export function templateConfigurationFromBlocks(
   blocks: readonly Pick<
     NotebookBlock,
@@ -178,7 +160,6 @@ export function templateConfigurationFromBlocks(
   return { configuration, leftOut }
 }
 
-/** A template key from a name: lowercase, underscores, starts with a letter. */
 export function templateKeyFromName(name: string): string {
   const slug = name
     .toLowerCase()
@@ -201,8 +182,7 @@ export async function saveExperimentAsTemplate(
   },
 ) {
   const blocks = await fetchBlocksForRecord(client, input.experimentId)
-  // Each Sheet's definition is an independent read, so they run together
-  // rather than one round trip per Sheet.
+
   const instanceIds = new Set<string>()
 
   for (const block of blocks) {

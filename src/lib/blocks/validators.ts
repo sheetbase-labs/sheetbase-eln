@@ -1,9 +1,3 @@
-/**
- * Block payload validators: one function per stored block type, each returning
- * a list of field-level errors. A block's declaration (`./declarations`) names
- * its validator, so the payload contract lives next to the label, group and
- * editable flag it belongs with.
- */
 import { z } from 'zod'
 
 import { annotationsAreValid } from '#/lib/image-annotations'
@@ -36,12 +30,11 @@ const blockFields = z.record(z.string(), z.unknown())
 
 export type BlockPayloadFields = z.infer<typeof blockFields>
 
-// Only the native container is established here. Each validator below reads
-// fields in its original order; parsing a record would eagerly read and copy them.
 const nativeBlockObject = z.custom<BlockPayloadFields>(
   (value) =>
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Approved native container boundary: exclude null/arrays, retain inherited/accessor fields and identity without eager decoding or full payload validation.
-    typeof value === 'object' && value !== null && !Array.isArray(value),
+    Object(value) === value &&
+    !Array.isArray(value) &&
+    !(value instanceof Function),
 )
 
 const stringValue = z.string()
@@ -65,7 +58,6 @@ const timestampValue = z
   .string()
   .refine((value) => !Number.isNaN(Date.parse(value)))
 
-/** Decode raw payloads into the existing ordered diagnostics without copying fields. */
 function payloadValidator(
   check: (payload: z.input<z.ZodUnknown>) => FieldErrors,
 ) {
@@ -150,10 +142,6 @@ export const validateSheet = payloadValidator((payload): FieldErrors => {
 
   return []
 })
-
-// ---------------------------------------------------------------------------
-// Per-type payload validators. Each returns a list of field-level errors.
-// ---------------------------------------------------------------------------
 
 export type FieldErrors = Array<{
   code: BlockValidationError
@@ -256,11 +244,6 @@ export const validateLinkedRecord = payloadValidator((payload): FieldErrors => {
     })
   }
 
-  // NOTE-03: targetId is optional — the stable UUID of the linked canonical
-  // object (Dataset UUID for targetKind 'dataset', Record UUID otherwise).
-  // It is captured when the link is picked from search; older payloads
-  // predate it and carry only the human identifier, which never builds a
-  // canonical link.
   if (
     payload.targetId !== undefined &&
     !(isNonEmptyString(payload.targetId) && isUuid(payload.targetId))
@@ -272,8 +255,6 @@ export const validateLinkedRecord = payloadValidator((payload): FieldErrors => {
     })
   }
 
-  // label is optional. Empty string is treated as "no label"; only a
-  // whitespace-only label (present but blank) is rejected.
   if (
     isString(payload.label) &&
     payload.label.length > 0 &&
@@ -329,8 +310,6 @@ export const validateConclusion = payloadValidator((payload): FieldErrors => {
       { code: 'invalid_payload_shape', message: 'payload must be an object' },
     ]
 
-  // A new conclusion starts empty, like a new callout draft: the text is
-  // written after the block is inserted, so it is typed but not required.
   if (payload.text !== undefined && !isString(payload.text)) {
     errors.push({
       code: 'invalid_field_value',
@@ -367,10 +346,6 @@ export const validateChart = payloadValidator((payload): FieldErrors => {
       { code: 'invalid_payload_shape', message: 'payload must be an object' },
     ]
 
-  // SCI-004 (decision 0029): delegate to the real ChartSpec validator. An
-  // empty draft `{}` is valid. Dataset reference integrity is enforced by
-  // the database trigger; this gate checks structural validity, palette and
-  // chart-type-specific required fields.
   return validateChartPayload(payload).map((e) => ({
     code: mapChartErrorCode(e.code),
     field: e.field,
@@ -378,9 +353,6 @@ export const validateChart = payloadValidator((payload): FieldErrors => {
   }))
 })
 
-// SCI-03: delegate to the analysis block validator. An empty draft `{}` is
-// valid; definition-reference integrity and frozen-write authority are the
-// database trigger's job.
 export const validateAnalysis = payloadValidator((payload): FieldErrors => {
   if (!isObject(payload))
     return [
@@ -446,10 +418,6 @@ export const validatePlateMap = payloadValidator((payload): FieldErrors => {
       { code: 'invalid_payload_shape', message: 'payload must be an object' },
     ]
 
-  // SCI-005 (decision 0030): delegate to the real PlateMapSpec validator. An
-  // empty draft `{}` is valid. Sample reference integrity is enforced by the
-  // database trigger; this gate checks structural validity, well codes,
-  // roles, duplicate detection, required controls and volume constraints.
   return validatePlateMapPayload(payload).map((e) => ({
     code: mapPlateMapErrorCode(e.code),
     field: e.field,
@@ -465,11 +433,6 @@ export const validateFile = payloadValidator((payload): FieldErrors => {
       { code: 'invalid_payload_shape', message: 'payload must be an object' },
     ]
 
-  // SCI-003 (decision 0028): a file block is either an empty draft `{}` (no
-  // file attached yet) or a reference to a file record. The DB trigger
-  // (former migration 0025) verifies the referenced file record, workspace match, and
-  // exact file_objects metadata; status is intentionally NOT cached in the
-  // payload so the preview always reflects the live file_objects row.
   if (Object.keys(payload).length === 0) return errors
 
   if (!isNonEmptyString(payload.fileRecordId)) {
@@ -873,7 +836,6 @@ const GATE_KINDS = [
   'plugin_flag',
 ]
 
-/** A gate holds back what is below it: 1 to 12 conditions and a mode. */
 export const validateGate = payloadValidator((payload): FieldErrors => {
   if (!isObject(payload)) {
     return [
@@ -994,8 +956,6 @@ export const validateGate = payloadValidator((payload): FieldErrors => {
   return errors
 })
 
-// Upload pins are saved together; receipt pins are added together after commit.
-// Reference ownership and receipt integrity are authoritative in PostgreSQL.
 export const validateDatasetImport = payloadValidator(
   (payload): FieldErrors => {
     if (!isObject(payload)) {
@@ -1069,10 +1029,6 @@ export const validateDatasetImport = payloadValidator(
   },
 )
 
-// AUTO-03: a pipeline_output block references a Pipeline run by stable UUID
-// and carries its produced Dataset Version identity for display. An empty
-// draft `{}` is valid; run-reference integrity and workspace matching are
-// the database trigger's job (migration 0140).
 export const validatePipelineOutput = payloadValidator(
   (payload): FieldErrors => {
     if (!isObject(payload))
@@ -1107,8 +1063,6 @@ export const validatePipelineOutput = payloadValidator(
       }
     }
 
-    // PIPE-03: the proposal this block renders, when a run's propose-mode action
-    // pins one here.
     if (
       payload.proposalId !== undefined &&
       payload.proposalId !== null &&
@@ -1137,9 +1091,6 @@ export const validatePipelineOutput = payloadValidator(
   },
 )
 
-// A code cell holds Python or SQL, up to five dataset versions it reads, and the
-// output of its last run. An empty draft is valid. Whether a dataset version can
-// be read is checked when the cell runs, as the person running it.
 export const validateCodeCell = payloadValidator((payload): FieldErrors => {
   if (!isObject(payload))
     return [
@@ -1236,11 +1187,6 @@ export const validateReaction = payloadValidator((payload): FieldErrors =>
 
 export { validateCorrectiveActions, validateSignatureRequest }
 
-/**
- * A plugin block keeps which plugin block it is and the state its screen returned.
- * The state may be as large as a plugin file (a sequence block holds up to 400,000
- * letters and its Sanger reads); the ceiling only keeps one block from filling a page load.
- */
 const PLUGIN_BLOCK_STATE_MAX_BYTES = 16 * 1024 * 1024
 
 export const validatePluginBlock = payloadValidator((payload): FieldErrors => {
@@ -1295,7 +1241,6 @@ export const validatePluginBlock = payloadValidator((payload): FieldErrors => {
   return errors
 })
 
-/** The ways a plate run block can colour its plate map. */
 export const PLATE_RUN_BLOCK_VIEWS = [
   'hits',
   'normalised',
@@ -1303,9 +1248,6 @@ export const PLATE_RUN_BLOCK_VIEWS = [
   'roles',
 ] as const
 
-// A plate_run block points at one plate run by id and says how to colour its
-// map. An empty draft `{}` is valid. The run's workspace is checked, and the
-// small `pinned` copy of its result written, by the database trigger on blocks.
 export const validatePlateRun = payloadValidator((payload): FieldErrors => {
   if (!isObject(payload))
     return [

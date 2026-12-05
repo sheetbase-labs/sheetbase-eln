@@ -4,21 +4,13 @@ import type { SampleEvent } from '#/lib/samples'
 import { formatSampleEventDay, sampleEventSummary } from './sample-history'
 import { t } from '#/copy'
 
-/**
- * LAB-03 — the sample inspector's Recent history (SampleDetail / SampleLineage
- * / SampleUsage). Each row is the canonical `api.sample_events` stream reduced
- * to the design's "23 Sep · Gareth P. withdrew 10,350 mL" line: the day, the
- * actor's display name (resolved by the caller) and a short sentence derived
- * from the operation and its quantity/location. Events the sample never had
- * simply do not render; a sample with no events says so.
- */
 export function SampleRecentHistory({
   events,
   actorLabel,
   limit = 3,
 }: {
   events: readonly SampleEvent[]
-  /** Resolve an event to its actor's display name, or null when unknown. */
+
   actorLabel: (event: SampleEvent) => string | null
   limit?: number
 }) {

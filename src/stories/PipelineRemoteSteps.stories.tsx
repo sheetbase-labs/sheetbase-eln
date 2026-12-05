@@ -12,12 +12,6 @@ import { remoteKeys } from '#/lib/pipelines/remote/client'
 import type { RunRemoteJob } from '#/lib/pipelines/remote/client'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The two steps that reach outside the run: a script on an HPC queue and SQL
- * over the open tables (`src/components/pipelines/step-list/remote-bodies.tsx`),
- * the run page's waiting panel, and the stewards' settings for both. The
- * connections, tables and switch are seeded by key; nothing is sent anywhere.
- */
 const meta = {
   title: 'Pipelines/Remote steps',
   parameters: {

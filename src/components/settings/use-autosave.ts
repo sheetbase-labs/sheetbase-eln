@@ -3,19 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
 
-/** How long typing pauses before a text change is saved. Choices and ticks
- * change the draft once, so they save after the same short wait. */
 const SAVE_AFTER_MS = 700
 
-/**
- * Saves a settings form the moment it changes, so a page has no Save button.
- *
- * The page keeps its own draft state. When the draft differs from what is
- * saved, is valid, and has been still for a moment, `save` runs; a toast says
- * "Saved" with Undo, which puts the form back to what it was and saves that.
- * A failed save keeps the draft on screen, says why, and tries again only
- * after the next edit. Leaving the page flushes an edit that has not saved yet.
- */
 export function useAutoSave<T>({
   draft,
   saved,
@@ -26,15 +15,15 @@ export function useAutoSave<T>({
   message,
 }: {
   draft: T
-  /** What the server holds; undefined until it has loaded. */
+
   saved: T | undefined
   equal: (a: T, b: T) => boolean
   valid?: boolean
-  /** Stores the draft; rejects with the reason it was refused. */
+
   save: (draft: T) => Promise<void>
-  /** Puts the form back to a value (used by Undo). */
+
   restore: (value: T) => void
-  /** The toast on success; defaults to "Saved". */
+
   message?: string
 }) {
   const [pending, setPending] = useState(false)
@@ -45,7 +34,6 @@ export function useAutoSave<T>({
 
   const latest = useRef({ draft, saved, save, restore, message })
 
-  // Kept current after every render so a delayed save sees the newest values.
   useEffect(() => {
     latest.current = { draft, saved, save, restore, message }
   })
@@ -107,7 +95,6 @@ export function useAutoSave<T>({
     return () => clearTimeout(timer)
   }, [dirty, valid, pending, draft])
 
-  // An edit still waiting out its pause is saved when the page is left.
   const flush = useRef(false)
 
   useEffect(() => {

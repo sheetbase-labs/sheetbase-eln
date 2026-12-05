@@ -1,18 +1,14 @@
-/**
- * Blank Notebook create (PC-01 enabling slice).
- * Uses the existing create_record_with_blocks RPC — no Template required.
- */
 import type { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
 import { EMPTY_RICH_TEXT_PAYLOAD, PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks'
 import { toRecord } from '#/lib/notebook-data'
 import { insertBlock } from '#/lib/notebook-mutations'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import { isDuplicateLinkError } from '#/lib/scientific-records'
 import { pinProtocolReference } from '#/lib/protocol-materials'
 import type { BlockWire, NotebookRecord, RecordWire } from '#/lib/notebook-data'
 
-/** A record's `properties` JSONB: JSON values keyed by property name. */
 type RecordProperties = { [key: string]: z.core.util.JSONType }
 
 export async function createBlankExperiment(
@@ -20,9 +16,9 @@ export async function createBlankExperiment(
   input: {
     projectId: string
     title: string
-    /** Defaults to an experiment; a protocol is created the same way. */
+
     kind?: 'experiment' | 'protocol_template'
-    /** Record properties, e.g. reviewer_user_id and planned_end. */
+
     properties?: RecordProperties
   },
 ): Promise<NotebookRecord> {
@@ -40,14 +36,14 @@ export async function createBlankExperiment(
       p_title: title,
       p_status: 'draft',
       p_tags: [],
-      p_blocks: [
+      p_blocks: pipelineJsonValueSchema.parse([
         {
           type: 'rich_text',
           payload: EMPTY_RICH_TEXT_PAYLOAD,
           payload_schema_version: PAYLOAD_SCHEMA_VERSION,
           order: 1,
         },
-      ],
+      ]),
       p_properties: input.properties ?? {},
     },
   )
@@ -55,19 +51,13 @@ export async function createBlankExperiment(
   return toRecord(result.record)
 }
 
-/**
- * Apply the optional new-experiment choices after creation: link the protocol
- * the experiment follows, and copy the source experiment's linked materials
- * (samples and materials) onto the new record. Both go through
- * `create_record_link`, so the rules stay in the database.
- */
 export async function applyExperimentSetup(
   client: DataClient,
   recordId: string,
   input: {
     protocolRecordId?: string
     copyFromRecordId?: string
-    /** A sample the experiment is created for. */
+
     sampleRecordId?: string
   },
 ): Promise<void> {
@@ -122,26 +112,21 @@ export async function applyExperimentSetup(
       `?source_record_id=eq.${encodeURIComponent(input.copyFromRecordId)}&link_type=in.(sample,material)&select=target_kind,target_identifier,link_type,target_record_id`,
     )
 
-    for (const link of links) {
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Each link is a write to the same new record; a refusal must stop the rest so a half-copied link set is never left behind.
-      await client.rpc('create_record_link', {
-        p_source_record_id: recordId,
-        p_target_kind: link.target_kind,
-        p_target_identifier: link.target_identifier,
-        p_link_type: link.link_type,
-        p_target_record_id: link.target_record_id,
-        p_label: null,
-      })
-    }
+    await Promise.all(
+      links.map((link) =>
+        client.rpc('create_record_link', {
+          p_source_record_id: recordId,
+          p_target_kind: link.target_kind,
+          p_target_identifier: link.target_identifier,
+          p_link_type: link.link_type,
+          p_target_record_id: link.target_record_id,
+          p_label: null,
+        }),
+      ),
+    )
   }
 }
 
-/**
- * Put the protocol an experiment follows into its notebook: a protocol block
- * pinned to the protocol's current revision, with the procedure copied in as
- * steps the author can tick off. The pin is the server's (`pin_protocol_reference`),
- * so the steps in the notebook are exactly the steps of the pinned revision.
- */
 export async function insertPinnedProtocol(
   client: DataClient,
   recordId: string,
@@ -161,12 +146,6 @@ export async function insertPinnedProtocol(
   })
 }
 
-/**
- * Relate an experiment to a sample in `record_links`, keyed by the sample's
- * display identifier. Linking the same sample twice is not an error: the
- * relationship is already recorded once. A locked experiment or a rule
- * violation surfaces as the database's own error.
- */
 export async function linkExperimentToSample(
   client: DataClient,
   experimentId: string,

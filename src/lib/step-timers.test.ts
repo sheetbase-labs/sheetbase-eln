@@ -34,7 +34,6 @@ describe('checklist item timers', () => {
 
 describe('step timer maths', () => {
   it('counts down from the server clock even when this device is wrong', () => {
-    // The device thinks it is 09:00; the server said 10:02 at the same moment.
     const received = Date.parse('2026-11-04T09:00:00Z')
     const timer = toStepTimer(wire, received)
     expect(remainingMs(timer, received)).toBe(8 * 60_000)

@@ -5,7 +5,6 @@ import { fetchPeekSummary, humanise, peekRef } from './peek-summary'
 
 const SAMPLE = '00000000-0000-4000-8000-000000000340'
 
-/** A transport that answers each resource with the rows a case supplies. */
 function clientWith(rows: Record<string, readonly unknown[]>): DataClient {
   // SAFETY: the summariser reads only `list` from its client, and each `list<T>` caller names the row shape it supplied here.
   return {

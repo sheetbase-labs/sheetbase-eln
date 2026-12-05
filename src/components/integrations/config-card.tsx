@@ -1,7 +1,3 @@
-/**
- * Editor for an enterprise connector's non-secret settings (bucket, prefix, host,
- * port, database, SSL mode), bound to `updateConnector({ config })`.
- */
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 

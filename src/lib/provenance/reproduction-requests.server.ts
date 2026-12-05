@@ -1,8 +1,3 @@
-/**
- * Reproductions asked for by a pipeline step ("Reproduce a run"). A step can
- * only queue the request, so this picks each one up, runs it as the person
- * whose pipeline asked, and closes it with the verdict or the reason it failed.
- */
 import { PooledClient } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { logger } from '../logger'
@@ -30,7 +25,6 @@ export interface ReproductionSweepDeps {
   reproduce?: typeof reproducePipelineRun
 }
 
-/** Claim and run what is waiting. Returns how many were handled. */
 export async function sweepReproductionRequests(
   deps: ReproductionSweepDeps,
 ): Promise<number> {
@@ -40,7 +34,6 @@ export async function sweepReproductionRequests(
 
   try {
     for (let i = 0; i < 5; i++) {
-      // Claim one at a time so two servers never run the same request.
       const { rows } = await conn.query<RequestRow>(
         `UPDATE api.pipeline_reproduction_requests r
             SET status = 'running'

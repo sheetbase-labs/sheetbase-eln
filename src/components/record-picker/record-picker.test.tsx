@@ -1,67 +1,53 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RecordPicker } from './record-picker'
 import { fetchPickerRecents, toPickerItem } from './record-picker-data'
-import type * as PickerData from './record-picker-data'
 import type { PickerItem, PickerResult } from './record-picker-data'
 import { toSearchResult } from '#/lib/search'
 import type { DataClient } from '#/lib/data-client'
 
-/** A data client for these tests: the reads they exercise, and no others. */
 function asClient<Stub>(client: Stub): DataClient {
   // SAFETY: each call site supplies exactly the methods the helper under test
-  // reads, answering the rows it decodes; nothing else is called.
+
   return client as DataClient
 }
 
-const mocks = vi.hoisted(() => {
-  const sample: PickerItem = {
-    id: 'smp-1',
-    identifier: 'SMP-2249',
-    name: 'Virus stock A',
-    kind: 'Sample',
-    status: { tone: 'ok', label: 'In stock' },
-    project: '',
-  }
+const sample: PickerItem = {
+  id: 'smp-1',
+  identifier: 'SMP-2249',
+  name: 'Virus stock A',
+  kind: 'Sample',
+  status: { tone: 'ok', label: 'In stock' },
+  project: '',
+}
 
-  const dataset: PickerItem = {
-    id: 'ds-1',
-    identifier: 'DS-0311',
-    name: 'Stability DS',
-    kind: 'Dataset',
-    status: { tone: 'none', label: '—' },
-    project: '',
-  }
+const dataset: PickerItem = {
+  id: 'ds-1',
+  identifier: 'DS-0311',
+  name: 'Stability DS',
+  kind: 'Dataset',
+  status: { tone: 'none', label: '—' },
+  project: '',
+}
 
-  const searchPickerRecords = vi.fn(
-    async (_input: { q: string; kinds?: string[] }): Promise<PickerResult> => ({
-      recent: false,
-      items: [sample, dataset],
-      counts: { Sample: 1, Material: 0, Dataset: 1, Experiment: 0 },
-      total: 2,
-    }),
-  )
+let searchPickerRecords: ReturnType<
+  typeof vi.fn<
+    (input: { q: string; kinds?: string[] }) => Promise<PickerResult>
+  >
+>
 
-  return { sample, dataset, searchPickerRecords }
+beforeEach(() => {
+  searchPickerRecords = vi.fn(async () => ({
+    recent: false,
+    items: [sample, dataset],
+    counts: { Sample: 1, Material: 0, Dataset: 1, Experiment: 0 },
+    total: 2,
+  }))
 })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The picker reads its results through that module's search, which needs the assistant-backed server; the component takes no search parameter, so the module is the only seam. Every other export stays real.
-vi.mock('./record-picker-data', async () => {
-  const actual = await vi.importActual<typeof PickerData>(
-    './record-picker-data',
-  )
-
-  return { ...actual, searchPickerRecords: mocks.searchPickerRecords }
-})
-
-const { sample, dataset, searchPickerRecords } = mocks
-
-afterEach(() => {
-  cleanup()
-  searchPickerRecords.mockClear()
-})
+afterEach(cleanup)
 
 describe('RecordPicker', () => {
   it('never uses a comment UUID as a selectable Sample record', () => {
@@ -92,7 +78,7 @@ describe('RecordPicker', () => {
   })
 
   it('lists the results grouped by kind', async () => {
-    render(<RecordPicker onPick={vi.fn()} />)
+    render(<RecordPicker onPick={vi.fn()} search={searchPickerRecords} />)
     expect(await screen.findByText('Virus stock A')).toBeTruthy()
     expect(screen.getByText('Stability DS')).toBeTruthy()
     expect(screen.getAllByText('Samples').length).toBeGreaterThan(0)
@@ -100,7 +86,13 @@ describe('RecordPicker', () => {
   })
 
   it('shows already-linked records as Linked and disables them', async () => {
-    render(<RecordPicker onPick={vi.fn()} exclude={['smp-1']} />)
+    render(
+      <RecordPicker
+        onPick={vi.fn()}
+        exclude={['smp-1']}
+        search={searchPickerRecords}
+      />,
+    )
     const linked = await screen.findByText('Linked')
     expect(linked).toBeTruthy()
     expect(
@@ -114,7 +106,7 @@ describe('RecordPicker', () => {
   it('picks a single record on select', async () => {
     const onPick = vi.fn()
     const user = userEvent.setup()
-    render(<RecordPicker onPick={onPick} />)
+    render(<RecordPicker onPick={onPick} search={searchPickerRecords} />)
     await user.click(await screen.findByText('Virus stock A'))
     expect(onPick).toHaveBeenCalledWith([sample])
   })
@@ -125,6 +117,7 @@ describe('RecordPicker', () => {
     render(
       <RecordPicker
         onPick={onPick}
+        search={searchPickerRecords}
         multiple
         confirmLabel={(n) => `Link ${n}`}
       />,
@@ -144,10 +137,10 @@ describe('RecordPicker', () => {
       counts: { Sample: 1, Material: 0, Dataset: 0, Experiment: 0 },
       total: 1,
     })
-    render(<RecordPicker onPick={vi.fn()} />)
+    render(<RecordPicker onPick={vi.fn()} search={searchPickerRecords} />)
     expect(await screen.findByText('Virus stock A')).toBeTruthy()
     expect(screen.getByText('Recent')).toBeTruthy()
-    // The item carries its project as the subtitle.
+
     expect(screen.getByText('Malaria')).toBeTruthy()
   })
 
@@ -158,7 +151,7 @@ describe('RecordPicker', () => {
       counts: { Sample: 0, Material: 0, Dataset: 0, Experiment: 0 },
       total: 0,
     })
-    render(<RecordPicker onPick={vi.fn()} />)
+    render(<RecordPicker onPick={vi.fn()} search={searchPickerRecords} />)
     expect(
       await screen.findByText('Nothing recent. Type an ID or a name.'),
     ).toBeTruthy()
@@ -166,7 +159,7 @@ describe('RecordPicker', () => {
 
   it('says the search failed instead of staying on Searching', async () => {
     searchPickerRecords.mockRejectedValueOnce(new Error('network down'))
-    render(<RecordPicker onPick={vi.fn()} />)
+    render(<RecordPicker onPick={vi.fn()} search={searchPickerRecords} />)
     expect(await screen.findByText('Search failed')).toBeTruthy()
     expect(screen.queryByText('Searching…')).toBeNull()
     expect(
@@ -176,7 +169,6 @@ describe('RecordPicker', () => {
 })
 
 describe('fetchPickerRecents', () => {
-  /** A data client for these tests: the reads they exercise, and no others. */
   function client(tables: Record<string, unknown[]>): DataClient {
     return asClient({
       list: vi.fn(async (table: string) => tables[table] ?? []),
@@ -202,7 +194,7 @@ describe('fetchPickerRecents', () => {
             status: 'available',
             project_id: 'p-1',
           },
-          // A report is not a picker kind and must not surface.
+
           {
             id: 'r-2',
             kind: 'report',
@@ -224,7 +216,6 @@ describe('fetchPickerRecents', () => {
       }),
     )
 
-    // View order is preserved; the report is dropped.
     expect(items.map((i) => i.id)).toEqual(['r-1', 'd-1'])
     expect(items[0]).toMatchObject({
       identifier: 'SMP-1',

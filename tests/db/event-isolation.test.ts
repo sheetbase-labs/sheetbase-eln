@@ -1,18 +1,3 @@
-/**
- * EVENT-03 — Event consumption isolation and trigger coverage proof.
- *
- * Proves against a real PostgreSQL surface that:
- *
- *  - event schedules store canonical catalogue names (aliases and the
- *    legacy `dataset_version_created` name are accepted at intake);
- *  - schedules fire for the catalogued record/dataset/sheet/review families,
- *    not just `dataset.versioned`;
- *  - webhook subscriptions and pipeline schedules in one workspace never
- *    observe another workspace's events (RLS + engine matching);
- *  - a webhook delivery and a pipeline run for the same domain change share
- *    identity (`change_event_id` / `evt:<change_event_id>`) and the same
- *    stable event name.
- */
 import type { Client } from 'pg'
 import { Client as PgClient } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -118,8 +103,7 @@ function schedulerConnection(conn: Client): SchedulerConnection {
 async function makeSweepDeps(conn: PgClient): Promise<PipelineSchedulerDeps> {
   return {
     connect: () => Promise.resolve(schedulerConnection(conn)),
-    // No-op executor: the run is started (durable) but never executed, so
-    // this suite proves trigger/matching semantics without running transforms.
+
     run: async () => undefined,
   }
 }
@@ -188,7 +172,6 @@ async function setupWorkspace(
   })
   const schemaVersionId = definition.schema_version_id
 
-  // A real Dataset Version — also emits the dataset_version/create event.
   const created = await owner.query<{ id: string }>(
     `insert into api.datasets(workspace_id, schema_version_id, name, created_by_user_id)
      values ($1, $2, $3, $4) returning id`,
@@ -265,8 +248,6 @@ async function setupWorkspace(
   )
   subscriptionByWs[ws] = subRows[0].result.subscription.id
 
-  // Park the schedule cursor past the fixture events so each test observes
-  // only the events it emits.
   await migrator.query(
     `update api.pipeline_schedules set last_evaluated_sequence =
        (select coalesce(max(sequence), 0) from api.change_events where workspace_id = $2)
@@ -307,9 +288,6 @@ async function insertSyntheticEvent(
   entityType: string,
   operation: string,
 ): Promise<{ id: string; sequence: number }> {
-  // Allocate the sequence through the workspace counter — the same path
-  // internal.emit_change_event uses — so later trigger-emitted events never
-  // collide with synthetic rows.
   const { rows: seqRows } = await migrator.query<{ last_seq: string }>(
     `insert into api.workspace_change_seq(workspace_id, last_seq)
      values ($1, 1)
@@ -431,7 +409,6 @@ describe('EVENT-03 trigger configuration', () => {
         ?.schedule_id,
     ).toBe(reviewSchedule.id)
 
-    // Park the new schedules so later tests observe only their own events.
     await migrator.query(
       `update api.pipeline_schedules set last_evaluated_sequence =
          (select coalesce(max(sequence), 0) from api.change_events where workspace_id = $2)
@@ -460,7 +437,6 @@ describe('EVENT-03 workspace isolation', () => {
   })
 
   it('RLS hides the other workspace subscriptions and deliveries', async () => {
-    // A delivery for A's latest domain event, recorded out of band.
     const { rows: evt } = await migrator.query<{ id: string }>(
       `select id from api.change_events where workspace_id = $1
         order by sequence desc limit 1`,
@@ -509,7 +485,7 @@ describe('EVENT-03 workspace isolation', () => {
 
   it('the pipeline sweep consumes only same-workspace events', async () => {
     const ownerA = await actor(OWNER_A, WS_A)
-    // A new Dataset Version in A only — emits dataset_version/create in A.
+
     const created = await ownerA.query<{ id: string }>(
       `insert into api.datasets(workspace_id, schema_version_id, name, created_by_user_id)
        values ($1, (select schema_version_id from api.datasets where workspace_id = $1 limit 1), $2, $3)
@@ -579,7 +555,6 @@ describe('EVENT-03 workspace isolation', () => {
     expect(afterA.rows[0].n).toBeGreaterThan(beforeA.rows[0].n)
     expect(afterB.rows[0].n).toBe(beforeB.rows[0].n)
 
-    // The new event was consumed by A's schedule with the shared identity.
     const { rows: runs } = await migrator.query<{
       trigger_occurrence_id: string
     }>(
@@ -589,7 +564,6 @@ describe('EVENT-03 workspace isolation', () => {
     )
     expect(runs).toHaveLength(1)
 
-    // B's cursor never moved — B observed nothing.
     const cursorBAfter = await migrator.query<{ seq: string | null }>(
       `select last_evaluated_sequence as seq from api.pipeline_schedules where id = $1`,
       [scheduleByWs[WS_B]],
@@ -608,7 +582,7 @@ describe('EVENT-03 workspace isolation', () => {
       [WS_A],
     )
     const eventId = evt[0].id
-    // Same stable name through every layer: delivery map, catalogue, trigger.
+
     expect(mapEventType('dataset_version', 'create')).toBe('dataset.versioned')
     expect(canonicalNameFor('dataset_version', 'create')).toBe(
       'dataset.versioned',
@@ -650,7 +624,7 @@ describe('EVENT-03 workspace isolation', () => {
       signature,
       superuserTestUrl(),
     )
-    // Idempotent re-record of the same (subscription, event) pair is a no-op.
+
     const duplicate = await createDeliveryRecord(
       WS_A,
       subscriptionByWs[WS_A],

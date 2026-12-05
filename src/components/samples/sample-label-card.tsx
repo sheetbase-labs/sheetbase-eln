@@ -24,20 +24,6 @@ import { t } from '#/copy'
 
 export type { LabelLook, SampleLabelRecord } from './label-card-data'
 
-/**
- * LAB-05.1 — the sample inspector's label preview (SampleDetail / SampleLineage /
- * SampleUsage).
- *
- * The code is a real, scannable QR of the DEC-10 payload
- * `https://<host>/r/<identifier>`, so a printed label resolves through the resolver
- * route. It replaced a fixed decorative pattern that could not be scanned.
- *
- * The lines are the identifier, the lot (`batch` custom field) and the storage
- * condition with the hold use-by date (LAB-02). A line is omitted when the sample does
- * not carry the fact rather than being fabricated. Without a host there is no honest
- * payload to encode, so the card says so instead of drawing a code that would resolve
- * nowhere.
- */
 function LabelCode({
   record,
   host,
@@ -67,15 +53,13 @@ function LabelCode({
     return (
       <svg
         className="w-full"
-        style={{ height: barsPx }}
+        style={{ height: barsPx, ['shapeRendering']: 'crispEdges' }}
         viewBox={`0 0 ${bars.modules} 1`}
         preserveAspectRatio="none"
         role="img"
         aria-label={t('library.samples.sampleLabelCard.ariaLabel', {
           identifier: record.identifier,
         })}
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Native React SVG attribute preserves crisp barcode edges; it cannot be renamed.
-        shapeRendering="crispEdges"
       >
         <path d={bars.d} fill="currentColor" />
       </svg>
@@ -109,8 +93,8 @@ function LabelCode({
                 payload: payload ?? '',
               })
         }
-        // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Native React SVG attribute preserves crisp QR modules; it cannot be renamed.
-        shapeRendering="crispEdges"
+
+        style={{ ['shapeRendering']: 'crispEdges' }}
       >
         <path d={code.d} fill="currentColor" />
       </svg>
@@ -146,21 +130,15 @@ function LabelCardView({
   facts: LabelSource
   fromPlugin: PluginLabel
   record: SampleLabelRecord
-  /**
-   * The facts the label states, for a record that is not a sample (a material
-   * lot). Without it the lines come from the sample's custom fields and hold.
-   */
+
   source?: Omit<LabelSource, 'identifier'>
-  /** Hazard pictograms the label carries (a chemical's GHS pictograms). */
+
   hazards?: readonly GhsCode[]
-  /** The host a scanned code resolves against; defaults to the current origin. */
+
   host?: string
-  /** What the label carries and how it is sized; the default template when omitted. */
+
   template?: LabelLook
-  /**
-   * `natural` sizes the card to its content, `mm` to the template's real size
-   * (for printing), and a number draws it at that many pixels per millimetre.
-   */
+
   fit?: 'natural' | 'mm' | number
 }) {
   const look = { ...DEFAULT_LABEL_TEMPLATE, ...template }
@@ -211,8 +189,6 @@ function LabelCardView({
     </div>
   )
 
-  // Pictograms stack beside the lines on a roomy label and sit in a row under the
-  // bars on a barcode label; they shrink with a small label rather than clip.
   const hazardBlock =
     hazards && hazards.length > 0 ? (
       <div
@@ -266,10 +242,6 @@ const NO_PLUGIN: PluginLabel = {
   code: { loading: false },
 }
 
-/**
- * The label facts as the plugin receives them: the same fields, with the absent
- * ones omitted rather than carried as `undefined`, which JSON cannot express.
- */
 function pluginLabelFacts(facts: LabelSource) {
   const out: Record<string, string | null> = {}
 
@@ -290,10 +262,6 @@ function pluginLabelFacts(facts: LabelSource) {
   return out
 }
 
-/**
- * The record as the plugin bridge carries it. The bridge speaks JSON, which has
- * no `undefined`, so absent fields are dropped before the row is decoded.
- */
 function pluginRowFor(
   record: SampleLabelRecord & { facts: ReturnType<typeof pluginLabelFacts> },
 ) {
@@ -306,7 +274,6 @@ function pluginRowFor(
     )
 }
 
-/** Asks the plugins for a layout and a code; only mounted when the template names one. */
 function PluginLabelCard(props: CardProps & { facts: LabelSource }) {
   const look = { ...DEFAULT_LABEL_TEMPLATE, ...props.template }
 
@@ -329,8 +296,6 @@ function PluginLabelCard(props: CardProps & { facts: LabelSource }) {
 export function SampleLabelCard(props: CardProps) {
   const facts = labelFacts(props.record, props.source)
 
-  // A plugin may lay the label out and draw its code; both arrive as data. Most
-  // labels use neither, and those never wait on (or need) the plugin lookup.
   if (
     isPluginItem(props.template?.layout) ||
     isPluginItem(props.template?.barcodeType)

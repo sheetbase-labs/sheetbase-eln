@@ -1,9 +1,3 @@
-/**
- * The filter control every record list shares: a Filter button that opens the
- * builder (column, then operator, then value), and one chip per condition under
- * the toolbar that edits or removes itself. The tree it edits is the one in the
- * list's `filter` URL parameter (`useListFilter`).
- */
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { emptyCondition, emptyRoot } from '@sheetbase-labs/sheetbase-shared'
 import type {
@@ -23,9 +17,6 @@ import { t } from '#/copy'
 import { countConditions, withoutNode } from '#/lib/search-filter'
 import { activeFilter } from '#/lib/list-filter'
 
-// The builder and the chips come with the table package's grid engine, most of
-// its weight, and every list page has the Filter button. They load when the
-// popover opens or a filter is set, not with the page.
 const FilterBuilder = lazy(() =>
   import('@sheetbase-labs/sheetbase-advanced-search').then((module) => ({
     default: module.FilterBuilder,
@@ -39,14 +30,12 @@ const FilterChips = lazy(() =>
 )
 
 export interface ListFilter {
-  /** The columns a person can filter by, with their types and options. */
   fields: readonly SheetbaseField[]
-  /** The filter now set, from the URL. */
+
   tree: GroupNode | undefined
   onChange: (tree: GroupNode | undefined) => void
 }
 
-/** The builder's open state, shared by the button and the chips. */
 export function useFilterPopover() {
   const [open, setOpen] = useState(false)
   const [focusId, setFocusId] = useState<string>()
@@ -77,8 +66,6 @@ export function ListFilterButton({
 }) {
   const count = filter.tree ? countConditions(filter.tree) : 0
 
-  // With nothing set the builder opens on one blank row: pick a column, then
-  // an operator, then a value, with no "add a rule" step first.
   const start = useMemo<GroupNode>(
     () => ({ ...emptyRoot(), children: [emptyCondition()] }),
     [],
@@ -92,8 +79,6 @@ export function ListFilterButton({
             variant="quiet"
             size="sm"
             className={cn(
-              // On a phone only the icon shows, beside the search box; the
-              // chips under the toolbar already say what is filtered.
               'max-md:size-10 max-md:px-0',
               count ? 'bg-selection hover:bg-selection' : undefined,
             )}
@@ -133,7 +118,6 @@ export function ListFilterButton({
   )
 }
 
-/** The chips for what is set; nothing at all while the filter is empty. */
 export function ListFilterChips({
   filter,
   popover,

@@ -1,8 +1,3 @@
-/**
- * Run quality control: the values a lab tracks across runs, each with its
- * Levey-Jennings chart, limits, Westgard rules and the runs that broke one.
- * Shown on an instrument and on the Plates page.
- */
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
@@ -77,7 +72,6 @@ function short(value: number | null): string {
   return value === null ? '—' : String(Number(value.toPrecision(4)))
 }
 
-/** How one series reads in the list: its tone and its words. */
 interface SeriesStatus {
   tone: 'ok' | 'bad' | 'warn' | 'none'
   label: string
@@ -99,10 +93,6 @@ function seriesName(series: QcSeriesRow): string {
   return series.name
 }
 
-/**
- * The series table's columns: what is tracked, its limits, and whether it is
- * in control.
- */
 function useQcSeriesColumns(): RegistryColumn<QcSeriesRow>[] {
   return useMemo<RegistryColumn<QcSeriesRow>[]>(
     () => [
@@ -140,7 +130,6 @@ function useQcSeriesColumns(): RegistryColumn<QcSeriesRow>[] {
   )
 }
 
-/** A series' limits as one line, or a dash when none are set. */
 function seriesLimits(row: QcSeriesRow): string {
   if (row.mean === null || row.sd === null) return '—'
 
@@ -172,8 +161,6 @@ export function RunQcPanel({
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'value' | 'assay' | null>(null)
 
-  // The detail shows the row a person picked, or the series that needs
-  // attention: the first out of control, else the first tracked one.
   const selected =
     series.find((s) => s.id === pickedId) ??
     series.find((s) => s.state === 'out_of_control') ??
@@ -225,7 +212,6 @@ export function RunQcPanel({
   )
 }
 
-/** The two ways a person can start tracking a value. */
 function QcPanelActions({
   canWrite,
   onTrackAssay,
@@ -249,7 +235,6 @@ function QcPanelActions({
   )
 }
 
-/** The series table and the detail of the series being read. */
 function QcSeriesBody({
   list,
   series,
@@ -318,7 +303,6 @@ function QcSeriesBody({
   )
 }
 
-/** The dialogs that record a value, track an assay or add a series. */
 function QcPanelDialogs({
   dialog,
   scope,
@@ -357,10 +341,6 @@ function QcPanelDialogs({
 
   return null
 }
-
-// ---------------------------------------------------------------------------
-// One series
-// ---------------------------------------------------------------------------
 
 function SeriesDetail({
   series,
@@ -428,7 +408,6 @@ function SeriesDetail({
   )
 }
 
-/** Which series this is, its state, and the actions a writer can take. */
 function SeriesHeader({
   series,
   canWrite,
@@ -491,7 +470,6 @@ function SeriesHeader({
   )
 }
 
-/** The chart, or the reasons it has nothing to draw. */
 function SeriesChart({
   series,
   rows,
@@ -524,7 +502,6 @@ function SeriesChart({
   )
 }
 
-/** The runs that broke a Westgard rule, with the note each carries. */
 function SeriesBreaks({
   open,
   breaks,
@@ -565,7 +542,6 @@ function SeriesBreaks({
   )
 }
 
-/** The series' own dialogs, one at a time. */
 function SeriesDialogs({
   series,
   pointCount,
@@ -635,7 +611,6 @@ function SeriesDialogs({
   )
 }
 
-/** The breaks table's columns, including the acknowledge action a writer gets. */
 function useSeriesBreakColumns(
   canWrite: boolean,
   onAcknowledge: (point: QcPointRow) => void,
@@ -723,10 +698,6 @@ function useSeriesBreakColumns(
     [canWrite, onAcknowledge],
   )
 }
-
-// ---------------------------------------------------------------------------
-// Dialogs
-// ---------------------------------------------------------------------------
 
 function TrackValueDialog({
   workspaceId,
@@ -932,14 +903,12 @@ function TrackAssayDialog({
   )
 }
 
-/** The words a limits form shows beside each field it is missing. */
 interface LimitsProblems {
   meanError: string | null
   sdError: string | null
   countError: string | null
 }
 
-/** What a limits form is missing, in the words the fields show. */
 function limitsProblems(
   meanValue: number | null,
   sdValue: number | null,
@@ -961,7 +930,6 @@ function limitsProblems(
   return { meanError, sdError, countError }
 }
 
-/** The fields the chosen mode asks for: entered limits, or the first count. */
 function LimitsFields({
   mode,
   values,

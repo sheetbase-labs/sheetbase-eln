@@ -1,20 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Undo for what the assistant changed.
- *
- * A change set remembers the stretch of the audit trail that one assistant
- * card, or one multi-step plan, wrote as the person who approved it. The
- * preview says what undoing would do and what stops it; the undo does it as
- * that person, all or nothing, so nothing is half put back.
- *
- * What can be taken back: records and projects the set made (archived),
- * bookings (cancelled), notebook blocks it added to older records (removed) and
- * the fields it edited on an older record (put back). Anything signed, locked,
- * submitted for review, changed afterwards by anyone, or of a kind that cannot
- * be taken back stops the whole undo.
- */
-
 export const CHANGES_RECENT_TOOL = 'sheetbase.changes.recent'
 export const CHANGES_UNDO_TOOL = 'sheetbase.changes.undo'
 
@@ -23,11 +8,6 @@ export const CHANGES_PROPOSE_TOOL_NAMES = [CHANGES_UNDO_TOOL] as const
 
 export type ChangesProposeToolName = (typeof CHANGES_PROPOSE_TOOL_NAMES)[number]
 
-/**
- * Card tools whose changes the audit trail carries in full, so what they did
- * can be read back and undone. A step with any other tool is listed in the
- * preview as something that stays, which stops the undo.
- */
 const UNDOABLE_TOOLS: ReadonlySet<string> = new Set([
   'sheetbase.planner.plan_experiment',
   'sheetbase.project.create',
@@ -127,7 +107,6 @@ export function isUndoAction(action: { kind: string }): action is UndoAction {
   return KINDS.includes(action.kind)
 }
 
-/** The sentence a refusal gives, so the card and the assistant say it alike. */
 export function blockedWords(preview: UndoPreview): string[] {
   return preview.items
     .filter((item) => item.state === 'blocked')

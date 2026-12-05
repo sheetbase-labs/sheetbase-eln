@@ -71,8 +71,6 @@ const tabs = ['all', 'active', 'retired'] as const
 
 type TemplateTab = (typeof tabs)[number]
 
-/** The views offered. "All" held the same templates as Active until one is
- * retired, so it is not a tab; an old link that names it still works. */
 const STRIP_TABS = [
   'active',
   'retired',
@@ -84,8 +82,6 @@ const tabLabel: Record<TemplateTab, string> = {
   retired: t('library.templates.list.retired'),
 }
 
-/** The board's address bar: which tab, search text and row it names. Anything
- * else in the address is dropped, and a value of the wrong kind reads as absent. */
 const templateSearchSchema = z.object({
   q: z.string().optional().catch(undefined),
   tab: z.enum(tabs).optional().catch(undefined),
@@ -100,9 +96,6 @@ const templateSearchSchema = z.object({
     .catch(undefined),
 })
 
-/** UI port (roadmap-4/ui-app3): the Templates board on the CORE-06 notebook
- * template catalogue. Templates pin immutable published versions; a new version
- * never changes work already made. */
 export const Route = createFileRoute('/templates')({
   validateSearch: (search) => templateSearchSchema.parse(search),
   beforeLoad: async ({ context: rootContext, location }) => {
@@ -300,7 +293,6 @@ function TemplatesList() {
   )
 }
 
-/** The selected template's facts and versions, beside the board. */
 function TemplateInspector({ template }: { template: TemplateRow }) {
   return (
     <Inspector
@@ -389,7 +381,6 @@ function TemplateInspector({ template }: { template: TemplateRow }) {
   )
 }
 
-/** What the board says when the tab and the search text match nothing. */
 function TemplateEmptyState({
   q,
   queryText,
@@ -439,15 +430,12 @@ function TemplateEmptyState({
   )
 }
 
-/** What a row's status says: an active template nobody has published a version
- * of is a draft, which is what its "v1 draft" version already says. */
 function rowLifecycle(item: TemplateRow) {
   return templateLifecycle(
     item.lifecycle === 'active' && !item.published ? 'draft' : item.lifecycle,
   )
 }
 
-/** The board's columns, rebuilt only when a name or the row opener changes. */
 function useTemplateColumns({
   ownerName,
   openTemplate,
@@ -562,14 +550,11 @@ function useTemplateColumns({
   )
 }
 
-/** Creating a template opens an empty draft version, so the new catalogue
- * entry has somewhere to hang its sections and parameters. */
 function NewTemplateDialog({
   trigger = true,
   autoOpen = false,
   onAutoOpened,
 }: {
-  /** The list's header leaves the button to the top bar's New. */
   trigger?: boolean
   autoOpen?: boolean
   onAutoOpened?: () => void
@@ -580,13 +565,9 @@ function NewTemplateDialog({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   usePageCreate('template', () => setOpen(true))
-  // The shell's New menu arrives with `?new=true`: the page that owns the flag
-  // asks for the dialog to open once, then drops the flag.
+
   useEffect(() => {
-    if (!autoOpen) return
-    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change -- `?new=true` is a one-shot command from the shell's New menu, not a mirrored prop: it opens this dialog once on arrival and the flag is then dropped, so there is no second source of truth to derive from.
-    setOpen(true)
-    onAutoOpened?.()
+    if (autoOpen) onAutoOpened?.()
   }, [autoOpen, onAutoOpened])
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -595,8 +576,7 @@ function NewTemplateDialog({
     mutationFn: () =>
       createNotebookTemplate({
         workspaceId,
-        // The key is internal: made from the name, with a short suffix so two
-        // templates of the same name never clash. People see the number.
+
         key: `${templateKeyFromName(name).slice(0, 54)}_${Math.random()
           .toString(36)
           .slice(2, 6)
@@ -631,7 +611,7 @@ function NewTemplateDialog({
 
   return (
     <Dialog
-      open={open}
+      open={open || autoOpen}
       onOpenChange={(next) => {
         setOpen(next)
 

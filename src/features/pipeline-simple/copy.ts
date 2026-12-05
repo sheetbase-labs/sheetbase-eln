@@ -1,4 +1,3 @@
-/** Words for Simple pipelines, History, Convert and Duplicate, read as `t('features.pipelineSimple.…')`. */
 export const copy = {
   mode: {
     title: 'How this pipeline is edited',

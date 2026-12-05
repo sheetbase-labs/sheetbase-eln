@@ -7,13 +7,6 @@ import { openAssistant } from '#/lib/assistant-context'
 import { AI_WORKSPACE_ID } from './assist-fixtures'
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * The global assistant surface: one panel, on every page. It opens from the
- * shell trigger, from ⌘J, from any "Ask AI" button, or from the floating
- * button on a phone, and sends the conversation with the current page's stable
- * id, never page text. The chat body mounts only while the panel is open, so
- * closed it is inert.
- */
 const WORKSPACE_ID = AI_WORKSPACE_ID.slice(0, -2) + 'd1'
 const READY_WORKSPACE_ID = AI_WORKSPACE_ID.slice(0, -2) + 'd2'
 
@@ -70,10 +63,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Closed: on a phone the floating button shows, elsewhere nothing does. */
 export const Closed: Story = {}
 
-/** Opened, with AI off for the workspace so the panel explains why. */
 export const Open: Story = {
   render: (args) => (
     <>
@@ -84,12 +75,6 @@ export const Open: Story = {
   ),
 }
 
-/**
- * Opened with AI on, so the message box shows. Check it at phone size: below
- * desktop width the panel is a bottom sheet, and its message box and note must
- * sit clear of the iPhone home indicator and, with the keyboard up, of the
- * keyboard's accessory bar.
- */
 export const OpenReady: Story = {
   args: { workspaceId: READY_WORKSPACE_ID },
   render: (args) => (
@@ -101,5 +86,4 @@ export const OpenReady: Story = {
   ),
 }
 
-/** No workspace yet: the button is not offered. */
 export const NoWorkspace: Story = { args: { workspaceId: null } }

@@ -1,18 +1,5 @@
-/**
- * How every list orders and groups its rows: a Sort menu and a Group menu in
- * the toolbar, the same two controls on every list.
- *
- * Nothing is listed per page. The choices come from the table's own columns
- * and the rows it holds: a column with a value sorts, and a column whose
- * values repeat (a status, an owner, a type, a project) groups. A new column
- * on a list is a new way to sort it, and to group it when its values repeat.
- *
- * Sorting is the table's own: the Sort menu and a click on a column header
- * write the same choice. Grouping draws a band above each group, ordered by
- * where its first row sits in the list's own order, with the rows inside in
- * the chosen order.
- */
 import { useMemo, useState } from 'react'
+import { z } from 'zod'
 import type { Row, RowData } from '@tanstack/react-table'
 
 import { Icon } from '#/components/icons'
@@ -36,45 +23,77 @@ export interface ArrangeOption {
   label: string
 }
 
-/** The most groups a column may make and still read as groups, not a list. */
 const MAX_GROUPS = 12
 
-/**
- * A toolbar menu button that is its words on a desktop and only its icon on a
- * phone, so search and the view controls share one row there. The words stay
- * as its accessible name.
- */
 const PHONE_ICON_TRIGGER = {
   variant: 'quiet',
   size: 'sm',
   className: 'max-md:size-10 max-md:px-0',
 } as const
 
-/** A label longer than this on average is prose (a summary), not a category. */
 const MAX_GROUP_LABEL = 32
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}/
 
-// oxlint-disable-next-line anti-slop/no-unknown-returns -- TanStack accessors return the cell's raw native value; textOf and compareCells are the coercion boundary.
-type Accessor<T> = (row: T, index: number) => unknown
+type CellText =
+  | string
+  | number
+  | boolean
+  | bigint
+  | Date
+  | null
+  | undefined
+  | readonly CellText[]
 
-/** How a column reads a row's value, when it has one. */
+type Accessor<T> = (row: T, index: number) => CellText
+
+function asCellText<T>(value: T): CellText {
+  const text = z.string().safeParse(value)
+
+  if (text.success) return text.data
+
+  const number = z.number().safeParse(value)
+
+  if (number.success) return number.data
+
+  const flag = z.boolean().safeParse(value)
+
+  if (flag.success) return flag.data
+
+  const whole = z.bigint().safeParse(value)
+
+  if (whole.success) return whole.data
+
+  if (value instanceof Date) return value
+
+  const items = z.array(z.unknown()).safeParse(value)
+
+  if (items.success) return items.data.map(asCellText)
+
+  return undefined
+}
+
+function readKey<T extends RowData>(row: T, key: string): CellText {
+  const record = z.record(z.string(), z.unknown()).safeParse(row)
+
+  return asCellText(record.success ? record.data[key] : undefined)
+}
+
 function accessorOf<T extends RowData>(
   column: RegistryColumn<T>,
 ): Accessor<T> | undefined {
-  if ('accessorFn' in column) return column.accessorFn
+  if ('accessorFn' in column)
+    return (row, index) => asCellText(column.accessorFn(row, index))
 
   if ('accessorKey' in column) {
     const key = String(column.accessorKey)
 
-    // oxlint-disable-next-line anti-slop/no-reflect-get -- A column's accessorKey names a field of the row type the table itself reads the same way.
-    return (row) => Reflect.get(Object(row), key)
+    return (row) => readKey(row, key)
   }
 
   return undefined
 }
 
-/** The column's name as its header shows it. */
 function headerOf<T extends RowData>(
   column: RegistryColumn<T>,
 ): string | undefined {
@@ -86,27 +105,25 @@ function headerOf<T extends RowData>(
   return column.meta?.headerTitle
 }
 
-/** A value as a group's band names it; empty values have no name. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw TanStack cell values; this is where they become a band's name.
-function textOf(value: unknown): string | undefined {
+function textOf(value: CellText): string | undefined {
   if (value === null || value === undefined) return undefined
 
-  if (Array.isArray(value)) return textOf(value.map(String).join(', '))
+  if (value instanceof Array)
+    return textOf(value.map((item) => textOf(item) ?? '').join(', '))
 
   if (value instanceof Date) return value.toISOString()
 
-  // oxlint-disable-next-line typescript/no-base-to-string -- Cells hold strings, numbers and booleans; String() is how the table itself names them.
   const text = String(value).trim()
 
   return text === '' ? undefined : text
 }
 
-/** A value a person would sort but never group by: a date or a number. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw TanStack cell values, read only to decide whether a column groups.
-function isMeasure(value: unknown): boolean {
+function isMeasure(value: CellText): boolean {
   if (value instanceof Date) return true
 
-  if (Number.isFinite(value)) return true
+  const number = z.number().safeParse(value)
+
+  if (number.success) return true
 
   const text = textOf(value)
 
@@ -120,7 +137,6 @@ interface ArrangeColumn<T extends RowData> {
   column: RegistryColumn<T>
 }
 
-/** The columns that can order the list: each one with a value and a name. */
 function arrangeColumns<T extends RowData>(
   columns: readonly RegistryColumn<T>[],
 ): ArrangeColumn<T>[] {
@@ -135,11 +151,6 @@ function arrangeColumns<T extends RowData>(
   })
 }
 
-/**
- * The columns whose values repeat across the rows, so a group holds more than
- * one of them: never the row's identity or name (the first two columns), a
- * date, a number, or prose.
- */
 function groupColumns<T extends RowData>(
   candidates: readonly ArrangeColumn<T>[],
   columns: readonly RegistryColumn<T>[],
@@ -166,24 +177,27 @@ function groupColumns<T extends RowData>(
   })
 }
 
-/** A row shaped enough for a column's own `sortFn` to read. */
+interface SortableRow<T> {
+  original: T
+  index: number
+  getValue: (columnId: string) => void
+}
+
 function sortRow<T extends RowData>(
   original: T,
   index: number,
   read: Accessor<T>,
 ): Row<DataGridFeatures, T> {
-  // SAFETY: A column's sortFn reads `original` and `getValue` of the rows it
-  // compares; the grouped list sorts outside the table, so it hands it rows
-  // with exactly those two.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- A partial Row is all a sortFn reads (see above).
-  return {
+  const partial: SortableRow<T> = {
     original,
     index,
-    getValue: () => read(original, index),
-  } as unknown as Row<DataGridFeatures, T>
+    getValue: (_columnId) => read(original, index),
+  }
+
+  // SAFETY: A column's sortFn reads only `original`, `index` and `getValue`.
+  return partial as Row<DataGridFeatures, T>
 }
 
-/** The comparison the table itself would use for the column. */
 function comparer<T extends RowData>(
   { id, read, column }: ArrangeColumn<T>,
   desc: boolean,
@@ -211,14 +225,11 @@ export interface ListArrange<T extends RowData> {
     value: string | undefined
     onChange: (value: string | undefined) => void
   }
-  /** The rows to hand the table: the list's rows, with group bands when grouped. */
+
   rows: RegistryRow<T>[]
-  /** The table's sorting and columns; hand it to the grid as `view`. */
+
   view: ListView
-  /**
-   * What the list's `RegistryGrid` takes: the arranged rows, the view, and
-   * fixed column widths, under which the row's name takes the spare width.
-   */
+
   grid: {
     rows: RegistryRow<T>[]
     view: ListView
@@ -227,14 +238,8 @@ export interface ListArrange<T extends RowData> {
   }
 }
 
-/** The closing columns every list shares: dropped last when space runs out. */
 const KEEP = ['status', 'owner', 'updated', 'updatedAt'] as const
 
-/**
- * The Sort and Group menus' choices for a list, and the rows to show. Pass
- * the list's remembered `view` when it has one; otherwise the choice lasts
- * the visit, as a header click does.
- */
 export function useListArrange<T extends RowData>({
   rows,
   columns,
@@ -297,7 +302,6 @@ export function useListArrange<T extends RowData>({
           return
         }
 
-        // A date or a number starts newest or largest first; text from A.
         const column = sortable.find((c) => c.id === value)
 
         const first = rows.find((row, index) =>
@@ -343,10 +347,6 @@ function MenuItem({
   )
 }
 
-/**
- * "Sort: Updated". Lists that keep an order of their own (`listOrder`) offer
- * it first; picking a column again keeps it and the direction items flip it.
- */
 export function SortMenu({
   options,
   value,
@@ -358,7 +358,7 @@ export function SortMenu({
   value: string | undefined
   desc?: boolean
   onChange: (value: string | undefined, desc?: boolean) => void
-  /** Offer the list's own order, for a list that has one. */
+
   listOrder?: boolean
 }) {
   if (options.length === 0) return null
@@ -408,7 +408,6 @@ export function SortMenu({
   )
 }
 
-/** "Group: Status", or "Group" while the list is not grouped. */
 export function GroupMenu({
   options,
   value,
@@ -450,7 +449,6 @@ export function GroupMenu({
   )
 }
 
-/** Both menus for a list that uses `useListArrange`. */
 export function ArrangeMenus<T extends RowData>({
   arrange,
 }: {

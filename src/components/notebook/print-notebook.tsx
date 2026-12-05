@@ -1,9 +1,5 @@
 import { LabLogo, useLabLogoVersion } from '#/components/ui/lab-logo'
 
-/**
- * The lab's name and logo at the head of a printed page. It is hidden on
- * screen, and absent until the lab has uploaded a logo.
- */
 export function LabPrintHeader({ workspaceName }: { workspaceName?: string }) {
   const version = useLabLogoVersion()
 

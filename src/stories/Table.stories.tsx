@@ -11,14 +11,6 @@ import {
   TableStateRow,
 } from '#/components/ui/table'
 
-/**
- * The registry table: 32px rows, 12px muted headers on `surface-muted`, tabular
- * numerals. `TableBody` owns the two body states a table without records needs —
- * `loading` shows a skeleton row, `empty` the message a caller gives — so a
- * screen never renders a header over nothing.
- *
- * The legacy `UI/Table` story covers `src/components/ui/table.tsx`.
- */
 const meta = {
   title: 'UI/Table',
   component: Table,
@@ -73,7 +65,6 @@ const Body = ({ rows = ROWS }: { rows?: string[][] }) => (
   </>
 )
 
-/** A table with rows, inside the box that carries the border and the overflow. */
 export const Default: Story = {
   render: () => (
     <TableBox className="w-[720px]">
@@ -84,7 +75,6 @@ export const Default: Story = {
   ),
 }
 
-/** Selected rows keep their selection visible through the hover state. */
 export const WithSelectedRow: Story = {
   render: () => (
     <TableBox className="w-[720px]">
@@ -113,7 +103,6 @@ export const WithSelectedRow: Story = {
   ),
 }
 
-/** Loading: the header is current and the body says what is happening. */
 export const Loading: Story = {
   render: () => (
     <TableBox className="w-[720px]">
@@ -131,7 +120,6 @@ export const Loading: Story = {
   ),
 }
 
-/** No rows: the caller's sentence, in the body, at the row height. */
 export const Empty: Story = {
   render: () => (
     <TableBox className="w-[720px]">
@@ -149,10 +137,6 @@ export const Empty: Story = {
   ),
 }
 
-/**
- * `TableStateRow` is the state row on its own, for a body that owns its own
- * conditions rather than passing `loading` or `empty`.
- */
 export const StateRowAlone: Story = {
   render: () => (
     <TableBox className="w-[720px]">

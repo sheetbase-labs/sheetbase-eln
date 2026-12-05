@@ -1,4 +1,3 @@
-/** The people and client cards in the browser: which actions are ours, how they run, their words. */
 import { defineAssistant } from '../define'
 import { isPeopleAdminAction } from './cards'
 import type { PeopleAdminAction, PeopleAdminProposeToolName } from './cards'
@@ -11,7 +10,6 @@ export const assistant = defineAssistant<
 >()({
   isAction: isPeopleAdminAction,
   async run(client, action) {
-    // Loaded only when a card's button is pressed.
     const { runPeopleAdminAction } = await import('./cards-run')
 
     return runPeopleAdminAction(client, action)

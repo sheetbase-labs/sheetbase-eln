@@ -47,7 +47,6 @@ const DOWNLOADS = [
   { format: 'html', icon: 'file', label: 'htmlLabel' },
 ] as const
 
-/** Word, PDF or the stored web page: each is made from the same stored document. */
 function DownloadMenu({ generationId }: { generationId: string }) {
   return (
     <DropdownMenu>
@@ -62,10 +61,10 @@ function DownloadMenu({ generationId }: { generationId: string }) {
             icon={item.icon}
             hint={t(`projects.reports.generated.${item.format}Hint`)}
             render={
-              // react-doctor-disable-next-line react-doctor/anchor-has-content -- the menu item puts its label and icon inside this anchor.
               <a
                 href={`/api/export/report-generation/${generationId}?format=${item.format}`}
                 download
+                aria-label={t(`projects.reports.generated.${item.label}`)}
               />
             }
           >
@@ -77,7 +76,6 @@ function DownloadMenu({ generationId }: { generationId: string }) {
   )
 }
 
-/** Every document generated from the report, newest first, each openable. */
 export function GeneratedReports({ definitionId }: { definitionId: string }) {
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -189,7 +187,6 @@ export function GeneratedReports({ definitionId }: { definitionId: string }) {
                 title={t('projects.reports.generated.viewerFailed')}
               />
             ) : (
-              // The stored document is shown without any script or access to the app.
               <iframe
                 title={t('projects.reports.generated.viewerTitle')}
                 sandbox=""

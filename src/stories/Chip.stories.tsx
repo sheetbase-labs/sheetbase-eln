@@ -3,15 +3,6 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { Chip } from '#/components/ui/chip'
 
-/**
- * The forward kit's Chip (src/components/ui/chip.tsx): one pill for the
- * three jobs the app had three class strings for — a removable filter value,
- * a pressed filter or scope, and a phone nav section. The selected pair is one
- * token pair (`border-selection-border` on `bg-selection`) everywhere.
- *
- * The nav variant renders a router Link when a screen passes one:
- * `render={<Link to="/settings/account/api" />}`.
- */
 const meta = {
   title: 'UI/Chip',
   component: Chip,

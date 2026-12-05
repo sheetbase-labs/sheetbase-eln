@@ -43,7 +43,6 @@ import { diffModelVersions } from './record-model-fields'
 import { t } from '#/copy'
 import type { RecordModelVersion } from '#/lib/record-model-versions'
 
-/** `updated_at` rides on the passthrough row; fall back to creation. */
 function updatedAt(
   version: Pick<RecordModelVersion, 'created_at' | 'updated_at'>,
 ): string {
@@ -227,7 +226,6 @@ function versionComparisons(state: Versions) {
   const publishedList = rows.filter((v) => v.lifecycle === 'published')
   const current = publishedList.at(0)
 
-  /** The version a row is compared with: the published one before it. */
   const previousOf = (version: (typeof rows)[number]) =>
     publishedList
       .filter((v) => v.version < version.version)

@@ -1,4 +1,3 @@
-/** Pipeline and plugin cards the model can propose. */
 import {
   buildPipelinesProposal,
   isPipelinesProposalTool,

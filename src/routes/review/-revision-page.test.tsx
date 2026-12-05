@@ -1,25 +1,23 @@
-/**
- * REV-007 Review & Approvals workspace route tests.
- *
- * Covers the pure stepper/state derivation (superseded, withdrawn, approved,
- * rejected, returned), the action-button permission guards (terminal state,
- * permission loss, missing digest), confirmation consequence text, and
- * stale-action / permission-loss / superseded error surfacing from the
- * transition RPCs (renderError maps the server guard codes the UI shows).
- */
 import {
   cleanup,
   act,
   fireEvent,
-  render,
+  render as renderRaw,
   screen,
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { redirect as redirectRoute } from '@tanstack/react-router'
 import { choose } from '../../../tests/unit/picker'
 
 import { DataClientError } from '#/lib/data-client'
@@ -35,128 +33,54 @@ import type {
 import type { ReviewSubmissionWire } from '#/lib/reviews'
 import type { ReviewCheckResultWire } from '#/lib/review-checks'
 import { reviewsDataClient } from '#/lib/reviews'
-import { SignatureStepUpError } from '#/lib/signatures'
-import type { WorkspaceCertification } from '#/lib/signature-certification'
-import type * as sign002 from '#/lib/sign-002'
+import { sign002DataClient } from '#/lib/sign-002'
+import { signatureCertificationDataClient } from '#/lib/signature-certification'
 
 import {
   ActionButtons,
   AmendmentSection,
-  buildApprovalSteps,
-  buildStepperState,
-  checksGateReason,
-  reviewChecksGate,
-  canCommentOnRevision,
   DraftCommentsTray,
-  renderError,
   ReturnedCommentsBanner,
   SignaturePanel,
-  statusLabel,
   WorkspaceHeader,
 } from './-revision-page'
+import {
+  buildApprovalSteps,
+  buildStepperState,
+  canCommentOnRevision,
+  checksGateReason,
+  renderError,
+  reviewChecksGate,
+  statusLabel,
+} from './-revision-page-helpers'
 
-const {
-  navigateMock,
-  requestSignatureStepUpMock,
-  signRevisionMock,
-  fetchWorkspaceCertificationsMock,
-  createAmendmentMock,
-} = vi.hoisted(() => ({
-  navigateMock: vi.fn(),
-  requestSignatureStepUpMock: vi.fn(),
-  signRevisionMock: vi.fn(),
-  fetchWorkspaceCertificationsMock: vi.fn<
-    (...args: unknown[]) => Promise<WorkspaceCertification[]>
-  >(async () => []),
-  createAmendmentMock: vi.fn(),
-}))
+async function render(ui: React.ReactNode) {
+  const root = createRootRoute({
+    beforeLoad: () => ({
+      auth: {
+        user: { id: 'reviewer-a', name: 'Reviewer A' },
+        workspace: { id: 'ws-1', role: 'owner' },
+      },
+      user: { id: 'reviewer-a', name: 'Reviewer A' },
+      workspace: { id: 'ws-1', role: 'owner' },
+    }),
+    component: () => <Outlet />,
+  })
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the route screen takes its params, search and navigation from the router at import time, so the router's factories are the only seam a unit test has; every other export stays real.
-vi.mock('@tanstack/react-router', () => ({
-  getRouteApi: () => ({ useRouteContext: () => ({}) }),
-  redirect: (options: Parameters<typeof redirectRoute>[0]) => options,
-  useNavigate: () => navigateMock,
-  useSearch: () => ({}),
-  useParams: () => ({ revisionId: 'rev-1' }),
-  Link: ({
-    to,
-    params,
-    search,
-    children,
-    ...props
-  }: {
-    to: string
-    params?: Record<string, string>
-    search?: { revision?: string }
-    children: React.ReactNode
-  } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
-    let href = to
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: '/review/$revisionId',
+    component: () => ui,
+  })
 
-    for (const [key, value] of Object.entries(params ?? {}))
-      href = href.replace(`$${key}`, encodeURIComponent(value))
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: ['/review/rev-1'] }),
+  })
 
-    if (search && 'revision' in search) {
-      href += `?revision=${encodeURIComponent(String(search.revision))}`
-    }
+  await router.load()
 
-    return (
-      <a href={href} {...props}>
-        {children}
-      </a>
-    )
-  },
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the route imports server functions that build their chain at module scope; the stub keeps that chain real enough to import while no server function runs in the browser suite.
-vi.mock('@tanstack/react-start', () => {
-  // The route imports server functions that chain `.middleware()`/`.validator()`
-  // at module scope; the mock must stay chainable or the import throws.
-  interface MockChain {
-    middleware: () => MockChain
-    validator: () => MockChain
-    handler: () => () => void
-  }
-
-  const chain: MockChain = {
-    middleware: () => chain,
-    validator: () => chain,
-    handler: () => vi.fn(),
-  }
-
-  return { createServerFn: () => chain }
-})
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the route reads request headers in server code that this browser suite never executes; the stub keeps the module importable.
-vi.mock('@tanstack/react-start/server', () => ({
-  getRequestHeaders: () => ({}),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the certification read needs a database, and the page under test only renders what it returns; the module's other exports stay real.
-vi.mock('#/lib/signature-certification', async (importOriginal) => ({
-  ...(await importOriginal()),
-  fetchWorkspaceCertifications: (...args: unknown[]) =>
-    fetchWorkspaceCertificationsMock(...args),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- creating an amendment needs a database; this suite drives the page's own form and dialogs, and the module's other exports stay real.
-vi.mock('#/lib/sign-002', async (importOriginal) => ({
-  ...(await importOriginal<typeof sign002>()),
-  createAmendment: (...args: unknown[]) => createAmendmentMock(...args),
-}))
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- signing and step-up need a database and secrets; this suite drives the page's own controls, and the module's other exports stay real.
-vi.mock('#/lib/signatures', async (importOriginal) => ({
-  ...(await importOriginal()),
-  requestSignatureStepUp: (...args: unknown[]) =>
-    requestSignatureStepUpMock(...args),
-  signRevision: (...args: unknown[]) => signRevisionMock(...args),
-}))
-
-// jsdom does not implement ResizeObserver; radix UI reads it on mount.
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  return { router, ...renderRaw(<RouterProvider router={router} />) }
 }
 
 function submission(
@@ -185,7 +109,6 @@ function submission(
 
 const DIGEST = 'a'.repeat(64)
 
-/** The SB008 check evidence a revision needs before a signature is offered. */
 function passingCheckResult() {
   return {
     id: 'check-1',
@@ -212,31 +135,26 @@ function passingCheckResult() {
   }
 }
 
-/** Whether a button is disabled (avoids the HTMLElement/ButtonElement cast
- * divergence between tsc and eslint). Native disabled buttons carry the
- * attribute, so this is reliable for shadcn Button output. */
 function isDisabled(name: string): boolean {
   return screen.getByRole('button', { name }).hasAttribute('disabled')
 }
 
 afterEach(() => cleanup())
 
-// ---------------------------------------------------------------------------
-
 describe('statusLabel', () => {
-  it('maps known states to human-readable labels', () => {
+  it('maps known states to human-readable labels', async () => {
     expect(statusLabel('submitted')).toBe('In review')
     expect(statusLabel('approved')).toBe('Approved')
     expect(statusLabel('returned')).toBe('Changes requested')
   })
 
-  it('falls back to the raw state for unknown values', () => {
+  it('falls back to the raw state for unknown values', async () => {
     expect(statusLabel('unknown-state')).toBe('unknown-state')
   })
 })
 
 describe('buildApprovalSteps', () => {
-  it('starts with submission and ends with signed & locked', () => {
+  it('starts with submission and ends with signed & locked', async () => {
     const steps = buildApprovalSteps(submission())
     expect(steps[0].id).toBe('submission')
     expect(steps.map((step) => step.id).slice(-2)).toEqual([
@@ -246,12 +164,12 @@ describe('buildApprovalSteps', () => {
     expect(steps.at(-1)?.title).toBe('Signed & locked')
   })
 
-  it('leaves out the signing step when nothing can be signed', () => {
+  it('leaves out the signing step when nothing can be signed', async () => {
     const steps = buildApprovalSteps(submission(), { includeSigning: false })
     expect(steps.at(-1)?.id).toBe('approved')
   })
 
-  it('returns an empty list when there is no submission', () => {
+  it('returns an empty list when there is no submission', async () => {
     expect(buildApprovalSteps(null)).toEqual([])
   })
 })
@@ -267,14 +185,14 @@ describe('reviewChecksGate', () => {
       ...overrides,
     }) as ReviewCheckResultWire
 
-  it('waits while no check has run for this version', () => {
+  it('waits while no check has run for this version', async () => {
     expect(reviewChecksGate([], DIGEST)).toBe('running')
     expect(
       reviewChecksGate([result({ revision_integrity_digest: 'old' })], DIGEST),
     ).toBe('running')
   })
 
-  it('passes on a clean latest run and fails on a blocking failure', () => {
+  it('passes on a clean latest run and fails on a blocking failure', async () => {
     expect(reviewChecksGate([result()], DIGEST)).toBe('passed')
     expect(
       reviewChecksGate(
@@ -287,7 +205,7 @@ describe('reviewChecksGate', () => {
     ).toBe('failed')
   })
 
-  it('stays open when the results cannot be read', () => {
+  it('stays open when the results cannot be read', async () => {
     expect(reviewChecksGate(null, DIGEST)).toBe('unknown')
     expect(checksGateReason('unknown')).toBeNull()
     expect(checksGateReason('passed')).toBeNull()
@@ -298,7 +216,7 @@ describe('reviewChecksGate', () => {
 describe('buildStepperState', () => {
   const nameOf = (id: string) => `Name of ${id}`
 
-  it('marks the active review step when submitted', () => {
+  it('marks the active review step when submitted', async () => {
     const state = buildStepperState(submission(), [], nameOf)
     expect(state.submission.state).toBe('completed')
     expect(state.submission.actor?.name).toBe(
@@ -313,7 +231,7 @@ describe('buildStepperState', () => {
     expect(state[activeKey!].state).toBe('active')
   })
 
-  it('marks the approved step completed when approved', () => {
+  it('marks the approved step completed when approved', async () => {
     const state = buildStepperState(
       submission({ state: 'approved' }),
       [],
@@ -323,7 +241,7 @@ describe('buildStepperState', () => {
     expect(state.approved.state).toBe('completed')
   })
 
-  it('keeps signed & locked waiting until someone has signed', () => {
+  it('keeps signed & locked waiting until someone has signed', async () => {
     const approved = submission({ state: 'approved' })
     expect(buildStepperState(approved, [], nameOf).signed.state).toBe('active')
 
@@ -335,7 +253,7 @@ describe('buildStepperState', () => {
     expect(signed.signed.actor?.name).toBe('Name of reviewer-a')
   })
 
-  it('marks the approved step unavailable when rejected', () => {
+  it('marks the approved step unavailable when rejected', async () => {
     const state = buildStepperState(
       submission({ state: 'rejected' }),
       [],
@@ -345,7 +263,7 @@ describe('buildStepperState', () => {
     expect(state.approved.state).toBe('unavailable')
   })
 
-  it('marks a step unavailable when withdrawn', () => {
+  it('marks a step unavailable when withdrawn', async () => {
     const state = buildStepperState(
       submission({ state: 'withdrawn' }),
       [],
@@ -359,7 +277,7 @@ describe('buildStepperState', () => {
     expect(unavailable).toBeDefined()
   })
 
-  it('reflects a recorded decision on the active step', () => {
+  it('reflects a recorded decision on the active step', async () => {
     const decisions = [
       {
         id: 'dec-1',
@@ -388,16 +306,14 @@ describe('buildStepperState', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-
 describe('renderError — stale / superseded / permission-loss surfacing', () => {
-  it('maps the not-active guard (SB004) to a clear message', () => {
+  it('maps the not-active guard (SB004) to a clear message', async () => {
     expect(renderError(new DataClientError('SB004', 'x', 409))).toMatch(
       /no longer active/i,
     )
   })
 
-  it('maps the stale-state guard (SB005) to a refresh prompt', () => {
+  it('maps the stale-state guard (SB005) to a refresh prompt', async () => {
     expect(renderError(new DataClientError('SB005', 'x', 409))).toMatch(
       /state changed/i,
     )
@@ -406,19 +322,19 @@ describe('renderError — stale / superseded / permission-loss surfacing', () =>
     )
   })
 
-  it('maps the superseded guard (SB006) to an actionable message', () => {
+  it('maps the superseded guard (SB006) to an actionable message', async () => {
     expect(renderError(new DataClientError('SB006', 'x', 409))).toMatch(
       /superseded/i,
     )
   })
 
-  it('maps the digest-mismatch guard (SB001) to a refresh prompt', () => {
+  it('maps the digest-mismatch guard (SB001) to a refresh prompt', async () => {
     expect(renderError(new DataClientError('SB001', 'x', 409))).toMatch(
       /refresh/i,
     )
   })
 
-  it('maps a permission-denied code to a permission message', () => {
+  it('maps a permission-denied code to a permission message', async () => {
     expect(renderError(new DataClientError('42501', 'denied', 403))).toMatch(
       /permission/i,
     )
@@ -427,16 +343,14 @@ describe('renderError — stale / superseded / permission-loss surfacing', () =>
     ).toMatch(/permission/i)
   })
 
-  it('falls back to the error message for unknown DataClientError codes', () => {
+  it('falls back to the error message for unknown DataClientError codes', async () => {
     expect(renderError(new DataClientError('XYZ', 'boom', 500))).toBe('boom')
   })
 
-  it('handles plain Error objects', () => {
+  it('handles plain Error objects', async () => {
     expect(renderError(new Error('network down'))).toBe('network down')
   })
 })
-
-// ---------------------------------------------------------------------------
 
 function makePermission({
   canReview,
@@ -458,7 +372,7 @@ function makePermission({
   }
 }
 
-function renderActionButtons({
+async function renderActionButtons({
   permission,
   digest = DIGEST,
   onAfterDecision = vi
@@ -478,7 +392,7 @@ function renderActionButtons({
   ) => Promise<void>
   sub?: ReviewSubmissionWire
 }) {
-  return render(
+  return await render(
     <ActionButtons
       submission={sub}
       permission={permission}
@@ -490,8 +404,8 @@ function renderActionButtons({
 }
 
 describe('ActionButtons — checks gate', () => {
-  it('holds Approve, and says why, until the checks allow it', () => {
-    renderActionButtons({
+  it('holds Approve, and says why, until the checks allow it', async () => {
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
       approveBlockedReason: 'Approve is available once the checks have run.',
     })
@@ -505,8 +419,8 @@ describe('ActionButtons — checks gate', () => {
 })
 
 describe('ActionButtons — permission guards', () => {
-  it('enables the review actions for an active assigned reviewer', () => {
-    renderActionButtons({
+  it('enables the review actions for an active assigned reviewer', async () => {
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
     })
     expect(isDisabled('Approve')).toBe(false)
@@ -514,8 +428,8 @@ describe('ActionButtons — permission guards', () => {
     expect(isDisabled('Reject')).toBe(false)
   })
 
-  it('offers no review actions for a terminal / non-active review', () => {
-    renderActionButtons({
+  it('offers no review actions for a terminal / non-active review', async () => {
+    await renderActionButtons({
       permission: makePermission({
         canReview: false,
         canWithdraw: false,
@@ -527,8 +441,8 @@ describe('ActionButtons — permission guards', () => {
     expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull()
   })
 
-  it('offers no review actions when the revision is superseded', () => {
-    renderActionButtons({
+  it('offers no review actions when the revision is superseded', async () => {
+    await renderActionButtons({
       permission: makePermission({
         canReview: false,
         canWithdraw: false,
@@ -538,8 +452,8 @@ describe('ActionButtons — permission guards', () => {
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
   })
 
-  it('offers no review actions to a non-assigned reviewer (permission loss)', () => {
-    renderActionButtons({
+  it('offers no review actions to a non-assigned reviewer (permission loss)', async () => {
+    await renderActionButtons({
       permission: makePermission({
         canReview: false,
         canWithdraw: false,
@@ -549,15 +463,15 @@ describe('ActionButtons — permission guards', () => {
     expect(screen.queryByRole('button', { name: 'Request changes' })).toBeNull()
   })
 
-  it('enables withdraw for the submitter on an active review', () => {
-    renderActionButtons({
+  it('enables withdraw for the submitter on an active review', async () => {
+    await renderActionButtons({
       permission: makePermission({ canReview: false, canWithdraw: true }),
     })
     expect(isDisabled('Withdraw')).toBe(false)
   })
 
-  it('offers no withdraw to a non-submitter', () => {
-    renderActionButtons({
+  it('offers no withdraw to a non-submitter', async () => {
+    await renderActionButtons({
       permission: makePermission({
         canReview: true,
         canWithdraw: false,
@@ -567,8 +481,8 @@ describe('ActionButtons — permission guards', () => {
     expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull()
   })
 
-  it('disables all actions when the integrity digest is missing', () => {
-    renderActionButtons({
+  it('disables all actions when the integrity digest is missing', async () => {
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: true }),
       digest: null,
     })
@@ -579,7 +493,7 @@ describe('ActionButtons — permission guards', () => {
 
 describe('ActionButtons — confirmation consequence text', () => {
   it('states the explicit consequence for approve before confirming', async () => {
-    renderActionButtons({
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
     })
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
@@ -590,7 +504,7 @@ describe('ActionButtons — confirmation consequence text', () => {
   })
 
   it('states the explicit consequence for reject before confirming', async () => {
-    renderActionButtons({
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
     })
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
@@ -601,7 +515,7 @@ describe('ActionButtons — confirmation consequence text', () => {
   })
 
   it('states the explicit consequence for request changes', async () => {
-    renderActionButtons({
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
     })
     fireEvent.click(screen.getByRole('button', { name: 'Request changes' }))
@@ -612,7 +526,7 @@ describe('ActionButtons — confirmation consequence text', () => {
   })
 
   it('names the next state and warns it cannot be undone in every dialog', async () => {
-    render(
+    await render(
       <ActionButtons
         submission={submission()}
         permission={makePermission({ canReview: true, canWithdraw: false })}
@@ -630,18 +544,18 @@ describe('ActionButtons — confirmation consequence text', () => {
     for (const [, label, nextStateRe] of cases) {
       fireEvent.click(screen.getByRole('button', { name: label }))
       const dialog = await screen.findByRole('alertdialog')
-      // The next state label is rendered alongside the "cannot be undone" warning.
+
       expect(within(dialog).getByText(nextStateRe)).toBeTruthy()
       expect(within(dialog).getByText(/can’t be undone/)).toBeTruthy()
-      // Close the dialog for the next iteration.
+
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     }
   })
 })
 
 describe('ActionButtons — approving leads into signing', () => {
-  function renderWithSigning(onApprovedForSigning: () => void) {
-    return render(
+  async function renderWithSigning(onApprovedForSigning: () => void) {
+    return await render(
       <ActionButtons
         submission={submission()}
         permission={makePermission({ canReview: true, canWithdraw: false })}
@@ -654,7 +568,7 @@ describe('ActionButtons — approving leads into signing', () => {
 
   it('opens signing after Approve without needing the shortcut', async () => {
     const onApprovedForSigning = vi.fn()
-    renderWithSigning(onApprovedForSigning)
+    await renderWithSigning(onApprovedForSigning)
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     const dialog = await screen.findByRole('alertdialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
@@ -663,7 +577,7 @@ describe('ActionButtons — approving leads into signing', () => {
 
   it('does not open signing after a return', async () => {
     const onApprovedForSigning = vi.fn()
-    renderWithSigning(onApprovedForSigning)
+    await renderWithSigning(onApprovedForSigning)
     fireEvent.click(screen.getByRole('button', { name: 'Request changes' }))
     const dialog = await screen.findByRole('alertdialog')
     fireEvent.click(
@@ -682,7 +596,7 @@ describe('ActionButtons — stale and permission-loss error surfacing', () => {
         new DataClientError('SB005', 'review state changed', 409),
       )
 
-    renderActionButtons({
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
       onAfterDecision,
     })
@@ -700,7 +614,7 @@ describe('ActionButtons — stale and permission-loss error surfacing', () => {
         new DataClientError('SB006', 'revision is superseded', 409),
       )
 
-    renderActionButtons({
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
       onAfterDecision,
     })
@@ -715,7 +629,7 @@ describe('ActionButtons — stale and permission-loss error surfacing', () => {
       .fn()
       .mockRejectedValue(new DataClientError('42501', 'permission denied', 403))
 
-    renderActionButtons({
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
       onAfterDecision,
     })
@@ -726,10 +640,8 @@ describe('ActionButtons — stale and permission-loss error surfacing', () => {
   })
 })
 
-// Ensure deriveReviewActionPermission is exercised end-to-end here too, so
-// the route test guards against a regression in the shared derivation.
 describe('deriveReviewActionPermission integration', () => {
-  it('blocks a non-reviewer and a non-submitter entirely', () => {
+  it('blocks a non-reviewer and a non-submitter entirely', async () => {
     const p = deriveReviewActionPermission({
       state: 'submitted',
       supersededByRevisionId: null,
@@ -743,8 +655,6 @@ describe('deriveReviewActionPermission integration', () => {
   })
 })
 
-// NOTE-04: from the submit flow's success state (the review workspace), the
-// working Notebook and the frozen evidence snapshot must both stay reachable.
 describe('WorkspaceHeader — post-submission navigation', () => {
   const revision = {
     id: 'rev-1',
@@ -759,8 +669,8 @@ describe('WorkspaceHeader — post-submission navigation', () => {
     created_by_user_id: 'owner-a',
   }
 
-  it('links the working Notebook and the submitted evidence snapshot', () => {
-    render(
+  it('links the working Notebook and the submitted evidence snapshot', async () => {
+    await render(
       <WorkspaceHeader
         submission={submission()}
         record={{ identifier: 'EXP-2025-0001', title: 'Virus Stability' }}
@@ -785,8 +695,8 @@ describe('WorkspaceHeader — post-submission navigation', () => {
     ).toBe('/evidence/rev-1')
   })
 
-  it('omits the links when the record is unknown', () => {
-    render(
+  it('omits the links when the record is unknown', async () => {
+    await render(
       <WorkspaceHeader
         submission={null}
         record={null}
@@ -831,7 +741,7 @@ describe('witness picker effective project authority', () => {
     })
 
     try {
-      render(
+      await render(
         <QueryClientProvider client={queryClient}>
           <SignaturePanel
             submission={submission()}
@@ -868,8 +778,7 @@ describe('witness picker effective project authority', () => {
         expect((picker as HTMLButtonElement).disabled).toBe(false),
       )
       await user.click(picker)
-      // The unreadable member is still named, and the picker states why they
-      // cannot be asked instead of hiding them.
+
       const witnessList = (await screen.findAllByRole('dialog')).at(-1)!
       await within(witnessList).findByRole('option', { name: /View only/ })
       expect(
@@ -933,7 +842,7 @@ describe('witness picker effective project authority', () => {
     })
 
     try {
-      render(
+      await render(
         <QueryClientProvider client={queryClient}>
           <SignaturePanel
             submission={submission()}
@@ -980,7 +889,7 @@ describe('witness picker effective project authority', () => {
         })
       })
       await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3))
-      // The refresh is still in flight: nothing on screen changes.
+
       expect(screen.queryByText(/loading/i)).toBeNull()
       // SAFETY: the same witness picker `<button>` as above.
       expect((picker as HTMLButtonElement).disabled).toBe(false)
@@ -1016,7 +925,7 @@ describe('witness picker effective project authority', () => {
     })
 
     try {
-      render(
+      await render(
         <QueryClientProvider client={queryClient}>
           <SignaturePanel
             submission={submission()}
@@ -1082,11 +991,6 @@ describe('witness picker effective project authority', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// REV-01.3 — private reviewer drafts, "Return with N comments", and the
-// author's returned banner.
-// ---------------------------------------------------------------------------
-
 function commentWire(
   id: string,
   overrides: Partial<CommentWire> = {},
@@ -1114,8 +1018,8 @@ function commentWire(
 }
 
 describe('REV-01.3 — return carries the draft comment count', () => {
-  it('labels the request-changes action with the drafts it will send', () => {
-    render(
+  it('labels the request-changes action with the drafts it will send', async () => {
+    await render(
       <ActionButtons
         submission={submission()}
         permission={makePermission({ canReview: true, canWithdraw: false })}
@@ -1130,8 +1034,8 @@ describe('REV-01.3 — return carries the draft comment count', () => {
     expect(screen.queryByRole('button', { name: 'Request changes' })).toBeNull()
   })
 
-  it('keeps the plain label when there are no drafts', () => {
-    render(
+  it('keeps the plain label when there are no drafts', async () => {
+    await render(
       <ActionButtons
         submission={submission()}
         permission={makePermission({ canReview: true, canWithdraw: false })}
@@ -1143,7 +1047,7 @@ describe('REV-01.3 — return carries the draft comment count', () => {
   })
 
   it('states that the return publishes its drafts when confirming', async () => {
-    render(
+    await render(
       <ActionButtons
         submission={submission()}
         permission={makePermission({ canReview: true, canWithdraw: false })}
@@ -1161,7 +1065,7 @@ describe('REV-01.3 — return carries the draft comment count', () => {
 })
 
 describe('REV-01.3 — private draft tray', () => {
-  it('shows drafts as not sent and lets the reviewer edit or delete them', () => {
+  it('shows drafts as not sent and lets the reviewer edit or delete them', async () => {
     const drafts = [
       newDraft({ targetKind: 'revision', target: {}, body: 'first draft' }),
       newDraft({
@@ -1173,7 +1077,7 @@ describe('REV-01.3 — private draft tray', () => {
 
     const onEdit = vi.fn()
     const onDelete = vi.fn()
-    render(
+    await render(
       <DraftCommentsTray drafts={drafts} onEdit={onEdit} onDelete={onDelete} />,
     )
 
@@ -1200,8 +1104,8 @@ describe('REV-01.3 — private draft tray', () => {
     expect(onEdit).toHaveBeenCalledWith(drafts[0].id, 'first draft, edited')
   })
 
-  it('renders nothing when there are no drafts', () => {
-    const { container } = render(
+  it('renders nothing when there are no drafts', async () => {
+    const { container } = await render(
       <DraftCommentsTray drafts={[]} onEdit={vi.fn()} onDelete={vi.fn()} />,
     )
 
@@ -1210,9 +1114,9 @@ describe('REV-01.3 — private draft tray', () => {
 })
 
 describe('REV-01.3 — author returned banner', () => {
-  it('names the returned comment count and blocks resubmit while open', () => {
+  it('names the returned comment count and blocks resubmit while open', async () => {
     const onGoToComment = vi.fn()
-    render(
+    await render(
       <ReturnedCommentsBanner
         openCommentCount={1}
         returnedByName="Reviewer A"
@@ -1224,7 +1128,7 @@ describe('REV-01.3 — author returned banner', () => {
     expect(
       screen.getByText(/1 comment to resolve before you resubmit/),
     ).toBeTruthy()
-    // The author is told who returned it, by name — never a user id.
+
     expect(screen.getByRole('status').textContent).toContain('by Reviewer A')
     const resubmit = screen.getByRole('button', { name: 'Resubmit (1 open)' })
     expect(resubmit.hasAttribute('disabled')).toBe(true)
@@ -1232,8 +1136,8 @@ describe('REV-01.3 — author returned banner', () => {
     expect(onGoToComment).toHaveBeenCalledTimes(1)
   })
 
-  it('offers resubmit once every returned comment is resolved', () => {
-    render(
+  it('offers resubmit once every returned comment is resolved', async () => {
+    await render(
       <ReturnedCommentsBanner
         openCommentCount={0}
         returnedByName="Reviewer A"
@@ -1253,9 +1157,7 @@ describe('REV-01.3 — author returned banner', () => {
 })
 
 describe('REV-01.3 — author resolve and reply path', () => {
-  it('lets the author comment on a returned review', () => {
-    // The author is neither the active reviewer nor the withdrawer, but a
-    // returned submission must still let them resolve or reply.
+  it('lets the author comment on a returned review', async () => {
     expect(
       canCommentOnRevision({
         canReview: false,
@@ -1263,7 +1165,7 @@ describe('REV-01.3 — author resolve and reply path', () => {
         state: 'returned',
       }),
     ).toBe(true)
-    // A reviewer on the active round comments directly (no drafts required).
+
     expect(
       canCommentOnRevision({
         canReview: true,
@@ -1271,7 +1173,7 @@ describe('REV-01.3 — author resolve and reply path', () => {
         state: 'submitted',
       }),
     ).toBe(true)
-    // An outsider on an active review cannot comment.
+
     expect(
       canCommentOnRevision({
         canReview: false,
@@ -1299,7 +1201,7 @@ describe('REV-01.3 — author resolve and reply path', () => {
       .mockResolvedValue([commentWire('root-1')])
 
     try {
-      render(
+      await render(
         <QueryClientProvider client={client}>
           <CommentPanel
             revisionId="rev-1"
@@ -1341,11 +1243,6 @@ describe('REV-01.3 — author resolve and reply path', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// R5-SHELL-05 — the signing session outliving its session, and the signing
-// lock that a direct URL must not bypass.
-// ---------------------------------------------------------------------------
-
 function certifiedReviewer(userId: string) {
   return {
     userId,
@@ -1363,9 +1260,6 @@ function certifiedReviewer(userId: string) {
 
 describe('R5-SHELL-05 — signing session expiry and lockout', () => {
   async function renderSigningPanel() {
-    navigateMock.mockReset()
-    requestSignatureStepUpMock.mockReset()
-    signRevisionMock.mockReset()
     const rpc = vi.spyOn(reviewsDataClient, 'rpc').mockResolvedValue(true)
 
     const list = vi
@@ -1383,10 +1277,27 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
       },
     })
 
-    fetchWorkspaceCertificationsMock.mockResolvedValueOnce([
-      certifiedReviewer('reviewer-a'),
-    ])
-    render(
+    const certifications = certifiedReviewer('reviewer-a')
+
+    const certificationsRpc = vi
+      .spyOn(signatureCertificationDataClient, 'rpc')
+      .mockResolvedValue([
+        {
+          user_id: certifications.userId,
+          name: certifications.name,
+          statement_version: certifications.statementVersion,
+          certified_at: certifications.certifiedAt,
+          revoked_at: certifications.revokedAt,
+          identity_verified_at: certifications.identityVerifiedAt,
+          identity_verified_by: certifications.identityVerifiedBy,
+          verified_email: certifications.verifiedEmail,
+          verification_requested: certifications.verificationRequested,
+          auth_method: certifications.authMethod,
+          current_statement_version: certifications.statementVersion,
+        },
+      ])
+
+    const view = await render(
       <QueryClientProvider client={queryClient}>
         <SignaturePanel
           submission={submission()}
@@ -1412,7 +1323,7 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
         />
       </QueryClientProvider>,
     )
-    // The dialog renders once eligibility and certification resolve.
+
     await screen.findByLabelText('Signing password')
     fireEvent.change(screen.getByLabelText('Signing password'), {
       target: { value: 'local-signing-password' },
@@ -1421,30 +1332,47 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
       target: { value: 'Reviewer A' },
     })
 
-    return { rpc, list, queryClient, onOpenChange }
+    return {
+      rpc,
+      list,
+      queryClient,
+      onOpenChange,
+      router: view.router,
+      certificationsRpc,
+    }
   }
 
   it('returns to the review to sign again when the session ended mid-signing', async () => {
-    const { rpc, list, queryClient, onOpenChange } = await renderSigningPanel()
-    requestSignatureStepUpMock.mockRejectedValueOnce(
-      new SignatureStepUpError(401, 'Sign in again.', 'session_expired'),
+    const { rpc, list, queryClient, onOpenChange, router, certificationsRpc } =
+      await renderSigningPanel()
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          { message: 'Sign in again.', code: 'session_expired' },
+          { status: 401 },
+        ),
+      ),
     )
 
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Sign' }))
       await waitFor(() =>
-        expect(requestSignatureStepUpMock).toHaveBeenCalledOnce(),
+        expect(router.state.location.pathname).toBe('/sign-in'),
       )
-      await waitFor(() =>
-        expect(navigateMock).toHaveBeenCalledWith({
-          to: '/sign-in',
-          search: { state: 'expired-signing', next: '/review/rev-1' },
-        }),
+
+      expect(router.state.location.search).toMatchObject({
+        state: 'expired-signing',
+        next: '/review/rev-1',
+      })
+      expect(rpc.mock.calls.map((call) => call[0])).not.toContain(
+        'sign_revision',
       )
-      // Nothing was recorded, and the dead retry is not left open.
-      expect(signRevisionMock).not.toHaveBeenCalled()
       expect(onOpenChange).toHaveBeenCalledWith(false)
     } finally {
+      vi.unstubAllGlobals()
+      certificationsRpc.mockRestore()
       rpc.mockRestore()
       list.mockRestore()
       queryClient.clear()
@@ -1452,11 +1380,19 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
   })
 
   it('refuses to sign while locked, whatever URL reached the dialog', async () => {
-    const { rpc, list, queryClient } = await renderSigningPanel()
-    requestSignatureStepUpMock.mockRejectedValueOnce(
-      new SignatureStepUpError(
-        423,
-        'Signing is locked for 15 minutes after three failed attempts.',
+    const { rpc, list, queryClient, router, certificationsRpc } =
+      await renderSigningPanel()
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          {
+            message:
+              'Signing is locked for 15 minutes after three failed attempts.',
+          },
+          { status: 423 },
+        ),
       ),
     )
 
@@ -1466,22 +1402,20 @@ describe('R5-SHELL-05 — signing session expiry and lockout', () => {
       expect(alert.textContent).toContain(
         'Signing is locked for 15 minutes after three failed attempts.',
       )
-      // The lock is enforced by the step-up endpoint: no token, no signature,
-      // and no navigation lets the person around it.
-      expect(signRevisionMock).not.toHaveBeenCalled()
-      expect(navigateMock).not.toHaveBeenCalled()
+
+      expect(rpc.mock.calls.map((call) => call[0])).not.toContain(
+        'sign_revision',
+      )
+      expect(router.state.location.pathname).toBe('/review/rev-1')
     } finally {
+      vi.unstubAllGlobals()
+      certificationsRpc.mockRestore()
       rpc.mockRestore()
       list.mockRestore()
       queryClient.clear()
     }
   })
 })
-
-// ---------------------------------------------------------------------------
-// QA-182 / QA-183 / QA-184 — the decision dialog's pending state, and the
-// stated reasons behind a signing control that cannot be used.
-// ---------------------------------------------------------------------------
 
 function revisionFixture() {
   return {
@@ -1498,14 +1432,14 @@ function revisionFixture() {
   }
 }
 
-function renderSignaturePanel(
+async function renderSignaturePanel(
   overrides: { currentUserId?: string; currentUserName?: string } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 
-  render(
+  await render(
     <QueryClientProvider client={queryClient}>
       <SignaturePanel
         submission={submission()}
@@ -1535,7 +1469,7 @@ describe('QA-182 — the decision dialog owns its pending state', () => {
         }),
     )
 
-    renderActionButtons({
+    await renderActionButtons({
       permission: makePermission({ canReview: true, canWithdraw: false }),
       onAfterDecision,
     })
@@ -1543,8 +1477,6 @@ describe('QA-182 — the decision dialog owns its pending state', () => {
     const dialog = await screen.findByRole('alertdialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
 
-    // The RPC is still running: the dialog is open, the action is disabled and
-    // neither it nor Cancel can be used again.
     const pending = await within(dialog).findByRole('button', {
       name: 'Submitting…',
     })
@@ -1562,11 +1494,12 @@ describe('QA-182 — the decision dialog owns its pending state', () => {
   })
 
   it('keeps an amendment refusal inside its dialog instead of dismissing it', async () => {
-    createAmendmentMock.mockRejectedValueOnce(
-      new Error('amendment refused by the server'),
-    )
+    const amendment = vi
+      .spyOn(sign002DataClient, 'rpc')
+      .mockRejectedValueOnce(new Error('amendment refused by the server'))
+
     const onAfterAmendment = vi.fn(async () => {})
-    render(
+    await render(
       <QueryClientProvider client={new QueryClient()}>
         <AmendmentSection
           recordId="rec-1"
@@ -1587,16 +1520,16 @@ describe('QA-182 — the decision dialog owns its pending state', () => {
     expect(
       await within(dialog).findByText('amendment refused by the server'),
     ).toBeTruthy()
-    // The dialog is still on screen, nothing was recorded, and the record was
-    // not reported as unlocked.
+
     expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(createAmendmentMock).toHaveBeenCalledTimes(1)
+    expect(amendment).toHaveBeenCalledTimes(1)
     expect(onAfterAmendment).not.toHaveBeenCalled()
+    amendment.mockRestore()
   })
 
   it('will not start an amendment without a reason', async () => {
-    createAmendmentMock.mockClear()
-    render(
+    const amendment = vi.spyOn(sign002DataClient, 'rpc').mockResolvedValue([])
+    await render(
       <QueryClientProvider client={new QueryClient()}>
         <AmendmentSection recordId="rec-1" onAfterAmendment={async () => {}} />
       </QueryClientProvider>,
@@ -1608,7 +1541,8 @@ describe('QA-182 — the decision dialog owns its pending state', () => {
         .getByRole('button', { name: 'Confirm amendment' })
         .hasAttribute('disabled'),
     ).toBe(true)
-    expect(createAmendmentMock).not.toHaveBeenCalled()
+    expect(amendment).not.toHaveBeenCalled()
+    amendment.mockRestore()
   })
 })
 
@@ -1620,7 +1554,7 @@ describe('QA-183 — an unusable witness picker states why', () => {
       .mockRejectedValueOnce(new Error('nope'))
 
     const list = vi.spyOn(reviewsDataClient, 'list').mockResolvedValue([])
-    const queryClient = renderSignaturePanel()
+    const queryClient = await renderSignaturePanel()
 
     try {
       await waitFor(() =>
@@ -1643,15 +1577,19 @@ describe('QA-183 — an unusable witness picker states why', () => {
 
 describe('QA-184 — signing always states why it is unavailable', () => {
   it('says so when the certification lookup failed', async () => {
-    fetchWorkspaceCertificationsMock.mockRejectedValueOnce(new Error('nope'))
+    const certificationRpc = vi
+      .spyOn(signatureCertificationDataClient, 'rpc')
+      .mockRejectedValueOnce(new Error('nope'))
+
     const rpc = vi.spyOn(reviewsDataClient, 'rpc').mockResolvedValue(true)
     const list = vi.spyOn(reviewsDataClient, 'list').mockResolvedValue([])
-    const queryClient = renderSignaturePanel()
+    const queryClient = await renderSignaturePanel()
 
     try {
       expect(await screen.findByText(/couldn’t be checked/i)).toBeTruthy()
       expect(screen.queryByRole('dialog')).toBeNull()
     } finally {
+      certificationRpc.mockRestore()
       queryClient.clear()
       rpc.mockRestore()
       list.mockRestore()

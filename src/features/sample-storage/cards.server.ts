@@ -13,7 +13,7 @@ import type { DataClient } from '#/lib/data-client'
 import { shipmentReference } from '#/lib/shipments'
 import { stocktakeReference } from '#/lib/stocktake'
 
-import type { FeatureProposalOutcome } from '../define.server'
+import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   MATERIAL_SAFETY_TOOL,
   POSITION_STATUS_TOOL,
@@ -44,13 +44,6 @@ import {
   WORKFLOW_STATUS_TOOL,
 } from './cards'
 import type { SampleStorageAction, SampleStorageProposeToolName } from './cards'
-
-/**
- * The sample and storage cards (see `cards.ts`). Each builder finds what the
- * model named under the signed-in person's own access, by ID as well as by
- * name, and returns a card that says exactly what will change. Nothing is
- * written here.
- */
 
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
@@ -285,8 +278,8 @@ const today = (): string => new Date().toISOString().slice(0, 10)
 
 export async function buildSampleStorageProposal(
   name: SampleStorageProposeToolName,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Raw external tool arguments; parsed with the tool's schema before any field is read.
-  args: unknown,
+
+  args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
   const { client } = context

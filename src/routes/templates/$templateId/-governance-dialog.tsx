@@ -21,10 +21,6 @@ import type { NotebookTemplateVersion } from '#/lib/notebook-template-data'
 import { errorMessage, isStaleRevisionError } from './-versions-data'
 import { t } from '#/copy'
 
-/**
- * Publish or retire one template version: the reason, and for a retire the
- * e-signature meaning. A stale draft becomes a reload prompt, not a failure.
- */
 export function GovernanceDialog({
   kind,
   version,
@@ -36,8 +32,8 @@ export function GovernanceDialog({
   version: NotebookTemplateVersion
   onClose: () => void
   onDone: () => void
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- The refusal the screen reports comes from a caught throw, so it reaches this callback untyped.
-  onStale: (version: NotebookTemplateVersion, error: unknown) => void
+
+  onStale: (version: NotebookTemplateVersion, cause: unknown) => void
 }) {
   const [reason, setReason] = useState('')
 

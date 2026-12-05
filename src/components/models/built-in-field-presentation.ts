@@ -6,7 +6,6 @@ import { fieldKeyFromLabel } from '#/lib/built-in-models'
 import { t } from '#/copy'
 import { FILE_MODEL_KEY, isFileField } from '#/lib/file-field'
 
-/** A type people pick when adding a field; `file` is a link to an uploaded file. */
 export type AuthoredType = Exclude<ModelFieldLogicalType, 'reference'> | 'file'
 
 export const TYPE_LABELS: Record<ModelFieldLogicalType, string> = {
@@ -39,7 +38,6 @@ export const AUTHORED_TYPES: AuthoredType[] = [
   'file',
 ]
 
-/** The types a model can hold: links, files among them, need a record model. */
 export function authoredTypesFor(host: string): AuthoredType[] {
   return host === 'record'
     ? AUTHORED_TYPES
@@ -52,7 +50,6 @@ export function authoredTypeLabel(type: AuthoredType): string {
     : TYPE_LABELS[type]
 }
 
-/** What an authored type is stored as. */
 export function authoredFieldStorage(type: AuthoredType): {
   logicalType: ModelFieldLogicalType
   validation: Record<string, string>
@@ -73,7 +70,6 @@ export function fieldTypeName(field: ModelFieldDefinition): string {
   return `${TYPE_LABELS[field.logicalType]}${unit}`
 }
 
-/** Where an added field appears, in the words the inspector uses. */
 export function fieldShowsOn(
   field: Pick<ModelFieldDefinition, 'askOnCreate' | 'showInList'>,
 ): string {
@@ -88,7 +84,6 @@ export function withArticle(noun: string): string {
   return `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`
 }
 
-/** Choice labels from the textarea, one per line, without repeats. */
 export function parseChoices(
   text: string,
 ): Array<{ key: string; label: string }> {
@@ -107,7 +102,6 @@ export function parseChoices(
   return choices
 }
 
-/** Live fields can change placement and copy, but only new fields define values. */
 export function builtInFieldErrors({
   label,
   editing,

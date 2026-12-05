@@ -1,19 +1,3 @@
-/**
- * Keyboard shortcut registry (SHELL-03). One place defines every shortcut;
- * the provider installs a single keydown listener and routes events through
- * this module. Pure functions here (matching, sequences, suppression,
- * formatting) are unit-tested; the provider is a thin shell around them.
- *
- * Keys are written the way the design lists them:
- *   'mod+k'      ⌘K on macOS, Ctrl+K elsewhere
- *   'g h'        a sequence: G then H
- *   '?'          a single character, no modifiers
- *   'mod+\'      the navigation rail toggle
- *   'space'      the space bar (never a literal space — that would read as a
- *                sequence separator)
- *   'arrowup'    named keys, aliased the way the design spells them
- */
-
 export type ShortcutScope = 'global' | 'panes' | 'list' | 'notebook' | 'review'
 
 export type Platform = 'mac' | 'other'
@@ -21,16 +5,16 @@ export type Platform = 'mac' | 'other'
 export interface ShortcutDefinition {
   id: string
   scope: ShortcutScope
-  /** One or more bindings; the first is shown in help. */
+
   keys: string[]
   description: string
-  /** Fire even while a text input or contenteditable is focused. */
+
   allowInInput?: boolean
-  /** Extra working bindings documented separately from the original set. */
+
   additional?: boolean
-  /** Selection/focus/permission eligibility, checked before consuming a key. */
+
   when?: (event: KeyboardEvent) => boolean
-  /** Invoked when the binding (or completed sequence) fires. */
+
   handler?: (event: KeyboardEvent) => void
 }
 
@@ -42,12 +26,6 @@ interface ParsedBinding {
   shift: boolean
 }
 
-/**
- * The design writes several keys as short words or glyphs. Bindings use the
- * canonical `KeyboardEvent.key` name (or a readable shorthand) and these maps
- * translate both ways, so `'space'` matches `event.key === ' '` and formats as
- * the design's `Space`.
- */
 const KEY_ALIASES = new Map([
   ['space', ' '],
   ['spacebar', ' '],
@@ -118,15 +96,12 @@ export function bindingMatches(
   platform: Platform,
 ): boolean {
   const parsed = parseBinding(binding, platform)
-  // A binding with no modifier tokens matches its key with or without Shift:
-  // the design's `?` is Shift+/ on most layouts, and `C` (Create) must fire
-  // for an uppercase C. Any declared modifier makes the Shift state exact.
+
   const hasModifiers = parsed.meta || parsed.ctrl || parsed.alt || parsed.shift
   const shiftMatches = hasModifiers ? event.shiftKey === parsed.shift : true
 
   const keyMatches =
     event.key.toLowerCase() === parsed.key.toLowerCase() ||
-    // Shift turns `\\` into `|` on most layouts, so ⌘⇧\\ arrives as `|`.
     (parsed.shift && SHIFTED_KEYS.get(parsed.key) === event.key)
 
   return (
@@ -138,12 +113,10 @@ export function bindingMatches(
   )
 }
 
-/** Split a sequence like `g h` into its steps. */
 export function sequenceSteps(sequence: string): string[] {
   return sequence.trim().split(/\s+/).filter(Boolean)
 }
 
-/** Match one step of a sequence (no modifiers, usually a single character). */
 export function stepMatches(
   event: KeyboardEvent,
   step: string,
@@ -152,7 +125,6 @@ export function stepMatches(
   return bindingMatches(event, step, platform)
 }
 
-/** Should a shortcut be suppressed because the user is typing? */
 export function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
 
@@ -174,9 +146,7 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   return false
 }
 
-/** Human-readable label for the shortcuts dialog. */
 export function formatShortcut(binding: string, platform: Platform): string {
-  // A sequence reads "G then H", matching the design's wording.
   const steps = sequenceSteps(binding)
 
   if (steps.length > 1) {
@@ -200,7 +170,6 @@ export function formatShortcut(binding: string, platform: Platform): string {
   return platform === 'mac' ? parts.join('') : parts.join('+')
 }
 
-/** Pane shortcuts work wherever the workspace does, like the global ones. */
 export function appliesIn(
   definition: Pick<ShortcutDefinition, 'scope'>,
   scope: ShortcutScope,
@@ -214,9 +183,9 @@ export function appliesIn(
 
 export interface ShortcutRegistry {
   definitions: ShortcutDefinition[]
-  /** Definitions in a scope, in registration order. */
+
   inScope: (scope: ShortcutScope) => ShortcutDefinition[]
-  /** Match a single, complete binding (no sequence). */
+
   match: (
     event: KeyboardEvent,
     scope: ShortcutScope,

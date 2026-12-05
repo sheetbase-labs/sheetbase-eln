@@ -5,11 +5,6 @@ import { FileColumnsStep } from '#/components/import/file-columns-step'
 
 import { screenQueryClient, screenRoutes } from './screen-stories'
 
-/**
- * Import, step 1b: no table fits the file, so one is made from it. The columns
- * are read from the file's own preview, so the story hands the step a preview
- * and nothing is uploaded; creating the table is a write a story never sends.
- */
 const client = screenQueryClient()
 
 const sheet = {
@@ -77,10 +72,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Names, types and units read from the file, ready to fix. */
 export const Default: Story = {}
 
-/** A workbook with several worksheets offers a worksheet picker. */
 export const SeveralWorksheets: Story = {
   args: {
     initialSheet: { ...sheet, sheetNames: ['Plate 1', 'Plate 2', 'Notes'] },

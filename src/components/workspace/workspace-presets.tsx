@@ -4,7 +4,6 @@ import { t } from '#/copy'
 
 const shortcut = (binding: string) => formatShortcut(binding, currentPlatform())
 
-/** A 14px picture of how a preset tiles its panes. */
 export function LayoutGlyph({ preset }: { preset: LayoutPreset }) {
   const frame = <rect x="1.5" y="2.5" width="11" height="9" rx="1.5" />
 
@@ -63,7 +62,6 @@ const PRESETS: {
   },
 ]
 
-/** The layout-preset picker: one glyph button per tiling, pressed where active. */
 export function WorkspacePresets({
   preset,
   maximized,

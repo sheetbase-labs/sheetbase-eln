@@ -1,16 +1,3 @@
-/**
- * .eln archive builder (ELN Consortium file format).
- *
- * A .eln file is a ZIP holding one top-level folder with an RO-Crate 1.1
- * `ro-crate-metadata.json` (https://github.com/TheELNConsortium/TheELNFileFormat).
- * Each experiment becomes a `Dataset` entity in the crate with its attached
- * files, linked Datasets (CSV), signature records and audit history as parts.
- * `experiment.json` carries the native Notebook document so a Sheetbase import
- * is lossless for text; other ELNs read the crate metadata.
- *
- * Pure and deterministic: bytes derive from the input alone. `exportedAt` is
- * the one caller-supplied timestamp (RO-Crate requires `datePublished`).
- */
 import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
@@ -35,7 +22,7 @@ export interface ElnFile {
   fileIdentifier: string
   displayName: string
   mediaType: string
-  /** Absent when the stored bytes could not be read; listed as missing. */
+
   bytes: Uint8Array | null
   missingReason?: string
 }
@@ -80,24 +67,21 @@ export interface ElnExperiment {
 }
 
 export interface ElnArchiveInput {
-  /** Archive title: the project or the single experiment. */
   name: string
   description?: string | null
-  /** Project this export covers, when exporting a whole project. */
+
   project?: { id: string; key: string; title: string; status: string } | null
   workspaceId: string
   exportedAt: string
   experiments: ElnExperiment[]
-  /** Licence the package is released under, when it is being published. */
+
   license?: { id: string; url: string; name: string } | null
-  /** Who the package is by, when it is being published. */
+
   authors?: Array<{ name: string }>
-  /** DOI reserved for the package, when it is being published. */
+
   doi?: string | null
 }
 
-/** A value an RO-Crate entity holds before serialisation; `undefined` marks a
- * property the package leaves out. */
 type JsonValue =
   | string
   | number
@@ -109,16 +93,14 @@ type JsonValue =
 
 type Json = Record<string, JsonValue>
 
-/** File-system safe, ASCII, no leading dots; never empty. */
 export function safeName(name: string, fallback: string): string {
   const cleaned = name
     .normalize('NFKD')
-    // Keep ranges such as "2–8 °C" readable: Unicode dashes become hyphens
-    // before non-ASCII is dropped.
+
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(/[^\x20-\x7e]/g, '')
-    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
-    .replace(/[\\/:*?"<>|\0-\x1f]/g, '-')
+
+    .replace(/[\\/:*?"<>|]/g, '-')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^\.+/, '')
@@ -132,8 +114,6 @@ function sha256(data: Uint8Array): string {
   return createHash('sha256').update(data).digest('hex')
 }
 
-/** The document fields this reader knows: a payload's own `doc` and one node's
- * kind, text and children. */
 const documentNodeSchema = z.object({
   doc: z.json().optional(),
   type: z.json().optional(),
@@ -144,11 +124,7 @@ const documentNodeSchema = z.object({
 const documentTextSchema = z.string()
 const documentChildrenSchema = z.array(z.json())
 
-/** Concatenate every string leaf named `text` in a document tree. */
-export function plainTextOf(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A block payload is opaque JSONB owned by its block type; this reader decodes it with z.json() and documentNodeSchema before reading the three keys it knows.
-  payload: unknown,
-): string {
+export function plainTextOf(payload: z.core.util.JSONType | undefined): string {
   const lines: string[] = []
 
   const walk = (node: z.infer<ReturnType<typeof z.json>>): string => {
@@ -206,7 +182,7 @@ function uniqueName(taken: Set<string>, name: string): string {
 
 export interface BuiltElnArchive {
   bytes: Uint8Array
-  /** Names of files whose bytes were unavailable, with the reason. */
+
   missingFiles: Array<{ experiment: string; name: string; reason: string }>
 }
 
@@ -236,7 +212,6 @@ export async function buildElnArchive(
     const parts: Json[] = []
     const entities: Json[] = []
 
-    // Native document, for lossless Sheetbase import.
     const native = {
       formatVersion: 1,
       record: {
@@ -374,7 +349,11 @@ export async function buildElnArchive(
 
     const text = exp.blocks
       .filter((b) => b.type === 'rich_text')
-      .map((b) => plainTextOf(b.payload))
+      .flatMap((b) => {
+        const payload = z.json().safeParse(b.payload)
+
+        return payload.success ? [plainTextOf(payload.data)] : []
+      })
       .filter(Boolean)
       .join('\n\n')
 

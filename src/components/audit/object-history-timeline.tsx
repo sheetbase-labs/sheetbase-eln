@@ -12,19 +12,6 @@ import type { AuditEventWire } from '#/lib/audit-history'
 import { formatNotebookDateTime, formatRelativeTime } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-/**
- * ObjectHistoryTimeline — GOV-03 reusable history surface for any object
- * class backed by authoritative `api.change_events` rows. Events render as
- * semantic phrases (who / when / what / before → after) with deep links to
- * canonical surfaces; a per-event raw view exposes the exact payload for
- * technical inspection without making raw JSON the primary UX.
- *
- * The component is purely presentational: pages arrive from
- * `fetchAuditEvents` (workspace-isolated, permission-aware RPC), the caller
- * owns pagination state, and the shared `history-timeline.tsx` owns the rows,
- * the before→after chips, the raw disclosure and every state.
- */
-
 export interface ObjectHistoryTimelineProps {
   events: AuditEventWire[]
   loading?: boolean
@@ -54,7 +41,6 @@ function iconFor(event: AuditEventWire) {
   )
 }
 
-/** The event's own identity facts, as the "Raw event" disclosure prints them. */
 function rawPayload(event: AuditEventWire) {
   return {
     sequence: event.sequence,

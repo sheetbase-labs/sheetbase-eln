@@ -1,4 +1,3 @@
-/** Projects copy, read as `t('features.projects.…')`. */
 export const copy = {
   cards: {
     updateProject: {

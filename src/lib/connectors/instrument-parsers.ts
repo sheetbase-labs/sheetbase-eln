@@ -1,21 +1,4 @@
-/**
- * INT-02 — additional instrument output parsers and format detection.
- *
- * Every parser here is pure text → `ParsedInstrumentPayload` under the
- * INT-01 parser contract: no network, no side effects, never guessing a value
- * (blank stays blank so Dataset validation stays fail-closed). Behavioural
- * changes bump the version so run provenance stays honest.
- *
- *   sheetbase.plate-grid-csv@1     plate reader matrix export (A–H × 1–12)
- *   sheetbase.qpcr-results-csv@1   qPCR `[Results]` export (Well / Ct or Cq)
- *   sheetbase.hplc-peaks-csv@1     chromatography peak table (RT / Area)
- *   sheetbase.json-records@1       JSON rows, optionally with metadata
- *
- * `detectParser` picks one of these (or the plate-reader / delimited
- * parsers) from the file content, so a folder-pickup agent can
- * drop mixed instrument output into a single connector.
- */
-import type { z } from 'zod'
+import { z } from 'zod'
 import { t } from '#/copy'
 import { parseImportText } from '#/lib/import-parse'
 
@@ -87,10 +70,6 @@ function normaliseKey(key: string): string {
 
 const HASH_METADATA = /^#\s*([A-Za-z][A-Za-z0-9 _/.-]*?)\s*:\s*(.+)$/
 
-// ---------------------------------------------------------------------------
-// Plate grid
-// ---------------------------------------------------------------------------
-
 const ROW_LABEL = /^[A-Za-z]{1,2}$/
 
 function rowIndex(label: string): number {
@@ -101,7 +80,6 @@ function rowIndex(label: string): number {
 }
 
 function isGridHeader(cells: string[]): boolean {
-  // `A,1,2` is a data row of a two-column plate, not a header.
   if (ROW_LABEL.test(cells[0] ?? '')) return false
   const numeric = cells.slice(1).filter((cell) => /^\d{1,2}$/.test(cell))
 
@@ -111,12 +89,6 @@ function isGridHeader(cells: string[]): boolean {
   )
 }
 
-/**
- * Plate reader matrix: one header row of column numbers, then one row per
- * plate row letter. Several blocks (for example one per read) separated by a
- * blank line or a title line become a `Plate` column. Output is long format,
- * one row per well, so it maps onto a Dataset like any other table.
- */
 export function parsePlateGridCsv(text: string): ParsedInstrumentPayload {
   const warnings: string[] = []
   const metadata: Record<string, string> = {}
@@ -169,7 +141,6 @@ export function parsePlateGridCsv(text: string): ParsedInstrumentPayload {
       continue
     }
 
-    // Anything else before a grid is a block title ("Plate 1", "Read 450nm").
     const nonEmpty = cells.filter((cell) => cell !== '')
 
     if (nonEmpty.length === 1) {
@@ -212,7 +183,6 @@ export function parsePlateGridCsv(text: string): ParsedInstrumentPayload {
           Value: value,
         }
 
-        // Unread wells in a partial plate stay out of the table.
         if (value !== '')
           rows.push(multiple ? { ...record, Plate: plate } : record)
       })
@@ -223,10 +193,6 @@ export function parsePlateGridCsv(text: string): ParsedInstrumentPayload {
 
   return { metadata, headers, rows, warnings }
 }
-
-// ---------------------------------------------------------------------------
-// qPCR results
-// ---------------------------------------------------------------------------
 
 const SECTION_LINE = /^\[(.+)\]$/
 const STAR_METADATA = /^\*\s*([^=]+?)\s*=\s*(.*)$/
@@ -241,11 +207,6 @@ function looksLikeQpcrHeader(cells: string[]): boolean {
   )
 }
 
-/**
- * qPCR export: instrument preamble (`* Key = value` or `Key: value`), then a
- * `[Results]` section with one row per well. Without section markers a file
- * whose first table header carries Well and Ct/Cq columns is accepted.
- */
 export function parseQpcrResultsCsv(text: string): ParsedInstrumentPayload {
   const warnings: string[] = []
   const metadata: Record<string, string> = {}
@@ -296,7 +257,6 @@ export function parseQpcrResultsCsv(text: string): ParsedInstrumentPayload {
       }
 
       if (sawSections && !inResults) {
-        // Other sections (Sample Setup, Amplification Data) are skipped.
         continue
       }
 
@@ -335,7 +295,6 @@ export function parseQpcrResultsCsv(text: string): ParsedInstrumentPayload {
     throw new Error(t('data.instrumentParsers.dataRowsFoundInstrument'))
   }
 
-  // Undetermined amplification is a real instrument answer, not a missing one.
   if (
     rows.some((row) =>
       Object.values(row).some((value) => /^undetermined$/i.test(value)),
@@ -347,10 +306,6 @@ export function parseQpcrResultsCsv(text: string): ParsedInstrumentPayload {
   return { metadata, headers, rows, warnings }
 }
 
-// ---------------------------------------------------------------------------
-// HPLC / chromatography peak table
-// ---------------------------------------------------------------------------
-
 function looksLikePeakHeader(cells: string[]): boolean {
   const hasRt = cells.some((cell) => /retention|^rt\b|^rt\s*\(/i.test(cell))
   const hasArea = cells.some((cell) => /area/i.test(cell))
@@ -358,12 +313,6 @@ function looksLikePeakHeader(cells: string[]): boolean {
   return hasRt && hasArea
 }
 
-/**
- * Chromatography peak report: `Key,Value` preamble lines (sample name,
- * injection date, method...), then a table with retention time and area.
- * Summary lines after the table (`Total,...`) are reported as a warning and
- * kept out of the rows.
- */
 export function parseHplcPeaksCsv(text: string): ParsedInstrumentPayload {
   const warnings: string[] = []
   const metadata: Record<string, string> = {}
@@ -400,7 +349,6 @@ export function parseHplcPeaksCsv(text: string): ParsedInstrumentPayload {
       if (nonEmpty.length === 2) {
         metadata[normaliseKey(nonEmpty[0])] = nonEmpty[1]
       } else if (nonEmpty.length > 2) {
-        // Preamble line with a value that itself contains the delimiter.
         metadata[normaliseKey(nonEmpty[0])] = nonEmpty.slice(1).join(' ')
       }
 
@@ -437,30 +385,23 @@ export function parseHplcPeaksCsv(text: string): ParsedInstrumentPayload {
   return { metadata, headers, rows, warnings }
 }
 
-// ---------------------------------------------------------------------------
-// JSON records
-// ---------------------------------------------------------------------------
+const jsonObject = z.record(z.string(), z.json())
+const jsonScalar = z.union([z.string(), z.number(), z.boolean()])
+
+function isJsonObject(
+  value: z.core.util.JSONType,
+): value is Record<string, z.core.util.JSONType> {
+  return jsonObject.safeParse(value).success
+}
 
 function stringifyValue(value: z.core.util.JSONType): string {
   if (value === null) return ''
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- JSON.parse already establishes the recursive JSON contract; primitive variants have distinct instrument-cell formatting.
-  switch (typeof value) {
-    case 'string':
-      return value
-    case 'number':
-    case 'boolean':
-      return String(value)
-    default:
-      return JSON.stringify(value)
-  }
+  const scalar = jsonScalar.safeParse(value)
+
+  return scalar.success ? String(scalar.data) : JSON.stringify(value)
 }
 
-/**
- * JSON output, the format most instrument middleware and scripts emit:
- * either an array of row objects, or an object with `rows` (or `records`,
- * `data`, `results`) plus an optional flat `metadata` object.
- */
 export function parseJsonRecords(text: string): ParsedInstrumentPayload {
   let doc: z.core.util.JSONType
 
@@ -474,8 +415,7 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
   const metadata: Record<string, string> = {}
   let records = doc
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Discriminate the parsed JSON union's object envelope from arrays and primitive documents.
-  if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+  if (isJsonObject(doc)) {
     const key = ['rows', 'records', 'data', 'results'].find((name) =>
       Array.isArray(doc[name]),
     )
@@ -487,8 +427,7 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
     records = doc[key]
     const meta = doc.metadata
 
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Optional metadata is an object variant of the already parsed JSON union; non-object metadata remains ignored.
-    if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+    if (isJsonObject(meta)) {
       for (const [name, value] of Object.entries(meta)) {
         metadata[normaliseKey(name)] = stringifyValue(value)
       }
@@ -514,8 +453,7 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
   const rows: Array<Record<string, string>> = []
 
   for (const record of records) {
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Parsed JSON row variants must be objects, not primitives or arrays, before reading cells.
-    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    if (!isJsonObject(record)) {
       throw new Error(t('data.instrumentParsers.everyJsonRowMust'))
     }
 
@@ -539,10 +477,6 @@ export function parseJsonRecords(text: string): ParsedInstrumentPayload {
 
   return { metadata, headers, rows, warnings: [] }
 }
-
-// ---------------------------------------------------------------------------
-// Registration and detection
-// ---------------------------------------------------------------------------
 
 const PARSERS: IngestionParser[] = [
   {
@@ -573,9 +507,6 @@ const PARSERS: IngestionParser[] = [
 
 for (const parser of PARSERS) registerParser(parser)
 
-// The delimited-text identity is also registered by the S3 adapter. Register
-// it here when the S3 module has not been loaded so pickup works standalone;
-// both registrations are the same plain delimited read.
 if (!getParser(DELIMITED_PARSER_ID)) {
   registerParser({
     parserId: DELIMITED_PARSER_ID,
@@ -597,11 +528,6 @@ if (!getParser(DELIMITED_PARSER_ID)) {
 
 const SNIFF_LINES = 60
 
-/**
- * Chooses the parser for a file from its name and content. Returns the
- * parser identity to run; callers record that identity in provenance, so a
- * wrong guess is visible, never silent. Falls back to plain delimited text.
- */
 export function detectParserId(text: string): string {
   const body = stripBom(text)
   const trimmed = body.trimStart()

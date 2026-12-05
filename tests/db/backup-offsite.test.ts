@@ -1,10 +1,3 @@
-/**
- * Real PostgreSQL: the backup schedule and "back up now" through their RPCs,
- * the off-site target (sealed secret, never read back), the verified copy, and
- * the alerts for a failed, late or good backup (notification to owners and
- * admins, webhook event, no repeat within a day).
- */
-// @requirement VAL-EXP-02
 import { createHash } from 'node:crypto'
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -280,7 +273,6 @@ describe('the off-site target', () => {
 
     expect(destination).toMatchObject({ name: 's3', separate: true })
 
-    // A key can stay when only other fields change.
     await saveBackupTarget(
       pool,
       WS,
@@ -377,7 +369,6 @@ describe('alerts and the verified copy', () => {
 
     const failedEvents = (await events('failed')).length
 
-    // The same problem an hour later is not announced again.
     await runBackup(failing, { workspaceId: WS, trigger: 'scheduled' })
     expect(await notifications(OWNER)).toHaveLength(1)
     expect(await events('failed')).toHaveLength(failedEvents)
@@ -407,7 +398,6 @@ describe('alerts and the verified copy', () => {
 
     const quiet = deps(memoryStorage({ failPut: true }).storage)
 
-    // Past the schedule: it tries (and fails), and says backups are late.
     await sweepBackups(quiet)
 
     const titles = (await notifications(OWNER)).map((row) => row.title)

@@ -28,8 +28,6 @@ import {
 import { gridWrites } from './grid-client-writes'
 import { useGridEditors } from './grid-client-editors'
 
-// jsdom supplies no geometry. Give the real engine/virtualizer a viewport;
-// neither Spreadsheet nor any provider is replaced by a props recorder.
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1200)
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(2400)
@@ -115,7 +113,7 @@ describe('SheetbaseTableGridClient layout props', () => {
     expect(screen.getByRole('grid').style.height).toBe('320px')
     expect(screen.queryAllByRole('rowheader')).toHaveLength(0)
     expect(cell(0, 0).textContent).toBe('a1')
-    // Stretched past the width its short values would fit.
+
     expect(Number.parseFloat(cell(0, 0).style.width)).toBeGreaterThan(300)
   })
 
@@ -195,7 +193,7 @@ describe('SheetbaseTableGridClient layout props', () => {
     expect(handle.snapshot().data.get('A2')).toBe('1,x')
     expect(handle.snapshot().data.get('A3')).toBe('0')
     expect(handle.snapshot().data.get('A4')).toBe('false')
-    // The engine's sparse store drops empty literals, including neutral null.
+
     expect(handle.snapshot().data.get('A5')).toBeUndefined()
     expect(handle.snapshot().data.get('A6')).toBe(date.toString())
     expect(handle.snapshot().data.get('A7')).toBe(

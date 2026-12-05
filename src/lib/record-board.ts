@@ -1,11 +1,3 @@
-/**
- * The board of a kind of record: its workflow's statuses as columns, grouped
- * by category, and what a move to a column needs.
- *
- * The database keeps every rule (`api.move_record`). This module only reads
- * the same rules ahead of time, so the board can say why a drop would be
- * refused, or ask for a reason, before it calls.
- */
 import type { DataClient } from '#/lib/data-client'
 import {
   builtInMoveAllowed,
@@ -22,10 +14,9 @@ import type {
 } from '#/lib/record-workflows'
 import { statusWord } from '#/lib/status-words'
 
-/** One column of the board: a status of the workflow, or one it no longer names. */
 export interface BoardColumn {
   status: WorkflowStatus
-  /** False for a status records still hold that the workflow no longer names. */
+
   inWorkflow: boolean
 }
 
@@ -34,11 +25,6 @@ export interface BoardGroup {
   columns: BoardColumn[]
 }
 
-/**
- * The columns of a kind's board in category order. A record can hold a status
- * the workflow does not name (one the lab removed, an older record): it keeps
- * a column of its own, read as its category says, so no card disappears.
- */
 export function boardGroups(
   flow: Pick<RecordWorkflow, 'statuses'>,
   kind: string,
@@ -76,20 +62,13 @@ export function boardGroups(
   })
 }
 
-/** Why a drop is refused before it reaches the database. */
 export type MoveBlock =
-  /** A review sets this status (or approves into it): send the record for review. */
   | { reason: 'review'; sendsForReview: boolean }
-  /** Only a reviewer's return puts a record here. */
   | { reason: 'return' }
-  /** Signing sets this status. */
   | { reason: 'signature' }
-  /** A built-in workflow has never allowed this move by hand. */
   | { reason: 'not_allowed' }
-  /** The status is one the workflow no longer names. */
   | { reason: 'unknown_status' }
 
-/** A built-in experiment in draft is started, not moved: `api.start_experiment`. */
 export function isExperimentStart(
   flow: Pick<RecordWorkflow, 'source'>,
   kind: string,
@@ -104,10 +83,6 @@ export function isExperimentStart(
   )
 }
 
-/**
- * What stops a record moving from `from` to the column, or null when the move
- * may go ahead. Reads the same rules `api.move_record` keeps.
- */
 export function moveBlock(
   flow: Pick<RecordWorkflow, 'source' | 'needsReview' | 'statuses'>,
   kind: string,
@@ -145,7 +120,6 @@ export function moveBlock(
   return null
 }
 
-/** Whether the move asks why: back to an earlier category, or an experiment's own moves. */
 export function moveNeedsReason(
   flow: Pick<RecordWorkflow, 'source' | 'reasonWhenBackwards' | 'statuses'>,
   kind: string,
@@ -158,7 +132,6 @@ export function moveNeedsReason(
 
   if (isExperimentStart(flow, kind, from, target.key)) return false
 
-  // An experiment's own moves have always asked why once it has started.
   if (
     flow.source === 'built_in' &&
     kind === 'experiment' &&
@@ -185,18 +158,13 @@ async function metadataVersionOf(
   return Number(version)
 }
 
-/**
- * Moves a record to a status of its workflow on its newest version. A built-in
- * experiment leaving draft is started, as its page does; every other move is
- * `move_record`, and the database says no when a rule is broken.
- */
 export async function moveRecordNow(
   client: Pick<DataClient, 'list' | 'rpc'>,
   input: {
     recordId: string
     status: string
     reason?: string | null
-    /** Start the experiment instead of moving it. */
+
     start?: boolean
   },
 ): Promise<void> {

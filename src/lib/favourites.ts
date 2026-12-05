@@ -1,28 +1,7 @@
-/**
- * FIND-02 — Favourites & saved context data layer.
- *
- * Favourites are the deliberate counterpart to FIND-01 recents: a pin the
- * user explicitly placed on a canonical object, persisted per user in the
- * thin `api.user_favourites` table (FIND-02 migration). Writes go exclusively
- * through the `set_record_favourite` SECURITY DEFINER RPC, which resolves the
- * object's workspace from its canonical table and verifies workspace
- * membership; reads flow back through the same /api/db PostgREST boundary
- * under RLS.
- *
- * Favourites never own or duplicate the scientific object: a favourite is
- * just a (kind, uuid) pair plus a timestamp. Objects that are later
- * archived/retired/deleted stay favourited in storage but are dropped at
- * read time (below), so a favourite never links somewhere the user cannot
- * go; unfavouriting is the only removal.
- *
- * Ordering is deterministic: created_at desc (most recently favourited
- * first), ties broken by kind then id, capped. Labels and destinations come
- * exclusively from the canonical tables and `src/lib/navigation.ts` — never
- * hand-built URLs.
- */
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import type { DataClient } from './data-client'
 import { notebookDataClient } from './notebook-data'
@@ -39,32 +18,21 @@ import type { RecentObjectKind } from './recents'
 import { listByIds } from '#/lib/chunk-ids'
 import { requestShellRefresh } from '#/lib/shell-refresh'
 
-// ---------------------------------------------------------------------------
-// Domain shapes.
-// ---------------------------------------------------------------------------
-
-/**
- * Object kinds that can be pinned: the recents vocabulary plus instruments,
- * pipelines and saved analyses.
- */
 export type FavouriteObjectKind =
   RecentObjectKind | 'instrument' | 'pipeline' | 'analysis_view'
 
-/** Wire shape of a pinnable thing that has a name and a display id. */
 interface NamedLabelWire {
   id: string
   name: string
   display_id: string | null
 }
 
-/** The table each pinnable thing with only a name and display id lives in. */
 const NAMED_KINDS = new Map([
   ['instrument', 'instruments'],
   ['pipeline', 'pipeline_definitions'],
   ['analysis_view', 'analysis_views'],
 ] as const)
 
-/** Wire shape of `api.user_favourites` (snake_case via PostgREST). */
 export interface FavouriteWire {
   user_id: string
   object_kind: FavouriteObjectKind
@@ -72,62 +40,36 @@ export interface FavouriteWire {
   created_at: string
 }
 
-/** A resolved favourite: stable (kind, id) identity plus favourited-at. */
 export interface Favourite {
   kind: FavouriteObjectKind
   id: string
   createdAt: string
 }
 
-/** A resolved favourite ready to render. */
 export interface FavouriteItem {
   kind: FavouriteObjectKind
   id: string
   label: string
-  /** Secondary identity line (identifier/key) when the object has one. */
+
   identifier: string | null
   destination: string
   createdAt: string
-  /** Project lifecycle status, when the favourite is a project. */
+
   status?: string | null
 }
 
-// ---------------------------------------------------------------------------
-// Query keys.
-// ---------------------------------------------------------------------------
-
 export const favouritesQueryKeys = {
-  /** Raw per-user favourite rows (RLS-scoped), as stored. */
   list: () => ['favourites', 'list'] as const,
-  /** Resolved favourite items for the home surface. */
+
   items: () => ['favourites', 'items'] as const,
 }
 
-/** How many resolved favourites the compact home surface shows. */
 export const FAVOURITES_LIMIT = 12
 
-/**
- * Fetch window for the raw rows; tiebreak/cap happens client-side.
- */
 const FAVOURITES_FETCH_LIMIT = 200
 
-/**
- * How many raw favourites are resolved (canonical labels fetched, hidden
- * archived/retired/deleted objects dropped) BEFORE the visible cap is
- * applied. Hidden favourites must not consume the visible budget: resolving
- * a window strictly larger than the visible cap keeps the home surface full
- * when older favourites have gone stale. Must exceed FAVOURITES_LIMIT.
- */
 const FAVOURITES_RESOLVE_WINDOW = 40
 
-// ---------------------------------------------------------------------------
-// Ordering & toggle semantics (pure).
-// ---------------------------------------------------------------------------
-
-/**
- * Deterministic favourite ordering: created_at desc, then kind asc, then id
- * asc (stable across fetches), capped to `limit`.
- */
 export function orderFavourites(
   favourites: Favourite[],
   limit = FAVOURITES_FETCH_LIMIT,
@@ -145,11 +87,6 @@ export function orderFavourites(
   return sorted.slice(0, limit)
 }
 
-/**
- * Pure toggle semantics used for optimistic cache updates: adds one
- * (kind, id) pin or removes it. Idempotent — toggling to the same state is a
- * no-op, and a favourite that already exists keeps its original created_at.
- */
 export function applyFavouriteChange(
   favourites: Favourite[],
   kind: FavouriteObjectKind,
@@ -173,11 +110,6 @@ export function applyFavouriteChange(
   ]
 }
 
-// ---------------------------------------------------------------------------
-// Fetch helpers — through the same /api/db PostgREST boundary as the rest of
-// the app, so every read respects the same RLS boundaries.
-// ---------------------------------------------------------------------------
-
 export function toFavourite(row: FavouriteWire): Favourite {
   return {
     kind: row.object_kind,
@@ -186,10 +118,6 @@ export function toFavourite(row: FavouriteWire): Favourite {
   }
 }
 
-/**
- * Per-user favourite rows. RLS restricts to the current user; unknown or
- * no-longer-resolvable objects are handled by resolution, never here.
- */
 export function fetchFavourites(
   client: DataClient = notebookDataClient,
 ): Promise<Favourite[]> {
@@ -201,12 +129,6 @@ export function fetchFavourites(
     .then((rows) => orderFavourites(rows.map(toFavourite)))
 }
 
-/**
- * Favourite or unfavourite a canonical object. The RPC upserts or deletes one
- * row per (user, kind, object) and is a no-op returning null for objects the
- * caller can no longer see. PostgREST renders the scalar timestamptz return
- * as a bare JSON string.
- */
 export function setFavourite(
   client: DataClient,
   kind: FavouriteObjectKind,
@@ -220,16 +142,17 @@ export function setFavourite(
       p_favourite: favourite,
     })
     .then((row) => {
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Dispatch the declared native scalar-or-object RPC union without parsing or restricting the created_at fallback.
-      if (typeof row === 'string') return row
+      const text = z.string().safeParse(row)
 
-      return row?.created_at ?? null
+      if (text.success) return text.data
+
+      const created = z
+        .object({ created_at: z.string().optional() })
+        .safeParse(row)
+
+      return created.success ? (created.data.created_at ?? null) : null
     })
 }
-
-// ---------------------------------------------------------------------------
-// Resolution — canonical labels and destinations.
-// ---------------------------------------------------------------------------
 
 interface RecordLabelWire {
   id: string
@@ -259,13 +182,6 @@ interface TemplateLabelWire {
   lifecycle: string
 }
 
-/**
- * Resolves favourites to renderable items with canonical labels and
- * navigation destinations. Favourites whose canonical object is gone,
- * archived, retired or otherwise not openable are dropped — a favourite of a
- * since-archived object is hidden, NOT deleted (unfavouriting is the only
- * removal). Input order (the deterministic favourite order) is preserved.
- */
 export async function resolveFavouriteItems(
   client: DataClient,
   favourites: Favourite[],
@@ -494,14 +410,6 @@ export async function resolveFavouriteItems(
   return resolved
 }
 
-/**
- * One-shot read for the home surface: fetch the user's favourite rows, order
- * deterministically, resolve labels/destinations over a window LARGER than
- * the visible cap (so hidden archived/retired/deleted favourites do not
- * consume the visible budget), then cap the RESOLVED items. Archived/
- * deleted/retired objects are dropped, so the visible count may be below
- * the limit.
- */
 export async function fetchFavouriteItems(
   client: DataClient,
   limit = FAVOURITES_LIMIT,
@@ -518,16 +426,6 @@ export async function fetchFavouriteItems(
   return resolved.slice(0, limit)
 }
 
-// ---------------------------------------------------------------------------
-// Hooks — shared favourite state + toggle mutation.
-// ---------------------------------------------------------------------------
-
-/**
- * The current user's raw favourite rows. RLS scopes the read to the current
- * user, so one shared key serves every mounted star toggle on the page.
- * Read failures degrade to "not favourited": the toggle is
- * presentation-support state and must never disturb the object page.
- */
 export function useFavouritesList(client: DataClient = notebookDataClient) {
   return useQuery({
     queryKey: favouritesQueryKeys.list(),
@@ -536,25 +434,18 @@ export function useFavouritesList(client: DataClient = notebookDataClient) {
   })
 }
 
-/** Arguments for one favourite write. */
 export interface SetFavouriteVariables {
   kind: FavouriteObjectKind
   objectId: string
   favourite: boolean
 }
 
-/**
- * Favourite/unfavourite mutation with optimistic cache updates and rollback
- * on error. The write goes through the `set_record_favourite` RPC; both the
- * raw list and the resolved home items are invalidated afterwards so the
- * home surface refetches canonical labels.
- */
 export function useSetFavourite(client: DataClient = notebookDataClient) {
   const queryClient = useQueryClient()
 
-  // The sidebar's pins (every kind) come from the shell loader, not a query.
-  // Outside a router (unit tests, isolated renders) there is none to refresh.
-  const router = useRouter({ warn: false })
+  // SAFETY: useRouter({ warn: false }) returns null outside a mounted router.
+  const router = useRouter({ warn: false }) as
+    { invalidate: () => Promise<void> } | undefined
 
   return useMutation({
     mutationFn: async ({
@@ -565,10 +456,6 @@ export function useSetFavourite(client: DataClient = notebookDataClient) {
       await setFavourite(client, kind, objectId, favourite)
     },
     onMutate: async ({ kind, objectId, favourite }) => {
-      // Snapshot BOTH caches before any optimistic write so onError can
-      // restore the exact pre-mutation state — capturing the items cache
-      // after the list write would still be fine, but capturing it after the
-      // items write would restore the already-mutated list.
       const previous =
         queryClient.getQueryData<Favourite[]>(favouritesQueryKeys.list()) ?? []
 
@@ -584,8 +471,6 @@ export function useSetFavourite(client: DataClient = notebookDataClient) {
       )
 
       if (!favourite) {
-        // Hide the item from the home surface immediately; favouriting from
-        // an object page adds no home item until the refetch resolves labels.
         queryClient.setQueryData<FavouriteItem[]>(
           favouritesQueryKeys.items(),
           (items) =>
@@ -598,7 +483,6 @@ export function useSetFavourite(client: DataClient = notebookDataClient) {
       return { previous, previousItems }
     },
     onError: (_error, _variables, context) => {
-      // Roll both optimistic caches back; the surfaced error tells the user.
       if (context?.previous) {
         queryClient.setQueryData(favouritesQueryKeys.list(), context.previous)
       }
@@ -611,10 +495,8 @@ export function useSetFavourite(client: DataClient = notebookDataClient) {
       }
     },
     onSettled: () => {
-      // oxlint-disable-next-line typescript/no-unnecessary-condition -- The installed useRouter returns null outside a provider despite its non-null declaration; warn:false intentionally permits that runtime case.
       void router?.invalidate()
-      // A record page sits in a pane with its own router, so the shell's
-      // router (the sidebar's pins) is asked separately.
+
       requestShellRefresh()
       void queryClient.invalidateQueries({
         queryKey: favouritesQueryKeys.list(),
@@ -626,14 +508,6 @@ export function useSetFavourite(client: DataClient = notebookDataClient) {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Toggle state hook.
-// ---------------------------------------------------------------------------
-
-/**
- * Per-object favourite state for the star toggle: whether the object is
- * favourited, the setter, and the surfaced error from the last failed write.
- */
 export function useFavouriteState(
   kind: FavouriteObjectKind,
   objectId: string | null | undefined,

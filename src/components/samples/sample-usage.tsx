@@ -6,16 +6,6 @@ import { formatQuantityAmount } from './quantity-input'
 import { computeUsageSegments } from './sample-usage-data'
 import { t } from '#/copy'
 
-/**
- * LAB-01 step 3 — the SampleUsage "Volume" bar.
- *
- * The bar is built from `api.sample_quantity_balances`: `used` is the
- * cumulative consumed volume from the canonical `api.sample_events` ledger,
- * `reserved` is the active reservation sum and `free` is the current quantity
- * minus reserved. Registered volume is `used + current` = `used + reserved +
- * free`, so the three segments always fill the bar exactly.
- */
-
 export function UsageBalanceBar({
   balances,
   className,

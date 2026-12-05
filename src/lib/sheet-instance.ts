@@ -258,8 +258,6 @@ export const sheetInstanceStateSchema = z
       for (const fieldId of Object.keys(row)) {
         const field = localFields.get(fieldId)
 
-        // A pinned Sheet also holds cells for the declared columns of its
-        // Definition; the database checks those against the Definition.
         if (!field && value.resolvedRowIdentity) continue
 
         if (!field)
@@ -286,8 +284,6 @@ export const sheetInstanceStateSchema = z
 
 export type SheetInstanceState = z.infer<typeof sheetInstanceStateSchema>
 
-/** GRID-04 — presentation preferences (sort/filter/freeze/hide/widths/order).
- * Local working state only: it never changes Dataset or analysis semantics. */
 export type SheetPresentation = SheetInstanceState['presentation']
 
 export type SheetInstanceParseResult = ReturnType<

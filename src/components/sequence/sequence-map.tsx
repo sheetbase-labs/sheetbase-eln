@@ -46,7 +46,6 @@ function onKey(action: () => void) {
   }
 }
 
-/** A plasmid map: the sequence as a ring with its features on it. */
 export function CircularMap({
   sequence,
   selectedId,
@@ -62,8 +61,6 @@ export function CircularMap({
   const thick = laneCount > 4 ? 10 : 16
   const gap = thick + 4
 
-  // Labels go outside the ring, longest feature first, skipping any that would
-  // sit on top of one already placed. Every feature is in the list below.
   const labels = useMemo(() => {
     const placed: number[] = []
     const out: { f: SequenceFeature; angle: number }[] = []
@@ -108,13 +105,18 @@ export function CircularMap({
   const innerEdge = R - thick / 2 - (laneCount - 1) * gap
 
   return (
-    // react-doctor-disable-next-line react-doctor/click-events-have-key-events -- Clicking the ring background only clears the pointer selection; every feature is a focusable button whose Enter/Space activation toggles that same selection off.
     <svg
       viewBox={`0 0 ${size} ${size}`}
       role="group"
       aria-label={describe(sequence)}
       className={cn('block h-auto w-full max-w-[500px]', className)}
+      tabIndex={0}
       onClick={() => onSelect(null)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        onSelect(null)
+      }}
     >
       <circle
         cx={c}
@@ -258,12 +260,10 @@ export function CircularMap({
 }
 
 export interface LinearMapProps extends SequenceMapProps {
-  /** The window on the sequence, 1-based and inclusive. */
   from: number
   to: number
 }
 
-/** A linear map of a stretch of the sequence, with a ruler. */
 export function LinearMap({
   sequence,
   selectedId,
@@ -298,13 +298,18 @@ export function LinearMap({
   for (let p = Math.ceil(from / step) * step; p <= to; p += step) ticks.push(p)
 
   return (
-    // react-doctor-disable-next-line react-doctor/click-events-have-key-events -- Clicking the ruler background only clears the pointer selection; every feature is a focusable button whose Enter/Space activation toggles that same selection off.
     <svg
       viewBox={`0 0 ${W} ${height}`}
       role="group"
       aria-label={describe(sequence)}
       className={cn('block h-auto w-full', className)}
+      tabIndex={0}
       onClick={() => onSelect(null)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        onSelect(null)
+      }}
     >
       <line
         x1={padX}

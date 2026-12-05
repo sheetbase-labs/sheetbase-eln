@@ -8,19 +8,11 @@ import type { ModelFieldRecordValues } from '#/lib/model-fields'
 import { t } from '#/copy'
 import type { CopyKey } from '#/copy'
 
-/**
- * The fields the "Add filter" builder offers. The names are the ones the
- * search service accepts in `p_filter`; per-type values the service returns on
- * a result (`fields`) are offered as `fields.<key>` once a single type is
- * chosen.
- */
-
 export interface SearchOption {
   value: string
   label: string
 }
 
-/** What a person calls each thing the index holds, singular, for the Type picker. */
 export const SEARCH_TYPE_OPTIONS: readonly SearchOption[] = [
   { value: 'experiment', label: t('projects.searchFilter.types.experiment') },
   { value: 'sample', label: t('projects.searchFilter.types.sample') },
@@ -84,7 +76,6 @@ export const SEARCH_STATUS_OPTIONS: readonly SearchOption[] = STATUS_VALUES.map(
   (value) => ({ value, label: humanise(value) }),
 )
 
-/** Options whose label or value contains what was typed, best first. */
 export function matchOptions(
   options: readonly SearchOption[],
   query: string,
@@ -111,13 +102,11 @@ export function matchOptions(
 }
 
 export interface SearchFieldSources {
-  /** Projects matching what was typed. */
   loadProjects: (query: string) => Promise<SearchOption[]>
-  /** Workspace members matching what was typed. */
+
   loadOwners: (query: string) => Promise<SearchOption[]>
 }
 
-/** Fields every result has, whatever its type. */
 export function commonSearchFields(
   sources: SearchFieldSources,
 ): SheetbaseField[] {
@@ -171,7 +160,6 @@ export function commonSearchFields(
   ]
 }
 
-/** One per-type value a search result returned, as `api.search` shapes it. */
 type FieldValue = ModelFieldRecordValues['customFields'][string]
 
 function dataTypeOf(value: FieldValue): SheetbaseField['dataType'] {
@@ -232,7 +220,6 @@ const TYPE_FIELD_LABELS = {
   version: 'projects.searchFilter.typeFields.version',
 } as const satisfies Record<string, CopyKey>
 
-/** Keys that hold a person's id: Owner already filters by person. */
 const HIDDEN_TYPE_FIELDS: ReadonlySet<string> = new Set(['reviewer', 'lead'])
 
 type TypeFieldLabelCopy =
@@ -242,19 +229,12 @@ const TYPE_FIELD_LABEL_COPY: ReadonlyMap<string, TypeFieldLabelCopy> = new Map(
   Object.entries(TYPE_FIELD_LABELS),
 )
 
-/** What a scientist calls a per-type value; unknown keys fall back to the key. */
 export function typeFieldLabel(key: string): string {
   const label = TYPE_FIELD_LABEL_COPY.get(key)
 
   return label === undefined ? humanise(key) : t(label)
 }
 
-/**
- * Fields only some types carry, read off the results in hand: every key a
- * result of the chosen type returned in `fields`. Offered only when exactly one
- * group of results is chosen, because the same key can mean different things
- * on different types.
- */
 export function typeSearchFields(
   results: readonly SearchResult[],
   group: SearchResultGroup | undefined,

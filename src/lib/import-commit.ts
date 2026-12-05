@@ -1,8 +1,3 @@
-/**
- * DATA-01 validate-before-commit. Writes only through canonical RPCs:
- * `validate_dataset_row_batch` / `commit_dataset_row_batch` and
- * `validate_sheet_record_batch` / `create_model_record`.
- */
 import type { ContractGateReport } from '#/lib/data-contracts/types'
 import { createRegistryEntry, isDuplicateError } from './bio-registry'
 import type { DataClient } from './data-client'
@@ -12,7 +7,10 @@ import { assertPinnedSchemaVersion } from './import-mapping'
 import type { MappedImport } from './import-mapping'
 import { getSamenessRule } from './registry-sameness'
 import { validateSheetRecordBatch } from './sheet-record-mapping'
-import { pipelineJsonObjectSchema } from './pipelines/types'
+import {
+  pipelineJsonObjectSchema,
+  pipelineJsonValueSchema,
+} from './pipelines/types'
 
 export interface DatasetImportTarget {
   kind: 'dataset'
@@ -39,7 +37,7 @@ export interface ImportCommitReport {
   errors: Array<{ row?: number; code: string; message: string }>
   datasetRevision?: number
   schemaVersionId?: string
-  /** Set when a data contract's blocking rules refused the import. */
+
   contract?: ContractGateReport
 }
 
@@ -111,7 +109,7 @@ async function commitDatasetImport(
     {
       p_dataset_id: target.datasetId,
       p_expected_dataset_revision: target.expectedRevision,
-      p_rows: rows,
+      p_rows: pipelineJsonValueSchema.parse(rows),
       p_idempotency_key: idempotencyKey,
       p_file_id: target.fileId,
       p_parser_id: target.parserId,
@@ -211,53 +209,62 @@ async function commitRecordImport(
   }
 
   let committed = 0
-  // A registry with a plugin same-thing rule only takes entries that come with
-  // the rule's key, so each row goes in that way and a repeat is named.
+
   const ruled = (await getSamenessRule(client, target.recordKind)) !== null
 
-  for (const [index, row] of mapped.rows.entries()) {
-    if (ruled) {
-      try {
-        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- Entries are created in row order and the first refusal stops the import with the rows already committed; overlapping the writes would reorder commits and add entries after a failure.
-        await createRegistryEntry(client, {
-          projectId: target.projectId,
-          kind: target.recordKind,
-          title: row.title?.trim() || '',
-          customFields: row.values,
-          allowDuplicate: false,
+  const failure = await mapped.rows.reduce<Promise<ImportCommitReport | null>>(
+    (previous, row, index) =>
+      previous.then(async (prior) => {
+        if (prior) return prior
+
+        if (ruled) {
+          try {
+            await createRegistryEntry(client, {
+              projectId: target.projectId,
+              kind: target.recordKind,
+              title: row.title?.trim() || '',
+              customFields: row.values,
+              allowDuplicate: false,
+            })
+            committed += 1
+          } catch (error) {
+            return {
+              ok: false,
+              committed,
+              errors: [
+                {
+                  row: index + 1,
+                  code: isDuplicateError(error) ? 'duplicate' : 'invalid',
+                  message:
+                    error instanceof Error
+                      ? error.message
+                      : 'Could not add the entry.',
+                },
+              ],
+            }
+          }
+
+          return null
+        }
+
+        await client.rpc('create_model_record', {
+          p_project_id: target.projectId,
+          p_kind: target.recordKind,
+          p_title: row.title?.trim() || '',
+          p_status:
+            row.status?.trim() || defaultRecordStatus(target.recordKind),
+          p_tags: [],
+          p_properties: {},
+          p_custom_fields: pipelineJsonObjectSchema.parse(row.values),
         })
         committed += 1
-      } catch (error) {
-        return {
-          ok: false,
-          committed,
-          errors: [
-            {
-              row: index + 1,
-              code: isDuplicateError(error) ? 'duplicate' : 'invalid',
-              message:
-                error instanceof Error
-                  ? error.message
-                  : 'Could not add the entry.',
-            },
-          ],
-        }
-      }
 
-      continue
-    }
+        return null
+      }),
+    Promise.resolve(null),
+  )
 
-    await client.rpc('create_model_record', {
-      p_project_id: target.projectId,
-      p_kind: target.recordKind,
-      p_title: row.title?.trim() || '',
-      p_status: row.status?.trim() || defaultRecordStatus(target.recordKind),
-      p_tags: [],
-      p_properties: {},
-      p_custom_fields: row.values,
-    })
-    committed += 1
-  }
+  if (failure) return failure
 
   return { ok: true, committed, errors: [] }
 }
@@ -288,12 +295,6 @@ export function describeImportRpcCode(code: string): string {
   }
 }
 
-/**
- * The database refuses a bad Dataset batch with one exception whose text is
- * `Dataset import rejected: [{"code": ..., "fieldId": ...}, ...]`, cut at 500
- * characters. Say what that means in words, naming the fields it points at,
- * instead of showing the person the JSON. Anything else comes back unchanged.
- */
 export const REJECTED_ROWS_PREFIX = 'Nothing was imported.'
 
 export function describeRejectedImport(

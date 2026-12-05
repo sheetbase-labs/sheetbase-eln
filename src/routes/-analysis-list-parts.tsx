@@ -14,18 +14,14 @@ import { t } from '#/copy'
 import { ANALYSIS_MODES, kindLabel } from './-analysis-list-model'
 import type { AnalysisEmptyCopy, AnalysisRow } from './-analysis-list-model'
 
-/** What a grid's selection state is, as the shared grid types it. */
 type GridSelection = React.ComponentProps<
   typeof RegistryGrid<AnalysisRow>
 >['rowSelection']
 
-/** What updating that selection takes. */
 type GridSelectionChange = React.ComponentProps<
   typeof RegistryGrid<AnalysisRow>
 >['onRowSelectionChange']
 
-/** The header's note when the person cannot add an analysis: the top bar's New
- * makes one for everyone who can. */
 export function AnalysisReadOnlyNote({ canWrite }: { canWrite: boolean }) {
   if (canWrite) return null
 
@@ -38,7 +34,6 @@ export function AnalysisReadOnlyNote({ canWrite }: { canWrite: boolean }) {
   )
 }
 
-/** The list area: loading, the empty state, or the saved analyses. */
 export function AnalysisListBody({
   isPending,
   visible,
@@ -143,7 +138,6 @@ export function AnalysisListBody({
   )
 }
 
-/** The selected analysis's details, beside the list on a wide screen. */
 export function AnalysisInspector({
   selected,
   datasetName,

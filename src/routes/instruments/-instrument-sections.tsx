@@ -26,7 +26,6 @@ import type {
 import type { ConnectorWire } from '#/lib/connectors/types'
 import { t } from '#/copy'
 
-/** The not-found frame: the crumb, a title that says which state, and why. */
 export function InstrumentUnavailable({
   query,
   loading,
@@ -61,7 +60,6 @@ export function InstrumentUnavailable({
   )
 }
 
-/** The runs the instrument has produced, or the note that none has yet. */
 export function RunsSection({
   rows,
   runColumns,
@@ -95,7 +93,6 @@ export function RunsSection({
   )
 }
 
-/** How data reaches this instrument, and what it waits on if it is stuck. */
 export function IntakeSection({
   instrument,
   intakeItems,
@@ -108,7 +105,6 @@ export function IntakeSection({
   onSetUp,
   children,
 }: {
-  /** What arrives live, folded into the same section. */
   children?: React.ReactNode
   instrument: InstrumentRow
   intakeItems: [React.ReactNode, React.ReactNode][]
@@ -159,11 +155,6 @@ export function IntakeSection({
   )
 }
 
-/**
- * The calibration tab: where it stands, Record calibration, and every one
- * recorded. An overdue calibration is the page's state line, not a notice
- * here.
- */
 export function CalibrationSection({
   latest,
   calibrationRows,

@@ -1,20 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Planning and reporting from the assistant: add a task or deliverable to the
- * study planner, change a task or move its due date, generate a report and
- * archive a plate design. Deleting a task, an analysis view or an analysis
- * definition is a card too; the button is the confirmation. Reading planner tasks, deliverables, reports, plate
- * designs and analysis views is the lab list tool's job (`planner_tasks`,
- * `planner_deliverables`, `reports`, `plate_designs` and `analysis_views`).
- *
- * Like the other cards, the model names things the way people do, the server
- * finds them and sends back a card, and nothing happens until the person
- * presses the button. The button runs the ordinary planner, report and plate
- * calls as the signed-in person, so permissions, versions and the audit trail
- * are the page's own.
- */
-
 export const STUDY_TASK_ADD_TOOL = 'sheetbase.study.task_add'
 export const STUDY_TASK_UPDATE_TOOL = 'sheetbase.study.task_update'
 export const STUDY_DELIVERABLE_ADD_TOOL = 'sheetbase.study.deliverable_add'
@@ -165,7 +150,6 @@ export const proposeAnalysisDefinitionDeleteSchema = z.strictObject({
     .describe('The saved analysis definition to delete, by its name.'),
 })
 
-/** What a planning or reporting card does when its button is pressed. */
 export type StudiesAction =
   | {
       kind: 'study.task_add'

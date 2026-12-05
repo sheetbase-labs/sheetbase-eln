@@ -21,8 +21,6 @@ const sourceLabel = (source: PipelineScheduleActivityWire['source']): string =>
       ? t('features.pipelineStarts.heard.event')
       : t('features.pipelineStarts.composer.schedule')
 
-/** The newest few things the starts heard, each with what it did and why. The
- * full log is the pipeline's activity. */
 export function HeardEvents({
   rows,
   pipelineId,

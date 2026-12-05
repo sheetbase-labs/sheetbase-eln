@@ -1,8 +1,3 @@
-/**
- * SCI-04 browser: open Analysis Studio over a canonical Dataset in the
- * fixture workspace, signed in as the Fixture Owner who owns that
- * workspace and the dataset.
- */
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
@@ -75,7 +70,6 @@ async function ensureActiveVersion(schemaId: string): Promise<string> {
   return svId
 }
 
-/** This spec's own owner of the fixture workspace (see own-user.ts). */
 const OWNER = '7e570000-0000-4000-8000-000000000003'
 
 test.beforeAll(async () => {
@@ -161,7 +155,7 @@ test.describe('SCI-04 visualisation builder', () => {
         pathCount: el.querySelectorAll('path').length,
         snippet: el.innerHTML.slice(0, 800),
       }))
-    // eslint-disable-next-line no-console
+
     console.log(JSON.stringify(svgInfo))
     await expect(plot.locator('circle').first()).toBeVisible()
   })

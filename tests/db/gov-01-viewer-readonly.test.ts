@@ -1,9 +1,3 @@
-/**
- * GOV-01: workspace `viewer` is read-only across the authenticated write
- * plane. Role semantics stay as accepted (viewer read-only; scientist /
- * analyst / reviewer remain member-class; steward schema authority;
- * api_client independent).
- */
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

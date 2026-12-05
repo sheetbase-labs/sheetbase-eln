@@ -1,9 +1,3 @@
-/**
- * DATA-02 database contract proof: export receipts (api.data_exports) and the
- * canonical api.revision_evidence_package read. Runs against a freshly
- * migrated sheetbase_test database.
- */
-// @requirement VAL-EXP-01
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -36,8 +30,7 @@ async function actor(userId: string, workspaceId: string) {
 
 beforeAll(async () => {
   ;({ migrator, asRole } = await prepareTestDatabase())
-  // Sheet-instance-style guards do not affect revisions, but the retained-file
-  // trigger requires a canonical files array on every inserted revision.
+
   await migrator.query(`
     insert into internal."user"(id,name,email,"emailVerified") values
       ('${OWNER_A}','Owner A','data-02-a@test.invalid',true);
@@ -77,7 +70,6 @@ describe('DATA-02 export receipts (api.data_exports)', () => {
   })
 
   it('scopes receipt reads to the workspace', async () => {
-    // Seeded by migrator (the route writes over the app connection).
     await migrator.query(
       `insert into api.data_exports(workspace_id,object_type,object_id,format,row_count,actor_user_id)
        values ($1,'dataset',$2,'csv',5,$3)`,
@@ -92,7 +84,6 @@ describe('DATA-02 export receipts (api.data_exports)', () => {
     expect(rows[0].format).toBe('csv')
     expect(rows[0].actor_user_id).toBe(OWNER_A)
 
-    // A foreign workspace's claims see none of them.
     const foreignClaims = await asRole('authenticator')
     clients.push(foreignClaims)
     await foreignClaims.query('SET ROLE authenticated')
@@ -148,7 +139,7 @@ describe('DATA-02 revision_evidence_package contract', () => {
     const pkg = rows[0].pkg
     expect(pkg.revision.id).toBe(REVISION_A)
     expect(pkg.revision.reason).toBe('submit')
-    // Snapshot-derived, not the live row (live title is 'Pinned bytes').
+
     expect(pkg.record.identifier).toBe('FILE-2026-9001')
     expect(pkg.record.title).toBe('Snapshot title')
     expect(pkg.record.status).toBe('submitted')
@@ -156,7 +147,7 @@ describe('DATA-02 revision_evidence_package contract', () => {
     expect(pkg.files[0].checksum).toBe('b'.repeat(64))
     expect(pkg.sheetEvidence).toEqual([])
     expect(pkg.canonicalSnapshot.files).toEqual([])
-    // Review/signature collections supersede export_revision_evidence.
+
     expect(pkg.decisions).toEqual([])
     expect(pkg.checkResults).toEqual([])
     expect(pkg.signatures).toEqual([])

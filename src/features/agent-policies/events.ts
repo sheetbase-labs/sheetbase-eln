@@ -1,7 +1,3 @@
-/**
- * Webhook events for agents: switched on and off, operation policies made and
- * turned off, signed policy changes, proposals and workflows.
- */
 import type { EventCatalogueEntry } from '#/lib/event-catalogue'
 
 import { WEBHOOK_SSE_PIPELINE } from '../define'
@@ -99,7 +95,6 @@ export const AGENT_POLICY_EVENTS: readonly EventCatalogueEntry[] =
     }),
   ])
 
-/** Each event in a scientist’s words, for pickers. */
 export const AGENT_POLICY_EVENT_LABELS: Readonly<Record<string, string>> =
   Object.freeze({
     'agent.enabled': 'An agent is switched on',

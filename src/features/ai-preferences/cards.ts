@@ -4,12 +4,6 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
 import { AI_PREFERENCE_OPERATIONS } from './operations'
 
-/**
- * Preference cards for the assistant: remember one, change one, forget one.
- * Every one is a card: nothing is saved until the person presses its button,
- * which calls the ordinary RPC in their own browser session.
- */
-
 export const AI_PREFERENCE_SAVE_TOOL = 'sheetbase.ai_preference.save'
 export const AI_PREFERENCE_UPDATE_TOOL = 'sheetbase.ai_preference.update'
 export const AI_PREFERENCE_DELETE_TOOL = 'sheetbase.ai_preference.delete'

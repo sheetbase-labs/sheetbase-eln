@@ -504,7 +504,7 @@ describe('canonical Dataset metadata', () => {
         }),
       ]),
     )
-    // A number outside the allowed range is kept and flagged, not refused.
+
     expect(
       result.errors.filter(
         (error: { fieldId: string }) =>
@@ -540,7 +540,7 @@ describe('canonical Dataset metadata', () => {
           error.fieldId === fixture.fields.required_no_default,
       ),
     ).toEqual([expect.objectContaining({ code: 'text_validation' })])
-    // A number outside the allowed range is stored, not refused.
+
     const flaggedRow = '02000000-0000-4000-8000-000000000160'
     await owner.query(
       `select api.commit_dataset_row_batch($1,1,$2::jsonb,'out-of-range')`,
@@ -567,7 +567,7 @@ describe('canonical Dataset metadata', () => {
         )
       ).rows,
     ).toEqual([{ integer_value: '9' }])
-    // ...and flagged out of range, as a field's own flag rule would.
+
     expect(
       (
         await owner.query(

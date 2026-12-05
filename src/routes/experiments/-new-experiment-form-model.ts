@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
+import type { DataClient } from '#/lib/data-client'
+import { notebookDataClient } from '#/lib/notebook-data'
 import { useAddedFieldDraft } from '#/components/models/added-fields'
 import type { PickerOption } from '#/components/record-picker/entity-picker'
 import type { CreateContextSearch } from '#/lib/create-context-search'
@@ -20,20 +22,18 @@ import {
 } from './-new-experiment-form-data'
 import type { StartFrom } from './-new-experiment-form-data'
 
-/** The new-experiment page's search: what the linking page handed over. */
 export type NewExperimentSearch = CreateContextSearch & {
   protocol?: string
   template?: string
   series?: string
 }
 
-/**
- * The new-experiment form's model: the author's answers, the reads behind the
- * pickers, the project and start-from choices that follow from them, and the
- * create call itself.
- */
-export function useNewExperimentForm(search: NewExperimentSearch) {
+export function useNewExperimentForm(
+  search: NewExperimentSearch,
+  client: DataClient = notebookDataClient,
+) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const [startFrom, setStartFrom] = useState<StartFrom>(
     search.template ? 'template' : search.protocol ? 'protocol' : 'blank',
@@ -43,6 +43,7 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
     sampleId: search.sample,
     seriesId: search.series,
     templateWanted: true,
+    client,
   })
 
   const { projects, assignments } = sources
@@ -50,8 +51,7 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
 
   const [projectId, setProjectId] = useState(search.project ?? '')
   const [title, setTitle] = useState('')
-  // null until the author chooses: until then the project's default reviewer
-  // stands in, so the reviewer is chosen once and carried to Submit.
+
   const [reviewerId, setReviewerId] = useState<string | null>(null)
   const [plannedEnd, setPlannedEnd] = useState('')
 
@@ -79,15 +79,12 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
   const { members, protocols, protocolVersions, templates, sample, series } =
     sources
 
-  // A protocol handed over by the page that linked here (`?protocol=<record>`)
-  // selects its newest effective version once the versions load.
   const handedProtocolVersion = search.protocol
     ? (protocolVersions.data ?? []).find(
         (v) => v.protocol_record_id === search.protocol,
       )
     : undefined
 
-  // The account's write access to each project, read once per assignment page.
   const writableProjectIds = useMemo(
     () =>
       new Set(
@@ -134,32 +131,36 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
 
   const addedFields = useAddedFieldDraft('experiment')
 
-  // The create answers by navigating to the new notebook, whose own reads are
-  // made fresh; this screen holds no list of experiments to invalidate.
-  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const create = useMutation({
     mutationFn: () =>
-      runCreateExperiment({
-        projectId: project.effectiveProjectId,
-        title: title.trim(),
-        reviewerUserId: effectiveReviewerId,
-        plannedEnd,
-        startFrom,
-        templateVersionRow: start.templateVersion,
-        parameters: start.askedTemplateParameters,
-        parameterValues: templateValues,
-        acknowledgeProtocol: start.needsAcknowledgement,
-        protocolVersionId: start.effectiveProtocolVersionId,
-        protocolRecordId: start.protocolId,
-        copyFromRecordId: copyFromId,
-        sampleRecordId: sample.data?.id,
-        seriesId: series.data?.id,
-        startNow,
-        idempotencyKey,
-        addedFieldsTypeKey: addedFields.typeKey,
-        addedFieldsPayload: () => addedFields.payload(),
-      }),
+      runCreateExperiment(
+        {
+          projectId: project.effectiveProjectId,
+          title: title.trim(),
+          reviewerUserId: effectiveReviewerId,
+          plannedEnd,
+          startFrom,
+          templateVersionRow: start.templateVersion,
+          parameters: start.askedTemplateParameters,
+          parameterValues: templateValues,
+          acknowledgeProtocol: start.needsAcknowledgement,
+          protocolVersionId: start.effectiveProtocolVersionId,
+          protocolRecordId: start.protocolId,
+          copyFromRecordId: copyFromId,
+          sampleRecordId: sample.data?.id,
+          seriesId: series.data?.id,
+          startNow,
+          idempotencyKey,
+          addedFieldsTypeKey: addedFields.typeKey,
+          addedFieldsPayload: () => addedFields.payload(),
+        },
+        client,
+      ),
     onSuccess: (result) => {
+      void queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'experiments'],
+      })
+
       if (result.seriesRefusal) toast.error(result.seriesRefusal)
       toast(createdTitle(result), { description: createdDescription(result) })
       void navigate({
@@ -168,7 +169,6 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
       })
     },
     onError: (error) => {
-      // A corrected form must not be answered with the earlier refusal.
       setIdempotencyKey(crypto.randomUUID())
       toast.error(createErrorMessage(error, startFrom === 'template'))
     },
@@ -234,7 +234,7 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
     attemptCreate,
     createButtonLabel: createButtonLabelOf(create.isPending, startNow),
     trail: breadcrumbTrail(project.effectiveProject),
-    /** One list of ways to start: blank, a template, or a protocol version. */
+
     chooseStart: (kind: StartFrom, id: string) => {
       setStartFrom(kind)
 
@@ -249,12 +249,12 @@ export function useNewExperimentForm(search: NewExperimentSearch) {
         setAcknowledged(false)
       }
     },
-    /** Reset the protocol's acknowledgement when a different version is picked. */
+
     chooseProtocol: (id: string) => {
       setProtocolVersionId(id)
       setAcknowledged(false)
     },
-    /** A different template starts its answers and idempotency key afresh. */
+
     chooseTemplate: (id: string) => {
       setTemplateId(id)
       setTemplateValues({})

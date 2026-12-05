@@ -81,7 +81,6 @@ describe('handleBatchRequest', () => {
     expect(results[1]?.body).toContain('/projects?id=eq.2')
     expect(results[0]?.contentRange).toBe('0-0/7')
 
-    // Every read runs against PostgREST as the signed in person's own token.
     for (const [, init] of fetchFn.mock.calls)
       expect(new Headers(init?.headers).get('authorization')).toBe(
         'Bearer minted-jwt',

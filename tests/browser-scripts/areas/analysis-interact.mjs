@@ -1,5 +1,3 @@
-// Analysis view interaction suite: the saved view rebuilds from its stored
-// ChartSpec and the current source dataset.
 import { check, discover, done, go, launch } from '../helpers.mjs'
 
 const ids = await discover()

@@ -1,19 +1,3 @@
-/**
- * The status of each protocol step in a notebook, taken from the evidence on
- * the page rather than from a separate flag.
- *
- * - done: the step is ticked.
- * - in progress: not ticked, but it has a note, a result recorded against it, or
- *   a timer of the person's running on it.
- * - not started: none of those.
- *
- * The current step is the first one that is not done. When the experiment is
- * split into parts it is the first one that is not done in the current part
- * (the first part that is not done), and steps are numbered within their part.
- * The database computes the same thing for the API, the assistant and
- * pipelines (`api.record_steps`, migration 0103 and the experiment_parts migration); keep the two in step.
- */
-
 import { z } from 'zod'
 
 export type StepStatus = 'done' | 'in_progress' | 'not_started'
@@ -21,13 +5,12 @@ export type StepStatus = 'done' | 'in_progress' | 'not_started'
 export interface StepBlockLike {
   id: string
   type?: string
-  /** The part the block is in, when the experiment has parts. */
+
   partId?: string | null
-  // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- A block payload is open stored JSON shared with notebook rendering; every member read here is decoded by the member schemas below rather than trusted.
-  payload: Record<string, unknown>
+
+  payload: unknown
 }
 
-/** What stepProgress needs to know of the parts: their order and which is current. */
 export interface StepPartsLike {
   id: string
   number: number
@@ -36,10 +19,10 @@ export interface StepPartsLike {
 
 export interface StepProgress {
   blockId: string
-  /** Position among the steps, from 1. */
+
   index: number
   stepNumber: number | null
-  /** The part the step is in, and its place among that part's steps. */
+
   partId: string | null
   partNumber: number | null
   partStepIndex: number | null
@@ -49,7 +32,7 @@ export interface StepProgress {
   current: boolean
   note: string | null
   results: number
-  /** How many of the results are plate runs (a plate run counts as one result). */
+
   plates: number
   completedAt: string | null
   completedByUserId: string | null
@@ -59,19 +42,14 @@ export interface StepProgress {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** A payload member that reads as text; anything else reads as absent. */
 const textMember = z.string().catch('')
 
-/** A payload member that reads as a number; anything else reads as null. */
 const numberMember = z.number().nullable().catch(null)
 
-/** A payload member that reads as a tick; anything else counts as unticked. */
 const booleanMember = z.boolean().catch(false)
 
-/**
- * The steps of a notebook in page order. `timerBlockIds` are the steps the
- * person has a running timer on.
- */
+const payloadMembers = z.record(z.string(), z.unknown()).catch({})
+
 export function stepProgress(
   blocks: readonly StepBlockLike[],
   timerBlockIds: ReadonlySet<string> = new Set(),
@@ -91,10 +69,12 @@ export function stepProgress(
   const results = new Map<string, number>()
   const plates = new Map<string, number>()
 
-  // Any data placed in a step counts as work on it: a number, or a plate run.
   for (const block of blocks) {
     if (block.type !== 'metric' && block.type !== 'plate_run') continue
-    const step = textMember.parse(block.payload.stepBlockId)
+
+    const step = textMember.parse(
+      payloadMembers.parse(block.payload).stepBlockId,
+    )
 
     if (step) results.set(step, (results.get(step) ?? 0) + 1)
 
@@ -107,7 +87,7 @@ export function stepProgress(
 
   for (const block of blocks) {
     if (block.type !== 'procedure_step') continue
-    const payload = block.payload
+    const payload = payloadMembers.parse(block.payload)
     const label = textMember.parse(payload.text).trim()
 
     if (!label) continue
@@ -158,18 +138,12 @@ export function stepProgress(
   return steps
 }
 
-/** The step to work on now, or null when every step is done (or there are none). */
 export function currentStep(
   steps: readonly StepProgress[],
 ): StepProgress | null {
   return steps.find((step) => step.current) ?? null
 }
 
-/**
- * The one instrument a step's words name, when exactly one does. An instrument
- * is named by its name or its number (INS-0002); short names are ignored so a
- * word like "pH" does not match by accident.
- */
 export function instrumentNamedBy<
   T extends { id: string; name: string; displayId?: string | null },
 >(stepText: string, instruments: readonly T[]): T | null {

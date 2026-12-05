@@ -1,38 +1,15 @@
-/**
- * ELN-007 — conflict resolution banner. When a block save conflicts with
- * a newer server version, the autosave hook preserves both the local
- * draft and the canonical server value and asks the user to choose
- * instead of silently overwriting either side. This banner renders that
- * choice:
- *
- * - **Use server version** → discard the local draft, adopt the server
- *   value, mark the block clean.
- * - **Keep my edit** → re-attempt saving the local draft against the
- *   latest server version.
- *
- * The banner also shows a compact, read-only preview of the server value
- * so the choice is comprehensible without switching tabs.
- *
- * Presentational only; the autosave hook owns the state.
- */
-
 import { t } from '#/copy'
 import { cn } from '#/lib/utils'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 
 export interface ConflictBannerProps {
-  /** Human-readable explanation of the conflict. */
   message: string
-  /**
-   * Compact, read-only preview of the canonical server value. The
-   * caller serialises the payload into a readable string (e.g. the
-   * prose text or a one-line summary of the checklist).
-   */
+
   serverPreview: string
   onUseServer: () => void
   onKeepLocal: () => void
-  /** True while the retry save is in flight. */
+
   retrying?: boolean
   className?: string
 }

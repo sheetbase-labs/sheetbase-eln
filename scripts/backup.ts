@@ -1,4 +1,3 @@
-/** Full database ownership/ACLs and object bytes. See docs/operations/recovery.md. */
 import { createWriteStream } from 'node:fs'
 import { chmod, mkdir, readdir, rm, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -52,7 +51,7 @@ async function main(): Promise<void> {
   const prefix = backupPrefix(startedAt)
   await mkdir(backupDir, { recursive: true, mode: 0o700 })
   await chmod(backupDir, 0o700)
-  // Serialise the store so an older, slower run cannot replace a newer pointer.
+
   const lock = join(backupDir, '.backup.lock')
   await mkdir(lock, { mode: 0o700 })
 
@@ -91,7 +90,6 @@ async function main(): Promise<void> {
           '.',
         ])
       } else {
-        // Refuse an absent volume instead of letting `docker run -v` create an empty one.
         await run('docker', [
           'volume',
           'inspect',
@@ -186,7 +184,6 @@ async function main(): Promise<void> {
 }
 
 main().catch(() => {
-  // pg_dump/tar emit their diagnostics. Never stringify a credential-bearing environment.
   process.stderr.write(
     JSON.stringify({
       level: 'error',

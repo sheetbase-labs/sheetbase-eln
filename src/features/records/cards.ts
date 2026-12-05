@@ -1,16 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Records from the assistant. Like every write, each is a card: the model
- * names things the way the lab does, the server finds them and sends back a
- * card that says what will change, and nothing happens until the person
- * presses its button, which calls the ordinary RPC as them.
- *
- * The tool names are on the gateway allowlist through the operation
- * declarations (`create_model_record`, `archive_record`, `restore_record`,
- * `create_record_link`) and `agent-tool-catalogue.ts` (`add_lot`).
- */
-
 export const RECORD_CREATE_TOOL = 'sheetbase.record.create'
 export const RECORD_ARCHIVE_TOOL = 'sheetbase.record.archive'
 export const RECORD_RESTORE_TOOL = 'sheetbase.record.restore'
@@ -242,7 +231,6 @@ export const proposeSheetDuplicateSchema = z.strictObject({
   name: z.string().min(1).max(200).describe('The copy’s name.'),
 })
 
-/** What a card does when its button is pressed. */
 export type RecordsAction =
   | {
       kind: 'records.create'

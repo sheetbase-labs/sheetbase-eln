@@ -38,12 +38,6 @@ import {
 } from '#/components/extensions/field-type-hooks'
 import { t } from '#/copy'
 
-/**
- * Edit a model record's field values in place. The form is the same generated
- * input the new-record page uses; the save sends only what changed, with the
- * metadata version the page last read, so a concurrent edit is refused rather
- * than overwritten.
- */
 export function RecordModelEditDialog({
   open,
   onOpenChange,
@@ -56,7 +50,7 @@ export function RecordModelEditDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   recordId: string
-  /** The model the record belongs to; plugin field types are checked for it. */
+
   modelKey?: string
   fields: ModelFieldDefinition[]
   stored: ModelFieldRecordValues['customFields'] | null | undefined

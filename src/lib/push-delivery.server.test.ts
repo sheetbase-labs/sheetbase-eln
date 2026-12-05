@@ -6,7 +6,6 @@ import type { PushConnection } from './push-delivery.server'
 import type { PushMessage } from './web-push.server'
 import { generateVapidKeys } from './web-push.server'
 
-/** A due delivery as `claim_due_push_deliveries` returns it. */
 interface DeliveryRow {
   id: string
   endpoint: string
@@ -42,7 +41,6 @@ function fakeConnection(deliveries: ReadonlyArray<DeliveryRow>) {
   return { conn, calls }
 }
 
-/** A syntactically real device key, so the worker tries to send. */
 function device() {
   const ecdh = createECDH('prime256v1')
   ecdh.generateKeys()

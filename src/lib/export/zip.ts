@@ -1,11 +1,3 @@
-/**
- * Deterministic ZIP writer for export artefacts (DATA-02).
- *
- * Entries are deflated and buffered one at a time (each entry is bounded by
- * the export content itself), then written to the output stream with known
- * CRC/size fields so readers never need data descriptors. Fixed DOS
- * timestamps make byte-identical inputs produce byte-identical archives.
- */
 import { deflateRawSync } from 'node:zlib'
 
 const CRC_TABLE = (() => {
@@ -34,10 +26,8 @@ function crc32(data: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0
 }
 
-/** Fixed DOS timestamp: 1980-01-01, keeps archives byte-deterministic. */
 const DOS_TIME = 0
 
-/** DOS date word for 1980-01-01: (yearOffset << 9) | (month << 5) | day. */
 const DOS_DATE = (1 << 5) | 1
 
 interface ZipEntry {
@@ -49,12 +39,10 @@ interface ZipEntry {
 export class ZipWriter {
   private readonly staged: ZipEntry[] = []
 
-  /** Add an entry; text is UTF-8 encoded. Call before `stream()`. */
   add(name: string, content: string | Uint8Array): void {
-    const data =
-      // Uint8Array values from another realm do not pass instanceof checks.
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof
-      typeof content === 'string' ? new TextEncoder().encode(content) : content
+    const data = ArrayBuffer.isView(content)
+      ? new Uint8Array(content.buffer, content.byteOffset, content.byteLength)
+      : new TextEncoder().encode(content)
 
     this.staged.push({
       name: new TextEncoder().encode(name),
@@ -63,7 +51,6 @@ export class ZipWriter {
     })
   }
 
-  /** Read-only view of staged entries (name → uncompressed bytes). */
   entries(): Array<[string, Uint8Array]> {
     return this.staged.map((entry) => [
       new TextDecoder().decode(entry.name),
@@ -71,11 +58,6 @@ export class ZipWriter {
     ])
   }
 
-  /**
-   * Produce the complete archive. Entry payloads are deflated eagerly
-   * (bounded per-entry buffering); entries smaller deflated than stored use
-   * method 8, everything else method 0.
-   */
   async stream(): Promise<Uint8Array> {
     type Prepared = {
       name: Uint8Array
@@ -130,7 +112,7 @@ export class ZipWriter {
       view.setUint32(0, 0x02014b50, true)
       view.setUint16(4, 20, true)
       view.setUint16(6, 20, true)
-      view.setUint16(8, 0, true) // flags
+      view.setUint16(8, 0, true)
       view.setUint16(10, p.method, true)
       view.setUint16(12, DOS_TIME, true)
       view.setUint16(14, DOS_DATE, true)

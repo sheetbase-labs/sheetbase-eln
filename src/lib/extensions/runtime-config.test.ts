@@ -1,7 +1,3 @@
-/**
- * Packages, hosts and limits a plugin declares or is given. The shared cases
- * for `plugin.json` run in package.test.ts; these are the building blocks.
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -179,7 +175,7 @@ describe('limits', () => {
       timeoutSeconds: 600,
     })
     expect(resolveLimits(undefined)).toEqual(DEFAULT_PLUGIN_LIMITS)
-    // Junk in the database never turns a limit off.
+
     expect(
       resolveLimits({ memoryMb: -1, rows: 'lots', cpus: Infinity }),
     ).toEqual(DEFAULT_PLUGIN_LIMITS)

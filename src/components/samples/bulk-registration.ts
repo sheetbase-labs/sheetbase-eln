@@ -5,7 +5,6 @@ import type { BulkSampleRow } from '#/lib/sample-bulk'
 import { registerSamples } from '#/lib/samples'
 import type { SampleRecord } from '#/lib/samples'
 
-/** The caller owns refreshing its registry after this transaction succeeds. */
 export function useBulkRegistration(
   client: DataClient,
   projectId: string,

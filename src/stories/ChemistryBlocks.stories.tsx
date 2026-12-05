@@ -5,11 +5,6 @@ import {
   StructurePreview,
 } from '#/components/notebook/chemistry-block'
 
-/**
- * The structure and reaction blocks of a notebook (`chemistry-block.tsx`):
- * a drawn molecule with its formula and weight, and a reaction with the table
- * of amounts worked out from what was typed.
- */
 const meta = {
   title: 'Notebook/Chemistry blocks',
   parameters: { layout: 'padded' },

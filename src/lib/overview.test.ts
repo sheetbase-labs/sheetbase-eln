@@ -19,8 +19,6 @@ import {
 } from './overview'
 import type { OverviewConfig } from './overview'
 
-// Helpers --------------------------------------------------------------------
-
 function makeBlock(
   overrides: Partial<NotebookBlock> & { id: string; type: string },
 ): NotebookBlock {
@@ -51,8 +49,6 @@ const blocks: NotebookBlock[] = [
   makeBlock({ id: 'b14', type: 'callout', order: 14 }),
   makeBlock({ id: 'b15', type: 'unknown_future_type', order: 15 }),
 ]
-
-// Block-to-section mapping ---------------------------------------------------
 
 describe('sectionForBlockType', () => {
   it('maps every known block type to its section', () => {
@@ -97,8 +93,6 @@ describe('sectionForBlockType', () => {
   })
 })
 
-// Section composition --------------------------------------------------------
-
 describe('assignSections', () => {
   it('assigns each block to its section', () => {
     const sectioned = assignSections(blocks)
@@ -118,7 +112,7 @@ describe('composeSections', () => {
   it('groups blocks into sections in canonical order', () => {
     const sections = composeSections(blocks)
     const sectionIds = sections.map((s) => s.id)
-    // Sections appear in canonical order, not block order
+
     expect(sectionIds).toEqual([
       'notes',
       'materials',
@@ -140,7 +134,7 @@ describe('composeSections', () => {
   })
 
   it('omits empty sections by default', () => {
-    const fewBlocks = [blocks[0], blocks[2]] // rich_text, chart
+    const fewBlocks = [blocks[0], blocks[2]]
     const sections = composeSections(fewBlocks)
     expect(sections.map((s) => s.id)).toEqual(['notes', 'visualizations'])
   })
@@ -156,7 +150,7 @@ describe('composeSections', () => {
     const sections = composeSections(blocks, ['b1', 'b3'])
     const notesSection = sections.find((s) => s.id === 'notes')
     expect(notesSection?.blocks.map((b) => b.id)).toEqual(['b5', 'b14'])
-    // visualizations section still exists (plate_map remains)
+
     expect(sections.find((s) => s.id === 'visualizations')?.blocks).toEqual([
       blocks[6],
     ])
@@ -174,8 +168,6 @@ describe('composeSections', () => {
     }
   })
 })
-
-// Overview configuration -----------------------------------------------------
 
 describe('getOverviewConfig', () => {
   it('returns empty config when no overview key exists', () => {
@@ -270,7 +262,7 @@ describe('toggleBlockExclusion', () => {
   it('adds a block id when excluding', () => {
     const next = toggleBlockExclusion(config, 'b3', true)
     expect(next.excludedBlockIds).toContain('b3')
-    expect(config.excludedBlockIds).not.toContain('b3') // immutable
+    expect(config.excludedBlockIds).not.toContain('b3')
   })
 
   it('removes a block id when including', () => {
@@ -294,8 +286,6 @@ describe('isBlockExcluded', () => {
     expect(isBlockExcluded({ excludedBlockIds: ['b1'] }, 'b2')).toBe(false)
   })
 })
-
-// Locked / historical state detection ---------------------------------------
 
 describe('detectOverviewMode', () => {
   const activeRecord = {
@@ -349,8 +339,6 @@ describe('canConfigureOverview', () => {
     expect(canConfigureOverview('historical')).toBe(false)
   })
 })
-
-// Revision snapshot parsing --------------------------------------------------
 
 describe('toOverviewRevision', () => {
   const wire: RevisionWire = {

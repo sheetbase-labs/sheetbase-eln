@@ -1,8 +1,3 @@
-/**
- * Every result on a record: the dataset rows whose link column holds the
- * record, read through `api.record_results` and grouped by the measurement
- * table they follow. Shared by the record pages, the assistant and the tests.
- */
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -16,7 +11,7 @@ const resultValueSchema = z.object({
   label: z.string(),
   type: z.string(),
   unit: z.string().nullable(),
-  /** True for the link column that holds the record being read. */
+
   linksHere: z.boolean(),
   value: z.unknown(),
 })
@@ -49,7 +44,6 @@ export type RecordResultRow = z.infer<typeof resultRowSchema>
 
 export type RecordResults = z.infer<typeof recordResultsSchema>
 
-/** Rows the page asks for at once; the answer says how many more there are. */
 export const RECORD_RESULTS_PAGE = 500
 
 export const recordResultsQueryKey = (
@@ -72,7 +66,6 @@ export async function fetchRecordResults(
   return recordResultsSchema.parse(raw)
 }
 
-/** The record's results, for a page that shows them or only counts them. */
 export function useRecordResults(
   recordId: string | undefined,
   includeSnapshots = false,
@@ -85,7 +78,6 @@ export function useRecordResults(
   })
 }
 
-/** The row in its dataset: the snapshot it is kept in, or the live rows. */
 export function resultRowHref(row: RecordResultRow): string {
   if (row.source === 'snapshot' && row.snapshotId)
     return `${datasetVersionPath(row.datasetId, row.snapshotId)}&row=${encodeURIComponent(row.rowId)}`
@@ -101,7 +93,6 @@ export interface RecordResultGroup {
   rows: RecordResultRow[]
 }
 
-/** The rows by measurement table, the table with the newest result first. */
 export function groupRecordResults(
   rows: readonly RecordResultRow[],
 ): RecordResultGroup[] {
@@ -121,7 +112,6 @@ export function groupRecordResults(
   return [...groups.values()]
 }
 
-/** The columns of a group: every field the rows carry, in the table's order. */
 export function groupColumns(group: RecordResultGroup): RecordResultValue[] {
   const columns = new Map<string, RecordResultValue>()
 
@@ -132,7 +122,6 @@ export function groupColumns(group: RecordResultGroup): RecordResultValue[] {
   return [...columns.values()]
 }
 
-/** What the assistant is shown: the groups with a short line per row. */
 export function recordResultsSummary(results: RecordResults) {
   return {
     total: results.total,

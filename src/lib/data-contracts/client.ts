@@ -1,9 +1,6 @@
-/**
- * Data contracts as the app reads and changes them, through the same database
- * functions the API, the assistant and pipelines call.
- */
 import type { DataClient } from '#/lib/data-client'
 import type { JsonObject } from '#/lib/workspace-admin'
+import { pipelineJsonValueSchema } from '#/lib/pipelines/types'
 import type {
   ContractDatasetStatus,
   ContractGateReport,
@@ -15,6 +12,7 @@ import type {
   ContractTarget,
   DataContract,
 } from './types'
+import { toJson } from '#/lib/json'
 
 export const contractKeys = {
   all: ['data-contracts'] as const,
@@ -105,7 +103,6 @@ export function toRun(row: RunWire): ContractRun {
 const CONTRACT_COLUMNS =
   'id,workspace_id,dataset_schema_id,record_model_key,name,description,owner_user_id,version,lifecycle,rules,schedule_minutes,next_check_at,last_status,last_checked_at,updated_at'
 
-/** Every contract, for badges beside lists of models. */
 export async function fetchContracts(
   client: Pick<DataClient, 'list'>,
 ): Promise<DataContract[]> {
@@ -153,7 +150,7 @@ export interface SaveContractInput {
   description?: string
   ownerUserId?: string
   lifecycle?: ContractLifecycle
-  /** 0 turns scheduled checks off. */
+
   scheduleMinutes?: number
 }
 
@@ -166,7 +163,9 @@ export async function saveContract(
       input.target.kind === 'dataset_schema' ? input.target.id : null,
     p_record_model_key:
       input.target.kind === 'record_model' ? input.target.key : null,
-    p_rules: input.rules ?? null,
+    p_rules: input.rules
+      ? pipelineJsonValueSchema.parse(toJson(input.rules))
+      : null,
     p_name: input.name ?? null,
     p_description: input.description ?? null,
     p_owner_user_id: input.ownerUserId ?? null,
@@ -249,7 +248,7 @@ export async function previewRules(
 ): Promise<ContractPreviewEntry[]> {
   return client.rpc<ContractPreviewEntry[]>('preview_contract_rules', {
     p_contract_id: contractId,
-    p_rules: rules,
+    p_rules: pipelineJsonValueSchema.parse(toJson(rules)),
     p_dataset_id: datasetId ?? null,
   })
 }
@@ -299,7 +298,6 @@ export async function fetchDatasetStatus(
     : null
 }
 
-/** Advisory check of one record against its model's contract. */
 export async function checkRecord(
   client: Pick<DataClient, 'rpc'>,
   recordId: string,
@@ -311,7 +309,6 @@ export async function checkRecord(
   return result
 }
 
-/** Advisory check of records about to be created. */
 export async function checkRecordBatch(
   client: Pick<DataClient, 'rpc'>,
   modelKey: string,

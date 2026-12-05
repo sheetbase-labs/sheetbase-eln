@@ -98,7 +98,7 @@ export async function loadLakeTables(args: {
     await conn.query(
       `CREATE TEMP TABLE ${quote(name)} (${columns
         .map((c) => `${quote(c.name)} ${LAKE_SQL_TYPES[c.type]}`)
-        .join(', ')})`,
+        .join(', ')}) ON COMMIT DROP`,
     )
 
     let count = 0

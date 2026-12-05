@@ -43,6 +43,9 @@ import {
 } from '#/lib/extensions/upload-hooks.server'
 import { resolveRequestId } from '#/lib/request-id'
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 const SEQUENCE_READ_MAX_BYTES = 32 * 1024 * 1024
 
 const fileRateLimiter: RateLimiter = createRateLimiter(
@@ -327,6 +330,14 @@ export async function handleUpload(
     return requestErrorResponse(405, 'method_not_allowed', 'Use PUT.')
   }
 
+  if (!UUID_PATTERN.test(fileRecordId)) {
+    return requestErrorResponse(
+      400,
+      'invalid_file_id',
+      'Invalid file record ID.',
+    )
+  }
+
   const authResult = await resolveFileAuth(request.headers, 'files:write', deps)
 
   if (!authResult.ok) {
@@ -353,7 +364,7 @@ export async function handleUpload(
 
   const selectRes = await postgrestSelect<FileObjectWire[]>(
     'file_objects',
-    `record_id=eq.${fileRecordId}&select=id,storage_key,status,version,checksum,byte_size,workspace_id,media_type,display_name&order=version.desc&limit=1`,
+    `record_id=eq.${encodeURIComponent(fileRecordId)}&select=id,storage_key,status,version,checksum,byte_size,workspace_id,media_type,display_name&order=version.desc&limit=1`,
     context.token,
   )
 
@@ -541,6 +552,14 @@ export async function handleUploadVersion(
     return requestErrorResponse(405, 'method_not_allowed', 'Use PUT.')
   }
 
+  if (!UUID_PATTERN.test(fileRecordId)) {
+    return requestErrorResponse(
+      400,
+      'invalid_file_id',
+      'Invalid file record ID.',
+    )
+  }
+
   const authResult = await resolveFileAuth(request.headers, 'files:write', deps)
 
   if (!authResult.ok) {
@@ -559,7 +578,7 @@ export async function handleUploadVersion(
 
   const selectRes = await postgrestSelect<FileObjectWire[]>(
     'file_objects',
-    `record_id=eq.${fileRecordId}&select=id,storage_key,status,version,display_name,media_type,workspace_id&order=version.desc&limit=1`,
+    `record_id=eq.${encodeURIComponent(fileRecordId)}&select=id,storage_key,status,version,display_name,media_type,workspace_id&order=version.desc&limit=1`,
     context.token,
   )
 
@@ -781,6 +800,14 @@ export async function handleDownload(
     return requestErrorResponse(405, 'method_not_allowed', 'Use GET.')
   }
 
+  if (!UUID_PATTERN.test(fileRecordId)) {
+    return requestErrorResponse(
+      400,
+      'invalid_file_id',
+      'Invalid file record ID.',
+    )
+  }
+
   const authResult = await resolveFileAuth(request.headers, 'files:read', deps)
 
   if (!authResult.ok) {
@@ -812,7 +839,7 @@ export async function handleDownload(
 
   const selectRes = await postgrestSelect<FileObjectWire[]>(
     'file_objects',
-    `record_id=eq.${fileRecordId}${wantedVersion ? `&version=eq.${wantedVersion}` : ''}&select=id,storage_key,status,status_reason,version,display_name,media_type,byte_size,workspace_id&order=version.desc&limit=1`,
+    `record_id=eq.${encodeURIComponent(fileRecordId)}${wantedVersion ? `&version=eq.${wantedVersion}` : ''}&select=id,storage_key,status,status_reason,version,display_name,media_type,byte_size,workspace_id&order=version.desc&limit=1`,
     context.token,
   )
 

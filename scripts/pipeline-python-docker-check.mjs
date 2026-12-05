@@ -164,7 +164,7 @@ def transform(inputs, parameters):
 
 async function main() {
   const python = digestOf('python:3.12-slim-bookworm')
-  const node = digestOf('node:22-alpine')
+  const node = digestOf('node:26-alpine')
   const dockerCli = digestOf('docker:27-cli')
 
   run([

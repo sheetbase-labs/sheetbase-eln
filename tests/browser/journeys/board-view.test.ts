@@ -113,6 +113,7 @@ async function drag(page: Page, card: Locator, target: Locator) {
   })
   await page.mouse.move(to.x + to.width / 2, to.y + 60, { steps: 20 })
   await page.mouse.up()
+  await page.waitForTimeout(100)
 }
 
 async function showBoard(page: Page, title: string) {

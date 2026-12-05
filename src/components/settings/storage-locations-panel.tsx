@@ -328,7 +328,18 @@ function TreeBranch({
         )}
         style={{ paddingLeft: 8 + depth * 18 }}
         tabIndex={0}
-        onClick={() => onSelect(node.id)}
+        onClick={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-tree-toggle]')
+          ) {
+            onToggle(node.id)
+
+            return
+          }
+
+          onSelect(node.id)
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
@@ -340,27 +351,31 @@ function TreeBranch({
           }
         }}
       >
-        <button
-          type="button"
-          aria-label={
-            isOpen
-              ? t('settings.storageLocationsPanel.collapse', {
-                  name: node.name,
-                })
-              : t('settings.storageLocationsPanel.expand', { name: node.name })
-          }
-          tabIndex={-1}
-          className={cn(
-            'flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-fg-muted hover:bg-surface-hover',
-            children.length === 0 && 'invisible',
-          )}
-          onClick={(event) => {
-            event.stopPropagation()
-            onToggle(node.id)
-          }}
-        >
-          <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={12} />
-        </button>
+        <span data-tree-toggle="" className="inline-flex shrink-0">
+          <button
+            type="button"
+            aria-label={
+              isOpen
+                ? t('settings.storageLocationsPanel.collapse', {
+                    name: node.name,
+                  })
+                : t('settings.storageLocationsPanel.expand', {
+                    name: node.name,
+                  })
+            }
+            tabIndex={-1}
+            className={cn(
+              'flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-fg-muted hover:bg-surface-hover disabled:pointer-events-none',
+              children.length === 0 && 'invisible',
+            )}
+            onClick={(event) => {
+              event.stopPropagation()
+              onToggle(node.id)
+            }}
+          >
+            <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={12} />
+          </button>
+        </span>
         <StorageNodeLabels node={node} outOfRange={outOfRange} />
       </div>
       {isOpen

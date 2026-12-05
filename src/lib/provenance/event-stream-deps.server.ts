@@ -3,7 +3,7 @@ import { env } from '#/env.server'
 import { getCurrentContext } from '#/lib/current-user'
 import { verifyExternalCredential, readBearerToken } from '#/lib/external-token'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
-import { subscribeToChangeEvents } from '#/lib/sse-subscribe'
+import { subscribeToWorkspaceWakeups } from '#/lib/sse-subscribe'
 import type {
   EventStreamDeps,
   StreamCaller,
@@ -91,5 +91,5 @@ export const eventStreamDeps: EventStreamDeps = {
     }
   },
   subscribe: (workspaceId, wake) =>
-    subscribeToChangeEvents(workspaceId, () => wake()),
+    subscribeToWorkspaceWakeups(workspaceId, wake),
 }

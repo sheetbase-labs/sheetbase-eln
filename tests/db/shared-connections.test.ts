@@ -85,6 +85,7 @@ it('keeps one live-update connection however many streams are open', async () =>
     Array.from({ length: 25 }, () =>
       subscribeToChangeEvents(
         '00000000-0000-4000-8000-000000000999',
+        'shared-conn-user',
         (e) => {
           seen.push(e.id)
         },

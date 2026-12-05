@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { handleEventStream } from './event-stream-requests.server'
 import type { EventStreamDeps } from './event-stream-requests.server'
@@ -121,5 +121,46 @@ describe('handleEventStream', () => {
     expect(text).toContain('id: 2\n')
     expect(text).toContain('id: 3\n')
     expect(text).not.toContain('id: 1\n')
+  })
+
+  it('does not accumulate abort listeners across poll cycles', async () => {
+    const added = new Map<
+      AbortSignal,
+      Set<EventListenerOrEventListenerObject>
+    >()
+
+    vi.spyOn(AbortSignal.prototype, 'addEventListener').mockImplementation(
+      function (this: AbortSignal, ...args) {
+        if (args[0] === 'abort') {
+          const set = added.get(this) ?? new Set()
+          set.add(args[1])
+          added.set(this, set)
+        }
+      },
+    )
+    vi.spyOn(AbortSignal.prototype, 'removeEventListener').mockImplementation(
+      function (this: AbortSignal, ...args) {
+        if (args[0] === 'abort') added.get(this)?.delete(args[1])
+      },
+    )
+
+    try {
+      let t = 0
+
+      const res = await handleEventStream(
+        get('', { accept: 'text/event-stream', 'last-event-id': '3' }),
+        deps({
+          now: () => t++,
+          maxStreamMs: 30,
+          sleep: async () => {},
+        }),
+      )
+
+      await res.text()
+      const pending = [...added.values()].reduce((n, set) => n + set.size, 0)
+      expect(pending).toBeLessThanOrEqual(1)
+    } finally {
+      vi.restoreAllMocks()
+    }
   })
 })

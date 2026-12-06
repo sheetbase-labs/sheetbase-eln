@@ -2,6 +2,7 @@ import { choose } from '../../../tests/unit/picker'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -186,8 +187,9 @@ describe('RunDialog schema filter', () => {
         />
       </QueryClientProvider>,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'More detail' }))
     expect(
-      screen.getByText(/Nothing is saved, published or recorded/),
+      await screen.findByText(/Nothing is saved, published or recorded/),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try draft' })).toBeTruthy()
   })

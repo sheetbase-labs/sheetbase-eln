@@ -6,7 +6,13 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -239,8 +245,9 @@ describe('protocol training tab', () => {
     versions = []
     renderScreen()
     expect(await screen.findByText('No frozen versions yet')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'More detail' }))
     expect(
-      screen.getByText(/an experiment can only start from a version/),
+      await screen.findByText(/an experiment can only start from a version/),
     ).toBeTruthy()
   })
 

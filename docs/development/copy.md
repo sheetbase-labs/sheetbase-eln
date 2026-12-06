@@ -148,3 +148,16 @@ language.
 3. Tests that assert on English text keep passing after the move. Update
    them in the rewording commit, alongside the text they check.
 4. Run `pnpm check:copy --update`, `tsc`, and the file's tests.
+
+## Helper text stays short
+
+Visible hints, descriptions and intros are one short line. Field hints, dialog,
+section and empty-state descriptions and file-drop hints go through `HelpText`,
+which shows the first sentence and puts the remaining sentences behind an info
+button that opens on hover, focus or tap. Write the point first, then the detail:
+
+> Say what it should do in plain English. The assistant drafts the inputs, steps
+> and output for you to check before anything is saved.
+
+`src/copy/help-length.test.ts` fails when the first sentence of a `hint`, `help`,
+`description` or `intro` message is too long to show.

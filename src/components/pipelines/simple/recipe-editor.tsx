@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { cn } from '#/lib/utils'
 import { Icon } from '#/components/icons'
 import { Avatar } from '#/components/ui/avatar'
@@ -720,6 +722,7 @@ function RecipeActions({
   people: Record<string, string>
   onConvert: () => void
 }) {
+  const [menuOpen, setMenuOpen] = useState(false)
   const keys = itemKeys(recipe.actions)
 
   const keep = recipe.actions.find(
@@ -754,7 +757,7 @@ function RecipeActions({
       ))}
       {recipe.actions.length < MAX_RECIPE_ACTIONS ? (
         <Row keyword={recipe.actions.length === 0 ? r('thenDo') : undefined}>
-          <Popover>
+          <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger
               render={
                 <TokenAdd aria-haspopup="dialog">
@@ -782,7 +785,10 @@ function RecipeActions({
                     actions: [...recipe.actions, action],
                   })
                 }
-                onConvert={onConvert}
+                onConvert={() => {
+                  setMenuOpen(false)
+                  onConvert()
+                }}
               />
             </PopoverContent>
           </Popover>

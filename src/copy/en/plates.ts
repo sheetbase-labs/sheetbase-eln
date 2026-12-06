@@ -60,7 +60,7 @@ export const plates = {
     formatAuto: 'Automatic',
     data: 'Plate data',
     dataHint:
-      'Paste a grid of readings (columns 1, 2, 3… across, rows A, B, C… down) or a list with a well column and any of value, role, sample, concentration and unit.',
+      'Paste a grid of readings or a list with a well column. A grid runs columns 1, 2, 3… across and rows A, B, C… down; a list can add value, role, sample, concentration and unit.',
     dataPlaceholder:
       'well,role,sample,concentration,unit,value\nA1,negative,,,,1043\nA2,positive,,,,98\nA3,sample,SMP-0012,10,µM,512',
     layout: 'Layout',

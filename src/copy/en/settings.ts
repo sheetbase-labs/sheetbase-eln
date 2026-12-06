@@ -74,7 +74,7 @@ export const settings = {
   semanticSearch: {
     title: 'Search by meaning',
     intro:
-      'Find notebooks, files and comments that talk about the same thing in different words, answer questions across the lab, and see earlier work like what is on the page. Text is read in the background, only while this is on.',
+      'Find work by meaning, not just exact words. It finds notebooks, files and comments that talk about the same thing, answers questions across the lab, and shows earlier work like what is on the page. Text is read in the background, only while this is on.',
     enable: 'Search by meaning',
     needsAssistant:
       'It stays off until the assistant is on for this workspace.',
@@ -679,7 +679,7 @@ export const settings = {
   sampleData: {
     title: 'Sample data',
     description:
-      'A fully worked example to look around in or train people on: projects, registries, samples, shipments, requests, experiments, reports and quality records. It goes in a new workspace called Demo, so this workspace is never changed.',
+      'A worked example to explore or train people on. It has projects, registries, samples, shipments, requests, experiments, reports and quality records, and goes in a new workspace called Demo, so this workspace is never changed.',
     hint: 'Switch between Demo and your own workspace from the workspace menu.',
     add: 'Create demo workspace',
     adding: 'Adding…',
@@ -1119,7 +1119,7 @@ export const settings = {
       'A new deploy or container can lose backups kept on disk. Send a copy to a separate bucket below.',
     offsiteTitle: 'Off-site copy',
     offsiteIntro:
-      'Send every backup to a bucket on another service, ideally another account, so losing this server or its database doesn’t lose your data. Any S3-compatible service works.',
+      'Send every backup to a bucket on another service. Ideally use another account, so losing this server or its database doesn’t lose your data. Any S3-compatible service works.',
     offsiteHost:
       'The server already sends backups to a bucket of its own. Setting one here replaces it for this workspace.',
     offsiteBucket: 'Bucket',
@@ -1532,7 +1532,7 @@ export const settings = {
     regulatedLab: 'Regulated lab',
     regulatedLabTitle: 'This is a regulated lab',
     regulatedLabHint:
-      'When on, a different admin must verify each signer, an experiment can only finish through review, and people are signed out after 30 idle minutes. When off, people can confirm their own signing identity, finish an experiment without review, and stay signed in for a working day.',
+      'Stricter signing and review rules. When on, a different admin must verify each signer, an experiment can only finish through review, and people are signed out after 30 idle minutes. When off, people can confirm their own signing identity, finish an experiment without review, and stay signed in for a working day.',
     editingRules: 'Editing rules',
     everySignedRecord: 'Lock a record once it is approved and signed',
     everySignedRecordHint:
@@ -2369,7 +2369,7 @@ export const settings = {
     button: 'Trusted timestamps',
     title: 'Trusted timestamps',
     description:
-      'An independent time-stamping service confirms when each signature was made, so the date can be checked without trusting this install.',
+      'An independent service confirms when each signature was made. The date can then be checked without trusting this install.',
     privacy:
       'Only a fingerprint of each signature record is sent to the service, never the record or any data. Nothing is sent until you switch this on.',
     authority: 'Time-stamping service',

@@ -1,3 +1,4 @@
+import { HelpText } from './help-text'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
@@ -40,7 +41,9 @@ export function EmptyState({
       ) : null}
       <h2 className="text-section">{title}</h2>
       {description ? (
-        <p className="m-0 text-body leading-5 text-fg-muted">{description}</p>
+        <p className="m-0 text-body leading-5 text-fg-muted">
+          <HelpText>{description}</HelpText>
+        </p>
       ) : null}
       {action || children ? (
         <div className="mt-1 flex flex-wrap items-center gap-2">

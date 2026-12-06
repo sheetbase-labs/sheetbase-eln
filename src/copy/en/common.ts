@@ -1,4 +1,8 @@
 export const common = {
+  helpText: {
+    more: 'More detail',
+  },
+
   people: {
     you: 'You',
   },

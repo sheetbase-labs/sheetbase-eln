@@ -1,3 +1,4 @@
+import { HelpText } from './help-text'
 import { useCallback, useState } from 'react'
 import { z } from 'zod'
 
@@ -166,7 +167,9 @@ export function FileDrop({
         </span>
         <span className="text-body font-medium text-fg">{label}</span>
         {hint ? (
-          <span className="max-w-[420px] text-label text-fg-muted">{hint}</span>
+          <span className="max-w-[420px] text-label text-fg-muted">
+            <HelpText>{hint}</HelpText>
+          </span>
         ) : null}
         <Button
           size="sm"

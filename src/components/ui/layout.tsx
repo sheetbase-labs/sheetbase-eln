@@ -1,3 +1,4 @@
+import { HelpText } from './help-text'
 import { use, useEffect, useRef, useState } from 'react'
 import { Icon } from '#/components/icons'
 import { Breadcrumb } from './breadcrumb'
@@ -522,7 +523,7 @@ export function Section({
         </div>
         {description ? (
           <p className="-mt-1.5 text-label text-fg-muted text-pretty">
-            {description}
+            <HelpText>{description}</HelpText>
           </p>
         ) : null}
         {children}
@@ -556,7 +557,7 @@ export function Section({
       </div>
       {description ? (
         <p className="-mt-1 max-w-[72ch] text-label text-fg-muted text-pretty">
-          {description}
+          <HelpText>{description}</HelpText>
         </p>
       ) : null}
       {children}
@@ -613,7 +614,7 @@ function SettingsSection({
               wide && 'max-w-[72ch]',
             )}
           >
-            {description}
+            <HelpText>{description}</HelpText>
           </p>
         ) : null}
         {action ? (

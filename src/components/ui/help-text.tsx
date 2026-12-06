@@ -1,7 +1,13 @@
+import { Children } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
 import { Icon } from '#/components/icons'
 import { t } from '#/copy'
 import { splitHelp } from '#/lib/help-text'
+
+// Strings and numbers are primitives; elements, arrays and promises are objects.
+function isText(item: unknown): item is string | number {
+  return Object(item) !== item
+}
 
 /**
  * Helper text kept to one short line. Longer copy shows its first sentence and
@@ -9,10 +15,13 @@ import { splitHelp } from '#/lib/help-text'
  * Non-string content renders unchanged.
  */
 export function HelpText({ children }: { children: React.ReactNode }) {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- React children are either copy text or markup
-  if (typeof children !== 'string') return <>{children}</>
+  const items = Children.toArray(children)
 
-  const { short, more } = splitHelp(children)
+  if (items.length !== 1 || !items.every(isText)) {
+    return <>{children}</>
+  }
+
+  const { short, more } = splitHelp(items.join(''))
 
   if (!more) return <>{short}</>
 

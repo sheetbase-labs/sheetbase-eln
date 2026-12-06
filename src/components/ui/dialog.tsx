@@ -1,3 +1,4 @@
+import { HelpText } from './help-text'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { SectionLayoutContext } from './section-layout'
 import { cn } from '#/lib/utils'
@@ -91,7 +92,7 @@ export function DialogHeader({
       </DialogPrimitive.Title>
       {description ? (
         <DialogPrimitive.Description className="mt-0.5 text-caption text-fg-muted">
-          {description}
+          <HelpText>{description}</HelpText>
         </DialogPrimitive.Description>
       ) : null}
     </div>

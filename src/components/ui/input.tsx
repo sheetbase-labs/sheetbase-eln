@@ -1,3 +1,4 @@
+import { HelpText } from './help-text'
 import { Input as InputPrimitive } from '@base-ui/react/input'
 import { cn } from '#/lib/utils'
 
@@ -44,7 +45,9 @@ export function Field({
       {error ? (
         <span className="text-danger-text">{error}</span>
       ) : hint ? (
-        <span className="text-fg-muted">{hint}</span>
+        <span className="text-fg-muted">
+          <HelpText>{hint}</HelpText>
+        </span>
       ) : null}
     </label>
   )

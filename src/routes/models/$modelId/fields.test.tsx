@@ -6,7 +6,13 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 const MODEL_ID = '00000000-0000-4000-8000-00000000d001'
@@ -99,6 +105,7 @@ describe('Model fields tab — no version', () => {
       screen.getByText('Edit model', { selector: 'a' }).getAttribute('href'),
     ).toBe(`/models/${MODEL_ID}/edit`)
     expect(screen.getByText(/choose Start draft/)).toBeTruthy()
-    expect(screen.getByText(/owners and admins/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'More detail' }))
+    expect(await screen.findByText(/owners and admins/)).toBeTruthy()
   })
 })

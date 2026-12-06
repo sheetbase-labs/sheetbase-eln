@@ -6,7 +6,7 @@ export const quality = {
       'When on, a number field can have a lowest and highest acceptable value. Records show whether each result passes, needs a look or is out of specification.',
     retentionTitle: 'Keep records for a set time and allow legal holds',
     retentionHint:
-      'When on, you can set how long records of each model are kept, archive the ones past that time, and freeze records that must not change or go while a hold is in place.',
+      'Set how long records are kept. You can archive older ones and freeze records under a hold.',
   },
   verdict: {
     pass: 'In specification',

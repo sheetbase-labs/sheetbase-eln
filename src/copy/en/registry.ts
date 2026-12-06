@@ -63,7 +63,7 @@ export const registry = {
     noFields: 'Add some fields to this model first.',
     sequenceField: 'Holds the sequence',
     sequenceFieldHint:
-      'Choose a field and the register form will read a GenBank or FASTA file into it, so a repeat is caught whichever strand or start point it was written from.',
+      'Read a GenBank or FASTA file into this field. A repeat is caught whichever strand or start point it was written from.',
     sequenceNone: 'None',
     save: 'Save',
     saving: 'Saving…',
@@ -74,7 +74,7 @@ export const registry = {
   form: {
     sequence: 'Sequence',
     sequenceHint:
-      'Add a GenBank or FASTA file and we’ll check whether this is already registered, whichever strand or start point it was written from.',
+      'Add a GenBank or FASTA file to check for a repeat. It’s caught whichever strand or start point it was written from.',
     chooseSequence: 'Choose a sequence file',
     changeSequence: 'Choose another',
     removeSequence: 'Remove',

@@ -291,3 +291,25 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* Outline: step rows sit under Steps and span the row. */
+.pls-outline li {
+  grid-template-columns: 0 1fr auto;
+  column-gap: 0;
+}
+.pls-outline .pls-sub {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0 3px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pls-outline .pls-sub b {
+  font: 500 12px var(--font-mono);
+  color: var(--text);
+}
+.pls-outline .pls-sub .p {
+  margin-left: auto;
+}

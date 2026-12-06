@@ -143,6 +143,143 @@ function ProblemsSection({
   )
 }
 
+function stepKind(kind: string) {
+  const labels = {
+    sql: t('features.pipelineVersionFile.sidebar.stepKinds.sql'),
+    python: t('features.pipelineVersionFile.sidebar.stepKinds.python'),
+    web_call: t('features.pipelineVersionFile.sidebar.stepKinds.web_call'),
+    remote_job: t('features.pipelineVersionFile.sidebar.stepKinds.remote_job'),
+    check_ranges: t(
+      'features.pipelineVersionFile.sidebar.stepKinds.check_ranges',
+    ),
+    ask: t('features.pipelineVersionFile.sidebar.stepKinds.ask'),
+    eln: t('features.pipelineVersionFile.sidebar.stepKinds.eln'),
+    plugin: t('features.pipelineVersionFile.sidebar.stepKinds.plugin'),
+    action: t('features.pipelineVersionFile.sidebar.stepKinds.action'),
+    notify: t('features.pipelineVersionFile.sidebar.stepKinds.notify'),
+  } satisfies Record<string, string>
+
+  return (
+    new Map<string, string>(Object.entries(labels)).get(kind) ??
+    kind.replaceAll('_', ' ')
+  )
+}
+
+function outlineLabel(key: string) {
+  const labels = {
+    include: t('features.pipelineVersionFile.sidebar.outlineKeys.include'),
+    parameters: t(
+      'features.pipelineVersionFile.sidebar.outlineKeys.parameters',
+    ),
+    starts: t('features.pipelineVersionFile.sidebar.outlineKeys.starts'),
+    inputs: t('features.pipelineVersionFile.sidebar.outlineKeys.inputs'),
+    steps: t('features.pipelineVersionFile.sidebar.outlineKeys.steps'),
+    outputs: t('features.pipelineVersionFile.sidebar.outlineKeys.outputs'),
+    output: t('features.pipelineVersionFile.sidebar.outlineKeys.output'),
+    notify: t('features.pipelineVersionFile.sidebar.outlineKeys.notify'),
+  } satisfies Record<string, string>
+
+  return new Map<string, string>(Object.entries(labels)).get(key) ?? key
+}
+
+function OutlineSection({
+  facts,
+  jump,
+}: {
+  facts: FileFacts
+  jump: ((line: number, column: number) => void) | undefined
+}) {
+  if (!facts.outline.length) return null
+
+  return (
+    <div>
+      <h4 className="pls-h4">
+        {t('features.pipelineVersionFile.sidebar.outline')}
+      </h4>
+      <ul className="pls-cn pls-outline">
+        {facts.outline.map((item) => (
+          <li key={item.key}>
+            <span />
+            <button
+              type="button"
+              className="pls-jump"
+              onClick={() => jump?.(item.line, 1)}
+            >
+              {outlineLabel(item.key)}
+            </button>
+            <span className="p">{item.line}</span>
+            {item.key === 'steps'
+              ? facts.steps.map((step) => (
+                  <button
+                    key={step.line}
+                    type="button"
+                    className="pls-jump pls-sub"
+                    aria-label={t(
+                      'features.pipelineVersionFile.sidebar.jumpTo',
+                      {
+                        line: step.line,
+                      },
+                    )}
+                    onClick={() => jump?.(step.line, 1)}
+                  >
+                    <b>{step.id}</b> {stepKind(step.kind)}
+                    <span className="p">{step.line}</span>
+                  </button>
+                ))
+              : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ConnectionsSection({
+  facts,
+  jump,
+}: {
+  facts: FileFacts
+  jump: ((line: number, column: number) => void) | undefined
+}) {
+  if (!facts.references.length) return null
+
+  return (
+    <div>
+      <h4 className="pls-h4">
+        {t('features.pipelineVersionFile.sidebar.connections')}
+      </h4>
+      <ul className="pls-cn">
+        {facts.references.map((ref) => (
+          <li key={`${ref.type}:${ref.name}:${ref.line}`}>
+            <Icon name={ref.type === 'secret' ? 'key' : 'link'} size={12} />
+            <button
+              type="button"
+              className="pls-jump"
+              onClick={() => jump?.(ref.line, 1)}
+            >
+              {ref.type === 'secret'
+                ? ref.name
+                : t('features.pipelineVersionFile.sidebar.connectionRow', {
+                    name: ref.name,
+                  })}
+            </button>
+            <span className="p">
+              {ref.type === 'secret'
+                ? t('features.pipelineVersionFile.sidebar.valueHidden')
+                : t('features.pipelineVersionFile.sidebar.line', {
+                    line: ref.line,
+                  })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="sd pls-first">
+        {t('features.pipelineVersionFile.sidebar.connectionsNote')}
+      </p>
+    </div>
+  )
+}
+
 function OnlyInFile({ facts }: { facts: FileFacts }) {
   const only = [
     facts.outputs && facts.outputs.count > 1 ? (
@@ -272,6 +409,14 @@ function SidebarSections() {
         problems={problems}
         fileText={fileText}
         setFileText={setFileText}
+        jump={editor.fileJump.current ?? undefined}
+      />
+      <OutlineSection
+        facts={facts}
+        jump={editor.fileJump.current ?? undefined}
+      />
+      <ConnectionsSection
+        facts={facts}
         jump={editor.fileJump.current ?? undefined}
       />
       <AboutSection

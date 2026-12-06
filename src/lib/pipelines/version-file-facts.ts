@@ -5,6 +5,36 @@ export interface FileBlock {
   count: number
 }
 
+export interface FileOutlineItem {
+  key: string
+  line: number
+}
+
+export interface FileStepItem {
+  id: string
+  kind: string
+  line: number
+}
+
+export interface FileReference {
+  type: 'connection' | 'secret'
+  name: string
+  line: number
+}
+
+const OUTLINE_KEYS = [
+  'include',
+  'parameters',
+  'starts',
+  'inputs',
+  'steps',
+  'outputs',
+  'output',
+  'notify',
+]
+
+const NOT_A_KIND = new Set(['id', 'reads', 'secret', 'connection'])
+
 export interface FileFacts {
   outputs?: FileBlock
   parameters?: FileBlock
@@ -12,6 +42,12 @@ export interface FileFacts {
   starts?: FileBlock
 
   secrets: string[]
+
+  outline: FileOutlineItem[]
+
+  steps: FileStepItem[]
+
+  references: FileReference[]
 
   headerLines: number
 
@@ -84,6 +120,58 @@ export function readFileFacts(text: string): FileFacts {
 
   const secrets = [...seen]
 
+  const references: FileReference[] = []
+
+  lines.forEach((line, index) => {
+    const name = /\bsecret:\s*([A-Za-z0-9_]+)/.exec(line)?.[1]
+    const connection = /\bconnection:\s*([A-Za-z0-9_.-]+)/.exec(line)?.[1]
+
+    if (connection)
+      references.push({ type: 'connection', name: connection, line: index + 1 })
+
+    if (name) references.push({ type: 'secret', name, line: index + 1 })
+  })
+
+  const outline = tops.flatMap((top) =>
+    OUTLINE_KEYS.includes(top.key) ? [{ key: top.key, line: top.line }] : [],
+  )
+
+  const stepsTop = tops.find((top) => top.key === 'steps')
+
+  const stepsEnd = stepsTop
+    ? tops.find((top) => top.line > stepsTop.line)
+    : null
+
+  const fileSteps: FileStepItem[] = []
+
+  if (stepsTop) {
+    const last = (stepsEnd?.line ?? lines.length + 1) - 1
+
+    for (let at = stepsTop.line; at < last; at += 1) {
+      const id = /^\s*-\s*id:\s*([A-Za-z0-9_]+)/.exec(lines[at])?.[1]
+
+      if (!id) continue
+      const level = indentOf(lines[at]) + 2
+      let kind = ''
+
+      for (let next = at + 1; next < last; next += 1) {
+        if (/^\s*-\s*id:/.test(lines[next])) break
+        const found = /^\s*([a-z_]+):/.exec(lines[next])
+
+        if (
+          found &&
+          indentOf(lines[next]) === level &&
+          !NOT_A_KIND.has(found[1])
+        ) {
+          kind = found[1]
+          break
+        }
+      }
+
+      fileSteps.push({ id, kind, line: at + 1 })
+    }
+  }
+
   const steps = tops.find((top) => top.key === 'steps')
 
   return {
@@ -92,6 +180,9 @@ export function readFileFacts(text: string): FileFacts {
     include: include ? { ...include, names } : undefined,
     starts: block('starts'),
     secrets,
+    outline,
+    steps: fileSteps,
+    references,
     headerLines: steps ? steps.line - 1 : 0,
     headerKeys: steps
       ? tops.flatMap((top) => (top.line < steps.line ? [top.key] : []))

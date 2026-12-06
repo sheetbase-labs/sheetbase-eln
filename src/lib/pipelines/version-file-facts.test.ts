@@ -47,6 +47,32 @@ describe('readFileFacts', () => {
     ])
   })
 
+  it('lists the outline, each step with its kind, and the secrets and connections by name', () => {
+    const facts = readFileFacts(`${FILE}notify:\n  teams: x\n`)
+
+    expect(facts.outline.map((item) => [item.key, item.line])).toEqual([
+      ['include', 4],
+      ['starts', 5],
+      ['parameters', 8],
+      ['inputs', 10],
+      ['steps', 12],
+      ['outputs', 16],
+      ['notify', 20],
+    ])
+    expect(facts.steps).toEqual([{ id: 'fit', kind: 'remote_job', line: 13 }])
+    expect(facts.references).toEqual([
+      { type: 'secret', name: 'HPC_SUBMIT_KEY', line: 15 },
+    ])
+    expect(
+      readFileFacts(
+        'steps:\n  - id: lims\n    web_call:\n      connection: LIMS\n      secret: LIMS_READ_TOKEN\n',
+      ).references,
+    ).toEqual([
+      { type: 'connection', name: 'LIMS', line: 4 },
+      { type: 'secret', name: 'LIMS_READ_TOKEN', line: 5 },
+    ])
+  })
+
   it('answers for a file with none of it', () => {
     expect(readFileFacts('pipeline: PL-1\nsteps: []\n')).toEqual({
       outputs: undefined,
@@ -54,6 +80,9 @@ describe('readFileFacts', () => {
       include: undefined,
       starts: undefined,
       secrets: [],
+      outline: [{ key: 'steps', line: 2 }],
+      steps: [],
+      references: [],
       headerLines: 1,
       headerKeys: ['pipeline'],
     })

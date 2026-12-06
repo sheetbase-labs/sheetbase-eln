@@ -12,9 +12,9 @@ export interface HelpParts {
  * the remaining sentences move to the hover detail.
  */
 export function splitHelp(text: string): HelpParts {
-  const trimmed = text.trim()
+  if (text.length <= HELP_VISIBLE_MAX) return { short: text, more: null }
 
-  if (trimmed.length <= HELP_VISIBLE_MAX) return { short: trimmed, more: null }
+  const trimmed = text.trim()
 
   const match = /^(.+?[.!?])\s+(?=\S)/s.exec(trimmed)
 

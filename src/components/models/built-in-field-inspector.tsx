@@ -10,6 +10,7 @@ import { Status } from '#/components/ui/status'
 import type { BuiltInModel } from '#/lib/built-in-models'
 import { displayModelFieldValue } from '#/lib/model-fields'
 import type { ModelFieldDefinition } from '#/lib/model-fields'
+import { FieldChoicesEditor } from './field-choices-editor'
 import { fieldTypeName, fieldShowsOn } from './built-in-field-presentation'
 import { t } from '#/copy'
 
@@ -19,12 +20,14 @@ export function BuiltInFieldInspector({
   canEdit,
   onEdit,
   onRetire,
+  onChanged,
 }: {
   sel: ModelFieldDefinition
   model: BuiltInModel
   canEdit: boolean
   onEdit: (field: ModelFieldDefinition) => void
   onRetire: (field: ModelFieldDefinition) => void
+  onChanged: () => unknown
 }) {
   return (
     <Inspector
@@ -41,7 +44,8 @@ export function BuiltInFieldInspector({
           labelWidth={100}
           items={[
             [t('library.models.builtInModelFields.type'), fieldTypeName(sel)],
-            ...(sel.logicalType === 'category'
+            ...(sel.logicalType === 'category' &&
+            !(canEdit && sel.lifecycle !== 'retired')
               ? [
                   [
                     t('library.models.builtInModelFields.choices'),
@@ -96,6 +100,15 @@ export function BuiltInFieldInspector({
               ],
             ]}
           />
+        </InspectorSection>
+      ) : null}
+      {canEdit &&
+      sel.lifecycle !== 'retired' &&
+      sel.logicalType === 'category' ? (
+        <InspectorSection
+          title={t('library.models.builtInModelFields.choices')}
+        >
+          <FieldChoicesEditor field={sel} onChanged={onChanged} />
         </InspectorSection>
       ) : null}
       {canEdit && sel.lifecycle !== 'retired' ? (

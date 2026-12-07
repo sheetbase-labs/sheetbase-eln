@@ -185,3 +185,35 @@ export function describeFieldAuthoringError(cause: unknown): string {
 
   return message || 'Could not save the field.'
 }
+
+export async function addFieldChoice(
+  client: DataClient,
+  input: {
+    definitionId: string
+    key: string
+    label: string
+    displayOrder: number
+  },
+) {
+  await client.rpc('create_model_field_option', {
+    p_definition_id: input.definitionId,
+    p_key: input.key,
+    p_label: input.label,
+    p_display_order: input.displayOrder,
+  })
+}
+
+export async function updateFieldChoice(
+  client: DataClient,
+  input: { optionId: string; label: string; displayOrder: number },
+) {
+  await client.rpc('update_model_field_option', {
+    p_option_id: input.optionId,
+    p_label: input.label,
+    p_display_order: input.displayOrder,
+  })
+}
+
+export async function retireFieldChoice(client: DataClient, optionId: string) {
+  await client.rpc('retire_model_field_option', { p_option_id: optionId })
+}

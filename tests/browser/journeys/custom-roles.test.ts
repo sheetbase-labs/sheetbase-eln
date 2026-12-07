@@ -59,13 +59,6 @@ test('a custom role is made, set up, given to someone, and deleted once nobody h
 
   // Set what it can open and do: its own column appears in both tables.
   await page.getByLabel(`Audit and retention, ${roleName}`).selectOption('view')
-  await expect(page.getByText('Saved').first())
-    .toBeVisible()
-    .catch(() => {})
-  await page
-    .getByLabel(new RegExp(`, ${roleName}$`))
-    .first()
-    .waitFor()
 
   await expect
     .poll(async () => {
@@ -85,7 +78,7 @@ test('a custom role is made, set up, given to someone, and deleted once nobody h
   await page.getByText(personName).first().click()
   await page.getByRole('button', { name: 'Change role' }).click()
 
-  const dialog = page.getByRole('dialog', { name: /Change role/ })
+  const dialog = page.getByRole('dialog', { name: /’s role/ })
 
   await dialog.getByLabel('Role').selectOption(`custom:${roleId}`)
   await dialog.getByRole('button', { name: 'Change role' }).click()

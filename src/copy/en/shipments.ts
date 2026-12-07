@@ -70,6 +70,9 @@ export const shipments = {
     save: 'Save shipment',
     saveAndSend: 'Save and mark in transit',
     saveAndExpect: 'Save and mark on its way',
+    saveChanges: 'Save changes',
+    manifestFixed: 'The manifest is fixed once the shipment has left.',
+    updated: 'Shipment {reference} updated',
     saving: 'Saving…',
     cancel: 'Cancel',
     created: 'Shipment {reference} saved',
@@ -77,6 +80,7 @@ export const shipments = {
     counterpartyRequired: 'Say who it is going to or coming from.',
   },
   detail: {
+    edit: 'Edit',
     title: 'Shipment {reference}',
     with: 'With',
     carrier: 'Carrier',

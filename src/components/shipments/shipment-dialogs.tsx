@@ -39,6 +39,7 @@ import {
   messageOf,
   receiveShipment,
   shipmentKeys,
+  updateShipment,
   shipmentReference,
 } from '#/lib/shipments'
 import type {
@@ -91,17 +92,52 @@ export function NewShipmentDialog({
   )
 }
 
-function NewShipmentForm({ onClose }: { onClose: () => void }) {
+function linesFromItems(items: readonly ShipmentItem[]): ManifestLine[] {
+  return items.map((item) => ({
+    key: `item-${item.id}`,
+    record_id: item.record_id,
+    identifier: item.identifier,
+    title: item.title,
+    quantity: item.quantity == null ? '' : String(Number(item.quantity)),
+    unit: item.unit ?? '',
+    note: item.note ?? '',
+  }))
+}
+
+/** The new-shipment form, and with `editing` the same form filled in from a shipment that has not arrived. */
+function NewShipmentForm({
+  onClose,
+  onBack,
+  editing,
+}: {
+  onClose: () => void
+  onBack?: () => void
+  editing?: { shipment: ShipmentRow; items: readonly ShipmentItem[] }
+}) {
   const queryClient = useQueryClient()
   const projects = useRecordModelProjects().data ?? []
-  const [direction, setDirection] = useState<ShipmentDirection>('outbound')
-  const [counterparty, setCounterparty] = useState('')
-  const [carrier, setCarrier] = useState('')
-  const [tracking, setTracking] = useState('')
-  const [expectedOn, setExpectedOn] = useState<string | undefined>()
-  const [projectId, setProjectId] = useState('')
-  const [notes, setNotes] = useState('')
-  const [lines, setLines] = useState<ManifestLine[]>([])
+  const shipment = editing?.shipment
+  const manifestOpen = !shipment || shipment.status === 'draft'
+
+  const [direction, setDirection] = useState<ShipmentDirection>(
+    shipment?.direction ?? 'outbound',
+  )
+
+  const [counterparty, setCounterparty] = useState(shipment?.counterparty ?? '')
+  const [carrier, setCarrier] = useState(shipment?.carrier ?? '')
+  const [tracking, setTracking] = useState(shipment?.tracking_reference ?? '')
+
+  const [expectedOn, setExpectedOn] = useState<string | undefined>(
+    shipment?.expected_on ?? undefined,
+  )
+
+  const [projectId, setProjectId] = useState(shipment?.project_id ?? '')
+  const [notes, setNotes] = useState(shipment?.notes ?? '')
+
+  const [lines, setLines] = useState<ManifestLine[]>(() =>
+    linesFromItems(editing?.items ?? []),
+  )
+
   const [picking, setPicking] = useState(false)
   const [interacted, setInteracted] = useState(false)
 
@@ -111,6 +147,18 @@ function NewShipmentForm({ onClose }: { onClose: () => void }) {
 
   const save = useMutation({
     mutationFn: async (send: boolean) => {
+      if (shipment) {
+        return updateShipment(client, {
+          shipmentId: shipment.id,
+          counterparty: counterparty.trim(),
+          carrier,
+          trackingReference: tracking,
+          expectedOn: expectedOn ?? '',
+          notes,
+          lines: manifestOpen ? lines : null,
+        })
+      }
+
       const created = await createShipment(client, {
         direction,
         counterparty: counterparty.trim(),
@@ -138,7 +186,7 @@ function NewShipmentForm({ onClose }: { onClose: () => void }) {
       void queryClient.invalidateQueries({ queryKey: shipmentKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['work-items'] })
       toast.success(
-        t('shipments.form.created', {
+        t(shipment ? 'shipments.form.updated' : 'shipments.form.created', {
           reference: shipmentReference(created.number),
         }),
       )
@@ -168,6 +216,7 @@ function NewShipmentForm({ onClose }: { onClose: () => void }) {
             <Field label={t('shipments.form.direction')}>
               <Select
                 value={direction}
+                disabled={Boolean(shipment)}
                 onChange={(e) => setDirection(directionOf(e.target.value))}
               >
                 <option value="outbound">
@@ -216,7 +265,7 @@ function NewShipmentForm({ onClose }: { onClose: () => void }) {
                 placeholder={t('shipments.form.expected')}
               />
             </div>
-            {projects.length > 0 ? (
+            {projects.length > 0 && !shipment ? (
               <Field label={t('shipments.form.project')}>
                 <SearchableSelect
                   noun="project"
@@ -240,125 +289,153 @@ function NewShipmentForm({ onClose }: { onClose: () => void }) {
               onChange={(e) => setNotes(e.target.value)}
             />
           </Field>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <span className="flex-1 text-label font-medium text-fg">
-                {t('shipments.form.manifest')}
-              </span>
-              <Button size="sm" onClick={() => setPicking(true)}>
-                {t('shipments.form.addRecords')}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => setLines((c) => [...c, blankLine()])}
-              >
-                {t('shipments.form.addLine')}
-              </Button>
-            </div>
-            <TableBox>
-              <Table aria-label={t('shipments.form.manifest')}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('shipments.form.lineName')}</TableHead>
-                    <TableHead className="w-24">
-                      {t('shipments.form.lineQuantity')}
-                    </TableHead>
-                    <TableHead className="w-24">
-                      {t('shipments.form.lineUnit')}
-                    </TableHead>
-                    <TableHead>{t('shipments.form.lineNote')}</TableHead>
-                    <TableHead className="w-20" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody
-                  empty={t('shipments.form.emptyManifest')}
-                  colSpan={5}
+          {manifestOpen ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex-1 text-label font-medium text-fg">
+                  {t('shipments.form.manifest')}
+                </span>
+                <Button size="sm" onClick={() => setPicking(true)}>
+                  {t('shipments.form.addRecords')}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => setLines((c) => [...c, blankLine()])}
                 >
-                  {lines.map((line) => (
-                    <TableRow key={line.key}>
-                      <TableCell>
-                        {line.record_id ? (
-                          <span className="flex items-baseline gap-2">
-                            <span className="mono text-fg-muted">
-                              {line.identifier}
+                  {t('shipments.form.addLine')}
+                </Button>
+              </div>
+              <TableBox>
+                <Table aria-label={t('shipments.form.manifest')}>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('shipments.form.lineName')}</TableHead>
+                      <TableHead className="w-24">
+                        {t('shipments.form.lineQuantity')}
+                      </TableHead>
+                      <TableHead className="w-24">
+                        {t('shipments.form.lineUnit')}
+                      </TableHead>
+                      <TableHead>{t('shipments.form.lineNote')}</TableHead>
+                      <TableHead className="w-20" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody
+                    empty={t('shipments.form.emptyManifest')}
+                    colSpan={5}
+                  >
+                    {lines.map((line) => (
+                      <TableRow key={line.key}>
+                        <TableCell>
+                          {line.record_id ? (
+                            <span className="flex items-baseline gap-2">
+                              <span className="mono text-fg-muted">
+                                {line.identifier}
+                              </span>
+                              <span className="truncate">{line.title}</span>
                             </span>
-                            <span className="truncate">{line.title}</span>
-                          </span>
-                        ) : (
+                          ) : (
+                            <Input
+                              aria-label={t('shipments.form.lineName')}
+                              value={line.title}
+                              onChange={(e) =>
+                                update(line.key, { title: e.target.value })
+                              }
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell>
                           <Input
-                            aria-label={t('shipments.form.lineName')}
-                            value={line.title}
+                            aria-label={t('shipments.form.lineQuantity')}
+                            inputMode="decimal"
+                            value={line.quantity}
                             onChange={(e) =>
-                              update(line.key, { title: e.target.value })
+                              update(line.key, { quantity: e.target.value })
                             }
                           />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          aria-label={t('shipments.form.lineQuantity')}
-                          inputMode="decimal"
-                          value={line.quantity}
-                          onChange={(e) =>
-                            update(line.key, { quantity: e.target.value })
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          aria-label={t('shipments.form.lineUnit')}
-                          value={line.unit}
-                          onChange={(e) =>
-                            update(line.key, { unit: e.target.value })
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          aria-label={t('shipments.form.lineNote')}
-                          value={line.note}
-                          onChange={(e) =>
-                            update(line.key, { note: e.target.value })
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          onClick={() =>
-                            setLines((c) => c.filter((l) => l.key !== line.key))
-                          }
-                        >
-                          {t('shipments.form.remove')}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableBox>
-          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            aria-label={t('shipments.form.lineUnit')}
+                            value={line.unit}
+                            onChange={(e) =>
+                              update(line.key, { unit: e.target.value })
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            aria-label={t('shipments.form.lineNote')}
+                            value={line.note}
+                            onChange={(e) =>
+                              update(line.key, { note: e.target.value })
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="quiet"
+                            onClick={() =>
+                              setLines((c) =>
+                                c.filter((l) => l.key !== line.key),
+                              )
+                            }
+                          >
+                            {t('shipments.form.remove')}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableBox>
+            </div>
+          ) : (
+            <p className="m-0 text-label text-fg-muted">
+              {t('shipments.form.manifestFixed')}
+            </p>
+          )}
         </div>
       </DialogBody>
       <DialogFooter>
-        <DialogClose render={<Button variant="quiet" />}>
-          {t('shipments.form.cancel')}
-        </DialogClose>
-        <Button disabled={save.isPending} onClick={() => submit(false)}>
-          {save.isPending
-            ? t('shipments.form.saving')
-            : t('shipments.form.save')}
-        </Button>
-        <Button
-          variant="primary"
-          disabled={save.isPending || lines.length === 0}
-          onClick={() => submit(true)}
-        >
-          {direction === 'outbound'
-            ? t('shipments.form.saveAndSend')
-            : t('shipments.form.saveAndExpect')}
-        </Button>
+        {shipment ? (
+          <Button variant="quiet" onClick={onBack}>
+            {t('shipments.form.cancel')}
+          </Button>
+        ) : (
+          <DialogClose render={<Button variant="quiet" />}>
+            {t('shipments.form.cancel')}
+          </DialogClose>
+        )}
+        {shipment ? (
+          <Button
+            variant="primary"
+            disabled={save.isPending}
+            onClick={() => submit(false)}
+          >
+            {save.isPending
+              ? t('shipments.form.saving')
+              : t('shipments.form.saveChanges')}
+          </Button>
+        ) : (
+          <>
+            <Button disabled={save.isPending} onClick={() => submit(false)}>
+              {save.isPending
+                ? t('shipments.form.saving')
+                : t('shipments.form.save')}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={save.isPending || lines.length === 0}
+              onClick={() => submit(true)}
+            >
+              {direction === 'outbound'
+                ? t('shipments.form.saveAndSend')
+                : t('shipments.form.saveAndExpect')}
+            </Button>
+          </>
+        )}
       </DialogFooter>
       <RecordPickerDialog
         open={picking}
@@ -630,12 +707,14 @@ function ShipmentActions({
   onStartCancel,
   onStartReceive,
   onSend,
+  onEdit,
 }: {
   shipment: ShipmentRow
   sendPending: boolean
   onStartCancel: () => void
   onStartReceive: () => void
   onSend: () => void
+  onEdit: () => void
 }) {
   const outbound = shipment.direction === 'outbound'
 
@@ -643,6 +722,9 @@ function ShipmentActions({
     <>
       <Button variant="quiet" onClick={onStartCancel}>
         {t('shipments.detail.cancelShipment')}
+      </Button>
+      <Button variant="quiet" onClick={onEdit}>
+        {t('shipments.detail.edit')}
       </Button>
       <span className="flex-1" />
       <CloseShipmentAction />
@@ -679,6 +761,7 @@ function ShipmentFooter({
   onStopReceive,
   onConfirmReceive,
   onSend,
+  onEdit,
 }: {
   shipment: ShipmentRow
   canWrite: boolean
@@ -695,6 +778,7 @@ function ShipmentFooter({
   onStopReceive: () => void
   onConfirmReceive: () => void
   onSend: () => void
+  onEdit: () => void
 }) {
   const canMove =
     canWrite &&
@@ -737,6 +821,7 @@ function ShipmentFooter({
         onStartCancel={onStartCancel}
         onStartReceive={onStartReceive}
         onSend={onSend}
+        onEdit={onEdit}
       />
     </DialogFooter>
   )
@@ -759,6 +844,7 @@ function ShipmentDetail({
     staleTime: 5_000,
   })
 
+  const [editing, setEditing] = useState(false)
   const [receiving, setReceiving] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [arrived, setArrived] = useState<Record<string, boolean>>({})
@@ -809,6 +895,16 @@ function ShipmentDetail({
     onSuccess: done,
     onError: failed,
   })
+
+  if (editing && items.data) {
+    return (
+      <NewShipmentForm
+        editing={{ shipment, items: items.data }}
+        onBack={() => setEditing(false)}
+        onClose={onClose}
+      />
+    )
+  }
 
   return (
     <>
@@ -875,6 +971,7 @@ function ShipmentDetail({
         onStopReceive={() => setReceiving(false)}
         onConfirmReceive={() => receive.mutate()}
         onSend={() => send.mutate()}
+        onEdit={() => setEditing(true)}
       />
     </>
   )

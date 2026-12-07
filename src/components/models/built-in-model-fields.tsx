@@ -132,18 +132,17 @@ function useBuiltInFieldsState(model: BuiltInModel) {
     setSelected,
   )
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({
-      queryKey: builtInModelQueryKeys.all,
-    })
-    void queryClient.invalidateQueries({ queryKey: modelsQueryKeys.list })
-  }
+  const invalidate = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: builtInModelQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: modelsQueryKeys.list }),
+    ])
 
   const retire = useMutation({
     mutationFn: (field: ModelFieldDefinition) =>
       retireBuiltInModelField(notebookDataClient, field.id),
     onSuccess: (_, field) => {
-      invalidate()
+      void invalidate()
       setRetiring(null)
       toast(
         t('library.models.builtInModelFields.isNoLongerUsed', {
@@ -341,6 +340,7 @@ export function BuiltInModelFields({
           canEdit={canEdit}
           onEdit={setEditing}
           onRetire={setRetiring}
+          onChanged={invalidate}
         />
       ) : null}
 
@@ -351,7 +351,7 @@ export function BuiltInModelFields({
           sections={sections}
           onClose={() => onAddOpenChange(false)}
           onSaved={(id) => {
-            invalidate()
+            void invalidate()
             setSelected(id)
             onAddOpenChange(false)
           }}
@@ -365,7 +365,7 @@ export function BuiltInModelFields({
           field={editing}
           onClose={() => setEditing(null)}
           onSaved={() => {
-            invalidate()
+            void invalidate()
             setEditing(null)
           }}
         />

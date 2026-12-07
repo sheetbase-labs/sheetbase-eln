@@ -77,6 +77,7 @@ export const ActiveInspector: Story = {
       canEdit
       onEdit={noop}
       onRetire={noop}
+      onChanged={noop}
     />
   ),
 }
@@ -90,6 +91,7 @@ export const ReadOnlyChoiceInspector: Story = {
       canEdit={false}
       onEdit={noop}
       onRetire={noop}
+      onChanged={noop}
     />
   ),
 }
@@ -103,6 +105,7 @@ export const RetiredInspector: Story = {
       canEdit
       onEdit={noop}
       onRetire={noop}
+      onChanged={noop}
     />
   ),
 }

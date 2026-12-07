@@ -290,7 +290,7 @@ export const copy = {
   history: {
     versionNoun: 'pipeline version',
     retireConsequence:
-      'Runs can no longer start from it. Past runs keep their results. This cannot be undone.',
+      'Runs can no longer start from it. Past runs keep their results. This can’t be undone.',
     title: 'History',
     aria: 'Versions of this pipeline',
     version: 'Version',

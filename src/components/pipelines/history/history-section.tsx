@@ -6,6 +6,7 @@ import { HistoryTable } from '#/components/pipelines/history/history-table'
 import { versionMode } from '#/lib/pipelines/version-mode'
 import { ReadOnlyVersion } from '#/components/pipelines/history/read-only-version'
 import {
+  pipelineDataQueryKeys,
   usePipelineDefinition,
   usePipelineVersions,
   useWorkspaceMemberNames,
@@ -15,7 +16,6 @@ import { Section } from '#/components/ui/layout'
 import { t } from '#/copy'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { retirePipelineDefinitionVersion } from '#/lib/pipelines/data'
-import { pipelineDataQueryKeys } from '#/components/pipelines/pipelines-data'
 import { words } from '#/lib/pipelines/simple/words'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 

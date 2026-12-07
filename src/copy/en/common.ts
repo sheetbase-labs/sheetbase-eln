@@ -159,7 +159,7 @@ export const common = {
     retireQuestion: 'Retire this {noun}?',
     retired: 'Retired the {noun}',
     restored: 'Restored the {noun}',
-    couldNot: 'Could not change the {noun}',
+    couldNot: 'Couldn’t change the {noun}',
   },
   states: {
     loading: 'Loading…',

@@ -611,7 +611,7 @@ export const data = {
     reason: 'Reason for the change',
     save: 'Save',
     saved: 'Intended use is now {use}',
-    failed: 'Could not change the intended use',
+    failed: 'Couldn’t change the intended use',
     exploratory: {
       title: 'Exploratory research',
       body: 'Working data. Nothing here is a controlled record.',

@@ -27,7 +27,7 @@ export function BuiltInFieldInspector({
   canEdit: boolean
   onEdit: (field: ModelFieldDefinition) => void
   onRetire: (field: ModelFieldDefinition) => void
-  onChanged: () => unknown
+  onChanged: () => Promise<void>
 }) {
   return (
     <Inspector

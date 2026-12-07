@@ -39,14 +39,15 @@ export function LifecycleMenu({
   noun: string
   retired: boolean
   consequence: string
-  onRetire: () => Promise<unknown>
-  onRestore?: () => Promise<unknown>
+  onRetire: () => Promise<void>
+  onRestore?: () => Promise<void>
 }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  async function run(action: () => Promise<unknown>, done: string) {
+  async function run(action: () => Promise<void>, done: string) {
     setBusy(true)
+
     try {
       await action()
       toast(done)

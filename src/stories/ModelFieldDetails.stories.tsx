@@ -43,6 +43,7 @@ const choice = modelField('experiment', 'cell_line', 'Cell line', {
 
 const model = requireBuiltInModel('experiment')
 const noop = () => {}
+const asyncNoop = () => Promise.resolve()
 
 const meta = {
   title: 'Models/Field details',
@@ -77,7 +78,7 @@ export const ActiveInspector: Story = {
       canEdit
       onEdit={noop}
       onRetire={noop}
-      onChanged={noop}
+      onChanged={asyncNoop}
     />
   ),
 }
@@ -91,7 +92,7 @@ export const ReadOnlyChoiceInspector: Story = {
       canEdit={false}
       onEdit={noop}
       onRetire={noop}
-      onChanged={noop}
+      onChanged={asyncNoop}
     />
   ),
 }
@@ -105,7 +106,7 @@ export const RetiredInspector: Story = {
       canEdit
       onEdit={noop}
       onRetire={noop}
-      onChanged={noop}
+      onChanged={asyncNoop}
     />
   ),
 }

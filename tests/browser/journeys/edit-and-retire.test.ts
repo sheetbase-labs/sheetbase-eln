@@ -10,6 +10,7 @@ import {
 } from './helpers'
 
 test.setTimeout(180_000)
+
 test.use({ viewport: { width: 1440, height: 1000 } })
 
 const WORKSPACE = '00000000-0000-4000-8000-000000000300'
@@ -89,20 +90,19 @@ test('GAP-15 choices on a built-in kind can be added, renamed, reordered and ret
 })
 
 async function ruleRow(name: string) {
-  return withAdminDb(
-    async (db) =>
-      (
-        await db.query<{
-          name: string
-          effect: string
-          message: string
-          condition: { field: string; op: string; value: number }
-        }>(
-          `select name, effect, message, condition from api.model_rules
+  return withAdminDb(async (db) =>
+    (
+      await db.query<{
+        name: string
+        effect: string
+        message: string
+        condition: { field: string; op: string; value: number }
+      }>(
+        `select name, effect, message, condition from api.model_rules
           where workspace_id = $1 and model_key = 'cell_bank' and name = $2`,
-          [WORKSPACE, name],
-        )
-      ).rows[0],
+        [WORKSPACE, name],
+      )
+    ).rows.at(0),
   )
 }
 
@@ -169,6 +169,7 @@ test('GAP-17 a measurement table is retired and brought back from its More menu'
   const name = uniqueName('Retire me')
 
   await createPublishedModel(name)
+
   const id = await withAdminDb(
     async (db) =>
       (
@@ -312,6 +313,7 @@ test('GAP-18 a dataset’s intended use is changed with a reason that lands in i
     )
     .toBe('controlled_development')
   await expect(page.getByText('Controlled development').first()).toBeVisible()
+
   const logged = await withAdminDb(
     async (db) =>
       (
@@ -322,5 +324,6 @@ test('GAP-18 a dataset’s intended use is changed with a reason that lands in i
         )
       ).rowCount,
   )
+
   expect(logged).toBe(1)
 })

@@ -86,7 +86,7 @@ export function FieldChoicesEditor({
   onChanged,
 }: {
   field: ModelFieldDefinition
-  onChanged: () => unknown
+  onChanged: () => Promise<void>
 }) {
   const [newLabel, setNewLabel] = useState('')
 

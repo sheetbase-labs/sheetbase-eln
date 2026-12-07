@@ -123,8 +123,10 @@ function DatasetModelLayout({
   const canRetire = hasCapability(role, 'schema.retire')
   const queryClient = useQueryClient()
 
-  const refreshModels = () =>
-    queryClient.invalidateQueries({ queryKey: ['ui-port', 'models'] })
+  const refreshModels = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['ui-port', 'models'] })
+  }
+
   const [subtypeOpen, setSubtypeOpen] = useState(false)
   const [basedOnOpen, setBasedOnOpen] = useState(false)
   const versions = useModelVersions(modelId)

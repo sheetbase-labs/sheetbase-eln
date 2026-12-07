@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { t } from '#/copy'
+import { formatDate } from '#/lib/format-date'
 import { notebookDataClient } from '#/lib/notebook-data'
 
 const client = notebookDataClient
@@ -256,4 +258,17 @@ export async function fetchProjectChoices(): Promise<ProjectChoice[]> {
     'projects',
     '?archived_at=is.null&order=title.asc&limit=500&select=id,title',
   )
+}
+
+export function studyWindow(study: Pick<Study, 'startsOn' | 'endsOn'>): string {
+  const from = study.startsOn ? formatDate(study.startsOn) : null
+  const to = study.endsOn ? formatDate(study.endsOn) : null
+
+  if (from && to) return t('studies.window.between', { from, to })
+
+  if (from) return t('studies.window.from', { date: from })
+
+  if (to) return t('studies.window.until', { date: to })
+
+  return ''
 }

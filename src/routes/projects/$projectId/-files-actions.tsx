@@ -42,20 +42,22 @@ export function UploadFilesButton({ projectId }: { projectId: string }) {
 
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
-      const failed: string[] = []
-
-      for (const file of files) {
-        try {
-          await uploadProjectFile(projectId, file, {
+      const results = await Promise.allSettled(
+        files.map((file) =>
+          uploadProjectFile(projectId, file, {
             authorize: t('projects.projectFiles.upload.refused'),
             upload: t('projects.projectFiles.upload.failed'),
-          })
-        } catch (error) {
-          failed.push(
-            `${file.name}: ${messageOf(error instanceof Error ? error : new Error(''), '')}`.trim(),
-          )
-        }
-      }
+          }),
+        ),
+      )
+
+      const failed = results.flatMap((result, index) =>
+        result.status === 'rejected'
+          ? [
+              `${files[index].name}: ${messageOf(result.reason instanceof Error ? result.reason : new Error(''), '')}`.trim(),
+            ]
+          : [],
+      )
 
       return { sent: files.length - failed.length, failed }
     },

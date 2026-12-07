@@ -19,6 +19,7 @@ import {
   fetchFolderChoices,
   fetchFolderPlacement,
   folderItemKeys,
+  folderPath,
   moveItemToFolder,
 } from '#/lib/folder-items'
 import type { FolderChoice, FolderItemKind } from '#/lib/folder-items'
@@ -36,23 +37,6 @@ export interface MoveToFolderTarget {
 }
 
 /** Label a folder with the folders above it, so same-named folders stay apart. */
-export function folderPath(
-  folder: FolderChoice,
-  byId: ReadonlyMap<string, FolderChoice>,
-): string {
-  const parts = [folder.name]
-  let parent = folder.parentId ? byId.get(folder.parentId) : undefined
-  let guard = 0
-
-  while (parent && guard < 20) {
-    parts.unshift(parent.name)
-    parent = parent.parentId ? byId.get(parent.parentId) : undefined
-    guard += 1
-  }
-
-  return parts.join(' / ')
-}
-
 export function MoveToFolderDialog({
   target,
   open,

@@ -106,3 +106,20 @@ export async function moveItemToFolder(
     p_folder_id: folderId,
   })
 }
+
+export function folderPath(
+  folder: FolderChoice,
+  byId: ReadonlyMap<string, FolderChoice>,
+): string {
+  const parts = [folder.name]
+  let parent = folder.parentId ? byId.get(folder.parentId) : undefined
+  let guard = 0
+
+  while (parent && guard < 20) {
+    parts.unshift(parent.name)
+    parent = parent.parentId ? byId.get(parent.parentId) : undefined
+    guard += 1
+  }
+
+  return parts.join(' / ')
+}

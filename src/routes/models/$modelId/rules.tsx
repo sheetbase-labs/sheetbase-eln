@@ -29,6 +29,7 @@ import {
 } from '#/lib/model-rules'
 import type {
   ModelRule,
+  UpdateModelRulePatch,
   ModelRuleCondition,
   ModelRuleEffect,
 } from '#/lib/model-rules'
@@ -209,13 +210,17 @@ function useRuleAuthoring({
       }
 
       if (editing) {
-        await updateModelRule(notebookDataClient, editing.id, {
+        const patch: UpdateModelRulePatch = {
           name: name.trim(),
           fieldKeys,
           effect,
           message: message.trim(),
-          ...(conditionLocked ? {} : { condition }),
-        })
+        }
+
+        // A rule built from several conditions keeps its condition as it is.
+        if (!conditionLocked) patch.condition = condition
+
+        await updateModelRule(notebookDataClient, editing.id, patch)
       } else {
         await createModelRule(notebookDataClient, {
           workspaceId,
@@ -227,7 +232,9 @@ function useRuleAuthoring({
           message: message.trim(),
         })
       }
+
       resetForm()
+
       await rules.refetch()
     } catch (caught) {
       setError(

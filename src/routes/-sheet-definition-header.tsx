@@ -31,8 +31,8 @@ export function SheetDefinitionHeader({
   canRetire: boolean
   onPickVersion: (versionId: string) => void
   onPublish: () => void
-  onRetire: () => Promise<unknown>
-  onRestore: () => Promise<unknown>
+  onRetire: () => Promise<void>
+  onRestore: () => Promise<void>
 }) {
   return (
     <PageHeader

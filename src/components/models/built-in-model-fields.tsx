@@ -132,11 +132,12 @@ function useBuiltInFieldsState(model: BuiltInModel) {
     setSelected,
   )
 
-  const invalidate = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: builtInModelQueryKeys.all }),
-      queryClient.invalidateQueries({ queryKey: modelsQueryKeys.list }),
-    ])
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: builtInModelQueryKeys.all,
+    })
+    await queryClient.invalidateQueries({ queryKey: modelsQueryKeys.list })
+  }
 
   const retire = useMutation({
     mutationFn: (field: ModelFieldDefinition) =>

@@ -39,7 +39,7 @@ export function HistoryTable({
   convertedVersion: Set<string>
   onOpen: (version: PipelineDefinitionVersionWire) => void
   onDuplicate: (version: PipelineDefinitionVersionWire) => void
-  onRetire?: (version: PipelineDefinitionVersionWire) => Promise<unknown>
+  onRetire?: (version: PipelineDefinitionVersionWire) => Promise<void>
 }) {
   return (
     <TableBox>

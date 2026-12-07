@@ -75,6 +75,19 @@ export function approveParserVersion(client: DataClient, versionId: string) {
   })
 }
 
+export function retireParserVersion(client: DataClient, versionId: string) {
+  return client.rpc<ParserSettingsVersion>('retire_parser_version', {
+    p_parser_version_id: versionId,
+  })
+}
+
+export function deleteParser(client: DataClient, parserId: string) {
+  return client.rpc<{ id: string; key: string; deleted: true }>(
+    'delete_parser',
+    { p_parser_id: parserId },
+  )
+}
+
 export interface ParserTestFile {
   id: string
   filename: string

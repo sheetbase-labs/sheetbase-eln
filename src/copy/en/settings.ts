@@ -630,6 +630,12 @@ export const settings = {
     connector: 'Connector',
     pause: 'Pause',
     activate: 'Activate',
+    archive: 'Archive',
+    delete: 'Delete',
+    archiveConfirm:
+      'Archive {name}? It stops running and stays here for the record.',
+    deleteConfirm:
+      'Delete {name} with its runs and stored secrets? Refused if data was imported through it.',
     connectorStill: 'The connector is still {status}.',
     configuration: 'Configuration',
     parserIdentity: 'Parser:',
@@ -1321,6 +1327,14 @@ export const settings = {
     sha256: 'Fingerprint (SHA-256):',
     validateRetainedFile: 'Validate retained file',
     approveVersion: 'Approve version',
+    retireVersion: 'Retire version',
+    deleteParser: 'Delete parser',
+    retireConfirm:
+      'Retire {name} v{version}? It keeps its approval but is never used for a new import.',
+    deleteConfirm:
+      'Delete {name} and all its versions? Refused if files were imported with it.',
+    parserVersionRetired: 'Parser version retired.',
+    parserDeleted: 'Parser deleted.',
     qaApproved: 'Approved at {approvedat} by',
     fullValidationEvidence: 'Full validation evidence',
     validatedAgainstSample: 'Not validated against a sample file yet',

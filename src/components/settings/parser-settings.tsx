@@ -16,6 +16,7 @@ import { CodeBlock } from '#/components/ui/code-block'
 import { Field, Input } from '#/components/ui/input'
 import { FileDrop } from '#/components/ui/file-drop'
 import { Muted, Section } from '#/components/ui/layout'
+import { ConfirmPrompt } from '#/components/ui/confirm-prompt'
 import { Select } from '#/components/ui/select'
 import { useInstruments } from '#/components/instruments/instruments-data'
 import { PluginParserTable } from './plugin-parser-table'
@@ -26,6 +27,8 @@ import { hasCapability } from '#/lib/capability'
 import { uploadImportFile } from '#/lib/import/data'
 import {
   approveParserVersion,
+  deleteParser,
+  retireParserVersion,
   createParserDraft,
   fetchParserSettings,
   fetchParserTestFiles,
@@ -250,7 +253,9 @@ export function ParserSettings({
   }
 
   const action = useMutation({
-    mutationFn: async (kind: 'create' | 'validate' | 'approve') => {
+    mutationFn: async (
+      kind: 'create' | 'validate' | 'approve' | 'retire' | 'delete',
+    ) => {
       setMessage('')
 
       if (kind === 'create') {
@@ -277,6 +282,13 @@ export function ParserSettings({
                   t('settings.parserSettings.testFileNoMatch'),
               }),
         )
+      } else if (kind === 'retire') {
+        await retireParserVersion(client, selectedId)
+        setMessage(t('settings.parserSettings.parserVersionRetired'))
+      } else if (kind === 'delete') {
+        if (selectedParser) await deleteParser(client, selectedParser.id)
+        setSelectedId('')
+        setMessage(t('settings.parserSettings.parserDeleted'))
       } else {
         await approveParserVersion(client, selectedId)
         setMessage(t('settings.parserSettings.parserVersionApproved'))
@@ -498,11 +510,12 @@ function ParserRevision({
   canEdit: boolean
   role: string | undefined
   pending: boolean
-  onAction: (kind: 'validate' | 'approve') => void
+  onAction: (kind: 'validate' | 'approve' | 'retire' | 'delete') => void
   onUpload: (file: File) => Promise<void>
   rotation: { pending: boolean; secret: string; onRotate: (id: string) => void }
 }) {
   const testFile = files.find((file) => file.id === testFileId)
+  const [confirming, setConfirming] = useState<'retire' | 'delete' | null>(null)
 
   return (
     <Section
@@ -571,7 +584,43 @@ function ParserRevision({
             {t('settings.parserSettings.approveVersion')}
           </Button>
         ) : null}
+        {hasCapability(role, 'schema.publish') &&
+        selected.status !== 'retired' ? (
+          <Button disabled={pending} onClick={() => setConfirming('retire')}>
+            {t('settings.parserSettings.retireVersion')}
+          </Button>
+        ) : null}
+        {hasCapability(role, 'schema.publish') ? (
+          <Button
+            variant="danger"
+            disabled={pending}
+            onClick={() => setConfirming('delete')}
+          >
+            {t('settings.parserSettings.deleteParser')}
+          </Button>
+        ) : null}
       </div>
+      {confirming ? (
+        <ConfirmPrompt
+          message={t(
+            confirming === 'retire'
+              ? 'settings.parserSettings.retireConfirm'
+              : 'settings.parserSettings.deleteConfirm',
+            { name: parser?.name ?? '', version: selected.version },
+          )}
+          confirmLabel={t(
+            confirming === 'retire'
+              ? 'settings.parserSettings.retireVersion'
+              : 'settings.parserSettings.deleteParser',
+          )}
+          variant={confirming === 'delete' ? 'danger-fill' : 'primary'}
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            onAction(confirming)
+            setConfirming(null)
+          }}
+        />
+      ) : null}
       {canEdit &&
       parser &&
       parserKindOf(parser.key, selected.signature) === 'webhook' ? (

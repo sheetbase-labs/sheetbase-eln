@@ -1,12 +1,14 @@
 import { formatNotebookDateTime } from '#/lib/notebook-data'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 
 import { Icon } from '#/components/icons'
 import { PageHeader, Section } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
 import { Button } from '#/components/ui/button'
+import { ConfirmPrompt } from '#/components/ui/confirm-prompt'
 import { ConnectorConfigCard } from '#/components/integrations/config-card'
 import { PickupCard } from '#/components/integrations/pickup-card'
 import { ConnectorCredentialsCard } from '#/components/integrations/credentials-card'
@@ -18,6 +20,7 @@ import { createDataClient } from '#/lib/data-client'
 import { canManageSettings } from '#/lib/settings-access'
 import {
   connectorQueryKeys,
+  deleteConnector,
   describeConnectorsError,
   getConnector,
   updateConnector,
@@ -64,7 +67,7 @@ function ConnectorDetailRoute() {
   })
 
   const statusMutation = useMutation({
-    mutationFn: (status: 'active' | 'paused') =>
+    mutationFn: (status: 'active' | 'paused' | 'archived') =>
       updateConnector(dataClient, {
         workspaceId,
         connectorId: connectorQuery.data?.id ?? connectorId,
@@ -72,6 +75,20 @@ function ConnectorDetailRoute() {
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['connectors'] }),
+  })
+
+  const navigate = useNavigate()
+
+  const [confirming, setConfirming] = useState<'archive' | 'delete' | null>(
+    null,
+  )
+
+  const removal = useMutation({
+    mutationFn: () => deleteConnector(dataClient, workspaceId, connectorId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['connectors'] })
+      await navigate({ to: '/settings/workspace/integrations' })
+    },
   })
 
   const connector = connectorQuery.data
@@ -136,31 +153,74 @@ function ConnectorDetailRoute() {
           </>
         }
         actions={
-          canManage && connector.status !== 'archived' ? (
-            <Button
-              variant={connector.status === 'active' ? 'secondary' : 'primary'}
-              disabled={statusMutation.isPending}
-              onClick={() =>
-                statusMutation.mutate(
-                  connector.status === 'active' ? 'paused' : 'active',
-                )
-              }
-            >
-              {connector.status === 'active' ? (
-                <>
-                  <Icon name="pause" className="size-4" />
-                  {t('settings.integrationsConnectorid.pause')}
-                </>
-              ) : (
-                <>
-                  <Icon name="play" className="size-4" />
-                  {t('settings.integrationsConnectorid.activate')}
-                </>
-              )}
-            </Button>
+          canManage ? (
+            <>
+              {connector.status !== 'archived' ? (
+                <Button
+                  variant={
+                    connector.status === 'active' ? 'secondary' : 'primary'
+                  }
+                  disabled={statusMutation.isPending}
+                  onClick={() =>
+                    statusMutation.mutate(
+                      connector.status === 'active' ? 'paused' : 'active',
+                    )
+                  }
+                >
+                  {connector.status === 'active' ? (
+                    <>
+                      <Icon name="pause" className="size-4" />
+                      {t('settings.integrationsConnectorid.pause')}
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="play" className="size-4" />
+                      {t('settings.integrationsConnectorid.activate')}
+                    </>
+                  )}
+                </Button>
+              ) : null}
+              {connector.status !== 'archived' ? (
+                <Button onClick={() => setConfirming('archive')}>
+                  {t('settings.integrationsConnectorid.archive')}
+                </Button>
+              ) : null}
+              <Button variant="danger" onClick={() => setConfirming('delete')}>
+                {t('settings.integrationsConnectorid.delete')}
+              </Button>
+            </>
           ) : null
         }
       />
+
+      {confirming ? (
+        <ConfirmPrompt
+          message={t(
+            confirming === 'archive'
+              ? 'settings.integrationsConnectorid.archiveConfirm'
+              : 'settings.integrationsConnectorid.deleteConfirm',
+            { name: connector.name },
+          )}
+          confirmLabel={t(
+            confirming === 'archive'
+              ? 'settings.integrationsConnectorid.archive'
+              : 'settings.integrationsConnectorid.delete',
+          )}
+          variant={confirming === 'delete' ? 'danger-fill' : 'primary'}
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            if (confirming === 'archive') statusMutation.mutate('archived')
+            else removal.mutate()
+            setConfirming(null)
+          }}
+        />
+      ) : null}
+
+      {removal.isError ? (
+        <div className="px-4 pt-3 md:px-6">
+          <Notice tone="bad">{describeConnectorsError(removal.error)}</Notice>
+        </div>
+      ) : null}
 
       {statusMutation.isError ? (
         <div className="px-4 pt-3 md:px-6">

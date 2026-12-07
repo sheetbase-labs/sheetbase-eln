@@ -59,9 +59,10 @@ Stated so a reviewer does not have to find it.
 - **Backup and restore (VAL-EXP-02).** The tests prove the archive and the
   upgrade backup. The install check for it only looks at migrations; it does
   not restore anything. The full restore drill exists
-  ([Recovery](../operations/recovery.md)) but has **not been recorded against
-  the hosted demo or any customer server**. A lab should run it once and keep the
-  report.
+  ([Recovery](../operations/recovery.md)) and passed against the hosted demo on
+  2 December 2026 ([report](../operations/railway-restore-drill.md#results)). It
+  has **not been recorded on a customer server**. A lab should run it once and
+  keep the report.
 - **VAL-IQ-01 and VAL-PRT-01** have no install check or no automated test,
   respectively. The first is covered by the install checks themselves; the
   second by tests only.

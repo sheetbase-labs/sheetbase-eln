@@ -11,7 +11,7 @@ to whoever runs the server. Sheetbase is self-hosted, so the host, network,
 disk encryption and backups-off-host are the operator's. Where there is a gap it
 is written as a gap.
 
-Last checked against `main` on 2 December 2026. A control described as tested
+Last checked against `main` on 7 December 2026. A control described as tested
 names the test; a control described as documented has no automated check.
 
 ## Company and assurance
@@ -26,17 +26,17 @@ names the test; a control described as documented has no automated check.
 
 ## Hosting and data
 
-| Question                    | Answer                                                                                                                                                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where does data live?       | In your PostgreSQL database and your file storage (local volume or S3-compatible), on infrastructure you choose. No data is sent to us.                                                                   |
-| Encryption in transit       | TLS terminated by your reverse proxy or tunnel. Cookies are `Secure` and HTTP-only. Documented, operator-configured.                                                                                      |
-| Encryption at rest          | Inherited from your disk or object store. The application does not add its own layer to the database. Secrets are hashed (tokens, API keys) or sealed (connector secrets).                                |
-| Multi-tenancy and isolation | One database, workspace isolation by PostgreSQL row-level security on every table with workspace data. Asserted by `tests/db/plat-03-security-audit.test.ts` and `tests/db/workspace-rls.test.ts`.        |
-| Data export and exit        | Whole-workspace ZIP (NDJSON plus every file, with hashes), per-record `.eln`, CSV and evidence packages. [Export and backups](../operations/workspace-export-and-backups.md). Tested.                     |
-| Data deletion               | Records are retained by design (audit trail 15 years). There is no documented per-person erasure procedure yet; a lab needing one should raise it before adoption.                                        |
-| Backups                     | Scheduled in-app archives (daily by default, keep 7) and operator `pg_dump` backups with hash manifests. A restore drill exists and is tested; **off-host copies and key separation are the operator's.** |
-| Retention                   | Audit 15 years (DEC-04). Other retention is set by the lab.                                                                                                                                               |
-| Data residency              | Wherever you host. Optional AI providers and timestamp services are outbound only (below).                                                                                                                |
+| Question                    | Answer                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where does data live?       | In your PostgreSQL database and your file storage (local volume or S3-compatible), on infrastructure you choose. No data is sent to us.                                                                                                                                                                                                                           |
+| Encryption in transit       | TLS terminated by your reverse proxy or tunnel. Cookies are `Secure` and HTTP-only. Documented, operator-configured.                                                                                                                                                                                                                                              |
+| Encryption at rest          | Inherited from your disk or object store. The application does not add its own layer to the database. Secrets are hashed (tokens, API keys) or sealed (connector secrets).                                                                                                                                                                                        |
+| Multi-tenancy and isolation | One database, workspace isolation by PostgreSQL row-level security on every table with workspace data. Asserted by `tests/db/plat-03-security-audit.test.ts` and `tests/db/workspace-rls.test.ts`.                                                                                                                                                                |
+| Data export and exit        | Whole-workspace ZIP (NDJSON plus every file, with hashes), per-record `.eln`, CSV and evidence packages. [Export and backups](../operations/workspace-export-and-backups.md). Tested.                                                                                                                                                                             |
+| Data deletion               | Records are retained by design (audit trail 15 years). There is no documented per-person erasure procedure yet; a lab needing one should raise it before adoption.                                                                                                                                                                                                |
+| Backups                     | Scheduled in-app archives (daily by default, keep 7) and operator `pg_dump` backups with hash manifests. An admin can send a copy to a separate S3-compatible bucket from Settings → Backups and export, and every backup is checked after it is written. A restore drill exists and is tested; **key separation and the choice of provider are the operator's.** |
+| Retention                   | Audit 15 years (DEC-04). Other retention is set by the lab.                                                                                                                                                                                                                                                                                                       |
+| Data residency              | Wherever you host. Optional AI providers and timestamp services are outbound only (below).                                                                                                                                                                                                                                                                        |
 
 ## Identity and access
 
@@ -53,18 +53,18 @@ names the test; a control described as documented has no automated check.
 
 ## Application security
 
-| Question                   | Answer                                                                                                                                                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Secure development         | Typed code, pre-commit secret scanning (gitleaks), required CI on every change: checks, tests, API acceptance. Changes are reviewed through pull requests.                                                                             |
-| Dependency vulnerabilities | `pnpm audit --prod --audit-level=high` runs on pushes to `main`, weekly, and as a gate on deploy. **A critical advisory in the production tree has been failing the check since 1 December and is being fixed**; check the latest run. |
-| Static analysis            | Oxlint and a custom rule set run in CI. **CodeQL is not enabled.**                                                                                                                                                                     |
-| Browser protections        | Per-request nonce CSP in production (no `unsafe-inline` scripts), `nosniff`, referrer policy, frame restriction, permissions policy. [Security headers](../operations/security-headers.md). Tested.                                    |
-| Injection and API surface  | Browser data goes through one same-origin proxy with a path allowlist and query validation; no direct database access from the browser. Database functions pin `search_path`.                                                          |
-| Rate limiting              | Per-principal fixed window (default 600 per minute) on the API proxy and file routes; credential exchange limited separately.                                                                                                          |
-| File uploads               | Server-generated storage keys, size caps, checksum pinning. **No antivirus scanning**; deliberately deferred.                                                                                                                          |
-| Outbound requests          | Connectors go through a host policy (http/https only, no credentials in URLs, private hosts need an allowlist) to limit server-side request forgery.                                                                                   |
-| Logging and audit          | Structured logs with secrets redacted. A tamper-evident hash-chained audit trail, verified nightly; entries cannot be edited or deleted. [Audit verification](../operations/audit-verification.md). Tested.                            |
-| Metrics and health         | Metrics need a bearer token in staging and production; health endpoints expose no secrets.                                                                                                                                             |
+| Question                   | Answer                                                                                                                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Secure development         | Typed code, pre-commit secret scanning (gitleaks), required CI on every change: checks, tests, API acceptance. Changes are reviewed through pull requests.                                                                                          |
+| Dependency vulnerabilities | `pnpm audit --prod --audit-level=high` runs on pushes to `main`, weekly, and as a gate on deploy. The critical advisory that failed the check on 1 December was fixed on 2 December and the check has passed since; the latest run is the evidence. |
+| Static analysis            | Oxlint and a custom rule set run in CI. **CodeQL is not enabled.**                                                                                                                                                                                  |
+| Browser protections        | Per-request nonce CSP in production (no `unsafe-inline` scripts), `nosniff`, referrer policy, frame restriction, permissions policy. [Security headers](../operations/security-headers.md). Tested.                                                 |
+| Injection and API surface  | Browser data goes through one same-origin proxy with a path allowlist and query validation; no direct database access from the browser. Database functions pin `search_path`.                                                                       |
+| Rate limiting              | Per-principal fixed window (default 600 per minute) on the API proxy and file routes; credential exchange limited separately.                                                                                                                       |
+| File uploads               | Server-generated storage keys, size caps, checksum pinning. **No antivirus scanning**; deliberately deferred.                                                                                                                                       |
+| Outbound requests          | Connectors go through a host policy (http/https only, no credentials in URLs, private hosts need an allowlist) to limit server-side request forgery.                                                                                                |
+| Logging and audit          | Structured logs with secrets redacted. A tamper-evident hash-chained audit trail, verified nightly; entries cannot be edited or deleted. [Audit verification](../operations/audit-verification.md). Tested.                                         |
+| Metrics and health         | Metrics need a bearer token in staging and production; health endpoints expose no secrets.                                                                                                                                                          |
 
 ## AI and subprocessors
 
@@ -77,23 +77,21 @@ names the test; a control described as documented has no automated check.
 
 ## Resilience and operations
 
-| Question          | Answer                                                                                                                                                               |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RPO and RTO       | Not committed. They follow from the backup schedule you set (daily by default) and your restore practice. We have not published a figure.                            |
-| Restore evidence  | The drill and its tests exist ([Recovery](../operations/recovery.md)). **No recorded run on the demo server yet.**                                                   |
-| Monitoring        | Health, readiness and metrics endpoints and alert rules for operators. [Observability](../operations/observability.md).                                              |
-| Upgrades          | Digest-pinned images; migrations run as a one-shot with a backup gate before applying; rollback by previous image digest. [Deployment](../operations/deployment.md). |
-| Incident response | No published process. Needs writing before a first customer.                                                                                                         |
-| Support and SLA   | None defined yet.                                                                                                                                                    |
+| Question          | Answer                                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RPO and RTO       | Not committed. They follow from the backup schedule you set (daily by default) and your restore practice. We have not published a figure.                                                                                                                                                                                    |
+| Restore evidence  | The drill and its tests exist ([Recovery](../operations/recovery.md)). A run against the live demo database on 2 December 2026 passed: the dump restored, every table's row count matched and the app booted on the restore ([report](../operations/railway-restore-drill.md#results)). Customer servers need their own run. |
+| Monitoring        | Health, readiness and metrics endpoints and alert rules for operators. [Observability](../operations/observability.md).                                                                                                                                                                                                      |
+| Upgrades          | Digest-pinned images; migrations run as a one-shot with a backup gate before applying; rollback by previous image digest. [Deployment](../operations/deployment.md).                                                                                                                                                         |
+| Incident response | No published process. Needs writing before a first customer.                                                                                                                                                                                                                                                                 |
+| Support and SLA   | None defined yet.                                                                                                                                                                                                                                                                                                            |
 
 ## Gaps in one list
 
 1. No independent assurance (SOC 2, ISO 27001, penetration test).
 2. No disclosure policy, incident process, support terms or SLA.
-3. A critical dependency advisory has been failing the audit gate; confirm it is
-   closed on the release you evaluate.
-4. No CodeQL, no antivirus scanning of uploads.
-5. No recorded restore drill; RPO and RTO not stated.
-6. No documented per-person data erasure.
-7. One SAML provider per install; no IdP-initiated sign-in or single logout.
-8. No reference customers.
+3. No CodeQL, no antivirus scanning of uploads.
+4. The restore drill has been recorded on the demo only, not on a customer server; RPO and RTO are not stated.
+5. No documented per-person data erasure.
+6. One SAML provider per install; no IdP-initiated sign-in or single logout.
+7. No reference customers.

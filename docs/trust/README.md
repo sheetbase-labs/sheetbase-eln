@@ -26,8 +26,9 @@ These need a decision or a third party, not more writing.
 - **Independent assurance.** No penetration test, SOC 2 or ISO 27001 report
   exists. [Security posture](../operations/security.md) says why and what runs
   instead.
-- **A restore drill on the hosted demo.** The drill is built and tested
-  ([Recovery](../operations/recovery.md)); nobody has recorded a run against the
-  live server yet.
+- **A restore drill on a customer server.** The drill is built and tested
+  ([Recovery](../operations/recovery.md)) and passed against the hosted demo on
+  2 December 2026 ([report](../operations/railway-restore-drill.md#results));
+  a customer needs their own run.
 - **A validation run on a customer install.** The checks ship and run in the
   app; a signed run belongs to the lab that does the validation.

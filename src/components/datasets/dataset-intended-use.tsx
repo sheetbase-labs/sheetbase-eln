@@ -19,7 +19,7 @@ import { Textarea } from '#/components/inventory/list'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-export const INTENDED_USES = [
+const INTENDED_USES = [
   'exploratory_research',
   'controlled_development',
   'regulated_record',
@@ -34,7 +34,7 @@ function isIntendedUse(value: unknown): value is IntendedUse {
   return INTENDED_USES.some((use) => use === value)
 }
 
-export function intendedUseLabel(use: string | null | undefined): string {
+function intendedUseLabel(use: string | null | undefined): string {
   switch (use) {
     case 'controlled_development':
       return t('data.intendedUse.controlled.title')

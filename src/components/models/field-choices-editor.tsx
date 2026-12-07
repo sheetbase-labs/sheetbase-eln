@@ -130,14 +130,17 @@ export function FieldChoicesEditor({
     next[other] = active[index]
 
     change.mutate(async () => {
-      for (const [position, choice] of next.entries()) {
-        if (choice.displayOrder === position + 1) continue
-        await updateFieldChoice(notebookDataClient, {
-          optionId: choice.id,
-          label: choice.label,
-          displayOrder: position + 1,
-        })
-      }
+      await Promise.all(
+        next.map(async (choice, position) => {
+          if (choice.displayOrder === position + 1) return
+
+          await updateFieldChoice(notebookDataClient, {
+            optionId: choice.id,
+            label: choice.label,
+            displayOrder: position + 1,
+          })
+        }),
+      )
     })
   }
 

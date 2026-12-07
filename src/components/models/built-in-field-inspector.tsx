@@ -14,6 +14,26 @@ import { FieldChoicesEditor } from './field-choices-editor'
 import { fieldTypeName, fieldShowsOn } from './built-in-field-presentation'
 import { t } from '#/copy'
 
+// A category field lists its choices as text unless the person can edit them.
+function readOnlyChoiceItems(
+  field: ModelFieldDefinition,
+  canEdit: boolean,
+): Array<[string, string]> {
+  if (field.logicalType !== 'category') return []
+
+  if (canEdit && field.lifecycle !== 'retired') return []
+
+  return [
+    [
+      t('library.models.builtInModelFields.choices'),
+      field.options
+        .filter((option) => option.lifecycle !== 'retired')
+        .map((option) => option.label)
+        .join(', ') || '—',
+    ],
+  ]
+}
+
 export function BuiltInFieldInspector({
   sel,
   model,
@@ -44,18 +64,7 @@ export function BuiltInFieldInspector({
           labelWidth={100}
           items={[
             [t('library.models.builtInModelFields.type'), fieldTypeName(sel)],
-            ...(sel.logicalType === 'category' &&
-            !(canEdit && sel.lifecycle !== 'retired')
-              ? [
-                  [
-                    t('library.models.builtInModelFields.choices'),
-                    sel.options
-                      .filter((option) => option.lifecycle !== 'retired')
-                      .map((option) => option.label)
-                      .join(', ') || '—',
-                  ] satisfies [string, string],
-                ]
-              : []),
+            ...readOnlyChoiceItems(sel, canEdit),
             [
               t('common.states.required'),
               sel.nullable

@@ -151,6 +151,30 @@ export async function createShipment(
   })
 }
 
+export async function updateShipment(
+  client: DataClient,
+  input: {
+    shipmentId: string
+    counterparty: string
+    carrier: string
+    trackingReference: string
+    expectedOn: string
+    notes: string
+    lines: readonly ManifestLine[] | null
+  },
+): Promise<ShipmentRow> {
+  // An empty text field clears it; only the manifest of a draft can change.
+  return client.rpc<ShipmentRow>('update_shipment', {
+    p_shipment_id: input.shipmentId,
+    p_counterparty: input.counterparty.trim(),
+    p_carrier: input.carrier.trim(),
+    p_tracking_reference: input.trackingReference.trim(),
+    p_expected_on: input.expectedOn || null,
+    p_notes: input.notes.trim(),
+    p_items: input.lines ? manifestPayload(input.lines) : null,
+  })
+}
+
 export async function markShipmentInTransit(
   client: DataClient,
   input: {

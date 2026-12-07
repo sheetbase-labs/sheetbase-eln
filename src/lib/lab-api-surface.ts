@@ -3189,7 +3189,7 @@ const LAB_RPCS_HAND_WRITTEN: LabRpcIndex = {
   update_shipment: {
     summary: 'Edit a shipment',
     description:
-      'Changes details or items while it is not yet delivered. Omit a field to keep it.',
+      'Changes details while it is not yet delivered, and the items while it is still a draft. Omit a field to keep it; send an empty string to clear the carrier, tracking reference or notes.',
     scope: 'lab:write',
     params: [
       ['p_shipment_id', 'uuid', 1],

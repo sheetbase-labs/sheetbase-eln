@@ -1094,7 +1094,7 @@ Scope: `lab:write`.
 
 ### `update_shipment`
 
-Edit a shipment. Changes details or items while it is not yet delivered. Omit a field to keep it.
+Edit a shipment. Changes details while it is not yet delivered, and the items while it is still a draft. Omit a field to keep it; send an empty string to clear the carrier, tracking reference or notes.
 
 Scope: `lab:write`.
 

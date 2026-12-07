@@ -366,6 +366,7 @@ jobs:
         tests/browser/journeys/complete-scientific-workflow.test.ts
         tests/browser/journeys/analysis.test.ts
         tests/browser/journeys/notebook-keys.test.ts
+        tests/browser/lab-edits.test.ts
         tests/browser/workspace-panes.test.ts
         tests/browser/experiment-pane-render.test.ts
         tests/browser/experiment-request-budget.test.ts

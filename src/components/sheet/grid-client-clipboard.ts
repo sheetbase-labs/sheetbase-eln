@@ -108,6 +108,14 @@ export function gridClipboard(props: SheetbaseGridProps): SpreadsheetClipboard {
         props.clipboard?.onPaste?.(values, target),
       )
     },
+    onPasteOverflow: (info) =>
+      props.clipboard?.onPasteOverflow?.({
+        values: info.values.map((row) => [...row]),
+        target: info.target,
+        columns: info.columns,
+        extraColumns: info.extraColumns,
+        extraRows: info.extraRows,
+      }),
     onCutStatusChange: (status) => announce(status?.label ?? ''),
   }
 }

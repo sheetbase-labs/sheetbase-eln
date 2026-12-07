@@ -1548,6 +1548,119 @@ function useCanonicalWorkspaceSession({
     }
   }, [showChanges, cellBefore, writeFor, matrix])
 
+  /**
+   * A paste wider than the sheet. On a sheet whose remaining columns are all
+   * its own (ad hoc), add the missing text columns and write the whole block in
+   * one save. On fixed columns, paste what fits and say what was left out.
+   */
+  const presentationRef = useRef(presentation)
+  presentationRef.current = presentation
+
+  const handlePasteOverflow = useCallback(
+    (info: {
+      values: string[][]
+      target: { row: number; column: number }
+      extraColumns: number
+    }): boolean => {
+      const current = matrixRef.current
+
+      const viewRestricted =
+        presentationRef.current.sorts.length > 0 ||
+        presentationRef.current.filters.length > 0
+
+      const owned = current.columns
+        .slice(info.target.column)
+        .every((column) => column.origin === 'local' && column.editable)
+
+      if (!canWrite || viewRestricted || !owned) {
+        setWriteStatus(
+          t('notebook.canonicalSheetWorkspace.pasteColumnsLeftOut', {
+            count: info.extraColumns,
+          }),
+        )
+
+        return false
+      }
+
+      const keys = instanceRef.current.state.localFields
+        .filter((field) => field.lifecycle === 'active')
+        .map((field) => field.key)
+
+      const added = Array.from({ length: info.extraColumns }, (_, offset) => {
+        const field = createAdHocTextField(
+          `Column ${current.columns.length + offset + 1}`,
+          keys,
+        )
+
+        keys.push(field.key)
+
+        return field
+      })
+
+      const fieldIds = [
+        ...current.columns.slice(info.target.column).map((c) => c.id),
+        ...added.map((field) => field.fieldId),
+      ]
+
+      const rows = info.values.map((_, index) => {
+        const existing = current.rowKeys[info.target.row + index]
+
+        return existing
+          ? { rowKey: existing, isNew: false }
+          : { rowKey: crypto.randomUUID(), isNew: true }
+      })
+
+      const cells = info.values.flatMap((values, rowIndex) =>
+        values.map((value, offset) => ({
+          rowKey: rows[rowIndex].rowKey,
+          fieldId: fieldIds[offset],
+          value: value === '' ? null : value,
+        })),
+      )
+
+      const tracked = cells.map((cell) => ({
+        rowKey: cell.rowKey,
+        columnId: cell.fieldId,
+        before: '',
+        after: cell.value ?? '',
+      }))
+
+      void trackWrite(tracked, () =>
+        persistLocalCells(cells, {
+          fieldChanges: added.map((field) => ({
+            operation: 'add' as const,
+            field,
+          })),
+          rows: rows
+            .filter((row) => row.isNew)
+            .map((row) => ({ kind: 'local' as const, rowKey: row.rowKey })),
+        }),
+      )
+        .then(() =>
+          setWriteStatus(
+            t('notebook.canonicalSheetWorkspace.pasteAddedColumns', {
+              rows: t('common.counts.rows', { count: info.values.length }),
+              count: added.length,
+            }),
+          ),
+        )
+        .catch((error) =>
+          setWriteStatus(
+            (error instanceof Error ? error.message : null) ??
+              t('notebook.canonicalSheetWorkspace.thePastedDataCould'),
+          ),
+        )
+
+      return true
+    },
+    [canWrite, persistLocalCells, trackWrite],
+  )
+
+  const gridClipboardHooks = useMemo(
+    () => ({ onPasteOverflow: handlePasteOverflow }),
+    [handlePasteOverflow],
+  )
+
   const handleBeforeCellsChange = useCallback(
     (changes: SheetbaseGridCellChange[], source: SheetbaseGridWriteSource) => {
       const decision = prepareCanonicalWorkspaceWrite({
@@ -2192,6 +2305,7 @@ function useCanonicalWorkspaceSession({
     handleRowsRemoved,
     handleRowsInserted,
     handleBeforeCellsChange,
+    gridClipboardHooks,
     handleCellsChange,
     handleSelectionChange,
     handleColumnResize,
@@ -3365,6 +3479,7 @@ function CanonicalWorkspaceGrid() {
     columnMenu,
     contextMenu,
     handleBeforeCellsChange,
+    gridClipboardHooks,
     handleCellsChange,
     handleSelectionChange,
     setGridHandle,
@@ -3448,6 +3563,7 @@ function CanonicalWorkspaceGrid() {
             columnMenuItems={columnMenu}
             contextMenuItems={contextMenu}
             beforeCellsChange={handleBeforeCellsChange}
+            clipboard={gridClipboardHooks}
             onCellsChange={handleCellsChange}
             onSelectionChange={handleSelectionChange}
             onReady={setGridHandle}

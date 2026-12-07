@@ -2458,6 +2458,15 @@ export const notebook = {
     newCommentTarget:
       'New comment target: {kind} · {rows}{fields}. Threads follow their original identities, including targets no longer displayed.',
     pasted: 'Pasted {rows} into {columns}.',
+    pasteAddedColumns: {
+      one: 'Pasted {rows} and added {count} column.',
+      other: 'Pasted {rows} and added {count} columns.',
+    },
+    pasteColumnsLeftOut: {
+      one: '{count} pasted column did not fit this sheet’s fixed columns and was left out.',
+      other:
+        '{count} pasted columns did not fit this sheet’s fixed columns and were left out.',
+    },
     newLocalColumns: {
       one: '{count} new local column',
       other: '{count} new local columns',

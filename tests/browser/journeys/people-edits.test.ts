@@ -261,8 +261,18 @@ test('records are added to a hold that is already in place', async ({
   await expect(row).toContainText('1')
 
   // Adding the same record again says so, and changes nothing.
-  await row.getByRole('button', { name: `More for ${name}` }).click()
-  await page.getByRole('menuitem', { name: 'Add records' }).click()
+  await expect(picker).toBeHidden()
+
+  // The list refreshes after an add, so retry opening until the picker shows.
+  await expect(async () => {
+    await page.keyboard.press('Escape')
+    await row.getByRole('button', { name: `More for ${name}` }).click()
+    await page
+      .getByRole('menuitem', { name: 'Add records' })
+      .click({ timeout: 2000 })
+    await expect(picker).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
+
   await expect(picker.getByRole('option').first()).toBeVisible()
   await picker
     .getByRole('option')

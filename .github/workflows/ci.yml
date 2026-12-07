@@ -527,6 +527,7 @@ jobs:
             exit 1
           fi
           if [ -f "$RUNNER_TEMP/build.log" ]; then tail -5 "$RUNNER_TEMP/build.log"; fi
+          if [ -f "$RUNNER_TEMP/build.log" ]; then node scripts/check-first-load.mjs; fi
       - name: Save the seeded database
         if: steps.seed-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

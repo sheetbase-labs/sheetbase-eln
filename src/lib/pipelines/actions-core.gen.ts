@@ -1774,6 +1774,57 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'delete_study_deliverable',
+    rpc: 'delete_study_deliverable',
+    label: 'Remove a deliverable',
+    description:
+      'Removes a deliverable from a task, or a condition from a milestone. Needs to edit the task’s project. Returns `{ id, taskId, name }`. Sends `study.deliverable.deleted`.',
+    arguments: [
+      {
+        name: 'p_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'set_study_task_owner',
+    rpc: 'set_study_task_owner',
+    label: 'Set who owns a task or milestone',
+    description:
+      'Makes a workspace member the owner (assignee) of a planner task or milestone, replacing any owner it had. Leave `p_user_id` out to clear the owner. Needs to edit the task’s project. Returns `{ taskId, userId, name, changed }`. Sends `study.task.owner_changed`.',
+    arguments: [
+      {
+        name: 'p_task_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_user_id',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'unassign_task_resource',
+    rpc: 'unassign_task_resource',
+    label: 'Take an instrument or room off a task',
+    description:
+      'Removes a booking of an instrument or room from a planner task or milestone (a `study_task_resources` row). Needs to edit the task’s project. Returns `{ id, taskId, resourceId }`. Sends `study.task.resource_released`.',
+    arguments: [
+      {
+        name: 'p_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'snapshot_study_plan',
     rpc: 'snapshot_study_plan',
     label: 'Keep a snapshot of a study’s plan',

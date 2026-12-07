@@ -971,6 +971,11 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
   ['study.task.updated', 'study.task.updated', 'A planner task is changed'],
   ['study.task.deleted', 'study.task.deleted', 'A planner task is removed'],
   [
+    'study.task.resource_booked',
+    'study.task.resource_booked',
+    'Study task resource booked',
+  ],
+  [
     'study.deliverable.created',
     'study.deliverable.created',
     'A deliverable is added to a task',
@@ -984,6 +989,16 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'study.deliverable.deleted',
     'study.deliverable.deleted',
     'A deliverable is removed',
+  ],
+  [
+    'study.task.owner_changed',
+    'study.task.owner_changed',
+    'Study task owner changed',
+  ],
+  [
+    'study.task.resource_released',
+    'study.task.resource_released',
+    'Study task resource released',
   ],
   [
     'study.plan.snapshotted',
@@ -1493,9 +1508,12 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['study.task.created', 'Records'],
   ['study.task.updated', 'Records'],
   ['study.task.deleted', 'Records'],
+  ['study.task.resource_booked', 'Records'],
   ['study.deliverable.created', 'Records'],
   ['study.deliverable.updated', 'Records'],
   ['study.deliverable.deleted', 'Records'],
+  ['study.task.owner_changed', 'Records'],
+  ['study.task.resource_released', 'Records'],
   ['study.plan.snapshotted', 'Records'],
   ['report.created', 'Scheduled reports'],
   ['report.updated', 'Scheduled reports'],

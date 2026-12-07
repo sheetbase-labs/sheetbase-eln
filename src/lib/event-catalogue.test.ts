@@ -898,6 +898,24 @@ const LAB_EVENTS: ReadonlyArray<{
     payload: {},
   },
   {
+    name: 'study.task.owner_changed',
+    entityType: 'study_task_assignment',
+    operation: 'create',
+    payload: {},
+  },
+  {
+    name: 'study.task.resource_booked',
+    entityType: 'study_task_resource',
+    operation: 'create',
+    payload: {},
+  },
+  {
+    name: 'study.task.resource_released',
+    entityType: 'study_task_resource',
+    operation: 'delete',
+    payload: {},
+  },
+  {
     name: 'study.deliverable.created',
     entityType: 'study_deliverable',
     operation: 'create',

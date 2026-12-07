@@ -305,6 +305,14 @@ export const PLANNING_OPERATIONS = defineOperations([
       input('p_notes', 'text', false),
     ],
     result: 'row:study_task_resources',
+    events: [
+      {
+        name: 'study.task.resource_booked',
+        family: 'record',
+        summary: 'An instrument or room was booked for a planner task.',
+        producer: { entityType: 'study_task_resource', operation: 'create' },
+      },
+    ],
   },
   {
     name: 'create_study_deliverable',
@@ -375,6 +383,63 @@ export const PLANNING_OPERATIONS = defineOperations([
     kind: 'write',
     inputs: [input('p_task_id', 'uuid'), input('p_ids', 'uuid[]')],
     result: 'json',
+  },
+  {
+    name: 'delete_study_deliverable',
+    assistant: { tool: 'sheetbase.study.deliverable_remove' },
+    label: 'Remove a deliverable',
+    summary: 'Remove a planner deliverable or milestone condition',
+    description:
+      'Removes a deliverable from a task, or a condition from a milestone. Needs to edit the task’s project. Returns `{ id, taskId, name }`. Sends `study.deliverable.deleted`.',
+    kind: 'write',
+    inputs: [input('p_id', 'uuid')],
+    result: 'json',
+    pipeline: {},
+  },
+  {
+    name: 'set_study_task_owner',
+    assistant: { tool: 'sheetbase.study.task_owner' },
+    label: 'Set who owns a task or milestone',
+    summary: 'Set the owner of a planner task',
+    description:
+      'Makes a workspace member the owner (assignee) of a planner task or milestone, replacing any owner it had. Leave `p_user_id` out to clear the owner. Needs to edit the task’s project. Returns `{ taskId, userId, name, changed }`. Sends `study.task.owner_changed`.',
+    kind: 'write',
+    inputs: [
+      input('p_task_id', 'uuid'),
+      input('p_user_id', 'text', false, true),
+    ],
+    result: 'json',
+    pipeline: {},
+    events: [
+      {
+        name: 'study.task.owner_changed',
+        family: 'record',
+        summary: 'A planner task or milestone was given an owner.',
+        producer: { entityType: 'study_task_assignment', operation: 'create' },
+        notes:
+          'Payload is the assignment: taskId, userId, displayName and role. Clearing an owner removes the assignment and sends nothing.',
+      },
+    ],
+  },
+  {
+    name: 'unassign_task_resource',
+    assistant: { tool: 'sheetbase.study.task_unbook' },
+    label: 'Take an instrument or room off a task',
+    summary: 'Remove a resource booking from a planner task',
+    description:
+      'Removes a booking of an instrument or room from a planner task or milestone (a `study_task_resources` row). Needs to edit the task’s project. Returns `{ id, taskId, resourceId }`. Sends `study.task.resource_released`.',
+    kind: 'write',
+    inputs: [input('p_id', 'uuid')],
+    result: 'json',
+    pipeline: {},
+    events: [
+      {
+        name: 'study.task.resource_released',
+        family: 'record',
+        summary: 'An instrument or room was taken off a planner task.',
+        producer: { entityType: 'study_task_resource', operation: 'delete' },
+      },
+    ],
   },
   {
     name: 'link_study_deliverable_evidence',

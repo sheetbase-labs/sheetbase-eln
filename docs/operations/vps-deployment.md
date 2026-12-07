@@ -77,11 +77,19 @@ Secrets as `VPS_SSH_PRIVATE_KEY`. Add the public key to
 sudo mkdir -p /opt/sheetbase
 sudo chown deploy:deploy /opt/sheetbase
 cd /opt/sheetbase
-git clone https://github.com/phlohouse/sheetbase-eln.git .
+git clone https://github.com/sheetbase-labs/sheetbase-eln.git .
 git checkout main
 ```
 
-### 6. Install cloudflared
+### 6. Give the install a package token
+
+The four `@sheetbase-labs/*` component packages are published to GitHub
+Packages, which asks for a token even though the repositories are public.
+`pnpm install` fails with a 401 without one. Create a token that can read
+packages, then run `GITHUB_PACKAGES_TOKEN=<token> scripts/registry-auth.sh` as
+the `deploy` user. See [Sheetbase components](../development/sheetbase-components.md).
+
+### 7. Install cloudflared
 
 ```bash
 curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg \
@@ -92,7 +100,7 @@ echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] \
 sudo apt-get update && sudo apt-get install -y cloudflared
 ```
 
-### 7. Configure the Cloudflare Tunnel
+### 8. Configure the Cloudflare Tunnel
 
 Create a systemd service for the tunnel so it survives reboots:
 
@@ -137,11 +145,13 @@ POSTGRES_PASSWORD=<generate a strong password>
 POSTGREST_AUTHENTICATOR_PASSWORD=<generate a strong password>
 MIGRATOR_PASSWORD=<generate a strong password>
 FORMULA_WRITER_PASSWORD=<generate a strong password>
+PIPELINE_SANDBOX_PASSWORD=<generate a strong password>
 
 # Connection strings use the Docker service name "postgres", not localhost.
 DATABASE_URL=postgresql://sheetbase:<POSTGRES_PASSWORD>@postgres:5432/sheetbase
 MIGRATION_DATABASE_URL=postgresql://migrator:<MIGRATOR_PASSWORD>@postgres:5432/sheetbase
 FORMULA_DATABASE_URL=postgresql://formula_runtime:<FORMULA_WRITER_PASSWORD>@postgres:5432/sheetbase
+PIPELINE_SANDBOX_DATABASE_URL=postgresql://pipeline_sandbox:<PIPELINE_SANDBOX_PASSWORD>@postgres:5432/sheetbase
 PGRST_DB_URI=postgresql://authenticator:<POSTGREST_AUTHENTICATOR_PASSWORD>@postgres:5432/sheetbase
 
 # ── Auth ──────────────────────────────────────────────────────────────────
@@ -155,6 +165,16 @@ GITHUB_CLIENT_SECRET=<from GitHub OAuth app settings>
 # OIDC_ISSUER_URL=
 # OIDC_CLIENT_ID=
 # OIDC_CLIENT_SECRET=
+# Or emailed sign-in links. The mail server must offer TLS (STARTTLS on any
+# port, or implicit TLS on 465); a plain one is refused. Without GitHub or OIDC,
+# EMAIL_LOGIN_ALLOWED_DOMAINS must name your lab's domain.
+# EMAIL_LOGIN_ENABLED=true
+# EMAIL_LOGIN_ALLOWED_DOMAINS=lab.example
+# SMTP_HOST=
+# SMTP_PORT=587
+# SMTP_USER=
+# SMTP_PASS=
+# SMTP_FROM=
 
 # ── PostgREST JWT ─────────────────────────────────────────────────────────
 PGRST_JWT_SECRET=<generate 32+ random characters>

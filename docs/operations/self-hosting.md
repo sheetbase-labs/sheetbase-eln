@@ -44,15 +44,31 @@ secrets of 32 or more characters; never reuse the development values from
 
 ## Install
 
-1. Build or pull the release image and start the stack with the deploy
-   controller (`pnpm deploy:plan`, then `pnpm deploy:apply`). The controller
-   starts Postgres, runs the migrations as a separate step, starts the app and
-   checks `/api/health/ready`. See [Deployment](deployment.md).
+1. Follow [VPS deployment](vps-deployment.md) from the top: Docker, Node 26 and
+   pnpm, a package token, the clone, and `.env.production`. Its first-time
+   deployment starts Postgres, runs the migrations as a separate step, starts
+   the app and checks `/api/health/ready`. See [Deployment](deployment.md).
 2. Open the address you set. Sign in.
 
 The image `Dockerfile.railway` is a simpler route for hosts that build from a
 Dockerfile (it also works outside Railway). It builds from the public
-repositories and applies migrations every time the container starts.
+repositories and applies migrations every time the container starts. It runs
+with `SHEETBASE_ENV=development`, so it skips the production checks below and
+is not the route for a lab's real data.
+
+### What production insists on
+
+A `staging` or `production` release refuses to be ready until all of these hold.
+`/api/health/ready` and the app log say which one is missing.
+
+- `BETTER_AUTH_URL` is an `https://` address.
+- The database, PostgREST and mail hosts are service names, never `localhost` or
+  `127.0.0.1`.
+- A way to sign in is set: GitHub, OIDC, SAML, or emailed links (which need
+  `SMTP_HOST`, and a mail server that offers TLS).
+- The release carries its artifact digest and expected migration. The deploy
+  controller sets both; do not set them by hand.
+- The database is at the migration the release expects.
 
 ## First sign-in
 
@@ -139,7 +155,9 @@ failed backup stops the upgrade. The `Dockerfile.railway` image (and anything
 that starts with `pnpm db:upgrade`) backs up every workspace before it migrates
 and stops with nothing changed if a backup cannot be made; see
 [Before an upgrade](workspace-export-and-backups.md#before-an-upgrade). Then
-check `/api/health/ready` and Settings → Diagnostics.
+check `/api/health/ready` and Settings → Diagnostics. CI rehearses an install and
+an upgrade from a release two weeks old on every pull request; see
+[Install and upgrade rehearsal](install-rehearsal.md).
 
 ## Read your data directly
 

@@ -11,6 +11,8 @@ PostgreSQL database.
 
 - [Running Sheetbase for your lab](operations/self-hosting.md): what to run, how
   people sign in, files, backups, restore and upgrades.
+- [Install and upgrade rehearsal](operations/install-rehearsal.md): the install
+  and upgrade CI runs on every pull request, and how to run it yourself.
 - [Configuration reference](operations/configuration.md): every setting and its
   default.
 - [Authentication](operations/authentication.md): GitHub, company single

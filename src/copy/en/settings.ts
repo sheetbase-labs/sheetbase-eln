@@ -1901,6 +1901,7 @@ export const settings = {
         shipment: 'New shipment',
         request: 'New request',
         incident: 'Report incident',
+        study: 'New study',
         registry: 'Register',
         analysis: 'New analysis',
         importData: 'Import data',

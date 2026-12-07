@@ -61,6 +61,12 @@ export const navGroups: NavGroup[] = [
       },
 
       {
+        key: 'studies',
+        label: 'Studies',
+        icon: 'flask',
+        link: { to: '/studies' },
+      },
+      {
         key: 'requests',
         label: 'Requests',
         icon: 'list',

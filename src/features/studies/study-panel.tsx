@@ -1,0 +1,344 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { ExperimentPicker } from '#/components/record-picker/experiment-picker'
+import { SearchableSelect } from '#/components/record-picker/searchable-select'
+import { Notice } from '#/components/ui/alert'
+import { Button } from '#/components/ui/button'
+import { DateField } from '#/components/ui/date-field'
+import { Field, Input } from '#/components/ui/input'
+import { ObjectLink } from '#/components/ui/object-link'
+import { toast } from '#/components/ui/sonner'
+import { t } from '#/copy'
+import { formatDate } from '#/lib/format-date'
+
+import {
+  editStudy,
+  fetchProjectChoices,
+  fetchStudyExperiments,
+  fetchStudyProjects,
+  fetchStudySnapshots,
+  linkStudyExperiment,
+  linkStudyProject,
+  snapshotStudyPlan,
+  studyKeys,
+  useStudy,
+} from './study-data'
+import type { Study, StudyEdit } from './study-data'
+
+function failure(error: Error, fallback: string): string {
+  const message = error.message
+
+  if (/metadata version mismatch/i.test(message))
+    return t('studies.panel.stale')
+
+  return message || fallback
+}
+
+export function StudyPanel({
+  recordId,
+  canWrite,
+}: {
+  recordId: string
+  canWrite: boolean
+}) {
+  const study = useStudy(recordId)
+
+  if (study.isError) {
+    return (
+      <div className="px-4 py-5 md:px-6">
+        <Notice tone="bad" title={t('studies.panel.loadError')} />
+      </div>
+    )
+  }
+
+  if (!study.data) return null
+
+  const editable = canWrite && !study.data.archivedAt
+
+  return (
+    <div className="flex flex-col gap-8 px-4 py-5 md:px-6">
+      <StudyBasics study={study.data} editable={editable} />
+      <StudyProjects studyId={recordId} editable={editable} />
+      <StudyExperiments studyId={recordId} editable={editable} />
+      <StudyPlan study={study.data} editable={editable} />
+    </div>
+  )
+}
+
+function StudyBasics({ study, editable }: { study: Study; editable: boolean }) {
+  const queryClient = useQueryClient()
+  const [summary, setSummary] = useState(study.summary)
+
+  useEffect(() => setSummary(study.summary), [study.summary])
+
+  const save = useMutation({
+    mutationFn: (edit: StudyEdit) => editStudy(study, edit),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: studyKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['records'] })
+    },
+    onError: (error) => {
+      setSummary(study.summary)
+      toast.error(failure(error, t('studies.panel.saveFailed')))
+    },
+  })
+
+  return (
+    <section className="flex max-w-3xl flex-col gap-3">
+      <Field label={t('studies.panel.summary')}>
+        <Input
+          value={summary}
+          placeholder={t('studies.panel.summaryPlaceholder')}
+          disabled={!editable}
+          onChange={(event) => setSummary(event.target.value)}
+          onBlur={() => {
+            if (summary.trim() !== study.summary.trim()) {
+              save.mutate({ summary })
+            }
+          }}
+        />
+      </Field>
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+        <Field label={t('studies.panel.starts')}>
+          <DateField
+            value={study.startsOn ?? undefined}
+            onChange={(day) => save.mutate({ startsOn: day ?? null })}
+            label={t('studies.panel.starts')}
+            max={study.endsOn ?? undefined}
+          />
+        </Field>
+        <Field label={t('studies.panel.ends')}>
+          <DateField
+            value={study.endsOn ?? undefined}
+            onChange={(day) => save.mutate({ endsOn: day ?? null })}
+            label={t('studies.panel.ends')}
+            min={study.startsOn ?? undefined}
+          />
+        </Field>
+      </div>
+    </section>
+  )
+}
+
+function StudyProjects({
+  studyId,
+  editable,
+}: {
+  studyId: string
+  editable: boolean
+}) {
+  const queryClient = useQueryClient()
+
+  const linked = useQuery({
+    queryKey: studyKeys.projects(studyId),
+    queryFn: () => fetchStudyProjects(studyId),
+  })
+
+  const choices = useQuery({
+    queryKey: studyKeys.projectChoices,
+    queryFn: fetchProjectChoices,
+    enabled: editable,
+    staleTime: 30_000,
+  })
+
+  const add = useMutation({
+    mutationFn: (projectId: string) => linkStudyProject(studyId, projectId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: studyKeys.all })
+      toast.success(t('studies.panel.linked'))
+    },
+    onError: (error) =>
+      toast.error(failure(error, t('studies.panel.linkFailed'))),
+  })
+
+  const rows = linked.data ?? []
+  const taken = new Set(rows.map((row) => row.projectId))
+
+  return (
+    <section className="flex max-w-3xl flex-col gap-2">
+      <h2 className="text-section">{t('studies.panel.projects')}</h2>
+      {rows.length === 0 ? (
+        <p className="text-body text-fg-muted">
+          {t('studies.panel.noProjects')}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {rows.map((row) => (
+            <li
+              key={row.projectId}
+              className="flex items-center gap-3 py-2 text-body"
+            >
+              <ObjectLink kind="project" id={row.projectId} mono={false}>
+                {row.title}
+              </ObjectLink>
+              <span className="text-fg-muted">
+                {row.relationship === 'home'
+                  ? t('studies.panel.home')
+                  : t('studies.panel.participating')}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable ? (
+        <div className="w-64">
+          <SearchableSelect
+            noun="project"
+            value=""
+            onValueChange={(id) => id && add.mutate(id)}
+            disabled={add.isPending}
+            aria-label={t('studies.panel.addProject')}
+            placeholder={t('studies.panel.addProject')}
+          >
+            {(choices.data ?? [])
+              .filter((project) => !taken.has(project.id))
+              .map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.title}
+                </option>
+              ))}
+          </SearchableSelect>
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function StudyExperiments({
+  studyId,
+  editable,
+}: {
+  studyId: string
+  editable: boolean
+}) {
+  const queryClient = useQueryClient()
+
+  const linked = useQuery({
+    queryKey: studyKeys.experiments(studyId),
+    queryFn: () => fetchStudyExperiments(studyId),
+  })
+
+  const add = useMutation({
+    mutationFn: (experimentId: string) =>
+      linkStudyExperiment(studyId, experimentId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: studyKeys.all })
+      toast.success(t('studies.panel.linked'))
+    },
+    onError: (error) =>
+      toast.error(failure(error, t('studies.panel.linkFailed'))),
+  })
+
+  const rows = linked.data ?? []
+
+  return (
+    <section className="flex max-w-3xl flex-col gap-2">
+      <h2 className="text-section">{t('studies.panel.experiments')}</h2>
+      {rows.length === 0 ? (
+        <p className="text-body text-fg-muted">
+          {t('studies.panel.noExperiments')}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {rows.map((row) => (
+            <li
+              key={row.experimentId}
+              className="flex items-center gap-3 py-2 text-body"
+            >
+              <ObjectLink
+                kind="experiment"
+                id={row.experimentId}
+                identifier={row.identifier}
+              />
+              <span className="truncate">{row.title}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable ? (
+        <div className="w-64">
+          <ExperimentPicker
+            value=""
+            onChange={(id) => id && add.mutate(id)}
+            placeholder={t('studies.panel.addExperiment')}
+            disabled={add.isPending}
+          />
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function StudyPlan({ study, editable }: { study: Study; editable: boolean }) {
+  const queryClient = useQueryClient()
+  const [reason, setReason] = useState('')
+
+  const snapshots = useQuery({
+    queryKey: studyKeys.snapshots(study.id),
+    queryFn: () => fetchStudySnapshots(study.id),
+  })
+
+  const keep = useMutation({
+    mutationFn: () => snapshotStudyPlan(study.id, reason),
+    onSuccess: () => {
+      setReason('')
+      void queryClient.invalidateQueries({ queryKey: studyKeys.all })
+      toast.success(t('studies.panel.snapshotKept'))
+    },
+    onError: (error) =>
+      toast.error(failure(error, t('studies.panel.snapshotFailed'))),
+  })
+
+  const rows = snapshots.data ?? []
+
+  return (
+    <section className="flex max-w-3xl flex-col gap-2">
+      <h2 className="text-section">{t('studies.panel.plan')}</h2>
+      <p className="text-body text-fg-muted">
+        {t('studies.panel.planVersion', { version: study.planVersion })}
+      </p>
+      {editable ? (
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            keep.mutate()
+          }}
+        >
+          <Field label={t('studies.panel.snapshotReason')} className="flex-1">
+            <Input
+              value={reason}
+              placeholder={t('studies.panel.snapshotReasonPlaceholder')}
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </Field>
+          <Button type="submit" disabled={keep.isPending}>
+            {t('studies.panel.snapshot')}
+          </Button>
+        </form>
+      ) : null}
+      {rows.length === 0 ? (
+        <p className="text-body text-fg-muted">
+          {t('studies.panel.noSnapshots')}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {rows.map((row) => (
+            <li key={row.id} className="flex items-center gap-3 py-2 text-body">
+              <span className="font-medium">
+                {t('studies.panel.snapshotRow', { version: row.planVersion })}
+              </span>
+              <span className="truncate text-fg-muted">
+                {row.reason ?? t('studies.panel.noReason')}
+              </span>
+              <span className="ml-auto text-fg-muted">
+                {formatDate(row.createdAt, { time: true })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

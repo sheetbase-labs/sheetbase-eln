@@ -1,0 +1,222 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+
+import { useRowFilter } from '#/components/inventory/row-filter'
+import {
+  ListHeader,
+  ListToolbar,
+  ReadOnlyNote,
+} from '#/components/inventory/list'
+import { RegistryGrid } from '#/components/inventory/registry-grid'
+import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { useListArrange } from '#/components/inventory/list-arrange'
+import {
+  ownerColumn,
+  readableStatus,
+  statusColumn,
+  updatedColumn,
+  useOwnerNames,
+} from '#/components/inventory/list-columns'
+import { pickerStatus } from '#/components/record-picker/record-picker-data'
+import { usePageCreate } from '#/components/shell/page-create'
+import { Notice } from '#/components/ui/alert'
+import { Button } from '#/components/ui/button'
+import { EmptyState } from '#/components/ui/empty-state'
+import { ObjectLink } from '#/components/ui/object-link'
+import { t } from '#/copy'
+import { formatDate } from '#/lib/format-date'
+
+import { NewStudyDialog } from './new-study-dialog'
+import { fetchStudies, studyKeys } from './study-data'
+import type { Study } from './study-data'
+
+export function studyWindow(study: Pick<Study, 'startsOn' | 'endsOn'>): string {
+  const from = study.startsOn ? formatDate(study.startsOn) : null
+  const to = study.endsOn ? formatDate(study.endsOn) : null
+
+  if (from && to) return t('studies.window.between', { from, to })
+
+  if (from) return t('studies.window.from', { date: from })
+
+  if (to) return t('studies.window.until', { date: to })
+
+  return ''
+}
+
+function searchText(study: Study): string {
+  return [study.identifier, study.title, study.summary].join(' ').toLowerCase()
+}
+
+export function StudyList({
+  canWrite,
+  workspaceId,
+}: {
+  canWrite: boolean
+  workspaceId: string
+}) {
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
+  const [creating, setCreating] = useState(false)
+
+  const studies = useQuery({
+    queryKey: studyKeys.list,
+    queryFn: fetchStudies,
+    staleTime: 10_000,
+  })
+
+  const all = useMemo(() => studies.data ?? [], [studies.data])
+  const needle = q.trim().toLowerCase()
+
+  const matching = useMemo(
+    () => all.filter((s) => needle === '' || searchText(s).includes(needle)),
+    [all, needle],
+  )
+
+  const { filter, rows: visible } = useRowFilter(matching)
+  const owners = useOwnerNames()
+
+  const columns = useMemo<RegistryColumn<Study>[]>(
+    () => [
+      {
+        id: 'number',
+        header: t('studies.columns.id'),
+        size: 110,
+        accessorFn: (study) => study.identifier,
+        cell: ({ row }) => (
+          <ObjectLink
+            kind="record"
+            id={row.original.id}
+            identifier={row.original.identifier}
+            className="text-fg-muted"
+          />
+        ),
+      },
+      {
+        id: 'title',
+        header: t('studies.columns.title'),
+        size: 280,
+        accessorFn: (study) => study.title,
+        cell: ({ row }) => (
+          <Link
+            to="/records/$recordId"
+            params={{ recordId: row.original.id }}
+            className="truncate font-medium text-fg hover:underline"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {row.original.title}
+          </Link>
+        ),
+      },
+      {
+        id: 'summary',
+        header: t('studies.columns.summary'),
+        size: 260,
+        accessorFn: (study) => study.summary,
+        cell: ({ row }) => (
+          <span className="truncate text-fg-muted">{row.original.summary}</span>
+        ),
+      },
+      {
+        id: 'window',
+        header: t('studies.columns.window'),
+        size: 200,
+        accessorFn: studyWindow,
+        cell: ({ row }) => (
+          <span className="truncate text-fg-muted">
+            {studyWindow(row.original)}
+          </span>
+        ),
+      },
+      {
+        id: 'plan',
+        header: t('studies.columns.plan'),
+        size: 80,
+        accessorFn: (study) => study.planVersion,
+        cell: ({ row }) => (
+          <span className="text-fg-muted">
+            {t('studies.planVersion', { version: row.original.planVersion })}
+          </span>
+        ),
+      },
+      statusColumn((study) => ({
+        label: readableStatus(study.status),
+        tone: study.archivedAt ? 'stored' : pickerStatus(study.status).tone,
+      })),
+      ownerColumn((study) => study.createdByUserId, owners),
+      updatedColumn((study) => study.updatedAt),
+    ],
+    [owners],
+  )
+
+  const arrange = useListArrange({ rows: visible, columns })
+
+  usePageCreate('study', canWrite ? () => setCreating(true) : null)
+
+  const open = (study: Study) =>
+    void navigate({ to: '/records/$recordId', params: { recordId: study.id } })
+
+  const busy = studies.isPending
+
+  const newButton = canWrite ? (
+    <Button variant="primary" onClick={() => setCreating(true)}>
+      {t('studies.new')}
+    </Button>
+  ) : undefined
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <ListHeader title={t('studies.title')} />
+      <ListToolbar
+        q={q}
+        onSearch={setQ}
+        placeholder={t('studies.searchPlaceholder')}
+        label={t('studies.searchPlaceholder')}
+        filter={filter}
+        arrange={arrange}
+      />
+      <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
+        {studies.isError ? (
+          <div className="p-6">
+            <Notice tone="bad" title={t('studies.loadError')} />
+          </div>
+        ) : busy || visible.length > 0 ? (
+          <RegistryGrid
+            label={t('studies.tableLabel')}
+            {...arrange.grid}
+            columns={columns}
+            getRowId={(study) => study.id}
+            onRowClick={open}
+            isLoading={busy}
+          />
+        ) : (
+          <div role="status" className="flex justify-center px-6">
+            <EmptyState
+              className="items-center py-14 text-center"
+              icon="flask"
+              title={
+                all.length === 0
+                  ? t('studies.empty.none')
+                  : t('studies.empty.filtered')
+              }
+              description={
+                all.length === 0 ? t('studies.empty.noneBody') : undefined
+              }
+              action={all.length === 0 ? newButton : undefined}
+            />
+          </div>
+        )}
+        {!canWrite && !busy ? (
+          <div className="px-6 pb-4">
+            <ReadOnlyNote>{t('studies.readOnly')}</ReadOnlyNote>
+          </div>
+        ) : null}
+      </div>
+      <NewStudyDialog
+        open={creating}
+        onOpenChange={setCreating}
+        workspaceId={workspaceId}
+      />
+    </div>
+  )
+}

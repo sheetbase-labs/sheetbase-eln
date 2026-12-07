@@ -19,6 +19,7 @@ import {
   useOfferedRecordActions,
 } from '#/components/notebook/record-actions'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
+import { StudyPanel } from '#/features/studies/study-panel'
 import { RecordPage } from '#/components/record-page/record-page'
 import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 import {
@@ -240,6 +241,14 @@ function RecordShellBody({
   canWrite: boolean
   panels: ReturnType<typeof useRecordPanelData>
 }) {
+  if (tab === 'details' && record.kind === 'study')
+    return (
+      <StudyPanel
+        recordId={record.id}
+        canWrite={canWrite && !record.lockedAt}
+      />
+    )
+
   if (tab === 'details')
     return (
       <RecordModelDetails

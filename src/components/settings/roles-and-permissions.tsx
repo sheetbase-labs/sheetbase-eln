@@ -8,6 +8,7 @@ import { Select } from '#/components/ui/select'
 import { Tooltip } from '#/components/ui/tooltip'
 import { TableBox } from '#/components/ui/table'
 import { createDataClient } from '#/lib/data-client'
+import { customRoleQueryKeys, fetchCustomRoles } from '#/lib/custom-roles'
 import {
   MEMBER_CLASS_ROLES,
   ROLE_PLAIN_DESCRIPTIONS,
@@ -15,6 +16,7 @@ import {
   SETTINGS_AREA_LABELS,
   SETTINGS_LEVEL_LABELS,
   WORK_PERMISSIONS,
+  customRoleKey,
   settingsLevelFor,
   workPermissionAllowed,
 } from '#/lib/settings-access'
@@ -24,6 +26,7 @@ import type {
   SettingsLevel,
 } from '#/lib/settings-access'
 import { describeAdminError } from '#/lib/workspace-admin'
+import { CustomRolesSection } from './custom-roles'
 import { t } from '#/copy'
 
 const dataClient = createDataClient()
@@ -63,6 +66,51 @@ const workLabel = (permission: WorkPermission) =>
 const workHint = (permission: WorkPermission) =>
   t(`settings.rolesAndPermissions.work_${permission}_hint`)
 
+interface PermissionColumn {
+  id: string
+  label: string
+  roles: string[]
+  base: string
+  customId: string | undefined
+}
+
+function LevelSelect({
+  area,
+  column,
+  rows,
+  disabled,
+  onChange,
+}: {
+  area: (typeof SETTINGS_AREAS)[number]
+  column: PermissionColumn
+  rows: SettingsAccessRow[]
+  disabled: boolean
+  onChange: (area: string, level: SettingsLevel) => void
+}) {
+  return (
+    <Select
+      size="sm"
+      className="w-24"
+      aria-label={`${SETTINGS_AREA_LABELS[area]}, ${column.label}`}
+      value={settingsLevelFor(area, column.base, rows, column.customId)}
+      disabled={disabled}
+      onChange={(e) => {
+        const level = (['none', 'view', 'manage'] as const).find(
+          (option) => option === e.target.value,
+        )
+
+        if (level) onChange(area, level)
+      }}
+    >
+      {(['none', 'view', 'manage'] as const).map((level) => (
+        <option key={level} value={level}>
+          {SETTINGS_LEVEL_LABELS[level]}
+        </option>
+      ))}
+    </Select>
+  )
+}
+
 export function RolesAndPermissions({
   workspaceId,
   canEdit,
@@ -84,6 +132,30 @@ export function RolesAndPermissions({
   })
 
   const rows = stored.data ?? []
+
+  const customRoles = useQuery({
+    queryKey: customRoleQueryKeys.list(workspaceId),
+    enabled: Boolean(workspaceId),
+    queryFn: () => fetchCustomRoles(dataClient),
+  })
+
+  // The built-in roles, then a column of its own for each custom role.
+  const roleColumns2: PermissionColumn[] = [
+    ...COLUMNS.map((c) => ({
+      id: c.roles[0],
+      label: c.label,
+      roles: c.roles,
+      base: c.roles[0],
+      customId: undefined,
+    })),
+    ...(customRoles.data ?? []).map((r) => ({
+      id: `custom-${r.id}`,
+      label: r.name,
+      roles: [customRoleKey(r.id)],
+      base: r.base_role,
+      customId: r.id,
+    })),
+  ]
 
   const save = useMutation({
     mutationFn: async (input: {
@@ -153,37 +225,21 @@ export function RolesAndPermissions({
         <span className="text-fg-muted">{SETTINGS_LEVEL_LABELS.manage}</span>
       ),
     },
-    ...COLUMNS.map((c): RegistryColumn<AreaLine> => ({
-      id: c.roles[0],
+    ...roleColumns2.map((c): RegistryColumn<AreaLine> => ({
+      id: c.id,
       header: c.label,
       enableSorting: false,
-      cell: ({ row }) => {
-        const area = row.original.area
-
-        return (
-          <Select
-            size="sm"
-            className="w-24"
-            aria-label={`${SETTINGS_AREA_LABELS[area]}, ${c.label}`}
-            value={settingsLevelFor(area, c.roles[0], rows)}
-            disabled={!canEdit || save.isPending}
-            onChange={(e) => {
-              const level = (['none', 'view', 'manage'] as const).find(
-                (option) => option === e.target.value,
-              )
-
-              if (!level) return
-              save.mutate({ area, roles: c.roles, level })
-            }}
-          >
-            {(['none', 'view', 'manage'] as const).map((level) => (
-              <option key={level} value={level}>
-                {SETTINGS_LEVEL_LABELS[level]}
-              </option>
-            ))}
-          </Select>
-        )
-      },
+      cell: ({ row }) => (
+        <LevelSelect
+          area={row.original.area}
+          column={c}
+          rows={rows}
+          disabled={!canEdit || save.isPending}
+          onChange={(area, level) =>
+            save.mutate({ area, roles: c.roles, level })
+          }
+        />
+      ),
     })),
   ]
 
@@ -212,18 +268,22 @@ export function RolesAndPermissions({
         </span>
       ),
     },
-    ...COLUMNS.map((c): RegistryColumn<WorkLine> => ({
-      id: c.roles[0],
+    ...roleColumns2.map((c): RegistryColumn<WorkLine> => ({
+      id: c.id,
       header: c.label,
       enableSorting: false,
       cell: ({ row }) => {
         const permission = row.original.permission
-        const label = workLabel(permission)
 
         return (
           <Checkbox
-            aria-label={`${label}, ${c.label}`}
-            checked={workPermissionAllowed(permission, c.roles[0], rows)}
+            aria-label={`${workLabel(permission)}, ${c.label}`}
+            checked={workPermissionAllowed(
+              permission,
+              c.base,
+              rows,
+              c.customId,
+            )}
             disabled={!canEdit || save.isPending}
             onCheckedChange={(checked) =>
               save.mutate({
@@ -255,6 +315,14 @@ export function RolesAndPermissions({
         </TableBox>
       </section>
 
+      <CustomRolesSection
+        workspaceId={workspaceId}
+        canEdit={canEdit}
+        onChanged={() =>
+          queryClient.invalidateQueries({ queryKey: queryKey(workspaceId) })
+        }
+      />
+
       <section className="flex flex-col gap-2">
         <h2 className="text-section">
           {t('settings.rolesAndPermissions.whoOpenEach')}
@@ -272,6 +340,7 @@ export function RolesAndPermissions({
             label={t('settings.rolesAndPermissions.settingsAccessRole')}
             rows={SETTINGS_AREAS.map((area) => ({ id: area, area }))}
             columns={areaColumns}
+            keepColumns={areaColumns.map((c) => c.id)}
             getRowId={(r) => r.id}
             selectable={false}
           />
@@ -294,6 +363,7 @@ export function RolesAndPermissions({
               permission,
             }))}
             columns={workColumns}
+            keepColumns={workColumns.map((c) => c.id)}
             getRowId={(r) => r.id}
             selectable={false}
           />

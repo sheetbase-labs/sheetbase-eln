@@ -87,4 +87,25 @@ describe('work permissions', () => {
     expect(workPermissionAllowed('samples', 'owner', rows)).toBe(true)
     expect(workPermissionAllowed('comments', 'viewer', rows)).toBe(true)
   })
+
+  it('lets a custom role choose for itself and otherwise follow the role it starts from', () => {
+    const id = '11111111-2222-4333-8444-555555555555'
+
+    const rows = [
+      { area: 'instruments', role: `custom:${id}`, level: 'manage' },
+      { area: 'work_comments', role: `custom:${id}`, level: 'none' },
+      { area: 'audit', role: 'scientist', level: 'view' },
+    ]
+
+    expect(settingsLevelFor('instruments', 'scientist', rows, id)).toBe(
+      'manage',
+    )
+    expect(settingsLevelFor('instruments', 'scientist', rows)).toBe('none')
+    expect(settingsLevelFor('audit', 'scientist', rows, id)).toBe('view')
+    expect(workPermissionAllowed('comments', 'scientist', rows, id)).toBe(false)
+    expect(workPermissionAllowed('comments', 'scientist', rows)).toBe(true)
+    expect(resolveSettingsAccess('scientist', rows, id).instruments).toBe(
+      'manage',
+    )
+  })
 })

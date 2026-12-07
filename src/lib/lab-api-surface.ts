@@ -395,6 +395,21 @@ export const LAB_TABLES: LabTableIndex = {
       ['updated_at', 'ts', 0],
     ],
   },
+  custom_roles: {
+    summary:
+      'Roles the workspace made itself. Each starts from a built-in `base_role`; what it can open and do is set with `set_settings_access` under the role `custom:<id>`. Make and change them with `create_custom_role`, `update_custom_role` and `delete_custom_role`, and hand them out with `assign_custom_role`.',
+    personal: true,
+    columns: [
+      ['id', 'uuid', 0],
+      ['workspace_id', 'uuid', 1],
+      ['name', 'text', 1],
+      ['description', 'text', 0],
+      ['base_role', 'text', 1],
+      ['created_by_user_id', 'text', 0],
+      ['created_at', 'ts', 0],
+      ['updated_at', 'ts', 0],
+    ],
+  },
   settings_access: {
     summary:
       'What each role can do in each settings area: `none`, `view` or `manage`.',
@@ -468,6 +483,7 @@ export const LAB_TABLES: LabTableIndex = {
       ['client_id', 'uuid', 0],
       ['username', 'text', 0],
       ['role_source', 'text', 0],
+      ['custom_role_id', 'uuid', 0],
     ],
   },
   workspace_settings: {

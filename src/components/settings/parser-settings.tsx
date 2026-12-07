@@ -489,6 +489,99 @@ function ParserFeedback({
   )
 }
 
+function ParserTestFileFields({
+  files,
+  testFileId,
+  onTestFileId,
+  canEdit,
+  onUpload,
+}: {
+  files: ParserTestFile[]
+  testFileId: string
+  onTestFileId: (id: string) => void
+  canEdit: boolean
+  onUpload: (file: File) => Promise<void>
+}) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      <Field label={t('settings.parserSettings.testFile')}>
+        <Select
+          value={testFileId}
+          onChange={(event) => onTestFileId(event.target.value)}
+        >
+          <option value="">
+            {t('settings.parserSettings.chooseFileAlready')}
+          </option>
+          {files.map((file) => (
+            <option key={file.id} value={file.id}>
+              {file.filename} · {file.id.slice(0, 8)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {canEdit ? (
+        <FileDrop
+          label={t('settings.parserSettings.uploadNewTest')}
+          inputLabel={t('settings.parserSettings.uploadNewTest')}
+          onFile={(file) => (file ? onUpload(file) : undefined)}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function ParserRemoval({
+  parser,
+  selected,
+  pending,
+  onAction,
+}: {
+  parser: ParserSettingsRow | undefined
+  selected: ParserSettingsVersion
+  pending: boolean
+  onAction: (kind: 'retire' | 'delete') => void
+}) {
+  const [confirming, setConfirming] = useState<'retire' | 'delete' | null>(null)
+
+  return (
+    <>
+      {selected.status !== 'retired' ? (
+        <Button disabled={pending} onClick={() => setConfirming('retire')}>
+          {t('settings.parserSettings.retireVersion')}
+        </Button>
+      ) : null}
+      <Button
+        variant="danger"
+        disabled={pending}
+        onClick={() => setConfirming('delete')}
+      >
+        {t('settings.parserSettings.deleteParser')}
+      </Button>
+      {confirming ? (
+        <ConfirmPrompt
+          message={t(
+            confirming === 'retire'
+              ? 'settings.parserSettings.retireConfirm'
+              : 'settings.parserSettings.deleteConfirm',
+            { name: parser?.name ?? '', version: selected.version },
+          )}
+          confirmLabel={t(
+            confirming === 'retire'
+              ? 'settings.parserSettings.retireVersion'
+              : 'settings.parserSettings.deleteParser',
+          )}
+          variant={confirming === 'delete' ? 'danger-fill' : 'primary'}
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            onAction(confirming)
+            setConfirming(null)
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
 function ParserRevision({
   selected,
   parser,
@@ -515,7 +608,6 @@ function ParserRevision({
   rotation: { pending: boolean; secret: string; onRotate: (id: string) => void }
 }) {
   const testFile = files.find((file) => file.id === testFileId)
-  const [confirming, setConfirming] = useState<'retire' | 'delete' | null>(null)
 
   return (
     <Section
@@ -524,30 +616,13 @@ function ParserRevision({
         version: selected.version,
       })}
     >
-      <div className="grid gap-3 md:grid-cols-2">
-        <Field label={t('settings.parserSettings.testFile')}>
-          <Select
-            value={testFileId}
-            onChange={(event) => onTestFileId(event.target.value)}
-          >
-            <option value="">
-              {t('settings.parserSettings.chooseFileAlready')}
-            </option>
-            {files.map((file) => (
-              <option key={file.id} value={file.id}>
-                {file.filename} · {file.id.slice(0, 8)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {canEdit ? (
-          <FileDrop
-            label={t('settings.parserSettings.uploadNewTest')}
-            inputLabel={t('settings.parserSettings.uploadNewTest')}
-            onFile={(file) => (file ? onUpload(file) : undefined)}
-          />
-        ) : null}
-      </div>
+      <ParserTestFileFields
+        files={files}
+        testFileId={testFileId}
+        onTestFileId={onTestFileId}
+        canEdit={canEdit}
+        onUpload={onUpload}
+      />
       {testFile ? (
         <Muted>
           {t('settings.parserSettings.checksum')}
@@ -584,43 +659,15 @@ function ParserRevision({
             {t('settings.parserSettings.approveVersion')}
           </Button>
         ) : null}
-        {hasCapability(role, 'schema.publish') &&
-        selected.status !== 'retired' ? (
-          <Button disabled={pending} onClick={() => setConfirming('retire')}>
-            {t('settings.parserSettings.retireVersion')}
-          </Button>
-        ) : null}
         {hasCapability(role, 'schema.publish') ? (
-          <Button
-            variant="danger"
-            disabled={pending}
-            onClick={() => setConfirming('delete')}
-          >
-            {t('settings.parserSettings.deleteParser')}
-          </Button>
+          <ParserRemoval
+            parser={parser}
+            selected={selected}
+            pending={pending}
+            onAction={onAction}
+          />
         ) : null}
       </div>
-      {confirming ? (
-        <ConfirmPrompt
-          message={t(
-            confirming === 'retire'
-              ? 'settings.parserSettings.retireConfirm'
-              : 'settings.parserSettings.deleteConfirm',
-            { name: parser?.name ?? '', version: selected.version },
-          )}
-          confirmLabel={t(
-            confirming === 'retire'
-              ? 'settings.parserSettings.retireVersion'
-              : 'settings.parserSettings.deleteParser',
-          )}
-          variant={confirming === 'delete' ? 'danger-fill' : 'primary'}
-          onClose={() => setConfirming(null)}
-          onConfirm={() => {
-            onAction(confirming)
-            setConfirming(null)
-          }}
-        />
-      ) : null}
       {canEdit &&
       parser &&
       parserKindOf(parser.key, selected.signature) === 'webhook' ? (

@@ -320,6 +320,7 @@ export const workspaceMemberships = api.table(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     role: text('role').notNull(),
+    customRoleId: uuid('custom_role_id'),
 
     roleSource: text('role_source').notNull().default('manual'),
 

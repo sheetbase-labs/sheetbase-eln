@@ -3417,6 +3417,96 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'create_custom_role',
+    rpc: 'create_custom_role',
+    label: 'Make a custom role',
+    description:
+      'Makes a role that starts from a built-in one (`admin`, `steward`, `member`, `scientist`, `analyst`, `reviewer` or `viewer`). Set what it can open and do with `set_settings_access` under the role `custom:<id>`. Needs a workspace admin. Returns the role. Sends `custom_role.created`.',
+    arguments: [
+      {
+        name: 'p_name',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_base_role',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'update_custom_role',
+    rpc: 'update_custom_role',
+    label: 'Change a custom role',
+    description:
+      'Gives a custom role a new name or description. What it can do stays. Needs a workspace admin. Returns the role. Sends `custom_role.updated`.',
+    arguments: [
+      {
+        name: 'p_role_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_name',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'delete_custom_role',
+    rpc: 'delete_custom_role',
+    label: 'Delete a custom role',
+    description:
+      'Deletes a custom role and what was set for it. Refused while anyone still holds it. Needs a workspace admin. Sends `custom_role.deleted`.',
+    arguments: [
+      {
+        name: 'p_role_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'assign_custom_role',
+    rpc: 'assign_custom_role',
+    label: 'Give someone a custom role',
+    description:
+      'Gives a member a custom role; their built-in role becomes the role it starts from. Leave the role out to take the custom role away and keep the built-in one. Needs a workspace admin. Returns the membership. Sends `member.custom_role_changed`.',
+    arguments: [
+      {
+        name: 'p_user_id',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_custom_role_id',
+        type: 'uuid',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'open_dataset_in_sheet',
     rpc: 'open_dataset_in_sheet',
     label: 'Open a dataset in a sheet',

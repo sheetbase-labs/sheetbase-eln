@@ -56,6 +56,12 @@ import { SignInGroupsSection } from '#/components/settings/sign-in-groups'
 import { WorkspaceGroups } from '#/components/settings/workspace-groups'
 import { createDataClient } from '#/lib/data-client'
 import {
+  assignCustomRole,
+  customRoleQueryKeys,
+  fetchCustomRoles,
+} from '#/lib/custom-roles'
+import type { CustomRole } from '#/lib/custom-roles'
+import {
   absenceKeys,
   absenceOf,
   absenceState,
@@ -169,6 +175,7 @@ type MemberDialogState =
       name: string
       role: WorkspaceRole
       clientId: string | null
+      customRoleId: string | null
     }
   | { kind: 'remove'; userId: string; name: string }
   | { kind: 'sessions'; userId: string; name: string }
@@ -185,6 +192,7 @@ type MemberAction =
       userId: string
       role: WorkspaceRole
       clientId?: string | null
+      customRoleId?: string | null
     }
   | { kind: 'suspend' | 'reinstate' | 'remove'; userId: string }
 
@@ -289,6 +297,17 @@ function useMemberDirectory({
     enabled: Boolean(workspaceId),
   })
 
+  const customRoles = useQuery({
+    queryKey: customRoleQueryKeys.list(workspaceId),
+    queryFn: () => fetchCustomRoles(dataClient),
+    enabled: Boolean(workspaceId),
+  })
+
+  const customRoleNames = useMemo(
+    () => new Map((customRoles.data ?? []).map((r) => [r.id, r.name] as const)),
+    [customRoles.data],
+  )
+
   const clientNames = useMemo(
     () => new Map((clients.data ?? []).map((c) => [c.id, c.name] as const)),
     [clients.data],
@@ -359,7 +378,9 @@ function useMemberDirectory({
         name: names.userLabel(m.userId),
         username: m.username ?? '',
         role:
-          WORKSPACE_ROLE_LABELS[m.role] +
+          (m.customRoleId && customRoleNames.has(m.customRoleId)
+            ? `${customRoleNames.get(m.customRoleId)} (${WORKSPACE_ROLE_LABELS[m.role]})`
+            : WORKSPACE_ROLE_LABELS[m.role]) +
           (client ? ` · ${clientNames.get(m.clientId ?? '') ?? '—'}` : ''),
         groups: (joined.get(m.userId) ?? []).join(', '),
         training: client
@@ -387,6 +408,7 @@ function useMemberDirectory({
     groups.data,
     names,
     clientNames,
+    customRoleNames,
   ])
 
   const memberById = useMemo(
@@ -606,6 +628,7 @@ function useMemberDirectory({
     members,
     groups,
     clients,
+    customRoles,
     rows,
     names,
     shownRows,
@@ -643,6 +666,7 @@ function InternalMembers({
     members,
     groups,
     clients,
+    customRoles,
     rows,
     names,
     shownRows,
@@ -769,6 +793,7 @@ function InternalMembers({
         rows={rows}
         names={names}
         clients={clients.data ?? []}
+        customRoles={customRoles.data ?? []}
         projects={grantableProjects.data ?? []}
         initialRole={search.invite === 'admin' ? 'admin' : 'viewer'}
         act={act}
@@ -912,6 +937,7 @@ function MemberDetailDialog({
         ...identity,
         role: member.role,
         clientId: member.clientId ?? null,
+        customRoleId: member.customRoleId ?? null,
       },
     },
     {
@@ -1046,6 +1072,13 @@ function useMemberManagement({
     mutationFn: async (input: MemberAction) => {
       switch (input.kind) {
         case 'role':
+          if (input.customRoleId)
+            return assignCustomRole(
+              dataClient,
+              input.userId,
+              input.customRoleId,
+            )
+
           return changeMemberRole(dataClient, {
             workspaceId,
             userId: input.userId,
@@ -1187,6 +1220,7 @@ function MembersDialog({
   rows,
   names,
   clients,
+  customRoles,
   projects,
   initialRole,
   act,
@@ -1200,6 +1234,7 @@ function MembersDialog({
   rows: Awaited<ReturnType<typeof fetchWorkspaceMembers>>
   names: Pick<ReturnType<typeof useUserNames>, 'userLabel'>
   clients: ComponentProps<typeof InviteDialog>['clients']
+  customRoles: readonly CustomRole[]
   projects: ComponentProps<typeof InviteDialog>['projects']
   initialRole: WorkspaceRole
   act: { isPending: boolean; mutate: (input: MemberAction) => void }
@@ -1278,10 +1313,18 @@ function MembersDialog({
           name={dialog.name}
           current={dialog.role}
           currentClientId={dialog.clientId}
+          customRoles={customRoles}
+          currentCustomRoleId={dialog.customRoleId}
           busy={act.isPending}
           onClose={() => setDialog(null)}
-          onSubmit={(role, clientId) =>
-            act.mutate({ kind: 'role', userId: dialog.userId, role, clientId })
+          onSubmit={(role, clientId, customRoleId) =>
+            act.mutate({
+              kind: 'role',
+              userId: dialog.userId,
+              role,
+              clientId,
+              customRoleId,
+            })
           }
         />
       )
@@ -1763,6 +1806,8 @@ function RoleDialog({
   name,
   current,
   currentClientId,
+  customRoles,
+  currentCustomRoleId,
   busy,
   onClose,
   onSubmit,
@@ -1771,11 +1816,35 @@ function RoleDialog({
   name: string
   current: WorkspaceRole
   currentClientId: string | null
+  customRoles: readonly CustomRole[]
+  currentCustomRoleId: string | null
   busy: boolean
   onClose: () => void
-  onSubmit: (role: WorkspaceRole, clientId: string | null) => void
+  onSubmit: (
+    role: WorkspaceRole,
+    clientId: string | null,
+    customRoleId: string | null,
+  ) => void
 }) {
   const [role, setRole] = useState<WorkspaceRole>(current)
+  const [customRoleId, setCustomRoleId] = useState(currentCustomRoleId)
+
+  const choice = customRoleId ? `custom:${customRoleId}` : role
+
+  const pickRole = (value: string) => {
+    if (value.startsWith('custom:')) {
+      const picked = customRoles.find((r) => `custom:${r.id}` === value)
+
+      if (!picked) return
+      setCustomRoleId(picked.id)
+      setRole(z.enum(ASSIGNABLE_WORKSPACE_ROLES).parse(picked.base_role))
+
+      return
+    }
+
+    setCustomRoleId(null)
+    setRole(z.enum(ASSIGNABLE_WORKSPACE_ROLES).parse(value))
+  }
 
   const [clientId, setClientId] = useState(
     currentClientId ?? clients.at(0)?.id ?? '',
@@ -1793,17 +1862,20 @@ function RoleDialog({
         />
         <DialogBody>
           <Field label={t('settings.members.role')}>
-            <Select
-              value={role}
-              onChange={(e) =>
-                setRole(
-                  z.enum(ASSIGNABLE_WORKSPACE_ROLES).parse(e.target.value),
-                )
-              }
-            >
+            <Select value={choice} onChange={(e) => pickRole(e.target.value)}>
               {roles.map((r) => (
                 <option key={r} value={r}>
                   {WORKSPACE_ROLE_LABELS[r]}
+                </option>
+              ))}
+              {customRoles.map((r) => (
+                <option key={r.id} value={`custom:${r.id}`}>
+                  {t('settings.members.customRoleOption', {
+                    name: r.name,
+                    base: WORKSPACE_ROLE_LABELS[
+                      z.enum(ASSIGNABLE_WORKSPACE_ROLES).parse(r.base_role)
+                    ],
+                  })}
                 </option>
               ))}
             </Select>
@@ -1839,10 +1911,15 @@ function RoleDialog({
               busy ||
               Boolean(clientError) ||
               (role === current &&
+                customRoleId === currentCustomRoleId &&
                 (role !== 'client_viewer' || clientId === currentClientId))
             }
             onClick={() =>
-              onSubmit(role, role === 'client_viewer' ? clientId : null)
+              onSubmit(
+                role,
+                role === 'client_viewer' ? clientId : null,
+                customRoleId,
+              )
             }
           >
             {t('settings.members.changeRole2')}

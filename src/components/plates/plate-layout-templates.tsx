@@ -14,7 +14,7 @@ import {
   layoutTextOfTemplate,
   layoutWellCount,
   saveLayoutFromText,
-} from '#/lib/plate-layout-templates'
+} from '#/lib/plate-designer-layouts'
 import type { PlateFormat } from '#/lib/plate-map'
 
 const client = notebookDataClient

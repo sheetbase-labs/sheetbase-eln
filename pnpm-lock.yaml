@@ -93,7 +93,7 @@ importers:
         version: 0.12.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@sheetbase-labs/sheetbase-table':
         specifier: 0.12.5
-        version: 0.12.5(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+        version: 0.12.6(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@t3-oss/env-core':
         specifier: ^0.13.11
         version: 0.13.11(typescript@6.0.3)(zod@4.6.7)
@@ -2671,8 +2671,8 @@ packages:
       react: '>=18'
       react-dom: '>=18'
 
-  '@sheetbase-labs/sheetbase-table@0.12.5':
-    resolution: {integrity: sha512-YmAr4JlDil1mAG2rj7j6v/fe9Iqe7uBvNQrEvuHX69db9srdDDgx74YvyIT4et+AiO6HD48MgaE/gtkyJlsmAw==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-table/0.12.5/3c947ab71b69c2f27e734d678a64bec743959136}
+  '@sheetbase-labs/sheetbase-table@0.12.6':
+    resolution: {integrity: sha512-FlrRTeJFewbAzfRwyZ2wHh3kSFEjvcV9DHvmecInU5wBKbR46H+PttxB5dfmhUMRErGMeEu+fG3beYihvuMh/g==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-table/0.12.6/cc736ff973b754c69aad56f007532265e0c1ac9a}
     peerDependencies:
       '@tanstack/react-virtual': ^3.14.10
       react: '>=18'
@@ -9053,7 +9053,7 @@ snapshots:
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
 
-  '@sheetbase-labs/sheetbase-table@0.12.5(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+  '@sheetbase-labs/sheetbase-table@0.12.6(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
       '@sheetbase-labs/sheetbase-shared': 0.12.5(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@tanstack/react-virtual': 3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7)

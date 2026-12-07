@@ -7,6 +7,7 @@ minimumReleaseAgeExclude:
   - '@sheetbase-labs/sheetbase-explorer@0.12.3'
   - '@sheetbase-labs/sheetbase-shared@0.12.3'
   - '@sheetbase-labs/sheetbase-table@0.12.3'
+  - '@sheetbase-labs/sheetbase-table@0.12.6'
   - '@oxlint/binding-android-arm-eabi@1.93.0'
   - '@oxlint/binding-android-arm64@1.93.0'
   - '@oxlint/binding-darwin-arm64@1.93.0'

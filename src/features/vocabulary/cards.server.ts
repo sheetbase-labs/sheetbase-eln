@@ -21,7 +21,7 @@ import {
   proposeUnitDeleteSchema,
   proposeUnitUpdateSchema,
 } from './cards'
-import type { VocabularyAction, VocabularyProposeToolName } from './cards'
+import type { VocabularyProposeToolName } from './cards'
 import type { ToolArguments } from '../define.server'
 
 type Outcome =
@@ -30,8 +30,8 @@ type Outcome =
 const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
-const UNITS_PAGE = '/settings/units'
-const STORAGE_PAGE = '/settings/storage'
+const UNITS_PAGE = '/settings/lab/units'
+const STORAGE_PAGE = '/settings/lab/storage'
 
 interface UnitRow {
   id: string
@@ -138,9 +138,10 @@ export async function buildVocabularyProposal(
 ): Promise<Outcome> {
   const { client } = context
 
-  const done = (
-    proposal: Omit<AssistantProposal, 'tool'>,
-  ): Outcome => ({ ok: true, proposal: { tool: name, ...proposal } })
+  const done = (proposal: Omit<AssistantProposal, 'tool'>): Outcome => ({
+    ok: true,
+    proposal: { tool: name, ...proposal },
+  })
 
   switch (name) {
     case UNIT_CREATE_TOOL: {
@@ -179,13 +180,15 @@ export async function buildVocabularyProposal(
       const found = await findUnit(client, input.unit)
 
       if (!found.ok) return { ok: false, message: found.message }
-      const fields: Record<string, string | number | string[]> = {}
 
-      if (input.symbol) fields.p_symbol = input.symbol
-      if (input.dimension) fields.p_dimension = input.dimension
-      if (input.factor) fields.p_factor = input.factor
-      if (input.aliases) fields.p_aliases = input.aliases
-      if (Object.keys(fields).length === 0)
+      const fields = {
+        p_symbol: input.symbol,
+        p_dimension: input.dimension,
+        p_factor: input.factor,
+        p_aliases: input.aliases,
+      }
+
+      if (Object.values(fields).every((value) => value === undefined))
         return { ok: false, message: 'Say what should change about the unit.' }
 
       return done({

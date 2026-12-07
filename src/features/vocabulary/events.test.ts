@@ -22,7 +22,7 @@ describe('vocabulary events', () => {
   it('gives every event a label in plain words', () => {
     for (const { name } of VOCABULARY_EVENT_CASES) {
       expect(eventLabel(name)).toBe(
-        VOCABULARY_EVENT_LABELS[name as keyof typeof VOCABULARY_EVENT_LABELS],
+        Object.entries(VOCABULARY_EVENT_LABELS).find(([k]) => k === name)?.[1],
       )
     }
   })

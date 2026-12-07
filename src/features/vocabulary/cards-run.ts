@@ -16,37 +16,37 @@ export async function runVocabularyAction(
         p_aliases: action.aliases,
       })
 
-      return { openHref: '/settings/units' }
+      return { openHref: '/settings/lab/units' }
     case 'unit.update':
       await client.rpc('update_workspace_unit', {
         p_unit_id: action.unitId,
         ...action.fields,
       })
 
-      return { openHref: '/settings/units' }
+      return { openHref: '/settings/lab/units' }
     case 'unit.delete':
       await client.rpc('delete_workspace_unit', { p_unit_id: action.unitId })
 
-      return { openHref: '/settings/units' }
+      return { openHref: '/settings/lab/units' }
     case 'storage_unit_type.create':
       await client.rpc('create_storage_unit_type', {
         p_key: action.key,
         p_label: action.label,
       })
 
-      return { openHref: '/settings/storage' }
+      return { openHref: '/settings/lab/storage' }
     case 'storage_unit_type.rename':
       await client.rpc('rename_storage_unit_type', {
         p_type_id: action.typeId,
         p_label: action.label,
       })
 
-      return { openHref: '/settings/storage' }
+      return { openHref: '/settings/lab/storage' }
     case 'storage_unit_type.delete':
       await client.rpc('delete_storage_unit_type', {
         p_type_id: action.typeId,
       })
 
-      return { openHref: '/settings/storage' }
+      return { openHref: '/settings/lab/storage' }
   }
 }

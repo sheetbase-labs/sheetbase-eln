@@ -13,7 +13,7 @@ export const STORAGE_LEVELS = [
 
 export type StorageLevel = (typeof STORAGE_LEVELS)[number]
 
-export const UNIT_TYPES = [
+export const BUILT_IN_UNIT_TYPES = [
   'freezer',
   'fridge',
   'cryo',
@@ -23,9 +23,10 @@ export const UNIT_TYPES = [
   'cabinet',
 ] as const
 
-export type UnitType = (typeof UNIT_TYPES)[number]
+// A built-in type, or a key the workspace added in Settings.
+export type UnitType = string
 
-export const UNIT_TYPE_LABELS: Record<UnitType, string> = {
+export const UNIT_TYPE_LABELS = {
   freezer: 'Freezer',
   fridge: 'Fridge',
   cryo: 'Cryo store',
@@ -33,6 +34,61 @@ export const UNIT_TYPE_LABELS: Record<UnitType, string> = {
   ambient: 'Ambient cabinet',
   dewar: 'Dewar',
   cabinet: 'Cabinet',
+} as const satisfies Record<(typeof BUILT_IN_UNIT_TYPES)[number], string>
+
+export interface UnitTypeOption {
+  key: string
+  label: string
+  // The row id of a type the workspace added; built-in types have none.
+  id: string | null
+}
+
+export const storageUnitTypeKeys = {
+  all: (workspaceId: string) => ['storage-unit-types', workspaceId] as const,
+}
+
+export async function fetchStorageUnitTypes(
+  client: DataClient,
+): Promise<UnitTypeOption[]> {
+  const rows = await client.list<{ id: string; key: string; label: string }>(
+    'storage_unit_types',
+    '?select=id,key,label&order=label.asc&limit=500',
+  )
+
+  return [
+    ...BUILT_IN_UNIT_TYPES.map((key) => ({
+      key,
+      label: UNIT_TYPE_LABELS[key],
+      id: null,
+    })),
+    ...rows,
+  ]
+}
+
+export const unitTypeLabel = (
+  options: readonly UnitTypeOption[],
+  key: string,
+): string => options.find((option) => option.key === key)?.label ?? key
+
+export function unitTypeKeyFromLabel(
+  label: string,
+  taken: ReadonlySet<string>,
+): string {
+  const base =
+    label
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .replace(/^[^a-z]+/, '')
+      .slice(0, 36) || 'type'
+
+  let key = base
+  let n = 2
+
+  while (taken.has(key)) key = `${base}-${n++}`
+
+  return key
 }
 
 type ParentColumn = 'site_id' | 'room_id' | 'unit_id' | 'shelf_id' | 'rack_id'
@@ -161,7 +217,7 @@ type StorageNodeRow = {
   temperature_max_c?: number | null
 }
 
-const unitTypeSchema = z.enum(UNIT_TYPES)
+const unitTypeSchema = z.string().min(1)
 
 function num(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === '') return null

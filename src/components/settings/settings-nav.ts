@@ -68,6 +68,14 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
+    label: 'Units',
+    icon: 'calculator',
+    link: { to: '/settings/lab/units' },
+    match: (p) => p.startsWith('/settings/lab/units'),
+    area: 'storage',
+  },
+  {
+    place: 'lab',
     label: 'Label templates',
     icon: 'tag',
     link: { to: '/settings/lab/labels' },

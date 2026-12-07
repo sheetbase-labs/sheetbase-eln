@@ -113,6 +113,27 @@ interface VerifiedSubmission {
   signature: string
 }
 
+function useSheetsSaving(sheetIds: string[]) {
+  const sheetMutations = useIsMutating({
+    predicate: (mutation) => {
+      const key = mutation.options.mutationKey
+      const id = z.string().safeParse(key?.[1]).data
+
+      return (
+        key?.[0] === 'sheet-save' && id !== undefined && sheetIds.includes(id)
+      )
+    },
+  })
+
+  const { edits } = useOfflineEdits()
+
+  return (
+    sheetIds.length > 0 &&
+    (sheetMutations > 0 ||
+      edits.some((edit) => edit.kind === 'cell' || edit.kind === 'row'))
+  )
+}
+
 function useNotebookSubmission({
   open,
   onOpenChange,
@@ -147,25 +168,7 @@ function useNotebookSubmission({
   const navigate = useNavigate()
 
   const sheetIds = submissionSheetInstanceIds(blocks)
-
-  const sheetMutations = useIsMutating({
-    predicate: (mutation) => {
-      const key = mutation.options.mutationKey
-
-      const id = z.string().safeParse(key?.[1]).data
-
-      return (
-        key?.[0] === 'sheet-save' && id !== undefined && sheetIds.includes(id)
-      )
-    },
-  })
-
-  const { edits: offlineEdits } = useOfflineEdits()
-
-  const sheetsSaving =
-    sheetIds.length > 0 &&
-    (sheetMutations > 0 ||
-      offlineEdits.some((edit) => edit.kind === 'cell' || edit.kind === 'row'))
+  const sheetsSaving = useSheetsSaving(sheetIds)
 
   const {
     verified,
@@ -180,7 +183,8 @@ function useNotebookSubmission({
     reviewerUserId,
     record,
     blocks,
-    hasUnsavedWork: hasUnsavedWork || sheetsSaving,
+    hasUnsavedWork,
+    sheetsSaving,
   })
 
   const [selectedReviewerIds, setSelectedReviewerIds] = useState<string[]>([])
@@ -495,7 +499,8 @@ function useSubmissionPreview({
   reviewerUserId,
   record,
   blocks,
-  hasUnsavedWork,
+  hasUnsavedWork: blocksUnsaved,
+  sheetsSaving,
 }: Pick<
   Parameters<typeof useNotebookSubmission>[0],
   'open' | 'recordId' | 'reviewerUserId'
@@ -503,7 +508,9 @@ function useSubmissionPreview({
   record: NotebookRecord | null
   blocks: NotebookBlock[]
   hasUnsavedWork: boolean
+  sheetsSaving: boolean
 }) {
+  const hasUnsavedWork = blocksUnsaved || sheetsSaving
   const [verified, setVerified] = useState<VerifiedSubmission | null>(null)
   const [invalidated, setInvalidated] = useState(false)
   const [session, setSession] = useState({ open, reviewerUserId })
@@ -562,10 +569,10 @@ function useSubmissionPreview({
   // Saving work (a sheet edit, say) makes the verified snapshot stale even
   // though the notebook blocks did not change; check again once it lands.
   useEffect(() => {
-    if (!open || !hasUnsavedWork) return
-    checkedSignature.current = null
-    setVerified(null)
+    if (open && hasUnsavedWork) checkedSignature.current = null
   }, [open, hasUnsavedWork])
+
+  if (open && hasUnsavedWork && verified) setVerified(null)
 
   useEffect(() => {
     if (!open) {

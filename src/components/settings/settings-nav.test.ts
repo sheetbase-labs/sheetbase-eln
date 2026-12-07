@@ -28,6 +28,7 @@ const LAB = [
   'Sample release',
   'Sample workflows',
   'Workflows',
+  'Milestone templates',
   'Instruments and parsers',
   'Retention and holds',
   'Scheduled reports',
@@ -79,6 +80,7 @@ describe('SHELL-01.2 settings navigation', () => {
       LAB.filter(
         (l) =>
           l !== 'Workflows' &&
+          l !== 'Milestone templates' &&
           l !== 'Retention and holds' &&
           l !== 'Scheduled reports' &&
           l !== 'Sidebar',

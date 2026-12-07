@@ -8,6 +8,7 @@ const MAX_FILES = 140
 const MAX_BROTLI_KB = 900
 
 const server = '.output/server'
+
 const manifest = readdirSync(server).find((f) =>
   f.startsWith('_tanstack-start-manifest'),
 )
@@ -20,9 +21,11 @@ if (!manifest) {
 const text = readFileSync(`${server}/${manifest}`, 'utf8')
 const start = text.indexOf('preloads: [')
 const end = text.indexOf(']', start)
+
 const files = [...text.slice(start, end).matchAll(/assets\/([^"]+\.js)/g)].map(
   (m) => m[1],
 )
+
 const brotliKb = Math.round(
   files.reduce(
     (sum, f) =>

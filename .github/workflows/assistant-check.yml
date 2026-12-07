@@ -1,0 +1,23 @@
+# Daily check that the assistant on the live demo still answers. A failure
+# fails the run, which GitHub emails to the repository's watchers.
+name: Assistant check
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-assistant:
+    name: Live assistant answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-live-assistant.mjs https://sheetbase.dev

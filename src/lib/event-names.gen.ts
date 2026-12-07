@@ -1222,6 +1222,13 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'notebook.template.version.retired',
     'Notebook template version retired',
   ],
+  [
+    'parser.version.retired',
+    'parser.version.retired',
+    'A parser version is retired',
+  ],
+  ['parser.deleted', 'parser.deleted', 'A parser is deleted'],
+  ['connector.deleted', 'connector.deleted', 'A connector is deleted'],
 ]
 
 /** Names with a label of their own that the catalogue has no entry for. */
@@ -1529,4 +1536,7 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['sheet.definition.version.retired', 'Sheets'],
   ['notebook.template.version.published', 'Notebooks and reviews'],
   ['notebook.template.version.retired', 'Notebooks and reviews'],
+  ['parser.version.retired', 'Data imports'],
+  ['parser.deleted', 'Data imports'],
+  ['connector.deleted', 'Data imports'],
 ]

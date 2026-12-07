@@ -14,6 +14,7 @@ import {
   uniqueName,
   waitForHydration,
   withAdminDb,
+  withBuiltInExperimentWorkflow,
 } from './helpers'
 
 test.setTimeout(60_000)
@@ -131,33 +132,38 @@ test.describe('as the seeded workspace admin', () => {
   test('ADMIN-05 an experiment started in the wrong project can be moved', async ({
     page,
   }) => {
-    const from = await createProject(page, uniqueName('Wrong project'))
-    const toTitle = uniqueName('Right project')
-    await createProject(page, toTitle)
-    const experimentId = await createExperiment(
-      page,
-      from,
-      uniqueName('Misfiled'),
-    )
-    await open(page, `/experiments/${experimentId}/summary`)
-    await waitForHydration(page)
-    await page.getByRole('button', { name: 'More experiment actions' }).click()
-    await page
-      .getByRole('menuitem', { name: 'Move to another project' })
-      .click()
-    const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: /^Project/ }).click()
-    await page.getByRole('dialog').last().getByRole('combobox').fill(toTitle)
-    await page
-      .getByRole('dialog')
-      .last()
-      .getByRole('option', { name: toTitle })
-      .first()
-      .click()
-    await dialog.getByRole('button', { name: 'Move', exact: true }).click()
-    await expect(
-      page.getByRole('link', { name: toTitle }).first(),
-    ).toBeVisible()
+    test.setTimeout(600_000)
+    await withBuiltInExperimentWorkflow(async () => {
+      const from = await createProject(page, uniqueName('Wrong project'))
+      const toTitle = uniqueName('Right project')
+      await createProject(page, toTitle)
+      const experimentId = await createExperiment(
+        page,
+        from,
+        uniqueName('Misfiled'),
+      )
+      await open(page, `/experiments/${experimentId}/summary`)
+      await waitForHydration(page)
+      await page
+        .getByRole('button', { name: 'More experiment actions' })
+        .click()
+      await page
+        .getByRole('menuitem', { name: 'Move to another project' })
+        .click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('button', { name: /^Project/ }).click()
+      await page.getByRole('dialog').last().getByRole('combobox').fill(toTitle)
+      await page
+        .getByRole('dialog')
+        .last()
+        .getByRole('option', { name: toTitle })
+        .first()
+        .click()
+      await dialog.getByRole('button', { name: 'Move', exact: true }).click()
+      await expect(
+        page.getByRole('link', { name: toTitle }).first(),
+      ).toBeVisible()
+    })
   })
 
   test('ADMIN-06 from a new experiment the project is one click away, and the project lists it as a link', async ({

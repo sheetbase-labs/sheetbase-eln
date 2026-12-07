@@ -301,6 +301,37 @@ describe('legal holds', () => {
     await owner.query(`select api.archive_record($1, 1)`, [otherProject.id])
   })
 
+  it('count only the records an add really brings in', async () => {
+    const extra = await record('assay', 'Extra batch', {})
+
+    const hold = (
+      await owner.query(
+        `select * from api.create_legal_hold('Adds',null,$1,null,'{}')`,
+        [PROJECT_B],
+      )
+    ).rows[0]
+
+    const add = async (ids: string[]) =>
+      (
+        await owner.query(`select api.add_records_to_legal_hold($1,$2) as n`, [
+          hold.id,
+          ids,
+        ])
+      ).rows[0].n
+
+    // Already inside the hold's project: nothing new.
+    expect(await add([otherProject.id])).toBe(0)
+
+    // Outside it: joins once, then is a repeat.
+    expect(await add([extra.id])).toBe(1)
+    expect(await add([extra.id])).toBe(0)
+    expect(await add([extra.id, otherProject.id])).toBe(0)
+
+    await owner.query(`select * from api.release_legal_hold($1,'Done')`, [
+      hold.id,
+    ])
+  })
+
   it('stay in force when the lab switches the feature off', async () => {
     await owner.query(`select api.set_retention_enabled($1,false)`, [WS])
     await expectDenied(

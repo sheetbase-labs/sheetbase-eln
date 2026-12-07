@@ -82,12 +82,40 @@ test('a study is created, edited, linked to a project and an experiment, and its
     .toBe('Holds for 12 weeks at 2-8C')
 
   // Link a participating project.
+  const readOnly = await page.evaluate(async () => {
+    const get = async (path: string) =>
+      (await fetch(`/api/db/${path}`)).json() as Promise<unknown>
+
+    const rights = (await fetch('/api/db/rpc/my_project_permissions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    }).then((r) => r.json())) as { project_id: string; can_edit: boolean }[]
+
+    const projects = (await get('projects?select=id,title')) as {
+      id: string
+      title: string
+    }[]
+
+    const editable = new Set(
+      rights.filter((r) => r.can_edit).map((r) => r.project_id),
+    )
+
+    return projects.filter((p) => !editable.has(p.id)).map((p) => p.title)
+  })
+
   await page.getByRole('button', { name: 'Add project' }).click()
-  await page
-    .getByRole('dialog')
-    .last()
-    .getByRole('option', { name: other })
-    .click()
+  const picker = page.getByRole('dialog').last()
+  await expect(picker.getByRole('option', { name: other })).toBeVisible()
+
+  // Only projects the person can link are offered.
+  for (const title of readOnly) {
+    await expect(
+      picker.getByRole('option', { name: title, exact: true }),
+    ).toHaveCount(0)
+  }
+
+  await picker.getByRole('option', { name: other }).click()
   await expect(page.getByText('Participating')).toBeVisible()
   expect((await study(studyId)).projects).toBe(1)
 

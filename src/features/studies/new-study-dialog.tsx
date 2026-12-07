@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { useWritableProjects } from '#/components/projects/use-writable-projects'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { Button } from '#/components/ui/button'
 import { DateField } from '#/components/ui/date-field'
@@ -17,7 +18,7 @@ import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
 
-import { createStudy, fetchProjectChoices, studyKeys } from './study-data'
+import { createStudy, studyKeys } from './study-data'
 
 export function NewStudyDialog({
   open,
@@ -36,12 +37,7 @@ export function NewStudyDialog({
   const [startsOn, setStartsOn] = useState<string | undefined>()
   const [endsOn, setEndsOn] = useState<string | undefined>()
 
-  const projects = useQuery({
-    queryKey: studyKeys.projectChoices,
-    queryFn: fetchProjectChoices,
-    enabled: open,
-    staleTime: 30_000,
-  })
+  const projects = useWritableProjects(open)
 
   const create = useMutation({
     mutationFn: () =>
@@ -109,7 +105,7 @@ export function NewStudyDialog({
                 onValueChange={setProjectId}
               >
                 <option value="">{t('studies.create.noProject')}</option>
-                {(projects.data ?? []).map((project) => (
+                {projects.usable.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.title}
                   </option>

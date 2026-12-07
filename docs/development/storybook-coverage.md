@@ -67,12 +67,17 @@ return `null` by contract.
 | `ReferencePicker` (`formula-references.ts`) | Class, not a component. It is the keyboard reference-picking controller the in-cell editor instantiates; it returns no JSX. |
 | `CONFLICT_REASON_MAX`, `REFERENCE_COLORS`   | Constants, not components.                                                                                                  |
 
-| Module                                                | Why no story                                                                                                                                                                             |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/components/inventory/list-filter.tsx`            | The Filter button and chips read the page's URL and the workspace's people and projects, so there is nothing to show without a running app; the list stories render them in the toolbar. |
-| `src/components/sheet/cell-conflict-data.ts`          | Conflict transport functions, wire types and the `CONFLICT_REASON_MAX` constant. Nothing renders; the conflict panel has its own story.                                                  |
-| `src/components/sheet/formula-references.ts`          | A1/range helpers and the imperative `ReferencePicker` controller, not React components. The formula editor stories exercise their rendered consumer.                                     |
-| `src/components/sheet/sheet-grid-renderer-context.ts` | A context and its type, not a component. The workspace supplies the grid renderer; the sheet stories render the workspace that provides it.                                              |
+| Module                                                  | Why no story                                                                                                                                                                             |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/components/instruments/edit-instrument-dialog.tsx` | A dialog over one instrument row that saves through the data client; nothing renders without a running app, and the lab-edits journey fills it in.                                       |
+| `src/components/plates/plate-layout-templates.tsx`      | Reads and saves the workspace's saved layouts through the data client inside the New plate run dialog; the lab-edits journey saves and reuses one.                                       |
+| `src/components/record-page/record-aliases.tsx`         | Reads and edits a record's other names through the data client and the user's capabilities; the lab-edits journey adds and removes one.                                                  |
+| `src/components/recurring/repeat-edit-dialog.tsx`       | A dialog over one repeating schedule that saves through the data client; the lab-edits journey changes one.                                                                              |
+| `src/components/settings/lab-spaces-panel.tsx`          | Lists and edits the workspace's rooms, hoods and benches through the data client; the lab-edits journey adds, renames, archives and books one.                                           |
+| `src/components/inventory/list-filter.tsx`              | The Filter button and chips read the page's URL and the workspace's people and projects, so there is nothing to show without a running app; the list stories render them in the toolbar. |
+| `src/components/sheet/cell-conflict-data.ts`            | Conflict transport functions, wire types and the `CONFLICT_REASON_MAX` constant. Nothing renders; the conflict panel has its own story.                                                  |
+| `src/components/sheet/formula-references.ts`            | A1/range helpers and the imperative `ReferencePicker` controller, not React components. The formula editor stories exercise their rendered consumer.                                     |
+| `src/components/sheet/sheet-grid-renderer-context.ts`   | A context and its type, not a component. The workspace supplies the grid renderer; the sheet stories render the workspace that provides it.                                              |
 
 ## Model fields
 

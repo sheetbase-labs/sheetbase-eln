@@ -8,6 +8,8 @@ import { RelationshipPanel } from '#/components/knowledge/relationship-panel'
 import { RecordLineageSection } from '#/components/knowledge/record-lineage-section'
 import { SimilarWorkPanel } from '#/components/search/similar-work-panel'
 
+import { DatasetIntendedUse } from '#/components/datasets/dataset-intended-use'
+import { hasCapability } from '#/lib/capability'
 import { DatasetChecks, DatasetFirstRows } from './-overview-parts'
 
 export const Route = createFileRoute('/datasets/$datasetId/')({
@@ -36,6 +38,7 @@ function DatasetOverview() {
     <DatasetOverviewPanel
       dataset={dataset}
       workspaceId={context.workspace?.id ?? ''}
+      canChangeUse={hasCapability(context.workspace?.role, 'schema.publish')}
     />
   )
 }
@@ -43,14 +46,17 @@ function DatasetOverview() {
 function DatasetOverviewPanel({
   dataset,
   workspaceId,
+  canChangeUse,
 }: {
   dataset: DatasetListRow
   workspaceId: string
+  canChangeUse: boolean
 }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6 px-4 py-5 md:px-6">
       <DatasetFirstRows dataset={dataset} />
       <DatasetChecks dataset={dataset} />
+      <DatasetIntendedUse datasetId={dataset.uuid} canChange={canChangeUse} />
       <RelationshipPanel recordId={dataset.uuid} />
       <RecordLineageSection recordId={dataset.uuid} />
       <SimilarWorkPanel

@@ -245,6 +245,16 @@ export const settings = {
     projects3: 'All projects',
   },
   clients: {
+    archivedSuffix: ' (archived)',
+    showArchived: 'Show archived',
+    rename: 'Rename',
+    renameTitle: 'Rename client',
+    renamedToast: 'Client renamed',
+    archive: 'Archive',
+    restore: 'Restore',
+    archivedToast: 'Client archived',
+    restoredToast: 'Client restored',
+    couldChangeToast: 'Couldn’t change the client',
     clients: 'Clients',
     onlyWorkspaceAdmins: 'Only admins manage clients',
     clientsOrganisationsWhose:
@@ -1621,6 +1631,9 @@ export const settings = {
     groupMembershipChanged: 'Group membership changed',
     groupRemoved: 'Group removed',
     groupCreated: 'Group created',
+    groupRenamed: 'Group renamed',
+    groupName: 'Name',
+    renameGroup: 'Rename',
     couldChangeGroupToast: 'Couldn’t change group',
     workspaceGroups: 'Workspace groups',
     groupsGrantNothingDescription:

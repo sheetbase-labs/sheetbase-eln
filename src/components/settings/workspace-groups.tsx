@@ -11,13 +11,14 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Field, Input } from '#/components/ui/input'
+import { Field, FieldRow, Input } from '#/components/ui/input'
 import { Muted } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
 import { createDataClient } from '#/lib/data-client'
 import {
   createWorkspaceGroup,
   deleteWorkspaceGroup,
+  renameWorkspaceGroup,
   setWorkspaceGroupMember,
   workspaceAccessKeys,
 } from '#/lib/workspace-access'
@@ -41,6 +42,12 @@ export function WorkspaceGroups({
   const [name, setName] = useState('')
   const [groupId, setGroupId] = useState(() => groups.at(0)?.id ?? '')
   const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const [renameDraft, setRenameDraft] = useState<{
+    id: string
+    name: string
+  } | null>(null)
+
   const group = groups.find((g) => g.id === groupId)
   const memberIds = new Set(group?.member_ids)
 
@@ -49,6 +56,7 @@ export function WorkspaceGroups({
       action:
         | { kind: 'create' }
         | { kind: 'delete' }
+        | { kind: 'rename'; name: string }
         | { kind: 'member'; userId: string; isMember: boolean },
     ) => {
       switch (action.kind) {
@@ -56,6 +64,8 @@ export function WorkspaceGroups({
           return createWorkspaceGroup(client, name)
         case 'delete':
           return deleteWorkspaceGroup(client, groupId)
+        case 'rename':
+          return renameWorkspaceGroup(client, groupId, action.name)
         case 'member':
           return setWorkspaceGroupMember(client, {
             groupId,
@@ -73,12 +83,16 @@ export function WorkspaceGroups({
       if (action.kind === 'create') setName('')
 
       if (action.kind === 'delete') setGroupId('')
+
+      if (action.kind === 'rename') setRenameDraft(null)
       toast(
         action.kind === 'member'
           ? t('settings.workspaceGroups.groupMembershipChanged')
           : action.kind === 'delete'
             ? t('settings.workspaceGroups.groupRemoved')
-            : t('settings.workspaceGroups.groupCreated'),
+            : action.kind === 'rename'
+              ? t('settings.workspaceGroups.groupRenamed')
+              : t('settings.workspaceGroups.groupCreated'),
       )
     },
     onError: (error: Error) =>
@@ -133,6 +147,43 @@ export function WorkspaceGroups({
           </Field>
           {group ? (
             <>
+              <FieldRow>
+                <Field
+                  label={t('settings.workspaceGroups.groupName')}
+                  className="w-56 max-md:basis-full"
+                >
+                  <Input
+                    aria-label={t('settings.workspaceGroups.groupName')}
+                    value={
+                      renameDraft?.id === group.id
+                        ? renameDraft.name
+                        : group.name
+                    }
+                    onChange={(e) =>
+                      setRenameDraft({ id: group.id, name: e.target.value })
+                    }
+                    maxLength={120}
+                  />
+                </Field>
+                <Button
+                  disabled={
+                    mutation.isPending ||
+                    renameDraft?.id !== group.id ||
+                    !renameDraft.name.trim() ||
+                    renameDraft.name.trim() === group.name
+                  }
+                  onClick={() =>
+                    renameDraft
+                      ? mutation.mutate({
+                          kind: 'rename',
+                          name: renameDraft.name,
+                        })
+                      : undefined
+                  }
+                >
+                  {t('settings.workspaceGroups.renameGroup')}
+                </Button>
+              </FieldRow>
               <fieldset className="flex max-h-64 flex-col gap-2 overflow-auto">
                 <legend className="mb-2 text-label font-medium">
                   {t('settings.workspaceGroups.explicitMembers')}

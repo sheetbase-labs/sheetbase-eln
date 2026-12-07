@@ -52,6 +52,21 @@ describe('workspace bootstrap', () => {
     expect(workspace?.memberships[0]?.userId).toBe('bootstrap-first')
   })
 
+  it('names the first workspace sensibly for a person with no name', async () => {
+    await addUser('bootstrap-nameless', '')
+
+    const result = await bootstrapWorkspaceForUser(db, {
+      id: 'bootstrap-nameless',
+      name: '',
+    })
+
+    const workspace = await db.query.workspaces.findFirst({
+      where: (table, { eq }) => eq(table.id, result.workspaceId),
+    })
+
+    expect(workspace?.name).toBe('My workspace')
+  })
+
   it('is idempotent across repeat callbacks and retries', async () => {
     await addUser('bootstrap-repeat', 'Repeat User')
 

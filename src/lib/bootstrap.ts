@@ -42,7 +42,11 @@ export async function bootstrapWorkspaceForUser(
       .insert(schema.workspaces)
       .values({
         slug: workspaceSlugForUser(user.id),
-        name: `${user.name}'s workspace`,
+        // Email-link sign-in gives a person no name, so the first workspace
+        // would be called "'s workspace".
+        name: user.name.trim()
+          ? `${user.name.trim()}'s workspace`
+          : 'My workspace',
       })
       .onConflictDoNothing({ target: schema.workspaces.slug })
       .returning({ id: schema.workspaces.id })

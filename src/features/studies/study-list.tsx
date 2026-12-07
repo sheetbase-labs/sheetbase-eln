@@ -10,6 +10,7 @@ import {
 } from '#/components/inventory/list'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import type { ListArrange } from '#/components/inventory/list-arrange'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import {
   ownerColumn,
@@ -25,58 +26,23 @@ import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { ObjectLink } from '#/components/ui/object-link'
 import { t } from '#/copy'
-import { formatDate } from '#/lib/format-date'
 
 import { NewStudyDialog } from './new-study-dialog'
-import { fetchStudies, studyKeys } from './study-data'
+import { fetchStudies, studyKeys, studyWindow } from './study-data'
 import type { Study } from './study-data'
 
-export function studyWindow(study: Pick<Study, 'startsOn' | 'endsOn'>): string {
-  const from = study.startsOn ? formatDate(study.startsOn) : null
-  const to = study.endsOn ? formatDate(study.endsOn) : null
-
-  if (from && to) return t('studies.window.between', { from, to })
-
-  if (from) return t('studies.window.from', { date: from })
-
-  if (to) return t('studies.window.until', { date: to })
-
-  return ''
+function studyMatches(study: Study, needle: string): boolean {
+  return needle === '' || searchText(study).indexOf(needle) !== -1
 }
 
 function searchText(study: Study): string {
   return [study.identifier, study.title, study.summary].join(' ').toLowerCase()
 }
 
-export function StudyList({
-  canWrite,
-  workspaceId,
-}: {
-  canWrite: boolean
-  workspaceId: string
-}) {
-  const navigate = useNavigate()
-  const [q, setQ] = useState('')
-  const [creating, setCreating] = useState(false)
-
-  const studies = useQuery({
-    queryKey: studyKeys.list,
-    queryFn: fetchStudies,
-    staleTime: 10_000,
-  })
-
-  const all = useMemo(() => studies.data ?? [], [studies.data])
-  const needle = q.trim().toLowerCase()
-
-  const matching = useMemo(
-    () => all.filter((s) => needle === '' || searchText(s).includes(needle)),
-    [all, needle],
-  )
-
-  const { filter, rows: visible } = useRowFilter(matching)
+function useStudyColumns() {
   const owners = useOwnerNames()
 
-  const columns = useMemo<RegistryColumn<Study>[]>(
+  return useMemo<RegistryColumn<Study>[]>(
     () => [
       {
         id: 'number',
@@ -148,6 +114,90 @@ export function StudyList({
     ],
     [owners],
   )
+}
+
+function StudyListBody({
+  failed,
+  busy,
+  visible,
+  total,
+  grid,
+  columns,
+  onOpen,
+  action,
+}: {
+  failed: boolean
+  busy: boolean
+  visible: Study[]
+  total: number
+  grid: ListArrange<Study>['grid']
+  columns: RegistryColumn<Study>[]
+  onOpen: (study: Study) => void
+  action: React.ReactNode
+}) {
+  if (failed) {
+    return (
+      <div className="p-6">
+        <Notice tone="bad" title={t('studies.loadError')} />
+      </div>
+    )
+  }
+
+  if (busy || visible.length > 0) {
+    return (
+      <RegistryGrid
+        label={t('studies.tableLabel')}
+        {...grid}
+        columns={columns}
+        getRowId={(study) => study.id}
+        onRowClick={onOpen}
+        isLoading={busy}
+      />
+    )
+  }
+
+  return (
+    <div role="status" className="flex justify-center px-6">
+      <EmptyState
+        className="items-center py-14 text-center"
+        icon="flask"
+        title={
+          total === 0 ? t('studies.empty.none') : t('studies.empty.filtered')
+        }
+        description={total === 0 ? t('studies.empty.noneBody') : undefined}
+        action={total === 0 ? action : undefined}
+      />
+    </div>
+  )
+}
+
+export function StudyList({
+  canWrite,
+  workspaceId,
+}: {
+  canWrite: boolean
+  workspaceId: string
+}) {
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
+  const [creating, setCreating] = useState(false)
+
+  const studies = useQuery({
+    queryKey: studyKeys.list,
+    queryFn: fetchStudies,
+    staleTime: 10_000,
+  })
+
+  const all = useMemo(() => studies.data ?? [], [studies.data])
+  const needle = q.trim().toLowerCase()
+
+  const matching = useMemo(
+    () => all.filter((s) => studyMatches(s, needle)),
+    [all, needle],
+  )
+
+  const { filter, rows: visible } = useRowFilter(matching)
+  const columns = useStudyColumns()
 
   const arrange = useListArrange({ rows: visible, columns })
 
@@ -176,36 +226,16 @@ export function StudyList({
         arrange={arrange}
       />
       <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
-        {studies.isError ? (
-          <div className="p-6">
-            <Notice tone="bad" title={t('studies.loadError')} />
-          </div>
-        ) : busy || visible.length > 0 ? (
-          <RegistryGrid
-            label={t('studies.tableLabel')}
-            {...arrange.grid}
-            columns={columns}
-            getRowId={(study) => study.id}
-            onRowClick={open}
-            isLoading={busy}
-          />
-        ) : (
-          <div role="status" className="flex justify-center px-6">
-            <EmptyState
-              className="items-center py-14 text-center"
-              icon="flask"
-              title={
-                all.length === 0
-                  ? t('studies.empty.none')
-                  : t('studies.empty.filtered')
-              }
-              description={
-                all.length === 0 ? t('studies.empty.noneBody') : undefined
-              }
-              action={all.length === 0 ? newButton : undefined}
-            />
-          </div>
-        )}
+        <StudyListBody
+          failed={studies.isError}
+          busy={busy}
+          visible={visible}
+          total={all.length}
+          grid={arrange.grid}
+          columns={columns}
+          onOpen={open}
+          action={newButton}
+        />
         {!canWrite && !busy ? (
           <div className="px-6 pb-4">
             <ReadOnlyNote>{t('studies.readOnly')}</ReadOnlyNote>

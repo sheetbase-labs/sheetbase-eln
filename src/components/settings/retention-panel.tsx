@@ -165,6 +165,17 @@ export function RetentionPanel({
       addRecordsToLegalHold(client, input.hold.id, input.recordIds),
     onSuccess: (count, input) => {
       void refresh()
+
+      if (count === 0) {
+        toast.info(
+          t('quality.retention.holds.alreadyCovered', {
+            name: input.hold.name,
+          }),
+        )
+
+        return
+      }
+
       toast.success(
         t('quality.retention.holds.recordsAdded', {
           count,

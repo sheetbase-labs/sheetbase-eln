@@ -151,6 +151,7 @@ export const quality = {
         one: '{count} record added to {name}',
         other: '{count} records added to {name}',
       },
+      alreadyCovered: '{name} already covers those records',
       couldNotAdd: 'Couldn’t add the records',
       title: 'Legal holds',
       intro:

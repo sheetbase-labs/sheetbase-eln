@@ -6,6 +6,8 @@ import { t } from '#/copy'
 import {
   createComment,
   createRecordComment,
+  deleteComment,
+  editComment,
   createSheetComment,
   reopenCommentThread,
   replyToComment,
@@ -109,6 +111,29 @@ export function useCommentActions(
     onError: (err: Error) => setError(renderError(err)),
   })
 
+  const editMutation = useMutation({
+    mutationFn: ({ commentId, body }: { commentId: string; body: string }) =>
+      editComment(
+        notebookDataClient,
+        commentId,
+        body,
+        extractMentions(body, mentionCandidates),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['comments'] })
+    },
+    onError: (err: Error) => setError(renderError(err)),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (commentId: string) =>
+      deleteComment(notebookDataClient, commentId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['comments'] })
+    },
+    onError: (err: Error) => setError(renderError(err)),
+  })
+
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault()
     const body = newBody.trim()
@@ -141,5 +166,7 @@ export function useCommentActions(
     replyMutation,
     resolveMutation,
     reopenMutation,
+    editMutation,
+    deleteMutation,
   }
 }

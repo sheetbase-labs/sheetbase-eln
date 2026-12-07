@@ -63,6 +63,8 @@ export interface CommentWire {
   author_user_id: string | null
   created_at: string
   updated_at: string
+  edited_at?: string | null
+  deleted_at?: string | null
 }
 
 export interface CreateCommentInput {
@@ -212,6 +214,26 @@ export function reopenCommentThread(
   commentId: string,
 ): Promise<ResolveThreadResult> {
   return client.rpc('reopen_comment_thread', { p_comment_id: commentId })
+}
+
+export function editComment(
+  client: DataClient,
+  commentId: string,
+  body: string,
+  mentions?: string[],
+): Promise<CommentMutationResult> {
+  return client.rpc('edit_comment', {
+    p_comment_id: commentId,
+    p_body: body,
+    p_mentions: mentions ?? [],
+  })
+}
+
+export function deleteComment(
+  client: DataClient,
+  commentId: string,
+): Promise<{ id: string; deletedAt: string }> {
+  return client.rpc('delete_comment', { p_comment_id: commentId })
 }
 
 export interface CommentThread {

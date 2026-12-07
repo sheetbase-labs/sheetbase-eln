@@ -283,6 +283,8 @@ function CommentPanelThreads({
       replyMutation={actions.replyMutation}
       resolveMutation={actions.resolveMutation}
       reopenMutation={actions.reopenMutation}
+      editMutation={actions.editMutation}
+      deleteMutation={actions.deleteMutation}
     />
   )
 }
@@ -298,6 +300,8 @@ function CommentThreadList({
   replyMutation,
   resolveMutation,
   reopenMutation,
+  editMutation,
+  deleteMutation,
 }: {
   threads: CommentThreadGroup[]
   currentUserId: string | null
@@ -309,6 +313,8 @@ function CommentThreadList({
   replyMutation: CommentActions['replyMutation']
   resolveMutation: CommentActions['resolveMutation']
   reopenMutation: CommentActions['reopenMutation']
+  editMutation: CommentActions['editMutation']
+  deleteMutation: CommentActions['deleteMutation']
 }) {
   return (
     <ol className="space-y-4">
@@ -332,6 +338,12 @@ function CommentThreadList({
           }}
           onReopen={async (commentId) => {
             await reopenMutation.mutateAsync(commentId)
+          }}
+          onEdit={async (commentId, body) => {
+            await editMutation.mutateAsync({ commentId, body })
+          }}
+          onDelete={async (commentId) => {
+            await deleteMutation.mutateAsync(commentId)
           }}
           names={names}
           mentionCandidates={mentionCandidates}

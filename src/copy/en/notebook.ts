@@ -828,6 +828,12 @@ export const notebook = {
   },
   commentThread: {
     resolved: 'Resolved',
+    edited: 'edited',
+    edit: 'Edit',
+    delete: 'Delete',
+    editBody: 'Edit comment',
+    deleted: 'This comment was deleted.',
+    confirmDelete: 'Delete this comment? Replies stay.',
     anchoredToTargetlabel: 'Anchored to {targetLabel}',
     originalTargetUnavailableIn:
       'The original spot isn’t available in this view. The thread stays attached to it.',

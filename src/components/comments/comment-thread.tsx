@@ -10,6 +10,7 @@ import type { MentionCandidate } from '#/lib/mentions'
 
 import { SuggestionBody } from './suggestion-body'
 import { MentionTextarea } from './mention-textarea'
+import { ConfirmPrompt } from '#/components/ui/confirm-prompt'
 import { formatAgo } from '#/lib/format-date'
 
 export interface CommentThreadProps {
@@ -24,6 +25,10 @@ export interface CommentThreadProps {
   onReply: (parentId: string, body: string) => Promise<void>
   onResolve: (commentId: string) => Promise<void>
   onReopen: (commentId: string) => Promise<void>
+
+  onEdit?: (commentId: string, body: string) => Promise<void>
+
+  onDelete?: (commentId: string) => Promise<void>
   pendingReplyId?: string | null
   targetUnavailable?: boolean
 
@@ -96,12 +101,23 @@ function CommentRow({
   currentUserId,
   currentUserName,
   names,
+  onEdit,
+  onDelete,
+  mentionCandidates,
 }: {
   comment: CommentWire
   currentUserId: string | null
   currentUserName: string
   names?: Record<string, string>
+  onEdit?: (commentId: string, body: string) => Promise<void>
+  onDelete?: (commentId: string) => Promise<void>
+  mentionCandidates: readonly MentionCandidate[]
 }) {
+  const [editing, setEditing] = React.useState(false)
+  const [draft, setDraft] = React.useState(comment.body)
+  const [saving, setSaving] = React.useState(false)
+  const [confirmingDelete, setConfirmingDelete] = React.useState(false)
+
   const label = authorLabel(
     comment.author_user_id,
     currentUserId,
@@ -109,7 +125,28 @@ function CommentRow({
     names,
   )
 
-  const deleted = comment.author_user_id === null
+  const deletedUser = comment.author_user_id === null
+  const removed = Boolean(comment.deleted_at)
+
+  const own =
+    currentUserId !== null &&
+    comment.author_user_id === currentUserId &&
+    !removed
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault()
+    const body = draft.trim()
+
+    if (!body || !onEdit || saving) return
+    setSaving(true)
+
+    try {
+      await onEdit(comment.id, body)
+      setEditing(false)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <article
@@ -122,19 +159,99 @@ function CommentRow({
           <Avatar
             name={label}
             userId={comment.author_user_id}
-            initials={deleted ? '?' : undefined}
+            initials={deletedUser ? '?' : undefined}
             size="sm"
-            className={deleted ? 'bg-surface-muted text-fg-muted' : undefined}
+            className={
+              deletedUser ? 'bg-surface-muted text-fg-muted' : undefined
+            }
           />
           <span className="text-xs font-medium">{label}</span>
         </span>
         <span className="text-xs text-fg-muted">
           {formatAgo(comment.created_at)}
+          {comment.edited_at && !removed
+            ? ` · ${t('notebook.commentThread.edited')}`
+            : ''}
         </span>
       </div>
-      <p className="mt-2 break-words text-sm leading-6 text-fg whitespace-pre-wrap">
-        <SuggestionBody body={comment.body} />
-      </p>
+      {editing ? (
+        <form onSubmit={save} className="mt-2 space-y-2">
+          <MentionTextarea
+            className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            value={draft}
+            onChange={setDraft}
+            candidates={mentionCandidates}
+            aria-label={t('notebook.commentThread.editBody')}
+          />
+          <div className="flex items-center gap-2">
+            <Button type="submit" size="sm" disabled={!draft.trim() || saving}>
+              {t('common.actions.save')}
+            </Button>
+            <Button
+              type="button"
+              variant="quiet"
+              size="sm"
+              onClick={() => {
+                setEditing(false)
+                setDraft(comment.body)
+              }}
+            >
+              {t('common.actions.cancel')}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <p
+          className={
+            removed
+              ? 'mt-2 break-words text-sm leading-6 text-fg-muted italic'
+              : 'mt-2 break-words text-sm leading-6 text-fg whitespace-pre-wrap'
+          }
+        >
+          {removed ? (
+            t('notebook.commentThread.deleted')
+          ) : (
+            <SuggestionBody body={comment.body} />
+          )}
+        </p>
+      )}
+      {own && !editing && (onEdit || onDelete) ? (
+        <div className="mt-1 flex items-center gap-1">
+          {onEdit ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              onClick={() => {
+                setDraft(comment.body)
+                setEditing(true)
+              }}
+            >
+              {t('notebook.commentThread.edit')}
+            </Button>
+          ) : null}
+          {onDelete ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              onClick={() => setConfirmingDelete(true)}
+            >
+              {t('notebook.commentThread.delete')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {confirmingDelete && onDelete ? (
+        <ConfirmPrompt
+          message={t('notebook.commentThread.confirmDelete')}
+          confirmLabel={t('notebook.commentThread.delete')}
+          variant="danger-fill"
+          onConfirm={() => {
+            setConfirmingDelete(false)
+            void onDelete(comment.id)
+          }}
+          onClose={() => setConfirmingDelete(false)}
+        />
+      ) : null}
     </article>
   )
 }
@@ -149,6 +266,8 @@ export function CommentThread({
   onReply,
   onResolve,
   onReopen,
+  onEdit,
+  onDelete,
   pendingReplyId,
   targetUnavailable = false,
   names,
@@ -199,6 +318,9 @@ export function CommentThread({
         currentUserId={currentUserId}
         currentUserName={currentUserName}
         names={names}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        mentionCandidates={mentionCandidates}
       />
 
       {replies.length > 0 ? (
@@ -215,6 +337,9 @@ export function CommentThread({
                   currentUserId={currentUserId}
                   currentUserName={currentUserName}
                   names={names}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                  mentionCandidates={mentionCandidates}
                 />
               </li>
             ))}

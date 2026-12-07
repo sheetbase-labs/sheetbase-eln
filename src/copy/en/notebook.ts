@@ -410,6 +410,11 @@ export const notebook = {
         applying: 'Working…',
         applied: 'Done',
       },
+      renameFile: {
+        apply: 'Rename file',
+        applying: 'Renaming…',
+        applied: 'Renamed',
+      },
       newProtocolVersion: {
         apply: 'Make new version',
         applying: 'Making…',
@@ -2931,6 +2936,7 @@ export const notebook = {
     noColumns: 'No columns',
   },
   sheetPage: {
+    moreActions: 'More sheet actions',
     label: 'Project',
     sheetLabel: 'Sheet',
     sheetNotFound: 'Sheet not found',

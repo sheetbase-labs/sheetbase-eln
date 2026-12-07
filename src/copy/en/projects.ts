@@ -1594,8 +1594,8 @@ export const projects = {
       when: 'Choose the date, a start time and an end time.',
       order: 'The end time must be after the start time.',
     },
-    title: 'Book an instrument',
-    instrument: 'Instrument',
+    title: 'Book an instrument or room',
+    instrument: 'Instrument or room',
     noInstruments:
       'No instruments are registered in this workspace yet, so there’s nothing to book. Add one in the registry first.',
     what: 'What',

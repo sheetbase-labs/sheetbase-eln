@@ -69,6 +69,7 @@ export function LabSpacesPanel({
       ),
     onSuccess: (row) => {
       void queryClient.invalidateQueries({ queryKey: spacesKey(workspaceId) })
+      void queryClient.invalidateQueries({ queryKey: ['schedule'] })
       toast.success(
         t(
           row.status === 'active'
@@ -249,6 +250,7 @@ function SpaceForm({
           }),
     onSuccess: (row) => {
       void queryClient.invalidateQueries({ queryKey: spacesKey(workspaceId) })
+      void queryClient.invalidateQueries({ queryKey: ['schedule'] })
       toast.success(
         t(
           resource

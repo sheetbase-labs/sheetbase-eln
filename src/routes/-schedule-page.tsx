@@ -93,6 +93,21 @@ const DAY_START = 8 * 60
 const DAY_END = 18 * 60
 
 function InstrumentLabel({ instrument }: { instrument: ScheduleInstrument }) {
+  if (instrument.space) {
+    return (
+      <span className="flex min-w-0 items-center gap-1.5">
+        {instrument.displayId ? (
+          <span className="mono shrink-0 text-label text-fg-muted">
+            {instrument.displayId}
+          </span>
+        ) : null}
+        <span className="truncate" title={instrument.name}>
+          {instrument.name}
+        </span>
+      </span>
+    )
+  }
+
   return (
     <Link
       to="/instruments/$instrumentId"

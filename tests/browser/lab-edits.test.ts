@@ -6,7 +6,7 @@ import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
 import { signInAsDesignUser } from '../visual/sign-in'
-import { waitForHydration } from './journeys/helpers'
+import { pickRecord, waitForHydration } from './journeys/helpers'
 
 config({ path: ['.env.local', '.env'] })
 
@@ -334,4 +334,48 @@ test('a plate layout is saved from the new run dialog and starts the next one', 
     .getByRole('combobox', { name: 'Start from a saved layout' })
     .selectOption({ label: name })
   await expect(next.locator('textarea[rows="3"]')).toHaveValue(text)
+})
+
+test('a room added in settings can be booked from the Schedule', async ({
+  page,
+}) => {
+  const code = `B${randomUUID().slice(0, 6)}`
+  const name = `Hood ${code}`
+  const title = `Booking ${code}`
+
+  await page.goto('/settings/lab/instruments')
+  await waitForHydration(page)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+
+  const add = page.getByRole('dialog', { name: 'Add a room, hood or bench' })
+  await add.getByRole('textbox', { name: 'Name' }).fill(name)
+  await add.getByRole('textbox', { name: 'Code' }).fill(code)
+  await add.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByText(name, { exact: true })).toBeVisible()
+
+  await page.goto('/schedule')
+  await waitForHydration(page)
+  await expect(page.getByText(name, { exact: true }).first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Book instrument' }).click()
+
+  const dialog = page.getByRole('dialog')
+  await pickRecord(
+    page,
+    dialog.getByRole('button', { name: /Instrument or room/ }),
+    new RegExp(name),
+  )
+  await dialog.getByRole('textbox', { name: /What/ }).fill(title)
+  await dialog.getByRole('button', { name: 'Book', exact: true }).click()
+
+  await expect
+    .poll(async () => {
+      const found = await rows<{ resource: string }>(
+        'select r.name as resource from api.calendar_bookings b join api.calendar_resources r on r.id = b.resource_id where b.title = $1',
+        [title],
+      )
+
+      return found.map((row) => row.resource)
+    })
+    .toEqual([name])
 })

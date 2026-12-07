@@ -11,15 +11,14 @@ import {
 import { useShortcuts } from '#/components/shortcuts/shortcut-provider'
 import { ShortcutKeys } from '#/components/shortcuts/shortcuts-dialog'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/badge'
-import { Dot, Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { Kbd } from '#/components/ui/kbd'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Section } from '#/components/ui/layout'
 import { Icon } from '#/components/icons'
+import { Dot } from '#/components/ui/status'
 import { useHelp } from '#/lib/help'
-import { cn } from '#/lib/utils'
+import { CATEGORY_TONES } from '#/lib/record-workflows'
+import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
 import { ReleaseCard } from '../help'
 import { rich, t } from '#/copy'
@@ -33,51 +32,6 @@ export const Route = createFileRoute('/help/')({
   component: HelpCentre,
 })
 
-const RELEASE_NOTES: {
-  version: string
-  date: string
-  validation: { tone: Tone; label: string }
-  changeControl: string
-  items: { kind: 'New' | 'Changed' | 'Fixed'; text: string }[]
-}[] = [
-  {
-    version: '3.4.0',
-    date: '15 Sep 2026',
-    validation: { tone: 'ok', label: t('settings.help.index.validated') },
-    changeControl: 'CC-2026-041',
-    items: [
-      {
-        kind: 'New',
-        text: t('settings.help.index.datasetSnapshotsShow'),
-      },
-      {
-        kind: 'New',
-        text: t('settings.help.index.reviewersSeeChanges'),
-      },
-      {
-        kind: 'Changed',
-        text: t('settings.help.index.signingAsksPassword'),
-      },
-      {
-        kind: 'Fixed',
-        text: t('settings.help.index.unitsImportedAmbr'),
-      },
-    ],
-  },
-  {
-    version: '3.3.2',
-    date: '21 Aug 2026',
-    validation: { tone: 'ok', label: t('settings.help.index.validated') },
-    changeControl: 'CC-2026-033',
-    items: [
-      {
-        kind: 'Fixed',
-        text: t('settings.help.index.auditLogExports'),
-      },
-    ],
-  },
-]
-
 function HelpCentre() {
   const { q = '' } = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -88,6 +42,7 @@ function HelpCentre() {
     .filter((definition) => !definition.id.startsWith('go-'))
 
   const help = useHelp()
+  const workflow = useRecordWorkflow('experiment')
   const [query, setQuery] = useState(q)
   const term = q.trim().toLowerCase()
 
@@ -98,6 +53,15 @@ function HelpCentre() {
     : []
 
   const version = help?.release.version ?? 'this release'
+
+  const flow = workflow.data
+    ? [...workflow.data.statuses]
+        .sort((a, b) => a.position - b.position)
+        .map((status) => ({
+          tone: CATEGORY_TONES[status.category],
+          label: status.label,
+        }))
+    : helpFlow
 
   return (
     <div className="flex flex-col">
@@ -248,13 +212,13 @@ function HelpCentre() {
                 aria-label={t('settings.help.index.recordStatesAria')}
                 className="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-2 p-0 text-label"
               >
-                {helpFlow.map((f, i) => (
+                {flow.map((f, i) => (
                   <li key={f.label} className="flex items-center gap-1.5">
                     <span className="inline-flex h-6 items-center gap-1.5 rounded-sm border border-border bg-surface px-2">
                       <Dot tone={f.tone} />
                       {f.label}
                     </span>
-                    {i < helpFlow.length - 1 ? (
+                    {i < flow.length - 1 ? (
                       <Icon
                         name="chevronRight"
                         size={12}
@@ -315,8 +279,6 @@ function HelpCentre() {
             </p>
           </Section>
 
-          <ReleaseNotes />
-
           <SupportSection />
         </div>
 
@@ -329,12 +291,9 @@ function HelpCentre() {
             <h2 className="font-sans text-label font-semibold">
               {t('settings.help.index.support')}
             </h2>
-            {help ? (
-              <>
-                <span>{help.support.hours}</span>
-                <span className="text-fg-muted">{help.support.urgent}</span>
-              </>
-            ) : null}
+            <span className="text-fg-muted">
+              {t('settings.help.index.contactServiceDesk')}
+            </span>
             <a href="#support">{t('settings.help.index.contactSupport')}</a>
           </section>
         </aside>
@@ -343,101 +302,16 @@ function HelpCentre() {
   )
 }
 
-function ReleaseNotes() {
-  const help = useHelp()
-
-  return (
-    <Section
-      title={<span id="whats-new">{t('settings.help.index.whatNew')}</span>}
-    >
-      {RELEASE_NOTES.map((r, i) => (
-        <article
-          key={r.version}
-          className={cn(
-            'flex flex-col gap-2',
-            i > 0 && 'border-t border-border-subtle pt-3',
-          )}
-        >
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h3 className="font-heading text-[14px] font-semibold">
-              {t('settings.help.index.sheetbase', { version: r.version })}
-            </h3>
-            <span className="text-label text-fg-muted">{r.date}</span>
-            <span className="text-label">
-              <Status tone={r.validation.tone}>{r.validation.label}</Status>
-            </span>
-            <span className="mono text-[11px] text-fg-muted">
-              {r.changeControl}
-            </span>
-            {help?.release.version === r.version ? (
-              <span className="text-label text-fg-muted">
-                {t('settings.help.index.running')}
-              </span>
-            ) : null}
-          </div>
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-            {r.items.map((it) => (
-              <li
-                key={it.text}
-                className="grid grid-cols-[64px_1fr] items-baseline gap-2 text-body leading-5"
-              >
-                <span>
-                  <Badge
-                    variant={
-                      it.kind === 'New'
-                        ? 'add'
-                        : it.kind === 'Changed'
-                          ? 'chg'
-                          : 'kind'
-                    }
-                    className={
-                      it.kind === 'Fixed'
-                        ? 'font-sans text-[11px] tracking-normal'
-                        : undefined
-                    }
-                  >
-                    {it.kind}
-                  </Badge>
-                </span>
-                <span>{it.text}</span>
-              </li>
-            ))}
-          </ul>
-        </article>
-      ))}
-    </Section>
-  )
-}
-
 function SupportSection() {
-  const help = useHelp()
-
   return (
     <Section
       title={
         <span id="support">{t('settings.help.index.contactSupport')}</span>
       }
     >
-      <div
-        role="note"
-        className="flex max-w-[640px] gap-2.5 rounded-md border border-dashed border-border-strong px-3 py-2.5 text-label leading-[18px]"
-      >
-        <Icon
-          name="clock"
-          size={14}
-          className="mt-0.5 shrink-0 text-fg-muted"
-        />
-        <div className="min-w-0 flex-1">
-          <span className="font-semibold">
-            {t('settings.help.index.supportRequestsSheetbase')}
-          </span>
-          <p className="m-0 mt-0.5 text-fg-muted">
-            {help
-              ? `${help.support.hours}. ${help.support.urgent}`
-              : t('settings.help.index.contactServiceDesk')}
-          </p>
-        </div>
-      </div>
+      <p className="m-0 max-w-[640px] text-body text-fg-muted">
+        {t('settings.help.index.contactServiceDesk')}
+      </p>
     </Section>
   )
 }

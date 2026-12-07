@@ -5,7 +5,7 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ShortcutProvider } from '#/components/shortcuts/shortcut-provider'
@@ -25,13 +25,6 @@ function helpData(version: string): helpModule.HelpData {
       released: '',
       validation: { tone: 'ok', label: 'Validated', detail: 'Validated.' },
       statement: '21 CFR Part 11 / EU GMP Annex 11 controlled system',
-    },
-    support: {
-      hours: 'Mon–Fri, 08:00–18:00 UK time',
-      urgent: 'For anything stopping GMP work, contact the IT service desk.',
-      diagnostics: [],
-      notIncluded: 'Record contents are never included.',
-      integrated: false,
     },
   }
 }
@@ -77,20 +70,12 @@ function renderHelp() {
   )
 }
 
-describe('help release list', () => {
-  it('marks only the release the deployment reports', async () => {
+describe('help page content', () => {
+  it('shows no invented release notes or support hours', () => {
     renderHelp()
 
-    const running = await screen.findAllByText('· running here')
-    expect(running).toHaveLength(1)
-    const entry = screen.getByText('Sheetbase 3.4.0').closest('article')
-    expect(within(entry!).getByText('· running here')).toBeTruthy()
-  })
-
-  it('claims no running release when the reported version is not listed', () => {
-    help.value = helpData('0.0.0-dev')
-    renderHelp()
-
-    expect(screen.queryByText('· running here')).toBeNull()
+    expect(screen.queryByText(/3\.3\.2|CC-2026|Validated/)).toBeNull()
+    expect(screen.queryByText(/08:00|IT service desk/)).toBeNull()
+    expect(screen.queryByText('Release notes')).toBeNull()
   })
 })

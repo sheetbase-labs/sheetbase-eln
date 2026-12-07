@@ -79,12 +79,14 @@ pnpm audit --prod --audit-level=high
 log "release gate: database tests (disposable PostgreSQL container)"
 DBGATE_CONTAINER="sheetbase-release-gate-postgres"
 docker rm -f "$DBGATE_CONTAINER" >/dev/null 2>&1 || true
+# The migrations need pgvector, which the stock postgres image does not have.
+docker build --quiet --tag sheetbase-postgres:18 docker/db >/dev/null
 docker run -d --rm --name "$DBGATE_CONTAINER" \
   -e POSTGRES_DB=sheetbase \
   -e POSTGRES_USER=sheetbase \
   -e POSTGRES_PASSWORD=release-gate \
   -p 127.0.0.1:5432:5432 \
-  postgres:18-alpine >/dev/null
+  sheetbase-postgres:18 >/dev/null
 trap 'docker rm -f '"$DBGATE_CONTAINER"' >/dev/null 2>&1 || true' EXIT
 for _ in $(seq 1 30); do
   if docker exec "$DBGATE_CONTAINER" pg_isready -U sheetbase -d sheetbase >/dev/null 2>&1; then

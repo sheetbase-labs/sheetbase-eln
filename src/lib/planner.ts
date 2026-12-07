@@ -604,11 +604,46 @@ export async function createStudyWorkstream(
       p_name: input.name,
       p_project_id: input.projectId ?? null,
       p_color: input.color ?? null,
-      p_position: input.position ?? 0,
+      p_position: input.position ?? null,
     },
   )
 
   return toStudyWorkstream(wire)
+}
+
+export async function updateStudyWorkstream(
+  client: DataClient,
+  input: { workstreamId: string; name?: string; color?: string },
+): Promise<StudyWorkstream> {
+  const wire = await client.rpc<StudyWorkstreamWire>(
+    'update_study_workstream',
+    {
+      p_workstream_id: input.workstreamId,
+      p_name: input.name ?? null,
+      p_color: input.color ?? null,
+    },
+  )
+
+  return toStudyWorkstream(wire)
+}
+
+export async function reorderStudyWorkstreams(
+  client: DataClient,
+  input: { projectId: string; workstreamIds: string[] },
+): Promise<number> {
+  return client.rpc<number>('reorder_study_workstreams', {
+    p_project_id: input.projectId,
+    p_workstream_ids: input.workstreamIds,
+  })
+}
+
+export async function deleteStudyWorkstream(
+  client: DataClient,
+  workstreamId: string,
+): Promise<{ tasksKept: number }> {
+  return client.rpc<{ tasksKept: number }>('delete_study_workstream', {
+    p_workstream_id: workstreamId,
+  })
 }
 
 function serializeAssignments(assignments: StudyTaskInput['assignments'] = []) {

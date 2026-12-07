@@ -39,6 +39,15 @@ import {
 } from '#/components/ui/dialog'
 import { toast } from '#/components/ui/sonner'
 import { MilestoneTimeline } from '#/components/projects/milestone-timeline'
+import {
+  PhasesDialog,
+  SaveAsTemplateDialog,
+} from '#/components/projects/milestone-plan-dialogs'
+import { planSources } from '#/components/projects/milestone-plan-sources'
+import type {
+  PlanSource,
+  PlanSourceMilestone,
+} from '#/components/projects/milestone-plan-sources'
 import { phaseBands } from '#/components/projects/milestone-timeline-data'
 import type {
   MilestoneScale,
@@ -64,6 +73,8 @@ import {
   createPlanFromProject,
   createStudyDeliverable,
   createStudyTask,
+  createStudyWorkstream,
+  deleteStudyWorkstream,
   describePlannerError,
   editStudyTask,
   fetchMilestoneRisks,
@@ -75,10 +86,19 @@ import {
   fetchStudyWorkstreams,
   linkStudyDeliverableEvidence,
   moveStudyTaskDue,
+  reorderStudyWorkstreams,
   setStudyDeliverableStatus,
   setStudyTaskClientVisible,
   toStudyTask,
+  updateStudyWorkstream,
 } from '#/lib/planner'
+import {
+  applyMilestoneTemplate,
+  fetchMilestoneTemplates,
+  milestoneTemplateQueryKeys,
+  saveProjectPlanAsMilestoneTemplate,
+  templateDueDate,
+} from '#/lib/milestone-templates'
 import type { MilestoneRisk, StudyTask } from '#/lib/planner'
 import { cn } from '#/lib/utils'
 import { now as appNow } from '#/lib/clock'
@@ -172,11 +192,7 @@ function relativeDay(dueAt: string, now = appNow().getTime()): string {
   return t('projects.projectMilestones.relative.late', { count: -days })
 }
 
-interface PlanTemplateCandidate {
-  projectId: string
-  title: string
-  milestones: StudyTask[]
-}
+type PlanTemplateCandidate = PlanSource
 
 function useMilestonePlan() {
   const { projectId } = Route.useParams()
@@ -199,6 +215,8 @@ function useMilestonePlan() {
   const [moveOpen, setMoveOpen] = useState(false)
   const [hideOpen, setHideOpen] = useState(false)
   const [templateOpen, setTemplateOpen] = useState(false)
+  const [phasesOpen, setPhasesOpen] = useState(false)
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
   const [templateSourceId, setTemplateSourceId] = useState<string | null>(null)
   const [stale, setStale] = useState<string | null>(null)
 
@@ -214,6 +232,12 @@ function useMilestonePlan() {
   const workstreams = useQuery({
     queryKey: ['ui-port', 'milestones', 'workstreams', workspaceId],
     queryFn: () => fetchStudyWorkstreams(notebookDataClient, workspaceId),
+    enabled: Boolean(workspaceId),
+  })
+
+  const savedTemplates = useQuery({
+    queryKey: milestoneTemplateQueryKeys.all(workspaceId),
+    queryFn: () => fetchMilestoneTemplates(notebookDataClient, workspaceId),
     enabled: Boolean(workspaceId),
   })
 
@@ -326,33 +350,23 @@ function useMilestonePlan() {
 
   const nextClientDate = clientDates.at(0)
 
-  const templateCandidates: PlanTemplateCandidate[] = useMemo(() => {
-    const byProject = new Map<string, StudyTask[]>()
-
-    for (const task of tasks.data ?? []) {
-      if (task.taskType !== 'milestone' || !task.projectId) continue
-
-      if (task.projectId === projectId) continue
-      const bucket = byProject.get(task.projectId)
-
-      if (bucket) bucket.push(task)
-      else byProject.set(task.projectId, [task])
-    }
-
-    const titles = new Map(
-      (projects.data ?? []).map((summary) => [summary.id, summary.title]),
-    )
-
-    return [...byProject].map(([candidateId, items]) => ({
-      projectId: candidateId,
-      title:
-        titles.get(candidateId) ??
-        t('projects.projectMilestones.untitledProject'),
-      milestones: items
-        .slice()
-        .sort((a, b) => (a.dueAt ?? '').localeCompare(b.dueAt ?? '')),
-    }))
-  }, [tasks.data, projects.data, projectId])
+  const templateCandidates: PlanTemplateCandidate[] = useMemo(
+    () =>
+      planSources({
+        templates: savedTemplates.data ?? [],
+        tasks: tasks.data ?? [],
+        workstreams: workstreams.data ?? [],
+        projects: projects.data ?? [],
+        projectId,
+      }),
+    [
+      savedTemplates.data,
+      tasks.data,
+      workstreams.data,
+      projects.data,
+      projectId,
+    ],
+  )
 
   const deliverables = useQueries({
     queries: milestones.map((task) => ({
@@ -550,20 +564,36 @@ function useMilestonePlan() {
     return false
   }
 
+  const nextPhasePosition = () =>
+    phases.reduce((max, phase) => Math.max(max, phase.position + 1), 0)
+
   const add = useMutation({
-    mutationFn: (input: {
+    mutationFn: async (input: {
       title: string
       dueAt: string
       workstreamId: string
-    }) =>
-      createStudyTask(notebookDataClient, workspaceId, {
+      newPhase: string
+    }) => {
+      const workstreamId = input.newPhase
+        ? (
+            await createStudyWorkstream(notebookDataClient, {
+              workspaceId,
+              name: input.newPhase,
+              projectId,
+              position: nextPhasePosition(),
+            })
+          ).id
+        : input.workstreamId || null
+
+      return createStudyTask(notebookDataClient, workspaceId, {
         title: input.title,
         taskType: 'milestone',
         projectId,
-        workstreamId: input.workstreamId || null,
+        workstreamId,
         dueAt: input.dueAt,
         status: 'not_started',
-      }),
+      })
+    },
     onSuccess: () => {
       void invalidate()
       setAddOpen(false)
@@ -673,13 +703,120 @@ function useMilestonePlan() {
       reportWriteError(error, t('projects.projectMilestones.errors.link')),
   })
 
-  const applyTemplate = useMutation({
-    mutationFn: (input: { sourceProjectId: string; startDate: string }) =>
-      createPlanFromProject(notebookDataClient, {
-        targetProjectId: projectId,
-        sourceProjectId: input.sourceProjectId,
-        startDate: input.startDate,
+  const phaseWrite = useMutation({
+    mutationFn: async (
+      input:
+        | { kind: 'add'; name: string }
+        | { kind: 'rename'; id: string; name: string }
+        | { kind: 'move'; id: string; direction: -1 | 1 }
+        | { kind: 'delete'; id: string },
+    ) => {
+      switch (input.kind) {
+        case 'add':
+          await createStudyWorkstream(notebookDataClient, {
+            workspaceId,
+            name: input.name,
+            projectId,
+            position: nextPhasePosition(),
+          })
+
+          return t('projects.projectMilestones.phases.added')
+        case 'rename':
+          await updateStudyWorkstream(notebookDataClient, {
+            workstreamId: input.id,
+            name: input.name,
+          })
+
+          return t('projects.projectMilestones.phases.renamed')
+        case 'move': {
+          const ids = phases.map((phase) => phase.id)
+          const from = ids.indexOf(input.id)
+          const to = from + input.direction
+
+          if (from < 0 || to < 0 || to >= ids.length) return null
+          ids.splice(to, 0, ...ids.splice(from, 1))
+          await reorderStudyWorkstreams(notebookDataClient, {
+            projectId,
+            workstreamIds: ids,
+          })
+
+          return null
+        }
+
+        case 'delete':
+          await deleteStudyWorkstream(notebookDataClient, input.id)
+
+          return t('projects.projectMilestones.phases.deleted')
+      }
+    },
+    onSuccess: (message) => {
+      void invalidate()
+
+      if (message) toast(message)
+    },
+    onError: (error) =>
+      reportWriteError(error, t('projects.projectMilestones.phases.error')),
+  })
+
+  const setMilestonePhase = useMutation({
+    mutationFn: (input: { task: StudyTask; workstreamId: string | null }) =>
+      editStudyTask(notebookDataClient, {
+        taskId: input.task.id,
+        workstreamId: input.workstreamId ?? '__clear__',
+        expectedMetadataVersion: input.task.metadataVersion,
       }),
+    onSuccess: () => {
+      void invalidate()
+      toast(t('projects.projectMilestones.toasts.phaseChanged'))
+    },
+    onError: (error) =>
+      reportWriteError(error, t('projects.projectMilestones.errors.phase')),
+  })
+
+  const saveAsTemplate = useMutation({
+    mutationFn: (input: { name: string; description: string }) =>
+      saveProjectPlanAsMilestoneTemplate(notebookDataClient, {
+        projectId,
+        name: input.name,
+        description: input.description,
+      }),
+    onSuccess: (template) => {
+      void queryClient.invalidateQueries({
+        queryKey: milestoneTemplateQueryKeys.all(workspaceId),
+      })
+      setSaveTemplateOpen(false)
+      toast(t('projects.projectMilestones.saveTemplate.saved'), {
+        description: t('projects.projectMilestones.saveTemplate.savedHint', {
+          name: template.name,
+        }),
+      })
+    },
+    onError: (error) =>
+      toast(t('projects.projectMilestones.saveTemplate.error'), {
+        description: describePlannerError(error),
+      }),
+  })
+
+  const applyTemplate = useMutation({
+    mutationFn: async (input: { sourceId: string; startDate: string }) => {
+      const source = templateCandidates.find((c) => c.id === input.sourceId)
+
+      if (source?.kind === 'template') {
+        const made = await applyMilestoneTemplate(notebookDataClient, {
+          projectId,
+          templateId: source.sourceId,
+          startDate: input.startDate,
+        })
+
+        return { milestones: made.milestones, phases: made.phases }
+      }
+
+      return createPlanFromProject(notebookDataClient, {
+        targetProjectId: projectId,
+        sourceProjectId: source?.sourceId ?? input.sourceId,
+        startDate: input.startDate,
+      })
+    },
     onSuccess: (result) => {
       void invalidate()
       setTemplateOpen(false)
@@ -722,6 +859,10 @@ function useMilestonePlan() {
     setTemplateOpen,
     templateSourceId,
     setTemplateSourceId,
+    phasesOpen,
+    setPhasesOpen,
+    saveTemplateOpen,
+    setSaveTemplateOpen,
     stale,
     reloadPlan,
     tasks,
@@ -755,6 +896,9 @@ function useMilestonePlan() {
     setConditionStatus,
     linkCondition,
     applyTemplate,
+    phaseWrite,
+    setMilestonePhase,
+    saveAsTemplate,
   }
 }
 
@@ -774,6 +918,8 @@ function Milestones() {
     setHideOpen,
     setTemplateOpen,
     setTemplateSourceId,
+    setPhasesOpen,
+    setSaveTemplateOpen,
     stale,
     reloadPlan,
     tasks,
@@ -859,13 +1005,24 @@ function Milestones() {
             title={t('projects.projectMilestones.empty.title')}
             description={t('projects.projectMilestones.empty.body')}
             action={
-              <Button
-                variant="primary"
-                disabled={denied}
-                onClick={() => setAddOpen(true)}
-              >
-                {t('projects.projectMilestones.empty.add')}
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  variant="primary"
+                  disabled={denied}
+                  onClick={() => setAddOpen(true)}
+                >
+                  {t('projects.projectMilestones.empty.add')}
+                </Button>
+                <Button disabled={denied} onClick={() => setPhasesOpen(true)}>
+                  {t('projects.projectMilestones.phases.trigger')}
+                </Button>
+                <Button
+                  disabled={denied || templateCandidates.length === 0}
+                  onClick={() => setTemplateOpen(true)}
+                >
+                  {t('projects.projectMilestones.template.start')}
+                </Button>
+              </div>
             }
           />
           {templateSection}
@@ -898,10 +1055,20 @@ function Milestones() {
             </Button>
             <Button
               size="sm"
+              disabled={denied}
+              onClick={() => setPhasesOpen(true)}
+            >
+              {t('projects.projectMilestones.phases.trigger')}
+            </Button>
+            <Button
+              size="sm"
               disabled={denied || templateCandidates.length === 0}
               onClick={() => setTemplateOpen(true)}
             >
               {t('projects.projectMilestones.template.start')}
+            </Button>
+            <Button size="sm" onClick={() => setSaveTemplateOpen(true)}>
+              {t('projects.projectMilestones.saveTemplate.trigger')}
             </Button>
           </div>
           <Muted className="mb-2 block">
@@ -1011,12 +1178,20 @@ function MilestoneCreationDialogs({
     addOpen,
     setAddOpen,
     phases,
+    milestones,
+    project,
     add,
     templateOpen,
     setTemplateOpen,
     templateCandidates,
     templateSourceId,
     applyTemplate,
+    phasesOpen,
+    setPhasesOpen,
+    phaseWrite,
+    saveTemplateOpen,
+    setSaveTemplateOpen,
+    saveAsTemplate,
   } = plan
 
   return (
@@ -1033,14 +1208,85 @@ function MilestoneCreationDialogs({
         <StartFromTemplateDialog
           candidates={templateCandidates}
           initialSourceId={
-            templateSourceId ?? templateCandidates.at(0)?.projectId ?? ''
+            templateSourceId ?? templateCandidates.at(0)?.id ?? ''
           }
           onClose={() => setTemplateOpen(false)}
           onSubmit={(input) => applyTemplate.mutate(input)}
           busy={applyTemplate.isPending}
         />
       ) : null}
+      {phasesOpen ? (
+        <PhasesDialog
+          phases={phases.map((phase) => ({
+            id: phase.id,
+            name: phase.name,
+            milestoneCount: milestones.filter(
+              (item) => item.workstreamId === phase.id,
+            ).length,
+          }))}
+          busy={phaseWrite.isPending}
+          onClose={() => setPhasesOpen(false)}
+          onAdd={(name) => phaseWrite.mutate({ kind: 'add', name })}
+          onRename={(id, name) =>
+            phaseWrite.mutate({ kind: 'rename', id, name })
+          }
+          onMove={(id, direction) =>
+            phaseWrite.mutate({ kind: 'move', id, direction })
+          }
+          onDelete={(id) => phaseWrite.mutate({ kind: 'delete', id })}
+        />
+      ) : null}
+      {saveTemplateOpen ? (
+        <SaveAsTemplateDialog
+          defaultName={t(
+            'projects.projectMilestones.saveTemplate.defaultName',
+            {
+              project:
+                project?.title ??
+                t('projects.projectMilestones.untitledProject'),
+            },
+          )}
+          milestoneCount={milestones.length}
+          phaseCount={phases.length}
+          busy={saveAsTemplate.isPending}
+          onClose={() => setSaveTemplateOpen(false)}
+          onSubmit={(input) => saveAsTemplate.mutate(input)}
+        />
+      ) : null}
     </>
+  )
+}
+
+function MilestonePhaseField({
+  plan,
+  selected,
+}: {
+  plan: ReturnType<typeof useMilestonePlan>
+  selected: StudyTask
+}) {
+  return (
+    <Field label={t('projects.projectMilestones.add.phase')}>
+      <Select
+        aria-label={t('projects.projectMilestones.phaseOf', {
+          title: selected.title,
+        })}
+        value={selected.workstreamId ?? ''}
+        disabled={plan.setMilestonePhase.isPending}
+        onChange={(e) =>
+          plan.setMilestonePhase.mutate({
+            task: selected,
+            workstreamId: e.target.value || null,
+          })
+        }
+      >
+        <option value="">{t('projects.projectMilestones.add.noPhase')}</option>
+        {plan.phases.map((phase) => (
+          <option key={phase.id} value={phase.id}>
+            {phase.name}
+          </option>
+        ))}
+      </Select>
+    </Field>
   )
 }
 
@@ -1092,6 +1338,7 @@ function MilestoneDetails({
         risk={plan.selectedRisk}
       />
       <MilestoneRiskNotice risk={plan.selectedRisk} />
+      {denied ? null : <MilestonePhaseField plan={plan} selected={selected} />}
       <div className="flex flex-wrap gap-1.5">
         <Button size="sm" disabled={denied} onClick={() => setMoveOpen(true)}>
           {t('projects.projectMilestones.moveDate.trigger')}
@@ -1345,6 +1592,9 @@ function MilestoneRiskNotice({ risk }: { risk: MilestoneRisk | undefined }) {
   return null
 }
 
+/** Saved templates come first, so the cards show them before other plans. */
+const MAX_TEMPLATE_CARDS = 6
+
 function MilestoneTemplates({
   candidates,
   denied,
@@ -1363,13 +1613,14 @@ function MilestoneTemplates({
         <>
           <Muted>{t('projects.projectMilestones.template.explain')}</Muted>
           <div className="flex flex-wrap gap-2">
-            {candidates.map((candidate) => (
+            {candidates.slice(0, MAX_TEMPLATE_CARDS).map((candidate) => (
               <div
-                key={candidate.projectId}
+                key={candidate.id}
                 className="w-[240px] rounded-md border border-border bg-surface p-3"
               >
                 <div className="text-body font-medium">{candidate.title}</div>
                 <div className="text-label text-fg-muted">
+                  {sourceKindLabel(candidate)} ·{' '}
                   {t('projects.projectMilestones.milestoneCount', {
                     count: candidate.milestones.length,
                   })}{' '}
@@ -1384,7 +1635,7 @@ function MilestoneTemplates({
                   size="sm"
                   className="mt-2"
                   disabled={denied}
-                  onClick={() => onSelect(candidate.projectId)}
+                  onClick={() => onSelect(candidate.id)}
                 >
                   {t('projects.projectMilestones.template.use')}
                 </Button>
@@ -1399,6 +1650,12 @@ function MilestoneTemplates({
   )
 }
 
+function sourceKindLabel(source: PlanTemplateCandidate): string {
+  return source.kind === 'template'
+    ? t('projects.projectMilestones.template.savedTemplate')
+    : t('projects.projectMilestones.template.projectPlan')
+}
+
 function StartFromTemplateDialog({
   candidates,
   initialSourceId,
@@ -1409,32 +1666,18 @@ function StartFromTemplateDialog({
   candidates: PlanTemplateCandidate[]
   initialSourceId: string
   onClose: () => void
-  onSubmit: (input: { sourceProjectId: string; startDate: string }) => void
+  onSubmit: (input: { sourceId: string; startDate: string }) => void
   busy: boolean
 }) {
-  const [sourceProjectId, setSourceProjectId] = useState(initialSourceId)
+  const [sourceId, setSourceId] = useState(initialSourceId)
 
   const [startDate, setStartDate] = useState(() =>
     appNow().toISOString().slice(0, 10),
   )
 
-  const source = candidates.find((c) => c.projectId === sourceProjectId)
+  const source = candidates.find((c) => c.id === sourceId)
 
-  const firstDueAt = source?.milestones.find((mile) => mile.dueAt)?.dueAt
-  const firstTime = firstDueAt ? Date.parse(firstDueAt) : null
-
-  const previewDue = (dueAt: string | null) => {
-    if (!dueAt || firstTime === null) return '—'
-    const offset = Math.round((Date.parse(dueAt) - firstTime) / 86_400_000)
-    const due = new Date(`${startDate}T00:00:00Z`)
-    due.setDate(due.getDate() + offset)
-
-    return due.toISOString().slice(0, 10)
-  }
-
-  const previewColumns: RegistryColumn<
-    NonNullable<typeof source>['milestones'][number]
-  >[] = [
+  const previewColumns: RegistryColumn<PlanSourceMilestone>[] = [
     {
       id: 'milestone',
       header: t('projects.projectMilestones.columns.milestone'),
@@ -1442,10 +1685,26 @@ function StartFromTemplateDialog({
       meta: { headerClassName: 'pl-3!', cellClassName: 'pl-3!' },
     },
     {
+      id: 'phase',
+      header: t('projects.projectMilestones.add.phase'),
+      cell: ({ row }) => (
+        <span className="text-fg-muted">
+          {row.original.phase ?? t('projects.projectMilestones.add.noPhase')}
+        </span>
+      ),
+    },
+    {
       id: 'due',
       header: t('projects.projectMilestones.columns.due'),
       cell: ({ row }) => (
-        <span className="text-fg-muted">{previewDue(row.original.dueAt)}</span>
+        <span className="num text-fg-muted">
+          {startDate
+            ? formatDate(
+                `${templateDueDate(startDate, row.original.offsetDays)}T00:00:00Z`,
+                { timeZone: 'UTC' },
+              )
+            : '—'}
+        </span>
       ),
     },
     {
@@ -1467,7 +1726,7 @@ function StartFromTemplateDialog({
 
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent className="w-[min(560px,calc(100vw-32px))]">
+      <DialogContent className="w-[min(640px,calc(100vw-32px))]">
         <DialogHeader
           title={t('projects.projectMilestones.template.title')}
           description={t('projects.projectMilestones.template.dialogHint')}
@@ -1480,12 +1739,15 @@ function StartFromTemplateDialog({
             <PickerSelect
               noun="plan"
               aria-label={t('projects.projectMilestones.template.field')}
-              value={sourceProjectId}
-              onChange={(id) => setSourceProjectId(id)}
+              value={sourceId}
+              onChange={(id) => setSourceId(id)}
               options={candidates.map((candidate) => ({
-                id: candidate.projectId,
+                id: candidate.id,
                 label: candidate.title,
-                detail: `${candidate.milestones.length} milestones`,
+                detail: `${sourceKindLabel(candidate)} · ${t(
+                  'projects.projectMilestones.milestoneCount',
+                  { count: candidate.milestones.length },
+                )}`,
               }))}
             />
           </Field>
@@ -1505,7 +1767,7 @@ function StartFromTemplateDialog({
                 label={t('projects.projectMilestones.template.preview')}
                 rows={source.milestones}
                 columns={previewColumns}
-                getRowId={(milestone) => milestone.id}
+                getRowId={(milestone) => milestone.key}
                 selectable={false}
               />
             </div>
@@ -1517,8 +1779,8 @@ function StartFromTemplateDialog({
           </DialogClose>
           <Button
             variant="primary"
-            disabled={busy || !sourceProjectId || !startDate}
-            onClick={() => onSubmit({ sourceProjectId, startDate })}
+            disabled={busy || !sourceId || !startDate}
+            onClick={() => onSubmit({ sourceId, startDate })}
           >
             {t('projects.projectMilestones.template.create')}
           </Button>
@@ -1527,6 +1789,8 @@ function StartFromTemplateDialog({
     </Dialog>
   )
 }
+
+const NEW_PHASE = '__new__'
 
 function AddMilestoneDialog({
   phases,
@@ -1540,12 +1804,23 @@ function AddMilestoneDialog({
     title: string
     dueAt: string
     workstreamId: string
+    newPhase: string
   }) => void
   busy: boolean
 }) {
   const [title, setTitle] = useState('')
   const [dueAt, setDueAt] = useState('')
   const [workstreamId, setWorkstreamId] = useState('')
+  const [newPhase, setNewPhase] = useState('')
+  const creatingPhase = workstreamId === NEW_PHASE
+
+  const phaseTaken =
+    creatingPhase &&
+    phases.some(
+      (p) => p.name.trim().toLowerCase() === newPhase.trim().toLowerCase(),
+    )
+
+  const phaseMissing = creatingPhase && !newPhase.trim()
 
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
@@ -1578,22 +1853,43 @@ function AddMilestoneDialog({
               onChange={(e) => setDueAt(e.target.value)}
             />
           </Field>
-          {phases.length ? (
-            <Field label={t('projects.projectMilestones.add.phase')}>
-              <Select
-                aria-label={t('projects.projectMilestones.add.phase')}
-                value={workstreamId}
-                onChange={(e) => setWorkstreamId(e.target.value)}
-              >
-                <option value="">
-                  {t('projects.projectMilestones.add.noPhase')}
+          <Field label={t('projects.projectMilestones.add.phase')}>
+            <Select
+              aria-label={t('projects.projectMilestones.add.phase')}
+              value={workstreamId}
+              onChange={(e) => setWorkstreamId(e.target.value)}
+            >
+              <option value="">
+                {t('projects.projectMilestones.add.noPhase')}
+              </option>
+              {phases.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
                 </option>
-                {phases.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
+              ))}
+              <option value={NEW_PHASE}>
+                {t('projects.projectMilestones.add.newPhase')}
+              </option>
+            </Select>
+          </Field>
+          {creatingPhase ? (
+            <Field
+              label={t('projects.projectMilestones.add.newPhaseName')}
+              required
+              error={
+                phaseTaken
+                  ? t('projects.projectMilestones.phases.taken')
+                  : undefined
+              }
+            >
+              <Input
+                value={newPhase}
+                maxLength={200}
+                onChange={(e) => setNewPhase(e.target.value)}
+                placeholder={t(
+                  'projects.projectMilestones.phases.newPlaceholder',
+                )}
+              />
             </Field>
           ) : null}
         </DialogBody>
@@ -1603,9 +1899,20 @@ function AddMilestoneDialog({
           </DialogClose>
           <Button
             variant="primary"
-            disabled={busy || title.trim().length < 3 || !dueAt}
+            disabled={
+              busy ||
+              title.trim().length < 3 ||
+              !dueAt ||
+              phaseMissing ||
+              phaseTaken
+            }
             onClick={() =>
-              onSubmit({ title: title.trim(), dueAt, workstreamId })
+              onSubmit({
+                title: title.trim(),
+                dueAt,
+                workstreamId: creatingPhase ? '' : workstreamId,
+                newPhase: creatingPhase ? newPhase.trim() : '',
+              })
             }
           >
             {t('projects.projectMilestones.addMilestone')}

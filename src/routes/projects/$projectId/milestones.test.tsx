@@ -372,7 +372,7 @@ describe('project milestones plan', () => {
     expect(await screen.findByText('No milestones yet')).toBeTruthy()
     expect(screen.getByText('Start from a template')).toBeTruthy()
     expect(
-      screen.getByText(/No other project in this workspace has milestones/),
+      screen.getByText(/No templates or other plans to start from yet/),
     ).toBeTruthy()
   })
 

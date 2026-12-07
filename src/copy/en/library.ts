@@ -960,6 +960,17 @@ export const library = {
       standard: 'Standard',
       notPartOfTheNewType: 'Not part of the new type: {dropped}',
     },
+    choices: {
+      list: 'Choices',
+      nameOf: 'Name of choice {label}',
+      moveUp: 'Move {label} up',
+      moveDown: 'Move {label} down',
+      retire: 'Retire {label}',
+      newLabel: 'New choice',
+      newPlaceholder: 'Add a choice',
+      add: 'Add',
+      retired: 'No longer offered: {labels}',
+    },
     builtInModelFields: {
       text: 'Text',
       number: 'Number',
@@ -1695,6 +1706,9 @@ export const library = {
       clearSearch: 'Clear search',
     },
     overview: {
+      measurementTableNoun: 'measurement table',
+      retireTableConsequence:
+        'New datasets can no longer use it. Datasets that already use it keep their data and can still be read. You can restore it later.',
       modelCouldNotBeLoaded: 'Model couldn’t be loaded',
       models: 'Models',
       theModelDefinitionCouldNot: 'The model definition couldn’t be read',
@@ -1990,6 +2004,10 @@ export const library = {
       addARuleBelowTo:
         'Add a rule below to make the model enforce a condition whenever a record is saved or submitted.',
       addARule: 'Add a rule',
+      editRule: 'Edit {name}',
+      saveRule: 'Save rule',
+      conditionKept:
+        'This rule combines several conditions. Its condition stays as it is; you can change the rest.',
       name2: 'Name *',
       ruleName: 'Rule name',
       ruleEffect: 'Rule effect',

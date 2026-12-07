@@ -602,6 +602,29 @@ export const data = {
     row: 'Row',
     field: 'Field',
   },
+  intendedUse: {
+    label: 'Intended use',
+    change: 'Change…',
+    changeTitle: 'Change intended use',
+    changeDescription:
+      'Say how this dataset’s data will be used. The change and your reason are written to its history.',
+    reason: 'Reason for the change',
+    save: 'Save',
+    saved: 'Intended use is now {use}',
+    failed: 'Could not change the intended use',
+    exploratory: {
+      title: 'Exploratory research',
+      body: 'Working data. Nothing here is a controlled record.',
+    },
+    controlled: {
+      title: 'Controlled development',
+      body: 'Development data kept under your lab’s controls.',
+    },
+    regulated: {
+      title: 'Regulated record',
+      body: 'Data that forms part of a regulated record.',
+    },
+  },
   datasetOverview: {
     loadingDataset: 'Loading the dataset…',
     datasetFound: 'Dataset not found',

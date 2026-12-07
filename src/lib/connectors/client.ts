@@ -33,6 +33,17 @@ export async function registerConnector(
   })
 }
 
+export async function deleteConnector(
+  client: DataClient,
+  workspaceId: string,
+  connectorId: string,
+): Promise<{ id: string; key: string; deleted: true }> {
+  return client.rpc('delete_connector', {
+    p_workspace_id: workspaceId,
+    p_connector_id: connectorId,
+  })
+}
+
 export async function updateConnector(
   client: DataClient,
   input: {

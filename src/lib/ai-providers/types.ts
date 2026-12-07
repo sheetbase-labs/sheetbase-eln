@@ -108,17 +108,24 @@ export class AiProviderError extends Error {
   readonly code: ProviderErrorCode
   readonly providerId: string
   readonly status?: number
+  readonly detail?: string
 
   constructor(
     code: ProviderErrorCode,
     message: string,
-    options: { providerId: string; status?: number; cause?: unknown },
+    options: {
+      providerId: string
+      status?: number
+      detail?: string
+      cause?: unknown
+    },
   ) {
     super(message, { cause: options.cause })
     this.name = 'AiProviderError'
     this.code = code
     this.providerId = options.providerId
     this.status = options.status
+    this.detail = options.detail
   }
 }
 

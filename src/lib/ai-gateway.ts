@@ -245,12 +245,14 @@ interface ProviderFailureFields {
   providerCode?: string
   providerId?: string
   providerStatus?: number
+  providerDetail?: string
 }
 
 const providerFailure = z.looseObject({
   code: z.string().optional(),
   providerId: z.string().optional(),
   status: z.number().optional(),
+  detail: z.string().optional(),
 })
 
 function providerFailureFields(cause: unknown): ProviderFailureFields {
@@ -267,6 +269,8 @@ function providerFailureFields(cause: unknown): ProviderFailureFields {
 
   if (decoded.data.status !== undefined)
     fields.providerStatus = decoded.data.status
+
+  if (decoded.data.detail) fields.providerDetail = decoded.data.detail
 
   return fields
 }

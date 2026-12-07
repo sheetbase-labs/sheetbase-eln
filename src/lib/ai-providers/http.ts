@@ -14,6 +14,32 @@ const providerRecordSchema = z.record(z.string(), providerJsonSchema)
 const finiteNumberSchema = z.number().finite()
 const stringSchema = z.string()
 
+const errorBodySchema = z.looseObject({
+  error: z.union([
+    z.string(),
+    z.looseObject({ message: z.string().optional() }),
+  ]),
+})
+
+/** The provider's own words for a failed call, short enough to log. */
+export async function readErrorDetail(response: Response): Promise<string> {
+  try {
+    const body = (await response.text()).slice(0, 2000)
+    const decoded = errorBodySchema.safeParse(JSON.parse(body))
+
+    if (!decoded.success) return body.slice(0, 200)
+
+    const { error } = decoded.data
+
+    return (typeof error === 'string' ? error : (error.message ?? '')).slice(
+      0,
+      200,
+    )
+  } catch {
+    return ''
+  }
+}
+
 export type ProviderRecord = Record<string, ProviderJson>
 
 export interface JsonRequest {
@@ -62,10 +88,12 @@ export async function postProviderJson(
   }
 
   if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined)
+    const detail = await readErrorDetail(response)
+
     throw new AiProviderError('http', 'Provider returned an error status', {
       providerId,
       status: response.status,
+      detail,
     })
   }
 
@@ -151,10 +179,13 @@ export async function* postProviderSse(
     }
 
     if (!response.ok || !response.body) {
+      const detail = response.ok ? '' : await readErrorDetail(response)
+
       await response.body?.cancel().catch(() => undefined)
       throw new AiProviderError('http', 'Provider returned an error status', {
         providerId,
         status: response.status,
+        detail,
       })
     }
 

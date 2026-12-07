@@ -85,7 +85,9 @@ export function resolveProvider(
     )
   }
 
-  const apiKey = profile.apiKeyEnv ? process.env[profile.apiKeyEnv] : undefined
+  const apiKey = profile.apiKeyEnv
+    ? process.env[profile.apiKeyEnv]?.trim().replace(/^(["'])(.*)\1$/, '$2')
+    : undefined
 
   return {
     provider: createModelProvider(profile, apiKey, deps),

@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 
+import type { ProjectListCol } from '#/components/projects/project-list'
 import {
   ProjectList,
   ProjectListFailure,
@@ -21,6 +22,14 @@ import { useUserNames } from '#/lib/user-names'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
+import { hasCapability } from '#/lib/capability'
+import {
+  FileRowMenu,
+  RenameFileDialog,
+  UploadFilesButton,
+  useFileActions,
+} from './-files-actions'
+import type { ProjectFile } from './-files-data'
 import { fetchProjectFilesPage, toFileDisplayRows } from './-files-data'
 
 export const Route = createFileRoute('/projects/$projectId/files')({
@@ -119,12 +128,19 @@ function ProjectFilesPage() {
 
 function ProjectFilesTab() {
   const { projectId } = Route.useParams()
+  const { context } = Route.useRouteContext()
   const { page: pageParam } = Route.useSearch()
   const page = pageParam ?? 1
+  const [showDeleted, setShowDeleted] = useState(false)
+  const [renaming, setRenaming] = useState<ProjectFile | null>(null)
+  const actions = useFileActions()
+  const view = showDeleted ? 'deleted' : 'current'
+  const canWrite = hasCapability(context.workspace?.role, 'record.create')
 
   const query = useQuery({
-    queryKey: ['ui-port', 'project-files', projectId, page],
-    queryFn: () => fetchProjectFilesPage(notebookDataClient, projectId, page),
+    queryKey: ['ui-port', 'project-files', projectId, page, view],
+    queryFn: () =>
+      fetchProjectFilesPage(notebookDataClient, projectId, page, view),
     enabled: projectId.length > 0,
     staleTime: 15_000,
   })
@@ -142,6 +158,71 @@ function ProjectFilesTab() {
   const display = useMemo(
     () => toFileDisplayRows(rows, userLabel),
     [rows, userLabel],
+  )
+
+  const { mutate: deleteFile } = actions.remove
+  const { mutate: restoreFile } = actions.restore
+
+  // One column list per view, so an open row menu survives the list refreshing.
+  const cols = useMemo<ProjectListCol<(typeof display)[number]>[]>(
+    () => [
+      {
+        key: 'name',
+        label: t('projects.projectFiles.columns.name'),
+        cell: (file) => (
+          <Link
+            to="/records/$recordId"
+            params={{ recordId: file.key }}
+            className="hover:underline"
+          >
+            {file.name}
+          </Link>
+        ),
+      },
+      {
+        key: 'kind',
+        label: t('projects.projectFiles.columns.kind'),
+        cell: (file) => file.kind,
+      },
+      {
+        key: 'size',
+        label: t('projects.projectFiles.columns.size'),
+        align: 'right',
+        cell: (file) => file.size,
+      },
+      {
+        key: 'uploadedBy',
+        label: t('projects.projectFiles.columns.uploadedBy'),
+        cell: (file) => file.uploadedBy,
+      },
+      {
+        key: 'uploaded',
+        label: t('projects.projectFiles.columns.uploaded'),
+        align: 'right',
+        className: 'text-fg-muted',
+        cell: (file) => file.uploaded,
+      },
+      ...(canWrite
+        ? [
+            {
+              key: 'actions',
+              label: t('projects.projectFiles.columns.actions'),
+              hideLabel: true,
+              align: 'right' as const,
+              cell: (file: (typeof display)[number]) => (
+                <FileRowMenu
+                  file={file.file}
+                  deleted={showDeleted}
+                  onRename={setRenaming}
+                  onDelete={deleteFile}
+                  onRestore={restoreFile}
+                />
+              ),
+            },
+          ]
+        : []),
+    ],
+    [canWrite, showDeleted, deleteFile, restoreFile],
   )
 
   if (query.isError) {
@@ -173,81 +254,79 @@ function ProjectFilesTab() {
   }
 
   return (
-    <ProjectList
-      title={t('projects.projectFiles.title')}
-      count={total}
-      cols={[
-        {
-          key: 'name',
-          label: t('projects.projectFiles.columns.name'),
-          cell: (file) => (
-            <Link
-              to="/records/$recordId"
-              params={{ recordId: file.key }}
-              className="hover:underline"
+    <>
+      <ProjectList
+        title={
+          showDeleted
+            ? t('projects.projectFiles.deletedTitle')
+            : t('projects.projectFiles.title')
+        }
+        count={total}
+        action={
+          <span className="flex items-center gap-3">
+            <button
+              type="button"
+              className="text-label text-link"
+              onClick={() => setShowDeleted((value) => !value)}
             >
-              {file.name}
-            </Link>
+              {showDeleted
+                ? t('projects.projectFiles.showCurrent')
+                : t('projects.projectFiles.showDeleted')}
+            </button>
+            {canWrite && !showDeleted ? (
+              <UploadFilesButton projectId={projectId} />
+            ) : null}
+          </span>
+        }
+        cols={cols}
+        rows={display}
+        mobile={display.map((file) => ({
+          key: file.key,
+          title: file.name,
+          meta: (
+            <>
+              <span className="mono">{file.id}</span> · {file.kind} ·{' '}
+              {file.size} · {file.uploaded}
+            </>
           ),
-        },
-        {
-          key: 'kind',
-          label: t('projects.projectFiles.columns.kind'),
-          cell: (file) => file.kind,
-        },
-        {
-          key: 'size',
-          label: t('projects.projectFiles.columns.size'),
-          align: 'right',
-          cell: (file) => file.size,
-        },
-        {
-          key: 'uploadedBy',
-          label: t('projects.projectFiles.columns.uploadedBy'),
-          cell: (file) => file.uploadedBy,
-        },
-        {
-          key: 'uploaded',
-          label: t('projects.projectFiles.columns.uploaded'),
-          align: 'right',
-          className: 'text-fg-muted',
-          cell: (file) => file.uploaded,
-        },
-      ]}
-      rows={display}
-      mobile={display.map((file) => ({
-        key: file.key,
-        title: file.name,
-        meta: (
-          <>
-            <span className="mono">{file.id}</span> · {file.kind} · {file.size}{' '}
-            · {file.uploaded}
-          </>
-        ),
-        link: { to: '/records/$recordId', params: { recordId: file.key } },
-      }))}
-      empty={{
-        icon: 'upload',
-        title: t('projects.projectFiles.empty.title'),
-        body: t('projects.projectFiles.empty.body'),
-      }}
-      footer={
-        total > PROJECT_LIST_PAGE_SIZE ? (
-          <Pager
-            page={page}
-            pageCount={pageCount}
-            start={start}
-            end={end}
-            total={total}
-            noun={t('projects.projectFiles.noun')}
-            linkFor={(next) => ({
-              to: '/projects/$projectId/files',
-              params: { projectId },
-              search: { page: next },
-            })}
-          />
-        ) : undefined
-      }
-    />
+          link: { to: '/records/$recordId', params: { recordId: file.key } },
+        }))}
+        empty={
+          showDeleted
+            ? {
+                icon: 'archive',
+                title: t('projects.projectFiles.empty.deletedTitle'),
+                body: t('projects.projectFiles.empty.deletedBody'),
+              }
+            : {
+                icon: 'upload',
+                title: t('projects.projectFiles.empty.title'),
+                body: t('projects.projectFiles.empty.body'),
+              }
+        }
+        footer={
+          total > PROJECT_LIST_PAGE_SIZE ? (
+            <Pager
+              page={page}
+              pageCount={pageCount}
+              start={start}
+              end={end}
+              total={total}
+              noun={t('projects.projectFiles.noun')}
+              linkFor={(next) => ({
+                to: '/projects/$projectId/files',
+                params: { projectId },
+                search: { page: next },
+              })}
+            />
+          ) : undefined
+        }
+      />
+      <RenameFileDialog
+        file={renaming}
+        actions={actions}
+        onClose={() => setRenaming(null)}
+      />
+    </>
   )
 }

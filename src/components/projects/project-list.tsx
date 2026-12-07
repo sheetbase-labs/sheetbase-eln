@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 
@@ -50,18 +51,24 @@ export function ProjectList<T extends { key: string }>({
   }
   footer?: React.ReactNode
 }) {
-  const columns: RegistryColumn<T>[] = cols.map((c) => ({
-    id: c.key,
-    header: c.hideLabel
-      ? () => <span className="sr-only">{c.label}</span>
-      : c.label,
-    enableHiding: !c.hideLabel,
-    cell: ({ row }) => c.cell(row.original),
-    meta: {
-      headerClassName: c.align === 'right' ? 'text-right' : undefined,
-      cellClassName: cn(c.align === 'right' && 'text-right', c.className),
-    },
-  }))
+  // Keep the column objects while `cols` is the same array, so a cell that
+  // holds its own state (an open menu) is not rebuilt by every parent render.
+  const columns = useMemo<RegistryColumn<T>[]>(
+    () =>
+      cols.map((c) => ({
+        id: c.key,
+        header: c.hideLabel
+          ? () => <span className="sr-only">{c.label}</span>
+          : c.label,
+        enableHiding: !c.hideLabel,
+        cell: ({ row }) => c.cell(row.original),
+        meta: {
+          headerClassName: c.align === 'right' ? 'text-right' : undefined,
+          cellClassName: cn(c.align === 'right' && 'text-right', c.className),
+        },
+      })),
+    [cols],
+  )
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-auto px-4 py-[22px] md:px-8">

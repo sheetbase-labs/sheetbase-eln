@@ -7,22 +7,28 @@ import {
 import { getFileType } from '#/components/reui/file-type-data'
 import { t } from '#/copy'
 
+interface FileObjectWire {
+  id: string
+  display_name: string
+  media_type: string | null
+  byte_size: number | null
+  status: string
+  version: number
+}
+
 interface FileRecordWire {
   id: string
   identifier: string
   title: string
   created_by_user_id: string | null
   created_at: string
+  file_objects: FileObjectWire[] | null
 }
 
-interface FileObjectWire {
-  record_id: string | null
-  display_name: string
-  media_type: string | null
-  byte_size: number | null
-}
+export type ProjectFileView = 'current' | 'deleted'
 
-interface ProjectFile {
+export interface ProjectFile {
+  /** The file's record, which every link to the file uses. */
   id: string
   identifier: string
   name: string
@@ -30,6 +36,11 @@ interface ProjectFile {
   byteSize: number | null
   uploadedBy: string | null
   uploadedAt: string
+
+  /** The file version the next rename, delete or restore applies to. */
+  fileId: string | null
+  version: number | null
+  status: string
 }
 
 export interface ProjectFileDisplayRow {
@@ -40,6 +51,7 @@ export interface ProjectFileDisplayRow {
   size: string
   uploadedBy: string
   uploaded: string
+  file: ProjectFile
 }
 
 export function toFileDisplayRows(
@@ -54,6 +66,7 @@ export function toFileDisplayRows(
     size: formatSize(file.byteSize),
     uploadedBy: file.uploadedBy ? userLabel(file.uploadedBy) : '—',
     uploaded: formatDate(file.uploadedAt),
+    file,
   }))
 }
 
@@ -63,40 +76,40 @@ export interface ProjectFilesPage {
   page: number
 }
 
-const FILE_FILTER = (projectId: string) =>
-  `project_id=eq.${encodeURIComponent(projectId)}&kind=eq.file&deleted_at=is.null`
+const OBJECT_STATUSES: Record<ProjectFileView, string> = {
+  current: 'in.(active,quarantined,missing)',
+  deleted: 'eq.deleted',
+}
+
+const FILE_FILTER = (projectId: string, view: ProjectFileView) =>
+  `project_id=eq.${encodeURIComponent(projectId)}&kind=eq.file&deleted_at=is.null` +
+  `&file_objects.status=${OBJECT_STATUSES[view]}`
+
+const OBJECT_COLUMNS = 'id,display_name,media_type,byte_size,status,version'
 
 export async function fetchProjectFilesPage(
   client: DataClient,
   projectId: string,
   page: number,
+  view: ProjectFileView = 'current',
 ): Promise<ProjectFilesPage> {
-  const filter = FILE_FILTER(projectId)
+  const filter = FILE_FILTER(projectId, view)
   const offset = projectPageOffset(page)
 
   const [records, total] = await Promise.all([
     client.list<FileRecordWire>(
       'records',
       `?${filter}&order=created_at.desc,id.asc&limit=${PROJECT_LIST_PAGE_SIZE}&offset=${offset}` +
-        `&select=id,identifier,title,created_by_user_id,created_at`,
+        `&select=id,identifier,title,created_by_user_id,created_at,file_objects!inner(${OBJECT_COLUMNS})`,
     ),
-    client.count('records', `?${filter}`),
+    client.count('records', `?${filter}&select=id,file_objects!inner(id)`),
   ])
 
-  if (records.length === 0) return { rows: [], total, page }
-
-  const ids = records.map((record) => record.id)
-
-  const objects = await client.list<FileObjectWire>(
-    'file_objects',
-    `?record_id=in.(${ids.map(encodeURIComponent).join(',')})` +
-      `&select=record_id,display_name,media_type,byte_size`,
-  )
-
-  const byRecord = new Map(objects.map((object) => [object.record_id, object]))
-
   const rows = records.map((record) => {
-    const object = byRecord.get(record.id)
+    // A file with several versions is shown as its newest one.
+    const object = [...(record.file_objects ?? [])]
+      .sort((a, b) => b.version - a.version)
+      .at(0)
 
     return {
       id: record.id,
@@ -106,10 +119,45 @@ export async function fetchProjectFilesPage(
       byteSize: object?.byte_size ?? null,
       uploadedBy: record.created_by_user_id,
       uploadedAt: record.created_at,
+      fileId: object?.id ?? null,
+      version: object?.version ?? null,
+      status: object?.status ?? 'active',
     }
   })
 
   return { rows, total, page }
+}
+
+export function renameProjectFile(
+  client: Pick<DataClient, 'rpc'>,
+  file: Pick<ProjectFile, 'fileId' | 'version'>,
+  name: string,
+) {
+  return client.rpc('rename_file', {
+    p_file_id: file.fileId,
+    p_expected_version: file.version,
+    p_display_name: name,
+  })
+}
+
+export function deleteProjectFile(
+  client: Pick<DataClient, 'rpc'>,
+  file: Pick<ProjectFile, 'fileId' | 'version'>,
+) {
+  return client.rpc('delete_file', {
+    p_file_id: file.fileId,
+    p_expected_version: file.version,
+  })
+}
+
+export function restoreProjectFile(
+  client: Pick<DataClient, 'rpc'>,
+  file: Pick<ProjectFile, 'fileId' | 'version'>,
+) {
+  return client.rpc('restore_file', {
+    p_file_id: file.fileId,
+    p_expected_version: file.version,
+  })
 }
 
 function formatSize(bytes: number | null): string {

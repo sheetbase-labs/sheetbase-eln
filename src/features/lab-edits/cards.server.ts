@@ -253,8 +253,12 @@ const specs = [
 
       const lower = norm(input.schedule)
 
+      const normed = rows.map((row) => ({ row, title: norm(row.title) }))
+
       const found = pick(
-        rows.filter((row) => norm(row.title).includes(lower)),
+        normed
+          .filter((entry) => entry.title.includes(lower))
+          .map((entry) => entry.row),
         input.schedule,
         'repeating booking or experiment',
         (row) => row.title,

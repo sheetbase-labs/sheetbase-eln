@@ -104,20 +104,81 @@ function linesFromItems(items: readonly ShipmentItem[]): ManifestLine[] {
   }))
 }
 
-/** The new-shipment form, and with `editing` the same form filled in from a shipment that has not arrived. */
-function NewShipmentForm({
-  onClose,
-  onBack,
-  editing,
-}: {
-  onClose: () => void
-  onBack?: () => void
-  editing?: { shipment: ShipmentRow; items: readonly ShipmentItem[] }
-}) {
+interface ShipmentValues {
+  counterparty: string
+  carrier: string
+  trackingReference: string
+  expectedOn: string
+  notes: string
+  direction: ShipmentDirection
+  projectId: string | null
+  lines: ManifestLine[]
+  manifestOpen: boolean
+}
+
+async function persistShipment(
+  shipment: ShipmentRow | undefined,
+  values: ShipmentValues,
+  send: boolean,
+): Promise<ShipmentRow> {
+  const { direction, projectId, manifestOpen, lines, ...text } = values
+
+  if (shipment) {
+    return updateShipment(client, {
+      shipmentId: shipment.id,
+      ...text,
+      lines: manifestOpen ? lines : null,
+    })
+  }
+
+  const created = await createShipment(client, {
+    direction,
+    ...text,
+    projectId,
+    lines,
+  })
+
+  if (send) {
+    await markShipmentInTransit(client, {
+      shipmentId: created.id,
+      shippedOn: '',
+      carrier: '',
+      trackingReference: '',
+      expectedOn: '',
+    })
+  }
+
+  return created
+}
+
+function useSaveShipment(
+  shipment: ShipmentRow | undefined,
+  onClose: () => void,
+  values: () => ShipmentValues,
+) {
   const queryClient = useQueryClient()
-  const projects = useRecordModelProjects().data ?? []
+
+  return useMutation({
+    mutationFn: (send: boolean) => persistShipment(shipment, values(), send),
+    onSuccess: (created) => {
+      void queryClient.invalidateQueries({ queryKey: shipmentKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['work-items'] })
+      toast.success(
+        t(shipment ? 'shipments.form.updated' : 'shipments.form.created', {
+          reference: shipmentReference(created.number),
+        }),
+      )
+      onClose()
+    },
+    onError: (e) => toast.error(messageOf(e, t('shipments.form.couldNotSave'))),
+  })
+}
+
+function useShipmentFields(editing?: {
+  shipment: ShipmentRow
+  items: readonly ShipmentItem[]
+}) {
   const shipment = editing?.shipment
-  const manifestOpen = !shipment || shipment.status === 'draft'
 
   const [direction, setDirection] = useState<ShipmentDirection>(
     shipment?.direction ?? 'outbound',
@@ -138,6 +199,227 @@ function NewShipmentForm({
     linesFromItems(editing?.items ?? []),
   )
 
+  return {
+    direction,
+    setDirection,
+    counterparty,
+    setCounterparty,
+    carrier,
+    setCarrier,
+    tracking,
+    setTracking,
+    expectedOn,
+    setExpectedOn,
+    projectId,
+    setProjectId,
+    notes,
+    setNotes,
+    lines,
+    setLines,
+  }
+}
+
+function ManifestEditor({
+  lines,
+  setLines,
+  onPick,
+}: {
+  lines: ManifestLine[]
+  setLines: React.Dispatch<React.SetStateAction<ManifestLine[]>>
+  onPick: () => void
+}) {
+  function updateLine(key: string, patch: Partial<ManifestLine>) {
+    setLines((current) =>
+      current.map((line) => (line.key === key ? { ...line, ...patch } : line)),
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-label font-medium text-fg">
+          {t('shipments.form.manifest')}
+        </span>
+        <Button size="sm" onClick={onPick}>
+          {t('shipments.form.addRecords')}
+        </Button>
+        <Button size="sm" onClick={() => setLines((c) => [...c, blankLine()])}>
+          {t('shipments.form.addLine')}
+        </Button>
+      </div>
+      <TableBox>
+        <Table aria-label={t('shipments.form.manifest')}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('shipments.form.lineName')}</TableHead>
+              <TableHead className="w-24">
+                {t('shipments.form.lineQuantity')}
+              </TableHead>
+              <TableHead className="w-24">
+                {t('shipments.form.lineUnit')}
+              </TableHead>
+              <TableHead>{t('shipments.form.lineNote')}</TableHead>
+              <TableHead className="w-20" />
+            </TableRow>
+          </TableHeader>
+          <TableBody empty={t('shipments.form.emptyManifest')} colSpan={5}>
+            {lines.map((line) => (
+              <TableRow key={line.key}>
+                <TableCell>
+                  {line.record_id ? (
+                    <span className="flex items-baseline gap-2">
+                      <span className="mono text-fg-muted">
+                        {line.identifier}
+                      </span>
+                      <span className="truncate">{line.title}</span>
+                    </span>
+                  ) : (
+                    <Input
+                      aria-label={t('shipments.form.lineName')}
+                      value={line.title}
+                      onChange={(e) =>
+                        updateLine(line.key, { title: e.target.value })
+                      }
+                    />
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Input
+                    aria-label={t('shipments.form.lineQuantity')}
+                    inputMode="decimal"
+                    value={line.quantity}
+                    onChange={(e) =>
+                      updateLine(line.key, { quantity: e.target.value })
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    aria-label={t('shipments.form.lineUnit')}
+                    value={line.unit}
+                    onChange={(e) =>
+                      updateLine(line.key, { unit: e.target.value })
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    aria-label={t('shipments.form.lineNote')}
+                    value={line.note}
+                    onChange={(e) =>
+                      updateLine(line.key, { note: e.target.value })
+                    }
+                  />
+                </TableCell>
+                <TableCell>
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    onClick={() =>
+                      setLines((c) => c.filter((l) => l.key !== line.key))
+                    }
+                  >
+                    {t('shipments.form.remove')}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableBox>
+    </div>
+  )
+}
+
+function ShipmentFormFooter({
+  editing,
+  onBack,
+  saving,
+  canSend,
+  outbound,
+  submit,
+}: {
+  editing: boolean
+  onBack?: () => void
+  saving: boolean
+  canSend: boolean
+  outbound: boolean
+  submit: (send: boolean) => void
+}) {
+  return (
+    <DialogFooter>
+      {editing ? (
+        <Button variant="quiet" onClick={onBack}>
+          {t('shipments.form.cancel')}
+        </Button>
+      ) : (
+        <DialogClose render={<Button variant="quiet" />}>
+          {t('shipments.form.cancel')}
+        </DialogClose>
+      )}
+      {editing ? (
+        <Button
+          variant="primary"
+          disabled={saving}
+          onClick={() => submit(false)}
+        >
+          {saving
+            ? t('shipments.form.saving')
+            : t('shipments.form.saveChanges')}
+        </Button>
+      ) : (
+        <>
+          <Button disabled={saving} onClick={() => submit(false)}>
+            {saving ? t('shipments.form.saving') : t('shipments.form.save')}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={saving || !canSend}
+            onClick={() => submit(true)}
+          >
+            {outbound
+              ? t('shipments.form.saveAndSend')
+              : t('shipments.form.saveAndExpect')}
+          </Button>
+        </>
+      )}
+    </DialogFooter>
+  )
+}
+
+/** The new-shipment form, and with `editing` the same form filled in from a shipment that has not arrived. */
+function NewShipmentForm({
+  onClose,
+  onBack,
+  editing,
+}: {
+  onClose: () => void
+  onBack?: () => void
+  editing?: { shipment: ShipmentRow; items: readonly ShipmentItem[] }
+}) {
+  const projects = useRecordModelProjects().data ?? []
+  const shipment = editing?.shipment
+  const manifestOpen = !shipment || shipment.status === 'draft'
+
+  const {
+    direction,
+    setDirection,
+    counterparty,
+    setCounterparty,
+    carrier,
+    setCarrier,
+    tracking,
+    setTracking,
+    expectedOn,
+    setExpectedOn,
+    projectId,
+    setProjectId,
+    notes,
+    setNotes,
+    lines,
+    setLines,
+  } = useShipmentFields(editing)
+
   const [picking, setPicking] = useState(false)
   const [interacted, setInteracted] = useState(false)
 
@@ -145,67 +427,23 @@ function NewShipmentForm({
     ? null
     : t('shipments.form.counterpartyRequired')
 
-  const save = useMutation({
-    mutationFn: async (send: boolean) => {
-      if (shipment) {
-        return updateShipment(client, {
-          shipmentId: shipment.id,
-          counterparty: counterparty.trim(),
-          carrier,
-          trackingReference: tracking,
-          expectedOn: expectedOn ?? '',
-          notes,
-          lines: manifestOpen ? lines : null,
-        })
-      }
-
-      const created = await createShipment(client, {
-        direction,
-        counterparty: counterparty.trim(),
-        carrier,
-        trackingReference: tracking,
-        expectedOn: expectedOn ?? '',
-        notes,
-        projectId: projectId || null,
-        lines,
-      })
-
-      if (send) {
-        await markShipmentInTransit(client, {
-          shipmentId: created.id,
-          shippedOn: '',
-          carrier: '',
-          trackingReference: '',
-          expectedOn: '',
-        })
-      }
-
-      return created
-    },
-    onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: shipmentKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] })
-      toast.success(
-        t(shipment ? 'shipments.form.updated' : 'shipments.form.created', {
-          reference: shipmentReference(created.number),
-        }),
-      )
-      onClose()
-    },
-    onError: (e) => toast.error(messageOf(e, t('shipments.form.couldNotSave'))),
-  })
+  const save = useSaveShipment(shipment, onClose, () => ({
+    counterparty: counterparty.trim(),
+    carrier,
+    trackingReference: tracking,
+    expectedOn: expectedOn ?? '',
+    notes,
+    direction,
+    projectId: projectId || null,
+    lines,
+    manifestOpen,
+  }))
 
   function submit(send: boolean) {
     setInteracted(true)
 
     if (counterpartyError || save.isPending) return
     save.mutate(send)
-  }
-
-  function update(key: string, patch: Partial<ManifestLine>) {
-    setLines((current) =>
-      current.map((line) => (line.key === key ? { ...line, ...patch } : line)),
-    )
   }
 
   return (
@@ -290,107 +528,11 @@ function NewShipmentForm({
             />
           </Field>
           {manifestOpen ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex-1 text-label font-medium text-fg">
-                  {t('shipments.form.manifest')}
-                </span>
-                <Button size="sm" onClick={() => setPicking(true)}>
-                  {t('shipments.form.addRecords')}
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => setLines((c) => [...c, blankLine()])}
-                >
-                  {t('shipments.form.addLine')}
-                </Button>
-              </div>
-              <TableBox>
-                <Table aria-label={t('shipments.form.manifest')}>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('shipments.form.lineName')}</TableHead>
-                      <TableHead className="w-24">
-                        {t('shipments.form.lineQuantity')}
-                      </TableHead>
-                      <TableHead className="w-24">
-                        {t('shipments.form.lineUnit')}
-                      </TableHead>
-                      <TableHead>{t('shipments.form.lineNote')}</TableHead>
-                      <TableHead className="w-20" />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody
-                    empty={t('shipments.form.emptyManifest')}
-                    colSpan={5}
-                  >
-                    {lines.map((line) => (
-                      <TableRow key={line.key}>
-                        <TableCell>
-                          {line.record_id ? (
-                            <span className="flex items-baseline gap-2">
-                              <span className="mono text-fg-muted">
-                                {line.identifier}
-                              </span>
-                              <span className="truncate">{line.title}</span>
-                            </span>
-                          ) : (
-                            <Input
-                              aria-label={t('shipments.form.lineName')}
-                              value={line.title}
-                              onChange={(e) =>
-                                update(line.key, { title: e.target.value })
-                              }
-                            />
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={t('shipments.form.lineQuantity')}
-                            inputMode="decimal"
-                            value={line.quantity}
-                            onChange={(e) =>
-                              update(line.key, { quantity: e.target.value })
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={t('shipments.form.lineUnit')}
-                            value={line.unit}
-                            onChange={(e) =>
-                              update(line.key, { unit: e.target.value })
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            aria-label={t('shipments.form.lineNote')}
-                            value={line.note}
-                            onChange={(e) =>
-                              update(line.key, { note: e.target.value })
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            size="sm"
-                            variant="quiet"
-                            onClick={() =>
-                              setLines((c) =>
-                                c.filter((l) => l.key !== line.key),
-                              )
-                            }
-                          >
-                            {t('shipments.form.remove')}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableBox>
-            </div>
+            <ManifestEditor
+              lines={lines}
+              setLines={setLines}
+              onPick={() => setPicking(true)}
+            />
           ) : (
             <p className="m-0 text-label text-fg-muted">
               {t('shipments.form.manifestFixed')}
@@ -398,45 +540,14 @@ function NewShipmentForm({
           )}
         </div>
       </DialogBody>
-      <DialogFooter>
-        {shipment ? (
-          <Button variant="quiet" onClick={onBack}>
-            {t('shipments.form.cancel')}
-          </Button>
-        ) : (
-          <DialogClose render={<Button variant="quiet" />}>
-            {t('shipments.form.cancel')}
-          </DialogClose>
-        )}
-        {shipment ? (
-          <Button
-            variant="primary"
-            disabled={save.isPending}
-            onClick={() => submit(false)}
-          >
-            {save.isPending
-              ? t('shipments.form.saving')
-              : t('shipments.form.saveChanges')}
-          </Button>
-        ) : (
-          <>
-            <Button disabled={save.isPending} onClick={() => submit(false)}>
-              {save.isPending
-                ? t('shipments.form.saving')
-                : t('shipments.form.save')}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={save.isPending || lines.length === 0}
-              onClick={() => submit(true)}
-            >
-              {direction === 'outbound'
-                ? t('shipments.form.saveAndSend')
-                : t('shipments.form.saveAndExpect')}
-            </Button>
-          </>
-        )}
-      </DialogFooter>
+      <ShipmentFormFooter
+        editing={Boolean(shipment)}
+        onBack={onBack}
+        saving={save.isPending}
+        canSend={lines.length > 0}
+        outbound={direction === 'outbound'}
+        submit={submit}
+      />
       <RecordPickerDialog
         open={picking}
         onOpenChange={setPicking}

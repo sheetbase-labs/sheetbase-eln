@@ -312,7 +312,6 @@ export function InstrumentRecord({
           instrument={i}
           userLabel={names.userLabel}
           week={weekRows}
-          canEdit={canManageInstruments && !i.retiredAt}
         />
       }
       overlays={

@@ -7,6 +7,14 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
+import { RecordPickerDialog } from '#/components/record-picker/record-picker'
+import { IconButton } from '#/components/ui/icon-button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { ConfirmPrompt } from '#/components/ui/confirm-prompt'
 import {
   Dialog,
@@ -27,6 +35,7 @@ import { formatDate } from '#/lib/format-date'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
   applyRetention,
+  addRecordsToLegalHold,
   createLegalHold,
   fetchDueRecords,
   fetchHoldCounts,
@@ -146,9 +155,26 @@ export function RetentionPanel({
   const [placing, setPlacing] = useState(false)
   const [confirmingArchive, setConfirmingArchive] = useState(false)
   const [releasing, setReleasing] = useState<LegalHold | null>(null)
+  const [adding, setAdding] = useState<LegalHold | null>(null)
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: qualityKeys.all })
+
+  const addRecords = useMutation({
+    mutationFn: (input: { hold: LegalHold; recordIds: string[] }) =>
+      addRecordsToLegalHold(client, input.hold.id, input.recordIds),
+    onSuccess: (count, input) => {
+      void refresh()
+      toast.success(
+        t('quality.retention.holds.recordsAdded', {
+          count,
+          name: input.hold.name,
+        }),
+      )
+    },
+    onError: (e) =>
+      toast.error(messageOf(e, t('quality.retention.holds.couldNotAdd'))),
+  })
 
   const archive = useMutation({
     mutationFn: () => applyRetention(client),
@@ -295,6 +321,7 @@ export function RetentionPanel({
           counts={counts}
           canManage={canManage}
           onRelease={setReleasing}
+          onAdd={setAdding}
           modelName={modelName}
           projectName={projectName}
         />
@@ -327,6 +354,25 @@ export function RetentionPanel({
           onClose={() => setConfirmingArchive(false)}
         />
       ) : null}
+      <RecordPickerDialog
+        open={adding !== null}
+        onOpenChange={(open) => (open ? undefined : setAdding(null))}
+        title={t('quality.retention.holds.addTitle', {
+          name: adding?.name ?? '',
+        })}
+        multiple
+        confirmLabel={(count) =>
+          t('quality.retention.holds.addConfirm', { count })
+        }
+        onPick={(items) =>
+          adding
+            ? addRecords.mutate({
+                hold: adding,
+                recordIds: items.map((item) => item.id),
+              })
+            : undefined
+        }
+      />
       {releasing ? (
         <ReleaseHoldDialog
           hold={releasing}
@@ -450,6 +496,7 @@ function LegalHoldsTable({
   counts,
   canManage,
   onRelease,
+  onAdd,
   modelName,
   projectName,
 }: {
@@ -457,6 +504,7 @@ function LegalHoldsTable({
   counts: Awaited<ReturnType<typeof fetchHoldCounts>> | undefined
   canManage: boolean
   onRelease: (hold: LegalHold) => void
+  onAdd: (hold: LegalHold) => void
   modelName: (key: string) => string
   projectName: (id: string | null) => string
 }) {
@@ -470,7 +518,7 @@ function LegalHoldsTable({
       accessorFn: (hold) => hold.name,
       cell: ({ row }) => (
         <span
-          className="block max-w-[16rem] truncate font-medium text-fg"
+          className="block max-w-[10rem] truncate font-medium text-fg"
           title={row.original.reason ?? undefined}
         >
           {row.original.name}
@@ -485,7 +533,7 @@ function LegalHoldsTable({
         const text = holdCoverage(row.original, modelName, projectName)
 
         return (
-          <span className="block max-w-[22rem] truncate" title={text}>
+          <span className="block max-w-[12rem] truncate" title={text}>
             {text}
           </span>
         )
@@ -526,9 +574,29 @@ function LegalHoldsTable({
       meta: { headerClassName: 'text-right', cellClassName: 'text-right' },
       cell: ({ row }) =>
         canManage && !row.original.released_at ? (
-          <Button size="sm" onClick={() => onRelease(row.original)}>
-            {t('quality.retention.holds.release')}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <IconButton
+                  label={t('quality.retention.holds.moreFor', {
+                    name: row.original.name,
+                  })}
+                  icon="more"
+                />
+              }
+            />
+            <DropdownMenuContent align="end" className="w-[200px]">
+              <DropdownMenuItem icon="plus" onClick={() => onAdd(row.original)}>
+                {t('quality.retention.holds.addRecords')}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                icon="undo"
+                onClick={() => onRelease(row.original)}
+              >
+                {t('quality.retention.holds.release')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null,
     },
   ]

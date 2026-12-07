@@ -496,6 +496,17 @@ export async function releaseLegalHold(
   })
 }
 
+export async function addRecordsToLegalHold(
+  client: DataClient,
+  holdId: string,
+  recordIds: string[],
+): Promise<number> {
+  return client.rpc<number>('add_records_to_legal_hold', {
+    p_hold_id: holdId,
+    p_record_ids: recordIds,
+  })
+}
+
 export async function isRecordOnHold(
   client: DataClient,
   recordId: string,

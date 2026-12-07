@@ -193,6 +193,17 @@ export async function deleteWorkspaceGroup(
   await client.rpc('delete_workspace_group', { p_group_id: groupId })
 }
 
+export async function renameWorkspaceGroup(
+  client: DataClient,
+  groupId: string,
+  name: string,
+): Promise<void> {
+  await client.rpc('rename_workspace_group', {
+    p_group_id: groupId,
+    p_name: name.trim(),
+  })
+}
+
 export async function setWorkspaceGroupMember(
   client: DataClient,
   input: {

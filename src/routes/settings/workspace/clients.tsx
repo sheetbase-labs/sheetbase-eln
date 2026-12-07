@@ -7,7 +7,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Field, Input } from '#/components/ui/input'
+import { Checkbox } from '#/components/ui/checkbox'
+import { Field, FieldRow, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { Muted, Section } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -36,6 +37,8 @@ import {
   fetchClientList,
   fetchClientPortalPreview,
   fetchClientShares,
+  renameClientOrganisation,
+  setClientArchived,
   fetchRecordsByIds,
   fetchShareableRecords,
   isShareableStatus,
@@ -64,10 +67,13 @@ function ClientsSettings() {
   const canManage = canManageSettings(context.workspace, 'clients')
   const [picked, setPicked] = useState<string | null>(null)
   const [previewing, setPreviewing] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
 
   const clients = useQuery({
-    queryKey: clientSharingKeys.clients(workspaceId),
-    queryFn: () => fetchClientList(dataClient, workspaceId),
+    queryKey: showArchived
+      ? clientSharingKeys.clientsAll(workspaceId)
+      : clientSharingKeys.clients(workspaceId),
+    queryFn: () => fetchClientList(dataClient, workspaceId, showArchived),
     enabled: Boolean(workspaceId) && canManage,
   })
 
@@ -118,24 +124,35 @@ function ClientsSettings() {
           />
         ) : (
           <>
-            <Field
-              label={t('settings.clients.client')}
-              className="w-80 max-w-full"
-            >
-              <Select
-                value={selected?.id ?? ''}
-                onChange={(e) => {
-                  setPicked(e.target.value)
-                  setPreviewing(false)
-                }}
+            <FieldRow>
+              <Field
+                label={t('settings.clients.client')}
+                className="w-80 max-w-full"
               >
-                {list.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} · {c.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+                <Select
+                  value={selected?.id ?? ''}
+                  onChange={(e) => {
+                    setPicked(e.target.value)
+                    setPreviewing(false)
+                  }}
+                >
+                  {list.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} · {c.name}
+                      {c.archivedAt ? t('settings.clients.archivedSuffix') : ''}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <ClientActions workspaceId={workspaceId} client={selected} />
+              <label className="flex items-center gap-2 pb-2 text-label">
+                <Checkbox
+                  checked={showArchived}
+                  onCheckedChange={(checked) => setShowArchived(checked)}
+                />
+                {t('settings.clients.showArchived')}
+              </label>
+            </FieldRow>
             <ClientSharingPanel
               workspaceId={workspaceId}
               client={selected}
@@ -145,6 +162,108 @@ function ClientsSettings() {
           </>
         )}
       </SettingsBody>
+    </>
+  )
+}
+
+function ClientActions({
+  workspaceId,
+  client,
+}: {
+  workspaceId: string
+  client: Awaited<ReturnType<typeof fetchClientList>>[number] | null
+}) {
+  const queryClient = useQueryClient()
+  const [renaming, setRenaming] = useState(false)
+  const [name, setName] = useState('')
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const refresh = () =>
+    queryClient.invalidateQueries({
+      queryKey: ['client-sharing', workspaceId, 'clients'],
+    })
+
+  const rename = useMutation({
+    mutationFn: () =>
+      renameClientOrganisation(dataClient, client?.id ?? '', name),
+    onSuccess: () => {
+      void refresh()
+      toast(t('settings.clients.renamedToast'))
+      setRenaming(false)
+    },
+    onError: (error) => setServerError(errorMessage(error)),
+  })
+
+  const archive = useMutation({
+    mutationFn: (archived: boolean) =>
+      setClientArchived(dataClient, client?.id ?? '', archived),
+    onSuccess: (_result, archived) => {
+      void refresh()
+      toast(
+        archived
+          ? t('settings.clients.archivedToast')
+          : t('settings.clients.restoredToast'),
+      )
+    },
+    onError: (error) =>
+      toast.error(t('settings.clients.couldChangeToast'), {
+        description: errorMessage(error),
+      }),
+  })
+
+  if (!client) return null
+  const archived = Boolean(client.archivedAt)
+
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setName(client.name)
+          setServerError(null)
+          setRenaming(true)
+        }}
+      >
+        {t('settings.clients.rename')}
+      </Button>
+      <Button
+        disabled={archive.isPending}
+        onClick={() => archive.mutate(!archived)}
+      >
+        {archived
+          ? t('settings.clients.restore')
+          : t('settings.clients.archive')}
+      </Button>
+      <Dialog open={renaming} onOpenChange={setRenaming}>
+        <DialogContent className="w-[min(480px,calc(100vw-32px))]">
+          <DialogHeader title={t('settings.clients.renameTitle')} />
+          <DialogBody>
+            <Field label={t('settings.clients.name')} required>
+              <Input
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
+            {serverError ? <Notice tone="bad">{serverError}</Notice> : null}
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose render={<Button type="button" />}>
+              {t('common.actions.cancel')}
+            </DialogClose>
+            <Button
+              variant="primary"
+              disabled={
+                rename.isPending ||
+                !validClientName(name) ||
+                name.trim() === client.name
+              }
+              onClick={() => rename.mutate()}
+            >
+              {t('settings.clients.rename')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

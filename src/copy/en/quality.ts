@@ -140,6 +140,18 @@ export const quality = {
       confirm: 'Archive every record listed here? Held records are skipped.',
     },
     holds: {
+      addRecords: 'Add records',
+      moreFor: 'More for {name}',
+      addTitle: 'Add records to {name}',
+      addConfirm: {
+        one: 'Add {count} record',
+        other: 'Add {count} records',
+      },
+      recordsAdded: {
+        one: '{count} record added to {name}',
+        other: '{count} records added to {name}',
+      },
+      couldNotAdd: 'Couldn’t add the records',
       title: 'Legal holds',
       intro:
         'A hold freezes records. While it is in place nobody can archive or delete them, whatever their role and whatever a retention rule says.',

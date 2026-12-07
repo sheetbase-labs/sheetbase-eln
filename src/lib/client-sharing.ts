@@ -10,6 +10,7 @@ export interface ClientSummary {
   id: string
   code: string
   name: string
+  archivedAt?: string | null
 }
 
 export interface ClientShare {
@@ -34,6 +35,8 @@ export function isShareableStatus(kind: string, status: string): boolean {
 export const clientSharingKeys = {
   clients: (workspaceId: string) =>
     ['client-sharing', workspaceId, 'clients'] as const,
+  clientsAll: (workspaceId: string) =>
+    ['client-sharing', workspaceId, 'clients', 'all'] as const,
   shares: (clientId: string) => ['client-sharing', 'shares', clientId] as const,
   shareable: (workspaceId: string, clientId: string) =>
     ['client-sharing', workspaceId, 'shareable', clientId] as const,
@@ -50,11 +53,44 @@ export function validClientName(raw: string): string | null {
 export async function fetchClientList(
   client: DataClient,
   workspaceId: string,
+  includeArchived = false,
 ): Promise<ClientSummary[]> {
-  return client.list<ClientSummary>(
+  const rows = await client.list<{
+    id: string
+    code: string
+    name: string
+    archived_at: string | null
+  }>(
     'clients',
-    `?workspace_id=eq.${encodeURIComponent(workspaceId)}&archived_at=is.null&select=id,code,name&order=code.asc`,
+    `?workspace_id=eq.${encodeURIComponent(workspaceId)}${includeArchived ? '' : '&archived_at=is.null'}&select=id,code,name,archived_at&order=code.asc`,
   )
+
+  return rows.map(({ archived_at, ...row }) => ({
+    ...row,
+    archivedAt: archived_at,
+  }))
+}
+
+export async function renameClientOrganisation(
+  client: DataClient,
+  clientId: string,
+  name: string,
+): Promise<void> {
+  const valid = validClientName(name)
+
+  if (!valid) throw new Error('Enter a client name of up to 200 characters.')
+  await client.rpc('rename_client', { p_client_id: clientId, p_name: valid })
+}
+
+export async function setClientArchived(
+  client: DataClient,
+  clientId: string,
+  archived: boolean,
+): Promise<void> {
+  await client.rpc('set_client_archived', {
+    p_client_id: clientId,
+    p_archived: archived,
+  })
 }
 
 export async function createClientOrganisation(

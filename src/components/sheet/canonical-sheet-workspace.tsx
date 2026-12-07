@@ -1554,7 +1554,9 @@ function useCanonicalWorkspaceSession({
    * one save. On fixed columns, paste what fits and say what was left out.
    */
   const presentationRef = useRef(presentation)
-  presentationRef.current = presentation
+  useLayoutEffect(() => {
+    presentationRef.current = presentation
+  })
 
   const handlePasteOverflow = useCallback(
     (info: {

@@ -2463,9 +2463,9 @@ export const notebook = {
       other: 'Pasted {rows} and added {count} columns.',
     },
     pasteColumnsLeftOut: {
-      one: '{count} pasted column did not fit this sheet’s fixed columns and was left out.',
+      one: '{count} pasted column didn’t fit this sheet’s fixed columns and was left out.',
       other:
-        '{count} pasted columns did not fit this sheet’s fixed columns and were left out.',
+        '{count} pasted columns didn’t fit this sheet’s fixed columns and were left out.',
     },
     newLocalColumns: {
       one: '{count} new local column',

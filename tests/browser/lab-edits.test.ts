@@ -16,6 +16,7 @@ async function rows<T>(sql: string, params: unknown[]): Promise<T[]> {
   const db = new Client({
     connectionString: process.env.MIGRATION_DATABASE_URL,
   })
+
   await db.connect()
 
   try {
@@ -51,6 +52,7 @@ test('a room is added, renamed, archived and restored from settings', async ({
 }) => {
   const code = `R${randomUUID().slice(0, 6)}`
   const name = `Cold room ${code}`
+
   const state = () =>
     rows<{ name: string; status: string; resource_type: string }>(
       'select name, status, resource_type from api.calendar_resources where code = $1',
@@ -102,6 +104,7 @@ test('an instrument’s details are edited from its page', async ({ page }) => {
     'select id, name, vendor from api.instruments where retired_at is null order by created_at limit 1',
     [],
   )
+
   const vendor = `Maker ${randomUUID().slice(0, 6)}`
 
   try {
@@ -137,7 +140,9 @@ test('a record gains and loses an also-known-as name', async ({ page }) => {
     "select id from api.records where kind = 'sample' limit 1",
     [],
   )
+
   const alias = `OLD-${randomUUID().slice(0, 6)}`
+
   const stored = () =>
     rows<{ alias: string }>(
       'select alias from api.record_aliases where record_id = $1 and alias = $2',
@@ -200,10 +205,12 @@ test('a repeating booking is edited and its upcoming bookings are made again', a
   page,
 }) => {
   const title = `Weekly ${randomUUID().slice(0, 6)}`
+
   const [instrument] = await rows<{ id: string }>(
     'select id from api.instruments where retired_at is null and out_of_service_at is null order by created_at limit 1',
     [],
   )
+
   const start = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)
 
   await page.goto('/schedule')
@@ -243,4 +250,88 @@ test('a repeating booking is edited and its upcoming bookings are made again', a
   await expect
     .poll(schedule)
     .toEqual([{ title: `${title} B`, interval_count: 1, max_occurrences: 40 }])
+})
+
+test('a box position is set aside, freed, and a sample is taken out of its position', async ({
+  page,
+}) => {
+  const [box] = await rows<{ id: string }>(
+    "select id from api.storage_boxes where name = 'Box 15'",
+    [],
+  )
+
+  const position = (label: string) =>
+    rows<{ status: string; occupied_record_id: string | null }>(
+      'select status, occupied_record_id from api.storage_positions where box_id = $1 and label = $2',
+      [box.id, label],
+    )
+
+  await page.goto('/settings/lab/storage')
+  await waitForHydration(page)
+  await page.getByText('Fridge F-2', { exact: true }).click()
+  await page.keyboard.press('ArrowRight')
+  await page.getByText('Shelf 3', { exact: true }).click()
+  await page.keyboard.press('ArrowRight')
+  await page.getByText('Rack 1', { exact: true }).click()
+  await page.keyboard.press('ArrowRight')
+  await page.getByText('Box 15', { exact: true }).click()
+
+  await page.getByRole('button', { name: 'Position B1' }).click()
+  await page.getByRole('menuitem', { name: 'Set aside (quarantined)' }).click()
+  await expect
+    .poll(async () => (await position('B1'))[0].status)
+    .toBe('quarantined')
+
+  await page.getByRole('button', { name: 'Position B1' }).click()
+  await page.getByRole('menuitem', { name: 'Mark available' }).click()
+  await expect
+    .poll(async () => (await position('B1'))[0].status)
+    .toBe('available')
+
+  const [taken] = await position('A1')
+  expect(taken.status).toBe('occupied')
+
+  await page.getByRole('button', { name: /^Position A1/ }).click()
+  await page.getByRole('menuitem', { name: /^Take .* out$/ }).click()
+  await page.getByRole('button', { name: 'Take out', exact: true }).click()
+  await expect
+    .poll(async () => (await position('A1'))[0])
+    .toEqual({ status: 'available', occupied_record_id: null })
+})
+
+test('a plate layout is saved from the new run dialog and starts the next one', async ({
+  page,
+}) => {
+  const name = `Layout ${randomUUID().slice(0, 6)}`
+
+  const text =
+    'well,role,sample,concentration,unit,dilution\nA1,negative,,,,\nA2,positive,,,,'
+
+  const stored = () =>
+    rows<{ name: string }>(
+      'select name from api.plate_layout_templates where name = $1',
+      [name],
+    )
+
+  await page.goto('/plates')
+  await waitForHydration(page)
+  await page.getByRole('button', { name: 'New plate run' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'New plate run' })
+  await dialog.locator('select').first().selectOption({ index: 1 })
+  await dialog.locator('textarea[rows="3"]').fill(text)
+  await dialog.getByRole('button', { name: 'Save this layout' }).click()
+  await dialog.getByRole('textbox', { name: 'Layout name' }).fill(name)
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(stored).toEqual([{ name }])
+
+  await page.reload()
+  await waitForHydration(page)
+  await page.getByRole('button', { name: 'New plate run' }).click()
+
+  const next = page.getByRole('dialog', { name: 'New plate run' })
+  await next
+    .getByRole('combobox', { name: 'Start from a saved layout' })
+    .selectOption({ label: name })
+  await expect(next.locator('textarea[rows="3"]')).toHaveValue(text)
 })

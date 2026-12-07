@@ -13,7 +13,6 @@ export const studyKeys = {
   projects: (id: string) => ['studies', 'projects', id] as const,
   experiments: (id: string) => ['studies', 'experiments', id] as const,
   snapshots: (id: string) => ['studies', 'snapshots', id] as const,
-  projectChoices: ['studies', 'project-choices'] as const,
 }
 
 interface StudyWire {
@@ -246,18 +245,6 @@ export async function snapshotStudyPlan(
     p_study_record_id: studyId,
     p_reason: reason.trim() || null,
   })
-}
-
-export interface ProjectChoice {
-  id: string
-  title: string
-}
-
-export async function fetchProjectChoices(): Promise<ProjectChoice[]> {
-  return client.list<ProjectChoice>(
-    'projects',
-    '?archived_at=is.null&order=title.asc&limit=500&select=id,title',
-  )
 }
 
 export function studyWindow(study: Pick<Study, 'startsOn' | 'endsOn'>): string {

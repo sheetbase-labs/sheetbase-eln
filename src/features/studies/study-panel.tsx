@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useWritableProjects } from '#/components/projects/use-writable-projects'
 import { ExperimentPicker } from '#/components/record-picker/experiment-picker'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { Notice } from '#/components/ui/alert'
@@ -14,7 +15,6 @@ import { formatDate } from '#/lib/format-date'
 
 import {
   editStudy,
-  fetchProjectChoices,
   fetchStudyExperiments,
   fetchStudyProjects,
   fetchStudySnapshots,
@@ -135,12 +135,7 @@ function StudyProjects({
     queryFn: () => fetchStudyProjects(studyId),
   })
 
-  const choices = useQuery({
-    queryKey: studyKeys.projectChoices,
-    queryFn: fetchProjectChoices,
-    enabled: editable,
-    staleTime: 30_000,
-  })
+  const choices = useWritableProjects(editable)
 
   const add = useMutation({
     mutationFn: (projectId: string) => linkStudyProject(studyId, projectId),
@@ -191,7 +186,7 @@ function StudyProjects({
             aria-label={t('studies.panel.addProject')}
             placeholder={t('studies.panel.addProject')}
           >
-            {(choices.data ?? [])
+            {choices.usable
               .filter((project) => !taken.has(project.id))
               .map((project) => (
                 <option key={project.id} value={project.id}>

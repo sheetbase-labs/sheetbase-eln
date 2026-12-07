@@ -9052,6 +9052,57 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'retire_parser_version',
+    rpc: 'retire_parser_version',
+    label: 'Retire a parser version',
+    description:
+      'Takes a parser version out of use. It keeps its approval so past imports stay explainable, and is never picked for a new import. Needs permission to approve parsers. Returns the version. Sends `parser.version.retired`.',
+    arguments: [
+      {
+        name: 'p_parser_version_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'delete_parser',
+    rpc: 'delete_parser',
+    label: 'Delete a parser',
+    description:
+      'Deletes a parser you added and every version of it. Refused for the built-in readers and for any parser that files were imported with. Needs permission to approve parsers. Sends `parser.deleted`.',
+    arguments: [
+      {
+        name: 'p_parser_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'delete_connector',
+    rpc: 'delete_connector',
+    label: 'Delete a connector',
+    description:
+      'Deletes a connector with its runs and sealed secrets. Refused when data was imported through it; archive it instead. Needs integrations access. Sends `connector.deleted`.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_connector_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'convert_quantity',
     rpc: 'convert_quantity',
     label: 'Convert a value to another unit',

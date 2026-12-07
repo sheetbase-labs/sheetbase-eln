@@ -6,6 +6,7 @@ search:
     - plate-assays
     - plate-runs
     - instrument-setup
+    - source-removal
 ---
 
 # Plates and instruments
@@ -32,9 +33,11 @@ covers robots, connectors, parsers and bookable resources.
 - `src/features/plate-assays/` — setups, designs, QC and worklists.
 - `src/features/plate-runs/` — runs in experiments and notebook blocks.
 - `src/features/instrument-setup/` — robot jobs, connectors, parsers.
+- `src/features/source-removal/` — retire a parser version, delete a parser or a connector.
 - `src/lib/plate-*`, `src/lib/instrument-*`, `plugins/`.
 - API reference: `docs/api/plate-map-api.md`,
-  `docs/api/plate-runs-in-experiments-api.md`, `docs/api/instrument-data-api.md`, `docs/api/robots-api.md`.
+  `docs/api/plate-runs-in-experiments-api.md`, `docs/api/instrument-data-api.md`, `docs/api/robots-api.md`,
+  `docs/api/source-removal-api.md`.
 
 ## Tests
 

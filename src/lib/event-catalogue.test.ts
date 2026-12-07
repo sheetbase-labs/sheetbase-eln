@@ -1036,6 +1036,24 @@ const LAB_EVENTS: ReadonlyArray<{
     payload: {},
   },
   {
+    name: 'parser.version.retired',
+    entityType: 'parser_version',
+    operation: 'update',
+    payload: { status: 'retired' },
+  },
+  {
+    name: 'parser.deleted',
+    entityType: 'parser',
+    operation: 'delete',
+    payload: {},
+  },
+  {
+    name: 'connector.deleted',
+    entityType: 'connector',
+    operation: 'delete',
+    payload: {},
+  },
+  {
     name: 'comment.edited',
     entityType: 'comment',
     operation: 'update',

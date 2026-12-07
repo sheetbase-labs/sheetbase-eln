@@ -65,16 +65,33 @@ interface TargetRow {
 const COLUMNS = `bucket, endpoint, region, access_key_id, secret_sealed, prefix,
   path_style, last_tested_at::text, last_test_error`
 
+const UNDEFINED_TABLE = '42P01'
+
 async function readRow(
   pool: Pick<Pool, 'query'>,
   workspaceId: string,
 ): Promise<TargetRow | null> {
-  const { rows } = await pool.query<TargetRow>(
-    `SELECT ${COLUMNS} FROM internal.workspace_backup_targets WHERE workspace_id = $1::uuid`,
-    [workspaceId],
-  )
+  try {
+    const { rows } = await pool.query<TargetRow>(
+      `SELECT ${COLUMNS} FROM internal.workspace_backup_targets WHERE workspace_id = $1::uuid`,
+      [workspaceId],
+    )
 
-  return rows.at(0) ?? null
+    return rows.at(0) ?? null
+  } catch (error) {
+    // The backup taken before an upgrade runs this release's code against the
+    // database the release is about to migrate. A database from before
+    // off-site targets existed has no table yet, and so no target.
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      error.code === UNDEFINED_TABLE
+    ) {
+      return null
+    }
+
+    throw error
+  }
 }
 
 export async function readBackupTarget(

@@ -1,6 +1,11 @@
+import type { Pool } from 'pg'
 import { describe, expect, it } from 'vitest'
 
-import { backupTargetInput, describeTargetError } from './backup-target.server'
+import {
+  backupTargetInput,
+  backupTargetStorage,
+  describeTargetError,
+} from './backup-target.server'
 
 describe('describeTargetError', () => {
   it('says what a refusal means without the service’s own words', () => {
@@ -71,5 +76,21 @@ describe('backupTargetInput', () => {
         endpoint: 'https://s3.example.test',
       }).success,
     ).toBe(true)
+  })
+})
+
+describe('backupTargetStorage', () => {
+  const failing = (code: string): Pick<Pool, 'query'> => ({
+    query: () => Promise.reject(Object.assign(new Error('failed'), { code })),
+  })
+
+  it('has no target in a database from before targets existed', async () => {
+    await expect(backupTargetStorage(failing('42P01'), 'w')).resolves.toBeNull()
+  })
+
+  it('still reports any other database error', async () => {
+    await expect(backupTargetStorage(failing('08006'), 'w')).rejects.toThrow(
+      'failed',
+    )
   })
 })

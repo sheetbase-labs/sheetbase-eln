@@ -31,6 +31,10 @@ the audit log records every change and can be verified.
 - A milestone template stores due dates as days after a start date, so it fits
   any project. Applying one reuses phases with the same name and never removes
   what the project already has.
+- A milestone is edited in its side panel on the timeline: name, phase, one
+  owner, conditions (rename, order, remove), "Depends on" links and booked
+  instruments or rooms. Deleting a milestone removes its conditions and links,
+  not the linked records.
 
 ## Where the code is
 
@@ -38,6 +42,9 @@ the audit log records every change and can be verified.
 - `src/features/project-access/` — grants, review rules, edit-access requests.
 - `src/features/project-plans/` — phases (rename, order, delete) and milestone
   templates (Settings → Lab → Milestone templates).
+- `src/components/projects/milestone-edit-sections.tsx` — the milestone panel's
+  editing sections. Their writes are planner operations in
+  `src/lib/operations/declarations/planning.ts` (`docs/api/lab-api.md`).
 - `src/lib/project-access*`, `src/lib/audit*` — the server and chain logic.
 - API reference: `docs/api/projects-api.md`, `docs/api/project-plans-api.md`.
 
@@ -45,7 +52,8 @@ the audit log records every change and can be verified.
 
 - `src/features/projects/events.test.ts`, `cards.server.test.ts`.
 - DB tests for project grants and RLS: `tests/db/`;
-  `tests/db/milestone-templates.test.ts` for phases and templates.
+  `tests/db/milestone-templates.test.ts` for phases and templates,
+  `tests/db/milestone-editing.test.ts` for owners, conditions and bookings.
 - `src/lib/audit-verification` tests and `pnpm audit:verify`.
 
 ## Read next

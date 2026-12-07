@@ -433,7 +433,7 @@ export async function fetchStudyDeliverables(
 ): Promise<StudyDeliverable[]> {
   const rows = await client.list<StudyDeliverableWire>(
     'study_deliverables',
-    `?task_id=eq.${encodeURIComponent(taskId)}&order=due_at,name`,
+    `?task_id=eq.${encodeURIComponent(taskId)}&order=position.nullslast,created_at`,
   )
 
   return rows.map(toStudyDeliverable)
@@ -448,6 +448,80 @@ export async function createStudyDeliverable(
     p_name: input.name,
     p_due_at: input.dueAt ?? null,
   })
+}
+
+export async function renameStudyDeliverable(
+  client: DataClient,
+  input: { id: string; name: string },
+): Promise<{ id: string }> {
+  return client.rpc('update_study_deliverable', {
+    p_id: input.id,
+    p_name: input.name,
+  })
+}
+
+export async function deleteStudyDeliverable(
+  client: DataClient,
+  id: string,
+): Promise<void> {
+  await client.rpc('delete_study_deliverable', { p_id: id })
+}
+
+export async function reorderStudyDeliverables(
+  client: DataClient,
+  input: { taskId: string; ids: string[] },
+): Promise<void> {
+  await client.rpc('reorder_study_deliverables', {
+    p_task_id: input.taskId,
+    p_ids: input.ids,
+  })
+}
+
+export async function setStudyTaskOwner(
+  client: DataClient,
+  input: { taskId: string; userId: string | null },
+): Promise<void> {
+  await client.rpc('set_study_task_owner', {
+    p_task_id: input.taskId,
+    p_user_id: input.userId,
+  })
+}
+
+export async function unassignTaskResource(
+  client: DataClient,
+  id: string,
+): Promise<void> {
+  await client.rpc('unassign_task_resource', { p_id: id })
+}
+
+export interface BookableResource {
+  id: string
+  name: string
+  code: string | null
+  resourceType: string
+}
+
+/** Instruments and rooms a plan item can be booked on. */
+export async function fetchBookableResources(
+  client: DataClient,
+  workspaceId: string,
+): Promise<BookableResource[]> {
+  const rows = await client.list<{
+    id: string
+    name: string
+    code: string | null
+    resource_type: string
+  }>(
+    'calendar_resources',
+    `?workspace_id=eq.${encodeURIComponent(workspaceId)}&status=eq.active&select=id,name,code,resource_type&order=name`,
+  )
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    code: row.code,
+    resourceType: row.resource_type,
+  }))
 }
 
 export async function setStudyDeliverableStatus(

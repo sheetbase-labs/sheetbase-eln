@@ -197,6 +197,40 @@ export const NOTEBOOK_OPERATIONS = defineOperations([
     ],
   },
   {
+    name: 'rename_file',
+    label: 'Rename a file',
+    summary: 'Rename a file',
+    description:
+      'Changes a file’s name. The file’s content, checksum and version stay the same. Needs the right to edit the file’s record, and the record must not be locked or archived. Returns the file. Sends `file.renamed`.',
+    kind: 'write',
+    inputs: [
+      input('p_file_id', 'uuid'),
+      {
+        ...input('p_expected_version', 'int'),
+        description: 'The file version you last saw.',
+      },
+      {
+        ...input('p_display_name', 'text'),
+        description: 'The new name, 1 to 255 characters, no slashes.',
+      },
+    ],
+    result: 'row:file_objects',
+    assistant: { tool: 'sheetbase.file.rename' },
+    pipeline: {},
+    events: [
+      {
+        name: 'file.renamed',
+        family: 'record',
+        summary: 'A file was renamed.',
+        producer: {
+          entityType: 'file',
+          operation: 'update',
+          when: { key: 'effect', equals: 'renamed' },
+        },
+      },
+    ],
+  },
+  {
     name: 'restore_file',
     label: 'Restore a file',
     summary: 'Restore a file',

@@ -18,6 +18,7 @@ export const COMMENT_RESOLVE_TOOL = 'sheetbase.comment.resolve'
 export const FILE_QUARANTINE_TOOL = 'sheetbase.file.quarantine'
 export const FILE_RESTORE_TOOL = 'sheetbase.file.restore'
 export const FILE_DELETE_TOOL = 'sheetbase.file.delete'
+export const FILE_RENAME_TOOL = 'sheetbase.file.rename'
 export const PROTOCOL_NEW_VERSION_TOOL = 'sheetbase.protocol.new_version'
 export const PROTOCOL_SET_STATUS_TOOL = 'sheetbase.protocol.set_status'
 
@@ -45,6 +46,7 @@ export const NOTEBOOK_PROPOSE_TOOL_NAMES = [
   FILE_QUARANTINE_TOOL,
   FILE_RESTORE_TOOL,
   FILE_DELETE_TOOL,
+  FILE_RENAME_TOOL,
   PROTOCOL_NEW_VERSION_TOOL,
   PROTOCOL_SET_STATUS_TOOL,
   PROTOCOL_CONFIRM_CURRENT_TOOL,
@@ -143,6 +145,17 @@ export const proposeFileStatusSchema = z.strictObject({
     .max(300)
     .optional()
     .describe('Why it is being quarantined or deleted.'),
+})
+
+export const proposeFileRenameSchema = z.strictObject({
+  title,
+  summary,
+  file: named('The file, by words from its current name.'),
+  name: z
+    .string()
+    .min(1)
+    .max(255)
+    .describe('The new file name, with its extension and no slashes.'),
 })
 
 export const proposeProtocolNewVersionSchema = z.strictObject({
@@ -270,6 +283,12 @@ export type NotebookAction =
       expectedVersion: number
       status: 'quarantine' | 'restore' | 'delete'
       reason: string | null
+    }
+  | {
+      kind: 'notebook.file_rename'
+      fileId: string
+      expectedVersion: number
+      name: string
     }
   | {
       kind: 'notebook.protocol_new_version'

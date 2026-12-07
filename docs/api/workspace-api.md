@@ -19,8 +19,8 @@ rest of the lab (see [lab-api.md](lab-api.md) for scopes and how tokens work).
   asks first by default.
 - Files are uploaded through `POST /api/files` and the MCP file tools with a
   personal token holding `files:write`; the database steps behind an upload
-  are not called on their own. Quarantining, restoring and deleting a file
-  are `quarantine_file`, `restore_file` and `delete_file`.
+  are not called on their own. Quarantining, restoring, renaming and deleting a file
+  are `quarantine_file`, `restore_file`, `rename_file` and `delete_file`.
 - Accepting an invitation stays with the invited person, in the app.
 - Webhook events: `workspace.setup.completed`,
   `workspace.join_domains.changed` and `workspace.regulated_lab.changed`.

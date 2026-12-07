@@ -1120,6 +1120,7 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
   ['comment.resolved', 'comment.resolved', 'Comment resolved'],
   ['comment.reopened', 'comment.reopened', 'Comment reopened'],
   ['file.quarantined', 'file.quarantined', 'File quarantined'],
+  ['file.renamed', 'file.renamed', 'File renamed'],
   ['file.restored', 'file.restored', 'File restored'],
   [
     'protocol.version.created',
@@ -1538,6 +1539,7 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['comment.resolved', 'Records'],
   ['comment.reopened', 'Records'],
   ['file.quarantined', 'Records'],
+  ['file.renamed', 'Records'],
   ['file.restored', 'Records'],
   ['protocol.version.created', 'Holds and retention'],
   ['protocol.version.updated', 'Holds and retention'],

@@ -1144,6 +1144,12 @@ const LAB_EVENTS: ReadonlyArray<{
     payload: {},
   },
   {
+    name: 'file.renamed',
+    entityType: 'file',
+    operation: 'update',
+    payload: { effect: 'renamed' },
+  },
+  {
     name: 'file.quarantined',
     entityType: 'file',
     operation: 'quarantine',

@@ -23,6 +23,8 @@ import {
   fetchSheetDefinition,
   fetchSheetDefinitionVersions,
   publishSheetDefinitionVersion,
+  restoreSheetDefinition,
+  retireSheetDefinition,
 } from '#/lib/sheet-definition-data'
 
 export const Route = createFileRoute('/sheet-definitions/$definitionId')({
@@ -79,6 +81,15 @@ function SheetDefinitionPage() {
     },
   })
 
+  const refreshDefinition = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: ['sheet-definitions', definitionId],
+    })
+    await queryClient.invalidateQueries({
+      queryKey: ['ui-port', 'sheets', 'new', 'dataset-sheet-options'],
+    })
+  }
+
   const failed = definition.isError || versions.isError
 
   const canPublish =
@@ -95,6 +106,23 @@ function SheetDefinitionPage() {
         definitionLifecycle={definition.data?.lifecycle}
         failed={failed}
         canPublish={canPublish}
+        canRetire={hasCapability(context.workspace?.role, 'schema.retire')}
+        onRetire={async () => {
+          if (!definition.data) return
+          await retireSheetDefinition(
+            definition.data.id,
+            definition.data.revision,
+          )
+          await refreshDefinition()
+        }}
+        onRestore={async () => {
+          if (!definition.data) return
+          await restoreSheetDefinition(
+            definition.data.id,
+            definition.data.revision,
+          )
+          await refreshDefinition()
+        }}
         onPickVersion={(versionId) =>
           void navigate({ search: { ...search, version: versionId } })
         }

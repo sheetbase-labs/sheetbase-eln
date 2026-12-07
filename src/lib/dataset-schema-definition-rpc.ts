@@ -151,6 +151,15 @@ export async function retireDatasetSchemaDefinition(
   })
 }
 
+export async function restoreDatasetSchemaDefinition(
+  client: DataClient,
+  schemaDefinitionId: string,
+): Promise<void> {
+  await client.rpc('restore_dataset_schema_definition', {
+    p_schema_definition_id: schemaDefinitionId,
+  })
+}
+
 export async function listWorkspaceCapabilities(
   client: DataClient,
   workspaceId: string,

@@ -57,6 +57,7 @@ import {
   WebhookCard,
 } from '#/components/pipelines/triggers-outputs'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
+import { hasCapability } from '#/lib/capability'
 import { HistorySection } from '#/components/pipelines/history/history-section'
 import { ScheduleDialog } from '#/components/pipelines/schedule-dialog'
 import { ScheduleHistoryDialog } from '#/components/pipelines/schedule-history'
@@ -152,6 +153,7 @@ function useTriggerEditor() {
   const { pipelineId } = Route.useParams()
   const { context } = Route.useRouteContext()
   const workspaceId = context.workspace?.id ?? ''
+  const canManage = hasCapability(context.workspace?.role, 'pipelines.manage')
   const queryClient = useQueryClient()
   const schedules = useSchedules(pipelineId)
   const rows = schedules.data ?? []
@@ -239,6 +241,7 @@ function useTriggerEditor() {
   return {
     pipelineId,
     workspaceId,
+    canManage,
     schedules,
     rows,
     datasetNames,
@@ -457,6 +460,7 @@ function PipelineTriggers() {
   const {
     pipelineId,
     workspaceId,
+    canManage,
     schedules,
     rows,
     datasetNames,
@@ -544,7 +548,11 @@ function PipelineTriggers() {
       </Section>
       <WebhookSection definitionId={pipelineId} />
       <OutputsSection pipelineId={pipelineId} version={shownVersion} />
-      <HistorySection pipelineId={pipelineId} workspaceId={workspaceId} />
+      <HistorySection
+        pipelineId={pipelineId}
+        workspaceId={workspaceId}
+        canManage={canManage}
+      />
       <ScheduleDialog
         open={adding}
         onOpenChange={setAdding}

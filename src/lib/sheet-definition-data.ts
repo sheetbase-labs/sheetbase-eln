@@ -282,6 +282,22 @@ export async function retireSheetDefinition(
   return sheetDefinitionFromWire(result)
 }
 
+export async function restoreSheetDefinition(
+  definitionId: string,
+  expectedRevision: number,
+  client: DataClient = sheetDefinitionDataClient,
+): Promise<SheetDefinition> {
+  const result = await client.rpc<SheetDefinitionWire>(
+    'restore_sheet_definition',
+    {
+      p_definition_id: definitionId,
+      p_expected_revision: expectedRevision,
+    },
+  )
+
+  return sheetDefinitionFromWire(result)
+}
+
 export async function retireSheetDefinitionVersion(
   versionId: string,
   expectedRevision: number,

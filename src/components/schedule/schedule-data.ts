@@ -6,6 +6,7 @@ import {
   fetchBookingSamples,
   fetchCalendarBookings,
   fetchCalendarInstruments,
+  fetchCalendarResources,
 } from '#/lib/calendar'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { CalendarBookingSample, CalendarBookingWire } from '#/lib/calendar'
@@ -20,6 +21,8 @@ export interface ScheduleInstrument {
   name: string
 
   outOfService?: boolean
+
+  space?: boolean
 }
 
 export interface ScheduleBooking {
@@ -110,16 +113,28 @@ export function useScheduleInstruments(
   return useQuery({
     queryKey: scheduleQueryKeys.instruments(workspaceId ?? 'none'),
     queryFn: async (): Promise<ScheduleInstrument[]> => {
-      const instruments = await fetchCalendarInstruments(client, workspaceId!)
+      const [instruments, resources] = await Promise.all([
+        fetchCalendarInstruments(client, workspaceId!),
+        fetchCalendarResources(client, workspaceId!),
+      ])
 
-      return instruments
-        .filter((i) => i.retiredAt === null)
-        .map((i) => ({
-          id: i.id,
-          displayId: i.displayId,
-          name: i.name,
-          outOfService: i.outOfService,
-        }))
+      const spaces = resources.flatMap((r) =>
+        r.resourceType !== 'instrument' && r.status === 'active'
+          ? [{ id: r.id, displayId: r.code, name: r.name, space: true }]
+          : [],
+      )
+
+      return [
+        ...instruments
+          .filter((i) => i.retiredAt === null)
+          .map((i) => ({
+            id: i.id,
+            displayId: i.displayId,
+            name: i.name,
+            outOfService: i.outOfService,
+          })),
+        ...spaces,
+      ]
     },
     enabled: Boolean(workspaceId),
   })

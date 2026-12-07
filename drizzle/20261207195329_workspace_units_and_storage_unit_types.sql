@@ -121,6 +121,12 @@ INSERT INTO internal.webhook_event_names (name) VALUES
 ON CONFLICT DO NOTHING;
 --> statement-breakpoint
 
+INSERT INTO internal.pipeline_trigger_events (name) VALUES
+  ('unit.created'), ('unit.updated'), ('unit.deleted'),
+  ('storage_unit_type.created'), ('storage_unit_type.updated'), ('storage_unit_type.deleted')
+ON CONFLICT DO NOTHING;
+--> statement-breakpoint
+
 DO $$
 DECLARE
   v_def text;

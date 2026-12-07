@@ -96,6 +96,157 @@ function describeTarget(
   return `${TARGET_KIND_LABEL.diff} ${target.changeId ?? ''}`.trim()
 }
 
+function CommentEditForm({
+  comment,
+  mentionCandidates,
+  onEdit,
+  onDone,
+}: {
+  comment: CommentWire
+  mentionCandidates: readonly MentionCandidate[]
+  onEdit?: (commentId: string, body: string) => Promise<void>
+  onDone: () => void
+}) {
+  const [typed, setDraft] = React.useState<string | null>(null)
+  const [saving, setSaving] = React.useState(false)
+  const draft = typed ?? comment.body
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault()
+    const body = draft.trim()
+
+    if (!body || !onEdit || saving) return
+    setSaving(true)
+
+    try {
+      await onEdit(comment.id, body)
+      onDone()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="mt-2 space-y-2">
+      <MentionTextarea
+        className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+        value={draft}
+        onChange={setDraft}
+        candidates={mentionCandidates}
+        aria-label={t('notebook.commentThread.editBody')}
+      />
+      <div className="flex items-center gap-2">
+        <Button type="submit" size="sm" disabled={!draft.trim() || saving}>
+          {t('common.actions.save')}
+        </Button>
+        <Button type="button" variant="quiet" size="sm" onClick={onDone}>
+          {t('common.actions.cancel')}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function CommentActions({
+  onEdit,
+  onDelete,
+}: {
+  onEdit?: () => void
+  onDelete?: () => Promise<void>
+}) {
+  const [confirmingDelete, setConfirmingDelete] = React.useState(false)
+
+  return (
+    <>
+      <div className="mt-1 flex items-center gap-1">
+        {onEdit ? (
+          <Button variant="quiet" size="sm" onClick={onEdit}>
+            {t('notebook.commentThread.edit')}
+          </Button>
+        ) : null}
+        {onDelete ? (
+          <Button
+            variant="quiet"
+            size="sm"
+            onClick={() => setConfirmingDelete(true)}
+          >
+            {t('notebook.commentThread.delete')}
+          </Button>
+        ) : null}
+      </div>
+      {confirmingDelete && onDelete ? (
+        <ConfirmPrompt
+          message={t('notebook.commentThread.confirmDelete')}
+          confirmLabel={t('notebook.commentThread.delete')}
+          variant="danger-fill"
+          onConfirm={() => {
+            setConfirmingDelete(false)
+            void onDelete()
+          }}
+          onClose={() => setConfirmingDelete(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function CommentHeader({
+  comment,
+  label,
+  deletedUser,
+  removed,
+}: {
+  comment: CommentWire
+  label: string
+  deletedUser: boolean
+  removed: boolean
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="inline-flex items-center gap-2">
+        <Avatar
+          name={label}
+          userId={comment.author_user_id}
+          initials={deletedUser ? '?' : undefined}
+          size="sm"
+          className={deletedUser ? 'bg-surface-muted text-fg-muted' : undefined}
+        />
+        <span className="text-xs font-medium">{label}</span>
+      </span>
+      <span className="text-xs text-fg-muted">
+        {formatAgo(comment.created_at)}
+        {comment.edited_at && !removed
+          ? ` · ${t('notebook.commentThread.edited')}`
+          : ''}
+      </span>
+    </div>
+  )
+}
+
+function CommentBody({
+  comment,
+  removed,
+}: {
+  comment: CommentWire
+  removed: boolean
+}) {
+  return (
+    <p
+      className={
+        removed
+          ? 'mt-2 break-words text-sm leading-6 text-fg-muted italic'
+          : 'mt-2 break-words text-sm leading-6 text-fg whitespace-pre-wrap'
+      }
+    >
+      {removed ? (
+        t('notebook.commentThread.deleted')
+      ) : (
+        <SuggestionBody body={comment.body} />
+      )}
+    </p>
+  )
+}
+
 function CommentRow({
   comment,
   currentUserId,
@@ -114,9 +265,6 @@ function CommentRow({
   mentionCandidates: readonly MentionCandidate[]
 }) {
   const [editing, setEditing] = React.useState(false)
-  const [draft, setDraft] = React.useState(comment.body)
-  const [saving, setSaving] = React.useState(false)
-  const [confirmingDelete, setConfirmingDelete] = React.useState(false)
 
   const label = authorLabel(
     comment.author_user_id,
@@ -133,123 +281,32 @@ function CommentRow({
     comment.author_user_id === currentUserId &&
     !removed
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault()
-    const body = draft.trim()
-
-    if (!body || !onEdit || saving) return
-    setSaving(true)
-
-    try {
-      await onEdit(comment.id, body)
-      setEditing(false)
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
     <article
       data-comment-id={comment.id}
       tabIndex={-1}
       className="rounded-lg border bg-surface p-3 focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2">
-          <Avatar
-            name={label}
-            userId={comment.author_user_id}
-            initials={deletedUser ? '?' : undefined}
-            size="sm"
-            className={
-              deletedUser ? 'bg-surface-muted text-fg-muted' : undefined
-            }
-          />
-          <span className="text-xs font-medium">{label}</span>
-        </span>
-        <span className="text-xs text-fg-muted">
-          {formatAgo(comment.created_at)}
-          {comment.edited_at && !removed
-            ? ` · ${t('notebook.commentThread.edited')}`
-            : ''}
-        </span>
-      </div>
+      <CommentHeader
+        comment={comment}
+        label={label}
+        deletedUser={deletedUser}
+        removed={removed}
+      />
       {editing ? (
-        <form onSubmit={save} className="mt-2 space-y-2">
-          <MentionTextarea
-            className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
-            value={draft}
-            onChange={setDraft}
-            candidates={mentionCandidates}
-            aria-label={t('notebook.commentThread.editBody')}
-          />
-          <div className="flex items-center gap-2">
-            <Button type="submit" size="sm" disabled={!draft.trim() || saving}>
-              {t('common.actions.save')}
-            </Button>
-            <Button
-              type="button"
-              variant="quiet"
-              size="sm"
-              onClick={() => {
-                setEditing(false)
-                setDraft(comment.body)
-              }}
-            >
-              {t('common.actions.cancel')}
-            </Button>
-          </div>
-        </form>
+        <CommentEditForm
+          comment={comment}
+          mentionCandidates={mentionCandidates}
+          onEdit={onEdit}
+          onDone={() => setEditing(false)}
+        />
       ) : (
-        <p
-          className={
-            removed
-              ? 'mt-2 break-words text-sm leading-6 text-fg-muted italic'
-              : 'mt-2 break-words text-sm leading-6 text-fg whitespace-pre-wrap'
-          }
-        >
-          {removed ? (
-            t('notebook.commentThread.deleted')
-          ) : (
-            <SuggestionBody body={comment.body} />
-          )}
-        </p>
+        <CommentBody comment={comment} removed={removed} />
       )}
       {own && !editing && (onEdit || onDelete) ? (
-        <div className="mt-1 flex items-center gap-1">
-          {onEdit ? (
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => {
-                setDraft(comment.body)
-                setEditing(true)
-              }}
-            >
-              {t('notebook.commentThread.edit')}
-            </Button>
-          ) : null}
-          {onDelete ? (
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => setConfirmingDelete(true)}
-            >
-              {t('notebook.commentThread.delete')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {confirmingDelete && onDelete ? (
-        <ConfirmPrompt
-          message={t('notebook.commentThread.confirmDelete')}
-          confirmLabel={t('notebook.commentThread.delete')}
-          variant="danger-fill"
-          onConfirm={() => {
-            setConfirmingDelete(false)
-            void onDelete(comment.id)
-          }}
-          onClose={() => setConfirmingDelete(false)}
+        <CommentActions
+          onEdit={onEdit ? () => setEditing(true) : undefined}
+          onDelete={onDelete ? () => onDelete(comment.id) : undefined}
         />
       ) : null}
     </article>

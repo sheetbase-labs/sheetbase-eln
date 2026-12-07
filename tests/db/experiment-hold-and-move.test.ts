@@ -162,6 +162,70 @@ describe('move to another project', () => {
     expect(Number(moved.metadata_version)).toBe(experiment.version + 1)
   })
 
+  it('moves or deletes an experiment whose lab calls its first status something else', async () => {
+    const { rows } = await migrator.query<{ id: string }>(
+      `insert into api.record_workflows(workspace_id, kind, needs_review, needs_signature, reason_when_backwards)
+       values ($1, 'experiment', false, false, false) returning id`,
+      [WS],
+    )
+    for (const [i, [key, category]] of [
+      ['planned', 'not_started'],
+      ['running', 'active'],
+      ['finished', 'done'],
+    ].entries())
+      await migrator.query(
+        `insert into api.record_workflow_statuses(workspace_id, workflow_id, key, label, category, position, is_initial)
+         values ($1, $2, $3, $3, $4, $5, $6)`,
+        [WS, rows[0]!.id, key, category, i, i === 0],
+      )
+    try {
+      const db = await author()
+      const experiment = await draft()
+      await migrator.query(
+        `update api.records set status = 'planned' where id = $1`,
+        [experiment.id],
+      )
+      const moved = (
+        await db.query('select * from api.move_record_to_project($1,$2,$3)', [
+          experiment.id,
+          OTHER_PROJECT,
+          await version(experiment.id),
+        ])
+      ).rows[0]
+      expect(moved.project_id).toBe(OTHER_PROJECT)
+
+      await migrator.query(
+        `update api.records set status = 'running' where id = $1`,
+        [experiment.id],
+      )
+      await expectDenied(
+        db.query('select api.move_record_to_project($1,$2,$3)', [
+          experiment.id,
+          PROJECT,
+          await version(experiment.id),
+        ]),
+        'SB109',
+      )
+
+      const other = await draft()
+      await migrator.query(
+        `update api.records set status = 'planned' where id = $1`,
+        [other.id],
+      )
+      await db.query('select api.delete_experiment_draft($1)', [other.id])
+      const { rows: gone } = await migrator.query(
+        'select 1 from api.records where id = $1 and deleted_at is null',
+        [other.id],
+      )
+      expect(gone).toHaveLength(0)
+    } finally {
+      await migrator.query(
+        'delete from api.record_workflows where workspace_id = $1',
+        [WS],
+      )
+    }
+  })
+
   it('refuses a started experiment, a stale version and a view-only project', async () => {
     const db = await author()
     const experiment = await draft()

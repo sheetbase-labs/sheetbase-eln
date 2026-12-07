@@ -45,14 +45,14 @@ describe('submissionReadinessChecks', () => {
     expect(submissionHasBlockingChecks(checks)).toBe(false)
   })
 
-  it('adds a manual sheets check only when the notebook has sheets', () => {
+  it('adds a sheets check only when the notebook has sheets', () => {
     const checks = submissionReadinessChecks({ ...readyInput(), sheetCount: 2 })
     expect(checks.map((item) => item.state)).toEqual([
       'pass',
       'pass',
       'pass',
       'pass',
-      'manual',
+      'pass',
     ])
   })
 
@@ -109,13 +109,21 @@ describe('submissionReadinessChecks', () => {
     expect(submissionHasBlockingChecks(checks)).toBe(true)
   })
 
-  it('never fabricates a pass for pending Sheet write-back', () => {
+  it('passes the sheet check once every sheet edit is saved', () => {
     const checks = submissionReadinessChecks({ ...readyInput(), sheetCount: 1 })
-    const sheetCheck = check(checks, 'sheet-edits')
-    expect(sheetCheck.state).toBe('manual')
-    expect(sheetCheck.detail).toMatch(/can’t see edits inside a sheet/i)
+    expect(check(checks, 'sheet-edits').state).toBe('pass')
 
     expect(submissionHasBlockingChecks(checks)).toBe(false)
+  })
+
+  it('holds the sheet check as pending while a sheet is saving', () => {
+    const checks = submissionReadinessChecks({
+      ...readyInput(),
+      sheetCount: 1,
+      sheetsSaving: true,
+    })
+
+    expect(check(checks, 'sheet-edits').state).toBe('pending')
   })
 })
 

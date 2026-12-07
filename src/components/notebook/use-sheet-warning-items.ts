@@ -18,10 +18,15 @@ export interface SheetWarningItem {
   blocking: boolean
 }
 
+export interface SheetWarnings {
+  items: SheetWarningItem[]
+  names: Record<string, string>
+}
+
 export function useSheetWarningItems(
   blocks: NotebookBlock[],
   open: boolean,
-): SheetWarningItem[] {
+): SheetWarnings {
   const sheetIds = open ? submissionSheetInstanceIds(blocks) : []
 
   const sheetStates = useQueries({
@@ -85,5 +90,21 @@ export function useSheetWarningItems(
     },
   )
 
-  return sheetWarningItems
+  const names: Record<string, string> = {}
+
+  sheetIds.forEach((instanceId, index) => {
+    const block = blocks.find(
+      (b) =>
+        (b.type === 'sheet' || b.type === 'sheet_shared') &&
+        isCanonicalSheetBlock(b.payload) &&
+        sheetBlockInstanceId(b.payload) === instanceId,
+    )
+
+    const named =
+      sheetStates[index]?.data?.name.trim() || sheetPayloadTitle(block?.payload)
+
+    if (named) names[instanceId] = named
+  })
+
+  return { items: sheetWarningItems, names }
 }

@@ -109,6 +109,14 @@ const DECLARATIONS_GROUP = {
  */
 const LAZY_GROUPS = [
   {
+    // Route definitions (not the `-` pages they load lazily): about 180 tiny
+    // files that every first visit downloaded one by one, because the route
+    // tree imports them all. One file instead.
+    name: 'routes',
+    test: /\/src\/routes\/(?!foundations|analysis)(?:[^/]+\/)*(?!-)[^/]+\.tsx?$/,
+    priority: 26,
+  },
+  {
     name: 'area-import',
     test: /\/src\/components\/import\/(?!import-search)|virtual:sheetbase-copy\/data\.importFlow/,
     priority: 27,

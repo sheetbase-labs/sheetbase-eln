@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 
 import { DuplicateDialog } from '#/components/pipelines/history/duplicate-dialog'
 import { HistoryTable } from '#/components/pipelines/history/history-table'
@@ -12,16 +13,22 @@ import {
 import { Button } from '#/components/ui/button'
 import { Section } from '#/components/ui/layout'
 import { t } from '#/copy'
+import { notebookDataClient } from '#/lib/notebook-data'
+import { retirePipelineDefinitionVersion } from '#/lib/pipelines/data'
+import { pipelineDataQueryKeys } from '#/components/pipelines/pipelines-data'
 import { words } from '#/lib/pipelines/simple/words'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
 
 export function HistorySection({
   pipelineId,
   workspaceId,
+  canManage = false,
 }: {
   pipelineId: string
   workspaceId: string
+  canManage?: boolean
 }) {
+  const queryClient = useQueryClient()
   const definition = usePipelineDefinition(pipelineId)
   const versions = usePipelineVersions(pipelineId)
   const members = useWorkspaceMemberNames()
@@ -42,6 +49,19 @@ export function HistorySection({
           convertedVersion={new Set()}
           onOpen={setOpen}
           onDuplicate={setDuplicate}
+          onRetire={
+            canManage
+              ? async (version) => {
+                  await retirePipelineDefinitionVersion(notebookDataClient, {
+                    workspaceId,
+                    versionId: version.id,
+                  })
+                  await queryClient.invalidateQueries({
+                    queryKey: pipelineDataQueryKeys.versions(pipelineId),
+                  })
+                }
+              : undefined
+          }
         />
       </Section>
       {open ? (

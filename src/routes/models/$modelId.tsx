@@ -4,6 +4,7 @@ import { ModelQualityDialog } from '#/components/results/model-quality-dialog'
 import { useQualityOptions } from '#/lib/result-quality'
 import { RequestSettingsDialog } from '#/components/requests/request-settings'
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Link,
   Outlet,
@@ -34,6 +35,12 @@ import {
 } from '#/components/models/record-model-data'
 import { ContractStatusBadge } from '#/components/contracts/contract-status'
 import { useContractForTarget } from '#/components/contracts/contract-data'
+import { LifecycleMenu } from '#/components/models/lifecycle-menu'
+import {
+  restoreDatasetSchemaDefinition,
+  retireDatasetSchemaDefinition,
+} from '#/lib/dataset-schema-definition-rpc'
+import { notebookDataClient } from '#/lib/notebook-data'
 import { BuiltInModelLayout } from '#/components/models/built-in-model-layout'
 import {
   BasedOnDialog,
@@ -113,6 +120,11 @@ function DatasetModelLayout({
 }) {
   const definition = useModelDefinition(modelId)
   const canEdit = hasCapability(role, 'schema.edit')
+  const canRetire = hasCapability(role, 'schema.retire')
+  const queryClient = useQueryClient()
+
+  const refreshModels = () =>
+    queryClient.invalidateQueries({ queryKey: ['ui-port', 'models'] })
   const [subtypeOpen, setSubtypeOpen] = useState(false)
   const [basedOnOpen, setBasedOnOpen] = useState(false)
   const versions = useModelVersions(modelId)
@@ -246,6 +258,23 @@ function DatasetModelLayout({
             >
               {t('library.models.overview.editModel')}
             </Button>
+            {canRetire ? (
+              <LifecycleMenu
+                noun={t('library.models.overview.measurementTableNoun')}
+                retired={m.lifecycle === 'retired'}
+                consequence={t(
+                  'library.models.overview.retireTableConsequence',
+                )}
+                onRetire={async () => {
+                  await retireDatasetSchemaDefinition(notebookDataClient, m.id)
+                  await refreshModels()
+                }}
+                onRestore={async () => {
+                  await restoreDatasetSchemaDefinition(notebookDataClient, m.id)
+                  await refreshModels()
+                }}
+              />
+            ) : null}
           </>
         }
         tabs={

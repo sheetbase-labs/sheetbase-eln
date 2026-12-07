@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
 import { PageHeader } from '#/components/ui/layout'
+import { LifecycleMenu } from '#/components/models/lifecycle-menu'
 import { Select } from '#/components/ui/select'
 import type { SheetDefinitionVersion } from '#/lib/sheet-definition-data'
 import { t } from '#/copy'
@@ -14,8 +15,11 @@ export function SheetDefinitionHeader({
   definitionLifecycle,
   failed,
   canPublish,
+  canRetire,
   onPickVersion,
   onPublish,
+  onRetire,
+  onRestore,
 }: {
   name: string
   returnTo: string | undefined
@@ -24,8 +28,11 @@ export function SheetDefinitionHeader({
   definitionLifecycle: string | undefined
   failed: boolean
   canPublish: boolean
+  canRetire: boolean
   onPickVersion: (versionId: string) => void
   onPublish: () => void
+  onRetire: () => Promise<unknown>
+  onRestore: () => Promise<unknown>
 }) {
   return (
     <PageHeader
@@ -71,13 +78,24 @@ export function SheetDefinitionHeader({
         ) : null
       }
       actions={
-        !failed && version?.lifecycle === 'draft' && canPublish ? (
-          <Button variant="primary" onClick={onPublish}>
-            {t('notebook.sheetDefinitionPage.publishVersionVersion', {
-              version: version.version,
-            })}
-          </Button>
-        ) : null
+        <>
+          {!failed && version?.lifecycle === 'draft' && canPublish ? (
+            <Button variant="primary" onClick={onPublish}>
+              {t('notebook.sheetDefinitionPage.publishVersionVersion', {
+                version: version.version,
+              })}
+            </Button>
+          ) : null}
+          {!failed && canRetire && definitionLifecycle ? (
+            <LifecycleMenu
+              noun={t('notebook.sheetDefinitionPage.layoutNoun')}
+              retired={definitionLifecycle === 'retired'}
+              consequence={t('notebook.sheetDefinitionPage.retireConsequence')}
+              onRetire={onRetire}
+              onRestore={onRestore}
+            />
+          ) : null}
+        </>
       }
     />
   )

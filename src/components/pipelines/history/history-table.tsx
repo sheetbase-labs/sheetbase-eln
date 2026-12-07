@@ -1,4 +1,6 @@
 import { Button } from '#/components/ui/button'
+import { LifecycleMenu } from '#/components/models/lifecycle-menu'
+import { t } from '#/copy'
 import { Status } from '#/components/ui/status'
 import {
   Table,
@@ -28,6 +30,7 @@ export function HistoryTable({
   convertedVersion,
   onOpen,
   onDuplicate,
+  onRetire,
 }: {
   versions: PipelineDefinitionVersionWire[]
 
@@ -36,6 +39,7 @@ export function HistoryTable({
   convertedVersion: Set<string>
   onOpen: (version: PipelineDefinitionVersionWire) => void
   onDuplicate: (version: PipelineDefinitionVersionWire) => void
+  onRetire?: (version: PipelineDefinitionVersionWire) => Promise<unknown>
 }) {
   return (
     <TableBox>
@@ -97,6 +101,16 @@ export function HistoryTable({
                     >
                       {hs('duplicate')}
                     </Button>
+                    {onRetire && version.lifecycle !== 'retired' ? (
+                      <LifecycleMenu
+                        noun={t('features.pipelineSimple.history.versionNoun')}
+                        retired={false}
+                        consequence={t(
+                          'features.pipelineSimple.history.retireConsequence',
+                        )}
+                        onRetire={() => onRetire(version)}
+                      />
+                    ) : null}
                   </span>
                 </TableCell>
               </TableRow>

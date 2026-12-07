@@ -43,6 +43,15 @@ async function rpc(page: Page, name: string, body: object): Promise<unknown> {
   )
 }
 
+test.use({ viewport: { width: 1600, height: 900 } })
+
+async function menuItem(page: Page, trigger: string, item: string) {
+  await expect(async () => {
+    await page.getByRole('button', { name: trigger }).click()
+    await page.getByRole('menuitem', { name: item }).click({ timeout: 2000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 test.beforeEach(async ({ page }) => {
   await signInAsDesignUser(page, DESIGN_USER)
 })
@@ -75,8 +84,7 @@ test('a room is added, renamed, archived and restored from settings', async ({
     .toEqual([{ name, status: 'active', resource_type: 'room' }])
   await expect(page.getByText(name, { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name }).click()
-  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  await menuItem(page, name, 'Edit')
   await page
     .getByRole('dialog')
     .getByRole('textbox', { name: 'Name' })
@@ -86,12 +94,10 @@ test('a room is added, renamed, archived and restored from settings', async ({
     .poll(state)
     .toEqual([{ name: `${name} B`, status: 'active', resource_type: 'room' }])
 
-  await page.getByRole('button', { name: `${name} B` }).click()
-  await page.getByRole('menuitem', { name: 'Archive' }).click()
+  await menuItem(page, `${name} B`, 'Archive')
   await expect.poll(async () => (await state())[0]?.status).toBe('inactive')
 
-  await page.getByRole('button', { name: `${name} B` }).click()
-  await page.getByRole('menuitem', { name: 'Restore' }).click()
+  await menuItem(page, `${name} B`, 'Restore')
   await expect.poll(async () => (await state())[0]?.status).toBe('active')
 })
 

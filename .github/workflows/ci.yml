@@ -407,6 +407,7 @@ jobs:
         tests/browser/journeys/requests-board.test.ts
         tests/browser/journeys/pipeline-starts.test.ts
         tests/browser/journeys/pipeline-modes.test.ts
+        tests/browser/journeys/people-edits.test.ts
         tests/browser/journeys/analysis-more.test.ts
         tests/browser/journeys/core-loop.test.ts
         tests/browser/journeys/seeded-sweep.test.ts

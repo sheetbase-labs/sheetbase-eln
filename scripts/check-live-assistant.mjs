@@ -84,4 +84,5 @@ for (let attempt = 1; attempt <= attempts; attempt++) {
 }
 
 console.error(`::error::The assistant on ${base} is not answering: ${last}`)
+
 process.exit(1)

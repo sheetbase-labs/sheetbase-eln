@@ -17,7 +17,9 @@ const stringSchema = z.string()
 const errorBodySchema = z.looseObject({
   error: z.union([
     z.string(),
-    z.looseObject({ message: z.string().optional() }),
+    z
+      .looseObject({ message: z.string().default('') })
+      .transform((error) => error.message),
   ]),
 })
 
@@ -31,10 +33,7 @@ export async function readErrorDetail(response: Response): Promise<string> {
 
     const { error } = decoded.data
 
-    return (typeof error === 'string' ? error : (error.message ?? '')).slice(
-      0,
-      200,
-    )
+    return error.slice(0, 200)
   } catch {
     return ''
   }

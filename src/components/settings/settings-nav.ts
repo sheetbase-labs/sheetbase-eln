@@ -100,6 +100,14 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
+    label: 'Milestone templates',
+    icon: 'calendar',
+    link: { to: '/settings/lab/milestone-templates' },
+    match: (p) => p.startsWith('/settings/lab/milestone-templates'),
+    area: 'general',
+  },
+  {
+    place: 'lab',
     label: 'Instruments and parsers',
     icon: 'cpu',
     link: { to: '/settings/lab/instruments' },

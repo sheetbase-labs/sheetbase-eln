@@ -601,3 +601,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: test "${{ needs.acceptance.result }}" = "success"
+
+  # What a lab does on its first day, and a week or two later: install on an
+  # empty database, sign people in, then upgrade from an older release with
+  # their data in place (docs/operations/install-rehearsal.md). No Docker: the
+  # services are plain processes, which is all the production checks look at.
+  install-upgrade:
+    name: Install and upgrade rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # The older release is a commit from two weeks ago, so history is needed.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/install
+      - name: Install PostgreSQL 18 with pgvector, and PostgREST
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common curl ca-certificates
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-18 postgresql-client-18 postgresql-18-pgvector
+          # The migrator is not a superuser, so the extension must be trusted
+          # (the docker/db image does the same).
+          echo 'trusted = true' | sudo tee -a /usr/share/postgresql/18/extension/vector.control
+          sudo pg_ctlcluster 18 main start || true
+          echo "PGPORT=$(pg_lsclusters --no-header | awk '$1 == 18 { print $3 }')" >> "$GITHUB_ENV"
+          curl -fL https://github.com/PostgREST/postgrest/releases/download/v14.5/postgrest-v14.5-linux-static-x86-64.tar.xz -o /tmp/postgrest.tar.xz
+          tar -xJf /tmp/postgrest.tar.xz -C /tmp
+          sudo install -m 0755 /tmp/postgrest /usr/local/bin/postgrest
+      - name: Install, sign in, upgrade
+        run: |
+          export OLD_REV="$(git rev-list -n1 --before='14 days ago' origin/main)"
+          echo "Upgrading from $OLD_REV"
+          COMPONENTS_PACKAGES="$GITHUB_WORKSPACE/../sheetbase-components/packages" \
+            scripts/rehearsal/install-and-upgrade.sh
+      - name: Upload the rehearsal logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-upgrade-logs
+          path: /tmp/sheetbase-rehearsal/logs/
+          if-no-files-found: ignore

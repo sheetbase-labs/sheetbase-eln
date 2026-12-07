@@ -22,8 +22,16 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { builtInModel } from '#/lib/built-in-models'
 import { isUuid } from '#/lib/field-value-validation'
-import { createModelRule, removeModelRule } from '#/lib/model-rules'
-import type { ModelRuleCondition, ModelRuleEffect } from '#/lib/model-rules'
+import {
+  createModelRule,
+  removeModelRule,
+  updateModelRule,
+} from '#/lib/model-rules'
+import type {
+  ModelRule,
+  ModelRuleCondition,
+  ModelRuleEffect,
+} from '#/lib/model-rules'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
   useModelRules,
@@ -62,6 +70,23 @@ function parseConditionValue(op: Op, raw: string) {
   if (raw.trim() === '') return null
 
   return Number.isFinite(Number(raw)) ? Number(raw) : raw
+}
+
+function editableLeaf(
+  condition: ModelRuleCondition,
+): { field: string; op: Op; value: string } | null {
+  if (!('field' in condition) || !condition.field) return null
+  const op = OPS.find((entry) => entry === (condition.op ?? 'eq'))
+
+  if (!op) return null
+
+  const value = Array.isArray(condition.value)
+    ? condition.value.map(modelFieldValueText).join(', ')
+    : condition.value == null
+      ? ''
+      : modelFieldValueText(condition.value)
+
+  return { field: condition.field, op, value }
 }
 
 function describeCondition(condition: ModelRuleCondition): string {
@@ -121,6 +146,8 @@ function useRuleAuthoring({
   const [error, setError] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
 
+  const [editing, setEditing] = useState<ModelRule | null>(null)
+
   const [pendingRemove, setPendingRemove] = useState<{
     id: string
     name: string
@@ -137,6 +164,36 @@ function useRuleAuthoring({
     conditionFieldName.length > 0 &&
     !busy
 
+  function startEdit(rule: ModelRule) {
+    const leaf = editableLeaf(rule.condition)
+
+    setEditing(rule)
+    setName(rule.name)
+    setFieldKeys(rule.fieldKeys)
+    setEffect(rule.effect)
+    setMessage(rule.message)
+    setError(null)
+
+    if (leaf) {
+      setConditionField(leaf.field)
+      setOp(leaf.op)
+      setValue(leaf.value)
+    }
+  }
+
+  function resetForm() {
+    setEditing(null)
+    setName('')
+    setFieldKeys([])
+    setValue('')
+    setMessage('')
+    setEffect('warn')
+  }
+
+  const editingLeaf = editing ? editableLeaf(editing.condition) : null
+  // A rule built from several conditions keeps its condition as it is.
+  const conditionLocked = Boolean(editing) && !editingLeaf
+
   async function submit(event: React.FormEvent) {
     event.preventDefault()
 
@@ -145,23 +202,32 @@ function useRuleAuthoring({
     setError(null)
 
     try {
-      await createModelRule(notebookDataClient, {
-        workspaceId,
-        modelKey,
-        name: name.trim(),
-        fieldKeys,
-        condition: {
-          field: conditionFieldName,
-          op,
-          value: parseConditionValue(op, value),
-        },
-        effect,
-        message: message.trim(),
-      })
-      setName('')
-      setFieldKeys([])
-      setValue('')
-      setMessage('')
+      const condition = {
+        field: conditionFieldName,
+        op,
+        value: parseConditionValue(op, value),
+      }
+
+      if (editing) {
+        await updateModelRule(notebookDataClient, editing.id, {
+          name: name.trim(),
+          fieldKeys,
+          effect,
+          message: message.trim(),
+          ...(conditionLocked ? {} : { condition }),
+        })
+      } else {
+        await createModelRule(notebookDataClient, {
+          workspaceId,
+          modelKey,
+          name: name.trim(),
+          fieldKeys,
+          condition,
+          effect,
+          message: message.trim(),
+        })
+      }
+      resetForm()
       await rules.refetch()
     } catch (caught) {
       setError(
@@ -219,6 +285,10 @@ function useRuleAuthoring({
     canSubmit,
     submit,
     remove,
+    editing,
+    startEdit,
+    resetForm,
+    conditionLocked,
   }
 }
 
@@ -236,6 +306,7 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
     pendingRemove,
     setPendingRemove,
     remove,
+    startEdit,
   } = authoring
 
   const columns: RegistryColumn<(typeof rows)[number]>[] = [
@@ -279,16 +350,29 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
         <span className="sr-only">{t('library.models.rules.actions')}</span>
       ),
       cell: ({ row }) => (
-        <Button
-          variant="quiet"
-          size="sm"
-          disabled={busy}
-          onClick={() =>
-            setPendingRemove({ id: row.original.id, name: row.original.name })
-          }
-        >
-          {t('common.actions.remove')}
-        </Button>
+        <span className="inline-flex gap-1">
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={busy}
+            onClick={() => startEdit(row.original)}
+          >
+            {t('common.actions.edit')}
+          </Button>
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              setPendingRemove({
+                id: row.original.id,
+                name: row.original.name,
+              })
+            }
+          >
+            {t('common.actions.remove')}
+          </Button>
+        </span>
       ),
     },
   ]
@@ -387,12 +471,21 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
     error,
     canSubmit,
     submit,
+    editing,
+    resetForm,
+    conditionLocked,
   } = authoring
 
   const selectedFields = new Set(fieldKeys)
 
   return (
-    <Section title={t('library.models.rules.addARule')}>
+    <Section
+      title={
+        editing
+          ? t('library.models.rules.editRule', { name: editing.name })
+          : t('library.models.rules.addARule')
+      }
+    >
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="text-xs text-fg-muted">
@@ -429,6 +522,7 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
             {t('library.models.rules.field')}
             <Select
               className="mt-1 h-8 text-xs"
+              disabled={conditionLocked}
               value={conditionFieldName}
               onChange={(event) => setConditionField(event.target.value)}
               aria-label={t('library.models.rules.ruleField')}
@@ -445,6 +539,7 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
             <div className="mt-1 flex gap-2">
               <Select
                 className="h-8 text-xs"
+                disabled={conditionLocked}
                 value={op}
                 onChange={(event) => {
                   const next = OPS.find((entry) => entry === event.target.value)
@@ -461,6 +556,7 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
               </Select>
               <Input
                 className="h-8 text-xs"
+                disabled={conditionLocked}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
                 aria-label={t('library.models.rules.ruleValue')}
@@ -513,12 +609,23 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
           </p>
         ) : null}
 
-        <div>
+        {conditionLocked ? (
+          <Muted>{t('library.models.rules.conditionKept')}</Muted>
+        ) : null}
+
+        <div className="flex gap-2">
           <Button type="submit" variant="primary" disabled={!canSubmit}>
             {busy
               ? t('common.states.saving')
-              : t('library.models.rules.addRule')}
+              : editing
+                ? t('library.models.rules.saveRule')
+                : t('library.models.rules.addRule')}
           </Button>
+          {editing ? (
+            <Button type="button" onClick={resetForm}>
+              {t('common.actions.cancel')}
+            </Button>
+          ) : null}
         </div>
       </form>
     </Section>

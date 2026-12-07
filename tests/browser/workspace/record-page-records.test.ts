@@ -47,7 +47,9 @@ test('a registry entry says itself once and opens on its details', async ({
   await expect(submit).toBeVisible()
   await tabs.getByRole('tab', { name: 'Notebook' }).click()
   await expect(submit).toBeVisible()
-  await expect(page.locator('[data-local-inspector]')).toBeVisible()
+  await expect(
+    page.getByRole('complementary', { name: 'Notebook' }),
+  ).toBeVisible()
 })
 
 test('an incident keeps its links and activity beside the details', async ({

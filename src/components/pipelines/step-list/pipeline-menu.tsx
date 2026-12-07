@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
+import { MoveToFolderDialog } from '#/components/folders/move-to-folder-dialog'
 import { ConvertDialog } from '#/components/pipelines/convert-dialog'
 import { DuplicateDialog } from '#/components/pipelines/history/duplicate-dialog'
 import { versionMode } from '#/lib/pipelines/version-mode'
@@ -53,6 +54,7 @@ export function PipelineMenu({
   const editor = usePipelineEditor()
   const [duplicating, setDuplicating] = useState(false)
   const [retiring, setRetiring] = useState(false)
+  const [filing, setFiling] = useState(false)
   const [converting, setConverting] = useState(false)
   const [convertingFile, setConvertingFile] = useState(false)
   const navigate = useNavigate()
@@ -157,12 +159,26 @@ export function PipelineMenu({
               {t('features.pipelineVersionFile.convert.menu')}
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem icon="folder" onClick={() => setFiling(true)}>
+            {t('folders.moveTo.menu')}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem icon="archive" onClick={() => setRetiring(true)}>
             {t('data.pipelineMenu.retire')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <MoveToFolderDialog
+        open={filing}
+        onOpenChange={setFiling}
+        target={{
+          kind: 'pipeline_definition',
+          id: editor.pipelineId,
+          name,
+          projectId: null,
+        }}
+      />
 
       {shown ? (
         <>

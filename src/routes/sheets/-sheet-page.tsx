@@ -1,4 +1,5 @@
 import { t } from '#/copy'
+import { hasCapability } from '#/lib/capability'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { getRouteApi } from '@tanstack/react-router'
 
@@ -64,7 +65,12 @@ export function ComposedSheetRoute({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <SheetPageHeader trail={trail} instance={instance} sheetId={sheetId} />
+      <SheetPageHeader
+        trail={trail}
+        instance={instance}
+        sheetId={sheetId}
+        canFile={hasCapability(context.workspace?.role, 'record.create')}
+      />
       <div className="px-4 empty:hidden">
         <ColumnPromotionsPanel
           instanceId={sheetId}

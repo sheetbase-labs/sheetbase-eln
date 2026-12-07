@@ -1,3 +1,4 @@
+import { FiledItems } from '#/components/folders/filed-items'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useEffect, useMemo, useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
@@ -485,6 +486,13 @@ export function ProjectFolders({ projectId }: { projectId: string }) {
             }
           />
         )}
+
+        <FiledItems
+          projectId={projectId}
+          folderId={current === UNFILED ? null : current}
+          folderIds={folders.map((f) => f.id)}
+          canEdit={canEdit}
+        />
 
         <Muted>{t('projects.projectFolders.note')}</Muted>
       </div>

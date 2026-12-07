@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { t } from '#/copy'
+import { MoveToFolderDialog } from '#/components/folders/move-to-folder-dialog'
 import { PublishDialog } from '#/components/plugins/publish-dialog'
 import type { PublisherItem } from '#/components/plugins/publish-dialog'
 import { PageHeader } from '#/components/ui/layout'
@@ -126,6 +127,7 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
 
   const [publishing, setPublishing] = useState<PublisherItem | null>(null)
   const [archiveOpen, setArchiveOpen] = useState(false)
+  const [filing, setFiling] = useState(false)
 
   const latestVersionId = latestVersion(versions.data)
   const projectTitle = useDatasetProjectTitle(dataset.projectId)
@@ -179,6 +181,7 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
             latestVersionId={latestVersionId}
             onPublish={setPublishing}
             onArchive={() => setArchiveOpen(true)}
+            onMove={() => setFiling(true)}
           />
         ) : null
       }
@@ -213,6 +216,16 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
               onClose={() => setPublishing(null)}
             />
           ) : null}
+          <MoveToFolderDialog
+            open={filing}
+            onOpenChange={setFiling}
+            target={{
+              kind: 'dataset',
+              id: dataset.uuid,
+              name: dataset.name,
+              projectId: dataset.projectId,
+            }}
+          />
           <DatasetArchive
             datasetId={dataset.uuid}
             name={dataset.name}
@@ -411,6 +424,7 @@ function DatasetMoreItems({
   latestVersionId,
   onPublish,
   onArchive,
+  onMove,
 }: {
   dataset: DatasetListRow
   exportable: boolean
@@ -421,6 +435,7 @@ function DatasetMoreItems({
   latestVersionId: string | null
   onPublish: (publisher: PublisherItem) => void
   onArchive: () => void
+  onMove: () => void
 }) {
   return (
     <>
@@ -499,6 +514,11 @@ function DatasetMoreItems({
       {canArchive ? (
         <>
           {exportable ? <DropdownMenuSeparator /> : null}
+          {dataset.archived ? null : (
+            <DropdownMenuItem icon="folder" onClick={() => onMove()}>
+              {t('folders.moveTo.menu')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             danger={!dataset.archived}
             onClick={() => onArchive()}

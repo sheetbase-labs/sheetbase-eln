@@ -409,3 +409,42 @@ export function describeRepeatResult(
 
   return parts.join(' ')
 }
+
+export async function updateRepeat(
+  client: DataClient,
+  scheduleId: string,
+  input: { title: string; form: RepeatForm },
+): Promise<{ cancelled: number }> {
+  const rule = repeatFormToRule(input.form)
+
+  const done = await client.rpc<{ cancelled: number }>(
+    'update_recurring_schedule',
+    {
+      p_schedule_id: scheduleId,
+      p_title: input.title,
+      p_frequency: rule.frequency,
+      p_interval_count: rule.interval ?? null,
+      p_weekdays: rule.weekdays ?? null,
+      p_ends_on: rule.endsOn ?? null,
+      p_max_occurrences: rule.maxOccurrences ?? null,
+      p_clear_end: true,
+    },
+  )
+
+  return { cancelled: done.cancelled }
+}
+
+/** The form a repeat's current rule reads as, for editing. */
+export function repeatToForm(schedule: RepeatSchedule): RepeatForm {
+  const frequency =
+    schedule.frequency === 'offsets' ? 'daily' : schedule.frequency
+
+  return {
+    frequency,
+    interval: schedule.intervalCount,
+    weekdays: schedule.weekdays,
+    endMode: schedule.endsOn ? 'date' : 'count',
+    count: schedule.maxOccurrences ?? 8,
+    until: schedule.endsOn ?? '',
+  }
+}

@@ -1,6 +1,10 @@
+import { useState } from 'react'
+
 import { AddedFields } from '#/components/models/added-fields'
 import { formatInstrumentDay } from '#/components/instruments/instruments-data'
 import type { InstrumentRow } from '#/components/instruments/instruments-data'
+import { EditInstrumentDialog } from '#/components/instruments/edit-instrument-dialog'
+import { Button } from '#/components/ui/button'
 import { RecordProperties } from '#/components/record-page/record-side-panel'
 import { InspectorSection, Muted } from '#/components/ui/layout'
 import { formatDate } from '#/lib/format-date'
@@ -18,16 +22,31 @@ export function InstrumentSidePanel({
   instrument,
   userLabel,
   week,
+  canEdit = false,
 }: {
   instrument: InstrumentRow
   userLabel: (userId: string) => string
   week: readonly InstrumentWeekBooking[]
+  canEdit?: boolean
 }) {
   const i = instrument
+  const [editing, setEditing] = useState(false)
 
   return (
     <>
       <RecordProperties
+        action={
+          canEdit ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              icon="edit"
+              onClick={() => setEditing(true)}
+            >
+              {t('library.instruments.record.editDetails')}
+            </Button>
+          ) : null
+        }
         items={[
           {
             label: t('library.instruments.record.typeField'),
@@ -56,6 +75,13 @@ export function InstrumentSidePanel({
           },
         ]}
       />
+      {canEdit ? (
+        <EditInstrumentDialog
+          instrument={i}
+          open={editing}
+          onOpenChange={setEditing}
+        />
+      ) : null}
       <AddedFields modelKey="instrument" objectId={i.id} labelWidth={104} />
       <InspectorSection
         title={t('library.instruments.record.bookingsThisWeek')}

@@ -4739,6 +4739,135 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'update_instrument',
+    rpc: 'update_instrument',
+    label: 'Edit an instrument’s details',
+    description:
+      'Omit a field to keep it; send an empty string to clear the make, model, serial number, place or owner. The name cannot be empty and a serial number must be unique in the workspace. Needs permission to manage instruments. Returns the instrument. Sends `instrument.updated`.',
+    arguments: [
+      {
+        name: 'p_instrument_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_name',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_instrument_type',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_vendor',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_model',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_serial_number',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_location',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_owner_id',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'update_calendar_resource',
+    rpc: 'update_calendar_resource',
+    label: 'Edit a room, hood or bench',
+    description:
+      'Changes a bookable item that is not an instrument, such as a room, a hood or a bench. Omit a field to keep it; an empty `p_location` clears it. Instruments are edited with `update_instrument`. Needs a workspace writer. Returns the item. Sends `resource.updated`.',
+    arguments: [
+      {
+        name: 'p_resource_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_name',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_code',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_resource_type',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_location',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_capacity',
+        type: 'integer',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_timezone',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'set_calendar_resource_archived',
+    rpc: 'set_calendar_resource_archived',
+    label: 'Archive a room, hood or bench',
+    description:
+      'An archived item cannot be booked and drops out of the pickers; its past bookings stay. Instruments are retired with `set_instrument_retired`. Needs a workspace writer. Returns the item. Sends `resource.updated`.',
+    arguments: [
+      {
+        name: 'p_resource_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_archived',
+        type: 'boolean',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'query_measurement_table_rows',
     rpc: 'query_measurement_table_rows',
     label: 'Read one kind of result across datasets',

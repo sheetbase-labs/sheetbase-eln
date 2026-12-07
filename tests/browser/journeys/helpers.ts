@@ -1,6 +1,6 @@
 import { config } from 'dotenv'
 import { Client } from 'pg'
-import { expect } from 'playwright/test'
+import { expect, test } from 'playwright/test'
 import type { Browser, Locator, Page } from 'playwright/test'
 
 import { signInAsDesignUser } from '../../visual/sign-in'
@@ -8,6 +8,49 @@ import { signInAsDesignUser } from '../../visual/sign-in'
 config({ path: ['.env.local', '.env'] })
 
 export const DESIGN_USER = '00000000-0000-4000-8000-000000000310'
+
+/**
+ * Journeys that swap the shared workspace's experiment workflow hold this
+ * lock for the whole file, and a journey that needs the built-in experiment
+ * statuses holds it while it runs, so a shard never mixes the two.
+ */
+const EXPERIMENT_WORKFLOW_LOCK = 735700200
+
+async function lockExperimentWorkflow(): Promise<Client> {
+  const lock = new Client({
+    connectionString: process.env.MIGRATION_DATABASE_URL,
+  })
+  await lock.connect()
+  await lock.query('select pg_advisory_lock($1)', [EXPERIMENT_WORKFLOW_LOCK])
+
+  return lock
+}
+
+/** Call at the top of a file that changes the experiment workflow. */
+export function holdExperimentWorkflow(): void {
+  let lock: Client | undefined
+
+  test.beforeAll(async () => {
+    test.setTimeout(900_000)
+    lock = await lockExperimentWorkflow()
+  })
+
+  test.afterAll(async () => {
+    await lock?.end()
+  })
+}
+
+/** Runs work while no journey has the experiment workflow swapped. */
+export async function withBuiltInExperimentWorkflow<T>(
+  work: () => Promise<T>,
+): Promise<T> {
+  const lock = await lockExperimentWorkflow()
+  try {
+    return await work()
+  } finally {
+    await lock.end()
+  }
+}
 
 export function uniqueName(prefix: string): string {
   return `${prefix} ${Date.now().toString(36)}`

@@ -4,6 +4,7 @@ import type { Page } from 'playwright/test'
 import {
   createExperiment,
   createProject,
+  holdExperimentWorkflow,
   open,
   signIn,
   uniqueName,
@@ -11,6 +12,8 @@ import {
 } from './helpers'
 
 test.setTimeout(240_000)
+
+holdExperimentWorkflow()
 
 test.use({ viewport: { width: 1280, height: 900 } })
 

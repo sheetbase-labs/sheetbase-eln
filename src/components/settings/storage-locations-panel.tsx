@@ -20,7 +20,7 @@ import { toast } from '#/components/ui/sonner'
 import { Muted } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { Tooltip } from '#/components/ui/tooltip'
-import { StorageUnitTypesDialog } from '#/components/settings/storage-unit-types-dialog'
+import { ManageUnitTypes } from '#/components/settings/storage-unit-types-dialog'
 import { BoxOccupancy } from '#/components/settings/box-occupancy'
 import {
   OutOfRangeNotice,
@@ -31,6 +31,7 @@ import { readingKind } from '#/components/storage/storage-reading-kind'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
+import { useStorageUnitTypes } from '#/lib/storage-unit-types'
 import { matchSampleLocations } from '#/lib/storage-positions'
 import { cn } from '#/lib/utils'
 import {
@@ -41,13 +42,11 @@ import {
   describeBoxGrid,
   describeTemperature,
   fetchStorageTree,
-  fetchStorageUnitTypes,
   formatNodePath,
   inputFromNode,
   isArchived,
   setStorageNodeArchived,
   storageKeys,
-  storageUnitTypeKeys,
   unitTypeLabel,
   suggestCode,
   updateStorageNode,
@@ -91,14 +90,7 @@ export function StorageLocationsPanel({
     enabled: Boolean(workspaceId),
   })
 
-  const unitTypes = useQuery({
-    queryKey: storageUnitTypeKeys.all(workspaceId),
-    queryFn: () => fetchStorageUnitTypes(client),
-    enabled: Boolean(workspaceId),
-  })
-
-  const typeOptions = unitTypes.data ?? []
-  const [managingTypes, setManagingTypes] = useState(false)
+  const typeOptions = useStorageUnitTypes(client, workspaceId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Set<string> | null>(null)
   const [showArchived, setShowArchived] = useState(false)
@@ -166,9 +158,11 @@ export function StorageLocationsPanel({
             </Button>
           ) : null}
           {canManage ? (
-            <Button icon="settings" onClick={() => setManagingTypes(true)}>
-              {t('settings.storageLocationsPanel.unitTypes')}
-            </Button>
+            <ManageUnitTypes
+              workspaceId={workspaceId}
+              client={client}
+              options={typeOptions}
+            />
           ) : null}
           {canManage ? (
             <MatchSamples
@@ -273,14 +267,6 @@ export function StorageLocationsPanel({
           <Muted>{t('settings.storageLocationsPanel.pickSiteRoom')}</Muted>
         )}
       </aside>
-      {managingTypes ? (
-        <StorageUnitTypesDialog
-          workspaceId={workspaceId}
-          client={client}
-          options={typeOptions}
-          onClose={() => setManagingTypes(false)}
-        />
-      ) : null}
       {adding ? (
         <AddLocationDialog
           level={adding.level}

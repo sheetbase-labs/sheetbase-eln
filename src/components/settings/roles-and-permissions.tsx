@@ -340,7 +340,7 @@ export function RolesAndPermissions({
             label={t('settings.rolesAndPermissions.settingsAccessRole')}
             rows={SETTINGS_AREAS.map((area) => ({ id: area, area }))}
             columns={areaColumns}
-            keepColumns={areaColumns.map((c) => c.id)}
+            fit={false}
             getRowId={(r) => r.id}
             selectable={false}
           />
@@ -363,7 +363,7 @@ export function RolesAndPermissions({
               permission,
             }))}
             columns={workColumns}
-            keepColumns={workColumns.map((c) => c.id)}
+            fit={false}
             getRowId={(r) => r.id}
             selectable={false}
           />

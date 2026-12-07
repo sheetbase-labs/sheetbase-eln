@@ -1,0 +1,122 @@
+import { expect, test } from 'playwright/test'
+
+import {
+  createExperiment,
+  createProject,
+  open,
+  signIn,
+  uniqueName,
+  waitForHydration,
+  withAdminDb,
+} from './helpers'
+
+test.setTimeout(150_000)
+test.use({ viewport: { width: 1400, height: 900 } })
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
+})
+
+async function study(id: string) {
+  return withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      title: string
+      summary: string | null
+      starts_on: string | null
+      plan_version: number
+      projects: number
+      experiments: number
+      snapshots: number
+    }>(
+      `select r.title, s.summary, s.starts_on::text, s.plan_version,
+              (select count(*)::int from api.study_projects where study_record_id = r.id) as projects,
+              (select count(*)::int from api.study_experiments where study_record_id = r.id) as experiments,
+              (select count(*)::int from api.study_plan_snapshots where study_record_id = r.id) as snapshots
+         from api.records r join api.studies s on s.record_id = r.id
+        where r.id = $1`,
+      [id],
+    )
+
+    return rows[0]
+  })
+}
+
+test('a study is created, edited, linked to a project and an experiment, and its plan is snapshotted', async ({
+  page,
+}) => {
+  const home = await createProject(page, uniqueName('Study home'))
+  const other = uniqueName('Study other')
+  await createProject(page, other)
+  const homeId = home.split('/').pop() ?? ''
+  const experimentTitle = uniqueName('Study experiment')
+  const experimentId = await createExperiment(page, home, experimentTitle)
+  const title = uniqueName('Stability study')
+
+  await open(page, '/studies')
+  await waitForHydration(page)
+  await page.getByRole('button', { name: 'New study' }).first().click()
+
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Title').fill(title)
+  await dialog.getByLabel('Summary').fill('Does it hold at 2-8C')
+  await dialog.getByRole('button', { name: 'Create study' }).click()
+
+  await expect(page).toHaveURL(/\/records\/[0-9a-f-]{36}/, { timeout: 30_000 })
+  const studyId = new URL(page.url()).pathname.split('/')[2] ?? ''
+
+  expect(await study(studyId)).toMatchObject({
+    title,
+    summary: 'Does it hold at 2-8C',
+    plan_version: 1,
+    projects: 0,
+    experiments: 0,
+  })
+
+  // Edit the summary in place.
+  const summary = page.getByLabel('Summary')
+  await expect(summary).toHaveValue('Does it hold at 2-8C')
+  await summary.fill('Holds for 12 weeks at 2-8C')
+  await summary.blur()
+  await expect
+    .poll(async () => (await study(studyId)).summary)
+    .toBe('Holds for 12 weeks at 2-8C')
+
+  // Link a participating project.
+  await page.getByRole('button', { name: 'Add project' }).click()
+  await page
+    .getByRole('dialog')
+    .last()
+    .getByRole('option', { name: other })
+    .click()
+  await expect(page.getByText('Participating')).toBeVisible()
+  expect((await study(studyId)).projects).toBe(1)
+
+  // Link an experiment.
+  await page.getByRole('button', { name: 'Add experiment' }).click()
+  await page
+    .getByRole('dialog')
+    .last()
+    .getByRole('option', { name: new RegExp(experimentTitle) })
+    .first()
+    .click()
+  await expect(page.getByText(experimentTitle)).toBeVisible()
+  expect((await study(studyId)).experiments).toBe(1)
+
+  // Keep a snapshot of the plan.
+  await page.getByLabel('Reason').fill('Before the first pull')
+  await page.getByRole('button', { name: 'Snapshot plan' }).click()
+  await expect(page.getByText('Before the first pull')).toBeVisible()
+  await expect(page.getByText('Plan version 2')).toBeVisible()
+  expect(await study(studyId)).toMatchObject({ snapshots: 1, plan_version: 2 })
+
+  // It shows in the list and a reload keeps the edits.
+  await open(page, '/studies')
+  await expect(page.getByRole('link', { name: title })).toBeVisible()
+  await open(page, `/records/${studyId}`)
+  await expect(page.getByLabel('Summary')).toHaveValue(
+    'Holds for 12 weeks at 2-8C',
+  )
+
+  void homeId
+  void experimentId
+})

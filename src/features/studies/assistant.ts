@@ -27,5 +27,8 @@ export const assistant = defineAssistant<
     'study.deliverable_update': 'features.studies.cards.edit',
     'study.deliverable_reorder': 'features.studies.cards.reorder',
     'study.deliverable_evidence': 'features.studies.cards.attach',
+    'study.deliverable_remove': 'features.studies.cards.removeCondition',
+    'study.task_owner': 'features.studies.cards.owner',
+    'study.task_unbook': 'features.studies.cards.unbook',
   },
 })

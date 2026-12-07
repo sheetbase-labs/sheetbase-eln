@@ -342,6 +342,11 @@ export const CARD_ACTIONS = {
   'sheetbase.study.deliverable_update': 'change a deliverable',
   'sheetbase.study.deliverable_reorder': 'reorder a task’s deliverables',
   'sheetbase.study.deliverable_evidence': 'attach evidence to a deliverable',
+  'sheetbase.study.deliverable_remove':
+    'remove a condition or deliverable from a task',
+  'sheetbase.study.task_owner': 'set who owns a planner task',
+  'sheetbase.study.task_unbook':
+    'take an instrument or room off a planner task',
   'sheetbase.report.create': 'start a report',
   'sheetbase.report.update': 'change a report',
   'sheetbase.report.section_add': 'add a section to a report',

@@ -124,6 +124,24 @@ export async function runStudiesAction(
 
       return undefined
 
+    case 'study.deliverable_remove':
+      await client.rpc('delete_study_deliverable', { p_id: action.id })
+
+      return undefined
+
+    case 'study.task_owner':
+      await client.rpc('set_study_task_owner', {
+        p_task_id: action.taskId,
+        p_user_id: action.userId,
+      })
+
+      return undefined
+
+    case 'study.task_unbook':
+      await client.rpc('unassign_task_resource', { p_id: action.bookingId })
+
+      return undefined
+
     case 'study.deliverable_update':
       await client.rpc('update_study_deliverable', {
         p_id: action.id,

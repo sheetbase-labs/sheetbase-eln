@@ -21,6 +21,12 @@ export const STUDY_DELIVERABLE_REORDER_TOOL =
 export const STUDY_DELIVERABLE_EVIDENCE_TOOL =
   'sheetbase.study.deliverable_evidence'
 
+export const STUDY_DELIVERABLE_REMOVE_TOOL =
+  'sheetbase.study.deliverable_remove'
+
+export const STUDY_TASK_OWNER_TOOL = 'sheetbase.study.task_owner'
+export const STUDY_TASK_UNBOOK_TOOL = 'sheetbase.study.task_unbook'
+
 export const STUDIES_PROPOSE_TOOL_NAMES: readonly string[] = [
   STUDY_CREATE_TOOL,
   STUDY_EDIT_TOOL,
@@ -36,6 +42,9 @@ export const STUDIES_PROPOSE_TOOL_NAMES: readonly string[] = [
   STUDY_DELIVERABLE_UPDATE_TOOL,
   STUDY_DELIVERABLE_REORDER_TOOL,
   STUDY_DELIVERABLE_EVIDENCE_TOOL,
+  STUDY_DELIVERABLE_REMOVE_TOOL,
+  STUDY_TASK_OWNER_TOOL,
+  STUDY_TASK_UNBOOK_TOOL,
 ]
 
 export type StudiesProposeToolName =
@@ -53,6 +62,9 @@ export type StudiesProposeToolName =
   | typeof STUDY_DELIVERABLE_UPDATE_TOOL
   | typeof STUDY_DELIVERABLE_REORDER_TOOL
   | typeof STUDY_DELIVERABLE_EVIDENCE_TOOL
+  | typeof STUDY_DELIVERABLE_REMOVE_TOOL
+  | typeof STUDY_TASK_OWNER_TOOL
+  | typeof STUDY_TASK_UNBOOK_TOOL
 
 const title = z.string().min(1).max(120)
 const summary = z.string().min(1).max(400)
@@ -239,6 +251,40 @@ export const proposeStudyTaskBookSchema = z.strictObject({
   notes: z.string().max(400).optional(),
 })
 
+export const proposeStudyDeliverableRemoveSchema = z.strictObject({
+  title,
+  summary,
+  task: taskRef.describe('The task or milestone the condition belongs to.'),
+  deliverable: z
+    .string()
+    .min(1)
+    .max(200)
+    .describe('The condition or deliverable, by words from its name.'),
+})
+
+export const proposeStudyTaskOwnerSchema = z.strictObject({
+  title,
+  summary,
+  task: taskRef,
+  person: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe('The workspace member who owns it, by name. Leave out to clear.'),
+})
+
+export const proposeStudyTaskUnbookSchema = z.strictObject({
+  title,
+  summary,
+  task: taskRef,
+  resource: z
+    .string()
+    .min(1)
+    .max(200)
+    .describe('The instrument or room to take off it, by its name or ID.'),
+})
+
 export const proposeStudyDeliverableUpdateSchema = z.strictObject({
   title,
   summary,
@@ -364,6 +410,9 @@ export type StudiesAction =
     }
   | { kind: 'study.deliverable_reorder'; taskId: string; ids: string[] }
   | { kind: 'study.deliverable_evidence'; id: string; recordId: string }
+  | { kind: 'study.deliverable_remove'; id: string }
+  | { kind: 'study.task_owner'; taskId: string; userId: string | null }
+  | { kind: 'study.task_unbook'; bookingId: string }
 
 const STUDIES_ACTIONS = new Set([
   'study.create',
@@ -380,6 +429,9 @@ const STUDIES_ACTIONS = new Set([
   'study.deliverable_update',
   'study.deliverable_reorder',
   'study.deliverable_evidence',
+  'study.deliverable_remove',
+  'study.task_owner',
+  'study.task_unbook',
 ])
 
 export function isStudiesAction(action: {

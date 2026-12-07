@@ -10,6 +10,7 @@ import {
   findRecordOf,
 } from '#/lib/assistant-kit.server'
 import { findProject } from '#/lib/assistant-labwork.server'
+import { findPerson } from '#/lib/assistant-planning.server'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { Lookup } from '#/lib/assistant-upkeep.server'
@@ -23,6 +24,7 @@ import {
   STUDY_ADD_PROJECT_TOOL,
   STUDY_CREATE_TOOL,
   STUDY_DELIVERABLE_EVIDENCE_TOOL,
+  STUDY_DELIVERABLE_REMOVE_TOOL,
   STUDY_DELIVERABLE_REORDER_TOOL,
   STUDY_DELIVERABLE_UPDATE_TOOL,
   STUDY_DEPENDENCY_ADD_TOOL,
@@ -31,12 +33,15 @@ import {
   STUDY_PLAN_SNAPSHOT_TOOL,
   STUDY_TASK_BOOK_TOOL,
   STUDY_TASK_MOVE_DUE_TOOL,
+  STUDY_TASK_OWNER_TOOL,
   STUDY_TASK_SHARE_TOOL,
+  STUDY_TASK_UNBOOK_TOOL,
   STUDY_WORKSTREAM_ADD_TOOL,
   proposeStudyAddExperimentSchema,
   proposeStudyAddProjectSchema,
   proposeStudyCreateSchema,
   proposeStudyDeliverableEvidenceSchema,
+  proposeStudyDeliverableRemoveSchema,
   proposeStudyDeliverableReorderSchema,
   proposeStudyDeliverableUpdateSchema,
   proposeStudyDependencyAddSchema,
@@ -45,7 +50,9 @@ import {
   proposeStudyPlanSnapshotSchema,
   proposeStudyTaskBookSchema,
   proposeStudyTaskMoveDueSchema,
+  proposeStudyTaskOwnerSchema,
   proposeStudyTaskShareSchema,
+  proposeStudyTaskUnbookSchema,
   proposeStudyWorkstreamAddSchema,
 } from './cards'
 import type { StudiesProposeToolName } from './cards'
@@ -127,6 +134,21 @@ export function studiesProposalDefs(): ProviderToolDef[] {
       STUDY_DELIVERABLE_EVIDENCE_TOOL,
       `Propose attaching the experiment or record that shows a deliverable was met. ${NOTE}`,
       proposeStudyDeliverableEvidenceSchema,
+    ),
+    toolDef(
+      STUDY_DELIVERABLE_REMOVE_TOOL,
+      `Propose removing a condition (deliverable) from a milestone or task. Ask first if the person has not clearly said so. ${NOTE}`,
+      proposeStudyDeliverableRemoveSchema,
+    ),
+    toolDef(
+      STUDY_TASK_OWNER_TOOL,
+      `Propose setting who owns a milestone or planner task, or clearing its owner. The owner must be a workspace member. ${NOTE}`,
+      proposeStudyTaskOwnerSchema,
+    ),
+    toolDef(
+      STUDY_TASK_UNBOOK_TOOL,
+      `Propose taking an instrument or room off a milestone or planner task. ${NOTE}`,
+      proposeStudyTaskUnbookSchema,
     ),
   ]
 }
@@ -824,6 +846,116 @@ export async function buildStudiesProposal(
           id: found.value.id,
           recordId: record.value.id,
         },
+      )
+    }
+
+    case STUDY_DELIVERABLE_REMOVE_TOOL: {
+      const parsed = proposeStudyDeliverableRemoveSchema.safeParse(args)
+
+      if (!parsed.success) return fail(invalid(parsed.error))
+      const input = parsed.data
+      const task = await findTask(client, input.task)
+
+      if (!task.ok) return fail(task.message)
+
+      const found = await findDeliverable(
+        client,
+        task.value.id,
+        input.deliverable,
+      )
+
+      if (!found.ok) return fail(found.message)
+
+      return card(
+        name,
+        input,
+        `${found.value.name} · ${task.value.title}`,
+        taskLink(task.value),
+        [{ label: 'Condition', before: found.value.name, after: 'Removed' }],
+        { kind: 'study.deliverable_remove', id: found.value.id },
+      )
+    }
+
+    case STUDY_TASK_OWNER_TOOL: {
+      const parsed = proposeStudyTaskOwnerSchema.safeParse(args)
+
+      if (!parsed.success) return fail(invalid(parsed.error))
+      const input = parsed.data
+      const task = await findTask(client, input.task)
+
+      if (!task.ok) return fail(task.message)
+
+      const person = input.person
+        ? await findPerson(client, input.person)
+        : null
+
+      if (person && !person.ok) return fail(person.message)
+      const owner = person?.ok ? person.value : null
+
+      return card(
+        name,
+        input,
+        `${task.value.title} · Planner`,
+        taskLink(task.value),
+        [{ label: 'Owner', before: null, after: owner?.name ?? 'Nobody' }],
+        {
+          kind: 'study.task_owner',
+          taskId: task.value.id,
+          userId: owner?.id ?? null,
+        },
+      )
+    }
+
+    case STUDY_TASK_UNBOOK_TOOL: {
+      const parsed = proposeStudyTaskUnbookSchema.safeParse(args)
+
+      if (!parsed.success) return fail(invalid(parsed.error))
+      const input = parsed.data
+      const task = await findTask(client, input.task)
+
+      if (!task.ok) return fail(task.message)
+
+      const bookings = await client.list<{
+        id: string
+        calendar_resources: { name: string; code: string | null } | null
+      }>(
+        'study_task_resources',
+        `?task_id=eq.${encodeURIComponent(task.value.id)}&select=id,calendar_resources(name,code)`,
+      )
+
+      const wanted = input.resource.trim().toLowerCase()
+
+      const matches = bookings.filter((row) =>
+        [row.calendar_resources?.name, row.calendar_resources?.code].some(
+          (value) => value?.toLowerCase().includes(wanted),
+        ),
+      )
+
+      const booking = matches.at(0)
+
+      if (!booking)
+        return fail(
+          `${task.value.title} has no booking for ${input.resource}. Ask which instrument to take off.`,
+        )
+
+      if (matches.length > 1)
+        return fail(
+          `${task.value.title} has ${matches.length} bookings for ${input.resource}. Ask which one.`,
+        )
+
+      return card(
+        name,
+        input,
+        `${task.value.title} · Planner`,
+        taskLink(task.value),
+        [
+          {
+            label: 'Booking',
+            before: booking.calendar_resources?.name ?? input.resource,
+            after: 'Removed',
+          },
+        ],
+        { kind: 'study.task_unbook', bookingId: booking.id },
       )
     }
   }

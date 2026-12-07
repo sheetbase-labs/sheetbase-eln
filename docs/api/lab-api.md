@@ -2176,6 +2176,37 @@ Scope: `lab:write`.
 | `p_task_id` * | uuid   |     |
 | `p_ids` *     | uuid[] |     |
 
+### `delete_study_deliverable`
+
+Remove a planner deliverable or milestone condition. Needs to edit the task’s project. Returns `{ id, taskId, name }`. Sends `study.deliverable.deleted`.
+
+Scope: `lab:write`.
+
+| Argument | Type |     |
+| -------- | ---- | --- |
+| `p_id` * | uuid |     |
+
+### `set_study_task_owner`
+
+Set the owner of a planner task or milestone. Makes a workspace member its owner (assignee), replacing any owner it had; leave `p_user_id` out to clear it. Returns `{ taskId, userId, name, changed }`. Sends `study.task.owner_changed`.
+
+Scope: `lab:write`.
+
+| Argument      | Type |                                         |
+| ------------- | ---- | --------------------------------------- |
+| `p_task_id` * | uuid |                                         |
+| `p_user_id`   | text | The member’s user id, or null to clear. |
+
+### `unassign_task_resource`
+
+Remove a resource booking from a planner task. Takes an instrument or room off a task or milestone (a `study_task_resources` row). Returns `{ id, taskId, resourceId }`. Sends `study.task.resource_released`. Booking it (`assign_task_resource`) sends `study.task.resource_booked`.
+
+Scope: `lab:write`.
+
+| Argument | Type |     |
+| -------- | ---- | --- |
+| `p_id` * | uuid |     |
+
 ### `link_study_deliverable_evidence`
 
 Attach evidence to a planner deliverable. Links the experiment or record that shows the deliverable was met. Returns the deliverable.

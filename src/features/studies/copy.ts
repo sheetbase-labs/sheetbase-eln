@@ -43,6 +43,17 @@ export const copy = {
       applied: 'Dependency removed',
     },
     book: { apply: 'Book', applying: 'Booking…', applied: 'Booked' },
+    unbook: {
+      apply: 'Remove booking',
+      applying: 'Removing…',
+      applied: 'Booking removed',
+    },
+    owner: { apply: 'Set owner', applying: 'Saving…', applied: 'Owner set' },
+    removeCondition: {
+      apply: 'Remove condition',
+      applying: 'Removing…',
+      applied: 'Condition removed',
+    },
     reorder: {
       apply: 'Reorder',
       applying: 'Reordering…',

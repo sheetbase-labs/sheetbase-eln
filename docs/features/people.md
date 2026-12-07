@@ -5,13 +5,15 @@ search:
   tags:
     - people
     - people-admin
+    - people-edits
 ---
 
 # People
 
 People covers workspace members, invitations, groups and the client portal.
 Admin actions resend an invitation, sign someone out, set a username or manage
-a client.
+a client. People can edit and delete their own comments, and groups can be
+renamed.
 
 ## Invariants
 
@@ -28,8 +30,10 @@ a client.
 
 - `src/features/people/` — members, invitations, groups, clients.
 - `src/features/people-admin/` — assistant admin cards.
+- `src/features/people-edits/` — edit and delete comments, rename groups.
 - `src/lib/people-*`, `src/lib/client-*`, `src/lib/workspace-*`.
-- API reference: `docs/api/people-api.md`, `docs/api/workspace-api.md`.
+- API reference: `docs/api/people-api.md`, `docs/api/people-edits-api.md`,
+  `docs/api/workspace-api.md`.
 
 ## Tests
 

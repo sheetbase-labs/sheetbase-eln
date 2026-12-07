@@ -6054,6 +6054,69 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'edit_comment',
+    rpc: 'edit_comment',
+    label: 'Change a comment',
+    description:
+      'Replaces the words of a comment. Only the person who wrote it can; the comment shows as edited. Returns the comment. Sends `comment.edited`.',
+    arguments: [
+      {
+        name: 'p_comment_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_body',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_mentions',
+        type: 'text[]',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'delete_comment',
+    rpc: 'delete_comment',
+    label: 'Delete a comment',
+    description:
+      'Replaces a comment with "This comment was deleted." so replies under it still read. The person who wrote it or a workspace administrator can. Sends `comment.deleted`.',
+    arguments: [
+      {
+        name: 'p_comment_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'rename_workspace_group',
+    rpc: 'rename_workspace_group',
+    label: 'Rename a group',
+    description:
+      'Gives a group a new name; its members and the access it gives stay. Needs members access. Returns the group. Sends `workspace.group.renamed`.',
+    arguments: [
+      {
+        name: 'p_group_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_name',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'save_pipeline_parameter_set',
     rpc: 'save_pipeline_parameter_set',
     label: 'Save a parameter set',

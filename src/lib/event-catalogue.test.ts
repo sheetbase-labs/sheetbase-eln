@@ -1035,6 +1035,24 @@ const LAB_EVENTS: ReadonlyArray<{
     payload: {},
   },
   {
+    name: 'comment.edited',
+    entityType: 'comment',
+    operation: 'update',
+    payload: {},
+  },
+  {
+    name: 'comment.deleted',
+    entityType: 'comment',
+    operation: 'delete',
+    payload: {},
+  },
+  {
+    name: 'workspace.group.renamed',
+    entityType: 'workspace_group',
+    operation: 'update',
+    payload: {},
+  },
+  {
     name: 'protocol.version.created',
     entityType: 'protocol_version',
     operation: 'create',

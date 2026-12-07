@@ -6460,6 +6460,223 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'update_study_workstream',
+    rpc: 'update_study_workstream',
+    label: 'Rename or recolour a phase',
+    description:
+      'Changes a phase of a project plan (a `study_workstreams` row, also a lane of the study planner): its name, unique within the project, or its colour (an empty colour clears it). Leave a field out to keep it. Needs to edit the project. Returns the phase. Sends `study.workstream.updated`.',
+    arguments: [
+      {
+        name: 'p_workstream_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_name',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_color',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'reorder_study_workstreams',
+    rpc: 'reorder_study_workstreams',
+    label: 'Put a project’s phases in order',
+    description:
+      'Sets the order of a project’s phases on its timeline. The phases listed come first, in the order given; any left out keep their order after them. Every phase listed must belong to the project. Needs to edit the project. Returns how many phases moved. Sends `study.workstream.updated` for each.',
+    arguments: [
+      {
+        name: 'p_project_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_workstream_ids',
+        type: 'uuid[]',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'delete_study_workstream',
+    rpc: 'delete_study_workstream',
+    label: 'Delete a phase',
+    description:
+      'Deletes a phase of a project plan. Its milestones and tasks stay, without a phase. Needs to edit the project. Returns the phase’s id, name, project and `tasksKept`. Sends `study.workstream.deleted`.',
+    arguments: [
+      {
+        name: 'p_workstream_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'create_milestone_template',
+    rpc: 'create_milestone_template',
+    label: 'Make a milestone template',
+    description:
+      'Saves a plan the workspace can start projects from: phases, and milestones due a number of days after a start date, each with its client visibility and conditions. Names are unique in the workspace. Anyone who can write in the workspace may do it. A token acts as the person it belongs to. Returns the template. Sends `milestone_template.created`.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+        server: 'workspace',
+      },
+      {
+        name: 'p_name',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_milestones',
+        type: 'jsonb',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_phases',
+        type: 'jsonb',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'update_milestone_template',
+    rpc: 'update_milestone_template',
+    label: 'Change a milestone template',
+    description:
+      'Changes a template’s name, description, phases or milestones. Leave a field out to keep it; an empty description clears it. Phases and milestones are replaced whole, and every milestone’s phase must still be one of the phases. Plans already made from it do not change. Anyone who can write in the workspace may do it. A token acts as the person it belongs to. Returns the template. Sends `milestone_template.updated`.',
+    arguments: [
+      {
+        name: 'p_template_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_expected_version',
+        type: 'integer',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_name',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_phases',
+        type: 'jsonb',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_milestones',
+        type: 'jsonb',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'delete_milestone_template',
+    rpc: 'delete_milestone_template',
+    label: 'Delete a milestone template',
+    description:
+      'Deletes a template. Plans already made from it stay as they are. Anyone who can write in the workspace may do it. A token acts as the person it belongs to. Sends `milestone_template.deleted`.',
+    arguments: [
+      {
+        name: 'p_template_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'save_project_plan_as_milestone_template',
+    rpc: 'save_project_plan_as_milestone_template',
+    label: 'Save a project’s plan as a template',
+    description:
+      'Makes a template from a project’s plan: all its phases in order, and each milestone with the days after the plan’s first milestone, its client visibility and its conditions. Dates, completion, records and evidence are not kept. Needs to see the project. Anyone who can write in the workspace may do it. A token acts as the person it belongs to. Returns the template. Sends `milestone_template.created`.',
+    arguments: [
+      {
+        name: 'p_project_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_name',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'apply_milestone_template',
+    rpc: 'apply_milestone_template',
+    label: 'Start a project plan from a template',
+    description:
+      'Adds a template’s phases and milestones to a project. A phase the project already has (same name) is reused; the others are added after its phases. Each milestone is due the start date plus its `offsetDays`, not started, shared with the client when the template says so, with its conditions planned. Milestones already in the project stay. Needs to edit the project. Returns the counts of what was added (`phases`, `phasesReused`, `milestones`, `conditions`). Sends `milestone_template.applied`, and `study.task.created` for each milestone.',
+    arguments: [
+      {
+        name: 'p_project_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_template_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_start_date',
+        type: 'date',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'update_project_details',
     rpc: 'update_project_details',
     label: 'Edit a project',

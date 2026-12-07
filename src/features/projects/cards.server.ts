@@ -179,7 +179,7 @@ interface ProjectRow {
 const PROJECT_COLUMNS =
   'id,title,key,display_id,revision,archived_at,client_id,modality,stage,lead_user_id,default_reviewer_user_id,agreement_reference,started_on,description'
 
-async function findProject(
+export async function findProject(
   client: DataClient,
   text: string,
   archived: 'active' | 'archived' | 'any' = 'active',
@@ -212,8 +212,10 @@ async function findProject(
   )
 }
 
-const projectLabel = (row: { title: string; display_id: string | null }) =>
-  row.display_id ? `${row.display_id} ${row.title}` : row.title
+export const projectLabel = (row: {
+  title: string
+  display_id: string | null
+}) => (row.display_id ? `${row.display_id} ${row.title}` : row.title)
 
 interface RecordRow {
   id: string

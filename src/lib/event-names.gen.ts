@@ -1167,6 +1167,26 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'plate_run.measurements_published',
     'Plate run measurements published',
   ],
+  [
+    'milestone_template.created',
+    'milestone_template.created',
+    'A milestone template is made',
+  ],
+  [
+    'milestone_template.updated',
+    'milestone_template.updated',
+    'A milestone template is changed',
+  ],
+  [
+    'milestone_template.deleted',
+    'milestone_template.deleted',
+    'A milestone template is deleted',
+  ],
+  [
+    'milestone_template.applied',
+    'milestone_template.applied',
+    'A milestone template is added to a project',
+  ],
   ['protocol.imported', 'protocol.imported', 'A protocol is imported'],
   [
     'record_workflow.updated',
@@ -1514,6 +1534,10 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['plate_run.unlinked', 'Stock and shipping'],
   ['plate_design.assay_setup_saved', 'Stock and shipping'],
   ['plate_run.measurements_published', 'Stock and shipping'],
+  ['milestone_template.created', 'Projects'],
+  ['milestone_template.updated', 'Projects'],
+  ['milestone_template.deleted', 'Projects'],
+  ['milestone_template.applied', 'Projects'],
   ['protocol.imported', 'Records'],
   ['record_workflow.updated', 'Projects'],
   ['analysis.added_to_notebook', 'Records'],

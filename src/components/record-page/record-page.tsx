@@ -23,6 +23,7 @@ import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
 import { PaneHeaderSlot } from './pane-header-slot'
+import { RecordAliases } from './record-aliases'
 
 export interface RecordFact {
   label: string
@@ -62,6 +63,9 @@ export interface RecordPageProps {
 
   side?: React.ReactNode
   sideLabel?: string
+
+  /** A records-table row: its other names show and edit in the side panel. */
+  aliasRecordId?: string
 
   overlays?: React.ReactNode
 
@@ -104,6 +108,7 @@ export function RecordPage({
   tabs,
   side,
   sideLabel,
+  aliasRecordId,
   overlays,
   flush = false,
   fill = false,
@@ -168,13 +173,14 @@ export function RecordPage({
         >
           {children}
         </div>
-        {side ? (
+        {side || aliasRecordId ? (
           <Inspector
             aria-label={sideLabel ?? t('notebook.recordPage.sidePanel')}
             label={sideLabel ?? t('notebook.recordPage.sidePanel')}
             width={300}
           >
             {side}
+            {aliasRecordId ? <RecordAliases recordId={aliasRecordId} /> : null}
           </Inspector>
         ) : null}
       </div>

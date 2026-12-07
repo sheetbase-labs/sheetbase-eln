@@ -51,6 +51,15 @@ export const plates = {
     draft: 'Not analysed',
   },
   hitsOf: '{hits} of {tested}',
+  layouts: {
+    startFrom: 'Start from a saved layout',
+    saveLayout: 'Save this layout',
+    name: 'Layout name',
+    save: 'Save',
+    saved: 'Saved the layout “{name}”',
+    needsWells: 'Add wells to the layout first.',
+    couldNotSave: 'Couldn’t save the layout',
+  },
   form: {
     title: 'New plate run',
     name: 'Name',

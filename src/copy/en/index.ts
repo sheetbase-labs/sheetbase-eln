@@ -6,6 +6,8 @@ import { calendarFeed } from './calendar-feed'
 import { common } from './common'
 import { contracts } from './contracts'
 import { data } from './data'
+import { folders } from './folders'
+import { studies } from './studies'
 import { plugins } from './plugins'
 import { library } from './library'
 import { notebook } from './notebook'
@@ -41,6 +43,8 @@ export const en = {
   notebook,
   openData,
   data,
+  folders,
+  studies,
   library,
   settings,
   projects,

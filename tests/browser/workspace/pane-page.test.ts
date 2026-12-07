@@ -33,6 +33,7 @@ async function setup(page: Page, blockers = false) {
   const empty = new Set([
     'reagent_movements',
     'record_links',
+    'record_aliases',
     'material_safety',
     'material_ingredients',
     'label_templates',

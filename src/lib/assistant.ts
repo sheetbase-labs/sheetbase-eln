@@ -331,24 +331,28 @@ export async function prepare(
   }
 }
 
-const PROVIDER_STATUS_MESSAGES: Record<number, string> = {
-  401: 'The AI provider rejected its key. An admin needs to replace it in the deployment settings.',
-  403: 'The AI provider rejected its key. An admin needs to replace it in the deployment settings.',
-  402: 'The AI provider account is out of credit. An admin needs to top it up.',
-  429: 'The AI provider is busy right now. Try again in a minute.',
-}
+const KEY_REJECTED =
+  'The AI provider rejected its key. An admin needs to replace it in the deployment settings.'
+
+const providerStatusCause = z.looseObject({
+  cause: z.looseObject({ status: z.number() }),
+})
 
 /** What to tell the person when the provider call failed, from its HTTP status. */
-export function providerFailureMessage(cause: unknown): string {
-  const status =
-    typeof cause === 'object' && cause !== null && 'cause' in cause
-      ? (cause as { cause?: { status?: unknown } }).cause?.status
-      : undefined
+export function providerFailureMessage(failure: unknown): string {
+  const decoded = providerStatusCause.safeParse(failure)
 
-  return (
-    (typeof status === 'number' ? PROVIDER_STATUS_MESSAGES[status] : undefined) ??
-    'The selected provider did not return an answer.'
-  )
+  switch (decoded.success ? decoded.data.cause.status : 0) {
+    case 401:
+    case 403:
+      return KEY_REJECTED
+    case 402:
+      return 'The AI provider account is out of credit. An admin needs to top it up.'
+    case 429:
+      return 'The AI provider is busy right now. Try again in a minute.'
+    default:
+      return 'The selected provider did not return an answer.'
+  }
 }
 
 export function gatewayFailure(cause: unknown): Failure {

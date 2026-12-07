@@ -724,6 +724,7 @@ function ProtocolPage() {
   return (
     <RecordPage
       recordId={p.id}
+      aliasRecordId={p.id}
       trail={[
         {
           label: t('library.protocols.detail.protocols'),

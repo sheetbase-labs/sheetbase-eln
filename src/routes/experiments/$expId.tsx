@@ -208,6 +208,7 @@ function ExperimentLayout() {
     >
       <RecordPage
         recordId={e.id}
+        aliasRecordId={e.id}
         compact
         fill
         trail={experimentTrail(e, project.data?.title)}

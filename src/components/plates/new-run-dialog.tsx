@@ -242,6 +242,7 @@ function NewRunBody({
             onData={setData}
             layout={layout}
             onLayout={setLayout}
+            format={format}
             noWellColumn={noWellColumn}
             analyseNow={analyseNow}
             onAnalyseNow={setAnalyseNow}

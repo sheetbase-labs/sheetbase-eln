@@ -1970,6 +1970,16 @@ export const notebook = {
     youDoNotHaveHint: 'You don’t have access to view this record.',
   },
   recordPage: {
+    aliases: {
+      title: 'Also known as',
+      none: 'No other names',
+      add: 'Add a name',
+      placeholder: 'Supplier code, old ID…',
+      remove: 'Remove {alias}',
+      added: 'Added “{alias}”',
+      removed: 'Removed “{alias}”',
+      couldNotChange: 'Couldn’t change the names',
+    },
     sidePanel: 'Details',
     moreActions: 'More actions',
     properties: 'Properties',

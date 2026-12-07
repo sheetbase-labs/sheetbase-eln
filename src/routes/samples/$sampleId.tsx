@@ -984,6 +984,7 @@ function SampleRecordPage({
   return (
     <RecordPage
       recordId={sample.id}
+      aliasRecordId={sample.id}
       trail={[
         {
           label: t('library.samples.record.samples'),

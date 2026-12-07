@@ -2,12 +2,16 @@ import { Textarea } from '#/components/inventory/list'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field } from '#/components/ui/input'
 import { t } from '#/copy'
+import type { PlateFormat } from '#/lib/plate-map'
+
+import { PlateLayoutTemplates } from './plate-layout-templates'
 
 export function PlateTextFields({
   data,
   onData,
   layout,
   onLayout,
+  format,
   noWellColumn,
   analyseNow,
   onAnalyseNow,
@@ -19,6 +23,7 @@ export function PlateTextFields({
   onData: (value: string) => void
   layout: string
   onLayout: (value: string) => void
+  format: PlateFormat | null
   noWellColumn: boolean
   analyseNow: boolean
   onAnalyseNow: (value: boolean) => void
@@ -50,6 +55,11 @@ export function PlateTextFields({
           onChange={(e) => onLayout(e.target.value)}
         />
       </Field>
+      <PlateLayoutTemplates
+        layout={layout}
+        format={format}
+        onLayout={onLayout}
+      />
       <div className="flex flex-col gap-1.5">
         <label className="flex items-center gap-2 text-label">
           <Checkbox

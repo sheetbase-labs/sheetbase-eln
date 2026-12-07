@@ -130,6 +130,7 @@ function RecordShell({
   return (
     <RecordPage
       recordId={record.id}
+      aliasRecordId={record.id}
       trail={[
         {
           label: modelName,

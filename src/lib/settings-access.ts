@@ -89,14 +89,31 @@ function asLevel(value: string): SettingsLevel | null {
     : null
 }
 
+/** The key a custom role's choices are stored under. */
+export function customRoleKey(id: string): string {
+  return `custom:${id}`
+}
+
 export function settingsLevelFor(
   area: SettingsArea,
   role: string | null | undefined,
   rows: readonly SettingsAccessRow[] = [],
+  customRoleId?: string | null,
 ): SettingsLevel {
   if (role === 'owner') return 'manage'
 
   if (!role || role === 'client_viewer') return 'none'
+
+  // A custom role's own choice wins; without one the role it starts from decides.
+  const own = customRoleId
+    ? rows.find(
+        (r) => r.area === area && r.role === customRoleKey(customRoleId),
+      )
+    : undefined
+
+  const ownLevel = own && asLevel(own.level)
+
+  if (ownLevel) return ownLevel
   const stored = rows.find((r) => r.area === area && r.role === role)
 
   return (stored && asLevel(stored.level)) || defaultSettingsLevel(area, role)
@@ -105,10 +122,14 @@ export function settingsLevelFor(
 export function resolveSettingsAccess(
   role: string | null | undefined,
   rows: readonly SettingsAccessRow[] = [],
+  customRoleId?: string | null,
 ): SettingsAccessMap {
   return settingsAccessMapSchema.parse(
     Object.fromEntries(
-      SETTINGS_AREAS.map((area) => [area, settingsLevelFor(area, role, rows)]),
+      SETTINGS_AREAS.map((area) => [
+        area,
+        settingsLevelFor(area, role, rows, customRoleId),
+      ]),
     ),
   )
 }
@@ -214,10 +235,21 @@ export function workPermissionAllowed(
   permission: WorkPermission,
   role: string | null | undefined,
   rows: readonly SettingsAccessRow[] = [],
+  customRoleId?: string | null,
 ): boolean {
   if (role === 'owner') return true
 
   if (!role || role === 'client_viewer') return false
+
+  const own = customRoleId
+    ? rows.find(
+        (r) =>
+          r.area === `work_${permission}` &&
+          r.role === customRoleKey(customRoleId),
+      )
+    : undefined
+
+  if (own) return own.level === 'manage'
 
   const stored = rows.find(
     (r) => r.area === `work_${permission}` && r.role === role,

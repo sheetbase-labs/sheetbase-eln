@@ -1053,6 +1053,30 @@ const LAB_EVENTS: ReadonlyArray<{
     payload: {},
   },
   {
+    name: 'custom_role.created',
+    entityType: 'workspace_settings',
+    operation: 'update',
+    payload: { effect: 'custom_role.created' },
+  },
+  {
+    name: 'custom_role.updated',
+    entityType: 'workspace_settings',
+    operation: 'update',
+    payload: { effect: 'custom_role.updated' },
+  },
+  {
+    name: 'custom_role.deleted',
+    entityType: 'workspace_settings',
+    operation: 'update',
+    payload: { effect: 'custom_role.deleted' },
+  },
+  {
+    name: 'member.custom_role_changed',
+    entityType: 'workspace_settings',
+    operation: 'update',
+    payload: { effect: 'member_custom_role' },
+  },
+  {
     name: 'comment.edited',
     entityType: 'comment',
     operation: 'update',

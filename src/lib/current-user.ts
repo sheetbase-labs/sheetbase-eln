@@ -127,7 +127,7 @@ export async function getCurrentContext(
               sql`
             SELECT area, role, level FROM api.settings_access
              WHERE workspace_id = ${membership.workspaceId}::uuid
-               AND role = ${membership.role}
+               AND role IN (${membership.role}, ${membership.customRoleId ? `custom:${membership.customRoleId}` : membership.role})
           `,
             )
             .then((result) => z.array(SETTINGS_ACCESS_ROW).parse(result.rows))
@@ -137,7 +137,11 @@ export async function getCurrentContext(
 
   const settingsAccess =
     membership && settingsAccessRows
-      ? resolveSettingsAccess(membership.role, settingsAccessRows)
+      ? resolveSettingsAccess(
+          membership.role,
+          settingsAccessRows,
+          membership.customRoleId,
+        )
       : undefined
 
   const displayPreferences = DISPLAY_PREFERENCES.parse(preference?.preferences)

@@ -6,6 +6,7 @@ search:
     - people
     - people-admin
     - people-edits
+    - custom-roles
 ---
 
 # People
@@ -31,9 +32,10 @@ renamed.
 - `src/features/people/` — members, invitations, groups, clients.
 - `src/features/people-admin/` — assistant admin cards.
 - `src/features/people-edits/` — edit and delete comments, rename groups.
+- `src/features/custom-roles/` — roles the workspace makes itself, built on a built-in role.
 - `src/lib/people-*`, `src/lib/client-*`, `src/lib/workspace-*`.
 - API reference: `docs/api/people-api.md`, `docs/api/people-edits-api.md`,
-  `docs/api/workspace-api.md`.
+  `docs/api/custom-roles-api.md`, `docs/api/workspace-api.md`.
 
 ## Tests
 

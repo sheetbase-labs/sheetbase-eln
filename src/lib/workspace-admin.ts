@@ -42,6 +42,7 @@ export interface WorkspaceMemberWire {
   suspended_at: string | null
   username?: string | null
   role_source?: string
+  custom_role_id?: string | null
   created_at: string
   updated_at: string
 }
@@ -116,6 +117,7 @@ export interface WorkspaceMember {
   username?: string | null
 
   roleSource?: string
+  customRoleId?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -186,6 +188,7 @@ export const toWorkspaceMember = (w: WorkspaceMemberWire): WorkspaceMember => ({
   suspendedAt: w.suspended_at,
   username: w.username ?? null,
   roleSource: w.role_source ?? 'manual',
+  customRoleId: w.custom_role_id ?? null,
   createdAt: w.created_at,
   updatedAt: w.updated_at,
 })
@@ -273,7 +276,7 @@ export async function fetchWorkspaceMembers(
 ): Promise<WorkspaceMember[]> {
   const rows = await c.list<WorkspaceMemberWire>(
     'workspace_memberships',
-    `${filter('workspace_id', workspaceId, 'created_at.asc')}&select=id,workspace_id,user_id,role,client_id,suspended_at,username,role_source,created_at,updated_at`,
+    `${filter('workspace_id', workspaceId, 'created_at.asc')}&select=id,workspace_id,user_id,role,client_id,suspended_at,username,role_source,custom_role_id,created_at,updated_at`,
   )
 
   return rows.map(toWorkspaceMember)

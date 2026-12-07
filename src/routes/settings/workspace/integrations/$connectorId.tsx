@@ -54,6 +54,74 @@ export const Route = createFileRoute(
 
 const dataClient = createDataClient()
 
+function ConnectorActions({
+  name,
+  status,
+  pending,
+  onStatus,
+  onDelete,
+}: {
+  name: string
+  status: string
+  pending: boolean
+  onStatus: (status: 'active' | 'paused' | 'archived') => void
+  onDelete: () => void
+}) {
+  const [confirming, setConfirming] = useState<'archive' | 'delete' | null>(
+    null,
+  )
+
+  return (
+    <>
+      {status !== 'archived' ? (
+        <>
+          <Button
+            variant={status === 'active' ? 'secondary' : 'primary'}
+            disabled={pending}
+            onClick={() => onStatus(status === 'active' ? 'paused' : 'active')}
+          >
+            <Icon
+              name={status === 'active' ? 'pause' : 'play'}
+              className="size-4"
+            />
+            {status === 'active'
+              ? t('settings.integrationsConnectorid.pause')
+              : t('settings.integrationsConnectorid.activate')}
+          </Button>
+          <Button onClick={() => setConfirming('archive')}>
+            {t('settings.integrationsConnectorid.archive')}
+          </Button>
+        </>
+      ) : null}
+      <Button variant="danger" onClick={() => setConfirming('delete')}>
+        {t('settings.integrationsConnectorid.delete')}
+      </Button>
+      {confirming ? (
+        <ConfirmPrompt
+          message={t(
+            confirming === 'archive'
+              ? 'settings.integrationsConnectorid.archiveConfirm'
+              : 'settings.integrationsConnectorid.deleteConfirm',
+            { name },
+          )}
+          confirmLabel={t(
+            confirming === 'archive'
+              ? 'settings.integrationsConnectorid.archive'
+              : 'settings.integrationsConnectorid.delete',
+          )}
+          variant={confirming === 'delete' ? 'danger-fill' : 'primary'}
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            if (confirming === 'archive') onStatus('archived')
+            else onDelete()
+            setConfirming(null)
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
 function ConnectorDetailRoute() {
   const { context } = Route.useRouteContext()
   const { connectorId } = Route.useParams()
@@ -78,10 +146,6 @@ function ConnectorDetailRoute() {
   })
 
   const navigate = useNavigate()
-
-  const [confirming, setConfirming] = useState<'archive' | 'delete' | null>(
-    null,
-  )
 
   const removal = useMutation({
     mutationFn: () => deleteConnector(dataClient, workspaceId, connectorId),
@@ -154,67 +218,16 @@ function ConnectorDetailRoute() {
         }
         actions={
           canManage ? (
-            <>
-              {connector.status !== 'archived' ? (
-                <Button
-                  variant={
-                    connector.status === 'active' ? 'secondary' : 'primary'
-                  }
-                  disabled={statusMutation.isPending}
-                  onClick={() =>
-                    statusMutation.mutate(
-                      connector.status === 'active' ? 'paused' : 'active',
-                    )
-                  }
-                >
-                  {connector.status === 'active' ? (
-                    <>
-                      <Icon name="pause" className="size-4" />
-                      {t('settings.integrationsConnectorid.pause')}
-                    </>
-                  ) : (
-                    <>
-                      <Icon name="play" className="size-4" />
-                      {t('settings.integrationsConnectorid.activate')}
-                    </>
-                  )}
-                </Button>
-              ) : null}
-              {connector.status !== 'archived' ? (
-                <Button onClick={() => setConfirming('archive')}>
-                  {t('settings.integrationsConnectorid.archive')}
-                </Button>
-              ) : null}
-              <Button variant="danger" onClick={() => setConfirming('delete')}>
-                {t('settings.integrationsConnectorid.delete')}
-              </Button>
-            </>
+            <ConnectorActions
+              name={connector.name}
+              status={connector.status}
+              pending={statusMutation.isPending}
+              onStatus={(status) => statusMutation.mutate(status)}
+              onDelete={() => removal.mutate()}
+            />
           ) : null
         }
       />
-
-      {confirming ? (
-        <ConfirmPrompt
-          message={t(
-            confirming === 'archive'
-              ? 'settings.integrationsConnectorid.archiveConfirm'
-              : 'settings.integrationsConnectorid.deleteConfirm',
-            { name: connector.name },
-          )}
-          confirmLabel={t(
-            confirming === 'archive'
-              ? 'settings.integrationsConnectorid.archive'
-              : 'settings.integrationsConnectorid.delete',
-          )}
-          variant={confirming === 'delete' ? 'danger-fill' : 'primary'}
-          onClose={() => setConfirming(null)}
-          onConfirm={() => {
-            if (confirming === 'archive') statusMutation.mutate('archived')
-            else removal.mutate()
-            setConfirming(null)
-          }}
-        />
-      ) : null}
 
       {removal.isError ? (
         <div className="px-4 pt-3 md:px-6">

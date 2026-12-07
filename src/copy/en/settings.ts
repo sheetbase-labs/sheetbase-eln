@@ -2058,23 +2058,11 @@ export const settings = {
   help: {
     layout: {
       release: 'This release',
-      releaseNotes: 'Release notes',
       version: 'Version',
       status: 'Status',
       build: 'Build',
     },
     index: {
-      validated: 'Validated',
-      datasetSnapshotsShow:
-        'Dataset snapshots show which signed records cite them, and snapshots that are cited can’t be removed.',
-      reviewersSeeChanges:
-        'Reviewers see changes since their last review marked in the margin.',
-      signingAsksPassword:
-        'Signing asks for your password every time, even straight after signing in.',
-      unitsImportedAmbr:
-        'Units in imported Ambr 250 files are no longer dropped when the header row is merged.',
-      auditLogExports:
-        'Audit log exports include the reason for change on cell edits.',
       help: 'Help',
       guidesSheetbaseRelease:
         'Guides for Sheetbase {version}, the release running in this workspace.',
@@ -2090,19 +2078,15 @@ export const settings = {
       readGuide: 'Read the guide',
       recordStatesAria: 'Record states',
       everyExperimentDataset:
-        'Every experiment, dataset and protocol moves through the same states. What you can change depends on the state, and every change is kept with who, when, the old value and the reason.',
+        'These are the states your lab set up for experiments. What you can change depends on the state, and every change is kept with who, when, the old value and the reason.',
       keyboardShortcuts: 'Keyboard shortcuts',
       shortcuts: 'All shortcuts',
-      whatNew: 'What’s new',
-      sheetbase: 'Sheetbase {version}',
-      running: ' · running here',
       aboutReleaseAria: 'About this release',
       support: 'Support',
-      supportRequestsSheetbase:
-        'Support requests from Sheetbase aren’t set up yet',
-      contactServiceDesk: 'Contact the IT service desk.',
+      contactServiceDesk:
+        'Ask a workspace owner or admin. They can see members and settings.',
       emptySearchHint:
-        'Try the name of an action or a record, like “sign”, “snapshot” or “import”. If you’re stuck, see <link>Contact support</link> for how to reach the IT service desk.',
+        'Try the name of an action or a record, like “sign”, “snapshot” or “import”. If you’re stuck, see <link>Contact support</link>.',
       shortcutsHint:
         'Press {key} outside a text field to see this page’s shortcuts. On Windows, use Ctrl for ⌘ and Alt for ⌥.',
     },
@@ -2123,7 +2107,7 @@ export const settings = {
       howRecordsWork: 'How records work',
       howRecordsReviews: 'How records, reviews and signatures work',
       everyExperimentDataset:
-        'Every experiment, dataset and protocol moves through the same states. What you can change depends on the state, and every change is written to History with who, when, the old value and the reason.',
+        'Each kind of record follows a workflow your lab can set up. What you can change depends on the state, and every change is written to History with who, when, the old value and the reason.',
       signatures: 'Signatures',
       signaturePasswordEntered:
         'A signature is your password entered again at the moment of signing, plus a meaning: Authored, Reviewed, Approved or Witnessed. It applies to one exact version of the record, so any later change needs an amendment and a new signature.',

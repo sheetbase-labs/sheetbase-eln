@@ -11,30 +11,8 @@ export interface ReleaseInfo {
   statement: string
 }
 
-export interface HelpSupport {
-  hours: string
-  urgent: string
-  diagnostics: string[]
-  notIncluded: string
-  integrated: boolean
-}
-
 export interface HelpData {
   release: ReleaseInfo
-  support: HelpSupport
-}
-
-const SUPPORT: HelpSupport = {
-  hours: 'Mon–Fri, 08:00–18:00 UK time',
-  urgent: 'For anything stopping GMP work, contact the IT service desk.',
-  diagnostics: [
-    'Release and build',
-    'Browser and operating system',
-    'The page you were on and the last 20 errors it logged',
-    'Your user name and workspace',
-  ],
-  notIncluded: 'Record contents, data values and files are never included.',
-  integrated: false,
 }
 
 export function releaseFromEnv(
@@ -70,7 +48,6 @@ export function releaseFromEnv(
 const getHelpFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<HelpData> => ({
     release: releaseFromEnv(),
-    support: SUPPORT,
   }),
 )
 

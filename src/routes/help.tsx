@@ -1,7 +1,8 @@
-import { Link, Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 
 import { Status } from '#/components/ui/status'
-import { DescriptionList, Muted } from '#/components/ui/layout'
+import { DescriptionList } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useHelp } from '#/lib/help'
 import { signInRedirect } from '#/lib/sign-in-redirect'
@@ -30,6 +31,26 @@ function HelpLayout() {
 
 export function ReleaseCard() {
   const help = useHelp()
+  const rows: Array<[string, ReactNode]> = []
+
+  if (help) {
+    rows.push([
+      t('settings.help.layout.version'),
+      <span className="mono">{help.release.version}</span>,
+    ])
+
+    if (help.release.validation.tone === 'ok')
+      rows.push([
+        t('settings.help.layout.status'),
+        <Status tone="ok">{help.release.validation.label}</Status>,
+      ])
+
+    if (help.release.build !== help.release.version)
+      rows.push([
+        t('settings.help.layout.build'),
+        <span className="mono text-[11px]">{help.release.build}</span>,
+      ])
+  }
 
   return (
     <section
@@ -40,30 +61,7 @@ export function ReleaseCard() {
         {t('settings.help.layout.release')}
       </h2>
       {help ? (
-        <>
-          <DescriptionList
-            labelWidth={84}
-            items={[
-              [
-                t('settings.help.layout.version'),
-                <span className="mono">{help.release.version}</span>,
-              ],
-              [
-                t('settings.help.layout.status'),
-                <Status tone={help.release.validation.tone}>
-                  {help.release.validation.label}
-                </Status>,
-              ],
-              [
-                t('settings.help.layout.build'),
-                <span className="mono text-[11px]">{help.release.build}</span>,
-              ],
-            ]}
-          />
-          <Muted className="text-caption leading-4">
-            {help.release.validation.detail} {help.release.statement}.
-          </Muted>
-        </>
+        <DescriptionList labelWidth={84} items={rows} />
       ) : (
         <div className="flex flex-col gap-1.5">
           <Skeleton className="h-4 w-24" />
@@ -71,9 +69,6 @@ export function ReleaseCard() {
           <Skeleton className="h-4 w-40" />
         </div>
       )}
-      <Link to="/help" hash="whats-new" className="text-label text-link">
-        {t('settings.help.layout.releaseNotes')}
-      </Link>
     </section>
   )
 }

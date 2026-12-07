@@ -11,7 +11,7 @@ crosses features.
 - [Assistant and agents](features/assistant.md) — Chat, cards, plans, undo, preferences and agent permissions.
 - [Datasets](features/datasets.md) — Typed tables, schema versions, snapshots, measurement tables and intake.
 - [Experiments](features/experiments.md) — Experiment parts, readiness, blockers, reviews and approvals.
-- [Inventory and units](features/inventory.md) — Material stock, sample storage and the unit table.
+- [Inventory and units](features/inventory.md) — Material stock, sample storage, the unit table and what a lab adds to it.
 - [Notebook](features/notebook.md) — Narrative blocks, comments, files, templates and protocol import.
 - [People](features/people.md) — Members, invitations, groups, clients and the client portal.
 - [Pipelines](features/pipelines.md) — Pipeline definitions, versions, starts, runs, connections and approvals.

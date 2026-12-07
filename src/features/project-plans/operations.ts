@@ -1,4 +1,8 @@
-import { defineOperations, input } from '#/lib/operations/descriptor'
+import {
+  assistantToolsFrom,
+  defineOperations,
+  input,
+} from '#/lib/operations/descriptor'
 import type { OperationInput } from '#/lib/operations/descriptor'
 
 export const PHASE_UPDATE_TOOL = 'sheetbase.project.phase_update'
@@ -246,3 +250,10 @@ export const PROJECT_PLAN_OPERATIONS = defineOperations([
     ],
   },
 ])
+
+export const PROJECT_PLANS_PROPOSE_TOOL_NAMES: readonly string[] =
+  assistantToolsFrom(PROJECT_PLAN_OPERATIONS, 'propose')
+
+export const PROJECT_PLANS_READ_TOOL_NAMES = [
+  MILESTONE_TEMPLATE_READ_TOOL,
+] as const

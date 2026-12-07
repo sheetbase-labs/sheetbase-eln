@@ -1,5 +1,4 @@
 import { PROJECT_PLANS_LAB_TABLES } from './api-tables'
-import { PROJECT_PLANS_READ_TOOL_NAMES } from './cards'
 import {
   MILESTONE_TEMPLATE_APPLY_TOOL,
   MILESTONE_TEMPLATE_CREATE_TOOL,
@@ -10,6 +9,7 @@ import {
   PHASE_REORDER_TOOL,
   PHASE_UPDATE_TOOL,
   PROJECT_PLAN_OPERATIONS,
+  PROJECT_PLANS_READ_TOOL_NAMES,
 } from './operations'
 import { defineFeature } from '../define'
 

@@ -1,3 +1,5 @@
+// Only types come from ./operations: it sits in the browser's declarations
+// chunk, and a value import here would make the shared chunk load it first.
 import { z } from 'zod'
 
 import type {
@@ -10,14 +12,6 @@ import type {
   PHASE_REORDER_TOOL,
   PHASE_UPDATE_TOOL,
 } from './operations'
-import {
-  MILESTONE_TEMPLATE_READ_TOOL,
-  PROJECT_PLAN_OPERATIONS,
-} from './operations'
-import { assistantToolsFrom } from '#/lib/operations/descriptor'
-
-export const PROJECT_PLANS_PROPOSE_TOOL_NAMES: readonly string[] =
-  assistantToolsFrom(PROJECT_PLAN_OPERATIONS, 'propose')
 
 export type ProjectPlansProposeToolName =
   | typeof PHASE_UPDATE_TOOL
@@ -28,10 +22,6 @@ export type ProjectPlansProposeToolName =
   | typeof MILESTONE_TEMPLATE_DELETE_TOOL
   | typeof MILESTONE_TEMPLATE_SAVE_PLAN_TOOL
   | typeof MILESTONE_TEMPLATE_APPLY_TOOL
-
-export const PROJECT_PLANS_READ_TOOL_NAMES = [
-  MILESTONE_TEMPLATE_READ_TOOL,
-] as const
 
 const title = z.string().min(1).max(120)
 const summary = z.string().min(1).max(400)

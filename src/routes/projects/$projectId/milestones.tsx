@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
+import { IconButton } from '#/components/ui/icon-button'
 import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
 import { Banner, Notice } from '#/components/ui/alert'
@@ -43,6 +44,13 @@ import {
   PhasesDialog,
   SaveAsTemplateDialog,
 } from '#/components/projects/milestone-plan-dialogs'
+import {
+  DeleteMilestoneButton,
+  MilestoneInstruments,
+  MilestoneLinks,
+  MilestoneNameField,
+  MilestoneOwnerField,
+} from '#/components/projects/milestone-edit-sections'
 import { planSources } from '#/components/projects/milestone-plan-sources'
 import type {
   PlanSource,
@@ -74,6 +82,7 @@ import {
   createStudyDeliverable,
   createStudyTask,
   createStudyWorkstream,
+  deleteStudyDeliverable,
   deleteStudyWorkstream,
   describePlannerError,
   editStudyTask,
@@ -86,6 +95,8 @@ import {
   fetchStudyWorkstreams,
   linkStudyDeliverableEvidence,
   moveStudyTaskDue,
+  renameStudyDeliverable,
+  reorderStudyDeliverables,
   reorderStudyWorkstreams,
   setStudyDeliverableStatus,
   setStudyTaskClientVisible,
@@ -391,6 +402,13 @@ function useMilestonePlan() {
     return owner?.displayName ?? null
   }
 
+  const ownerIdOf = (taskId: string) => {
+    const index = milestones.findIndex((item) => item.id === taskId)
+    const owner = assignments[index]?.data?.find((a) => a.role === 'assignee')
+
+    return owner?.userId ?? null
+  }
+
   const deliverablesFor = (taskId: string) => {
     const index = milestones.findIndex((item) => item.id === taskId)
 
@@ -681,6 +699,46 @@ function useMilestonePlan() {
       ),
   })
 
+  const refresh = () => void invalidate()
+
+  const renameCondition = useMutation({
+    mutationFn: (input: { id: string; name: string }) =>
+      renameStudyDeliverable(notebookDataClient, input),
+    onSuccess: () => {
+      void invalidate()
+      toast(t('projects.projectMilestones.toasts.conditionRenamed'))
+    },
+    onError: (error) =>
+      reportWriteError(
+        error,
+        t('projects.projectMilestones.errors.updateCondition'),
+      ),
+  })
+
+  const removeCondition = useMutation({
+    mutationFn: (id: string) => deleteStudyDeliverable(notebookDataClient, id),
+    onSuccess: () => {
+      void invalidate()
+      toast(t('projects.projectMilestones.toasts.conditionRemoved'))
+    },
+    onError: (error) =>
+      reportWriteError(
+        error,
+        t('projects.projectMilestones.errors.updateCondition'),
+      ),
+  })
+
+  const reorderConditions = useMutation({
+    mutationFn: (input: { taskId: string; ids: string[] }) =>
+      reorderStudyDeliverables(notebookDataClient, input),
+    onSuccess: () => void invalidate(),
+    onError: (error) =>
+      reportWriteError(
+        error,
+        t('projects.projectMilestones.errors.updateCondition'),
+      ),
+  })
+
   const setConditionStatus = useMutation({
     mutationFn: (input: { id: string; status: 'delivered' | 'planned' }) =>
       setStudyDeliverableStatus(notebookDataClient, input),
@@ -845,6 +903,12 @@ function useMilestonePlan() {
 
   return {
     projectId,
+    workspaceId,
+    refresh,
+    ownerIdOf,
+    renameCondition,
+    removeCondition,
+    reorderConditions,
     permissions,
     denied,
     scale,
@@ -1312,14 +1376,6 @@ function MilestoneDetails({
     dueChanges,
   } = plan
 
-  const dependsOn = plan.dependenciesFor
-    .filter((d) => d.successorId === selected.id)
-    .map((d) => plan.titleOf(d.predecessorId))
-
-  const neededFor = plan.dependenciesFor
-    .filter((d) => d.predecessorId === selected.id)
-    .map((d) => plan.titleOf(d.successorId))
-
   const memberName = (userId: string | null) =>
     (userId &&
       plan.members.data?.find((member) => member.user_id === userId)?.name) ||
@@ -1338,7 +1394,23 @@ function MilestoneDetails({
         risk={plan.selectedRisk}
       />
       <MilestoneRiskNotice risk={plan.selectedRisk} />
-      {denied ? null : <MilestonePhaseField plan={plan} selected={selected} />}
+      {denied ? null : (
+        <>
+          <MilestoneNameField
+            task={selected}
+            denied={denied}
+            onChanged={plan.refresh}
+          />
+          <MilestonePhaseField plan={plan} selected={selected} />
+        </>
+      )}
+      <MilestoneOwnerField
+        task={selected}
+        ownerId={plan.ownerIdOf(selected.id)}
+        members={plan.members.data ?? []}
+        denied={denied}
+        onChanged={plan.refresh}
+      />
       <div className="flex flex-wrap gap-1.5">
         <Button size="sm" disabled={denied} onClick={() => setMoveOpen(true)}>
           {t('projects.projectMilestones.moveDate.trigger')}
@@ -1375,13 +1447,32 @@ function MilestoneDetails({
         </h3>
         {deliverablesFor(selected.id).length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {deliverablesFor(selected.id).map((d) => (
+            {deliverablesFor(selected.id).map((d, index, all) => (
               <ConditionItem
                 key={d.id}
                 condition={d}
+                first={index === 0}
+                last={index === all.length - 1}
+                onRename={(name) =>
+                  plan.renameCondition.mutate({ id: d.id, name })
+                }
+                onRemove={() => plan.removeCondition.mutate(d.id)}
+                onMove={(step) => {
+                  const ids = all.map((item) => item.id)
+                  const [moved] = ids.splice(index, 1)
+
+                  ids.splice(index + step, 0, moved)
+                  plan.reorderConditions.mutate({ taskId: selected.id, ids })
+                }}
                 choices={evidenceChoices}
                 denied={denied}
-                busy={setConditionStatus.isPending || linkCondition.isPending}
+                busy={
+                  setConditionStatus.isPending ||
+                  linkCondition.isPending ||
+                  plan.renameCondition.isPending ||
+                  plan.removeCondition.isPending ||
+                  plan.reorderConditions.isPending
+                }
                 onToggle={() =>
                   setConditionStatus.mutate({
                     id: d.id,
@@ -1410,32 +1501,22 @@ function MilestoneDetails({
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <h3 className="text-label font-medium text-fg-muted">
-          {t('projects.projectMilestones.dependsOn')}
-        </h3>
-        {dependsOn.length ? (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-body">
-            {dependsOn.map((name, index) => (
-              <li key={`${name}-${index}`}>{name}</li>
-            ))}
-          </ul>
-        ) : (
-          <Muted>{t('projects.projectMilestones.noDependencies')}</Muted>
-        )}
-        <h3 className="text-label font-medium text-fg-muted">
-          {t('projects.projectMilestones.neededFor')}
-        </h3>
-        {neededFor.length ? (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-body">
-            {neededFor.map((name, index) => (
-              <li key={`${name}-${index}`}>{name}</li>
-            ))}
-          </ul>
-        ) : (
-          <Muted>{t('projects.projectMilestones.nothingDepends')}</Muted>
-        )}
-      </div>
+      <MilestoneLinks
+        key={`links-${selected.id}`}
+        task={selected}
+        milestones={plan.milestones}
+        dependencies={plan.dependenciesFor}
+        workspaceId={plan.workspaceId}
+        denied={denied}
+        onChanged={plan.refresh}
+      />
+      <MilestoneInstruments
+        key={`instruments-${selected.id}`}
+        task={selected}
+        workspaceId={plan.workspaceId}
+        denied={denied}
+        onChanged={plan.refresh}
+      />
 
       <div className="flex flex-col gap-2">
         <h3 className="text-label font-medium text-fg-muted">
@@ -1510,6 +1591,19 @@ function MilestoneDetails({
           date: formatDate(selected.updatedAt),
         })}
       </Muted>
+      {denied ? null : (
+        <DeleteMilestoneButton
+          task={selected}
+          onDeleted={() => {
+            plan.refresh()
+            void plan.openMilestone({
+              to: '/projects/$projectId/milestones',
+              params: { projectId: plan.projectId },
+              search: (prev) => ({ ...prev, m: undefined }),
+            })
+          }}
+        />
+      )}
     </aside>
   )
 }
@@ -1923,13 +2017,106 @@ function AddMilestoneDialog({
   )
 }
 
+/** A condition's name with rename, move and remove controls beside it. */
+function ConditionEditing({
+  name,
+  denied,
+  busy,
+  first,
+  last,
+  onRename,
+  onRemove,
+  onMove,
+}: {
+  name: string
+  denied: boolean
+  busy: boolean
+  first: boolean
+  last: boolean
+  onRename: (name: string) => void
+  onRemove: () => void
+  onMove: (step: -1 | 1) => void
+}) {
+  const [renaming, setRenaming] = useState<string | null>(null)
+
+  return (
+    <>
+      {renaming === null ? (
+        <span className="min-w-0 flex-1">{name}</span>
+      ) : (
+        <Input
+          autoFocus
+          className="h-7 min-w-0 flex-1"
+          aria-label={t('projects.projectMilestones.condition.nameOf', {
+            name,
+          })}
+          value={renaming}
+          maxLength={200}
+          onChange={(e) => setRenaming(e.target.value)}
+          onBlur={() => {
+            const next = renaming.trim()
+
+            if (next && next !== name) onRename(next)
+            setRenaming(null)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+
+            if (e.key === 'Escape') setRenaming(null)
+          }}
+        />
+      )}
+      {denied ? null : (
+        <span className="flex shrink-0 items-center">
+          <IconButton
+            icon="edit"
+            label={t('projects.projectMilestones.condition.rename', {
+              name,
+            })}
+            onClick={() => setRenaming(name)}
+          />
+          <IconButton
+            icon="arrowUp"
+            label={t('projects.projectMilestones.condition.moveUp', {
+              name,
+            })}
+            disabled={busy || first}
+            onClick={() => onMove(-1)}
+          />
+          <IconButton
+            icon="arrowDown"
+            label={t('projects.projectMilestones.condition.moveDown', {
+              name,
+            })}
+            disabled={busy || last}
+            onClick={() => onMove(1)}
+          />
+          <IconButton
+            icon="trash"
+            label={t('projects.projectMilestones.condition.remove', {
+              name,
+            })}
+            disabled={busy}
+            onClick={onRemove}
+          />
+        </span>
+      )}
+    </>
+  )
+}
+
 function ConditionItem({
   condition,
   choices,
   denied,
   busy,
+  first,
+  last,
   onToggle,
   onLink,
+  onRename,
+  onRemove,
+  onMove,
 }: {
   condition: {
     name: string
@@ -1940,8 +2127,13 @@ function ConditionItem({
   choices: { id: string; identifier: string; title: string; status: string }[]
   denied: boolean
   busy: boolean
+  first: boolean
+  last: boolean
   onToggle: () => void
   onLink: (recordIdentifier: string) => void
+  onRename: (name: string) => void
+  onRemove: () => void
+  onMove: (step: -1 | 1) => void
 }) {
   const met = condition.status === 'delivered'
   const [linking, setLinking] = useState(false)
@@ -1957,7 +2149,16 @@ function ConditionItem({
             ? t('projects.projectMilestones.condition.met')
             : t('projects.projectMilestones.condition.open')}
         </Status>
-        <span>{condition.name}</span>
+        <ConditionEditing
+          name={condition.name}
+          denied={denied}
+          busy={busy}
+          first={first}
+          last={last}
+          onRename={onRename}
+          onRemove={onRemove}
+          onMove={onMove}
+        />
       </div>
       <div className="flex flex-wrap items-center gap-1.5 pl-1 text-label text-fg-muted">
         {condition.linkedRecordId ? (

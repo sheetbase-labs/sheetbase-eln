@@ -61,8 +61,8 @@ function EditInstrumentForm({
   onDone: () => void
 }) {
   const queryClient = useQueryClient()
-  const [name, setName] = useState(instrument.name)
-  const [type, setType] = useState(instrument.instrumentType)
+  const [name, setName] = useState(() => instrument.name)
+  const [type, setType] = useState(() => instrument.instrumentType)
   const [vendor, setVendor] = useState(instrument.vendor ?? '')
   const [model, setModel] = useState(instrument.model ?? '')
   const [serial, setSerial] = useState(instrument.serialNumber ?? '')

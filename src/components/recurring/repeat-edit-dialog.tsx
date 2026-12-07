@@ -56,7 +56,7 @@ function EditForm({
 }) {
   const { schedule } = row
   const [title, setTitle] = useState(schedule.title)
-  const [form, setForm] = useState<RepeatForm>(repeatToForm(schedule))
+  const [form, setForm] = useState<RepeatForm>(() => repeatToForm(schedule))
   const [busy, setBusy] = useState(false)
   const error = repeatFormError(form, schedule.startsOn)
   const nameMissing = title.trim() === ''

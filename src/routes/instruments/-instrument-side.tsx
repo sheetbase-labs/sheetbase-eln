@@ -7,6 +7,7 @@ import { EditInstrumentDialog } from '#/components/instruments/edit-instrument-d
 import { Button } from '#/components/ui/button'
 import { RecordProperties } from '#/components/record-page/record-side-panel'
 import { InspectorSection, Muted } from '#/components/ui/layout'
+import { useHasCapability } from '#/lib/use-capability'
 import { formatDate } from '#/lib/format-date'
 import { instrumentTypeLabel } from '#/lib/instrument-type-label'
 import { t } from '#/copy'
@@ -22,14 +23,13 @@ export function InstrumentSidePanel({
   instrument,
   userLabel,
   week,
-  canEdit = false,
 }: {
   instrument: InstrumentRow
   userLabel: (userId: string) => string
   week: readonly InstrumentWeekBooking[]
-  canEdit?: boolean
 }) {
   const i = instrument
+  const canEdit = useHasCapability('instrument.manage') && !i.retiredAt
   const [editing, setEditing] = useState(false)
 
   return (

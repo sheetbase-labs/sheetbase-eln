@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { t } from '#/copy'
 import * as React from 'react'
 import { useRouter } from '@tanstack/react-router'
@@ -19,6 +20,29 @@ import {
 import { notebookDataClient } from '#/lib/notebook-data'
 import { cn } from '#/lib/utils'
 
+const ROUTER_USER = z.object({
+  state: z.object({
+    matches: z.array(
+      z.object({
+        context: z.object({
+          auth: z.object({ user: z.object({ id: z.string() }) }).nullish(),
+        }),
+      }),
+    ),
+  }),
+})
+
+// Notebook blocks can render outside a router (stories, tests), where
+// `useRouter` finds nothing, so the router is read as unknown data.
+function useCurrentUserId(): string | null {
+  const router: unknown = useRouter({ warn: false })
+  const parsed = ROUTER_USER.safeParse(router)
+
+  return parsed.success
+    ? (parsed.data.state.matches[0]?.context.auth?.user.id ?? null)
+    : null
+}
+
 export function LiveBlockComments({
   workspaceId,
   recordId,
@@ -31,8 +55,7 @@ export function LiveBlockComments({
   canComment: boolean
 }) {
   const [open, setOpen] = React.useState(false)
-  const router = useRouter({ warn: false })
-  const rootContext = router?.state.matches[0]?.context
+  const currentUserId = useCurrentUserId()
 
   const comments = useQuery({
     queryKey: commentsQueryKeys.forRecord(recordId),
@@ -66,7 +89,7 @@ export function LiveBlockComments({
           recordId={recordId}
           blockId={blockId}
           workspaceId={workspaceId}
-          currentUserId={rootContext?.auth?.user.id ?? null}
+          currentUserId={currentUserId}
           currentUserName={t('notebook.liveBlockComments.you')}
           canComment={canComment}
         />

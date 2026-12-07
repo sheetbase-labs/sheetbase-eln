@@ -102,6 +102,7 @@ import { listDemoPersonasFn } from '#/lib/demo-persona-data'
 import { writeViewAsCookie } from '#/lib/demo-persona'
 import { WORKSPACE_ROLE_LABELS } from '#/lib/workspace-admin'
 import { useBuiltInPlugins } from '#/lib/extensions/use-built-in-plugins'
+import { useWorkspaceUnits } from '#/lib/workspace-units'
 import {
   openAnchorBesideOnAlt,
   requestWorkspaceLeave,
@@ -229,6 +230,7 @@ export function AppShell({
   >(() => new Set())
 
   useBuiltInPlugins(data.workspace?.id ?? null, data.me.role)
+  useWorkspaceUnits(client, data.workspace?.id ?? null)
 
   const role = data.me.role
   const settingsTo = settingsHomePath(role, data.me.settingsAccess)

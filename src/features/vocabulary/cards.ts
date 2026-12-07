@@ -115,7 +115,12 @@ export type VocabularyAction =
   | {
       kind: 'unit.update'
       unitId: string
-      fields: Record<string, string | number | string[]>
+      fields: {
+        p_symbol?: string
+        p_dimension?: string
+        p_factor?: number
+        p_aliases?: string[]
+      }
     }
   | { kind: 'unit.delete'; unitId: string }
   | { kind: 'storage_unit_type.create'; key: string; label: string }

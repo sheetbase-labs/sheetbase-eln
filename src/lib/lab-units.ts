@@ -119,6 +119,18 @@ for (const entry of LAB_UNITS) {
     BY_SPELLING.set(normaliseUnitText(spelling), entry)
 }
 
+// Units this workspace added. The built-in table wins, as it does in the database.
+const WORKSPACE_BY_SPELLING = new Map<string, LabUnit>()
+
+export function setWorkspaceUnits(units: readonly LabUnit[]): void {
+  WORKSPACE_BY_SPELLING.clear()
+
+  for (const entry of units) {
+    for (const spelling of [entry.symbol, ...entry.aliases])
+      WORKSPACE_BY_SPELLING.set(normaliseUnitText(spelling), entry)
+  }
+}
+
 const SCALE = /^(?:×|x|\*)?\s*10\^(-?\d{1,3})\s+(.+)$/
 
 function splitScale(text: string) {
@@ -140,7 +152,7 @@ interface ResolvedUnit {
 
 function resolveUnit(text: string): ResolvedUnit {
   const { exponent, base } = splitScale(text)
-  const known = BY_SPELLING.get(base)
+  const known = BY_SPELLING.get(base) ?? WORKSPACE_BY_SPELLING.get(base)
 
   if (!known)
     return {

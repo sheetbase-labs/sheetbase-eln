@@ -24,6 +24,7 @@ const GOVERNED_ONLY = ['Integrations']
 const LAB = [
   'Models',
   'Storage locations',
+  'Units',
   'Label templates',
   'Sample release',
   'Sample workflows',

@@ -79,6 +79,7 @@ const TABLES = {
     },
   ],
   storage_positions: [{ box_id: 'b1' }, { box_id: 'b1' }],
+  storage_unit_types: [],
   records: [],
 }
 

@@ -20,6 +20,7 @@ import { toast } from '#/components/ui/sonner'
 import { Muted } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { Tooltip } from '#/components/ui/tooltip'
+import { StorageUnitTypesDialog } from '#/components/settings/storage-unit-types-dialog'
 import { BoxOccupancy } from '#/components/settings/box-occupancy'
 import {
   OutOfRangeNotice,
@@ -35,18 +36,19 @@ import { cn } from '#/lib/utils'
 import {
   EMPTY_NODE_INPUT,
   LEVEL_META,
-  UNIT_TYPES,
-  UNIT_TYPE_LABELS,
   childLevel,
   createStorageNode,
   describeBoxGrid,
   describeTemperature,
   fetchStorageTree,
+  fetchStorageUnitTypes,
   formatNodePath,
   inputFromNode,
   isArchived,
   setStorageNodeArchived,
   storageKeys,
+  storageUnitTypeKeys,
+  unitTypeLabel,
   suggestCode,
   updateStorageNode,
   validateNodeInput,
@@ -56,6 +58,7 @@ import type {
   StorageLevel,
   StorageNode,
   StorageTree,
+  UnitTypeOption,
 } from '#/lib/storage-locations'
 import { t } from '#/copy'
 
@@ -88,6 +91,14 @@ export function StorageLocationsPanel({
     enabled: Boolean(workspaceId),
   })
 
+  const unitTypes = useQuery({
+    queryKey: storageUnitTypeKeys.all(workspaceId),
+    queryFn: () => fetchStorageUnitTypes(client),
+    enabled: Boolean(workspaceId),
+  })
+
+  const typeOptions = unitTypes.data ?? []
+  const [managingTypes, setManagingTypes] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Set<string> | null>(null)
   const [showArchived, setShowArchived] = useState(false)
@@ -155,6 +166,11 @@ export function StorageLocationsPanel({
             </Button>
           ) : null}
           {canManage ? (
+            <Button icon="settings" onClick={() => setManagingTypes(true)}>
+              {t('settings.storageLocationsPanel.unitTypes')}
+            </Button>
+          ) : null}
+          {canManage ? (
             <MatchSamples
               client={client}
               workspaceId={workspaceId}
@@ -215,6 +231,7 @@ export function StorageLocationsPanel({
                 open={open}
                 showArchived={showArchived}
                 selectedId={selectedId}
+                typeOptions={typeOptions}
                 outOfRange={out}
                 onSelect={setSelectedId}
                 onToggle={(id) => {
@@ -248,6 +265,7 @@ export function StorageLocationsPanel({
             tree={data}
             canManage={canManage}
             client={client}
+            typeOptions={typeOptions}
             onAdd={(level) => setAdding({ level, parent: selected })}
             onChanged={refresh}
           />
@@ -255,6 +273,14 @@ export function StorageLocationsPanel({
           <Muted>{t('settings.storageLocationsPanel.pickSiteRoom')}</Muted>
         )}
       </aside>
+      {managingTypes ? (
+        <StorageUnitTypesDialog
+          workspaceId={workspaceId}
+          client={client}
+          options={typeOptions}
+          onClose={() => setManagingTypes(false)}
+        />
+      ) : null}
       {adding ? (
         <AddLocationDialog
           level={adding.level}
@@ -262,6 +288,7 @@ export function StorageLocationsPanel({
           tree={data}
           workspaceId={workspaceId}
           client={client}
+          typeOptions={typeOptions}
           onClose={() => setAdding(null)}
           onCreated={() => {
             if (adding.parent) {
@@ -293,6 +320,7 @@ function TreeBranch({
   open,
   showArchived,
   selectedId,
+  typeOptions,
   outOfRange,
   onSelect,
   onToggle,
@@ -303,6 +331,7 @@ function TreeBranch({
   open: ReadonlySet<string>
   showArchived: boolean
   selectedId: string | null
+  typeOptions: readonly UnitTypeOption[]
   outOfRange: ReturnType<typeof useOutOfRangeCounts>
   onSelect: (id: string) => void
   onToggle: (id: string) => void
@@ -376,7 +405,11 @@ function TreeBranch({
             <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={12} />
           </button>
         </span>
-        <StorageNodeLabels node={node} outOfRange={outOfRange} />
+        <StorageNodeLabels
+          node={node}
+          typeOptions={typeOptions}
+          outOfRange={outOfRange}
+        />
       </div>
       {isOpen
         ? children.map((child) => (
@@ -388,6 +421,7 @@ function TreeBranch({
               open={open}
               showArchived={showArchived}
               selectedId={selectedId}
+              typeOptions={typeOptions}
               outOfRange={outOfRange}
               onSelect={onSelect}
               onToggle={onToggle}
@@ -400,9 +434,11 @@ function TreeBranch({
 
 function StorageNodeLabels({
   node,
+  typeOptions,
   outOfRange,
 }: {
   node: StorageNode
+  typeOptions: readonly UnitTypeOption[]
   outOfRange: ReturnType<typeof useOutOfRangeCounts>
 }) {
   const outBelow = outOfRange.counts.get(node.id) ?? 0
@@ -429,7 +465,7 @@ function StorageNodeLabels({
         </span>
       ) : node.unitType ? (
         <span className="text-label text-fg-muted">
-          {UNIT_TYPE_LABELS[node.unitType]}
+          {unitTypeLabel(typeOptions, node.unitType)}
         </span>
       ) : null}
       {node.held > 0 ? (
@@ -446,6 +482,7 @@ function LocationDetails({
   tree,
   canManage,
   client,
+  typeOptions,
   onAdd,
   onChanged,
 }: {
@@ -453,6 +490,7 @@ function LocationDetails({
   tree: StorageTree
   canManage: boolean
   client: DataClient
+  typeOptions: readonly UnitTypeOption[]
   onAdd: (level: StorageLevel) => void
   onChanged: () => void
 }) {
@@ -495,17 +533,11 @@ function LocationDetails({
             <Select
               value={input.unitType}
               disabled={!canManage}
-              onChange={(e) => {
-                const unitType = UNIT_TYPES.find(
-                  (type) => type === e.target.value,
-                )
-
-                if (unitType) set({ unitType })
-              }}
+              onChange={(e) => set({ unitType: e.target.value })}
             >
-              {UNIT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {UNIT_TYPE_LABELS[type]}
+              {typeOptions.map((type) => (
+                <option key={type.key} value={type.key}>
+                  {type.label}
                 </option>
               ))}
             </Select>
@@ -704,6 +736,7 @@ function AddLocationDialog({
   tree,
   workspaceId,
   client,
+  typeOptions,
   onClose,
   onCreated,
 }: {
@@ -712,6 +745,7 @@ function AddLocationDialog({
   tree: StorageTree
   workspaceId: string
   client: DataClient
+  typeOptions: readonly UnitTypeOption[]
   onClose: () => void
   onCreated: () => void
 }) {
@@ -791,17 +825,11 @@ function AddLocationDialog({
             <Field label={t('settings.storageLocationsPanel.type')}>
               <Select
                 value={input.unitType}
-                onChange={(e) => {
-                  const unitType = UNIT_TYPES.find(
-                    (type) => type === e.target.value,
-                  )
-
-                  if (unitType) set({ unitType })
-                }}
+                onChange={(e) => set({ unitType: e.target.value })}
               >
-                {UNIT_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {UNIT_TYPE_LABELS[type]}
+                {typeOptions.map((type) => (
+                  <option key={type.key} value={type.key}>
+                    {type.label}
                   </option>
                 ))}
               </Select>

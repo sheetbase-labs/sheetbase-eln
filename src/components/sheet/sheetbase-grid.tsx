@@ -167,6 +167,18 @@ export interface SheetbaseGridClipboard {
     data: SheetbaseGridCellValue[][],
     target: { row: number; column: number },
   ) => SheetbaseGridCellValue[][] | void
+  /**
+   * A paste is wider than the columns from its target on. Return true when the
+   * host applied the whole paste itself (for example by adding columns).
+   * Otherwise the grid pastes what fits and the host should say what was left.
+   */
+  onPasteOverflow?: (info: {
+    values: string[][]
+    target: { row: number; column: number }
+    columns: number
+    extraColumns: number
+    extraRows: number
+  }) => boolean | undefined
 }
 
 export interface SheetbaseGridHandle {

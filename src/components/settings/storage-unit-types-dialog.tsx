@@ -66,7 +66,7 @@ function TypeRow({
   )
 }
 
-export function StorageUnitTypesDialog({
+function StorageUnitTypesDialog({
   workspaceId,
   client,
   options,
@@ -195,5 +195,33 @@ export function StorageUnitTypesDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function ManageUnitTypes({
+  workspaceId,
+  client,
+  options,
+}: {
+  workspaceId: string
+  client: DataClient
+  options: readonly UnitTypeOption[]
+}) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <Button icon="settings" onClick={() => setOpen(true)}>
+        {t('settings.storageLocationsPanel.unitTypes')}
+      </Button>
+      {open ? (
+        <StorageUnitTypesDialog
+          workspaceId={workspaceId}
+          client={client}
+          options={options}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
   )
 }

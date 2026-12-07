@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-import { StorageUnitTypesDialog } from '#/components/settings/storage-unit-types-dialog'
+import { ManageUnitTypes } from '#/components/settings/storage-unit-types-dialog'
 import { SettingsHeader } from '#/components/settings/settings-page'
 import { UnitsPanel } from '#/components/settings/units-panel'
 import type { DataClient } from '#/lib/data-client'
@@ -92,15 +92,16 @@ export const Empty: Story = { args: { client: client([]) } }
 
 export const ReadOnly: Story = { args: { canManage: false } }
 
-export const StorageTypes: StoryObj<typeof StorageUnitTypesDialog> = {
+export const StorageTypes: StoryObj<typeof ManageUnitTypes> = {
   render: () => (
     <QueryClientProvider client={queryClient}>
-      <StorageUnitTypesDialog
-        workspaceId="ws"
-        client={client([])}
-        options={OPTIONS}
-        onClose={() => {}}
-      />
+      <div className="p-6">
+        <ManageUnitTypes
+          workspaceId="ws"
+          client={client([])}
+          options={OPTIONS}
+        />
+      </div>
     </QueryClientProvider>
   ),
 }

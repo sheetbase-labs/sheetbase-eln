@@ -223,8 +223,8 @@ test('records are added to a hold that is already in place', async ({
 
     return (
       await db.query<{ id: string }>(
-        `insert into api.legal_holds(workspace_id, name, kind, created_by_user_id)
-         values ($1, $2, 'sample', '00000000-0000-4000-8000-000000000310') returning id`,
+        `insert into api.legal_holds(workspace_id, name, created_by_user_id)
+         values ($1, $2, '00000000-0000-4000-8000-000000000310') returning id`,
         [WORKSPACE, name],
       )
     ).rows[0].id
@@ -258,4 +258,27 @@ test('records are added to a hold that is already in place', async ({
 
   expect(held.rows).toHaveLength(1)
   expect(identifier).toContain(held.rows[0].identifier)
+  await expect(row).toContainText('1')
+
+  // Adding the same record again says so, and changes nothing.
+  await row.getByRole('button', { name: `More for ${name}` }).click()
+  await page.getByRole('menuitem', { name: 'Add records' }).click()
+  await expect(picker.getByRole('option').first()).toBeVisible()
+  await picker
+    .getByRole('option')
+    .filter({ hasText: identifier })
+    .first()
+    .click()
+  await picker.getByRole('button', { name: /^Add 1 record/ }).click()
+  await expect(
+    page.getByText(`${name} already covers those records`),
+  ).toBeVisible()
+
+  const again = await withAdminDb((db) =>
+    db.query(`select 1 from api.legal_hold_records where hold_id = $1`, [
+      holdId,
+    ]),
+  )
+
+  expect(again.rowCount).toBe(1)
 })

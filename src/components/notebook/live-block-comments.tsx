@@ -1,5 +1,6 @@
 import { t } from '#/copy'
 import * as React from 'react'
+import { useRouter } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { CommentPanel } from '#/components/comments'
@@ -30,6 +31,8 @@ export function LiveBlockComments({
   canComment: boolean
 }) {
   const [open, setOpen] = React.useState(false)
+  const router = useRouter({ warn: false })
+  const rootContext = router?.state.matches[0]?.context
 
   const comments = useQuery({
     queryKey: commentsQueryKeys.forRecord(recordId),
@@ -63,7 +66,7 @@ export function LiveBlockComments({
           recordId={recordId}
           blockId={blockId}
           workspaceId={workspaceId}
-          currentUserId={null}
+          currentUserId={rootContext?.auth?.user.id ?? null}
           currentUserName={t('notebook.liveBlockComments.you')}
           canComment={canComment}
         />

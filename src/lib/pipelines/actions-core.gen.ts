@@ -9247,6 +9247,162 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'create_workspace_unit',
+    rpc: 'create_workspace_unit',
+    label: 'Add a unit',
+    description:
+      'Adds a unit the built-in table lacks, such as a `vial` or a `plate`. It belongs to a kind (`p_dimension`: an existing one such as `mass`, or a new one) and converts to that kind’s base as `value * p_factor / p_divisor`. Its symbol and aliases can’t be a built-in unit or another of yours. Values typed in it then convert like any other unit. Needs to edit the schema. Returns the unit. Sends `unit.created`.',
+    arguments: [
+      {
+        name: 'p_symbol',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_dimension',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_factor',
+        type: 'numeric',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_aliases',
+        type: 'text[]',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_divisor',
+        type: 'numeric',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'update_workspace_unit',
+    rpc: 'update_workspace_unit',
+    label: 'Change a unit',
+    description:
+      'Changes the symbol, aliases, kind or factor of a unit you added. Leave out what stays. Values already stored keep their number and unit text; they convert by the new factor. Needs to edit the schema. Returns the unit. Sends `unit.updated`.',
+    arguments: [
+      {
+        name: 'p_unit_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_symbol',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_dimension',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_factor',
+        type: 'numeric',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_aliases',
+        type: 'text[]',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_divisor',
+        type: 'numeric',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'delete_workspace_unit',
+    rpc: 'delete_workspace_unit',
+    label: 'Delete a unit',
+    description:
+      'Deletes a unit you added. Values already stored in it keep their text and stop converting. Built-in units can’t be deleted. Needs to edit the schema. Returns the unit. Sends `unit.deleted`.',
+    arguments: [
+      {
+        name: 'p_unit_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'create_storage_unit_type',
+    rpc: 'create_storage_unit_type',
+    label: 'Add a storage unit type',
+    description:
+      'Adds a kind of storage unit beyond the built-in freezer, fridge, cryo, incubator, ambient, dewar and cabinet, such as a vapour tank. `p_key` is what a storage unit’s `unit_type` holds. Needs to edit the schema. Returns the type. Sends `storage_unit_type.created`.',
+    arguments: [
+      {
+        name: 'p_key',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_label',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'rename_storage_unit_type',
+    rpc: 'rename_storage_unit_type',
+    label: 'Rename a storage unit type',
+    description:
+      'Changes the name people see for a kind of storage unit you added. The key stays, so storage units keep their type. Needs to edit the schema. Returns the type. Sends `storage_unit_type.updated`.',
+    arguments: [
+      {
+        name: 'p_type_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_label',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'delete_storage_unit_type',
+    rpc: 'delete_storage_unit_type',
+    label: 'Delete a storage unit type',
+    description:
+      'Deletes a kind of storage unit you added. Refused while any storage unit still has that type. Built-in types can’t be deleted. Needs to edit the schema. Returns the type. Sends `storage_unit_type.deleted`.',
+    arguments: [
+      {
+        name: 'p_type_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'complete_workspace_setup',
     rpc: 'complete_workspace_setup',
     label: 'Finish setting up the workspace',

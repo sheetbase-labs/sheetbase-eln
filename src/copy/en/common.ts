@@ -153,6 +153,14 @@ export const common = {
     upload: 'Upload',
     view: 'View',
   },
+  lifecycle: {
+    retire: 'Retire {noun}',
+    restore: 'Restore {noun}',
+    retireQuestion: 'Retire this {noun}?',
+    retired: 'Retired the {noun}',
+    restored: 'Restored the {noun}',
+    couldNot: 'Could not change the {noun}',
+  },
   states: {
     loading: 'Loading…',
     saving: 'Saving…',

@@ -2877,6 +2877,9 @@ export const notebook = {
     meta: 'Requests to add a sheet column to a dataset. Approving doesn’t move data; adding it does.',
   },
   sheetDefinitionPage: {
+    layoutNoun: 'sheet layout',
+    retireConsequence:
+      'New sheets can no longer use it. Sheets already made from it keep working. You can restore it later.',
     title: 'Sheet layout',
     backToSourceSheet: 'Back to source sheet',
     version: 'Version',

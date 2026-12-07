@@ -288,6 +288,9 @@ export const copy = {
     notice: 'Draft v{version} is now Standard.',
   },
   history: {
+    versionNoun: 'pipeline version',
+    retireConsequence:
+      'Runs can no longer start from it. Past runs keep their results. This cannot be undone.',
     title: 'History',
     aria: 'Versions of this pipeline',
     version: 'Version',

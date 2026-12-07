@@ -85,7 +85,7 @@ export function studiesProposalDefs(): ProviderToolDef[] {
     ),
     toolDef(
       STUDY_WORKSTREAM_ADD_TOOL,
-      `Propose adding a workstream (a lane that groups tasks) to the study planner. ${NOTE}`,
+      `Propose adding a phase to a project's plan, or a workstream to the study planner: the same lane, which groups milestones and tasks on the project timeline and the planner. It goes after the project's other phases. ${NOTE}`,
       proposeStudyWorkstreamAddSchema,
     ),
     toolDef(

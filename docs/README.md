@@ -16,7 +16,7 @@ crosses features.
 - [People](features/people.md) — Members, invitations, groups, clients and the client portal.
 - [Pipelines](features/pipelines.md) — Pipeline definitions, versions, starts, runs, connections and approvals.
 - [Plates and instruments](features/plates.md) — Plate runs, assay setup, reader files, liquid handling and instruments.
-- [Projects](features/projects.md) — Project containers, folders, access, the Inbox and the audit log.
+- [Projects](features/projects.md) — Project containers, folders, access, phases, milestone templates, the Inbox and the audit log.
 - [Publishing and ontology](features/publishing.md) — Publishing repositories, publications and ontology links.
 - [Records](features/records.md) — Scientific records, models, fields, workflows and result views.
 - [Sheets](features/sheets.md) — Sheet definitions and instances, composition, formulas and write-back.

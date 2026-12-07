@@ -67,7 +67,7 @@ export async function runStudiesAction(
         p_name: action.name,
         p_project_id: action.projectId,
         p_color: action.color,
-        p_position: 0,
+        p_position: null,
       })
 
       return undefined

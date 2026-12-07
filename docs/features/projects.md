@@ -1,10 +1,11 @@
 ---
 title: Projects
-description: Project containers, folders, access, the Inbox and the audit log.
+description: Project containers, folders, access, phases, milestone templates, the Inbox and the audit log.
 search:
   tags:
     - projects
     - project-access
+    - project-plans
 ---
 
 # Projects
@@ -25,18 +26,26 @@ the audit log records every change and can be verified.
 - The audit log is append-only. "Verify" checks the chain and signatures; it
   does not rewrite or repair it.
 - A trail kept as evidence is frozen. The audit log itself is not evidence.
+- Phases belong to one project and their names are unique in it. Deleting a
+  phase keeps its milestones, without a phase.
+- A milestone template stores due dates as days after a start date, so it fits
+  any project. Applying one reuses phases with the same name and never removes
+  what the project already has.
 
 ## Where the code is
 
 - `src/features/projects/` — projects, folders, Inbox, audit, SQL logins.
 - `src/features/project-access/` — grants, review rules, edit-access requests.
+- `src/features/project-plans/` — phases (rename, order, delete) and milestone
+  templates (Settings → Lab → Milestone templates).
 - `src/lib/project-access*`, `src/lib/audit*` — the server and chain logic.
-- API reference: `docs/api/projects-api.md`.
+- API reference: `docs/api/projects-api.md`, `docs/api/project-plans-api.md`.
 
 ## Tests
 
 - `src/features/projects/events.test.ts`, `cards.server.test.ts`.
-- DB tests for project grants and RLS: `tests/db/`.
+- DB tests for project grants and RLS: `tests/db/`;
+  `tests/db/milestone-templates.test.ts` for phases and templates.
 - `src/lib/audit-verification` tests and `pnpm audit:verify`.
 
 ## Read next

@@ -285,6 +285,7 @@ const READ_SPECS = {
     ref: recordArg(args, 'record'),
     refFromResult: true,
   }),
+  'sheetbase.milestone_template.read': lookupArea('milestone templates'),
   'sheetbase.record_workflow.read': (args) => ({
     verb: 'read',
     noun: `the ${humane(stringArg(args, 'kind') ?? 'record')} workflow`,

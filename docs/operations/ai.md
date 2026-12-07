@@ -322,3 +322,11 @@ minute between sweeps). The database image must include pgvector: use
 `docker/db`. Literature search sends only a short phrase to Europe PMC,
 PubMed or OpenAlex and is a separate owner switch; `OPENALEX_API_KEY` and
 `OPENALEX_MAILTO` are optional.
+
+## Daily live check
+
+`.github/workflows/assistant-check.yml` runs `scripts/check-live-assistant.mjs`
+every morning. It asks the assistant on https://sheetbase.dev one short question
+and fails the run (GitHub emails watchers) when no answer comes back. When the
+provider answers 401 or 403 the assistant says its key was rejected, and 402
+means the provider account is out of credit.

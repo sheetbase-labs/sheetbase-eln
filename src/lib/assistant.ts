@@ -331,13 +331,33 @@ export async function prepare(
   }
 }
 
+const PROVIDER_STATUS_MESSAGES: Record<number, string> = {
+  401: 'The AI provider rejected its key. An admin needs to replace it in the deployment settings.',
+  403: 'The AI provider rejected its key. An admin needs to replace it in the deployment settings.',
+  402: 'The AI provider account is out of credit. An admin needs to top it up.',
+  429: 'The AI provider is busy right now. Try again in a minute.',
+}
+
+/** What to tell the person when the provider call failed, from its HTTP status. */
+export function providerFailureMessage(cause: unknown): string {
+  const status =
+    typeof cause === 'object' && cause !== null && 'cause' in cause
+      ? (cause as { cause?: { status?: unknown } }).cause?.status
+      : undefined
+
+  return (
+    (typeof status === 'number' ? PROVIDER_STATUS_MESSAGES[status] : undefined) ??
+    'The selected provider did not return an answer.'
+  )
+}
+
 export function gatewayFailure(cause: unknown): Failure {
   if (cause instanceof ModelGatewayError) {
     if (cause.code === 'provider_error') {
       return {
         status: 'error',
         code: 'provider_error',
-        message: 'The selected provider did not return an answer.',
+        message: providerFailureMessage(cause),
       }
     }
 

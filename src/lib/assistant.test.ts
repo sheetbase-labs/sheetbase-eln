@@ -749,4 +749,16 @@ describe('gatewayFailure', () => {
     expect(message('provider_error')).toContain('provider')
     expect(message('provider_error')).not.toContain('policy')
   })
+
+  it('tells an admin when the provider rejected the key or is out of credit', () => {
+    const failed = (status: number) =>
+      gatewayFailure(
+        new ModelGatewayError('provider_error', 'x', { cause: { status } }),
+      ).message
+
+    expect(failed(401)).toContain('key')
+    expect(failed(402)).toContain('credit')
+    expect(failed(429)).toContain('busy')
+    expect(failed(500)).toBe('The selected provider did not return an answer.')
+  })
 })

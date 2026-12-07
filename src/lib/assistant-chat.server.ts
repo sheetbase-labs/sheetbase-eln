@@ -1,6 +1,10 @@
 import { createUIMessageStream, createUIMessageStreamResponse } from 'ai'
 
-import { assistantChatSchema, streamAssistant } from './assistant'
+import {
+  assistantChatSchema,
+  providerFailureMessage,
+  streamAssistant,
+} from './assistant'
 import type {
   AssistantMessageMetadata,
   AssistantUIMessage,
@@ -146,7 +150,7 @@ export async function handleAssistantChat(request: Request): Promise<Response> {
             error instanceof ModelGatewayError &&
             error.code === 'budget_exhausted'
               ? 'This request exceeds the workspace AI budget.'
-              : 'The selected provider did not return an answer.',
+              : providerFailureMessage(error),
         })
       }
     },

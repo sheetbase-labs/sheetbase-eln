@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import type { ReagentMovement } from '#/lib/reagent-data'
-import { LotPage } from './$lotId'
+import { LotPage } from './-lot-page'
 import { movementChange } from './-lot-page-model'
 
 const { state } = vi.hoisted(() => {

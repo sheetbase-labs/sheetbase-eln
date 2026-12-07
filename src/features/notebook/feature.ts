@@ -23,7 +23,11 @@ export const feature = defineFeature({
       name: 'file.version.added',
       family: 'record',
       summary: 'A new version of a file was added.',
-      producer: { entityType: 'file', operation: 'update' },
+      producer: {
+        entityType: 'file',
+        operation: 'update',
+        when: { key: 'effect', notEquals: 'renamed' },
+      },
       wireName: 'file.version.added',
       status: 'stable',
       introducedIn: 'lab-01',

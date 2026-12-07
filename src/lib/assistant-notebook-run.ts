@@ -66,6 +66,14 @@ export async function runNotebookAction(
       )
 
       return
+    case 'notebook.file_rename':
+      await client.rpc('rename_file', {
+        p_file_id: action.fileId,
+        p_expected_version: action.expectedVersion,
+        p_display_name: action.name,
+      })
+
+      return
     case 'notebook.protocol_new_version':
       await createProtocolVersion(client, {
         protocolRecordId: action.protocolRecordId,

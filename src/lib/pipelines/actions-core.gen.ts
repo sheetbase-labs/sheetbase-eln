@@ -4751,6 +4751,33 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'rename_file',
+    rpc: 'rename_file',
+    label: 'Rename a file',
+    description:
+      'Changes a file’s name. The file’s content, checksum and version stay the same. Needs the right to edit the file’s record, and the record must not be locked or archived. Returns the file. Sends `file.renamed`.',
+    arguments: [
+      {
+        name: 'p_file_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_expected_version',
+        type: 'integer',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_display_name',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'restore_file',
     rpc: 'restore_file',
     label: 'Restore a file',

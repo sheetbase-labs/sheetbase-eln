@@ -237,6 +237,7 @@ export const CARD_ACTIONS = {
   'sheetbase.file.quarantine': 'quarantine a file',
   'sheetbase.file.restore': 'restore a file',
   'sheetbase.file.delete': 'delete a file',
+  'sheetbase.file.rename': 'rename a file',
   'sheetbase.protocol.new_version': 'start a new protocol version',
   'sheetbase.protocol.set_status': 'change a protocol’s status',
   'sheetbase.protocol.confirm_current': 'confirm a protocol is current',

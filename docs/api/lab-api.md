@@ -2720,6 +2720,24 @@ Scope: `lab:write`. Returns `row:file_objects`.
 | `p_expected_version` | int  | yes      | The file version you last saw. |
 | `p_reason`           | text | no       | Why, in a sentence.            |
 
+### `rename_file`
+
+Rename a file
+
+Changes a file’s name. The file’s content, checksum and version stay the same. Needs the right to edit the file’s record, and the record must not be locked or archived. Returns the file. Sends `file.renamed`.
+
+Scope: `lab:write`. Returns `row:file_objects`.
+
+| Parameter            | Type | Required | Notes                                          |
+| -------------------- | ---- | -------- | ---------------------------------------------- |
+| `p_file_id`          | uuid | yes      |                                                |
+| `p_expected_version` | int  | yes      | The file version you last saw.                 |
+| `p_display_name`     | text | yes      | The new name, 1 to 255 characters, no slashes. |
+
+Events:
+
+- `file.renamed`: A file was renamed.
+
 ### `create_protocol_version`
 
 Start a new protocol version

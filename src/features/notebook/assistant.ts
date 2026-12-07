@@ -22,6 +22,7 @@ export const assistant = defineAssistant<
     'notebook.comment_reply': words('replyToComment'),
     'notebook.comment_resolve': words('resolveComment'),
     'notebook.file_status': words('setFileStatus'),
+    'notebook.file_rename': words('renameFile'),
     'notebook.protocol_new_version': words('newProtocolVersion'),
     'notebook.protocol_set_status': words('setProtocolStatus'),
     'notebook.protocol_confirm_current': words('confirmProtocolCurrent'),

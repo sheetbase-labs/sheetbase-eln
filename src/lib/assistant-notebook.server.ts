@@ -11,6 +11,7 @@ import {
   FILES_READ_TOOL,
   FILE_DELETE_TOOL,
   FILE_QUARANTINE_TOOL,
+  FILE_RENAME_TOOL,
   FILE_RESTORE_TOOL,
   PROTOCOL_CONFIRM_CURRENT_TOOL,
   proposeProtocolConfirmCurrentSchema,
@@ -31,6 +32,7 @@ import {
   proposeCommentAddSchema,
   proposeCommentReplySchema,
   proposeCommentResolveSchema,
+  proposeFileRenameSchema,
   proposeFileStatusSchema,
   proposeProtocolAssignTrainingSchema,
   proposeProtocolDeviationReasonSchema,
@@ -130,6 +132,11 @@ export function notebookProposalDefs(): ProviderToolDef[] {
       FILE_DELETE_TOOL,
       `Propose deleting a file. It can be restored later. ${NOTE}`,
       proposeFileStatusSchema,
+    ),
+    toolDef(
+      FILE_RENAME_TOOL,
+      `Propose renaming a file. Its content and version do not change. ${NOTE}`,
+      proposeFileRenameSchema,
     ),
     toolDef(
       PROTOCOL_CONFIRM_CURRENT_TOOL,
@@ -829,6 +836,53 @@ export async function buildNotebookProposal(
           expectedVersion: found.value.version,
           status: remove ? 'delete' : quarantine ? 'quarantine' : 'restore',
           reason: quarantine || remove ? (input.reason ?? null) : null,
+        },
+      )
+    }
+
+    case FILE_RENAME_TOOL: {
+      const parsed = proposeFileRenameSchema.safeParse(args)
+
+      if (!parsed.success) return bad(parsed.error)
+      const input = parsed.data
+
+      const rows = await client.list<{
+        id: string
+        record_id: string
+        display_name: string
+        version: number
+      }>(
+        'file_objects',
+        `?display_name=ilike.${likeValue(input.file)}&status=eq.active&select=id,record_id,display_name,version&order=updated_at.desc&limit=6`,
+      )
+
+      const found = pick(
+        rows,
+        input.file,
+        'file',
+        (row) => row.display_name,
+        (row) => row.display_name.toLowerCase() === input.file.toLowerCase(),
+      )
+
+      if (!found.ok) return fail(found.message)
+
+      return card(
+        name,
+        input,
+        `${found.value.display_name} · File`,
+        recordLink(found.value.record_id),
+        [
+          {
+            label: 'Name',
+            before: found.value.display_name,
+            after: input.name,
+          },
+        ],
+        {
+          kind: 'notebook.file_rename',
+          fileId: found.value.id,
+          expectedVersion: found.value.version,
+          name: input.name,
         },
       )
     }

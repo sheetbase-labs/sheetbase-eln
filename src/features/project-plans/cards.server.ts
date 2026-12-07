@@ -1,5 +1,4 @@
 import {
-  PROJECT_PLANS_PROPOSE_TOOL_NAMES,
   proposePhaseDeleteSchema,
   proposePhaseReorderSchema,
   proposePhaseUpdateSchema,
@@ -24,6 +23,7 @@ import {
   PHASE_DELETE_TOOL,
   PHASE_REORDER_TOOL,
   PHASE_UPDATE_TOOL,
+  PROJECT_PLANS_PROPOSE_TOOL_NAMES,
 } from './operations'
 import { findProject, projectLabel } from '../projects/cards.server'
 import { likeValue, toolDef } from '#/lib/assistant-lab-tools.server'

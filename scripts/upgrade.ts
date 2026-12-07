@@ -17,7 +17,17 @@ if (process.env.SHEETBASE_UPGRADE_BACKUP === 'off') {
   const pool = getPool(env.DATABASE_URL)
 
   try {
-    const outcome = await backupBeforeUpgrade(defaultBackupDeps(), journal)
+    let outcome: Awaited<ReturnType<typeof backupBeforeUpgrade>>
+
+    try {
+      outcome = await backupBeforeUpgrade(defaultBackupDeps(), journal)
+    } catch (error) {
+      say(
+        'error',
+        `upgrade stopped: the backup before it could not run (${error instanceof Error ? error.message : String(error)}). Nothing was changed. Take a pg_dump (docs/operations/recovery.md) and run again with SHEETBASE_UPGRADE_BACKUP=off.`,
+      )
+      process.exit(1)
+    }
 
     if (outcome.status === 'failed') {
       say(

@@ -732,3 +732,43 @@ export const BOOKING_COLOR_TOKENS = {
 } satisfies Record<string, string>
 
 export const BOOKING_COLOR_OPTIONS = Object.keys(BOOKING_COLOR_TOKENS)
+
+export async function updateCalendarResource(
+  client: DataClient,
+  input: {
+    resourceId: string
+    name: string
+    code: string
+    resourceType: Exclude<CalendarResourceType, 'instrument'>
+    location: string
+    capacity: number
+  },
+): Promise<CalendarResource> {
+  const wire = await client.rpc<CalendarResourceWire>(
+    'update_calendar_resource',
+    {
+      p_resource_id: input.resourceId,
+      p_name: input.name,
+      p_code: input.code,
+      p_resource_type: input.resourceType,
+      p_location: input.location,
+      p_capacity: input.capacity,
+      p_timezone: null,
+    },
+  )
+
+  return toCalendarResource(wire)
+}
+
+export async function setCalendarResourceArchived(
+  client: DataClient,
+  resourceId: string,
+  archived: boolean,
+): Promise<CalendarResource> {
+  const wire = await client.rpc<CalendarResourceWire>(
+    'set_calendar_resource_archived',
+    { p_resource_id: resourceId, p_archived: archived },
+  )
+
+  return toCalendarResource(wire)
+}

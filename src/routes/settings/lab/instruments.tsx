@@ -6,6 +6,7 @@ import {
 } from '#/components/settings/settings-page'
 import { ParserSettings } from '#/components/settings/parser-settings'
 import { InstrumentGateSetting } from '#/components/settings/instrument-gate-setting'
+import { LabSpacesPanel } from '#/components/settings/lab-spaces-panel'
 import { canManageSettings } from '#/lib/settings-access'
 import { t } from '#/copy'
 
@@ -32,6 +33,10 @@ function Instruments() {
       </SettingsHeader>
       <SettingsBody>
         <InstrumentGateSetting
+          workspaceId={context.workspace?.id ?? ''}
+          canManage={canManageSettings(context.workspace, 'instruments')}
+        />
+        <LabSpacesPanel
           workspaceId={context.workspace?.id ?? ''}
           canManage={canManageSettings(context.workspace, 'instruments')}
         />

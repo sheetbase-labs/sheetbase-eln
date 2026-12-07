@@ -831,6 +831,34 @@ export async function createInstrument(
   return toInstrument(row)
 }
 
+export interface InstrumentDetailsInput {
+  name: string
+  instrumentType: string
+  vendor: string
+  model: string
+  serialNumber: string
+  location: string
+}
+
+/** An empty make, model, serial or place clears it. */
+export async function updateInstrumentDetails(
+  instrumentId: string,
+  input: InstrumentDetailsInput,
+  client: DataClient = notebookDataClient,
+): Promise<InstrumentRow> {
+  const row = await client.rpc<InstrumentWire>('update_instrument', {
+    p_instrument_id: instrumentId,
+    p_name: input.name.trim(),
+    p_instrument_type: input.instrumentType,
+    p_vendor: input.vendor.trim(),
+    p_model: input.model.trim(),
+    p_serial_number: input.serialNumber.trim(),
+    p_location: input.location.trim(),
+  })
+
+  return toInstrument(row)
+}
+
 export async function setInstrumentIntakeMethod(
   instrumentId: string,
   intakeMethod: IntakeMethod,

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useRouteContext } from '@tanstack/react-router'
 
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -35,6 +36,7 @@ import {
 import type { RepeatKind } from '#/lib/recurring'
 import { describeCalendarError } from '#/lib/calendar'
 import { t } from '#/copy'
+import { RepeatEditDialog } from './repeat-edit-dialog'
 import { recurringQueryKeys, useRepeatRows } from './recurring-data'
 import type { RepeatRow } from './recurring-data'
 
@@ -60,6 +62,8 @@ export function RepeatingDialog({
   actions?: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<RepeatRow | null>(null)
+  const { auth } = useRouteContext({ from: '__root__' })
   const rows = useRepeatRows(workspaceId, kind, open)
   const queryClient = useQueryClient()
 
@@ -176,6 +180,12 @@ export function RepeatingDialog({
       cell: ({ row }) => (
         <RepeatActions
           row={row.original}
+          onEdit={
+            row.original.schedule.createdByUserId === auth?.user.id &&
+            row.original.schedule.frequency !== 'offsets'
+              ? () => setEditing(row.original)
+              : undefined
+          }
           onPause={(paused) =>
             act(async () => {
               await setRepeatPaused(
@@ -255,6 +265,14 @@ export function RepeatingDialog({
           </DialogClose>
         </DialogFooter>
       </DialogContent>
+      <RepeatEditDialog
+        row={editing}
+        onClose={() => setEditing(null)}
+        onSaved={async (message) => {
+          toast(message)
+          await refresh()
+        }}
+      />
     </Dialog>
   )
 }
@@ -281,10 +299,12 @@ function notMadeLine(row: RepeatRow): string {
 
 function RepeatActions({
   row,
+  onEdit,
   onPause,
   onStop,
 }: {
   row: RepeatRow
+  onEdit?: () => void
   onPause: (paused: boolean) => void
   onStop: (cancelUpcoming: boolean) => void
 }) {
@@ -309,6 +329,11 @@ function RepeatActions({
           <Icon name="more" size={14} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {onEdit ? (
+            <DropdownMenuItem onClick={onEdit}>
+              {t('projects.recurring.dialog.edit')}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             onClick={() => onPause(schedule.status === 'active')}
           >

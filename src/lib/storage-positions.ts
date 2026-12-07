@@ -214,3 +214,37 @@ export async function fetchSamplePosition(
 
   return rows[0] ? { id: rows[0].id, boxId: rows[0].box_id } : null
 }
+
+export type SettablePositionStatus = Exclude<PositionStatus, 'occupied'>
+
+export async function setPositionStatus(
+  client: DataClient,
+  input: { positionId: string; status: SettablePositionStatus; notes?: string },
+): Promise<void> {
+  await client.rpc<unknown>('set_position_status', {
+    p_position_id: input.positionId,
+    p_status: input.status,
+    p_notes: input.notes ?? null,
+  })
+}
+
+export async function removeSampleFromPosition(
+  client: DataClient,
+  input: { recordId: string; notes?: string },
+): Promise<void> {
+  const rows = await client.list<{ metadata_version: number }>(
+    'records',
+    `?id=eq.${input.recordId}&select=metadata_version&limit=1`,
+  )
+
+  const found = rows.at(0)
+
+  if (!found) throw new Error('Sample not found')
+  const version = found.metadata_version
+
+  await client.rpc<unknown>('remove_sample_from_position', {
+    p_record_id: input.recordId,
+    p_expected_metadata_version: version,
+    p_notes: input.notes ?? null,
+  })
+}

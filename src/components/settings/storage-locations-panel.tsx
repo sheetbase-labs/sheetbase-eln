@@ -495,7 +495,12 @@ function LocationDetails({
 
   return (
     <div className="flex flex-col gap-4">
-      <LocationSummary node={node} tree={tree} client={client} />
+      <LocationSummary
+        node={node}
+        tree={tree}
+        client={client}
+        canManage={canManage}
+      />
 
       <div className="flex flex-col gap-3">
         <Field label={t('settings.storageLocationsPanel.name')}>
@@ -571,10 +576,12 @@ function LocationSummary({
   node,
   tree,
   client,
+  canManage,
 }: {
   node: StorageNode
   tree: StorageTree
   client: DataClient
+  canManage: boolean
 }) {
   const meta = LEVEL_META[node.level]
   const inherited = !node.archivedAt && isArchived(tree, node)
@@ -621,6 +628,7 @@ function LocationSummary({
           rows={node.rows}
           cols={node.cols}
           client={client}
+          canManage={canManage}
         />
       ) : null}
     </>

@@ -339,7 +339,7 @@ const providerStatusCause = z.looseObject({
 })
 
 /** What to tell the person when the provider call failed, from its HTTP status. */
-export function providerFailureMessage(failure: unknown): string {
+export function providerFailureMessage(failure: ModelGatewayError): string {
   const decoded = providerStatusCause.safeParse(failure)
 
   switch (decoded.success ? decoded.data.cause.status : 0) {

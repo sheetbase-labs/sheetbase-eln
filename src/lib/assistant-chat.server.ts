@@ -147,10 +147,11 @@ export async function handleAssistantChat(request: Request): Promise<Response> {
         writer.write({
           type: 'error',
           errorText:
-            error instanceof ModelGatewayError &&
-            error.code === 'budget_exhausted'
-              ? 'This request exceeds the workspace AI budget.'
-              : providerFailureMessage(error),
+            error instanceof ModelGatewayError
+              ? error.code === 'budget_exhausted'
+                ? 'This request exceeds the workspace AI budget.'
+                : providerFailureMessage(error)
+              : 'The selected provider did not return an answer.',
         })
       }
     },

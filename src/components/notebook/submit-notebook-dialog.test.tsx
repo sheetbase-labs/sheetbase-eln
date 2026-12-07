@@ -7,7 +7,11 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+} from '@tanstack/react-query'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -159,6 +163,15 @@ afterEach(() => {
   vi.clearAllMocks()
   names.byId = {}
 })
+
+async function pickDueDate(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Review due date' }))
+  const now = new Date()
+  const day = await screen.findAllByRole('button', { name: /15(st|nd|rd|th)/ })
+  await user.click(day[0])
+
+  return new Date(now.getFullYear(), now.getMonth(), 15)
+}
 
 function renderDialog(ui: ReactNode) {
   const client = new QueryClient({
@@ -372,9 +385,7 @@ describe('SubmitNotebookDialog', () => {
 
     expect(document.body.textContent).not.toContain('abc123digest')
     expect(document.body.textContent).not.toMatch(/structure version/i)
-    fireEvent.change(screen.getByLabelText('Review due date'), {
-      target: { value: '2026-10-15' },
-    })
+    const due = await pickDueDate(user)
     await user.click(screen.getByRole('button', { name: 'Submit' }))
     await waitFor(() =>
       expect(requestsTo('/api/db/rpc/submit_record_revision')).toHaveLength(1),
@@ -396,7 +407,7 @@ describe('SubmitNotebookDialog', () => {
         ),
     ).toEqual({
       p_reviewer_user_ids: ['22222222-reviewer'],
-      p_due_at: new Date('2026-10-15T00:00:00').toISOString(),
+      p_due_at: due.toISOString(),
     })
     expect(requestsTo('/api/signatures/step-up')).toHaveLength(0)
 
@@ -512,9 +523,7 @@ describe('SubmitNotebookDialog', () => {
       'disabled',
       true,
     )
-    fireEvent.change(screen.getByLabelText('Review due date'), {
-      target: { value: '2026-10-15' },
-    })
+    const due = await pickDueDate(user)
     await user.type(
       screen.getByLabelText('Author signing password'),
       'native-fixture-password',
@@ -527,7 +536,7 @@ describe('SubmitNotebookDialog', () => {
     await waitFor(() =>
       expect(requestsTo('/api/db/rpc/submit_record_revision')).toHaveLength(1),
     )
-    const dueAt = new Date('2026-10-15T00:00:00').toISOString()
+    const dueAt = due.toISOString()
 
     const proofBody: unknown = JSON.parse(
       z.string().parse(requestsTo('/api/signatures/step-up')[0][1]?.body),
@@ -752,7 +761,7 @@ describe('SubmitNotebookDialog', () => {
     expect(within(previewRegion).getByText('Results summary.')).toBeTruthy()
   })
 
-  it('lists embedded Sheets as manual checks that link to the Sheet surface', async () => {
+  it('shows embedded Sheets as saved and links to them by name', async () => {
     renderDialog(
       <SubmitNotebookDialog
         open
@@ -775,14 +784,90 @@ describe('SubmitNotebookDialog', () => {
       />,
     )
     expect(screen.getByText('Sheets are saved')).toBeTruthy()
+    expect(screen.queryByText(/can’t see edits inside a sheet/)).toBeNull()
     expect(
-      screen.getByText(
-        'Open each sheet and make sure its latest cell edits are saved. This dialog can’t see edits inside a sheet.',
-      ),
-    ).toBeTruthy()
-    expect(
-      screen.getByRole('link', { name: 'Sheet aaaaaaaa' }).getAttribute('href'),
+      screen.getByRole('link', { name: 'Sheet 1' }).getAttribute('href'),
     ).toBe('/sheets/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee?projectId=p1')
+  })
+
+  it('waits for sheet saves itself and checks again once they land', async () => {
+    const sheetId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+    let finish: () => void = () => {}
+
+    const saving = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+
+    function SheetSaver() {
+      const save = useMutation({
+        mutationKey: ['sheet-save', sheetId],
+        mutationFn: () => saving,
+      })
+
+      return (
+        <button type="button" onClick={() => save.mutate()}>
+          edit sheet
+        </button>
+      )
+    }
+
+    renderDialog(
+      <>
+        <SheetSaver />
+        <SubmitNotebookDialog
+          open
+          onOpenChange={vi.fn()}
+          recordId="r1"
+          projectId="p1"
+          reviewerUserId="u1"
+          record={testRecord}
+          blocks={[
+            {
+              id: 'b1',
+              recordId: 'r1',
+              type: 'sheet',
+              payload: { instanceId: sheetId, title: 'Growth curve' },
+              payloadSchemaVersion: 1,
+              order: 1,
+              version: 1,
+            },
+          ]}
+        />
+      </>,
+    )
+
+    await notebookChecked()
+    expect(
+      screen.getByRole('link', { name: 'Growth curve' }).getAttribute('href'),
+    ).toBe(`/sheets/${sheetId}?projectId=p1`)
+
+    fireEvent.click(screen.getByText('edit sheet'))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('submission-readiness').textContent).toContain(
+        'Saving your latest sheet edits',
+      ),
+    )
+
+    expect(screen.getByRole('button', { name: 'Submit' })).toHaveProperty(
+      'disabled',
+      true,
+    )
+
+    const checks = requestsTo('/api/db/rpc/preview_submission_digest').length
+
+    finish()
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('submission-readiness').textContent,
+      ).not.toContain('Saving your latest sheet edits'),
+    )
+    await waitFor(() =>
+      expect(
+        requestsTo('/api/db/rpc/preview_submission_digest').length,
+      ).toBeGreaterThan(checks),
+    )
   })
 
   it('checks the notebook again when a block changes after it was checked', async () => {

@@ -26,7 +26,7 @@ export const copy = {
     openStepDetail: 'Step {number}: {text}',
     noDecision: 'No decision recorded',
     noDecisionDetail:
-      'Say whether the results supported the hypothesis, on the Results tab.',
+      'Say whether the results supported the hypothesis, under Data, then Results.',
     goToStep: 'Go to step',
     goToDecision: 'Record decision',
   },

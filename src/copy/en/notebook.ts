@@ -1815,7 +1815,6 @@ export const notebook = {
     threeFailedPasswordAttempts:
       'Three failed password attempts lock signing for 15 minutes. Exploratory workflows don’t require this signature.',
     readiness: 'Before you submit',
-    sheetInstanceid: 'Sheet {instanceId}',
     stepByStepGuide: 'Step-by-step guide',
     evidencePreviewAriaLabel: 'Evidence preview',
     previewWhatSubmittingWill: 'What will be sent · {blocks}',
@@ -1839,7 +1838,8 @@ export const notebook = {
       'The notebook changed. Check the snapshot again before submitting.',
     yourSessionHasExpired:
       'Your session has expired. Sign in again, then submit; your notebook changes are kept.',
-    sheetsToCheck: 'Sheets to check: {sheets}',
+    sheetsToCheck: 'Sheets in this notebook: {sheets}',
+    noDueDate: 'Project default',
     sheetNumber: 'Sheet {n}',
     sheetUnitsMissing: '{sheet}: {count} columns hold numbers with no unit',
     sheetUnitsDetail:

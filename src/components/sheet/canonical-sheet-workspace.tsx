@@ -686,6 +686,7 @@ function useCanonicalWorkspaceSession({
   }
 
   const localMutate = useMutation({
+    mutationKey: ['sheet-save', instance.id],
     mutationFn: (input: Parameters<typeof mutateSheetLocalState>[0]) =>
       mutateSheetLocalState(input, client),
     onSuccess: (next) => {
@@ -1160,6 +1161,7 @@ function useCanonicalWorkspaceSession({
   }
 
   const addCalculation = useMutation({
+    mutationKey: ['sheet-save', instance.id],
     mutationFn: async () => {
       const id = crypto.randomUUID()
 
@@ -1241,6 +1243,7 @@ function useCanonicalWorkspaceSession({
   })
 
   const writeBack = useMutation({
+    mutationKey: ['sheet-save', instance.id],
     mutationFn: async () => {
       const snapshot = compositionRef.current
 

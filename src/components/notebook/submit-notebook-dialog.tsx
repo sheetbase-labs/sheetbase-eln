@@ -8,14 +8,17 @@ import { statusIsIn } from '#/lib/workflow-words'
 import { formatDate } from '#/lib/format-date'
 import { rich, t } from '#/copy'
 import { returnToHere } from '#/lib/return-to'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
+import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
 import { Person } from '#/components/ui/person'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
+import { useOfflineEdits } from '#/components/offline/offline-edits'
 import { Notice } from '#/components/ui/alert'
 import {
   Dialog,
@@ -143,6 +146,27 @@ function useNotebookSubmission({
 }) {
   const navigate = useNavigate()
 
+  const sheetIds = submissionSheetInstanceIds(blocks)
+
+  const sheetMutations = useIsMutating({
+    predicate: (mutation) => {
+      const key = mutation.options.mutationKey
+
+      const id = z.string().safeParse(key?.[1]).data
+
+      return (
+        key?.[0] === 'sheet-save' && id !== undefined && sheetIds.includes(id)
+      )
+    },
+  })
+
+  const { edits: offlineEdits } = useOfflineEdits()
+
+  const sheetsSaving =
+    sheetIds.length > 0 &&
+    (sheetMutations > 0 ||
+      offlineEdits.some((edit) => edit.kind === 'cell' || edit.kind === 'row'))
+
   const {
     verified,
     invalidated,
@@ -156,7 +180,7 @@ function useNotebookSubmission({
     reviewerUserId,
     record,
     blocks,
-    hasUnsavedWork,
+    hasUnsavedWork: hasUnsavedWork || sheetsSaving,
   })
 
   const [selectedReviewerIds, setSelectedReviewerIds] = useState<string[]>([])
@@ -368,7 +392,10 @@ function useNotebookSubmission({
     staleTime: 0,
   })
 
-  const sheetWarningItems = useSheetWarningItems(blocks, open)
+  const { items: sheetWarningItems, names: sheetNames } = useSheetWarningItems(
+    blocks,
+    open,
+  )
 
   const openItems = [
     ...readinessItems(readiness.data, blocks).map((item) => ({
@@ -391,7 +418,8 @@ function useNotebookSubmission({
     digest: verified?.digest.sourceDigest ?? null,
     digestPending: preview.isPending,
     digestError: previewErrorMessage,
-    sheetCount: submissionSheetInstanceIds(blocks).length,
+    sheetCount: sheetIds.length,
+    sheetsSaving,
   })
 
   const blocked = submissionHasBlockingChecks(checks)
@@ -448,6 +476,7 @@ function useNotebookSubmission({
     setAuthorConfirmation,
     checks,
     sheetInstanceIds,
+    sheetNames,
     verified,
     unreadableReviewers,
     invalidated,
@@ -529,6 +558,15 @@ function useSubmissionPreview({
   })
 
   const checkedSignature = useRef<string | null>(null)
+
+  // Saving work (a sheet edit, say) makes the verified snapshot stale even
+  // though the notebook blocks did not change; check again once it lands.
+  useEffect(() => {
+    if (!open || !hasUnsavedWork) return
+    checkedSignature.current = null
+    setVerified(null)
+  }, [open, hasUnsavedWork])
+
   useEffect(() => {
     if (!open) {
       checkedSignature.current = null
@@ -765,6 +803,7 @@ export function SubmitNotebookDialog(
     setAuthorConfirmation,
     checks,
     sheetInstanceIds,
+    sheetNames,
     verified,
     unreadableReviewers,
     invalidated,
@@ -876,12 +915,11 @@ export function SubmitNotebookDialog(
             label={t('notebook.submitNotebookDialog.dueDateOptionalLabel')}
             hint={t('notebook.submitNotebookDialog.hint')}
           >
-            <Input
-              type="date"
-              disabled={submit.isPending}
-              value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
-              aria-label={t('notebook.submitNotebookDialog.ariaLabel')}
+            <DateField
+              value={dueDate || undefined}
+              onChange={(day) => setDueDate(day ?? '')}
+              label={t('notebook.submitNotebookDialog.ariaLabel')}
+              placeholder={t('notebook.submitNotebookDialog.noDueDate')}
             />
           </Field>
 
@@ -902,6 +940,7 @@ export function SubmitNotebookDialog(
           <SubmissionReadiness
             checks={checks}
             sheetInstanceIds={sheetInstanceIds}
+            sheetNames={sheetNames}
             projectId={projectId}
           />
           {/* NOTE-04: preview of what submission will pin, rendered from
@@ -1093,10 +1132,12 @@ function SubmissionAuthorSignature({
 function SubmissionReadiness({
   checks,
   sheetInstanceIds,
+  sheetNames,
   projectId,
 }: {
   checks: ReturnType<typeof submissionReadinessChecks>
   sheetInstanceIds: string[]
+  sheetNames: Record<string, string>
   projectId: string
 }) {
   return (
@@ -1156,9 +1197,10 @@ function SubmissionReadiness({
                   search={{ projectId }}
                   className="underline underline-offset-2 hover:text-fg"
                 >
-                  {t('notebook.submitNotebookDialog.sheetInstanceid', {
-                    instanceId: instanceId.slice(0, 8),
-                  })}
+                  {sheetNames[instanceId] ??
+                    t('notebook.submitNotebookDialog.sheetNumber', {
+                      n: index + 1,
+                    })}
                 </Link>
               </span>
             )),

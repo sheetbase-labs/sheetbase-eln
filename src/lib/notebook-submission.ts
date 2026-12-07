@@ -28,6 +28,8 @@ export interface SubmissionReadinessInput {
 
   sheetCount?: number
 
+  sheetsSaving?: boolean
+
   openItems?: Array<{
     id: string
     label: string
@@ -99,9 +101,10 @@ export function submissionReadinessChecks(
     checks.push({
       id: 'sheet-edits',
       label: 'Sheets are saved',
-      state: 'manual',
-      detail:
-        'Open each sheet and make sure its latest cell edits are saved. This dialog can’t see edits inside a sheet.',
+      state: input.sheetsSaving ? 'pending' : 'pass',
+      detail: input.sheetsSaving
+        ? 'Saving your latest sheet edits. The snapshot is taken once they land.'
+        : 'Every sheet edit is saved.',
     })
 
   return checks

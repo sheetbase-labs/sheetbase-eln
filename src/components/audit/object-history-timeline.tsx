@@ -1,3 +1,4 @@
+import { unknownPersonLabel } from '#/lib/unknown-person'
 import { Avatar } from '#/components/ui/avatar'
 import { AUDIT_ENTITY_ICONS, AUDIT_OPERATION_ICONS } from './audit-icons'
 import { HistoryTimeline } from './history-timeline'
@@ -28,7 +29,7 @@ function actorLabel(event: AuditEventWire): string {
 
   if (event.actorName) return event.actorName
 
-  if (event.actorUserId) return event.actorUserId.slice(0, 8)
+  if (event.actorUserId) return unknownPersonLabel(event.actorUserId)
 
   return t('projects.objectHistory.system')
 }

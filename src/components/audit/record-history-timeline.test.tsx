@@ -112,12 +112,12 @@ describe('mapTimelineEvents', () => {
     )
   })
 
-  it('labels the current user by name and others by id prefix', () => {
+  it('labels the current user by name and anyone it cannot name as an unknown user', () => {
     const mapped = mapTimelineEvents(baseEvents, 'owner-a', 'Alice Author')
     const ownerEvent = mapped.find((e) => e.id === 'change_event-ce-1')!
     expect(ownerEvent.actor?.name).toBe('Alice Author')
     const reviewerEvent = mapped.find((e) => e.id === 'decision-dec-1')!
-    expect(reviewerEvent.actor?.name).toBe('reviewer')
+    expect(reviewerEvent.actor?.name).toBe('Unknown user')
   })
 
   it('attributes system events (null actor) to System', () => {

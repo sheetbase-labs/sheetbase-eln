@@ -190,6 +190,7 @@ export const common = {
     askAdminForAccess:
       'You don’t have access. An admin can add you in <link>Settings → Members</link>.',
   },
+  unknownPerson: 'Unknown user',
   counts: {
     rows: { one: '{count} row', other: '{count} rows' },
     items: { one: '{count} item', other: '{count} items' },

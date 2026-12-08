@@ -1,3 +1,4 @@
+import { unknownPersonLabel } from '#/lib/unknown-person'
 import { z } from 'zod'
 
 import { formatRelativeTime } from '#/lib/notebook-data'
@@ -32,7 +33,7 @@ function actorLabel(
     return currentUserName
   }
 
-  return nameOf?.(actorUserId) ?? actorUserId.slice(0, 8)
+  return nameOf?.(actorUserId) ?? unknownPersonLabel(actorUserId)
 }
 
 const PAST_TENSE = new Map<string, string>([

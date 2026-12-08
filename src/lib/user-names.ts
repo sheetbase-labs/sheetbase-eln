@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { useCallback, useMemo } from 'react'
 
+import { unknownPersonLabel } from './unknown-person'
+
 const resolveUserNamesFn = createServerFn({ method: 'POST' })
   .validator((userIds: string[]) => userIds)
   .handler(async ({ data }) => {
@@ -40,8 +42,7 @@ export function useUserNames(
   }, [currentUser, query.data])
 
   const userLabel = useCallback(
-    (userId: string): string =>
-      names[userId] ?? (userId.length <= 8 ? userId : userId.slice(0, 8)),
+    (userId: string): string => names[userId] ?? unknownPersonLabel(userId),
     [names],
   )
 

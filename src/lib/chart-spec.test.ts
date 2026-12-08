@@ -129,6 +129,24 @@ const ROWS = [
 ]
 
 describe('validateChartSpec', () => {
+  it('accepts a sheet as the data source and rejects anything else', () => {
+    const id = crypto.randomUUID()
+
+    expect(
+      validateChartSpec(
+        baseSpec({ datasets: [{ datasetId: id, sourceKind: 'sheet' }] }),
+      ),
+    ).toEqual([])
+
+    const bad = baseSpec({
+      datasets: [{ datasetId: id, sourceKind: 'file' as 'sheet' }],
+    })
+
+    expect(validateChartSpec(bad).map((e) => e.code)).toContain(
+      'invalid_dataset_reference',
+    )
+  })
+
   it('accepts a valid line spec', () => {
     expect(validateChartSpec(baseSpec())).toEqual([])
   })

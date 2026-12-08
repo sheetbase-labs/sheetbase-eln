@@ -1,4 +1,7 @@
 import { rich, t } from '#/copy'
+import { fetchChartSheetSources } from '#/lib/chart-sheet-source'
+import type { ChartSheetSource } from '#/lib/chart-sheet-source'
+import type { CanonicalDatasetSource } from '#/lib/chart-data'
 import { chartTypePatch } from '#/lib/chart-type-patch'
 import { useStepNumber } from '#/lib/step-numbers'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
@@ -2671,16 +2674,28 @@ function useChartDraft({
     toCanonicalDatasetSource({ ...d, name: d.name }),
   )
 
+  const sheetsQuery = useQuery({
+    queryKey: ['chart-available-sheets'] as const,
+    queryFn: () => fetchChartSheetSources(),
+    staleTime: 30_000,
+  })
+
+  const availableSheets = sheetsQuery.data ?? []
   const selectedDatasetId = spec?.datasets[0]?.datasetId ?? ''
+  const selectedSheet = spec?.datasets[0]?.sourceKind === 'sheet'
 
   const sourceQuery = useQuery({
     queryKey: ['chart-selected-dataset', selectedDatasetId],
     queryFn: () => fetchCanonicalDataset(sciDataClient, selectedDatasetId),
-    enabled: Boolean(selectedDatasetId),
+    enabled: Boolean(selectedDatasetId) && !selectedSheet,
     staleTime: 10_000,
   })
 
-  const columns = sourceQuery.data?.columns ?? []
+  const columns = selectedSheet
+    ? (availableSheets.find(
+        (sheet) => sheet.sheetInstanceId === selectedDatasetId,
+      )?.columns ?? [])
+    : (sourceQuery.data?.columns ?? [])
 
   function updateSpec(patch: Partial<ChartSpec>) {
     if (!spec) return
@@ -2706,13 +2721,21 @@ function useChartDraft({
   function chooseDataset(datasetId: string) {
     a.setTouched(true)
 
+    const sheet = availableSheets.find((s) => s.sheetInstanceId === datasetId)
+
     const col =
+      sheet?.columns ??
       availableDatasets.find((dataset) => dataset.datasetId === datasetId)
-        ?.columns ?? []
+        ?.columns ??
+      []
+
+    const next = chartSpecForDataset(datasetId, spec?.type ?? 'line', col)
 
     a.setDraft({
       ...draft,
-      spec: chartSpecForDataset(datasetId, spec?.type ?? 'line', col),
+      spec: sheet
+        ? { ...next, datasets: [{ datasetId, sourceKind: 'sheet' }] }
+        : next,
     })
   }
 
@@ -2725,6 +2748,8 @@ function useChartDraft({
     frozen,
     datasetsQuery,
     availableDatasets,
+    availableSheets,
+    selectedSheet,
     selectedDatasetId,
     columns,
     updateSpec,
@@ -2734,6 +2759,53 @@ function useChartDraft({
     chooseDataset,
     preview,
   }
+}
+
+function ChartSourceField({
+  value,
+  disabled,
+  loading,
+  datasets,
+  sheets,
+  onChoose,
+}: {
+  value: string
+  disabled: boolean
+  loading: boolean
+  datasets: CanonicalDatasetSource[]
+  sheets: ChartSheetSource[]
+  onChoose: (id: string) => void
+}) {
+  return (
+    <ChartField label={t('notebook.blockEditor.datasetLabel')}>
+      <PickerSelect
+        noun="dataset"
+        aria-label={t('notebook.blockEditor.datasetLabel')}
+        value={value}
+        onChange={onChoose}
+        disabled={disabled}
+        placeholder={
+          loading
+            ? t('notebook.blockEditor.loadingDatasets')
+            : t('notebook.blockEditor.selectADataset')
+        }
+        options={[
+          ...datasets.map((d) =>
+            datasetOption({ id: d.datasetId, name: d.name }),
+          ),
+          ...sheets.map((sheet) =>
+            datasetOption({
+              id: sheet.sheetInstanceId,
+              name: t('notebook.blockEditor.sheetOption', { name: sheet.name }),
+            }),
+          ),
+        ]}
+      />
+      <p className="text-xs text-fg-muted">
+        {t('notebook.blockEditor.chartsPlotDatasetData2')}
+      </p>
+    </ChartField>
+  )
 }
 
 function ChartBlockEditor(props: BlockEditorProps) {
@@ -2746,6 +2818,8 @@ function ChartBlockEditor(props: BlockEditorProps) {
     frozen,
     datasetsQuery,
     availableDatasets,
+    availableSheets,
+    selectedSheet,
     selectedDatasetId,
     columns,
     updateSpec,
@@ -2791,30 +2865,18 @@ function ChartBlockEditor(props: BlockEditorProps) {
             />
           </ChartField>
 
-          <ChartField label={t('notebook.blockEditor.datasetLabel')}>
-            <PickerSelect
-              noun="dataset"
-              aria-label={t('notebook.blockEditor.datasetLabel')}
-              value={selectedDatasetId}
-              onChange={(id) => {
-                chooseDataset(id)
+          <ChartSourceField
+            value={selectedDatasetId}
+            disabled={!!frozen || datasetsQuery.isLoading}
+            loading={datasetsQuery.isLoading}
+            datasets={availableDatasets}
+            sheets={availableSheets}
+            onChoose={(id) => {
+              chooseDataset(id)
 
-                setTimeout(() => a.flush(), 0)
-              }}
-              disabled={!!frozen || datasetsQuery.isLoading}
-              placeholder={
-                datasetsQuery.isLoading
-                  ? t('notebook.blockEditor.loadingDatasets')
-                  : t('notebook.blockEditor.selectADataset')
-              }
-              options={availableDatasets.map((d) =>
-                datasetOption({ id: d.datasetId, name: d.name }),
-              )}
-            />
-            <p className="text-xs text-fg-muted">
-              {t('notebook.blockEditor.chartsPlotDatasetData2')}
-            </p>
-          </ChartField>
+              setTimeout(() => a.flush(), 0)
+            }}
+          />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <ChartField label={t('notebook.blockEditor.chartTypeLabel')}>
@@ -2911,8 +2973,8 @@ function ChartBlockEditor(props: BlockEditorProps) {
           <EvidenceFreezeActions
             frozen={!!frozen}
             hasSpec={!!spec}
-            ready={previewMaterialised.state.kind === 'ok'}
-            onFreeze={onFreezeChart}
+            ready={previewMaterialised.state.kind === 'ok' && !selectedSheet}
+            onFreeze={selectedSheet ? undefined : onFreezeChart}
             onUnfreeze={onUnfreezeChart}
             unfreezeLabel={t('notebook.blockEditor.unfreezeEditLiveAgain')}
             readyTitle={t('notebook.blockEditor.freezeTheDatasetAsTitle')}
@@ -3150,8 +3212,15 @@ function chartSpecForDataset(
   type: ChartType,
   columns: ChartColumn[],
 ): ChartSpec {
-  const xCol = columns.at(0)
-  const yCol = columns.at(1) ?? xCol
+  const numbers = columns.filter(
+    (column) =>
+      column.logicalType === 'integer' || column.logicalType === 'decimal',
+  )
+
+  const [xCol, yCol] =
+    numbers.length >= 2
+      ? numbers
+      : [columns.at(0), columns.at(1) ?? columns.at(0)]
 
   return {
     specVersion: CHART_SPEC_VERSION,

@@ -282,6 +282,61 @@ describe('SCI-01 chart blocks on canonical Datasets', () => {
     ).rejects.toMatchObject({ code: '23514' })
   })
 
+  it('accepts a sheet in the workspace as a chart source and refuses any other', async () => {
+    const sheet = await migrator.query(
+      `SELECT id FROM api.create_sheet_instance($1,'Chart source',NULL,NULL,$2,$3,$4::jsonb)`,
+      [
+        WS_A,
+        null,
+        null,
+        JSON.stringify({
+          bindings: [],
+          localFields: [],
+          localValues: {},
+          calculationOverrides: {},
+          presentation: {
+            columnOrder: [],
+            hiddenColumnIds: [],
+            columnWidths: {},
+            frozenColumnCount: 0,
+            density: 'standard',
+            filters: [],
+            sorts: [],
+          },
+          provenance: { createdFrom: 'ad_hoc' },
+        }),
+      ],
+    )
+
+    const sheetId = sheet.rows[0].id as string
+
+    const spec = {
+      ...specFor(sheetId, {}),
+      datasets: [{ datasetId: sheetId, sourceKind: 'sheet' }],
+    }
+
+    const block = await insertChartBlock(spec)
+
+    expect(block.payload.spec.datasets[0].sourceKind).toBe('sheet')
+
+    // The same id presented as a dataset, or a sheet that does not exist, fails.
+    await expect(insertChartBlock(specFor(sheetId, {}))).rejects.toMatchObject({
+      code: '23514',
+    })
+
+    await expect(
+      insertChartBlock({
+        ...spec,
+        datasets: [
+          {
+            datasetId: '00000000-0000-4000-8000-0000000000ff',
+            sourceKind: 'sheet',
+          },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: '23514' })
+  })
+
   it('freezes a faceted line chart into codepoint-sorted per-value panels', async () => {
     const spec = specFor(dsIdMain, {
       fields: {

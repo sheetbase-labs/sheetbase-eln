@@ -27,7 +27,7 @@ describe('block catalogue — Insert block design', () => {
       'Spreadsheet with dataset sources and local fields',
     )
 
-    expect(byType.chart).toBeUndefined()
+    expect(byType.chart?.label).toBe('Chart a sheet')
     expect(byType.analysis?.label).toBe('Chart or analysis')
     expect(byType.analysis?.aliases).toContain('chart')
     expect(byType.linked_record?.label).toBe('Record reference')

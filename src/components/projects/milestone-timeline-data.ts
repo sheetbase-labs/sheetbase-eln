@@ -172,8 +172,13 @@ function span(milestones: PlanMilestone[]): PhaseSpan {
 export const LABEL_ROW = 13
 const LABEL_ROWS = 2
 
-const LABEL_SPAN_PERCENT = 11
+const LABEL_SPAN_PERCENT = 20
 
+/**
+ * Gives each milestone label a row so labels never overprint. A label that has
+ * no free row is left out: its marker still shows the title on hover and the
+ * list below names every milestone.
+ */
 export function labelRows(
   positions: { id: string; percent: number }[],
 ): Map<string, number> {
@@ -181,11 +186,11 @@ export function labelRows(
   const lastEnd: number[] = Array.from({ length: LABEL_ROWS }, () => -Infinity)
 
   for (const item of [...positions].sort((a, b) => a.percent - b.percent)) {
-    let row = lastEnd.findIndex(
+    const row = lastEnd.findIndex(
       (end) => item.percent - LABEL_SPAN_PERCENT / 2 >= end,
     )
 
-    if (row === -1) row = 0
+    if (row === -1) continue
     rows.set(item.id, row)
     lastEnd[row] = item.percent + LABEL_SPAN_PERCENT / 2
   }

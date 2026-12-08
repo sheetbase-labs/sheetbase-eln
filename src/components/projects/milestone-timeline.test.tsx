@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MilestoneTimeline } from './milestone-timeline'
 import {
+  labelRows,
   phaseBands,
   timelineTicks,
   timelineWindow,
@@ -219,5 +220,21 @@ describe('MilestoneTimeline', () => {
       />,
     )
     expect(screen.getByText('Unknown risk')).toBeTruthy()
+  })
+})
+
+describe('labelRows', () => {
+  it('leaves out a label that has no free row instead of printing over another', () => {
+    const rows = labelRows([
+      { id: 'a', percent: 40 },
+      { id: 'b', percent: 42 },
+      { id: 'c', percent: 44 },
+      { id: 'd', percent: 90 },
+    ])
+
+    expect(rows.get('a')).toBe(0)
+    expect(rows.get('b')).toBe(1)
+    expect(rows.has('c')).toBe(false)
+    expect(rows.get('d')).toBe(0)
   })
 })

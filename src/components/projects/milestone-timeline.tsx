@@ -281,7 +281,7 @@ export function MilestoneTimeline({
                   />
                 ) : null}
                 {band.milestones.map((milestone) =>
-                  milestone.dueAt ? (
+                  milestone.dueAt && rows.has(milestone.id) ? (
                     <span
                       key={`${milestone.id}-label`}
                       aria-hidden="true"

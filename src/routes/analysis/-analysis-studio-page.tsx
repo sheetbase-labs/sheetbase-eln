@@ -551,12 +551,8 @@ export function AnalysisStudio() {
             selectedSource={studio.selectedSource}
             datasetQuery={studio.datasetQuery}
             compareConfig={studio.compareConfig}
-            comparePromoted={studio.comparePromoted}
             onPromote={studio.promoteCompareToChart}
             onCompareConfigChange={studio.setCompareConfig}
-            onNavigate={(href) => {
-              studio.router.history.push(href)
-            }}
             sources={studio.sources}
             spec={studio.spec}
             datasetsLoading={studio.summariesQuery.isLoading}
@@ -1526,44 +1522,6 @@ export function AnalysisPreview({
   const resultRowCount = datasetQuery.data?.rows.length ?? 0
   const excessiveSize = resultRowCount > ANALYSIS_MAX_RESULT_ROWS
 
-  const summaries = useMemo<SeriesSummary[]>(
-    () =>
-      analysisMaterialised.series.flatMap((series) => {
-        const valid = series.points.filter(
-          (point): point is typeof point & { x: number; y: number } =>
-            point.x !== null && point.y !== null,
-        )
-
-        if (valid.length === 0) return []
-        const firstX = Math.min(...valid.map((point) => point.x))
-        const lastX = Math.max(...valid.map((point) => point.x))
-        const first = valid.filter((point) => point.x === firstX)
-        const last = valid.filter((point) => point.x === lastX)
-
-        const firstMean =
-          first.reduce((sum, point) => sum + point.y, 0) / first.length
-
-        const lastMean =
-          last.reduce((sum, point) => sum + point.y, 0) / last.length
-
-        return [
-          {
-            identifier: series.identifier,
-            label: series.label,
-            colour: series.color,
-            lastX,
-            lastMean,
-            foldChange:
-              firstMean > 0 && lastMean > 0
-                ? Math.max(firstMean, lastMean) / Math.min(firstMean, lastMean)
-                : null,
-            direction: lastMean <= firstMean ? 'decrease' : 'increase',
-          },
-        ]
-      }),
-    [analysisMaterialised.series],
-  )
-
   const errorCounts = new Map<string, number>()
 
   return (
@@ -1574,7 +1532,6 @@ export function AnalysisPreview({
             loading={datasetQuery.isLoading}
             rowCount={resultRowCount}
             transformationCount={spec.transformations.length}
-            summaries={summaries}
           />
         </div>
 
@@ -2245,25 +2202,14 @@ function ProvenanceToggle({
   )
 }
 
-type SeriesSummary = {
-  identifier: string
-  label: string
-  colour: string
-  lastMean: number
-  foldChange: number | null
-  direction: 'increase' | 'decrease'
-}
-
 function PreviewSummaryBadges({
   loading,
   rowCount,
   transformationCount,
-  summaries,
 }: {
   loading: boolean
   rowCount: number
   transformationCount: number
-  summaries: SeriesSummary[]
 }) {
   return (
     <div className="flex items-center gap-2 text-xs text-fg-muted">
@@ -2277,35 +2223,6 @@ function PreviewSummaryBadges({
           {transformationCount === 1 ? '' : 's'}
         </Badge>
       ) : null}
-      {summaries.slice(0, 3).map((summary) => (
-        <span
-          key={summary.identifier}
-          className="inline-flex items-center gap-1 text-xs"
-        >
-          <span
-            className="size-2 rounded-full"
-            style={{ backgroundColor: summary.colour }}
-          />
-          <span className="truncate">{summary.label}</span>
-          <span className="font-mono font-semibold tabular-nums">
-            {formatScientific(summary.lastMean)}
-          </span>
-        </span>
-      ))}
-      <FoldChange summary={summaries.at(0)} />
     </div>
-  )
-}
-
-function FoldChange({ summary }: { summary: SeriesSummary | undefined }) {
-  if (!summary?.foldChange) return null
-
-  return (
-    <span className="text-xs text-fg-muted">
-      {t('data.analysisStudio.foldChange', {
-        toFixed: summary.foldChange.toFixed(1),
-        direction: summary.direction,
-      })}
-    </span>
   )
 }

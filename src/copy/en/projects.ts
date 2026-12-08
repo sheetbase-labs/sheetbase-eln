@@ -458,7 +458,7 @@ export const projects = {
     drop: 'Choose a .eln file',
     dropHint: 'Up to 64 MB. Signatures and audit history stay with the source.',
     inputLabel: '.eln archive',
-    notEln: 'That is not a .eln file.',
+    notEln: 'That isn’t a .eln file.',
     tooLarge: 'The archive is over 64 MB.',
     failed: 'The import failed.',
     done: {

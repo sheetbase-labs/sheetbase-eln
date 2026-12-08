@@ -213,8 +213,8 @@ describe('parseElnArchive', () => {
     expect(exp.sourceIdentifier).toBe('EXP-001')
     // Text, the file block it pointed at, then the cited dataset as a trailing file block.
     expect(exp.blocks.map((b) => b.type)).toEqual(['rich_text', 'file', 'file'])
-    const [text, pointed, trailing] = exp.blocks
-    expect(text.type === 'rich_text' && text.payload).toEqual(
+    const [writing, pointed, trailing] = exp.blocks
+    expect(writing.type === 'rich_text' && writing.payload).toEqual(
       doc('Added buffer.'),
     )
     expect(exp.files.map((f) => [f.name, f.mediaType])).toEqual([

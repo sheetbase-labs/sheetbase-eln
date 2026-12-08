@@ -478,6 +478,7 @@ describe('handleElnImport', () => {
     const blocks = z
       .array(z.looseObject({ type: z.string(), payload: z.unknown() }))
       .parse(create?.[1].p_blocks)
+
     expect(blocks.map((b) => b.type)).toEqual([
       'rich_text',
       'file',

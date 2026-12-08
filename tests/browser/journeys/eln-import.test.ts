@@ -105,7 +105,7 @@ test('notebooks from another ELN arrive as drafts with their files, and the data
     mimeType: 'text/plain',
     buffer: Buffer.from('not an archive'),
   })
-  await expect(dialog.getByText('That is not a .eln file.')).toBeVisible()
+  await expect(dialog.getByText('That isn’t a .eln file.')).toBeVisible()
   await expect(
     withAdminDb(async (db) =>
       db.query('select 1 from api.records where project_id = $1', [projectId]),

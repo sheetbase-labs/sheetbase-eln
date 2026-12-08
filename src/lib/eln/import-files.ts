@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { SessionAuthContext } from '../request-auth'
 import {
   generateStorageKey,
@@ -25,26 +27,15 @@ export interface StoredImportFile {
 export type StoreImportFileResult =
   { ok: true; file: StoredImportFile } | { ok: false; reason: string }
 
-interface UploadRow {
-  record_id: string
-  identifier: string
-}
+const createdUpload = z.object({
+  record_id: z.string(),
+  identifier: z.string(),
+})
 
-function firstRow(body: unknown): UploadRow | undefined {
-  const row: unknown = Array.isArray(body) ? body[0] : body
-
-  if (
-    typeof row === 'object' &&
-    row !== null &&
-    'record_id' in row &&
-    'identifier' in row &&
-    typeof row.record_id === 'string' &&
-    typeof row.identifier === 'string'
-  )
-    return { record_id: row.record_id, identifier: row.identifier }
-
-  return undefined
-}
+const uploadRows = z.union([
+  createdUpload,
+  z.array(createdUpload).transform((rows) => rows.at(0)),
+])
 
 function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
   return new ReadableStream<Uint8Array>({
@@ -86,7 +77,8 @@ export async function storeImportedFile(
     context.token,
   )
 
-  const row = created.status < 400 ? firstRow(created.body) : undefined
+  const row =
+    created.status < 400 ? uploadRows.safeParse(created.body).data : undefined
 
   if (!row) return { ok: false, reason: 'could not create the file record' }
 

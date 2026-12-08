@@ -205,28 +205,30 @@ function splitKeywords(value: string | string[] | undefined): string[] {
   )
 }
 
-const MEDIA_TYPES_BY_EXTENSION: Record<string, string> = {
-  csv: 'text/csv',
-  tsv: 'text/plain',
-  txt: 'text/plain',
-  md: 'text/plain',
-  json: 'application/json',
-  pdf: 'application/pdf',
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  tif: 'image/tiff',
-  tiff: 'image/tiff',
-  webp: 'image/webp',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  xls: 'application/vnd.ms-excel',
-  doc: 'application/msword',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  odt: 'application/vnd.oasis.opendocument.text',
-  ods: 'application/vnd.oasis.opendocument.spreadsheet',
-  odp: 'application/vnd.oasis.opendocument.presentation',
-}
+const MEDIA_TYPES_BY_EXTENSION = new Map<string, string>(
+  Object.entries({
+    csv: 'text/csv',
+    tsv: 'text/plain',
+    txt: 'text/plain',
+    md: 'text/plain',
+    json: 'application/json',
+    pdf: 'application/pdf',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    tif: 'image/tiff',
+    tiff: 'image/tiff',
+    webp: 'image/webp',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    xls: 'application/vnd.ms-excel',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    odt: 'application/vnd.oasis.opendocument.text',
+    ods: 'application/vnd.oasis.opendocument.spreadsheet',
+    odp: 'application/vnd.oasis.opendocument.presentation',
+  }),
+)
 
 function mediaTypeFor(declared: string | undefined, name: string): string {
   const base = (declared ?? '').split(';')[0].trim().toLowerCase()
@@ -234,7 +236,7 @@ function mediaTypeFor(declared: string | undefined, name: string): string {
   if (base && base !== 'application/octet-stream') return base
   const extension = name.split('.').pop()?.toLowerCase() ?? ''
 
-  return MEDIA_TYPES_BY_EXTENSION[extension] ?? 'application/octet-stream'
+  return MEDIA_TYPES_BY_EXTENSION.get(extension) ?? 'application/octet-stream'
 }
 
 function sha256Hex(bytes: Uint8Array): string {
@@ -373,17 +375,20 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
     for (const partId of fileParts.filter((p) => !isSidecar(p))) {
       const fields = crateFileFields.safeParse(rawById.get(partId)).data
       const part = byId.get(partId)
-      const bytes = entryBytes(entries, prefix, partId)
+      const content = entryBytes(entries, prefix, partId)
       const name = clampTitle(part?.name, partId.split('/').pop() ?? partId)
 
-      if (!bytes) {
+      if (!content) {
         warnings.push(
           `${label}: "${name}" is listed but missing from the archive.`,
         )
         continue
       }
 
-      if (fields?.sha256 && fields.sha256.toLowerCase() !== sha256Hex(bytes)) {
+      if (
+        fields?.sha256 &&
+        fields.sha256.toLowerCase() !== sha256Hex(content)
+      ) {
         warnings.push(
           `${label}: "${name}" did not match its checksum and was not imported.`,
         )
@@ -399,7 +404,7 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
         continue
       }
 
-      if (bytes.length === 0 || bytes.length > FILE_MAX_BYTES) {
+      if (content.length === 0 || content.length > FILE_MAX_BYTES) {
         warnings.push(
           `${label}: "${name}" is empty or over the file size limit.`,
         )
@@ -408,7 +413,14 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
 
       const key = files.length
 
-      files.push({ key, name, mediaType, bytes, sha256: sha256Hex(bytes) })
+      files.push({
+        key,
+        name,
+        mediaType,
+        bytes: content,
+        sha256: sha256Hex(content),
+      })
+
       if (fields?.identifier) fileKeyByIdentifier.set(fields.identifier, key)
     }
 
@@ -416,11 +428,13 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
     const trailingFileBlocks = (from: number): ImportedBlock[] =>
       files
         .filter((f) => !usedKeys.has(f.key))
-        .map((f, index) => ({
-          type: 'file' as const,
-          fileKey: f.key,
-          order: from + index + 1,
-        }))
+        .flatMap((f, index) => [
+          {
+            type: 'file' as const,
+            fileKey: f.key,
+            order: from + index + 1,
+          },
+        ])
 
     if (nativeBytes) {
       const native = nativeExperiment.safeParse(

@@ -50,17 +50,15 @@ export async function importElnArchive(
     },
   )
 
-  const body: unknown = await response.json().catch(() => null)
-
   if (!response.ok) {
     const failure = z
       .object({ error: z.object({ message: z.string() }) })
-      .safeParse(body)
+      .safeParse(await response.json().catch(() => null))
 
     throw new ElnImportClientError(
       failure.success ? failure.data.error.message : fallbackMessage,
     )
   }
 
-  return importReply.parse(body)
+  return importReply.parse(await response.json())
 }

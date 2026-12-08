@@ -99,6 +99,7 @@ export function ElnImportButton({
         queryKey: notebookQueryKeys.projectsList(),
       })
     }
+
     setReply(null)
   }
 

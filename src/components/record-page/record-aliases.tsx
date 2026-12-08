@@ -59,6 +59,10 @@ export function RecordAliases({ recordId }: { recordId: string }) {
 
   const names = aliases.data ?? []
 
+  // The names section waits for the names, so the add field never swaps for the
+  // "Add another name" button under someone who is already typing in it.
+  if (aliases.isPending) return null
+
   if (!canEdit && names.length === 0) return null
 
   return (
@@ -85,7 +89,7 @@ export function RecordAliases({ recordId }: { recordId: string }) {
             ))}
           </ul>
         ) : null}
-        {canEdit && names.length === 0 && !adding && aliases.isSuccess ? (
+        {canEdit && names.length === 0 && !adding ? (
           <Button
             variant="quiet"
             size="sm"

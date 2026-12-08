@@ -62,7 +62,8 @@ export const studies = {
     snapshotReasonPlaceholder: 'e.g. Before the first pull',
     snapshotKept: 'Version kept',
     snapshotFailed: 'Couldn’t keep this version.',
-    noSnapshots: 'Nothing kept yet. Keep a version to record the plan as it stands.',
+    noSnapshots:
+      'Nothing kept yet. Keep a version to record the plan as it stands.',
     snapshotRow: 'Version {version}',
     noReason: 'No reason given',
     loadError: 'Couldn’t load this study.',

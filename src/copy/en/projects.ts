@@ -481,10 +481,10 @@ export const projects = {
     },
   },
   projectOverview: {
-    overdue: 'Overdue',
+    overdue: 'Late',
     planned: 'Planned',
     inProgress: 'In progress',
-    delivered: 'Delivered',
+    delivered: 'Done',
     details: {
       id: 'ID',
       client: 'Client',
@@ -672,7 +672,7 @@ export const projects = {
   },
   projectMilestones: {
     atRiskRule:
-      'At risk means due within 14 days while a condition is still open or a milestone it depends on isn’t done. Late means the due date has passed.',
+      'Late means the due date has passed. At risk means due within 14 days while a condition is still open or a milestone it depends on isn’t done.',
     status: {
       done: 'Done',
       late: 'Late',
@@ -3097,6 +3097,8 @@ export const projects = {
     noProjects: {
       title: 'No shared projects yet',
       body: 'Your CDMO team shares projects with your portal when they are ready.',
+      previewBody:
+        'Share a project from its Settings, under Client portal. Clients then see its approved records here.',
     },
     messageFrom: 'Message from your CDMO',
     messageDay: '· {day}',

@@ -634,14 +634,17 @@ async function storedArchive(
   storage: Pick<ObjectStorage, 'getStream'>,
   io: ElnRoutesIo,
 ): Promise<Uint8Array | 'not_found' | 'too_large'> {
-  const [object] = await select<FileObjectWire>(
+  const objects = await select<FileObjectWire>(
     'file_objects',
     `record_id=eq.${fileRecordId}&status=eq.active&select=record_id,storage_key,display_name,media_type,byte_size,status&order=version.desc&limit=1`,
     token,
     io,
   )
 
+  const object = objects.at(0)
+
   if (!object) return 'not_found'
+
   if (Number(object.byte_size) > IMPORT_LIMITS.bytes) return 'too_large'
 
   try {
@@ -661,6 +664,7 @@ export async function handleElnImport(
 ): Promise<Response> {
   if (request.method !== 'POST')
     return requestErrorResponse(405, 'method_not_allowed', 'Use POST.')
+
   const auth = await resolvePersonalAuth(
     request.headers,
     'projects:write',
@@ -777,24 +781,23 @@ export async function handleElnImport(
 
     const stored = new Map<number, StoredImportFile>()
 
-    for (const file of exp.files) {
-      const outcome = await storeImportedFile(
-        file,
-        projectId,
-        context,
-        request,
-        io,
-        storage,
-      )
+    const outcomes = await Promise.all(
+      exp.files.map((file) =>
+        storeImportedFile(file, projectId, context, request, io, storage),
+      ),
+    )
+
+    exp.files.forEach((file, index) => {
+      const outcome = outcomes[index]
 
       if (outcome.ok) stored.set(file.key, outcome.file)
       else
         warnings.push(
           `${exp.title}: "${file.name}" was not imported (${outcome.reason}).`,
         )
-    }
+    })
 
-    const body = exp.blocks.flatMap((block: ImportedBlock): BodyBlock[] => {
+    const kept = exp.blocks.flatMap((block: ImportedBlock): BodyBlock[] => {
       if (block.type === 'rich_text') return [block]
       const file = stored.get(block.fileKey)
 
@@ -811,7 +814,7 @@ export async function handleElnImport(
     })
 
     const blocks = [
-      ...body.map((block, index) => ({ ...block, order: index + 1 })),
+      ...kept.map((block, index) => ({ ...block, order: index + 1 })),
       {
         type: 'rich_text',
         payload: {
@@ -826,7 +829,7 @@ export async function handleElnImport(
           },
         },
         payload_schema_version: PAYLOAD_SCHEMA_VERSION,
-        order: body.length + 1,
+        order: kept.length + 1,
       },
     ]
 

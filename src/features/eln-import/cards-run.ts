@@ -31,7 +31,7 @@ export async function runElnImportAction(
   }
 
   const reply = importReply.parse(await response.json())
-  const first = reply.created[0]
+  const first = reply.created.at(0)
 
   return {
     openHref: first ? experimentPath(first.id) : undefined,

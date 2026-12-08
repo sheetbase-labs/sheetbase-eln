@@ -152,7 +152,7 @@ export function SearchResultsTable({
       },
       {
         id: 'updated',
-        size: 100,
+        size: 120,
         header: t('projects.searchPage.columns.updated'),
         meta: { headerClassName: 'text-right', cellClassName: 'text-right' },
         cell: ({ row }) => (

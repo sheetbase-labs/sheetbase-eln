@@ -131,8 +131,8 @@ test('a study is created, edited, linked to a project and an experiment, and its
   expect((await study(studyId)).experiments).toBe(1)
 
   // Keep a snapshot of the plan.
-  await page.getByLabel('Reason').fill('Before the first pull')
-  await page.getByRole('button', { name: 'Snapshot plan' }).click()
+  await page.getByLabel('Why keep it?').fill('Before the first pull')
+  await page.getByRole('button', { name: 'Keep this version' }).click()
   await expect(page.getByText('Before the first pull')).toBeVisible()
   await expect(page.getByText('Plan version 2')).toBeVisible()
   expect(await study(studyId)).toMatchObject({ snapshots: 1, plan_version: 2 })

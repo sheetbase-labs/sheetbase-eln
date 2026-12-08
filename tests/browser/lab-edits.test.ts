@@ -159,15 +159,16 @@ test('a record gains and loses an also-known-as name', async ({ page }) => {
   await waitForHydration(page)
 
   const addAnother = page.getByRole('button', { name: 'Add another name' })
+  const nameField = page.getByPlaceholder('Supplier code, old ID…')
 
-  await addAnother
-    .or(page.getByPlaceholder('Supplier code, old ID…'))
-    .first()
-    .waitFor()
+  // The page may still be settling when the button first shows, so press it
+  // again until the field is there.
+  await expect(async () => {
+    if (await addAnother.isVisible()) await addAnother.click({ timeout: 2000 })
+    await expect(nameField).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
 
-  if (await addAnother.isVisible()) await addAnother.click()
-
-  await page.getByPlaceholder('Supplier code, old ID…').fill(alias)
+  await nameField.fill(alias)
   await page.keyboard.press('Enter')
   await expect.poll(stored).toHaveLength(1)
   await expect(page.getByText(alias, { exact: true })).toBeVisible()

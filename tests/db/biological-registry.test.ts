@@ -416,6 +416,17 @@ describe('entries without a project', () => {
     )
   })
 
+  it('lets a sample and a material lot be made without a project', async () => {
+    for (const kind of ['sample', 'material']) {
+      const made = await owner.query(
+        `select project_id from api.create_model_record(null, $1, 'No project stock')`,
+        [kind],
+      )
+
+      expect(made.rows[0].project_id).toBeNull()
+    }
+  })
+
   it('keeps asking for a project on any other kind of record', async () => {
     await expect(
       owner.query(

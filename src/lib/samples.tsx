@@ -1165,7 +1165,7 @@ export async function fetchLinkedFiles(
 }
 
 export interface CreateSampleInput {
-  projectId: string
+  projectId: string | null
   title: string
   status?: string
   tags?: string[]

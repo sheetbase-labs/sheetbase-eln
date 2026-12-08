@@ -6,6 +6,7 @@ import { addedFillFields } from '#/lib/assist-fill-fields'
 import { onlyIsoDate } from '#/lib/assist-fill'
 import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -93,9 +94,6 @@ export function RegisterLotForm({
         const n = Number(quantity)
         const next: Record<string, string> = {}
 
-        if (!projectId)
-          next.project = t('library.materials.page.chooseTheProjectThatOwns')
-
         if (!title.trim())
           next.title = t('library.materials.page.enterTheMaterialName')
 
@@ -109,7 +107,7 @@ export function RegisterLotForm({
 
         if (Object.keys(next).length || !addedFields.valid) return
         onSubmit({
-          projectId,
+          projectId: projectId || null,
           title: title.trim(),
           supplier: supplier.trim() || undefined,
           catalogNo: catalogNo.trim() || undefined,
@@ -151,18 +149,14 @@ export function RegisterLotForm({
           }
         }}
       />
-      <Field
-        label={t('library.materials.page.project')}
-        required
-        error={errors.project}
-      >
+      <Field label={t('library.materials.page.project')} error={errors.project}>
         <SearchableSelect
           noun="project"
           value={projectId}
           onValueChange={(value) => setProjectId(value)}
           disabled={busy}
         >
-          <option value="">{t('library.materials.page.choose')}</option>
+          <option value="">{t('library.materials.page.noProject')}</option>
           {[...projects].map(([id, name]) => (
             <option key={id} value={id}>
               {name}
@@ -205,11 +199,10 @@ export function RegisterLotForm({
           />
         </Field>
         <Field label={t('library.materials.page.expiry')} error={errors.expiry}>
-          <Input
-            type="date"
-            value={expiry}
-            onChange={(e) => setExpiry(e.target.value)}
-            disabled={busy}
+          <DateField
+            value={expiry || undefined}
+            onChange={(day) => setExpiry(day ?? '')}
+            label={t('library.materials.page.expiry')}
           />
         </Field>
         <Field
@@ -326,15 +319,13 @@ export function ReplacementForm({
         required
         error={expiryError}
       >
-        <Input
-          type="date"
-          value={expiry}
-          aria-invalid={expiryError !== null}
-          onChange={(e) => {
-            setExpiry(e.target.value)
+        <DateField
+          value={expiry || undefined}
+          label={t('library.materials.page.expiry')}
+          onChange={(day) => {
+            setExpiry(day ?? '')
             setExpiryError(null)
           }}
-          disabled={busy}
         />
       </Field>
       <Field

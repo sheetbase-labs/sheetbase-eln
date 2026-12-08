@@ -48,7 +48,7 @@ import type { MaterialTab } from './-materials-page-model'
 const MATERIAL_MODEL = requireBuiltInModel('material')
 
 export interface RegisterLotInput {
-  projectId: string
+  projectId: string | null
   title: string
   supplier?: string
   catalogNo?: string

@@ -7,7 +7,6 @@ import {
   createRouter,
 } from '@tanstack/react-router'
 import { cleanup, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Route as DetailRoute } from './$datasetId'
@@ -174,19 +173,18 @@ describe('dataset detail tab search parameter', () => {
     expect(history?.getAttribute('href')).toBe('/datasets/ds-1?view=history')
   })
 
-  it('offers Chart and Analyse on every tab, opening the studio on this dataset', async () => {
+  it('offers Chart and Statistics on every tab, opening the studio on this dataset', async () => {
     for (const pathname of ['/datasets/ds-1', '/datasets/ds-1/rows']) {
       renderRoute(pathname)
-      await userEvent.click(
-        await screen.findByRole('button', { name: 'More dataset actions' }),
-      )
-      expect(await screen.findByText('Download CSV')).toBeTruthy()
+      await screen.findByRole('button', { name: 'More dataset actions' })
 
       for (const [label, mode] of [
         ['Chart', 'chart'],
-        ['Analyse', 'analyse'],
+        ['Statistics', 'analyse'],
       ] as const) {
-        const href = screen.getByText(label).closest('a')?.getAttribute('href')
+        const href = (await screen.findByText(label))
+          .closest('a')
+          ?.getAttribute('href')
         const url = new URL(href ?? '', 'http://localhost')
         expect(url.pathname).toBe('/analysis/new')
         expect(url.searchParams.get('mode')).toBe(mode)

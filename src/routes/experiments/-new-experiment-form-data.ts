@@ -62,7 +62,17 @@ export function usableProjectId(
 ): string {
   if (chosenProject && canCreateIn(chosenProject)) return chosenProject.id
 
-  return rows.find((project) => canCreateIn(project))?.id ?? ''
+  // Nothing chosen or handed over: start in the project worked on most recently.
+  let latest: ProjectOption | undefined
+
+  for (const project of rows) {
+    if (!canCreateIn(project)) continue
+
+    if (!latest || (project.updated_at ?? '') > (latest.updated_at ?? ''))
+      latest = project
+  }
+
+  return latest?.id ?? ''
 }
 
 export function projectPickerPlaceholder(state: {

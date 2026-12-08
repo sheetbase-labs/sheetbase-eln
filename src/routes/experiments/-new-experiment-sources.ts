@@ -16,6 +16,7 @@ export interface ProjectOption {
   archived_at: string | null
   status: string
   default_reviewer_user_id?: string | null
+  updated_at?: string
 }
 
 export const FORM_READ_TIMEOUT_MS = 10_000
@@ -57,7 +58,7 @@ export function useNewExperimentSources({
       withDeadline(
         client.list<ProjectOption>(
           'projects',
-          '?select=id,title,archived_at,status,default_reviewer_user_id&order=title.asc',
+          '?select=id,title,archived_at,status,default_reviewer_user_id,updated_at&order=title.asc',
         ),
         t('projects.newExperiment.projectList'),
       ),

@@ -1388,7 +1388,7 @@ export const notebook = {
     show: 'Show',
     addTextBelow: 'Add text below',
     typeInEmptyText:
-      'Type / in empty text to insert a block. Alt+↑/↓ reorders the focused block; Ctrl+↑/↓ moves focus between blocks. Alt+Enter adds text below. The block menu also duplicates or deletes.',
+      'Type / to add a sheet, a chart or a heading. Alt+↑/↓ reorders the focused block; Ctrl+↑/↓ moves focus between blocks. Alt+Enter adds text below. The block menu also duplicates or deletes.',
     blockDeleted: 'Block deleted.',
     undo: 'Undo',
     deleteThisBlock: 'Delete this block?',

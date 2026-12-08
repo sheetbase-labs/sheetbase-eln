@@ -66,7 +66,7 @@ test('a registry record offers to register another of the same kind, not a new m
   await expect(page).toHaveURL(/\/models\/aav_vector\/records\/new/)
 })
 
-test('a sample with no history shows no empty sections and a quiet way to add another name', async ({
+test('a sample with no history shows no empty sections and one line to add another name', async ({
   page,
 }) => {
   await page.goto('/samples')
@@ -82,13 +82,11 @@ test('a sample with no history shows no empty sections and a quiet way to add an
 
   const name = `Old ID ${randomUUID().slice(0, 6)}`
 
-  await page.getByRole('button', { name: 'Add another name' }).click()
-
   const field = page.getByRole('textbox', { name: 'Add a name' })
 
-  await expect(field).toBeFocused()
-  await field.fill(name)
-  await page.getByRole('button', { name: 'Add a name' }).click()
+  await field.focus()
+  await page.keyboard.type(name)
+  await page.keyboard.press('Enter')
 
   await expect(page.getByText(name, { exact: true })).toBeVisible()
   await expect.poll(() => aliasesOf(sampleId)).toContain(name)

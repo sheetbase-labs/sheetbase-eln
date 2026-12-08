@@ -1967,7 +1967,6 @@ export const notebook = {
   recordPage: {
     aliases: {
       title: 'Also known as',
-      addAnother: 'Add another name',
       add: 'Add a name',
       placeholder: 'Supplier code, old ID…',
       remove: 'Remove {alias}',

@@ -158,15 +158,7 @@ test('a record gains and loses an also-known-as name', async ({ page }) => {
   await page.goto(`/samples/${sample.id}`)
   await waitForHydration(page)
 
-  const addAnother = page.getByRole('button', { name: 'Add another name' })
   const nameField = page.getByPlaceholder('Supplier code, old ID…')
-
-  // The page may still be settling when the button first shows, so press it
-  // again until the field is there.
-  await expect(async () => {
-    if (await addAnother.isVisible()) await addAnother.click({ timeout: 2000 })
-    await expect(nameField).toBeVisible({ timeout: 2000 })
-  }).toPass({ timeout: 20_000 })
 
   // Typing, not fill(): Playwright's scroll into view stalls in the inspector
   // under the page's smooth scrolling.

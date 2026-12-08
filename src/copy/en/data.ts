@@ -285,12 +285,14 @@ export const data = {
     theNotebook: 'the notebook',
     whereWere: 'where you were',
     readOnlyReceiptFile:
-      'It’s a read-only receipt: the file and its mapping are kept exactly as they were imported. To change the data, upload a corrected file; it starts with the same dataset, parser and mapping.',
+      'The file and its mapping are kept as they were imported. To change the data, upload a corrected file below.',
     importCommitted: 'This import is committed',
     uploadError: 'Upload error',
     receipt: 'Receipt',
     dataset: 'Dataset',
     openDataset: 'Open the dataset',
+    openDatasetButton: 'Open dataset',
+    chartData: 'Chart this data',
     parser: 'Parser',
     mappedHand: 'Mapped by hand',
     worksheet: 'Worksheet',
@@ -2700,7 +2702,8 @@ export const data = {
     showingGroupsNarrowData:
       'Showing {length} of {facetTotal} groups; narrow the data or pick a facet column with fewer values.',
     heatmapGridAvailable: 'No heatmap grid available',
-    chartHasNumericX: 'This chart has no numeric x/y points to plot.',
+    chartHasNumericX:
+      'Nothing to plot yet. Pick a column of numbers for X and for Y, or choose Histogram or Box to look at one column.',
     medianIqrWhiskers:
       '{value}: median {value2}; IQR {value3}–{value4}; whiskers {value5}–{value6}',
     series: 'Series',

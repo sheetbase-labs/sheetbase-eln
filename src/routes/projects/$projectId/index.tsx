@@ -33,6 +33,7 @@ import { t } from '#/copy'
 import { useHasCapability } from '#/lib/use-capability'
 import { useCanManageProject } from '#/lib/project-permissions'
 import { ProjectDescription } from '#/components/projects/project-description'
+import { ElnImportButton } from '#/components/projects/eln-import-dialog'
 
 export const Route = createFileRoute('/projects/$projectId/')({
   component: ProjectOverview,
@@ -183,17 +184,20 @@ function ProjectOverview() {
           description={t('projects.projectOverview.nothingYet.body')}
           action={
             canWrite ? (
-              <Button
-                nativeButton={false}
-                render={
-                  <Link
-                    to="/projects/$projectId/milestones"
-                    params={{ projectId }}
-                  />
-                }
-              >
-                {t('projects.projectOverview.milestones.add')}
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  nativeButton={false}
+                  render={
+                    <Link
+                      to="/projects/$projectId/milestones"
+                      params={{ projectId }}
+                    />
+                  }
+                >
+                  {t('projects.projectOverview.milestones.add')}
+                </Button>
+                <ElnImportButton projectId={projectId} />
+              </div>
             ) : undefined
           }
         />
@@ -211,17 +215,22 @@ function ProjectOverview() {
           title={t('projects.projectOverview.experiments.title')}
           count={project.experimentCount}
           action={
-            <Button
-              nativeButton={false}
-              render={
-                <a
-                  href={`/api/export/project/${projectId}/eln`}
-                  aria-label={t('projects.projectOverview.experiments.export')}
-                />
-              }
-            >
-              {t('projects.projectOverview.experiments.export')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {canWrite ? <ElnImportButton projectId={projectId} /> : null}
+              <Button
+                nativeButton={false}
+                render={
+                  <a
+                    href={`/api/export/project/${projectId}/eln`}
+                    aria-label={t(
+                      'projects.projectOverview.experiments.export',
+                    )}
+                  />
+                }
+              >
+                {t('projects.projectOverview.experiments.export')}
+              </Button>
+            </div>
           }
         >
           <TableBox>

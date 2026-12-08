@@ -132,3 +132,22 @@ describe("ProjectsResource", () => {
     client.close();
   });
 });
+
+describe("ProjectsResource.importEln", () => {
+  it("posts the archive to the project and returns the reply", async () => {
+    const { client, fetch } = makeClient([
+      {
+        method: "POST",
+        path: "/api/import/eln",
+        handler: () => ({
+          status: 201,
+          json: { importId: "i1", created: [{ id: "r1", identifier: "EXP-1", title: "Gel", files: 1 }], warnings: [] },
+        }),
+      },
+    ]);
+    const result = await client.projects.importEln("proj-1", new Uint8Array([80, 75]));
+    const call = fetch.calls.find((c) => c.url.includes("/api/import/eln"))!;
+    expect(call.url).toContain("projectId=proj-1");
+    expect(result.created[0].identifier).toBe("EXP-1");
+  });
+});

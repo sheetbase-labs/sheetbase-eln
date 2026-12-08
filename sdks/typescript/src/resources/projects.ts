@@ -5,6 +5,12 @@ import { fromProject  } from "../types.js";
 import type {Project} from "../types.js";
 import { NotFoundError } from "../errors.js";
 
+export interface ElnImportResult {
+  importId?: string;
+  created: Array<{ id: string; identifier: string; title: string; files: number }>;
+  warnings: string[];
+}
+
 export class ProjectsResource {
   constructor(private transport: HttpTransport) {}
 
@@ -42,6 +48,20 @@ export class ProjectsResource {
       throw new NotFoundError("not_found", `Project key=${key} not found.`);
     }
     return fromProject(rows[0]);
+  }
+
+  /**
+   * Import notebooks from another ELN into a project. `archive` is a `.eln`
+   * file's bytes. Every experiment arrives as a draft with its text, tags and
+   * attached files; `warnings` lists what was left out. Needs a personal token
+   * holding `projects:write`.
+   */
+  async importEln(projectId: string, archive: Uint8Array<ArrayBuffer>): Promise<ElnImportResult> {
+    return this.transport.request("POST", "/api/import/eln", {
+      params: { projectId },
+      body: archive,
+      headers: { "Content-Type": "application/octet-stream" },
+    });
   }
 
   async create(title: string): Promise<Project> {

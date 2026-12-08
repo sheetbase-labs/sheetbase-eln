@@ -65,3 +65,22 @@ class TestProjectsResource:
             projects = list(client.projects.iter(page_size=2))
         assert len(projects) == 2
         assert all(isinstance(p, Project) for p in projects)
+
+
+def test_import_eln_sends_the_archive_to_the_project(mock_transport, tmp_path):
+    archive = tmp_path / "notebook.eln"
+    archive.write_bytes(b"PK-archive")
+    route = mock_transport.post("/api/import/eln").respond(
+        201,
+        json={
+            "importId": "i1",
+            "created": [{"id": "r1", "identifier": "EXP-1", "title": "Gel", "files": 1}],
+            "warnings": [],
+        },
+    )
+    with SheetbaseClient(BASE_URL, CREDENTIAL, ["projects:write"]) as client:
+        result = client.projects.import_eln("550e8400-e29b-41d4-a716-446655440000", archive)
+    request = route.calls[0].request
+    assert request.url.params["projectId"] == "550e8400-e29b-41d4-a716-446655440000"
+    assert request.content == b"PK-archive"
+    assert result["created"][0]["identifier"] == "EXP-1"

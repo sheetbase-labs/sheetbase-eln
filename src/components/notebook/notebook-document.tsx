@@ -68,6 +68,7 @@ import {
 import { BenchCalculatorDialog } from '#/components/calculators/bench-calculator-dialog'
 import type { CalculatorInsert } from '#/components/calculators/bench-calculator-dialog'
 import { AddBlockControl, PLUGIN_BLOCK_PREFIX } from './add-block-menu'
+import { HelpText } from '#/components/ui/help-text'
 import { NotebookSheetBlock } from './notebook-sheet-block'
 import {
   NotebookSignedSection,
@@ -1336,7 +1337,7 @@ function NotebookDocumentFooter({
       ) : null}
       {!isReadOnly && orderedIds.length === 1 ? (
         <p className="text-xs text-fg-muted" data-print-hide>
-          {t('notebook.notebookDocument.typeInEmptyText')}
+          <HelpText>{t('notebook.notebookDocument.typeInEmptyText')}</HelpText>
         </p>
       ) : null}
       {undo ? (

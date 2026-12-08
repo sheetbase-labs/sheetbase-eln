@@ -256,7 +256,16 @@ test.describe('lab setup time zone', () => {
     page,
   }) => {
     const founder = await createUser('Newcomer Nell')
-    await createWorkspace(founder, 'Nell Labs', { setUp: false })
+    const workspaceId = await createWorkspace(founder, 'Nell Labs', {
+      setUp: false,
+    })
+    // A real new workspace starts on UTC, which says nothing about the lab.
+    await withAdminDb((db) =>
+      db.query(
+        `update api.workspace_settings set timezone = 'UTC' where workspace_id = $1`,
+        [workspaceId],
+      ),
+    )
     await signInAs(page, founder)
     await open(page, '/')
     const dialog = page.getByRole('dialog', { name: /set up your lab/i })

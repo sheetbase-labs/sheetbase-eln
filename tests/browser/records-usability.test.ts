@@ -94,13 +94,13 @@ test('a sample with no history shows no empty sections and a quiet way to add an
   await expect.poll(() => aliasesOf(sampleId)).toContain(name)
 })
 
-test('an instrument in calibration is bookable and reports its intake plainly', async ({
+test('an instrument with a valid calibration is bookable and reports its intake plainly', async ({
   page,
 }) => {
   await page.goto('/instruments')
   await waitForHydration(page)
   await page
-    .getByText('INS-0004', { exact: true })
+    .getByText('INS-0003', { exact: true })
     .locator('visible=true')
     .first()
     .click()

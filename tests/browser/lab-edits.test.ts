@@ -158,6 +158,15 @@ test('a record gains and loses an also-known-as name', async ({ page }) => {
   await page.goto(`/samples/${sample.id}`)
   await waitForHydration(page)
 
+  const addAnother = page.getByRole('button', { name: 'Add another name' })
+
+  await addAnother
+    .or(page.getByPlaceholder('Supplier code, old ID…'))
+    .first()
+    .waitFor()
+
+  if (await addAnother.isVisible()) await addAnother.click()
+
   await page.getByPlaceholder('Supplier code, old ID…').fill(alias)
   await page.keyboard.press('Enter')
   await expect.poll(stored).toHaveLength(1)
@@ -195,7 +204,7 @@ test('a shipment’s details are edited and a cleared field stays cleared', asyn
 
   const dialog = page.getByRole('dialog')
   await dialog
-    .getByRole('textbox', { name: 'Sending to / coming from' })
+    .getByRole('textbox', { name: /^(Sending to|Coming from)/ })
     .fill(`${counterparty} B`)
   await dialog.getByRole('textbox', { name: 'Carrier' }).fill('')
   await dialog.getByRole('button', { name: 'Save changes' }).click()

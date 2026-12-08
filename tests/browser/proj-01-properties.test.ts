@@ -107,9 +107,7 @@ test('PROJ-01 typed creation and unrelated title editing retain every property',
         result.url().includes('/api/db/rpc/update_project_details') &&
         result.request().method() === 'POST',
     )
-    await page
-      .getByRole('button', { name: 'Save changes', exact: true })
-      .click()
+    // Settings save as the title is changed; there is no Save button.
     const updatedResponse = await update
     expect(updatedResponse.ok()).toBe(true)
     expect(await updatedResponse.json()).toMatchObject({

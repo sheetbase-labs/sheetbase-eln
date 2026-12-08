@@ -7,7 +7,6 @@ import {
   createUser,
   createWorkspace,
   open,
-  pickRecord,
   signInAs,
   uniqueName,
   waitForHydration,
@@ -95,7 +94,19 @@ test('CHART-SHEET-01 a chart plots a notebook sheet directly, and the sheet can 
   await page.getByRole('option', { name: /Chart a sheet/ }).click()
   const source = page.getByLabel('Dataset', { exact: true })
   await expect(source).toBeVisible({ timeout: 30_000 })
-  await pickRecord(page, source, /Sheet:/)
+
+  // The picker can close under the first click while the block is still
+  // settling, so open it again until the sheet is offered.
+  const sheetOption = page
+    .getByRole('dialog')
+    .last()
+    .getByRole('option', { name: /Sheet:/ })
+    .first()
+
+  await expect(async () => {
+    if (!(await sheetOption.isVisible())) await source.click({ timeout: 3_000 })
+    await sheetOption.click({ timeout: 3_000 })
+  }).toPass({ timeout: 60_000 })
 
   await page.getByLabel('Chart title').fill('Titre by viability')
   await page.getByLabel('Chart title').blur()

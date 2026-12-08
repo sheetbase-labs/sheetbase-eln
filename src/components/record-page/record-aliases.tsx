@@ -24,6 +24,7 @@ export function RecordAliases({ recordId }: { recordId: string }) {
   const queryClient = useQueryClient()
   const canEdit = useHasCapability('record.create')
   const [draft, setDraft] = useState('')
+  const [adding, setAdding] = useState(false)
 
   const aliases = useQuery({
     queryKey: aliasKeys.record(recordId),
@@ -83,12 +84,17 @@ export function RecordAliases({ recordId }: { recordId: string }) {
               </li>
             ))}
           </ul>
-        ) : aliases.isSuccess ? (
-          <p className="m-0 text-label text-fg-muted">
-            {t('notebook.recordPage.aliases.none')}
-          </p>
         ) : null}
-        {canEdit ? (
+        {canEdit && names.length === 0 && !adding && aliases.isSuccess ? (
+          <Button
+            variant="quiet"
+            size="sm"
+            className="self-start"
+            onClick={() => setAdding(true)}
+          >
+            {t('notebook.recordPage.aliases.addAnother')}
+          </Button>
+        ) : canEdit ? (
           <form
             className="flex items-center gap-1.5"
             onSubmit={(e) => {
@@ -98,6 +104,7 @@ export function RecordAliases({ recordId }: { recordId: string }) {
             }}
           >
             <Input
+              autoFocus={adding}
               aria-label={t('notebook.recordPage.aliases.add')}
               placeholder={t('notebook.recordPage.aliases.placeholder')}
               value={draft}

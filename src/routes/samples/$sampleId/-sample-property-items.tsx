@@ -70,11 +70,15 @@ export function samplePropertyItems({
     [t('library.samples.summary.cellLine'), '—'],
     [
       t('library.samples.summary.producedIn'),
-      <PurposeLink
-        key="produced"
-        recordId={created?.purposeRecordId}
-        purposes={purposes}
-      />,
+      created?.purposeRecordId ? (
+        <PurposeLink
+          key="produced"
+          recordId={created.purposeRecordId}
+          purposes={purposes}
+        />
+      ) : (
+        '—'
+      ),
     ],
     [
       t('library.samples.summary.harvested'),

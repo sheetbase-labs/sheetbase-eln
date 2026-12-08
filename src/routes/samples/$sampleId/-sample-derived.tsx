@@ -64,10 +64,13 @@ export function DerivedSamplesSection({
     },
   ]
 
+  // Nothing derived yet: the Lineage tab still shows the tree.
+  if (!derived?.length) return null
+
   return (
     <Section
       title={t('library.samples.summary.derivedSamples')}
-      count={derived?.length ?? 0}
+      count={derived.length}
       action={
         <Link
           to="/samples/$sampleId/lineage"
@@ -78,21 +81,15 @@ export function DerivedSamplesSection({
         </Link>
       }
     >
-      {derived?.length ? (
-        <TableBox>
-          <RegistryGrid
-            label={t('library.samples.summary.derivedSamples')}
-            rows={groupDerivedSamples(derived)}
-            columns={columns}
-            getRowId={(entry) => entry.linkIds.join(',')}
-            selectable={false}
-          />
-        </TableBox>
-      ) : (
-        <p className="m-0 text-caption text-fg-muted">
-          {t('library.samples.summary.noDerivedSamplesRecorded')}
-        </p>
-      )}
+      <TableBox>
+        <RegistryGrid
+          label={t('library.samples.summary.derivedSamples')}
+          rows={groupDerivedSamples(derived)}
+          columns={columns}
+          getRowId={(entry) => entry.linkIds.join(',')}
+          selectable={false}
+        />
+      </TableBox>
     </Section>
   )
 }

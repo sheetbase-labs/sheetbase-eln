@@ -33,6 +33,14 @@ describe('primaryCreate', () => {
     expect(primaryCreate('/instruments/inst-1').kind).toBe('instrument')
   })
 
+  it('registers another record of the model from a registry record', () => {
+    const primary = primaryCreate('/models/antibody/records/rec-1')
+
+    expect(primary.kind).toBe('registry')
+    expect(primary.to).toBe('/models/antibody/records/new')
+    expect(primaryCreate('/models').kind).toBe('model')
+  })
+
   it('hands a sample on to an experiment prefilled with it', () => {
     const primary = primaryCreate('/experiments/exp-1')
 

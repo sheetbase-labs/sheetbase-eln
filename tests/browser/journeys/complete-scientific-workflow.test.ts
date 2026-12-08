@@ -24,6 +24,7 @@ import {
   uniqueName,
   waitForHydration,
   withAdminDb,
+  withBuiltInExperimentWorkflow,
 } from './helpers'
 
 test.use({
@@ -112,32 +113,33 @@ test('an imported plate analysis remains reconstructable after independent revie
     await expect(page.getByText('Added to project')).toBeVisible()
 
     const experimentTitle = uniqueName('96-well titre experiment')
-    const experimentId = await createExperiment(
-      page,
-      projectPath,
-      experimentTitle,
-    )
-    await waitForHydration(page)
-    // A click that lands before the page can act on it does nothing, and the
-    // page is left on Start experiment. Press it again until it has started.
-    const submitForReview = page.getByRole('button', {
-      name: 'Submit for review',
-      exact: true,
+    // Journeys that swap the experiment workflow would leave this one with no
+    // Start step, so the experiment is made and started while none has.
+    const experimentId = await withBuiltInExperimentWorkflow(async () => {
+      const id = await createExperiment(page, projectPath, experimentTitle)
+      await waitForHydration(page)
+      // A click that lands before the page can act on it does nothing, and the
+      // page is left on Start experiment. Press it again until it has started.
+      const submitForReview = page.getByRole('button', {
+        name: 'Submit for review',
+        exact: true,
+      })
+
+      await expect(async () => {
+        const starting = page.getByRole('dialog')
+
+        if (await starting.count()) {
+          await starting.getByRole('button', { name: /^start/i }).click()
+        } else {
+          const start = page.getByRole('button', { name: 'Start experiment' })
+
+          if (await start.isVisible()) await start.click({ timeout: 3_000 })
+        }
+
+        await expect(submitForReview).toBeVisible({ timeout: 5_000 })
+      }).toPass({ timeout: 60_000 })
+      return id
     })
-
-    await expect(async () => {
-      const starting = page.getByRole('dialog')
-
-      if (await starting.count()) {
-        await starting.getByRole('button', { name: /^start/i }).click()
-      } else {
-        const start = page.getByRole('button', { name: 'Start experiment' })
-
-        if (await start.isVisible()) await start.click({ timeout: 3_000 })
-      }
-
-      await expect(submitForReview).toBeVisible({ timeout: 5_000 })
-    }).toPass({ timeout: 60_000 })
 
     await page
       .getByRole('button', { name: /^Insert block after/ })

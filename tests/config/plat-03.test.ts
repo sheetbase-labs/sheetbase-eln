@@ -12,7 +12,12 @@ describe('PLAT-03 security pipeline', () => {
 
   it('does not run CodeQL; the audit runs on PRs, merge groups, main pushes and schedule', () => {
     expect(Object.keys(workflow.on)).toEqual(
-      expect.arrayContaining(['pull_request', 'merge_group', 'push', 'schedule']),
+      expect.arrayContaining([
+        'pull_request',
+        'merge_group',
+        'push',
+        'schedule',
+      ]),
     )
     expect(workflow.jobs.codeql).toBeUndefined()
     expect(workflow.jobs['dependency-audit']).toBeDefined()

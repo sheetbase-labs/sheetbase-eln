@@ -598,10 +598,19 @@ test('an imported plate analysis remains reconstructable after independent revie
       frozen.getByRole('cell', { name: '48.5', exact: true }).first(),
     ).toBeVisible()
 
-    await page
-      .getByRole('button', { name: 'Submit for review', exact: true })
-      .click()
+    await waitForHydration(page)
     const submit = page.getByRole('dialog')
+
+    // A click that lands before the page can act on it opens nothing.
+    await expect(async () => {
+      if (!(await submit.count())) {
+        await page
+          .getByRole('button', { name: 'Submit for review', exact: true })
+          .click({ timeout: 3_000 })
+      }
+
+      await expect(submit).toBeVisible({ timeout: 5_000 })
+    }).toPass({ timeout: 45_000 })
     await submit
       .getByRole('checkbox', { name: new RegExp(reviewer.name) })
       .check()

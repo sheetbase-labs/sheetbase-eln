@@ -118,12 +118,19 @@ function hasChartableData(instance: SheetInstance) {
   )
 }
 
+/** The chartable sheets that live in this notebook. */
 export async function fetchChartSheetSources(
+  notebookRecordId: string,
   client: DataClient = sheetInstanceDataClient,
 ): Promise<ChartSheetSource[]> {
   const sheets = await fetchSheetInstances(client)
 
-  return sheets.filter(hasChartableData).map((s) => sheetChartData(s).source)
+  return sheets
+    .filter(
+      (sheet) =>
+        sheet.notebookRecordId === notebookRecordId && hasChartableData(sheet),
+    )
+    .map((sheet) => sheetChartData(sheet).source)
 }
 
 export async function fetchChartSheetData(

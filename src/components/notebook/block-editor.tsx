@@ -2675,8 +2675,8 @@ function useChartDraft({
   )
 
   const sheetsQuery = useQuery({
-    queryKey: ['chart-available-sheets'] as const,
-    queryFn: () => fetchChartSheetSources(),
+    queryKey: ['chart-available-sheets', block.recordId] as const,
+    queryFn: () => fetchChartSheetSources(block.recordId),
     staleTime: 30_000,
   })
 

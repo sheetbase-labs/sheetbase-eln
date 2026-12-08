@@ -94,7 +94,10 @@ function toProjectRow(row: ProjectSummaryWire): ProjectRow {
     uuid: row.id,
     id: row.display_id ?? row.key,
     name: row.title,
-    client: row.client_code ?? t('projects.projectsRoute.internal'),
+    client:
+      row.client_name ??
+      row.client_code ??
+      t('projects.projectsRoute.internal'),
     modality: row.modality ?? '—',
     stage: row.stage ?? '—',
     lead: row.lead_name ?? '—',

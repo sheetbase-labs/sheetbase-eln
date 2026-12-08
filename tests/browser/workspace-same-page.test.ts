@@ -14,6 +14,30 @@ const panes = (page: Page) =>
 const sidebarLink = (page: Page) =>
   page.locator('a[href="/samples"]:visible').first()
 
+/**
+ * Picks the sidebar link up and holds it over `point`, with the drop hint
+ * showing. A drag begun the moment the page hydrates can be missed on a busy
+ * machine, so a drag that raised no hint is let go and begun again.
+ */
+async function holdLinkOver(page: Page, point: { x: number; y: number }) {
+  await expect(async () => {
+    const link = await sidebarLink(page).boundingBox()
+
+    if (!link) throw new Error('no link')
+    await page.mouse.move(link.x + 10, link.y + link.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(point.x - 40, point.y, { steps: 8 })
+    await page.mouse.move(point.x, point.y, { steps: 8 })
+
+    try {
+      await expect(page.locator('.mx-drop')).toHaveCount(1, { timeout: 2_000 })
+    } catch (error) {
+      await page.mouse.up()
+      throw error
+    }
+  }).toPass({ timeout: 20_000 })
+}
+
 async function dragOntoEdge(
   page: Page,
   edge: 'left' | 'right' | 'top' | 'bottom',
@@ -29,13 +53,7 @@ async function dragOntoEdge(
     bottom: { x: box.x + box.width / 2, y: box.y + box.height - 12 },
   }[edge]
 
-  const link = await sidebarLink(page).boundingBox()
-
-  if (!link) throw new Error('no link')
-  await page.mouse.move(link.x + 10, link.y + link.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(point.x - 40, point.y, { steps: 8 })
-  await page.mouse.move(point.x, point.y, { steps: 8 })
+  await holdLinkOver(page, point)
   await page.mouse.up()
 }
 
@@ -89,13 +107,9 @@ test('no drop highlight shows where the drop would do nothing', async ({
   const box = await panes(page).first().boundingBox()
 
   if (!box) throw new Error('no pane')
-  const link = await sidebarLink(page).boundingBox()
-
-  if (!link) throw new Error('no link')
-  await page.mouse.move(link.x + 10, link.y + link.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
-    steps: 12,
+  await holdLinkOver(page, {
+    x: box.x + box.width / 2,
+    y: box.y + box.height / 2,
   })
   await expect(page.locator('.mx-drop')).toHaveCount(1)
   await expect(page.locator('.mx-drop')).not.toContainText('Cite here')

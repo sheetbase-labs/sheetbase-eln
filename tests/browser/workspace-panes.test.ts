@@ -19,8 +19,14 @@ async function menu(
   pane: import('playwright/test').Locator,
   item: RegExp,
 ) {
-  await pane.getByRole('button', { name: /^More actions for/ }).click()
-  await page.getByRole('menuitem', { name: item }).click()
+  // A menu that was just closed can still be leaving the page when the next
+  // one opens, and its item is then detached under the click. Start again from
+  // a closed menu until the item takes the click.
+  await expect(async () => {
+    await expect(page.getByRole('menu')).toHaveCount(0, { timeout: 2_000 })
+    await pane.getByRole('button', { name: /^More actions for/ }).click()
+    await page.getByRole('menuitem', { name: item }).click({ timeout: 3_000 })
+  }).toPass({ timeout: 30_000 })
 }
 
 test('splits compose a grid of real pages and survive a reload', async ({
@@ -47,6 +53,7 @@ test('splits compose a grid of real pages and survive a reload', async ({
     0,
   )
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
 
   await menu(page, panes.nth(0), /^Split right/)
 

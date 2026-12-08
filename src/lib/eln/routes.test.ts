@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -362,7 +363,7 @@ describe('handleElnImport', () => {
     expect(res.status).toBe(201)
     const json = await res.json()
     expect(json.created).toEqual([
-      { id: 'new', identifier: 'EXP-050', title: 'Imported' },
+      { id: 'new', identifier: 'EXP-050', title: 'Imported', files: 0 },
     ])
     const args = rpc.mock.calls[0][1]
     expect(args).toMatchObject({
@@ -374,6 +375,121 @@ describe('handleElnImport', () => {
     const blocks = z.array(z.unknown()).parse(args.p_blocks)
     expect(blocks).toHaveLength(2)
     expect(JSON.stringify(blocks[1])).toContain('EXP-009')
+  })
+
+  it('stores attached files and points file blocks at the new records', async () => {
+    const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3])
+    const stored: Array<{ key: string; bytes: number }> = []
+
+    const memory = {
+      putStream: async (key: string, body: ReadableStream<Uint8Array>) => {
+        const bytes = new Uint8Array(await new Response(body).arrayBuffer())
+        stored.push({ key, bytes: bytes.length })
+
+        return {
+          byteSize: BigInt(bytes.length),
+          checksum: createHash('sha256').update(bytes).digest('hex'),
+        }
+      },
+      getStream: storage.getStream,
+      head: async () => null,
+      delete: async () => undefined,
+    }
+
+    const { bytes } = await buildElnArchive({
+      name: 'x',
+      workspaceId: 'ws',
+      exportedAt: '2026-10-21T00:00:00Z',
+      experiments: [
+        {
+          record: {
+            id: REC,
+            identifier: 'EXP-009',
+            title: 'With a gel',
+            kind: 'experiment',
+            status: 'draft',
+            tags: [],
+          },
+          blocks: [
+            {
+              id: 'b',
+              type: 'rich_text',
+              order: 1,
+              payloadSchemaVersion: 1,
+              payload: textBlock.payload,
+            },
+            {
+              id: 'f',
+              type: 'file',
+              order: 2,
+              payloadSchemaVersion: 1,
+              payload: { fileRecordId: FILE, fileIdentifier: 'FIL-0001' },
+            },
+          ],
+          files: [
+            {
+              fileRecordId: FILE,
+              fileIdentifier: 'FIL-0001',
+              displayName: 'gel.png',
+              mediaType: 'image/png',
+              bytes: png,
+            },
+          ],
+          datasets: [],
+          signatures: [],
+          auditCsv: '',
+        },
+      ],
+    })
+
+    select.mockResolvedValue({ status: 200, body: [{ id: PROJ }] })
+    rpc.mockImplementation(async (name) => {
+      if (name === 'create_file_upload')
+        return {
+          status: 200,
+          body: [{ record_id: 'new-file', identifier: 'FIL-0900' }],
+        }
+
+      if (name === 'finalize_file_upload') return { status: 200, body: {} }
+
+      return {
+        status: 200,
+        body: { record: { id: 'new', identifier: 'EXP-050', title: 'x' } },
+      }
+    })
+
+    const res = await handleElnImport(post(bytes), auth, io, memory)
+    expect(res.status).toBe(201)
+    expect((await res.json()).created[0].files).toBe(1)
+    expect(stored.map((s) => s.bytes)).toEqual([png.length])
+
+    const upload = rpc.mock.calls.find((c) => c[0] === 'create_file_upload')
+    expect(upload?.[1]).toMatchObject({
+      p_project_id: PROJ,
+      p_display_name: 'gel.png',
+      p_media_type: 'image/png',
+      p_byte_size: png.length,
+    })
+
+    const create = rpc.mock.calls.find(
+      (c) => c[0] === 'create_record_with_blocks',
+    )
+
+    const blocks = z
+      .array(z.looseObject({ type: z.string(), payload: z.unknown() }))
+      .parse(create?.[1].p_blocks)
+    expect(blocks.map((b) => b.type)).toEqual([
+      'rich_text',
+      'file',
+      'rich_text',
+    ])
+    expect(blocks[1].payload).toMatchObject({
+      fileRecordId: 'new-file',
+      fileIdentifier: 'FIL-0900',
+      displayName: 'gel.png',
+      mediaType: 'image/png',
+      byteSize: png.length,
+    })
   })
 
   it('rejects non-.eln bodies and unknown projects', async () => {

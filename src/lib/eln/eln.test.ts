@@ -44,7 +44,7 @@ function experiment(overrides: Partial<ElnExperiment> = {}): ElnExperiment {
         type: 'file',
         order: 2,
         payloadSchemaVersion: 1,
-        payload: { fileRecordId: 'f1' },
+        payload: { fileRecordId: 'f1', fileIdentifier: 'FIL-001' },
       },
     ],
     files: [
@@ -211,13 +211,19 @@ describe('parseElnArchive', () => {
     expect(exp.tags).toEqual(['hplc', 'qc'])
     expect(exp.source).toBe('sheetbase')
     expect(exp.sourceIdentifier).toBe('EXP-001')
-    expect(exp.blocks).toHaveLength(1)
-    expect(exp.blocks[0].payload).toEqual(doc('Added buffer.'))
-    expect(plan.warnings.join(' ')).toContain('non-text block')
-
-    expect(plan.warnings.join(' ')).toContain(
-      '2 attached file(s) were not imported',
+    // Text, the file block it pointed at, then the cited dataset as a trailing file block.
+    expect(exp.blocks.map((b) => b.type)).toEqual(['rich_text', 'file', 'file'])
+    const [text, pointed, trailing] = exp.blocks
+    expect(text.type === 'rich_text' && text.payload).toEqual(
+      doc('Added buffer.'),
     )
+    expect(exp.files.map((f) => [f.name, f.mediaType])).toEqual([
+      ['trace.csv', 'text/csv'],
+      ['Plate read', 'text/csv'],
+    ])
+    expect(pointed.type === 'file' && pointed.fileKey).toBe(0)
+    expect(trailing.type === 'file' && trailing.fileKey).toBe(1)
+    expect(Buffer.from(exp.files[0].bytes).toString()).toBe('t,v\n0,1\n')
     expect(plan.warnings.join(' ')).toContain(
       'signatures and audit history stay with the source',
     )
@@ -248,7 +254,8 @@ describe('parseElnArchive', () => {
       expect(plan.experiments[0].title).toBe('Foreign entry')
       expect(plan.experiments[0].source).toBe('ro-crate')
       expect(plan.experiments[0].tags).toEqual(['x', 'y'])
-      expect(plan.experiments[0].blocks[0].payload).toEqual({
+      const first = plan.experiments[0].blocks[0]
+      expect(first.type === 'rich_text' && first.payload).toEqual({
         doc: {
           type: 'doc',
           content: [
@@ -264,6 +271,66 @@ describe('parseElnArchive', () => {
         },
       })
     })
+  })
+
+  it('imports files from a foreign crate and refuses bad ones', async () => {
+    const good = text('%PDF-1.4 fake')
+    const bad = text('tampered')
+    const writer = new ZipWriter()
+
+    writer.add(
+      'crate/ro-crate-metadata.json',
+      JSON.stringify({
+        '@context': 'https://w3id.org/ro/crate/1.1/context',
+        '@graph': [
+          { '@id': './', '@type': 'Dataset', hasPart: [{ '@id': './a/' }] },
+          {
+            '@id': './a/',
+            '@type': 'Dataset',
+            name: 'Foreign entry',
+            text: 'body',
+            hasPart: [
+              { '@id': './a/gel.pdf' },
+              { '@id': './a/bad.txt' },
+              { '@id': './a/tool.exe' },
+              { '@id': './a/gone.csv' },
+            ],
+          },
+          {
+            '@id': './a/gel.pdf',
+            '@type': 'File',
+            name: 'gel.pdf',
+            encodingFormat: 'application/pdf',
+            sha256: createHash('sha256').update(good).digest('hex'),
+          },
+          {
+            '@id': './a/bad.txt',
+            '@type': 'File',
+            name: 'bad.txt',
+            sha256: 'a'.repeat(64),
+          },
+          {
+            '@id': './a/tool.exe',
+            '@type': 'File',
+            name: 'tool.exe',
+            encodingFormat: 'application/x-msdownload',
+          },
+          { '@id': './a/gone.csv', '@type': 'File', name: 'gone.csv' },
+        ],
+      }),
+    )
+    writer.add('crate/a/gel.pdf', good)
+    writer.add('crate/a/bad.txt', bad)
+    writer.add('crate/a/tool.exe', good)
+
+    const plan = parseElnArchive(await writer.stream())
+    const [exp] = plan.experiments
+    expect(exp.files.map((f) => f.name)).toEqual(['gel.pdf'])
+    expect(exp.blocks.map((b) => b.type)).toEqual(['rich_text', 'file'])
+    const warnings = plan.warnings.join(' ')
+    expect(warnings).toContain('"bad.txt" did not match its checksum')
+    expect(warnings).toContain('"tool.exe" is a application/x-msdownload')
+    expect(warnings).toContain('"gone.csv" is listed but missing')
   })
 
   it('rejects archives that are not .eln', async () => {

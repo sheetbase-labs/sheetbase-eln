@@ -117,7 +117,6 @@ export const settings = {
     assistant: 'Assistant',
     enableAssistantWorkspace: 'Turn on the AI assistant',
     providerProfile: 'Which AI to use',
-    profilesSetUpHint: 'Your admin sets up the choices.',
     noProfilesHint: 'No outside AI service is connected.',
     builtDeterministicModel: 'Built-in (runs here, nothing leaves your lab)',
     modelRole: 'Used as',
@@ -125,7 +124,7 @@ export const settings = {
     profileApiKey:
       'This profile has no API key. The assistant stays unavailable until an admin adds one.',
     limits: 'Limits on each request',
-    maximumTokensPer: 'Longest request (tokens)',
+    maximumTokensPer: 'Largest request (tokens)',
     maxTokensHint:
       '1–{max}. Calls that would need more are stopped before they’re sent.',
     maximumCostPer: 'Maximum cost per call (micro-USD)',
@@ -172,9 +171,9 @@ export const settings = {
       'This choice has no access key yet. The assistant stays off until your admin adds one.',
     n1QuestionWouldHint:
       '1–{AISETTINGSMAXTOKENSCEILING}. This covers one whole request, every step the assistant takes included, so a task with many steps needs a generous limit. A request that would need more is stopped.',
-    maximumCostPer2: 'Most one request may cost (US$)',
+    maximumCostPer2: 'Cost limit per request (US$)',
     enterAmountWithin: 'Enter an amount within the allowed range.',
-    maximumCostPerAria2: 'Most one request may cost, in US dollars',
+    maximumCostPerAria2: 'Cost limit per request, in US dollars',
     createScopedToken2: 'Create a scoped token under',
     apiSdk: 'API and SDK',
   },
@@ -1534,7 +1533,7 @@ export const settings = {
     selectScopes: 'Select all {title} scopes',
     select: 'Select all',
     personalTokens: 'Personal tokens',
-    postApiToken: 'POST /api/token',
+    postApiToken: 'a short-lived token',
     copyTokenNow: 'Copy the token for {name} now. It won’t be shown again.',
     copyToken: 'Copy token',
     tokenCopied: 'Token copied',
@@ -1588,7 +1587,7 @@ export const settings = {
     },
     enforcedStatus: 'Enforced',
     personalIntro:
-      'Acts as you and inherits your workspace role. Exchange it at {endpoint}; the full secret is shown once.',
+      'Acts as you and inherits your workspace role. Swap it for {endpoint} when you connect; the full secret is shown once.',
   },
   general: {
     notebookTemplate: 'Notebook template',
@@ -1796,7 +1795,7 @@ export const settings = {
     statusRevoked: 'Revoked',
     newPasswordFor: 'New password for {name}?',
     connectTo:
-      'Connect to {host} port {port}, database {database}. Your tables are in the {schema} schema.',
+      'Server {host}, port {port}, database {database}. Your tables are in the {schema} schema.',
     dataSchemaName: 'data',
   },
   extensionsExtensionSlots: {

@@ -480,9 +480,7 @@ function AssistantConfiguration({
         <Field
           label={t('settings.ai.providerProfile')}
           hint={
-            profiles.length === 0
-              ? t('settings.ai.noProfilesHint')
-              : t('settings.ai.profilesSetUpHint')
+            profiles.length === 0 ? t('settings.ai.noProfilesHint') : undefined
           }
         >
           <Select

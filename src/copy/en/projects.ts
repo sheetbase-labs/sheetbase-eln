@@ -450,6 +450,36 @@ export const projects = {
     saved: 'Description saved',
     failed: 'Couldn’t save the description.',
   },
+  elnImport: {
+    open: 'Import from another ELN',
+    title: 'Import from another ELN',
+    description:
+      'Choose a .eln file from eLabFTW, RSpace, Chemotion or Sheetbase. Each experiment arrives as a draft with its text, tags and files.',
+    drop: 'Choose a .eln file',
+    dropHint: 'Up to 64 MB. Signatures and audit history stay with the source.',
+    inputLabel: '.eln archive',
+    notEln: 'That is not a .eln file.',
+    tooLarge: 'The archive is over 64 MB.',
+    failed: 'The import failed.',
+    done: {
+      one: '{count} experiment imported as a draft',
+      other: '{count} experiments imported as drafts',
+    },
+    files: {
+      one: '{count} file',
+      other: '{count} files',
+    },
+    left: {
+      one: '{count} thing was left out',
+      other: '{count} things were left out',
+    },
+    close: 'Done',
+    cancel: 'Cancel',
+    toast: {
+      one: '{count} experiment imported',
+      other: '{count} experiments imported',
+    },
+  },
   projectOverview: {
     overdue: 'Overdue',
     planned: 'Planned',

@@ -140,7 +140,7 @@ function asRow<T>(body: T | { error: unknown }): T | undefined {
   return (body as T[])[0]
 }
 
-async function persistExtractedFileText(
+export async function persistExtractedFileText(
   storage: ObjectStorage,
   storageKey: string,
   mediaType: string,

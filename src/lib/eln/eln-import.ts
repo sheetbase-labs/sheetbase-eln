@@ -1,20 +1,37 @@
 import { z } from 'zod'
 
+import { createHash } from 'node:crypto'
+
 import { PAYLOAD_SCHEMA_VERSION, isRichTextPayload } from '../blocks'
 import type { RichTextPayload } from '../blocks'
+import { FILE_MAX_BYTES, isAllowedMediaType } from '../file-policy'
 import { plainTextOf } from './eln-archive'
 import { readZip, ZipReadError } from './zip-read'
+
+export interface ImportedFile {
+  /** Position in the experiment's file list; file blocks point at it. */
+  key: number
+  name: string
+  mediaType: string
+  bytes: Uint8Array
+  sha256: string
+}
+
+export type ImportedBlock =
+  | {
+      type: 'rich_text'
+      payload: unknown
+      payload_schema_version: number
+      order: number
+    }
+  | { type: 'file'; fileKey: number; order: number }
 
 export interface ImportedExperiment {
   title: string
   tags: string[]
 
-  blocks: Array<{
-    type: 'rich_text'
-    payload: unknown
-    payload_schema_version: number
-    order: number
-  }>
+  blocks: ImportedBlock[]
+  files: ImportedFile[]
   source: 'sheetbase' | 'ro-crate'
   sourceIdentifier: string | null
 }
@@ -121,8 +138,8 @@ const nativeRecord = z.looseObject({
   identifier: optionalCrateText,
 })
 
-const nativeBlock = z.looseObject({
-  type: z.literal('rich_text'),
+const looseNativeBlock = z.looseObject({
+  type: z.string(),
   payload: archiveJson,
   order: archiveJson,
 })
@@ -154,6 +171,15 @@ function paragraphs(text: string): RichTextPayload {
   }
 }
 
+function paragraphBlock(text: string, order: number): ImportedBlock {
+  return {
+    type: 'rich_text',
+    payload: paragraphs(text),
+    payload_schema_version: PAYLOAD_SCHEMA_VERSION,
+    order,
+  }
+}
+
 function decodeJson(bytes: Uint8Array, name: string): ArchiveJson {
   try {
     const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
@@ -178,6 +204,76 @@ function splitKeywords(value: string | string[] | undefined): string[] {
     MAX_TAGS,
   )
 }
+
+const MEDIA_TYPES_BY_EXTENSION: Record<string, string> = {
+  csv: 'text/csv',
+  tsv: 'text/plain',
+  txt: 'text/plain',
+  md: 'text/plain',
+  json: 'application/json',
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
+  webp: 'image/webp',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  xls: 'application/vnd.ms-excel',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  odt: 'application/vnd.oasis.opendocument.text',
+  ods: 'application/vnd.oasis.opendocument.spreadsheet',
+  odp: 'application/vnd.oasis.opendocument.presentation',
+}
+
+function mediaTypeFor(declared: string | undefined, name: string): string {
+  const base = (declared ?? '').split(';')[0].trim().toLowerCase()
+
+  if (base && base !== 'application/octet-stream') return base
+  const extension = name.split('.').pop()?.toLowerCase() ?? ''
+
+  return MEDIA_TYPES_BY_EXTENSION[extension] ?? 'application/octet-stream'
+}
+
+function sha256Hex(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex')
+}
+
+function entryBytes(
+  entries: Map<string, Uint8Array>,
+  prefix: string,
+  id: string,
+): Uint8Array | undefined {
+  const relative = id.replace(/^\.\//, '')
+  const direct = entries.get(`${prefix}${relative}`)
+
+  if (direct) return direct
+
+  try {
+    return entries.get(`${prefix}${decodeURIComponent(relative)}`)
+  } catch {
+    return undefined
+  }
+}
+
+const crateChecksum = z
+  .string()
+  .regex(/^[0-9a-fA-F]{64}$/)
+  .optional()
+  .catch(undefined)
+
+const crateFileFields = z.looseObject({
+  encodingFormat: z.string().optional().catch(undefined),
+  sha256: crateChecksum,
+  identifier: z.string().optional().catch(undefined),
+})
+
+const nativeFilePayload = z.looseObject({
+  fileIdentifier: z.string().optional(),
+  fileRecordId: z.string().optional(),
+})
 
 export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
   let entries: Map<string, Uint8Array>
@@ -223,11 +319,15 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
   }
 
   const byId = new Map<string, CrateEntity>()
+  const rawById = new Map<string, ArchiveJson>()
 
   for (const raw of crate.data['@graph']) {
     const entity = crateEntity(raw)
 
-    if (entity) byId.set(entity.id, entity)
+    if (entity) {
+      byId.set(entity.id, entity)
+      rawById.set(entity.id, raw)
+    }
   }
 
   const rootEntity = byId.get('./')
@@ -260,19 +360,67 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
     const isSidecar = (p: string) =>
       p.endsWith('/signatures.json') || p.endsWith('/audit.csv')
 
-    const skippedFiles = fileParts.filter((p) => !isSidecar(p))
-
-    if (skippedFiles.length > 0) {
-      warnings.push(
-        `${label}: ${skippedFiles.length} attached file(s) were not imported.`,
-      )
-    }
-
     if (fileParts.some(isSidecar)) {
       warnings.push(
         `${label}: signatures and audit history stay with the source; they were not imported.`,
       )
     }
+
+    const files: ImportedFile[] = []
+    const fileKeyByIdentifier = new Map<string, number>()
+    const usedKeys = new Set<number>()
+
+    for (const partId of fileParts.filter((p) => !isSidecar(p))) {
+      const fields = crateFileFields.safeParse(rawById.get(partId)).data
+      const part = byId.get(partId)
+      const bytes = entryBytes(entries, prefix, partId)
+      const name = clampTitle(part?.name, partId.split('/').pop() ?? partId)
+
+      if (!bytes) {
+        warnings.push(
+          `${label}: "${name}" is listed but missing from the archive.`,
+        )
+        continue
+      }
+
+      if (fields?.sha256 && fields.sha256.toLowerCase() !== sha256Hex(bytes)) {
+        warnings.push(
+          `${label}: "${name}" did not match its checksum and was not imported.`,
+        )
+        continue
+      }
+
+      const mediaType = mediaTypeFor(fields?.encodingFormat, name)
+
+      if (!isAllowedMediaType(mediaType)) {
+        warnings.push(
+          `${label}: "${name}" is a ${mediaType} file, which Sheetbase does not accept.`,
+        )
+        continue
+      }
+
+      if (bytes.length === 0 || bytes.length > FILE_MAX_BYTES) {
+        warnings.push(
+          `${label}: "${name}" is empty or over the file size limit.`,
+        )
+        continue
+      }
+
+      const key = files.length
+
+      files.push({ key, name, mediaType, bytes, sha256: sha256Hex(bytes) })
+      if (fields?.identifier) fileKeyByIdentifier.set(fields.identifier, key)
+    }
+
+    // Files nothing in the notebook points at still arrive, as file blocks at the end.
+    const trailingFileBlocks = (from: number): ImportedBlock[] =>
+      files
+        .filter((f) => !usedKeys.has(f.key))
+        .map((f, index) => ({
+          type: 'file' as const,
+          fileKey: f.key,
+          order: from + index + 1,
+        }))
 
     if (nativeBytes) {
       const native = nativeExperiment.safeParse(
@@ -283,36 +431,59 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
       const record = nativeRecord.safeParse(data.record).data ?? null
       const blocks = data.blocks ?? []
 
-      const kept = blocks
+      const sorted = blocks
         .flatMap((block) => {
-          const parsed = nativeBlock.safeParse(block)
+          const parsed = looseNativeBlock.safeParse(block)
 
-          return parsed.success && isRichTextPayload(parsed.data.payload)
-            ? [parsed.data]
-            : []
+          return parsed.success ? [parsed.data] : []
         })
         .sort((a, b) => Number(a.order) - Number(b.order))
 
-      const dropped = blocks.length - kept.length
+      const kept: ImportedBlock[] = []
+      let dropped = blocks.length - sorted.length
+
+      for (const block of sorted) {
+        if (block.type === 'rich_text' && isRichTextPayload(block.payload)) {
+          kept.push({
+            type: 'rich_text',
+            payload: block.payload,
+            payload_schema_version: PAYLOAD_SCHEMA_VERSION,
+            order: kept.length + 1,
+          })
+          continue
+        }
+
+        const pointer =
+          block.type === 'file'
+            ? nativeFilePayload.safeParse(block.payload).data
+            : undefined
+
+        const key = pointer?.fileIdentifier
+          ? fileKeyByIdentifier.get(pointer.fileIdentifier)
+          : undefined
+
+        if (key !== undefined && !usedKeys.has(key)) {
+          usedKeys.add(key)
+          kept.push({ type: 'file', fileKey: key, order: kept.length + 1 })
+          continue
+        }
+
+        dropped += 1
+      }
 
       if (dropped > 0) {
         warnings.push(
-          `${label}: ${dropped} non-text block(s) were not imported.`,
+          `${label}: ${dropped} block(s) that are not text or files were not imported.`,
         )
       }
+
+      const text = kept.length ? kept : [paragraphBlock('', 1)]
 
       experiments.push({
         title: clampTitle(record?.title, label),
         tags: splitKeywords(record?.tags),
-        blocks: (kept.length
-          ? kept.map((b) => b.payload)
-          : [paragraphs('')]
-        ).map((payload, index) => ({
-          type: 'rich_text' as const,
-          payload,
-          payload_schema_version: PAYLOAD_SCHEMA_VERSION,
-          order: index + 1,
-        })),
+        blocks: [...text, ...trailingFileBlocks(text.length)],
+        files,
         source: 'sheetbase',
         sourceIdentifier: record?.identifier ?? null,
       })
@@ -325,14 +496,8 @@ export function parseElnArchive(bytes: Uint8Array): ElnImportPlan {
     experiments.push({
       title: label,
       tags: splitKeywords(entity.keywords),
-      blocks: [
-        {
-          type: 'rich_text',
-          payload: paragraphs(text),
-          payload_schema_version: PAYLOAD_SCHEMA_VERSION,
-          order: 1,
-        },
-      ],
+      blocks: [paragraphBlock(text, 1), ...trailingFileBlocks(1)],
+      files,
       source: 'ro-crate',
       sourceIdentifier: entity.identifier ?? null,
     })

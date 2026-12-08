@@ -29,6 +29,9 @@ import type {
   ElnSignature,
 } from './eln-archive'
 import { ElnImportError, parseElnArchive } from './eln-import'
+import type { ImportedBlock } from './eln-import'
+import { storeImportedFile } from './import-files'
+import type { StoredImportFile } from './import-files'
 
 export interface ElnRoutesIo {
   postgrestSelect: (
@@ -611,6 +614,13 @@ export async function handleProjectElnExport(
   }
 }
 
+interface BodyBlock {
+  type: 'rich_text' | 'file'
+  payload: unknown
+  payload_schema_version: number
+  order: number
+}
+
 const createRecordReplySchema = z.object({
   record: z
     .object({ id: z.string(), identifier: z.string(), title: z.string() })
@@ -621,6 +631,7 @@ export async function handleElnImport(
   request: Request,
   deps: SessionAuthDeps,
   io: ElnRoutesIo = realElnRoutesIo,
+  storage: ObjectStorage = getObjectStorage(),
 ): Promise<Response> {
   if (request.method !== 'POST')
     return requestErrorResponse(405, 'method_not_allowed', 'Use POST.')
@@ -681,13 +692,55 @@ export async function handleElnImport(
     return requestErrorResponse(502, 'upstream_error', 'Export is unavailable.')
   }
 
-  const created: Array<{ id: string; identifier: string; title: string }> = []
+  const created: Array<{
+    id: string
+    identifier: string
+    title: string
+    files: number
+  }> = []
+
+  const warnings = [...plan.warnings]
 
   for (const exp of plan.experiments) {
     const provenance = `Imported from a .eln archive${exp.sourceIdentifier ? ` (original identifier ${exp.sourceIdentifier})` : ''}.`
 
+    const stored = new Map<number, StoredImportFile>()
+
+    for (const file of exp.files) {
+      const outcome = await storeImportedFile(
+        file,
+        projectId,
+        context,
+        request,
+        io,
+        storage,
+      )
+
+      if (outcome.ok) stored.set(file.key, outcome.file)
+      else
+        warnings.push(
+          `${exp.title}: "${file.name}" was not imported (${outcome.reason}).`,
+        )
+    }
+
+    const body = exp.blocks.flatMap((block: ImportedBlock): BodyBlock[] => {
+      if (block.type === 'rich_text') return [block]
+      const file = stored.get(block.fileKey)
+
+      return file
+        ? [
+            {
+              type: 'file' as const,
+              payload: file,
+              payload_schema_version: PAYLOAD_SCHEMA_VERSION,
+              order: block.order,
+            },
+          ]
+        : []
+    })
+
     const blocks = [
-      ...exp.blocks,
+      ...body.map((block, index) => ({ ...block, order: index + 1 })),
       {
         type: 'rich_text',
         payload: {
@@ -702,7 +755,7 @@ export async function handleElnImport(
           },
         },
         payload_schema_version: PAYLOAD_SCHEMA_VERSION,
-        order: exp.blocks.length + 1,
+        order: body.length + 1,
       },
     ]
 
@@ -732,7 +785,7 @@ export async function handleElnImport(
             message: `Could not create "${exp.title}". ${created.length} experiment(s) were created before the failure.`,
           },
           created,
-          warnings: plan.warnings,
+          warnings,
         },
         { status: result.status >= 500 ? 502 : 422 },
       )
@@ -742,8 +795,9 @@ export async function handleElnImport(
       id: record.id,
       identifier: record.identifier,
       title: record.title,
+      files: stored.size,
     })
   }
 
-  return Response.json({ created, warnings: plan.warnings }, { status: 201 })
+  return Response.json({ created, warnings }, { status: 201 })
 }

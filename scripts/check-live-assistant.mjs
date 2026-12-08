@@ -51,7 +51,9 @@ async function ask(id) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       workspaceId: id,
-      messages: [{ role: 'user', content: 'Reply with the single word: ready' }],
+      messages: [
+        { role: 'user', content: 'Reply with the single word: ready' },
+      ],
     }),
     signal: AbortSignal.timeout(60_000),
   })

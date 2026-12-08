@@ -71,6 +71,21 @@ test('CHART-SHEET-01 a chart plots a notebook sheet directly, and the sheet can 
   await pasteFromSpreadsheet(page, RESULTS)
   await expect(page.getByText(/Pasted 4 rows/)).toBeVisible()
 
+  // The paste has reached the database before a chart looks for the sheet.
+  await expect
+    .poll(async () => {
+      const stored = await withAdminDb((db) =>
+        db.query<{ rows: number }>(
+          `select coalesce(sum((select count(*) from jsonb_object_keys(state->'localValues'))), 0)::int as rows
+             from api.sheet_instances where notebook_record_id = $1`,
+          [experimentId],
+        ),
+      )
+
+      return stored.rows[0]?.rows
+    })
+    .toBe(4)
+
   // 1. A chart block reads the sheet without any dataset.
   await page.getByRole('button', { name: 'Add text below' }).click()
   await expect(

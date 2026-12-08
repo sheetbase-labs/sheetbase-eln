@@ -32,6 +32,7 @@ import {
   runFileRead,
   runFileUpload,
 } from './files'
+import { ELN_IMPORT_MCP_TOOL, elnMcpTools, runElnImport } from './eln'
 import {
   LAB_ACT_TOOL_NAME,
   hasLabActScope,
@@ -296,6 +297,11 @@ function listTools(context: McpContext): McpTool[] {
         )
       : []
 
+  const eln =
+    context.actor.kind === 'user' && context.token
+      ? elnMcpTools(context.scopes, context.flags.mcp_lab)
+      : []
+
   return [
     ...(hasAnyReadScope(context.scopes) && context.flags.mcp_read
       ? [contextTool()]
@@ -303,6 +309,7 @@ function listTools(context: McpContext): McpTool[] {
     ...canonical,
     ...meaning,
     ...lab,
+    ...eln,
     ...files,
     ...admin,
     ...catalogue,
@@ -843,6 +850,33 @@ async function callTool(
     const outcome = upload
       ? await runFileUpload(args, fileContext)
       : await runFileRead(args, fileContext)
+
+    return outcome.ok ? textResult(outcome.value) : toolError(outcome.message)
+  }
+
+  if (name === ELN_IMPORT_MCP_TOOL) {
+    if (context.actor.kind !== 'user' || !context.token) {
+      return toolError('ELN import requires a personal token.')
+    }
+
+    if (!context.flags.mcp_lab) {
+      return toolError(
+        'Importing is off: an owner turns on "Agents can act in the lab" in Settings > AI.',
+      )
+    }
+
+    for (const needed of ['projects:write', 'files:write'] as const) {
+      if (!context.scopes.includes(needed)) {
+        return toolError(`This credential lacks the required scope: ${needed}.`)
+      }
+    }
+
+    const outcome = await runElnImport(args, {
+      workspaceId: context.workspaceId,
+      userId: context.actor.id,
+      credentialId: context.credentialId,
+      token: context.token,
+    })
 
     return outcome.ok ? textResult(outcome.value) : toolError(outcome.message)
   }

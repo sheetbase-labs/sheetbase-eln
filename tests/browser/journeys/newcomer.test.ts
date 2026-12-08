@@ -158,7 +158,15 @@ test('NEW-01 a newcomer goes from an empty workspace to a reviewed, searchable e
     .click()
   const submit = page.getByRole('dialog')
   await expect(submit.getByText('Sheets are saved')).toBeVisible()
-  await submit.getByRole('checkbox', { name: /Colleague Cal/ }).check()
+  // The reviewer list settles as the dialog loads; tick until it holds.
+  await expect(async () => {
+    await submit
+      .getByRole('checkbox', { name: /Colleague Cal/ })
+      .check({ timeout: 3_000 })
+    await expect(
+      submit.getByRole('checkbox', { name: /Colleague Cal/ }),
+    ).toBeChecked({ timeout: 1_000 })
+  }).toPass({ timeout: 20_000 })
   await submit.getByRole('button', { name: 'Submit', exact: true }).click()
   await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
 

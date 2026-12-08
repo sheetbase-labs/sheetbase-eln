@@ -188,6 +188,9 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
   await expect(reader.getByRole('grid').first()).toBeVisible({
     timeout: 30_000,
   })
+  await expect(reader.locator('[data-no-edit-access]')).toContainText(
+    'You can read this notebook but not change it',
+  )
   await expect(
     reader.getByRole('button', { name: 'Add text below' }),
   ).toHaveCount(0)

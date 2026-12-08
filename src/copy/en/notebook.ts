@@ -3031,6 +3031,8 @@ export const notebook = {
       'Pick a notebook template, then choose Use template to start a notebook with its sheets and fields.',
   },
   notebookPage: {
+    noEditAccess:
+      'You can read this notebook but not change it. Ask a project owner for edit access.',
     noWorkspaceForSheet: 'Open a workspace before making a sheet.',
     ariaLabel: 'Notebook',
     label: 'Status',

@@ -1102,6 +1102,11 @@ function notebookReadyPage(
                 currentUserName={context.user.name}
               />
             ) : null}
+            {!historicalRevisionId && !projectEditable ? (
+              <Notice icon="lock" data-no-edit-access>
+                {t('notebook.notebookPage.noEditAccess')}
+              </Notice>
+            ) : null}
             {!historicalRevisionId && review?.submission ? (
               <GateOverridesPanel recordId={record.id} />
             ) : null}

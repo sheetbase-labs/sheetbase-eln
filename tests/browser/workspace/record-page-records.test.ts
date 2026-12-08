@@ -14,6 +14,8 @@ test.beforeEach(async ({ page }) => {
 test('a registry entry says itself once and opens on its details', async ({
   page,
 }) => {
+  // Gareth only reviews the HEK293 project, so he is not offered Submit there.
+  await signInAsDesignUser(page, DESIGN_USER_IDS.mei!)
   await page.goto('/records/CL-0001/notebook')
   await expect(
     page.getByRole('heading', { level: 1, name: 'HEK293' }),

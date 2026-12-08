@@ -288,6 +288,15 @@ test.describe('as the seeded workspace admin', () => {
     await page.setViewportSize({ width: 1800, height: 900 })
     await open(page, '/settings/workspace/audit')
 
+    // Other journeys running at the same time fill the newest page with
+    // bookings, which belong to no record. Narrow to a project first.
+    await page.getByLabel('Project', { exact: true }).click()
+    await page
+      .getByRole('option')
+      .filter({ hasNotText: 'All projects' })
+      .first()
+      .click()
+
     const row = page
       .getByRole('row')
       .filter({ has: page.getByRole('link') })

@@ -185,6 +185,7 @@ describe('dataset detail tab search parameter', () => {
         const href = (await screen.findByText(label))
           .closest('a')
           ?.getAttribute('href')
+
         const url = new URL(href ?? '', 'http://localhost')
         expect(url.pathname).toBe('/analysis/new')
         expect(url.searchParams.get('mode')).toBe(mode)

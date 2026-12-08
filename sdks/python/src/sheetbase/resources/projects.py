@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import Any, Optional
+from pathlib import Path
+from typing import Any, Optional, Union
 
 from sheetbase._http import HttpTransport
 from sheetbase._pagination import iter_table
@@ -62,6 +63,24 @@ class ProjectsResource:
         if isinstance(result, list):
             return Project.from_dict(result[0])
         return Project.from_dict(result)
+
+    def import_eln(self, project_id: str, source: Union[str, Path, bytes]) -> dict[str, Any]:
+        """Import notebooks from another ELN into a project.
+
+        ``source`` is a ``.eln`` archive (a path, or its bytes). Every experiment
+        arrives as a draft with its text, tags and attached files. Returns
+        ``{"importId", "created": [{"id", "identifier", "title", "files"}], "warnings"}``;
+        ``warnings`` lists what was left out (signatures, audit history, files
+        Sheetbase cannot take). Needs a personal token with ``projects:write``.
+        """
+        data = source if isinstance(source, bytes) else Path(source).read_bytes()
+        return self._transport.request(
+            "POST",
+            "/api/import/eln",
+            params={"projectId": project_id},
+            content=data,
+            headers={"Content-Type": "application/octet-stream"},
+        )
 
     def update(
         self,

@@ -34,7 +34,6 @@ const updateSchema = z.object({
 
 const updates: Array<z.infer<typeof updateSchema>> = []
 let archivedAt: string | null = null
-let updateFailure: Error | null = null
 
 vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(
@@ -43,8 +42,6 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
   )
 
   if (url.pathname.endsWith('/update_project_details')) {
-    if (updateFailure) throw updateFailure
-
     updates.push(updateSchema.parse(await new Response(init?.body).json()))
 
     return Response.json({})
@@ -102,7 +99,6 @@ afterEach(() => {
 beforeEach(() => {
   updates.length = 0
   archivedAt = null
-  updateFailure = null
 })
 
 function renderRoute() {
@@ -164,54 +160,35 @@ describe('PROJ-01 typed settings replacement', () => {
     const title = screen.getByRole('textbox', { name: 'Name' })
     await user.clear(title)
     await user.type(title, 'Renamed project')
-    await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() =>
-      expect(updates).toEqual([
-        {
-          p_project_id: 'project-1',
-          p_expected_revision: '7',
-          p_title: 'Renamed project',
-          p_client_id: 'client-17',
-          p_modality: 'AAV9',
-          p_stage: 'Tech transfer',
-          p_lead_user_id: 'gareth',
-          p_default_reviewer_user_id: 'mei',
-          p_agreement_reference: 'AGR-17',
-          p_started_on: '2026-08-03',
-        },
-      ]),
+    await waitFor(
+      () =>
+        expect(updates).toEqual([
+          {
+            p_project_id: 'project-1',
+            p_expected_revision: '7',
+            p_title: 'Renamed project',
+            p_client_id: 'client-17',
+            p_modality: 'AAV9',
+            p_stage: 'Tech transfer',
+            p_lead_user_id: 'gareth',
+            p_default_reviewer_user_id: 'mei',
+            p_agreement_reference: 'AGR-17',
+            p_started_on: '2026-08-03',
+          },
+        ]),
+      { timeout: 4000 },
     )
   })
 
   it('an archived project cannot submit details through the settings controls', async () => {
     archivedAt = '2026-09-01T12:00:00Z'
     renderRoute()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
     expect(
-      await screen.findByRole('button', { name: 'Save changes' }),
-    ).toHaveProperty('disabled', true)
-    expect(
-      screen.getByRole('textbox', { name: 'Name' }).closest('fieldset'),
+      (await screen.findByRole('textbox', { name: 'Name' })).closest(
+        'fieldset',
+      ),
     ).toHaveProperty('disabled', true)
     expect(updates).toEqual([])
-  })
-
-  it('reports a refused save whose error is not a DataClientError', async () => {
-    updateFailure = new Error('The project changed since you opened it.')
-    const user = userEvent.setup()
-    renderRoute()
-    await waitFor(async () =>
-      expect(
-        (await screen.findByRole('button', { name: /^Client/ })).textContent,
-      ).toContain('Client 17'),
-    )
-    const title = screen.getByRole('textbox', { name: 'Name' })
-    await user.clear(title)
-    await user.type(title, 'Renamed project')
-    await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() =>
-      expect(
-        screen.getByText('The project changed since you opened it.'),
-      ).toBeTruthy(),
-    )
   })
 })

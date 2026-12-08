@@ -365,6 +365,7 @@ jobs:
       BUILT_APP_TESTS: >-
         tests/browser/journeys/complete-scientific-workflow.test.ts
         tests/browser/journeys/analysis.test.ts
+        tests/browser/journeys/data-to-chart.test.ts
         tests/browser/journeys/notebook-keys.test.ts
         tests/browser/lab-edits.test.ts
         tests/browser/records-usability.test.ts

@@ -159,7 +159,7 @@ describe('RunDialog schema filter', () => {
   it('lets the person widen the list to any schema', async () => {
     renderDialog('sch-1')
     await userEvent.selectOptions(
-      await screen.findByLabelText('Schema for readings'),
+      await screen.findByLabelText('Measurement table for readings'),
       '',
     )
     expect((await offeredVersions()).join('|')).toMatch(

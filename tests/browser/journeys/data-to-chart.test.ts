@@ -1,0 +1,90 @@
+import { expect, test } from 'playwright/test'
+import type { Page } from 'playwright/test'
+
+import { open, signIn, uniqueName, waitForHydration } from './helpers'
+
+test.setTimeout(180_000)
+test.use({ viewport: { width: 1440, height: 900 } })
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
+})
+
+// Starts a new dataset from a file and stops on the "set up the columns" step.
+async function startFromFile(page: Page, filename: string, content: string) {
+  await open(page, '/import')
+  await waitForHydration(page)
+  await expect(async () => {
+    await page
+      .getByRole('radio', { name: /^Make a new dataset from this file/ })
+      .check({ timeout: 4000 })
+  }).toPass()
+  await page.getByLabel('Laboratory file').setInputFiles({
+    name: filename,
+    mimeType: 'text/csv',
+    buffer: Buffer.from(content),
+  })
+
+  const next = page.getByRole('button', { name: 'Upload and continue' })
+  await expect(next.or(page.getByLabel('Dataset name'))).toBeVisible()
+
+  if (await next.isVisible()) await next.click()
+  await expect(page.getByLabel('Dataset name')).toBeVisible()
+}
+
+async function importAs(page: Page, name: string, rows: number) {
+  await page.getByLabel('Dataset name').fill(name)
+  await page
+    .getByRole('button', { name: 'Create dataset and continue' })
+    .click()
+  await expect(page.getByText('Rows to import')).toBeVisible()
+  await page.getByRole('button', { name: `Import ${rows} rows` }).click()
+  await expect(
+    page.getByText(new RegExp(`${rows} added · ${rows} total`)),
+  ).toBeVisible({ timeout: 60_000 })
+}
+
+// A scientist with a file and no setup: bring it in, see it, chart it.
+test('DATA-CHART-01 a file with two number columns becomes a dataset and a chart in one pass', async ({
+  page,
+}) => {
+  await startFromFile(
+    page,
+    'titre-curve.csv',
+    'Sample,Dilution,Titre\nA,1,1.2\nB,2,2.4\nC,3,3.1\nD,4,3.9\nE,5,4.4\n',
+  )
+  await importAs(page, uniqueName('Titre curve'), 5)
+
+  // The receipt offers the way forward, not just a link.
+  await page.getByRole('button', { name: 'Chart this data' }).click()
+
+  // The chart opens drawn: Dilution against Titre, five points, no dead end.
+  await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart/)
+  await expect(page.getByText('Nothing to plot yet')).toHaveCount(0)
+  await expect(
+    page.getByText(/scatter chart of Titre against Dilution.*5 points/),
+  ).toBeVisible({ timeout: 30_000 })
+})
+
+test('DATA-CHART-02 a dataset page leads with Chart, and one number column opens on a histogram', async ({
+  page,
+}) => {
+  const name = uniqueName('One column')
+  await startFromFile(
+    page,
+    'one-column.csv',
+    'Sample,Viability\nA,95\nB,93\nC,90\nD,88\n',
+  )
+  await importAs(page, name, 4)
+  await page.getByRole('button', { name: 'Open dataset' }).click()
+
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Statistics' })).toBeVisible()
+  await page.getByRole('button', { name: 'Chart', exact: true }).click()
+
+  await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart/)
+  await expect(page.getByText('Chart type · histogram')).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(page.getByText('Nothing to plot yet')).toHaveCount(0)
+})

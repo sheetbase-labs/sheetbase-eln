@@ -107,9 +107,7 @@ describe('CompareView', () => {
     expect(within(table).getByText('B')).toBeDefined()
 
     expect(within(table).getAllByText('6.8')).toHaveLength(4)
-    expect(
-      screen.getByText(/1 empty values left out/),
-    ).toBeDefined()
+    expect(screen.getByText(/1 empty values left out/)).toBeDefined()
   })
 
   it('binds faceting controls to explicit fields only', async () => {

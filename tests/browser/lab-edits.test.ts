@@ -168,7 +168,10 @@ test('a record gains and loses an also-known-as name', async ({ page }) => {
     await expect(nameField).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
 
-  await nameField.fill(alias)
+  // Typing, not fill(): Playwright's scroll into view stalls in the inspector
+  // under the page's smooth scrolling.
+  await nameField.focus()
+  await page.keyboard.type(alias)
   await page.keyboard.press('Enter')
   await expect.poll(stored).toHaveLength(1)
   await expect(page.getByText(alias, { exact: true })).toBeVisible()

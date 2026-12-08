@@ -3390,6 +3390,14 @@ function CanonicalWorkspacePageStatus() {
   )
 }
 
+function bindingMode(
+  bindings: readonly { policy: { mode: string } }[],
+): 'live' | 'pinned' | null {
+  if (bindings.some((b) => b.policy.mode === 'live')) return 'live'
+
+  return bindings.some((b) => b.policy.mode === 'version') ? 'pinned' : null
+}
+
 function CanonicalWorkspaceGridArea() {
   const {
     showChanges,
@@ -3507,13 +3515,7 @@ function CanonicalWorkspaceGridArea() {
           columns={matrix.columns}
           rowsMatchedOn={rowsMatchedOn}
           from={from}
-          mode={
-            datasetBindings.some((b) => b.policy.mode === 'live')
-              ? 'live'
-              : datasetBindings.some((b) => b.policy.mode === 'version')
-                ? 'pinned'
-                : null
-          }
+          mode={bindingMode(datasetBindings)}
           onAddToDataset={canWrite ? addToDataset : undefined}
         />
       ) : null}

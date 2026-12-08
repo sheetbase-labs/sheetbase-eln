@@ -34,7 +34,12 @@ const columns = [
 describe('SheetCompositionPanel', () => {
   it('groups columns by what owns them, in sheet order', () => {
     render(
-      <SheetCompositionPanel columns={columns} rowsMatchedOn={[]} from="" />,
+      <SheetCompositionPanel
+        columns={columns}
+        rowsMatchedOn={[]}
+        from=""
+        mode="live"
+      />,
     )
 
     const items = screen.getAllByRole('listitem')
@@ -43,8 +48,8 @@ describe('SheetCompositionPanel', () => {
       items.map(
         (item) => item.firstElementChild?.nextSibling?.firstChild?.textContent,
       ),
-    ).toEqual(['DS-0311', 'This experiment', 'Calculations'])
-    expect(items[0]?.textContent).toContain('Live · Titre, Turbidity')
+    ).toEqual(['DS-0311 · live', 'This experiment', 'Calculations'])
+    expect(items[0]?.textContent).toContain('Titre, Turbidity')
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByText('The sheet’s own rows')).toBeTruthy()
   })

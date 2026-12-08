@@ -3509,6 +3509,8 @@ export const projects = {
         'Run the reviewer and data-integrity checks to record immutable evidence against this revision.',
       gateRunning: 'the checks have run.',
       gateFailed: 'the author has fixed the failed check.',
+      gateCertify:
+        'you have certified your signature, under Settings and My signature.',
     },
     inspector: {
       noRevision: 'No revision loaded',

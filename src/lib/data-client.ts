@@ -393,8 +393,15 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
       accept: 'application/json',
     })
 
+    const parsed: unknown = JSON.parse(shared.body)
+
+    // A list that comes back as anything but an array (an error body, a gateway
+    // page) must fail the query, not reach a component that maps over it.
+    if (!Array.isArray(parsed))
+      throw new Error(`The ${resource} list did not come back as a list.`)
+
     // SAFETY: the list endpoint returns a JSON array of the caller's row type.
-    return JSON.parse(shared.body) as T[]
+    return parsed as T[]
   }
 
   return {

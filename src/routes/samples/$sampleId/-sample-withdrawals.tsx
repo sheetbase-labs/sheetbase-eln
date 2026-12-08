@@ -74,26 +74,23 @@ export function WithdrawalsSection({
     },
   ]
 
+  // Nothing was withdrawn: no heading to explain that.
+  if (withdrawals.length === 0) return null
+
   return (
     <Section
       title={t('library.samples.summary.withdrawals')}
       count={withdrawals.length}
     >
-      {withdrawals.length ? (
-        <TableBox>
-          <RegistryGrid
-            label={t('library.samples.summary.withdrawals')}
-            rows={withdrawals}
-            columns={columns}
-            getRowId={(event) => event.id}
-            selectable={false}
-          />
-        </TableBox>
-      ) : (
-        <p className="m-0 text-caption text-fg-muted">
-          {t('library.samples.summary.noWithdrawalsRecorded')}
-        </p>
-      )}
+      <TableBox>
+        <RegistryGrid
+          label={t('library.samples.summary.withdrawals')}
+          rows={withdrawals}
+          columns={columns}
+          getRowId={(event) => event.id}
+          selectable={false}
+        />
+      </TableBox>
     </Section>
   )
 }

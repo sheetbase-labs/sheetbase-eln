@@ -3254,12 +3254,12 @@ export const projects = {
       setupAction: 'Set up your lab',
       invite: 'Invite a colleague',
       inviteHint:
-        'Another administrator has to confirm your identity before you can sign, and your team joins by the link you send. Name the projects they join as you invite them.',
+        'Your team joins by the link you send. Name the projects they join as you invite them.',
       signature: 'Set up your electronic signature',
       signatureHintAdmin:
-        'Required before you can author, review or approve records. Another owner or administrator must confirm your identity first, so invite one above.',
+        'Needed to author, review or approve. Another owner or administrator confirms your identity first, so invite one above.',
       signatureHintMember:
-        'Required before you can author, review or approve records. Another owner or administrator must confirm your identity first, so a new workspace needs a second administrator.',
+        'Needed to author, review or approve. Another owner or administrator confirms your identity first.',
       createFirstProject: 'Create your first project',
       openFirstProject: 'Open your first project',
       addedTo: 'You were added to {title}.',

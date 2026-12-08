@@ -118,33 +118,26 @@ test('an imported plate analysis remains reconstructable after independent revie
       experimentTitle,
     )
     await waitForHydration(page)
-    await page.getByRole('button', { name: 'Start experiment' }).click()
-    const starting = page.getByRole('dialog')
-    if (await starting.count())
-      await starting.getByRole('button', { name: /^start/i }).click()
-    try {
-      await expect(
-        page.getByRole('button', { name: 'Submit for review', exact: true }),
-      ).toBeVisible()
-    } catch (error) {
-      const header = await page
-        .locator('[data-page-header]')
-        .first()
-        .innerText()
-        .catch(() => 'no page header')
-      const dialogs = await page
-        .getByRole('dialog')
-        .allInnerTexts()
-        .catch(() => [])
-      const buttons = await page
-        .locator('[data-page-actions] button')
-        .allInnerTexts()
-        .catch(() => [])
-      console.log(
-        `START-FLAKE url=${page.url()} header=${JSON.stringify(header)} actions=${JSON.stringify(buttons)} dialogs=${JSON.stringify(dialogs)}`,
-      )
-      throw error
-    }
+    // A click that lands before the page can act on it does nothing, and the
+    // page is left on Start experiment. Press it again until it has started.
+    const submitForReview = page.getByRole('button', {
+      name: 'Submit for review',
+      exact: true,
+    })
+
+    await expect(async () => {
+      const starting = page.getByRole('dialog')
+
+      if (await starting.count()) {
+        await starting.getByRole('button', { name: /^start/i }).click()
+      } else {
+        const start = page.getByRole('button', { name: 'Start experiment' })
+
+        if (await start.isVisible()) await start.click({ timeout: 3_000 })
+      }
+
+      await expect(submitForReview).toBeVisible({ timeout: 5_000 })
+    }).toPass({ timeout: 60_000 })
 
     await page
       .getByRole('button', { name: /^Insert block after/ })

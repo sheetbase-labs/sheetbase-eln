@@ -248,6 +248,7 @@ function pipelineColumns(
     },
     {
       id: 'version',
+      size: 130,
       header: t('data.pipelinesList.version'),
       cell: ({ row }) => (
         <>
@@ -270,6 +271,7 @@ function pipelineColumns(
     },
     {
       id: 'startsOn',
+      size: 230,
       header: t('data.pipelinesList.startsOn'),
       enableSorting: false,
       cell: ({ row }) => {
@@ -303,6 +305,7 @@ function pipelineColumns(
     },
     {
       id: 'lastRun',
+      size: 200,
       header: t('data.pipelinesList.lastRun'),
       accessorFn: (p) =>
         p.lastRun
@@ -327,6 +330,7 @@ function pipelineColumns(
     },
     {
       id: 'keeps',
+      size: 150,
       header: t('data.pipelinesList.keeps'),
       enableSorting: false,
       cell: ({ row }) => keepsText(row.original),

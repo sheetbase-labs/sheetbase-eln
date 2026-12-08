@@ -224,3 +224,43 @@ test('NEW-01 a newcomer goes from an empty workspace to a reviewed, searchable e
   await open(page, `/search?q=${encodeURIComponent(title)}`)
   await expect(page.getByText(title).first()).toBeVisible()
 })
+
+test('NEW-02 a new experiment starts in the project worked on most recently', async ({
+  page,
+}) => {
+  const founder = await createUser('Newcomer Noor')
+  await createWorkspace(founder, 'Noor Labs', { setUp: true })
+  await signInAs(page, founder)
+
+  const first = uniqueName('Older project')
+  const second = uniqueName('Newer project')
+  for (const name of [first, second]) {
+    await open(page, '/projects?new=true')
+    await waitForHydration(page)
+    await page.getByRole('textbox', { name: /^name/i }).first().fill(name)
+    await page.getByRole('button', { name: /^create project/i }).click()
+    await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}/)
+  }
+
+  // No project handed over: the form picks the newer one, not the first by name.
+  await open(page, '/experiments/new')
+  await expect(
+    page.getByRole('button', { name: /Project/ }).first(),
+  ).toContainText(second, { timeout: 30_000 })
+})
+
+test.describe('lab setup time zone', () => {
+  test.use({ timezoneId: 'Europe/Paris' })
+
+  test('NEW-03 the setup dialog offers the time zone the browser is in', async ({
+    page,
+  }) => {
+    const founder = await createUser('Newcomer Nell')
+    await createWorkspace(founder, 'Nell Labs', { setUp: false })
+    await signInAs(page, founder)
+    await open(page, '/')
+    const dialog = page.getByRole('dialog', { name: /set up your lab/i })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByLabel('Time zone')).toHaveValue('Europe/Paris')
+  })
+})

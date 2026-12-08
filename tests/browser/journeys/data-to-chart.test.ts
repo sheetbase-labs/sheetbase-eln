@@ -4,6 +4,7 @@ import type { Page } from 'playwright/test'
 import { open, signIn, uniqueName, waitForHydration } from './helpers'
 
 test.setTimeout(180_000)
+
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test.beforeEach(async ({ page }) => {
@@ -19,14 +20,20 @@ async function startFromFile(page: Page, filename: string, content: string) {
       .getByRole('radio', { name: /^Make a new dataset from this file/ })
       .check({ timeout: 4000 })
   }).toPass()
-  await page.getByLabel('Laboratory file').setInputFiles({
-    name: filename,
-    mimeType: 'text/csv',
-    buffer: Buffer.from(content),
-  })
-
   const next = page.getByRole('button', { name: 'Upload and continue' })
-  await expect(next.or(page.getByLabel('Dataset name'))).toBeVisible()
+
+  // The page can re-render as its dataset list arrives and drop a chosen file,
+  // so choose it again until the next step shows.
+  await expect(async () => {
+    await page.getByLabel('Laboratory file').setInputFiles({
+      name: filename,
+      mimeType: 'text/csv',
+      buffer: Buffer.from(content),
+    })
+    await expect(next.or(page.getByLabel('Dataset name'))).toBeVisible({
+      timeout: 5000,
+    })
+  }).toPass()
 
   if (await next.isVisible()) await next.click()
   await expect(page.getByLabel('Dataset name')).toBeVisible()

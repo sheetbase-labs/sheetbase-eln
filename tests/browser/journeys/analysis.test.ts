@@ -27,8 +27,7 @@ test('ANA-01 Chart on a dataset opens the studio on that dataset', async ({
 }) => {
   await open(page, `/datasets/${ELISA_DATASET}`)
 
-  await page.getByRole('button', { name: 'More dataset actions' }).click()
-  await page.getByRole('menuitem', { name: 'Chart' }).click()
+  await page.getByRole('button', { name: 'Chart', exact: true }).click()
   await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart/)
   await expect(page.getByLabel('Select data source')).toHaveAttribute(
     'data-value',

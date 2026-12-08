@@ -167,8 +167,7 @@ test('CORE-10 a dataset offers Chart and Analyse on every tab, carrying the data
 }) => {
   await open(page, `/datasets/${ELISA_DATASET}/snapshots`)
 
-  await page.getByRole('button', { name: 'More dataset actions' }).click()
-  await page.getByRole('menuitem', { name: 'Chart' }).click()
+  await page.getByRole('button', { name: 'Chart', exact: true }).click()
   await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart.*dataset=/)
 })
 

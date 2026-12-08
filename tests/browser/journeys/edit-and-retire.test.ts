@@ -222,7 +222,9 @@ test('GAP-17 a published pipeline version is retired from the pipeline history',
   await open(page, '/pipelines')
   await page.getByRole('button', { name: 'New pipeline' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel(/^key/i).fill(`retire_${Date.now().toString(36)}`)
+  await dialog
+    .getByLabel(/^short name for the api/i)
+    .fill(`retire_${Date.now().toString(36)}`)
   await dialog.getByLabel(/^name/i).fill(name)
   await dialog.getByRole('button', { name: 'Create pipeline' }).click()
   await expect(page).toHaveURL(/\/pipelines\/[0-9a-f-]{36}(\/steps)?$/)

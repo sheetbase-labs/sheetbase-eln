@@ -45,8 +45,10 @@ export const shipments = {
   form: {
     title: 'New shipment',
     direction: 'Direction',
-    counterparty: 'Sending to / coming from',
+    counterparty: 'Sending to',
+    counterpartyInbound: 'Coming from',
     counterpartyHint: 'The lab, site or person at the other end.',
+    pickDate: 'Pick a date',
     carrier: 'Carrier',
     tracking: 'Tracking reference',
     expected: 'Expected on',

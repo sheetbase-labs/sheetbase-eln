@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
-import { AnalysisFigureGuide } from '#/components/assist/analysis-figure-guide'
 import { Icon } from '#/components/icons'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { datasetOption } from '#/components/record-picker/entity-options'
@@ -393,10 +392,8 @@ export function CompareModeSection({
   selectedSource,
   datasetQuery,
   compareConfig,
-  comparePromoted,
   onPromote,
   onCompareConfigChange,
-  onNavigate,
   sources,
   spec,
   datasetsLoading,
@@ -405,10 +402,8 @@ export function CompareModeSection({
   selectedSource: CanonicalDatasetSource | null
   datasetQuery: ReturnType<typeof useLiveChartDataset>['datasetQuery']
   compareConfig: ComparativeViewConfig | null
-  comparePromoted: boolean
   onPromote: (promoted: ChartSpec) => void
   onCompareConfigChange: (config: ComparativeViewConfig) => void
-  onNavigate: (href: string) => void
   sources: CanonicalDatasetSource[]
   spec: ChartSpec | null
   datasetsLoading: boolean
@@ -416,27 +411,6 @@ export function CompareModeSection({
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto p-3">
-      {/* ASSIST-03: step-aware guidance for dataset → compare → chart
-          propose → notebook embed. The guide reads the same live studio
-          state as the Compare tab it sits beside; its propose accept
-          runs the identical promote hand-off as the manual Promote
-          button below. */}
-      {selectedSource ? (
-        <div className="mb-3">
-          <AnalysisFigureGuide
-            datasetId={selectedSource.datasetId}
-            columnCount={selectedSource.columns.length}
-            rowCount={datasetQuery.data?.rows.length ?? 0}
-            compareConfig={compareConfig}
-            columns={
-              datasetQuery.data?.source.columns ?? selectedSource.columns
-            }
-            chartSpecReady={comparePromoted}
-            onPromoteGuide={onPromote}
-            onNavigateGuide={onNavigate}
-          />
-        </div>
-      ) : null}
       {selectedSource && compareConfig ? (
         <CompareView
           source={selectedSource}

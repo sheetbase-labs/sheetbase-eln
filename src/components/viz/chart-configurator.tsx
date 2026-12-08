@@ -261,6 +261,12 @@ function AuthoringBindings({
           {t('data.chartConfigurator.chartType')}
         </span>
         {layout === 'rail' ? (
+          <span className="text-label font-medium text-fg">
+            {' · '}
+            {CHART_TYPE_LABELS[spec.type]}
+          </span>
+        ) : null}
+        {layout === 'rail' ? (
           <div
             role="radiogroup"
             aria-labelledby={`${idPrefix}-type-label`}

@@ -56,11 +56,13 @@ export function LabSetupDialog({
   const domain = emailDomainOf(ownEmail)
   const domainOffered = Boolean(domain) && !isPublicEmailDomain(domain)
   const [name, setName] = useState(workspaceName)
+
   const [timeZone, setTimeZone] = useState(
     currentTimeZone && currentTimeZone !== 'UTC'
       ? currentTimeZone
       : browserTimeZone(),
   )
+
   const [allowDomain, setAllowDomain] = useState(domainOffered)
 
   const [starters, setStarters] = useState<ReadonlySet<StarterTableKey>>(

@@ -429,6 +429,53 @@ test('REV-15 the reviewer suggests an edit to the text and the author sees the o
   await expect(
     page.getByText(/returned|changes requested/i).first(),
   ).toBeVisible()
+
+  await page.getByRole('button', { name: 'Read the comments' }).click()
+  await expect(page.getByText('Titre tripled at 72 h.')).toBeVisible()
+  await expect(page.getByText(/no longer active/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Resolve thread' }).click()
+  await open(page, `/experiments/${id}/notebook`)
+  await page
+    .getByRole('button', { name: /^Resubmit/ })
+    .first()
+    .click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Submit', exact: true })
+    .click()
+  await expect.poll(() => submissionState(id)).toBe('submitted')
+  await expect(page.getByText('Round 2').first()).toBeVisible()
+  await expect(page.getByText('in_progress')).toHaveCount(0)
+})
+
+test('REV-18 the reviewer rejects, and the author sees that it was rejected and why', async ({
+  page,
+}) => {
+  await signIn(page)
+  const title = uniqueName('Reject me')
+  const id = await submitFor(page, title)
+  await signInAsDesignUser(page, MEI)
+  await open(page, '/inbox')
+  await page.getByText(title).first().click()
+  const bar = page.getByRole('region', { name: 'Review', exact: true })
+  await expect(
+    bar.getByRole('button', { name: /^Request changes/ }),
+  ).toBeVisible({ timeout: 30_000 })
+  await bar.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Reject for good' }).click()
+  const confirm = page.getByRole('alertdialog')
+  await expect(confirm.getByText(/audit trail/)).toHaveCount(0)
+  await confirm.getByRole('textbox').fill('Wrong assay for this question.')
+  await confirm.getByRole('button', { name: 'Reject for good' }).click()
+  await expect.poll(() => submissionState(id)).toBe('rejected')
+
+  await signIn(page)
+  await open(page, `/experiments/${id}/notebook`)
+  const banner = page.getByRole('status', { name: 'Rejected' })
+  await expect(banner).toBeVisible()
+  await expect(banner).toContainText('Mei')
+  await expect(banner).toContainText('Wrong assay for this question')
+  await expect(banner).not.toContainText('..')
 })
 
 test('REV-14 and REV-08 the reviewer’s Inbox owes the review, and the revision’s evidence page opens', async ({

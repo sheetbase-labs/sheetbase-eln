@@ -22,7 +22,7 @@ import type {
 } from './dataset-schema-data'
 import { fetchDatasetSchemaFields } from './dataset-schema-data'
 import { CHART_SPEC_VERSION } from './chart-spec'
-import type { ChartSpec } from './chart-spec'
+import type { ChartSpec, ChartType } from './chart-spec'
 import type { RegistryFilterValue } from './registry'
 import {
   modelFieldUnitSchema,
@@ -651,17 +651,14 @@ export function buildDefaultChartSpec(
 
   if (numericColumns.length === 0) return null
 
-  const x =
-    numericColumns.length >= 2
-      ? numericColumns[0]
-      : (table.columns.find(
-          (c) =>
-            c.logical_type === 'category' ||
-            c.logical_type === 'date' ||
-            c.logical_type === 'text',
-        ) ?? null)
-
   const y = numericColumns[numericColumns.length >= 2 ? 1 : 0]
+
+  // Two number columns plot one against the other. A single number column has
+  // nothing to plot against (X and Y only take numbers), so show how its values
+  // are spread, split by a category column when there is one.
+  const x = numericColumns.length >= 2 ? numericColumns[0] : null
+
+  const type: ChartType = x ? 'scatter' : 'histogram'
 
   // Only a category column groups points. A text column is usually a label
   // that is different on every row, which would draw one series per point.
@@ -669,7 +666,7 @@ export function buildDefaultChartSpec(
 
   return {
     specVersion: CHART_SPEC_VERSION,
-    type: 'scatter',
+    type,
     datasets: [{ datasetId: table.id }],
     fields: {
       x: x ? { fieldId: x.id } : null,
@@ -689,8 +686,8 @@ export function buildDefaultChartSpec(
     typeParams: {},
     display: {
       axes: {
-        x: { label: x?.label ?? 'Row', scale: 'linear' },
-        y: { label: y.label, scale: 'linear' },
+        x: { label: x?.label ?? y.label, scale: 'linear' },
+        y: { label: x ? y.label : 'Count', scale: 'linear' },
       },
       series: [
         {

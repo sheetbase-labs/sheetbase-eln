@@ -584,7 +584,7 @@ describe('buildDefaultChartSpec', () => {
     expect(buildDefaultChartSpec(table({ columns: [column()] }))).toBeNull()
   })
 
-  it('binds y to the first numeric column and x to the first category/date', () => {
+  it('shows how a single number column is spread, split by its category', () => {
     const t = table({
       columns: [
         column({
@@ -604,8 +604,10 @@ describe('buildDefaultChartSpec', () => {
 
     const spec = buildDefaultChartSpec(t)
     expect(spec).not.toBeNull()
+    // X and Y only take numbers, so one number column has nothing to plot against.
+    expect(spec!.type).toBe('histogram')
     expect(spec!.fields.y.fieldId).toBe('col-num')
-    expect(spec!.fields.x?.fieldId).toBe('col-cat')
+    expect(spec!.fields.x).toBeNull()
     expect(spec!.fields.series?.fieldId).toBe('col-cat')
     expect(spec!.datasets[0].datasetId).toBe(t.id)
   })
@@ -621,6 +623,7 @@ describe('buildDefaultChartSpec', () => {
       }),
     )
 
+    expect(spec?.type).toBe('scatter')
     expect(spec?.fields.x?.fieldId).toBe('a')
     expect(spec?.fields.y.fieldId).toBe('b')
     expect(spec?.fields.series).toBeNull()

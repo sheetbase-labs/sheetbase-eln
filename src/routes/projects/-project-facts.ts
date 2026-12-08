@@ -7,7 +7,9 @@ export function projectFacts(project: ProjectSummary): RecordFact[] {
     {
       label: t('projects.projectOverview.details.client'),
       value:
-        project.clientCode ?? t('projects.projectOverview.details.internal'),
+        project.clientName ??
+        project.clientCode ??
+        t('projects.projectOverview.details.internal'),
     },
     project.modality
       ? {

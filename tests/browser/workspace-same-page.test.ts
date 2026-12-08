@@ -42,7 +42,20 @@ async function dragOntoEdge(
   page: Page,
   edge: 'left' | 'right' | 'top' | 'bottom',
 ) {
-  const box = await panes(page).first().boundingBox()
+  // A split animates the panes to their new size, so aim at where the first
+  // pane has stopped, not where it was when the drag began.
+  let box = await panes(page).first().boundingBox()
+
+  await expect(async () => {
+    const next = await panes(page).first().boundingBox()
+
+    if (!next || !box) throw new Error('no pane')
+    const moved = JSON.stringify(next) !== JSON.stringify(box)
+
+    box = next
+
+    if (moved) throw new Error('pane is still moving')
+  }).toPass({ timeout: 10_000 })
 
   if (!box) throw new Error('no pane')
 

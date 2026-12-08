@@ -1095,7 +1095,8 @@ function notebookReadyPage(
               made. It lasts until the notebook is submitted again. */}
             {!historicalRevisionId &&
             !record.lockedAt &&
-            review?.submission?.state === 'returned' ? (
+            (review?.submission?.state === 'returned' ||
+              review?.submission?.state === 'rejected') ? (
               <ReturnedReviewBanner
                 submission={review.submission}
                 currentUserId={context.user.id}

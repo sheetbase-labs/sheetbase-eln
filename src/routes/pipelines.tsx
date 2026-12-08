@@ -1050,7 +1050,6 @@ function NewPipeline({
           </Field>
           <Field
             label={t('data.pipelinesList.key')}
-            required
             error={keyError}
             hint={t('data.pipelinesList.suggestedFromNameCannot')}
           >

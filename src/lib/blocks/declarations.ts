@@ -210,6 +210,14 @@ export const BLOCK_DECLARATIONS = defineBlocks([
   },
   {
     type: 'chart',
+    picker: {
+      order: 12.5,
+      label: t('notebook.blockRegistry.chartASheetLabel'),
+      description: t('notebook.blockRegistry.chartASheetDescription'),
+      icon: 'chart',
+      group: 'evidence',
+      aliases: ['quick chart', 'plot sheet', 'sheet chart', 'plot data'],
+    },
     editable: true,
 
     defaultPayload: () => ({}),

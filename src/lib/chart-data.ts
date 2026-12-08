@@ -14,6 +14,7 @@ import {
   materialiseFacetedCharts,
 } from './chart-spec'
 import { CHART_ROW_ID_KEY } from './visualisation-pipeline'
+import { fetchChartSheetData } from './chart-sheet-source'
 import { fetchActiveDatasetFlags, filterRowsByFlags } from './dataset-flags'
 import type { DatasetValueFlag } from './dataset-flags'
 import type {
@@ -273,10 +274,37 @@ async function fetchLiveDatasetSnapshot(
   return { flags, paged, currentFlags, current }
 }
 
+async function resolveSheetRef(
+  client: DataClient,
+  sheetInstanceId: string,
+): Promise<ResolvedDataset | null> {
+  const sheet = await fetchChartSheetData(client, sheetInstanceId)
+
+  if (!sheet) return null
+
+  return {
+    source: {
+      datasetId: sheet.source.sheetInstanceId,
+      name: sheet.source.name,
+      workspaceId: '',
+      schemaVersionId: '',
+      schemaVersionNumber: 1,
+      revision: sheet.source.revision,
+      columns: sheet.source.columns,
+    },
+    rows: sheet.rows,
+    truncated: sheet.rows.length > SCI_ANALYSIS_ROW_LIMIT,
+    totalCount: sheet.rows.length,
+    flags: [],
+  }
+}
+
 export async function resolveDatasetRef(
   client: DataClient,
   ref: DatasetRef,
 ): Promise<ResolvedDataset | null> {
+  if (ref.sourceKind === 'sheet') return resolveSheetRef(client, ref.datasetId)
+
   const source = await fetchCanonicalDataset(
     client,
     ref.datasetId,
@@ -523,12 +551,14 @@ export async function fetchFrozenAnalysisRows(
 export function useLiveChartDataset(spec: ChartSpec | null | undefined) {
   const datasetId = spec?.datasets[0]?.datasetId ?? ''
   const datasetVersionId = spec?.datasets[0]?.datasetVersionId ?? null
+  const sourceKind = spec?.datasets[0]?.sourceKind
 
   const datasetQuery = useQuery({
     queryKey: [
       chartQueryKeys.dataset(datasetId),
       spec?.filters.length ?? 0,
       datasetVersionId,
+      ...(sourceKind ? [sourceKind] : []),
     ],
     queryFn: () => resolveChartDataset(sciDataClient, spec),
     enabled: Boolean(datasetId),

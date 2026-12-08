@@ -1169,7 +1169,9 @@ export const notebook = {
     blockReadOnly: 'This block is read-only.',
     searchSamples: 'Search samples by identifier or title',
     replicateShort: 'rep {replicate}',
-    chartsPlotDatasetData2: 'Charts plot dataset data.',
+    chartsPlotDatasetData2:
+      'Plot a dataset, or the data in one of your sheets. Freezing needs a dataset.',
+    sheetOption: 'Sheet: {name}',
     noSavedAnalysesPlaceholder: 'No saved analyses',
     detail: 'Version {version}{analysisContents}',
   },
@@ -2376,6 +2378,8 @@ export const notebook = {
     writeBack: 'Write back',
     commentOnSelection: 'Comment on selection',
     visualise: 'Visualise',
+    saveAsDataset: 'Save as dataset and chart',
+    savedAsDataset: 'Saved as a dataset with {count} rows.',
     jsonFullStateLabel: 'JSON (full state)',
     csvLocalGridLabel: 'CSV (local grid)',
     xlsxLocalGridLabel: 'XLSX (local grid)',
@@ -3341,6 +3345,8 @@ export const notebook = {
     attachAFileWithDescription:
       'Attach a file with source and lifecycle states.',
     chartOrAnalysisLabel: 'Chart or analysis',
+    chartASheetLabel: 'Chart a sheet',
+    chartASheetDescription: 'Plot the data in a sheet or dataset.',
     aSavedChartADescription:
       'A saved chart, a statistic or both, run against live dataset rows and freezable as evidence.',
     plateMapLabel: 'Plate map',

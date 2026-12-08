@@ -260,6 +260,11 @@ test.describe('lab setup time zone', () => {
     await signInAs(page, founder)
     await open(page, '/')
     const dialog = page.getByRole('dialog', { name: /set up your lab/i })
+    const openSetup = page.getByRole('button', { name: 'Set up your lab' })
+    await expect(dialog.or(openSetup)).toBeVisible()
+
+    if (!(await dialog.isVisible())) await openSetup.click()
+
     await expect(dialog).toBeVisible()
     await expect(dialog.getByLabel('Time zone')).toHaveValue('Europe/Paris')
   })

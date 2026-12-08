@@ -35,7 +35,26 @@ for (const list of ['/experiments', '/samples']) {
     const left = await scrollTopOfList(page)
     await page.waitForTimeout(500)
 
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    // Click a record that is on screen, not a fixed point: a group heading or
+    // spacer can sit at the centre of the pane depending on the data.
+    await page.locator(`.mx-pane a[href^="${list}/"]:visible`).evaluateAll(
+      (links, paneBox) => {
+        const inView = links.find((link) => {
+          const rect = link.getBoundingClientRect()
+
+          return (
+            rect.top > paneBox.y + 120 &&
+            rect.bottom < paneBox.y + paneBox.height - 20 &&
+            rect.height > 0
+          )
+        })
+
+        if (!(inView instanceof HTMLElement))
+          throw new Error('no record in view')
+        inView.click()
+      },
+      { y: box.y, height: box.height },
+    )
     await page.waitForURL((url) => url.pathname !== list)
     await page.goBack()
 

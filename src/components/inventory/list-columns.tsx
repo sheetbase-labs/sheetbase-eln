@@ -25,7 +25,7 @@ export function statusColumn<T extends RowData>(
   return {
     id: 'status',
     header: t('common.filter.status'),
-    size: 160,
+    size: 190,
     accessorFn: (row) => read(row)?.label ?? '',
     cell: ({ row }) => {
       const status = read(row.original)

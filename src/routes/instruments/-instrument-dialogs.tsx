@@ -1,6 +1,7 @@
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Muted } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
 import { FileDrop } from '#/components/ui/file-drop'
@@ -84,17 +85,17 @@ export function RecordCalibrationDialog({
         <DialogBody>
           <div className="flex flex-col gap-3">
             <Field label={t('library.instruments.record.performed')} required>
-              <Input
-                type="date"
-                value={performed}
-                onChange={(e) => onPerformed(e.target.value)}
+              <DateField
+                value={performed || undefined}
+                onChange={(day) => onPerformed(day ?? '')}
+                label={t('library.instruments.record.performed')}
               />
             </Field>
             <Field label={t('library.instruments.record.nextDue')} required>
-              <Input
-                type="date"
-                value={due}
-                onChange={(e) => onDue(e.target.value)}
+              <DateField
+                value={due || undefined}
+                onChange={(day) => onDue(day ?? '')}
+                label={t('library.instruments.record.nextDue')}
               />
             </Field>
             <Field
@@ -266,11 +267,11 @@ export function GrantQualificationDialog({
               required
               hint={t('library.instruments.record.bookingIsRefusedFromThis')}
             >
-              <Input
-                type="date"
+              <DateField
+                value={grantUntil || undefined}
+                onChange={(day) => onUntil(day ?? '')}
+                label={t('library.instruments.record.validUntil')}
                 min={minUntil}
-                value={grantUntil}
-                onChange={(e) => onUntil(e.target.value)}
               />
             </Field>
             <Field

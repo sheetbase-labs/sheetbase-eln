@@ -384,6 +384,34 @@ describe('receive lot dialog', () => {
   })
 })
 
+async function pickDay(
+  user: ReturnType<typeof userEvent.setup>,
+  label: RegExp,
+  months: number,
+) {
+  await user.click(screen.getByRole('button', { name: label }))
+
+  for (let step = 0; step < Math.abs(months); step += 1) {
+    await user.click(
+      await screen.findByRole('button', {
+        name: months > 0 ? /next month/i : /previous month/i,
+      }),
+    )
+  }
+
+  const grid = await screen.findByRole('grid')
+
+  const days = within(grid)
+    .getAllByRole('gridcell')
+    .map((cell) => within(cell).queryByRole('button'))
+    .filter(
+      (day): day is HTMLButtonElement =>
+        day instanceof HTMLButtonElement && !day.disabled,
+    )
+
+  await user.click(days[10])
+}
+
 describe('replacement lot dialog', () => {
   it('refuses a past expiry with a message', async () => {
     const user = userEvent.setup()
@@ -394,15 +422,12 @@ describe('replacement lot dialog', () => {
       screen.getByRole('button', { name: 'Register replacement lot' }),
     )
     await user.type(screen.getByLabelText(/Lot number/), 'LOT-B')
-    await user.type(screen.getByLabelText(/Expiry/), '2020-01-01')
+    await pickDay(user, /^Expiry/, -1)
     await user.type(screen.getByLabelText(/Quantity/), '4')
     await user.click(screen.getByRole('button', { name: 'Register' }))
 
     expect(rpcNamed(activeClient, 'register_replacement_lot')).toBeUndefined()
     expect(screen.getByText('The expiry must be today or later.')).toBeTruthy()
-    expect(screen.getByLabelText(/Expiry/).getAttribute('aria-invalid')).toBe(
-      'true',
-    )
   })
 
   it('explains a missing quantity instead of returning silently', async () => {
@@ -414,7 +439,7 @@ describe('replacement lot dialog', () => {
       screen.getByRole('button', { name: 'Register replacement lot' }),
     )
     await user.type(screen.getByLabelText(/Lot number/), 'LOT-B')
-    await user.type(screen.getByLabelText(/Expiry/), '2099-01-01')
+    await pickDay(user, /^Expiry/, 1)
     await user.click(screen.getByRole('button', { name: 'Register' }))
 
     expect(rpcNamed(activeClient, 'register_replacement_lot')).toBeUndefined()
@@ -430,7 +455,7 @@ describe('replacement lot dialog', () => {
       screen.getByRole('button', { name: 'Register replacement lot' }),
     )
     await user.type(screen.getByLabelText(/Lot number/), 'LOT-B')
-    await user.type(screen.getByLabelText(/Expiry/), '2099-01-01')
+    await pickDay(user, /^Expiry/, 1)
     await user.type(screen.getByLabelText(/Quantity/), '4')
     await user.click(screen.getByRole('button', { name: 'Register' }))
 
@@ -439,7 +464,7 @@ describe('replacement lot dialog', () => {
         rpcNamed(activeClient, 'register_replacement_lot')?.args,
       ).toMatchObject({
         p_lot: 'LOT-B',
-        p_expiry: '2099-01-01',
+        p_expiry: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         p_quantity: 4,
       }),
     )

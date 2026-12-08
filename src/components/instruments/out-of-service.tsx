@@ -12,6 +12,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Select } from '#/components/ui/select'
 import { Section, Muted } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
@@ -176,11 +177,11 @@ export function MarkOutOfServiceDialog({
               label={t('library.instruments.outOfService.expectedBackOn')}
               hint={t('library.instruments.outOfService.optional')}
             >
-              <Input
-                type="date"
-                value={expected}
+              <DateField
+                value={expected || undefined}
+                onChange={(day) => setExpected(day ?? '')}
+                label={t('library.instruments.outOfService.expectedBackOn')}
                 min={isoDay()}
-                onChange={(e) => setExpected(e.target.value)}
               />
             </Field>
           </div>
@@ -357,11 +358,11 @@ function LogVisitDialog({
                 label={t('library.instruments.serviceLog.visitedOn')}
                 required
               >
-                <Input
-                  type="date"
-                  value={visitedOn}
+                <DateField
+                  value={visitedOn || undefined}
+                  onChange={(day) => setVisitedOn(day ?? '')}
+                  label={t('library.instruments.serviceLog.visitedOn')}
                   max={isoDay()}
-                  onChange={(e) => setVisitedOn(e.target.value)}
                 />
               </Field>
             </div>

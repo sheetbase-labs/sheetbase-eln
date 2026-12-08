@@ -663,9 +663,9 @@ export function buildDefaultChartSpec(
 
   const y = numericColumns[numericColumns.length >= 2 ? 1 : 0]
 
-  const series = table.columns.find(
-    (c) => c.logical_type === 'category' || c.logical_type === 'text',
-  )
+  // Only a category column groups points. A text column is usually a label
+  // that is different on every row, which would draw one series per point.
+  const series = table.columns.find((c) => c.logical_type === 'category')
 
   return {
     specVersion: CHART_SPEC_VERSION,

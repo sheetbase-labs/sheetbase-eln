@@ -2969,8 +2969,8 @@ export const data = {
     couldResolveStaleSource: 'Couldn’t resolve the stale source',
     studioMode: 'Studio mode',
     chartSettings: 'Chart settings',
-    hideEncodings: 'Hide encodings',
-    showEncodings: 'Show encodings',
+    hideEncodings: 'Hide chart options',
+    showEncodings: 'Show chart options',
     deleteAnalysisView: 'Delete this analysis view?',
     vRemovedEveryoneWorkspace:
       '“{name}” v{version} is removed for everyone. A record citing it keeps its own frozen copy.',
@@ -3110,7 +3110,6 @@ export const data = {
     chartBuilder: 'Chart builder',
     analyse: 'Analyse',
     compare: 'Compare',
-    analysisConfiguration: 'Analysis configuration',
     recordCitesAnalysisYet: 'No record cites this analysis yet',
     loadSaveAnalysisSee: 'Load or save an analysis to see what cites it.',
     theNotebook: 'The notebook',

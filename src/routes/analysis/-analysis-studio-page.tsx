@@ -665,7 +665,7 @@ function StudioInspector({ studio }: { studio: AnalysisStudioState }) {
       onOpenChange={studio.setInspectorOpen}
       className="w-[340px] gap-0 p-0"
     >
-      <div className="flex flex-col gap-5 overflow-auto p-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         <AnalysisInspector
           chartRoot={studio.chartRoot}
           source={selectedSource}
@@ -948,7 +948,6 @@ function AnalysisInspector({
 
   return (
     <Inspector
-      recordType={t('data.analysisStudio.analysisConfiguration')}
       title={t('data.analysisStudio.chartSettings')}
       state="loaded"
       tabs={[

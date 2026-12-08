@@ -63,12 +63,25 @@ test('REV-01 to REV-04 submit, review, return and see it come back', async ({
   await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
   await page.getByRole('button', { name: 'Request changes' }).click()
   const confirm = page.getByRole('alertdialog')
+  await expect(
+    confirm.getByText(/They fix it and submit it again/),
+  ).toBeVisible()
+  await expect(confirm.getByText(/audit trail/)).toHaveCount(0)
   await confirm.getByRole('textbox').fill('Please add the dilution series.')
   await confirm.getByRole('button', { name: 'Request changes' }).click()
 
   await expect(page.getByText(/^Sent back/).first()).toBeVisible()
 
   await signIn(page)
+  await open(page, '/inbox')
+  const returned = page.getByText(title).first()
+  await expect(returned).toBeVisible()
+  const later = page.getByText(/^Later\s*\d/).first()
+  if (await later.count()) {
+    const above = (await returned.boundingBox())?.y ?? 0
+    const below = (await later.boundingBox())?.y ?? 0
+    expect(above).toBeLessThan(below)
+  }
   await open(page, `/experiments/${id}/notebook`)
   await expect(
     page.getByText(/returned|changes requested/i).first(),

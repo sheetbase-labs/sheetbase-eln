@@ -74,7 +74,7 @@ describe('toWorkItem', () => {
       sourceId: 'witness-request',
     })
     const groups = groupWorkItems([witnessWork], NOW)
-    expect(groups.later).toEqual([witnessWork])
+    expect(groups.today).toEqual([witnessWork])
     expect(groups.following).toEqual([])
   })
 })
@@ -217,6 +217,16 @@ describe('groupWorkItems', () => {
         .sort((a, b) => String(a).localeCompare(String(b))),
     ).toEqual(['later', 'no-due'])
     expect(groups.following.map((i) => i.recordId)).toEqual(['follow'])
+  })
+
+  it('leads with a returned review even when it has no due date', () => {
+    const groups = groupWorkItems(
+      [item({ kind: 'review_returned', dueAt: null, recordId: 'returned' })],
+      NOW,
+    )
+
+    expect(groups.today.map((i) => i.recordId)).toEqual(['returned'])
+    expect(groups.later).toEqual([])
   })
 
   it('puts items due before today in overdue, not today', () => {

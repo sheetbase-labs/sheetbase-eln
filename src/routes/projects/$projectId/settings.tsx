@@ -7,6 +7,7 @@ import { ProjectMembers } from './-members-panel'
 import { Field, Input } from '#/components/ui/input'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
+import { useAutoSave } from '#/components/settings/use-autosave'
 import {
   Dialog,
   DialogBody,
@@ -74,6 +75,22 @@ function projectSettingsDraft(project: ProjectSummary) {
   }
 }
 
+function sameProjectDraft(
+  a: ReturnType<typeof projectSettingsDraft>,
+  b: ReturnType<typeof projectSettingsDraft>,
+) {
+  return (
+    a.name === b.name &&
+    a.clientId === b.clientId &&
+    a.stage === b.stage &&
+    a.agreement === b.agreement &&
+    a.modality === b.modality &&
+    a.lead === b.lead &&
+    a.reviewer === b.reviewer &&
+    a.startedOn === b.startedOn
+  )
+}
+
 function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
   const { projectId } = Route.useParams()
   const { context } = Route.useRouteContext()
@@ -116,25 +133,25 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
       ),
   })
 
-  const save = useMutation({
-    mutationFn: () => {
-      if (project.archivedAt)
-        throw new Error(t('projects.projectSettings.activeRequired'))
-
-      return updateProjectDetails(project, {
-        title: name,
-        clientId: clientId || null,
-        modality: modality || null,
-        stage: stage || null,
-        leadUserId: lead || null,
-        defaultReviewerUserId: reviewer || null,
-        agreementReference: agreement || null,
-        startedOn: startedOn || null,
+  useAutoSave({
+    draft,
+    saved: projectSettingsDraft(project),
+    equal: sameProjectDraft,
+    valid: !!name.trim() && !project.archivedAt,
+    restore: setDraft,
+    message: t('projects.projectSettings.saved'),
+    save: async (next) => {
+      await updateProjectDetails(project, {
+        title: next.name,
+        clientId: next.clientId || null,
+        modality: next.modality || null,
+        stage: next.stage || null,
+        leadUserId: next.lead || null,
+        defaultReviewerUserId: next.reviewer || null,
+        agreementReference: next.agreement || null,
+        startedOn: next.startedOn || null,
       })
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
-      toast(t('projects.projectSettings.saved'))
+      await queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
     },
   })
 
@@ -191,20 +208,12 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
     )
   }
 
-  const saving = save.isPending
-
-  const saveError = save.error
-    ? save.error instanceof Error
-      ? save.error.message
-      : t('projects.projectSettings.saveFailed')
-    : null
-
   return (
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
         <Section title={t('projects.projectSettings.details')}>
           <fieldset
-            disabled={!!project.archivedAt || saving}
+            disabled={!!project.archivedAt}
             className="m-0 flex flex-col gap-3.5 border-0 p-0"
           >
             <Field
@@ -302,23 +311,7 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
                 onChange={(e) => setField('agreement', e.target.value)}
               />
             </Field>
-            {saveError ? (
-              <p role="alert" className="m-0 text-label text-danger-text">
-                {saveError}
-              </p>
-            ) : null}
           </fieldset>
-          <div className="mt-3 flex gap-2">
-            <Button
-              variant="primary"
-              disabled={saving || !!project.archivedAt || !name.trim()}
-              onClick={() => save.mutate()}
-            >
-              {saving
-                ? t('common.states.saving')
-                : t('common.actions.saveChanges')}
-            </Button>
-          </div>
         </Section>
 
         <ProjectMembers projectId={projectId} />

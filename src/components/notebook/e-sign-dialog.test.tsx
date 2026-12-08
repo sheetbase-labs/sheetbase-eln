@@ -33,20 +33,14 @@ function isDisabled(element: HTMLElement): boolean {
 }
 
 describe('ESignDialog (R5-NOTE-02)', () => {
-  it('shows the signer, the meaning, what is signed and the server time fact', () => {
+  it('shows who is signing and the meaning, without a restated fact list', () => {
     setup()
-    expect(screen.getAllByText('Ada Lovelace').length).toBeGreaterThan(0)
-
+    expect(screen.getByPlaceholderText('Ada Lovelace')).not.toBeNull()
     expect(screen.getAllByText('Reviewed and approved').length).toBeGreaterThan(
       0,
     )
-    expect(
-      screen.queryByText('The version submitted for review'),
-    ).not.toBeNull()
-
+    expect(screen.queryByText('Recorded as the time you sign')).toBeNull()
     expect(screen.queryByText('a'.repeat(64))).toBeNull()
-
-    expect(screen.queryByText('Recorded as the time you sign')).not.toBeNull()
   })
 
   it('consumes the REV-03 meaning vocabulary and assurance statement', () => {

@@ -120,8 +120,6 @@
   "notebook.chemistry.noRows": ["contraction:did not"],
   "notebook.currentStep.couldNotAdd": ["contraction:could not"],
   "notebook.currentStep.couldNotFinish": ["contraction:could not"],
-  "notebook.eSignDialog.demoAssurance": ["contraction:is not"],
-  "notebook.eSignDialog.demoNotice": ["contraction:would not"],
   "notebook.gates.checkFailed": ["contraction:could not"],
   "notebook.gates.couldNotGoOn": ["contraction:could not"],
   "notebook.gates.couldNotSave": ["contraction:could not"],

@@ -182,9 +182,7 @@ describe('SignNotebookDialog', () => {
       />,
     )
 
-    expect(
-      await screen.findByText('Recorded as the time you sign'),
-    ).toBeTruthy()
+    expect(await screen.findByLabelText('Signing password')).toBeTruthy()
     expect(
       await screen.findByText(
         /internal attestation, not a regulatory compliance/,
@@ -406,9 +404,6 @@ describe('SignNotebookDialog', () => {
 
     const select = await screen.findByLabelText('Signature meaning')
     expect(select).toHaveProperty('value', 'reviewed-and-approved')
-    expect(screen.getByText('Meaning').nextElementSibling?.textContent).toBe(
-      'Reviewed and approved',
-    )
     expect(
       screen.getByText(/approve it as the authoritative record for locking/),
     ).toBeTruthy()
@@ -418,7 +413,6 @@ describe('SignNotebookDialog', () => {
       ),
     ).toBeTruthy()
 
-    expect(screen.getByText('The version submitted for review')).toBeTruthy()
     expect(screen.queryByText('abc123digest')).toBeNull()
   })
 

@@ -224,3 +224,33 @@ test('NAV-12 a pipeline run opens from its link', async ({ page }) => {
   await open(page, `/pipelines/runs/${runId}`)
   await expect(page).toHaveURL(/\/pipelines\/[0-9a-f-]{36}\/runs\//)
 })
+
+test('NAV-20 Help speaks plainly, with no deploy names or build ids', async ({
+  page,
+}) => {
+  await open(page, '/help')
+  await expect(
+    page.getByRole('heading', { name: 'Help' }).first(),
+  ).toBeVisible()
+  const body = page.locator('main')
+  await expect(body).not.toContainText('untracked')
+  await expect(body).not.toContainText('railway-preview')
+  await expect(body.getByText('Ask a workspace owner or admin')).toHaveCount(1)
+})
+
+test('NAV-21 the Agent opens on suggested questions, centred above the box', async ({
+  page,
+}) => {
+  await open(page, '/agent')
+  const empty = page.getByTestId('agent-empty')
+  await expect(empty).toBeVisible()
+  const box = await empty
+    .getByRole('heading', { name: /Ask about your lab/ })
+    .boundingBox()
+  expect(box).not.toBeNull()
+  // Centred in the pane rather than pushed to the bottom edge.
+  expect(box!.y).toBeGreaterThan(150)
+  await expect(
+    empty.getByRole('button', { name: /holding up my experiments/ }),
+  ).toBeVisible()
+})

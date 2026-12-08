@@ -15,6 +15,7 @@ import {
 } from '#/components/ui/dialog'
 import { Field } from '#/components/ui/input'
 import { Section } from '#/components/ui/layout'
+import { TableBox } from '#/components/ui/table'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
@@ -209,12 +210,15 @@ export function RegistryLineage({
             {t('registry.entry.cameFrom')}
           </h3>
           {up.length > 0 ? (
-            <RegistryGrid
-              label={t('registry.entry.cameFrom')}
-              rows={up}
-              columns={columns(true)}
-              getRowId={(node) => node.entry.id}
-            />
+            <TableBox>
+              <RegistryGrid
+                label={t('registry.entry.cameFrom')}
+                rows={up}
+                columns={columns(true)}
+                getRowId={(node) => node.entry.id}
+                selectable={false}
+              />
+            </TableBox>
           ) : (
             <p className="m-0 text-label text-fg-muted">
               {t('registry.entry.noAncestors')}
@@ -226,12 +230,15 @@ export function RegistryLineage({
             {t('registry.entry.madeFromIt')}
           </h3>
           {down.length > 0 ? (
-            <RegistryGrid
-              label={t('registry.entry.madeFromIt')}
-              rows={down}
-              columns={columns(false)}
-              getRowId={(node) => node.entry.id}
-            />
+            <TableBox>
+              <RegistryGrid
+                label={t('registry.entry.madeFromIt')}
+                rows={down}
+                columns={columns(false)}
+                getRowId={(node) => node.entry.id}
+                selectable={false}
+              />
+            </TableBox>
           ) : (
             <p className="m-0 text-label text-fg-muted">
               {t('registry.entry.noDescendants')}

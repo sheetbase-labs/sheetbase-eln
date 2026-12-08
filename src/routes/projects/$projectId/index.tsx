@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Person } from '#/components/ui/person'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -33,7 +33,10 @@ import { t } from '#/copy'
 import { useHasCapability } from '#/lib/use-capability'
 import { useCanManageProject } from '#/lib/project-permissions'
 import { ProjectDescription } from '#/components/projects/project-description'
-import { ElnImportButton } from '#/components/projects/eln-import-dialog'
+import {
+  ElnImportButton,
+  ElnImportDialog,
+} from '#/components/projects/eln-import-dialog'
 
 export const Route = createFileRoute('/projects/$projectId/')({
   component: ProjectOverview,
@@ -76,6 +79,7 @@ function milestoneTone(status: string, dueAt: string | null): MilestoneTone {
 
 function ProjectOverview() {
   const canWrite = useHasCapability('record.create')
+  const [importOpen, setImportOpen] = useState(false)
   const { projectId } = Route.useParams()
   const { project } = useProjectSummary(projectId)
   const { context } = Route.useRouteContext()
@@ -176,75 +180,91 @@ function ProjectOverview() {
 
   if (loaded && milestones.length === 0 && experiments.length === 0) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
-        <ProjectDescription project={project} canEdit={canManage} />
-        <EmptyState
-          className="py-2"
-          title={t('projects.projectOverview.nothingYet.title')}
-          description={t('projects.projectOverview.nothingYet.body')}
-          action={
-            canWrite ? (
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button
-                  nativeButton={false}
-                  render={
-                    <Link
-                      to="/projects/$projectId/milestones"
-                      params={{ projectId }}
-                    />
-                  }
-                >
-                  {t('projects.projectOverview.milestones.add')}
-                </Button>
-                <ElnImportButton projectId={projectId} />
-              </div>
-            ) : undefined
-          }
+      <>
+        <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+          <ProjectDescription project={project} canEdit={canManage} />
+          <EmptyState
+            className="py-2"
+            title={t('projects.projectOverview.nothingYet.title')}
+            description={t('projects.projectOverview.nothingYet.body')}
+            action={
+              canWrite ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button
+                    nativeButton={false}
+                    render={
+                      <Link
+                        to="/projects/$projectId/milestones"
+                        params={{ projectId }}
+                      />
+                    }
+                  >
+                    {t('projects.projectOverview.milestones.add')}
+                  </Button>
+                  <ElnImportButton onOpen={() => setImportOpen(true)} />
+                </div>
+              ) : undefined
+            }
+          />
+        </div>
+        <ElnImportDialog
+          projectId={projectId}
+          open={importOpen}
+          onOpenChange={setImportOpen}
         />
-      </div>
+      </>
     )
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
-      <ProjectDescription project={project} canEdit={canManage} />
-      <OverviewMilestones milestones={milestones} />
+    <>
+      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+        <ProjectDescription project={project} canEdit={canManage} />
+        <OverviewMilestones milestones={milestones} />
 
-      {experiments.length ? (
-        <Section
-          title={t('projects.projectOverview.experiments.title')}
-          count={project.experimentCount}
-          action={
-            <div className="flex flex-wrap gap-2">
-              {canWrite ? <ElnImportButton projectId={projectId} /> : null}
-              <Button
-                nativeButton={false}
-                render={
-                  <a
-                    href={`/api/export/project/${projectId}/eln`}
-                    aria-label={t(
-                      'projects.projectOverview.experiments.export',
-                    )}
-                  />
-                }
-              >
-                {t('projects.projectOverview.experiments.export')}
-              </Button>
-            </div>
-          }
-        >
-          <TableBox>
-            <RegistryGrid
-              label={t('projects.projectOverview.experiments.title')}
-              rows={experiments}
-              columns={experimentColumns}
-              getRowId={(e) => e.id}
-              selectable={false}
-            />
-          </TableBox>
-        </Section>
-      ) : null}
-    </div>
+        {experiments.length ? (
+          <Section
+            title={t('projects.projectOverview.experiments.title')}
+            count={project.experimentCount}
+            action={
+              <div className="flex flex-wrap gap-2">
+                {canWrite ? (
+                  <ElnImportButton onOpen={() => setImportOpen(true)} />
+                ) : null}
+                <Button
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={`/api/export/project/${projectId}/eln`}
+                      aria-label={t(
+                        'projects.projectOverview.experiments.export',
+                      )}
+                    />
+                  }
+                >
+                  {t('projects.projectOverview.experiments.export')}
+                </Button>
+              </div>
+            }
+          >
+            <TableBox>
+              <RegistryGrid
+                label={t('projects.projectOverview.experiments.title')}
+                rows={experiments}
+                columns={experimentColumns}
+                getRowId={(e) => e.id}
+                selectable={false}
+              />
+            </TableBox>
+          </Section>
+        ) : null}
+      </div>
+      <ElnImportDialog
+        projectId={projectId}
+        open={importOpen}
+        onOpenChange={setImportOpen}
+      />
+    </>
   )
 }
 

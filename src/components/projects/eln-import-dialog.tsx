@@ -75,21 +75,36 @@ function ImportResult({ reply }: { reply: ElnImportReply }) {
 }
 
 export function ElnImportButton({
-  projectId,
+  onOpen,
   variant,
 }: {
-  projectId: string
+  onOpen: () => void
   variant?: 'primary'
 }) {
-  const [open, setOpen] = useState(false)
+  return (
+    <Button icon="upload" variant={variant} onClick={onOpen}>
+      {t('projects.elnImport.open')}
+    </Button>
+  )
+}
+
+// Kept above the page's empty-state and list layouts by its owner: new
+// experiments arrive through the live event stream while the result is open,
+// and the layout under the dialog changes shape when the first one lands.
+export function ElnImportDialog({
+  projectId,
+  open,
+  onOpenChange,
+}: {
+  projectId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const [reply, setReply] = useState<ElnImportReply | null>(null)
   const queryClient = useQueryClient()
 
-  // The page behind the dialog changes shape once the project has
-  // experiments (the empty state goes away, taking this button with it), so it
-  // refreshes only when the person closes the result.
   const close = () => {
-    setOpen(false)
+    onOpenChange(false)
 
     if (reply) {
       void queryClient.invalidateQueries({
@@ -104,54 +119,49 @@ export function ElnImportButton({
   }
 
   return (
-    <>
-      <Button icon="upload" variant={variant} onClick={() => setOpen(true)}>
-        {t('projects.elnImport.open')}
-      </Button>
-      <Dialog open={open} onOpenChange={(next) => (next ? null : close())}>
-        <DialogContent>
-          <DialogHeader
-            title={t('projects.elnImport.title')}
-            description={t('projects.elnImport.description')}
-          />
-          <DialogBody>
-            {reply ? (
-              <ImportResult reply={reply} />
-            ) : (
-              <FileDrop
-                label={t('projects.elnImport.drop')}
-                inputLabel={t('projects.elnImport.inputLabel')}
-                hint={t('projects.elnImport.dropHint')}
-                accept=".eln"
-                validate={validate}
-                onFile={async (file) => {
-                  if (!file) return
+    <Dialog open={open} onOpenChange={(next) => (next ? null : close())}>
+      <DialogContent>
+        <DialogHeader
+          title={t('projects.elnImport.title')}
+          description={t('projects.elnImport.description')}
+        />
+        <DialogBody>
+          {reply ? (
+            <ImportResult reply={reply} />
+          ) : (
+            <FileDrop
+              label={t('projects.elnImport.drop')}
+              inputLabel={t('projects.elnImport.inputLabel')}
+              hint={t('projects.elnImport.dropHint')}
+              accept=".eln"
+              validate={validate}
+              onFile={async (file) => {
+                if (!file) return
 
-                  const result = await importElnArchive(
-                    projectId,
-                    file,
-                    t('projects.elnImport.failed'),
-                  )
+                const result = await importElnArchive(
+                  projectId,
+                  file,
+                  t('projects.elnImport.failed'),
+                )
 
-                  setReply(result)
-                  toast.success(
-                    t('projects.elnImport.toast', {
-                      count: result.created.length,
-                    }),
-                  )
-                }}
-              />
-            )}
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button />}>
-              {reply
-                ? t('projects.elnImport.close')
-                : t('projects.elnImport.cancel')}
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+                setReply(result)
+                toast.success(
+                  t('projects.elnImport.toast', {
+                    count: result.created.length,
+                  }),
+                )
+              }}
+            />
+          )}
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button />}>
+            {reply
+              ? t('projects.elnImport.close')
+              : t('projects.elnImport.cancel')}
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

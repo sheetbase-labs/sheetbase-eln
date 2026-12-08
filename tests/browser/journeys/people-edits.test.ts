@@ -239,9 +239,12 @@ test('records are added to a hold that is already in place', async ({
 
   const picker = page.getByRole('dialog', { name: `Add records to ${name}` })
 
-  await expect(picker.getByRole('option').first()).toBeVisible()
+  // Pick a seeded record by name. Whatever sits first in the list depends on
+  // what other journeys have just made, moved or removed.
+  await picker.getByRole('combobox').fill('EXP-0127')
 
-  const first = picker.getByRole('option').first()
+  const first = picker.getByRole('option', { name: /EXP-0127/ }).first()
+  await expect(first).toBeVisible()
   const identifier = (await first.textContent()) ?? ''
 
   await first.click()
@@ -273,10 +276,9 @@ test('records are added to a hold that is already in place', async ({
     await expect(picker).toBeVisible({ timeout: 2000 })
   }).toPass({ timeout: 20_000 })
 
-  await expect(picker.getByRole('option').first()).toBeVisible()
+  await picker.getByRole('combobox').fill('EXP-0127')
   await picker
-    .getByRole('option')
-    .filter({ hasText: identifier })
+    .getByRole('option', { name: /EXP-0127/ })
     .first()
     .click()
   await picker.getByRole('button', { name: /^Add 1 record/ }).click()

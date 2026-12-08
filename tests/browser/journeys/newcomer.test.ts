@@ -113,6 +113,21 @@ test('NEW-01 a newcomer goes from an empty workspace to a reviewed, searchable e
     page.getByText(/Pasted 4 rows and added 2 columns/),
   ).toBeVisible()
 
+  // Every control in the sheet toolbar stays inside it, even in the narrow
+  // notebook column (they wrap onto a second line rather than being clipped).
+  const clipped = await page
+    .getByRole('toolbar', { name: /sheet/i })
+    .first()
+    .evaluate((bar) => {
+      const box = bar.getBoundingClientRect()
+
+      return [...bar.children]
+        .map((child) => child.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.right > box.right + 1).length
+    })
+
+  expect(clipped).toBe(0)
+
   // The names came from the first row and the rows kept their order.
   await expect(
     page

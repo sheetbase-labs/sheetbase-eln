@@ -2479,7 +2479,7 @@ function CanonicalWorkspaceToolbar() {
     <div
       role="toolbar"
       aria-label={t('notebook.canonicalSheetWorkspace.ariaLabel')}
-      className="pb-scope tx-bh @container flex-wrap gap-y-1 py-1.5 md:flex-nowrap max-md:px-2"
+      className="pb-scope tx-bh @container flex-wrap gap-y-1 py-1.5 max-md:px-2"
     >
       {heading ? (
         <div className="flex min-w-0 shrink items-center gap-2 max-md:basis-full">

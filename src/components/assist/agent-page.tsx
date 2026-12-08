@@ -499,7 +499,7 @@ function ChatBody({
 function AgentEmpty({ onAsk }: { onAsk: (question: string) => void }) {
   return (
     <div
-      className="flex flex-1 flex-col justify-end gap-3 pb-1"
+      className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-3 pb-1"
       data-testid="agent-empty"
     >
       <div className="flex flex-col gap-1 px-1">

@@ -597,7 +597,11 @@ function PortalMain({
             <EmptyState
               icon="folder"
               title={t('projects.clientPortal.noProjects.title')}
-              description={t('projects.clientPortal.noProjects.body')}
+              description={
+                isClient
+                  ? t('projects.clientPortal.noProjects.body')
+                  : t('projects.clientPortal.noProjects.previewBody')
+              }
             />
           </div>
         )

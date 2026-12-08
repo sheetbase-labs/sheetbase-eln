@@ -40,10 +40,16 @@ async function startFromFile(page: Page, filename: string, content: string) {
 }
 
 async function importAs(page: Page, name: string, rows: number) {
-  await page.getByLabel('Dataset name').fill(name)
-  await page
-    .getByRole('button', { name: 'Create dataset and continue' })
-    .click()
+  const create = page.getByRole('button', {
+    name: 'Create dataset and continue',
+  })
+
+  // A re-render can reset the name, so fill it again until the button shows.
+  await expect(async () => {
+    await page.getByLabel('Dataset name').fill(name, { timeout: 4000 })
+    await expect(create).toBeVisible({ timeout: 4000 })
+  }).toPass()
+  await create.click()
   await expect(page.getByText('Rows to import')).toBeVisible()
   await page.getByRole('button', { name: `Import ${rows} rows` }).click()
   await expect(

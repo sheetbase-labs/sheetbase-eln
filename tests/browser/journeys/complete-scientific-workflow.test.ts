@@ -512,6 +512,13 @@ test('an imported plate analysis remains reconstructable after independent revie
       .nth(1)
       .getByRole('tab', { name: 'Chart builder', exact: true })
       .click()
+    // A new chart no longer splits a text label into one series per row, so
+    // ask for the 96-sample legend this check is about.
+    await pickRecord(
+      page,
+      studioPanes.nth(1).getByLabel('Group by series'),
+      'Sample label',
+    )
     const legend = studioPanes.nth(1).getByRole('region', {
       name: 'Chart legend',
       exact: true,
@@ -544,6 +551,11 @@ test('an imported plate analysis remains reconstructable after independent revie
     await studioPanes
       .nth(1)
       .getByRole('button', { name: 'Close Analysis Studio pane' })
+      .click()
+    // Choosing the series above is an unsaved change to the studio.
+    await page
+      .getByRole('alertdialog', { name: 'Save your changes?' })
+      .getByRole('button', { name: 'Discard' })
       .click()
     await expect(studioPanes).toHaveCount(1)
     await page.getByRole('button', { name: 'Descriptive / ANOVA' }).click()

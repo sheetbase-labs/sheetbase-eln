@@ -339,6 +339,13 @@ test('REV-17 comment, send back, resubmit, approve and sign: the status is right
     await reviewer
       .getByRole('button', { name: 'Approve and sign', exact: true })
       .click()
+    const signing = reviewer.getByRole('dialog')
+    await expect(signing.getByLabel('Signature meaning')).toHaveValue(
+      'reviewed-and-approved',
+    )
+    await expect(signing.getByText('What you sign')).toHaveCount(0)
+    await expect(signing.getByText(/Submitted because/)).toHaveCount(0)
+    await expect(signing.getByText(/regulatory compliance/)).toHaveCount(1)
     await reviewer.getByLabel('Signing password').fill(password)
     await reviewer.getByLabel(/Type your name/).fill(signer.user.name)
     await reviewer.getByRole('button', { name: 'Sign', exact: true }).click()

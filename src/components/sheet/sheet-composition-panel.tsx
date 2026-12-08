@@ -68,7 +68,7 @@ export function SheetCompositionPanel({
   return (
     <aside
       aria-label={t('notebook.sheetComposition.ariaLabel')}
-      className="tx-side max-md:w-full max-md:flex-none max-md:border-t max-md:border-l-0"
+      className="tx-side max-md:w-full max-md:flex-none max-md:border-t max-md:border-l-0 @max-3xl/sheet:w-full @max-3xl/sheet:flex-none @max-3xl/sheet:border-t @max-3xl/sheet:border-l-0"
     >
       <div>
         <h4>{t('notebook.sheetComposition.title')}</h4>

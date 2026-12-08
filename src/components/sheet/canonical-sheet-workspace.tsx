@@ -69,6 +69,8 @@ import { SheetPromote } from '#/components/sheet/sheet-promote'
 import type { SheetPromoteLocalField } from '#/components/sheet/sheet-promote'
 import { BenchCalculatorDialog } from '#/components/calculators/bench-calculator-dialog'
 import { ComposedSheetRecordToolbar } from '#/components/sheet/composed-sheet-record-toolbar'
+import { sheetChartBlockPayload } from '#/lib/chart-sheet-source'
+import { useSaveSheetAsDataset } from '#/components/sheet/use-save-sheet-as-dataset'
 import { CanonicalSheetLifecyclePanel } from '#/components/sheet/canonical-sheet-lifecycle-panel'
 import { CellConflictPanel } from '#/components/sheet/cell-conflict-panel'
 import {
@@ -146,8 +148,6 @@ import type {
   BoundValueState,
 } from '#/lib/sheet-bound-columns'
 import type { SheetInstance } from '#/lib/sheet-instance-data'
-import { saveSheetAsDataset } from '#/lib/sheet-to-dataset'
-import { toast } from '#/components/ui/sonner'
 import type { PastedTable } from '#/lib/sheet-paste'
 import {
   createAdHocTextField,
@@ -254,6 +254,7 @@ export function CanonicalSheetWorkspace({
   onCellSelectionChange,
   heading,
   headingAside,
+  onChart,
 }: {
   instanceId: string
   projectId: string | null
@@ -262,6 +263,9 @@ export function CanonicalSheetWorkspace({
   heading?: ReactNode
 
   headingAside?: ReactNode
+
+  /** Puts a chart of this sheet beside it, where the page can hold one. */
+  onChart?: (payload: ReturnType<typeof sheetChartBlockPayload>) => void
   commentId?: string
 
   openPasteOnLoad?: boolean
@@ -306,6 +310,7 @@ export function CanonicalSheetWorkspace({
       onCellSelectionChange={onCellSelectionChange}
       heading={heading}
       headingAside={headingAside}
+      onChart={onChart}
     />
   )
 }
@@ -352,12 +357,16 @@ function useCanonicalWorkspaceSession({
   onCellSelectionChange,
   heading,
   headingAside,
+  onChart,
 }: {
   instance: SheetInstance
 
   heading?: ReactNode
 
   headingAside?: ReactNode
+
+  /** Puts a chart of this sheet beside it, where the page can hold one. */
+  onChart?: (payload: ReturnType<typeof sheetChartBlockPayload>) => void
   projectId: string | null
   readOnly?: boolean
   commentActor?: Pick<CurrentContext, 'user' | 'workspace'> | null
@@ -2247,6 +2256,7 @@ function useCanonicalWorkspaceSession({
   return {
     heading,
     headingAside,
+    onChart,
     instance,
     projectId,
     readOnly,
@@ -2435,7 +2445,7 @@ function CanonicalWorkspaceSession(
 
   return (
     <CanonicalWorkspaceContext.Provider value={session}>
-      <div className="flex h-full w-full min-w-0 flex-1 flex-col">
+      <div className="@container/sheet flex h-full w-full min-w-0 flex-1 flex-col">
         <CanonicalWorkspaceToolbar />
         <CanonicalWorkspaceAuthoring />
         <CanonicalWorkspaceBenchEntry />
@@ -2448,6 +2458,49 @@ function CanonicalWorkspaceSession(
         <CanonicalWorkspaceRecords />
       </div>
     </CanonicalWorkspaceContext.Provider>
+  )
+}
+
+/**
+ * What "Chart" does for this sheet: put a chart block beside it in a notebook,
+ * or save it as a dataset and open the analysis studio everywhere else.
+ */
+function useChartThisSheet() {
+  const { instance, onChart, commentActor, canWrite, matrix } =
+    useCanonicalWorkspace()
+
+  const { save, canSave } = useSaveSheetAsDataset(
+    instance,
+    commentActor?.user.id ?? null,
+  )
+
+  const hasRows = matrix.rowKeys.length > 0 && matrix.columns.length > 0
+  const available = canWrite && hasRows && (Boolean(onChart) || canSave)
+
+  function run() {
+    if (onChart) onChart(sheetChartBlockPayload(instance))
+    else save.mutate()
+  }
+
+  return { available, run, pending: save.isPending }
+}
+
+function SheetChartButton() {
+  const chart = useChartThisSheet()
+
+  if (!chart.available) return null
+
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      icon="chart"
+      disabled={chart.pending}
+      onClick={chart.run}
+    >
+      {t('notebook.canonicalSheetWorkspace.chartThis')}
+    </Button>
   )
 }
 
@@ -2507,6 +2560,7 @@ function CanonicalWorkspaceToolbar() {
       <span className="flex-1" />
       <SheetSaveStatus state={saveState} detail={failure} />
       {canWrite && matrix.columns.length > 0 ? <SheetToolbarRule /> : null}
+      <SheetChartButton />
       <SheetEntryModeSwitch />
       <SheetToolbarChips />
       {phone ? <SheetFilters compact /> : <SheetViewSwitches />}
@@ -2633,44 +2687,13 @@ function SheetViewSwitches() {
   )
 }
 
-function useSaveSheetAsDataset(
+function useSaveSheetItems(
   instance: SheetInstance,
   userId: string | null,
 ): SheetMoreItem[] {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const { save, canSave } = useSaveSheetAsDataset(instance, userId)
 
-  const save = useMutation({
-    mutationFn: () =>
-      saveSheetAsDataset(sheetInstanceDataClient, {
-        instance,
-        name: instance.name,
-        createdByUserId: userId,
-      }),
-    onSuccess: (saved) => {
-      void queryClient.invalidateQueries({
-        queryKey: ['chart-available-datasets'],
-      })
-      toast.success(
-        t('notebook.canonicalSheetWorkspace.savedAsDataset', {
-          count: saved.rowCount,
-        }),
-      )
-      void navigate({
-        to: '/analysis/new',
-        search: { dataset: saved.datasetId },
-      })
-    },
-    onError: (failure) => toast.error(failure.message),
-  })
-
-  const hasData =
-    instance.state.localFields.length > 0 &&
-    Object.keys(instance.state.localValues).length > 0
-
-  const bound = instance.state.bindings.some((b) => b.kind === 'dataset')
-
-  if (!hasData || bound) return []
+  if (!canSave) return []
 
   return [
     {
@@ -2710,10 +2733,7 @@ function CanonicalWorkspaceMoreMenu({ phone }: { phone: boolean }) {
 
   const navigate = useNavigate()
 
-  const saveItems = useSaveSheetAsDataset(
-    instance,
-    commentActor?.user.id ?? null,
-  )
+  const saveItems = useSaveSheetItems(instance, commentActor?.user.id ?? null)
 
   const exportPath = `/api/export/sheet-instance/${instance.id}`
 
@@ -3430,8 +3450,8 @@ function CanonicalWorkspaceGridArea() {
   }, [writeMarks.pending, changeRows, matrix])
 
   return (
-    <div className="flex min-h-0 shrink-0 flex-initial max-md:flex-col max-md:overflow-y-auto">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:flex-none">
+    <div className="flex min-h-0 shrink-0 flex-initial max-md:flex-col max-md:overflow-y-auto @max-3xl/sheet:flex-col @max-3xl/sheet:overflow-y-auto">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:flex-none @max-3xl/sheet:flex-none">
         <CanonicalWorkspaceGrid />
         {details && !showChanges ? (
           <SheetBindingCards
@@ -4048,6 +4068,12 @@ function CanonicalWorkspaceDialogs() {
     details,
   } = useCanonicalWorkspace()
 
+  const chart = useChartThisSheet()
+  const datasetSave = useSaveSheetAsDataset(
+    instance,
+    commentActor?.user.id ?? null,
+  )
+
   return (
     <>
       {selectedConflict ? (
@@ -4142,6 +4168,12 @@ function CanonicalWorkspaceDialogs() {
       {canWrite && details ? (
         <CanonicalSheetLifecyclePanel
           instance={instance}
+          chart={chart}
+          dataset={{
+            available: datasetSave.canSave,
+            run: () => datasetSave.save.mutate(),
+            pending: datasetSave.save.isPending,
+          }}
           onInstance={(next) =>
             queryClient.setQueryData(['sheet-instance', instance.id], next)
           }

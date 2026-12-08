@@ -1,0 +1,198 @@
+import { expect, test } from 'playwright/test'
+import type { Page } from 'playwright/test'
+
+import {
+  createExperiment,
+  createProject,
+  createUser,
+  createWorkspace,
+  open,
+  signInAs,
+  uniqueName,
+  waitForHydration,
+  withAdminDb,
+} from './helpers'
+
+/**
+ * A scientist on a notebook with a sheet: the chart action is on the sheet
+ * itself, the "use this sheet" panel speaks plainly, the side panel has no
+ * stray column or sideways scroll, and a person who may not edit the project
+ * is not offered editing that the server would refuse.
+ */
+test.setTimeout(240_000)
+test.use({ viewport: { width: 1360, height: 900 } })
+
+const RESULTS = [
+  ['Sample', 'Titre', 'Viability'],
+  ['A', '1.2', '95'],
+  ['B', '2.4', '93'],
+  ['C', '3.1', '90'],
+]
+
+async function pasteFromSpreadsheet(page: Page, rows: string[][]) {
+  const text = rows.map((row) => row.join('\t')).join('\n')
+  await page.evaluate((payload) => {
+    const data = new DataTransfer()
+    data.setData('text/plain', payload)
+    ;(document.activeElement ?? document.body).dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  }, text)
+}
+
+test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel does not scroll sideways, and a viewer cannot edit', async ({
+  page,
+  browser,
+}) => {
+  const founder = await createUser('Sheet Sam')
+  const viewer = await createUser('Viewer Vic')
+  const workspaceId = await createWorkspace(founder, 'Sam Labs', {
+    setUp: true,
+  })
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.workspace_memberships(workspace_id, user_id, role)
+       values ($1, $2, 'member')`,
+      [workspaceId, viewer.id],
+    ),
+  )
+  await signInAs(page, founder)
+
+  const projectPath = await createProject(page, uniqueName('Use project'))
+  const projectId = projectPath.split('/').pop() ?? ''
+  const experimentId = await createExperiment(
+    page,
+    projectPath,
+    uniqueName('Use sheet'),
+  )
+  await waitForHydration(page)
+
+  await page.locator('.ProseMirror').first().click()
+  await page.keyboard.type('/sheet')
+  await page.keyboard.press('Enter')
+  await page
+    .getByText(/New run/)
+    .first()
+    .click()
+  await pasteFromSpreadsheet(page, RESULTS)
+  await expect(page.getByText(/Pasted 3 rows/)).toBeVisible()
+
+  await expect
+    .poll(async () => {
+      const stored = await withAdminDb((db) =>
+        db.query<{ rows: number }>(
+          `select coalesce(sum((select count(*) from jsonb_object_keys(state->'localValues'))), 0)::int as rows
+             from api.sheet_instances where notebook_record_id = $1`,
+          [experimentId],
+        ),
+      )
+
+      return stored.rows[0]?.rows
+    })
+    .toBe(3)
+
+  // 1. Charting is a button on the sheet, not a menu item to hunt for.
+  const toolbar = page.getByRole('toolbar', { name: /sheet/i }).first()
+  await toolbar.getByRole('button', { name: 'Chart', exact: true }).click()
+
+  await expect
+    .poll(
+      async () => {
+        const stored = await withAdminDb((db) =>
+          db.query<{ kind: string | null }>(
+            `select payload->'spec'->'datasets'->0->>'sourceKind' as kind
+               from api.blocks where record_id = $1 and type = 'chart'`,
+            [experimentId],
+          ),
+        )
+
+        return stored.rows[0]?.kind ?? null
+      },
+      { timeout: 30_000 },
+    )
+    .toBe('sheet')
+
+  // 2. The panel says what a scientist can do, with one action each, and none
+  // of the old layout vocabulary.
+  await page.getByRole('button', { name: 'More sheet tools' }).click()
+  await page.getByRole('menuitem', { name: 'Details', exact: true }).click()
+  const panel = page.locator('[data-sheet-use-panel]')
+  await expect(panel).toContainText('What do you want to do with this sheet?')
+  await expect(panel.getByRole('button', { name: 'Chart' })).toBeVisible()
+  await expect(
+    panel.getByRole('button', { name: 'Save as dataset' }),
+  ).toBeVisible()
+  await expect(
+    panel.getByRole('button', { name: 'Save as template' }),
+  ).toBeVisible()
+  for (const jargon of [
+    'Layout key',
+    'Extract draft',
+    'Apply adoption',
+    'Bind a dataset',
+  ])
+    await expect(page.getByText(jargon)).toHaveCount(0)
+
+  // The sheet's own "Made of" panel sits under a narrow sheet, not beside it
+  // squeezing the columns.
+  const grid = page.getByRole('grid').first()
+  const aside = page.getByRole('complementary', {
+    name: 'What this sheet is made of',
+  })
+  await expect(aside).toBeVisible()
+  const gridBox = await grid.boundingBox()
+  const asideBox = await aside.boundingBox()
+  expect(asideBox?.y ?? 0).toBeGreaterThan(gridBox?.y ?? 0)
+
+  // 3. The side panel holds the names section in Properties and never scrolls
+  // sideways.
+  const aliases = page.locator('[data-record-aliases]')
+  await expect(aliases).toBeVisible()
+  const overflow = await aliases.evaluate((el) => {
+    let node: HTMLElement | null = el.parentElement
+    const found: number[] = []
+    while (node) {
+      if (getComputedStyle(node).overflowY === 'auto')
+        found.push(node.scrollWidth - node.clientWidth)
+      node = node.parentElement
+    }
+
+    return Math.max(0, ...found)
+  })
+  expect(overflow).toBeLessThanOrEqual(1)
+  await expect(page.getByText('Linked both ways')).toHaveCount(0)
+
+  // 4. A viewer on the project sees the notebook but is offered no editing.
+  await withAdminDb(async (db) => {
+    await db.query(
+      `insert into api.project_access(workspace_id, project_id, user_id, access_level, can_view, can_edit, can_review, can_manage, granted_by_user_id)
+       values ($1, $2, $3, 'viewer', true, false, false, false, $4)`,
+      [workspaceId, projectId, viewer.id, founder.id],
+    )
+    await db.query(
+      `update api.records set status = 'in_progress' where id = $1`,
+      [experimentId],
+    )
+  })
+  const context = await browser.newContext({
+    baseURL: 'http://127.0.0.1:3100',
+    viewport: { width: 1360, height: 900 },
+  })
+  const reader = await context.newPage()
+  await signInAs(reader, viewer)
+  await open(reader, `/experiments/${experimentId}/notebook`)
+  await expect(reader.getByRole('grid').first()).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(
+    reader.getByRole('button', { name: 'Add text below' }),
+  ).toHaveCount(0)
+  await expect(
+    reader.getByRole('button', { name: 'Chart', exact: true }),
+  ).toHaveCount(0)
+  await context.close()
+})

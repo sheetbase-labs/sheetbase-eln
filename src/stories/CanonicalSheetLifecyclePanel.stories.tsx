@@ -46,6 +46,8 @@ function Harness({ value }: { value: SheetInstance }) {
     <CanonicalSheetLifecyclePanel
       instance={instance}
       onInstance={setInstance}
+      chart={{ available: true, run: () => undefined, pending: false }}
+      dataset={{ available: true, run: () => undefined, pending: false }}
     />
   )
 }
@@ -71,7 +73,12 @@ const meta = {
       </QueryClientProvider>
     ),
   ],
-  args: { instance: baseInstance, onInstance: () => {} },
+  args: {
+    instance: baseInstance,
+    onInstance: () => {},
+    chart: { available: true, run: () => {}, pending: false },
+    dataset: { available: true, run: () => {}, pending: false },
+  },
 } satisfies Meta<typeof CanonicalSheetLifecyclePanel>
 
 export default meta

@@ -145,6 +145,15 @@ test('a study is created, edited, linked to a project and an experiment, and its
     'Holds for 12 weeks at 2-8C',
   )
 
+  // An experiment opened by its record address still lands on its own page,
+  // and a study opens straight from the list.
+  await open(page, `/records/${experimentId}`)
+  await expect(page).toHaveURL(new RegExp(`/experiments/${experimentId}`))
+
+  await open(page, '/studies')
+  await page.getByRole('link', { name: title }).click()
+  await expect(page).toHaveURL(new RegExp(`/records/${studyId}`))
+  await expect(page.getByLabel('Summary')).toBeVisible()
+
   void homeId
-  void experimentId
 })

@@ -735,7 +735,7 @@ export function archiveReagent(
 }
 
 export interface CreateReagentInput {
-  projectId: string
+  projectId: string | null
   title: string
   status?: string
   tags?: string[]

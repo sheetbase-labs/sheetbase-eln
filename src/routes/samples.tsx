@@ -194,7 +194,7 @@ function SamplesRoute() {
 }
 
 interface RegisterSampleInput {
-  projectId: string
+  projectId: string | null
   title: string
   sampleType?: string
   quantity?: string
@@ -1104,7 +1104,7 @@ function RegisterSampleDialog({
   projects: { id: string; title: string }[]
   onOpenChange: (open: boolean) => void
   onRegister: (input: {
-    projectId: string
+    projectId: string | null
     title: string
     sampleType?: string
     quantity?: string
@@ -1179,12 +1179,13 @@ function RegisterSampleDialog({
               }
             }}
           />
-          <Field label={t('library.samples.list.project')} required>
+          <Field label={t('library.samples.list.project')}>
             <PickerSelect
               noun="project"
               value={projectId}
               onChange={(id) => setProjectId(id)}
               options={projects.map((p) => projectOption(p))}
+              clearLabel={t('library.samples.list.noProject')}
             />
           </Field>
           <Field label={t('library.samples.list.name')} required>
@@ -1245,13 +1246,13 @@ function RegisterSampleDialog({
           </DialogClose>
           <Button
             variant="primary"
-            disabled={busy || !title.trim() || !projectId}
+            disabled={busy || !title.trim()}
             onClick={() => {
               setTried(true)
 
               if (!addedFields.valid) return
               onRegister({
-                projectId,
+                projectId: projectId || null,
                 title: title.trim(),
                 sampleType: sampleType || undefined,
                 quantity: quantity || undefined,

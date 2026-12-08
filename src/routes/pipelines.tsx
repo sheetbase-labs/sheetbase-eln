@@ -248,7 +248,7 @@ function pipelineColumns(
     },
     {
       id: 'version',
-      size: 130,
+      size: 110,
       header: t('data.pipelinesList.version'),
       cell: ({ row }) => (
         <>
@@ -271,7 +271,7 @@ function pipelineColumns(
     },
     {
       id: 'startsOn',
-      size: 230,
+      size: 190,
       header: t('data.pipelinesList.startsOn'),
       enableSorting: false,
       cell: ({ row }) => {
@@ -305,7 +305,7 @@ function pipelineColumns(
     },
     {
       id: 'lastRun',
-      size: 200,
+      size: 210,
       header: t('data.pipelinesList.lastRun'),
       accessorFn: (p) =>
         p.lastRun

@@ -88,7 +88,7 @@ test('a sample with no history shows no empty sections and a quiet way to add an
 
   await expect(field).toBeFocused()
   await field.fill(name)
-  await page.getByRole('button', { name: 'Add a name' }).click()
+  await page.keyboard.press('Enter')
 
   await expect(page.getByText(name, { exact: true })).toBeVisible()
   await expect.poll(() => aliasesOf(sampleId)).toContain(name)
@@ -127,4 +127,69 @@ test('a shipment names who it goes to or comes from for the direction chosen', a
     .selectOption('inbound')
   await expect(dialog.getByText(/^Coming from/)).toBeVisible()
   await expect(dialog.getByText('Sending to / coming from')).toHaveCount(0)
+})
+
+async function recordsNamed(
+  title: string,
+): Promise<{ project_id: string | null }[]> {
+  const db = new Client({
+    connectionString: process.env.MIGRATION_DATABASE_URL,
+  })
+
+  await db.connect()
+
+  try {
+    const result = await db.query(
+      'select project_id from api.records where title = $1',
+      [title],
+    )
+
+    return result.rows as { project_id: string | null }[]
+  } finally {
+    await db.end()
+  }
+}
+
+test('a sample and a material lot are registered without a project', async ({
+  page,
+}) => {
+  const sample = `No-project sample ${randomUUID().slice(0, 6)}`
+  const lot = `No-project lot ${randomUUID().slice(0, 6)}`
+
+  await page.goto('/samples')
+  await waitForHydration(page)
+  await page.getByTestId('new-primary').click()
+
+  const sampleDialog = page.getByRole('dialog', { name: 'Register sample' })
+
+  await sampleDialog.getByRole('textbox', { name: 'Name' }).fill(sample)
+  await sampleDialog.getByRole('button', { name: 'Register sample' }).click()
+  await expect.poll(() => recordsNamed(sample)).toHaveLength(1)
+  expect((await recordsNamed(sample))[0].project_id).toBeNull()
+
+  await page.goto('/materials')
+  await waitForHydration(page)
+  await page.getByTestId('new-primary').click()
+
+  const lotDialog = page.getByRole('dialog', { name: 'Receive lot' })
+
+  await lotDialog.getByRole('textbox', { name: /Material/ }).fill(lot)
+  await lotDialog.getByRole('spinbutton', { name: /Quantity/ }).fill('3')
+  await lotDialog.getByRole('button', { name: 'Register' }).click()
+  await expect.poll(() => recordsNamed(lot)).toHaveLength(1)
+  expect((await recordsNamed(lot))[0].project_id).toBeNull()
+})
+
+test('the lot expiry opens the shared date picker, not the browser one', async ({
+  page,
+}) => {
+  await page.goto('/materials')
+  await waitForHydration(page)
+  await page.getByTestId('new-primary').click()
+
+  const dialog = page.getByRole('dialog', { name: 'Receive lot' })
+
+  await expect(dialog.locator('input[type="date"]')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Expiry' }).click()
+  await expect(page.getByRole('grid').first()).toBeVisible()
 })

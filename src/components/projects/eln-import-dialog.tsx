@@ -85,8 +85,20 @@ export function ElnImportButton({
   const [reply, setReply] = useState<ElnImportReply | null>(null)
   const queryClient = useQueryClient()
 
+  // The page behind the dialog changes shape once the project has
+  // experiments (the empty state goes away, taking this button with it), so it
+  // refreshes only when the person closes the result.
   const close = () => {
     setOpen(false)
+
+    if (reply) {
+      void queryClient.invalidateQueries({
+        queryKey: notebookQueryKeys.records(projectId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: notebookQueryKeys.projectsList(),
+      })
+    }
     setReply(null)
   }
 
@@ -126,12 +138,6 @@ export function ElnImportButton({
                       count: result.created.length,
                     }),
                   )
-                  await queryClient.invalidateQueries({
-                    queryKey: notebookQueryKeys.records(projectId),
-                  })
-                  await queryClient.invalidateQueries({
-                    queryKey: notebookQueryKeys.projectsList(),
-                  })
                 }}
               />
             )}

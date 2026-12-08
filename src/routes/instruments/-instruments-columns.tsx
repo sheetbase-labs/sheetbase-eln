@@ -124,6 +124,7 @@ export function instrumentColumns(evidence: {
     },
     {
       id: 'intake',
+      size: 230,
       header: t('library.instruments.list.howDataGetsIn'),
       accessorFn: (i) => intakeMethodLabel(i.intakeMethod),
       cell: ({ row }) => {

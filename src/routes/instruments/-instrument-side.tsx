@@ -64,14 +64,7 @@ export function InstrumentSidePanel({
           },
           {
             label: t('library.instruments.record.createdField'),
-            value: i.createdAt
-              ? i.createdByUserId
-                ? t('library.instruments.record.createdOnBy', {
-                    date: formatInstrumentDay(i.createdAt),
-                    name: userLabel(i.createdByUserId),
-                  })
-                : formatInstrumentDay(i.createdAt)
-              : null,
+            value: i.createdAt ? formatInstrumentDay(i.createdAt) : null,
           },
         ]}
       />

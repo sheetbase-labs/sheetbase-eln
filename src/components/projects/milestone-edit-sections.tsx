@@ -30,6 +30,7 @@ import {
   editStudyTask,
   fetchBookableResources,
   fetchStudyTaskResources,
+  isLabStaff,
   setStudyTaskOwner,
   unassignTaskResource,
 } from '#/lib/planner'
@@ -121,7 +122,12 @@ export function MilestoneOwnerField({
 }: {
   task: StudyTask
   ownerId: string | null
-  members: readonly { user_id: string; name: string }[]
+  members: readonly {
+    user_id: string
+    name: string
+    role?: string | null
+    client_id?: string | null
+  }[]
   denied: boolean
   onChanged: () => void
 }) {
@@ -150,7 +156,7 @@ export function MilestoneOwnerField({
 
           if (next !== ownerId) setOwner.mutate(next)
         }}
-        options={members.map((member) => ({
+        options={members.filter(isLabStaff).map((member) => ({
           id: member.user_id,
           label: member.name,
           icon: 'user',

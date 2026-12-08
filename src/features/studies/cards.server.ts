@@ -10,6 +10,7 @@ import {
   findRecordOf,
 } from '#/lib/assistant-kit.server'
 import { findProject } from '#/lib/assistant-labwork.server'
+import { isLabStaff } from '#/lib/planner'
 import { findPerson } from '#/lib/assistant-planning.server'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
@@ -891,6 +892,19 @@ export async function buildStudiesProposal(
 
       if (person && !person.ok) return fail(person.message)
       const owner = person?.ok ? person.value : null
+
+      if (owner) {
+        const members = await client.rpc<
+          Array<{ user_id: string; role: string; client_id: string | null }>
+        >('workspace_members_list', {})
+
+        const member = members.find((row) => row.user_id === owner.id)
+
+        if (!member || !isLabStaff(member))
+          return fail(
+            `${owner.name} is a client-portal contact, not lab staff, so they can't own a plan item. Ask who in the lab should.`,
+          )
+      }
 
       return card(
         name,

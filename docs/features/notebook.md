@@ -7,6 +7,7 @@ search:
     - lab-files
     - template-versions
     - protocol-import
+    - eln-import
 ---
 
 # Notebook
@@ -35,6 +36,7 @@ a view over the tables.
 - `src/features/lab-files/` — files dropped into the assistant chat.
 - `src/features/template-versions/` — versioned notebook templates.
 - `src/features/protocol-import/` — protocols.io and other imports.
+- `src/features/eln-import/` — notebooks from another ELN as `.eln` archives (see `docs/api/eln-import-api.md`).
 - `src/lib/blocks/` — block declarations, validators and the insert catalogue.
 - API reference: `docs/api/notebook-api.md`, `docs/api/template-api.md`.
 

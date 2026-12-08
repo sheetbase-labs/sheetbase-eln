@@ -306,6 +306,17 @@ function parsePrice(text: string): number | null | 'invalid' {
   return Number.isFinite(value) && value >= 0 ? value : 'invalid'
 }
 
+function defaultSupplierChoice(
+  suppliers: { id: string; title: string }[],
+  order: ReagentOrder | null,
+): string {
+  if (suppliers.length === 0) return OTHER_SUPPLIER
+  const name = (order?.supplier ?? '').trim().toLowerCase()
+  const match = suppliers.find((s) => s.title.trim().toLowerCase() === name)
+
+  return match?.id ?? (order?.supplier ? OTHER_SUPPLIER : '')
+}
+
 function MarkOrderedDialog({
   order,
   onClose,
@@ -326,20 +337,7 @@ function MarkOrderedDialog({
   const [priceError, setPriceError] = useState<string | null>(null)
 
   const hasList = list.suppliers.length > 0
-
-  const matching = hasList
-    ? list.suppliers.find(
-        (s) =>
-          s.title.trim().toLowerCase() ===
-          (order?.supplier ?? '').trim().toLowerCase(),
-      )
-    : undefined
-
-  const choice =
-    supplierChoice ??
-    (hasList
-      ? (matching?.id ?? (order?.supplier ? OTHER_SUPPLIER : ''))
-      : OTHER_SUPPLIER)
+  const choice = supplierChoice ?? defaultSupplierChoice(list.suppliers, order)
 
   const typedName = supplierName ?? order?.supplier ?? ''
 

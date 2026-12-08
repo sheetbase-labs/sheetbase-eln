@@ -14,6 +14,8 @@ const OWNER = 'me-owner'
 const MEMBER = 'me-member'
 const VIEWER = 'me-viewer'
 const OUTSIDER = 'me-outsider'
+const CLIENT_CONTACT = 'me-client'
+const CLIENT = '00000000-0000-4000-8000-0000000c0730'
 const PROJECT = '00000000-0000-4000-8000-0000000c0710'
 const ROOM = '00000000-0000-4000-8000-0000000c0720'
 
@@ -28,8 +30,9 @@ beforeAll(async () => {
       ($1,'Owner','me-owner@test.invalid',true),
       ($2,'Mina Member','me-member@test.invalid',true),
       ($3,'Viewer','me-viewer@test.invalid',true),
-      ($4,'Outsider','me-outsider@test.invalid',true)`,
-    [OWNER, MEMBER, VIEWER, OUTSIDER],
+      ($4,'Outsider','me-outsider@test.invalid',true),
+      ($5,'Cleo Client','me-client@test.invalid',true)`,
+    [OWNER, MEMBER, VIEWER, OUTSIDER, CLIENT_CONTACT],
   )
   await migrator.query(
     `insert into api.workspaces(id,slug,name) values
@@ -40,6 +43,15 @@ beforeAll(async () => {
     `insert into api.workspace_memberships(workspace_id,user_id,role) values
       ($1,$3,'owner'),($1,$4,'member'),($1,$5,'viewer'),($2,$6,'owner')`,
     [WS, OTHER_WS, OWNER, MEMBER, VIEWER, OUTSIDER],
+  )
+  await migrator.query(
+    `insert into api.clients(id,workspace_id,code,name) values ($1,$2,'CL-930','Client Co')`,
+    [CLIENT, WS],
+  )
+  await migrator.query(
+    `insert into api.workspace_memberships(workspace_id,user_id,role,client_id)
+     values ($1,$2,'client_viewer',$3)`,
+    [WS, CLIENT_CONTACT, CLIENT],
   )
   await migrator.query(
     `insert into api.projects(id,workspace_id,key,title,lead_user_id) values
@@ -160,6 +172,13 @@ describe('milestone editing writes', () => {
 
     await expectDenied(
       owner.query('select api.set_study_task_owner($1, $2)', [task, OUTSIDER]),
+      '22023',
+    )
+    await expectDenied(
+      owner.query('select api.set_study_task_owner($1, $2)', [
+        task,
+        CLIENT_CONTACT,
+      ]),
       '22023',
     )
     const viewer = await actor(VIEWER)

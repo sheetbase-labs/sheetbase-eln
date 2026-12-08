@@ -104,6 +104,15 @@ test('MILESTONES-03 a milestone is renamed, owned, linked, booked, its condition
     .poll(async () => (await named(projectId, 'Batch released'))?.title)
     .toBe('Batch released')
 
+  // Owner: only lab staff are offered, so the seeded client contacts are not
+  await page.getByLabel('Owner of Batch released').click()
+  const owners = page.getByRole('dialog').last()
+  await expect(owners.getByRole('option').first()).toBeVisible()
+  await expect(owners.getByRole('option', { name: /\(CL-\d+\)/ })).toHaveCount(
+    0,
+  )
+  await page.keyboard.press('Escape')
+
   // Owner: set, then clear
   await pickRecord(page, page.getByLabel('Owner of Batch released'), {
     id: DESIGN_USER,

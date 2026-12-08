@@ -477,6 +477,17 @@ export async function reorderStudyDeliverables(
   })
 }
 
+/**
+ * Lab staff can own plan items; client-portal people (members tied to a
+ * client) only read what is shared with them.
+ */
+export function isLabStaff(member: {
+  role?: string | null
+  client_id?: string | null
+}): boolean {
+  return !member.client_id && member.role !== 'client_viewer'
+}
+
 export async function setStudyTaskOwner(
   client: DataClient,
   input: { taskId: string; userId: string | null },

@@ -121,7 +121,7 @@ export function OverflowTabs({
       <div
         ref={measureRef}
         aria-hidden
-        className="pointer-events-none invisible absolute left-0 top-0 flex gap-3 whitespace-nowrap"
+        className="pointer-events-none invisible fixed left-0 top-0 flex gap-3 whitespace-nowrap"
       >
         {items.map((item) => (
           <span

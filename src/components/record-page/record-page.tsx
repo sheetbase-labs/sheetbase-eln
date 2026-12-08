@@ -173,7 +173,7 @@ export function RecordPage({
         >
           {children}
         </div>
-        {side || aliasRecordId ? (
+        {side ? (
           <Inspector
             aria-label={sideLabel ?? t('notebook.recordPage.sidePanel')}
             label={sideLabel ?? t('notebook.recordPage.sidePanel')}

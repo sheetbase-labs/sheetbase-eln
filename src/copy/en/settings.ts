@@ -1810,7 +1810,7 @@ export const settings = {
     direction: {
       upstream: 'Comes before',
       downstream: 'Comes after',
-      bidirectional: 'Linked both ways',
+      bidirectional: 'Both ways',
     },
   },
   knowledgeRelationshipPanel: {

@@ -37,6 +37,12 @@ import {
 import type { WorkspaceGeneral } from '#/lib/workspace-general'
 import { t } from '#/copy'
 
+function knownTimeZones(): string[] {
+  const zones = Intl.supportedValuesOf('timeZone')
+
+  return zones.includes('UTC') ? zones : ['UTC', ...zones]
+}
+
 const DEFAULTS: WorkspaceGeneral = {
   name: null,
   site: null,
@@ -241,6 +247,7 @@ export function SettingsGeneral({
                 aria-label={t('settings.general.timeZone')}
                 value={form.timezone}
                 aria-invalid={timezoneError !== null}
+                list="workspace-time-zones"
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
@@ -248,6 +255,11 @@ export function SettingsGeneral({
                   }))
                 }
               />
+              <datalist id="workspace-time-zones">
+                {knownTimeZones().map((zoneName) => (
+                  <option key={zoneName} value={zoneName} />
+                ))}
+              </datalist>
             </Field>
             <Field label={t('settings.general.dateFormat')}>
               <Select

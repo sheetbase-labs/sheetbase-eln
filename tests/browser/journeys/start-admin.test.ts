@@ -306,8 +306,11 @@ test.describe('as the seeded workspace admin', () => {
     await expect(page.getByRole('link', { name: /^[0-9a-f]{8}$/ })).toHaveCount(
       0,
     )
+    // The record column's link filters the log; the project column's link,
+    // which reads the same way (PRJ-0001), opens the project instead.
     await page
       .getByRole('link', { name: /^[A-Z]{2,5}-\d+/ })
+      .and(page.getByTitle('Show only this record’s entries'))
       .first()
       .click()
     await expect(page).toHaveURL(/record=/)

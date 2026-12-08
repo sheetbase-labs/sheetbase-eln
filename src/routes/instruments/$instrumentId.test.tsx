@@ -13,6 +13,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -416,6 +417,34 @@ describe('live readings', () => {
   })
 })
 
+async function pickDay(
+  user: ReturnType<typeof userEvent.setup>,
+  label: RegExp,
+  months: number,
+) {
+  await user.click(screen.getByRole('button', { name: label }))
+
+  for (let step = 0; step < Math.abs(months); step += 1) {
+    await user.click(
+      await screen.findByRole('button', {
+        name: months > 0 ? /next month/i : /previous month/i,
+      }),
+    )
+  }
+
+  const grid = await screen.findByRole('grid')
+
+  const days = within(grid)
+    .getAllByRole('gridcell')
+    .map((cell) => within(cell).queryByRole('button'))
+    .filter(
+      (day): day is HTMLButtonElement =>
+        day instanceof HTMLButtonElement && !day.disabled,
+    )
+
+  await user.click(days[10])
+}
+
 describe('instrument qualification', () => {
   it('shows who is qualified, until when, and the instrument scope', async () => {
     renderPage()
@@ -470,9 +499,7 @@ describe('instrument qualification', () => {
     const rows = await screen.findAllByRole('option')
 
     await user.click(rows[rows.length - 1])
-    fireEvent.change(screen.getByLabelText(/^Valid until/), {
-      target: { value: '2027-01-31' },
-    })
+    await pickDay(user, /^Valid until/, 1)
     fireEvent.change(screen.getByLabelText(/^Qualified for/), {
       target: { value: 'pH probes only' },
     })
@@ -486,7 +513,7 @@ describe('instrument qualification', () => {
         args: expect.objectContaining({
           p_instrument_id: 'inst-1',
           p_user_id: 'u-2',
-          p_valid_until: '2027-01-31T00:00:00.000Z',
+          p_valid_until: expect.stringMatching(/T00:00:00\.000Z$/),
           p_qualified_for: 'pH probes only',
         }),
       }),

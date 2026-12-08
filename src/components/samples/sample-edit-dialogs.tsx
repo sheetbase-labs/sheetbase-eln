@@ -13,6 +13,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { PlaceField } from '#/components/samples/place-field'
 import type { SampleRecord } from '#/lib/samples'
 import { parseQuantityInput } from '#/components/samples/quantity-input'
@@ -197,10 +198,10 @@ export function EditHoldDialog({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('library.samples.sampleEditDialogs.holdStarted')}>
-              <Input
-                type="date"
-                value={started}
-                onChange={(e) => setStarted(e.target.value)}
+              <DateField
+                value={started || undefined}
+                onChange={(day) => setStarted(day ?? '')}
+                label={t('library.samples.sampleEditDialogs.holdStarted')}
               />
             </Field>
             <Field
@@ -222,10 +223,10 @@ export function EditHoldDialog({
             label={t('library.samples.sampleEditDialogs.holdUntil')}
             hint={t('library.samples.sampleEditDialogs.toExtendAHoldThat')}
           >
-            <Input
-              type="date"
-              value={until}
-              onChange={(e) => setUntil(e.target.value)}
+            <DateField
+              value={until || undefined}
+              onChange={(day) => setUntil(day ?? '')}
+              label={t('library.samples.sampleEditDialogs.holdUntil')}
             />
           </Field>
           <Field

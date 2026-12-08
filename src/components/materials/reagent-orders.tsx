@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
@@ -463,12 +464,11 @@ function MarkOrderedDialog({
               />
             </Field>
             <Field label={t('library.materials.orders.expectedOn')}>
-              <Input
-                type="date"
-                value={expectedOn}
+              <DateField
+                value={expectedOn || undefined}
+                onChange={(day) => setExpectedOn(day ?? '')}
+                label={t('library.materials.orders.expectedOn')}
                 min={todayISO()}
-                onChange={(e) => setExpectedOn(e.target.value)}
-                disabled={mark.isPending}
               />
             </Field>
             <PriceFields
@@ -726,12 +726,10 @@ function ReceiveOrderDialog({
               required
               error={errors.expiry}
             >
-              <Input
-                type="date"
-                value={expiry}
-                aria-invalid={Boolean(errors.expiry)}
-                onChange={(e) => setExpiry(e.target.value)}
-                disabled={receive.isPending}
+              <DateField
+                value={expiry || undefined}
+                onChange={(day) => setExpiry(day ?? '')}
+                label={t('library.materials.orders.expiry')}
               />
             </Field>
             <Field

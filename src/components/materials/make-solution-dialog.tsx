@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { IconButton } from '#/components/ui/icon-button'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { toast } from '#/components/ui/sonner'
 import {
   Dialog,
@@ -311,11 +312,10 @@ function SolutionForm({
           label={t('library.materials.solution.expiry')}
           hint={expiryHint(expiry, earliest, ingredients.length > 0)}
         >
-          <Input
-            type="date"
-            value={expiry}
-            onChange={(e) => setExpiry(e.target.value)}
-            disabled={busy}
+          <DateField
+            value={expiry || undefined}
+            onChange={(day) => setExpiry(day ?? '')}
+            label={t('library.materials.solution.expiry')}
           />
         </Field>
       </div>

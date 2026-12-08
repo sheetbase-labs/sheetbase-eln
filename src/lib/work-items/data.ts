@@ -399,6 +399,13 @@ export function dueLabel(dueAt: string | null, now: Date = appNow()): string {
   return `Due ${day} · ${late} ${late === 1 ? 'day' : 'days'} overdue`
 }
 
+/** Someone is waiting on you for these, so with no due date they still lead. */
+const WAITING_ON_YOU: ReadonlySet<WorkItemKind> = new Set([
+  'review_returned',
+  'witness_requested',
+  'approval_unsigned',
+])
+
 export function groupWorkItems(
   items: readonly WorkItem[],
   now: Date = appNow(),
@@ -419,7 +426,9 @@ export function groupWorkItems(
 
     const days = item.dueAt ? daysUntilDate(item.dueAt, now) : null
 
-    if (days === null) {
+    if (days === null && WAITING_ON_YOU.has(item.kind)) {
+      groups.today.push(item)
+    } else if (days === null) {
       groups.later.push(item)
     } else if (days < 0) {
       groups.overdue.push(item)

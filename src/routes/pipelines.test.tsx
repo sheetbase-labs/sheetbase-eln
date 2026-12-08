@@ -175,11 +175,14 @@ describe('Pipelines list states', () => {
     await renderList()
     fireEvent.click(screen.getAllByRole('button', { name: /New pipeline/ })[0])
     const name = await screen.findByLabelText(/^Name/)
+
     const key = screen.getByLabelText<HTMLInputElement>(
       /^Short name for the API/,
     )
+
     fireEvent.change(name, { target: { value: 'Viability summary' } })
     expect(key.value).toBe('viability_summary')
+
     fireEvent.change(key, { target: { value: 'my_key' } })
     fireEvent.change(name, { target: { value: 'Something else' } })
     expect(key.value).toBe('my_key')

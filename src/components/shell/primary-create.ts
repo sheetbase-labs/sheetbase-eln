@@ -54,8 +54,18 @@ const SEGMENT_KIND = new Map<string, PrimaryKind>([
 ])
 
 export function primaryCreate(pathname: string): PrimaryCreate {
-  const [segment, id] = pathname.split('/').filter(Boolean)
+  const [segment, id, inner] = pathname.split('/').filter(Boolean)
   const search = createMenuSearch(pathname)
+
+  // A record of a model (an antibody, a construct...) is not the model
+  // screen: "+" there registers another record of the same model.
+  if (segment === 'models' && id && inner === 'records') {
+    return {
+      ...describe('registry', search),
+      to: `/models/${id}/records/new`,
+    }
+  }
+
   const isList = !id || id === 'new'
   let kind = SEGMENT_KIND.get(segment) ?? 'experiment'
 

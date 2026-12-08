@@ -17,6 +17,7 @@ import {
   postgrestSelect,
   recordDataExportReceipt,
   requestErrorResponse,
+  resolvePersonalAuth,
   resolveSessionAuth,
 } from '../request-auth'
 import type { SessionAuthContext, SessionAuthDeps } from '../request-auth'
@@ -627,6 +628,31 @@ const createRecordReplySchema = z.object({
     .optional(),
 })
 
+async function storedArchive(
+  fileRecordId: string,
+  token: string,
+  storage: Pick<ObjectStorage, 'getStream'>,
+  io: ElnRoutesIo,
+): Promise<Uint8Array | 'not_found' | 'too_large'> {
+  const [object] = await select<FileObjectWire>(
+    'file_objects',
+    `record_id=eq.${fileRecordId}&status=eq.active&select=record_id,storage_key,display_name,media_type,byte_size,status&order=version.desc&limit=1`,
+    token,
+    io,
+  )
+
+  if (!object) return 'not_found'
+  if (Number(object.byte_size) > IMPORT_LIMITS.bytes) return 'too_large'
+
+  try {
+    const { stream } = await storage.getStream(object.storage_key)
+
+    return await readAll(stream)
+  } catch {
+    return 'not_found'
+  }
+}
+
 export async function handleElnImport(
   request: Request,
   deps: SessionAuthDeps,
@@ -635,7 +661,11 @@ export async function handleElnImport(
 ): Promise<Response> {
   if (request.method !== 'POST')
     return requestErrorResponse(405, 'method_not_allowed', 'Use POST.')
-  const auth = await resolveSessionAuth(request.headers, deps)
+  const auth = await resolvePersonalAuth(
+    request.headers,
+    'projects:write',
+    deps,
+  )
 
   if (!auth.ok)
     return requestErrorResponse(auth.status, auth.code, auth.message)
@@ -650,17 +680,58 @@ export async function handleElnImport(
       'projectId is required.',
     )
 
+  const fileRecordId = new URL(request.url).searchParams.get('fileRecordId')
+
   const declared = Number(request.headers.get('content-length') ?? 0)
 
   if (declared > IMPORT_LIMITS.bytes)
     return requestErrorResponse(413, 'too_large', 'The archive is too large.')
-  const body = new Uint8Array(await request.arrayBuffer())
+  let body: Uint8Array = new Uint8Array(await request.arrayBuffer())
+
+  // An archive already stored as a file can be named instead of sent, so the
+  // assistant, MCP and scripts do not push 64 MiB through a tool call.
+  if (body.length === 0 && fileRecordId) {
+    if (!z.uuid().safeParse(fileRecordId).success)
+      return requestErrorResponse(
+        400,
+        'invalid_file',
+        'fileRecordId is not a file id.',
+      )
+
+    try {
+      const stored = await storedArchive(
+        fileRecordId,
+        context.token,
+        storage,
+        io,
+      )
+
+      if (stored === 'not_found')
+        return requestErrorResponse(404, 'not_found', 'File not found.')
+
+      if (stored === 'too_large')
+        return requestErrorResponse(
+          413,
+          'too_large',
+          'The archive is too large.',
+        )
+      body = stored
+    } catch (error) {
+      if (!(error instanceof UpstreamError)) throw error
+
+      return requestErrorResponse(
+        502,
+        'upstream_error',
+        'Import is unavailable.',
+      )
+    }
+  }
 
   if (body.length === 0)
     return requestErrorResponse(
       400,
       'empty_body',
-      'Send the .eln file as the request body.',
+      'Send the .eln file as the request body, or name it with fileRecordId.',
     )
 
   if (body.length > IMPORT_LIMITS.bytes)
@@ -799,5 +870,19 @@ export async function handleElnImport(
     })
   }
 
-  return Response.json({ created, warnings }, { status: 201 })
+  const reported = await io.postgrestRpc(
+    'record_eln_import',
+    {
+      p_project_id: projectId,
+      p_experiment_ids: created.map((c) => c.id),
+      p_file_count: created.reduce((sum, c) => sum + c.files, 0),
+      p_warning_count: warnings.length,
+    },
+    context.token,
+  )
+
+  const importId = z.object({ importId: z.string() }).safeParse(reported.body)
+    .data?.importId
+
+  return Response.json({ importId, created, warnings }, { status: 201 })
 }

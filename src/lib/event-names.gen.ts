@@ -781,6 +781,7 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'workspace.backup.target_changed',
     'Where backups go changes',
   ],
+  ['eln.imported', 'eln.imported', 'Notebooks are imported from another ELN'],
   [
     'resource.updated',
     'resource.updated',
@@ -1476,6 +1477,7 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['workspace.backup.succeeded', 'Projects'],
   ['workspace.backup.failed', 'Projects'],
   ['workspace.backup.overdue', 'Projects'],
+  ['eln.imported', 'Data imports'],
   ['resource.updated', 'Bookings'],
   ['recurring.updated', 'Bookings'],
   ['file.uploaded', 'Records'],

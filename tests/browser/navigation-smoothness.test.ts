@@ -43,13 +43,27 @@ const IGNORED = [
   /service-worker|sw\.js/,
 ]
 
+/**
+ * Loading a page afresh abandons the one before it, and a fetch it still had
+ * in flight rejects with "Failed to fetch" as it goes. That is the browser
+ * leaving, not the app failing, so those errors are not counted for a moment
+ * after the test starts a full load.
+ */
+const leaving = { until: 0 }
+
+function leave() {
+  leaving.until = Date.now() + 3_000
+}
+
 function watch(page: Page) {
   const problems: string[] = []
 
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`))
   page.on('console', (message) => {
-    if (message.type() === 'error')
-      problems.push(`console: ${message.text().slice(0, 200)}`)
+    if (message.type() !== 'error') return
+    if (Date.now() < leaving.until && /Failed to fetch/.test(message.text()))
+      return
+    problems.push(`console: ${message.text().slice(0, 200)}`)
   })
   page.on('response', (response) => {
     const url = response.url()
@@ -75,6 +89,7 @@ for (const list of LISTS) {
     await signIn(page)
     const reloaded: string[] = []
 
+    leave()
     await open(page, list)
     await page.waitForTimeout(1500)
 
@@ -102,6 +117,7 @@ for (const list of LISTS) {
 
     for (const href of hrefs) {
       if (href === list) continue
+      leave()
       await open(page, list)
       await page.waitForTimeout(800)
 

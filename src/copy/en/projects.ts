@@ -1229,9 +1229,8 @@ export const projects = {
     approveTitle: 'Approve and sign',
     approveDescription:
       'Your approval and your signature are recorded together here. Signing locks the record.',
-    description:
-      'You are signing the version of this notebook that was submitted for review, as your attestation of it. This is an internal electronic signature, not a regulatory compliance certification.',
-    reason: 'Reason for this version: {reason}',
+    description: 'You’re signing the version that was submitted for review.',
+    reason: 'Submitted because: {reason}',
   },
   preSign: {
     title: 'Before you sign',
@@ -1953,9 +1952,8 @@ export const projects = {
     unsaved: 'Save pending edits before closing or leaving this page.',
     title: 'Save your changes?',
     body: '{label} has changes you have not saved.',
-    failedTitle: 'This pane stopped working',
-    failedBody:
-      'The rest of the workspace is fine. Try again, or close this pane.',
+    failedTitle: 'This page didn’t load',
+    failedBody: 'Nothing was lost. Try again, or go back.',
     tryAgain: 'Try again',
   },
   peek: {
@@ -3372,7 +3370,7 @@ export const projects = {
     menu: {
       compareWith: 'Compare with',
       noEarlier: 'No earlier version',
-      reject: 'Reject',
+      reject: 'Reject for good',
       withdraw: 'Withdraw this submission',
       details: 'Workflow, witness and signatures',
       history: 'History',

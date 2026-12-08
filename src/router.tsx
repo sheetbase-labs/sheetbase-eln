@@ -39,6 +39,7 @@ export function getRouter() {
     scrollRestoration: true,
 
     defaultNotFoundComponent: NotFound,
+    defaultErrorComponent: PaneRouteError,
     defaultPreload: 'intent',
 
     defaultPreloadStaleTime: 30_000,

@@ -138,9 +138,11 @@ describe('validateChartSpec', () => {
       ),
     ).toEqual([])
 
-    const bad = baseSpec({
-      datasets: [{ datasetId: id, sourceKind: 'file' as 'sheet' }],
-    })
+    // validateChartSpec takes untrusted input, so an unknown kind is plain data.
+    const bad = {
+      ...baseSpec(),
+      datasets: [{ datasetId: id, sourceKind: 'file' }],
+    }
 
     expect(validateChartSpec(bad).map((e) => e.code)).toContain(
       'invalid_dataset_reference',

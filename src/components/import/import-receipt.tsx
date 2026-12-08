@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 
 import { t } from '#/copy'
 import { Banner } from '#/components/ui/alert'
+import { Button } from '#/components/ui/button'
 import { FileDrop } from '#/components/ui/file-drop'
 import { PageHeader, Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
@@ -127,6 +128,37 @@ export function ImportReceipt({
           { label: t('data.importReceipt.importReceipt') },
         ]}
         title={filename}
+        actions={
+          <>
+            <Button
+              nativeButton={false}
+              render={
+                <Link
+                  to="/datasets/$datasetId"
+                  params={{ datasetId: receipt.dataset_id }}
+                />
+              }
+            >
+              {t('data.importReceipt.openDatasetButton')}
+            </Button>
+            <Button
+              variant="primary"
+              nativeButton={false}
+              render={
+                <Link
+                  to="/analysis/new"
+                  search={{
+                    mode: 'chart',
+                    dataset: receipt.dataset_id,
+                    returnTo: `/datasets/${receipt.dataset_id}`,
+                  }}
+                />
+              }
+            >
+              {t('data.importReceipt.chartData')}
+            </Button>
+          </>
+        }
         meta={
           <>
             <Status tone="ok">{t('data.importReceipt.committed')}</Status>

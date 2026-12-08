@@ -136,7 +136,7 @@ export function FileColumnsStep({
             t('data.importFlow.mapColumns'),
             t('data.importFlow.reviewImport'),
           ]}
-          current={1}
+          current={2}
         />
         {initialSheet.sheetNames.length > 1 ? (
           <Field

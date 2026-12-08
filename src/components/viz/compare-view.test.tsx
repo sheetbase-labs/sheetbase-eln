@@ -108,7 +108,7 @@ describe('CompareView', () => {
 
     expect(within(table).getAllByText('6.8')).toHaveLength(4)
     expect(
-      screen.getByText(/1 null values excluded from statistics/),
+      screen.getByText(/1 empty values left out/),
     ).toBeDefined()
   })
 
@@ -257,11 +257,11 @@ function pairCells(key: string): string[] {
 }
 
 describe('CompareView A/B controls', () => {
-  it('pairs the two default sides by dataset row key and states the rule', () => {
+  it('pairs the two default sides by row number and states the rule', () => {
     renderAbCompare()
 
     expect(
-      screen.getByText(/matched by the dataset row key/, {
+      screen.getByText(/matched by the row number/, {
         selector: '[data-compare-match-rule]',
       }),
     ).toBeTruthy()

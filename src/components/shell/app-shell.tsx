@@ -973,6 +973,7 @@ function NewMenu({
               or a long press on the + opens it, and so does the shortcut. This
               empty anchor only gives it somewhere to hang. */}
           <DropdownMenuTrigger
+            nativeButton={false}
             render={<span aria-hidden className="size-0" tabIndex={-1} />}
           />
           <DropdownMenuContent

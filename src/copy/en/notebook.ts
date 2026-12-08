@@ -1690,6 +1690,9 @@ export const notebook = {
       other: '{count} open comments',
     },
     makeChanges: 'Make the changes here, then submit again.',
+    rejected: 'Rejected',
+    reason: 'Reason: {note}',
+    changeAndSubmit: 'Change what’s needed, then submit again.',
   },
   richTextEditor: {
     label: 'Paragraph',

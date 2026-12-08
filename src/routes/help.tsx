@@ -34,10 +34,12 @@ export function ReleaseCard() {
   const rows: Array<[string, ReactNode]> = []
 
   if (help) {
-    rows.push([
-      t('settings.help.layout.version'),
-      <span className="mono">{help.release.version}</span>,
-    ])
+    // Preview and dev builds carry a deploy name, not a release number.
+    if (/^v?\d/.test(help.release.version))
+      rows.push([
+        t('settings.help.layout.version'),
+        <span className="mono">{help.release.version}</span>,
+      ])
 
     if (help.release.validation.tone === 'ok')
       rows.push([
@@ -45,7 +47,10 @@ export function ReleaseCard() {
         <Status tone="ok">{help.release.validation.label}</Status>,
       ])
 
-    if (help.release.build !== help.release.version)
+    if (
+      help.release.build !== help.release.version &&
+      help.release.build !== 'untracked'
+    )
       rows.push([
         t('settings.help.layout.build'),
         <span className="mono text-[11px]">{help.release.build}</span>,

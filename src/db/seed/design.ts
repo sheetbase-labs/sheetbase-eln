@@ -4778,7 +4778,7 @@ const DESIGN_PROJECT_ACCESS = {
     { group: 'upstream', view: true, edit: true, review: false },
     { group: 'analytical', view: true, edit: true, review: true },
     { group: 'qa', view: true, edit: false, review: false },
-    { user: DESIGN_USER_IDS.gareth, view: true, edit: false, review: true },
+    { user: DESIGN_USER_IDS.gareth, view: true, edit: true, review: true },
   ],
 
   'ambr-250-perfusion-scale-down': [

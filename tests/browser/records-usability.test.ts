@@ -87,7 +87,7 @@ test('a sample with no history shows no empty sections and a quiet way to add an
   const field = page.getByRole('textbox', { name: 'Add a name' })
 
   await expect(field).toBeFocused()
-  await field.fill(name)
+  await page.keyboard.type(name)
   await page.keyboard.press('Enter')
 
   await expect(page.getByText(name, { exact: true })).toBeVisible()

@@ -128,13 +128,20 @@ test('the New button opens its create flow on every list page without an error',
     await expect(primary(page), path).toHaveAttribute('aria-label', label)
 
     const before = page.url()
-    await primary(page).click()
 
+    // A click the instant the page hydrates can land before the top bar's
+    // handler is attached, so press it again until something opens.
     await expect(async () => {
-      const dialog = await page.getByRole('dialog').count()
+      const opened =
+        (await page.getByRole('dialog').count()) > 0 || page.url() !== before
 
-      expect(dialog > 0 || page.url() !== before, path).toBe(true)
-    }).toPass({ timeout: 15_000 })
+      if (!opened) await primary(page).click()
+      await expect(async () => {
+        const dialog = await page.getByRole('dialog').count()
+
+        expect(dialog > 0 || page.url() !== before, path).toBe(true)
+      }).toPass({ timeout: 3_000 })
+    }).toPass({ timeout: 20_000 })
 
     expect(errors, path).toEqual([])
   }

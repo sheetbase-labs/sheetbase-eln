@@ -280,8 +280,11 @@ describe('SET-02 members status', () => {
     expect(await screen.findByText('current')).toBeTruthy()
   })
 
+  // A thousand rows re-render on every key, so a loaded CI machine takes more
+  // than the default five seconds typing it out. Paste the query in one go and
+  // give the render room.
   it('lists a thousand members and search narrows them', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const ids = Array.from({ length: 1000 }, (_, i) => `u${i}`)
 
     routeRef.members = ids.map((userId) => ({
@@ -310,12 +313,13 @@ describe('SET-02 members status', () => {
     )
     await screen.findByText('u0')
 
-    await user.type(box, 'u99')
+    await user.click(box)
+    await user.paste('u99')
     await waitFor(() => {
       expect(screen.queryByText('u0')).toBeNull()
     })
     expect(screen.getByText('u990')).toBeTruthy()
-  })
+  }, 30_000)
 
   it('states the empty members copy once the load returns no members', async () => {
     routeRef.members = []

@@ -170,7 +170,7 @@ test('Pipelines: the top bar New offers templates, and a template carries into t
   expect(name.length).toBeGreaterThan(0)
   const unique = uniqueName(name)
   await dialog.getByLabel(/^name/i).fill(unique)
-  await dialog.getByLabel(/^key/i).fill(`journey_${Date.now().toString(36)}`)
+  await dialog.getByLabel(/^short name for the api/i).fill(`journey_${Date.now().toString(36)}`)
   await dialog.getByRole('button', { name: 'Create pipeline' }).click()
 
   await expect(page).toHaveURL(/\/pipelines\/[0-9a-f-]{36}\/steps/)

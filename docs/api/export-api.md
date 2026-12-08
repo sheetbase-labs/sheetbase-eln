@@ -337,11 +337,12 @@ too_many_experiments`) and 256 MiB of attached-file bytes per archive; files
   the archive rather than failing it.
 - **Live, not evidence.** Like other live exports this is not immutable
   evidence; use the revision evidence package for submitted revisions.
-- **Import.** `POST /api/import/eln?projectId=…` with the raw archive as the
-  body (max 64 MiB) creates one `draft` experiment per crate experiment, with
-  tags and rich-text blocks, plus a closing provenance paragraph naming the
-  original identifier. Blocks that reference workspace objects (files, Sheets,
-  Datasets, charts), attached files, signatures and audit history are **not**
-  imported and are listed in `warnings`; foreign crates import their `text`.
-  Entry names with `..`, absolute paths or backslashes, encrypted entries and
-  ZIP64 archives are refused.
+- **Import.** `POST /api/import/eln?projectId=…` creates one `draft`
+  experiment per crate experiment, with tags, rich-text blocks and attached
+  files, plus a closing provenance paragraph naming the original identifier.
+  Blocks that reference other workspace objects (Sheets, Datasets, charts),
+  signatures and audit history are **not** imported and are listed in
+  `warnings`; foreign crates import their `text` and their files. Entry names
+  with `..`, absolute paths or backslashes, encrypted entries and ZIP64
+  archives are refused. Details, the assistant and MCP routes and the
+  `eln.imported` event are in [ELN import API](eln-import-api.md).

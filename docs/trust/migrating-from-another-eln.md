@@ -17,15 +17,15 @@ anything they cannot carry.
 eLabFTW, Chemotion, openBIS and other systems export it, and Sheetbase both
 writes and reads it.
 
-- **How:** `POST /api/import/eln?projectId=…` with the archive as the body (up
-  to 64 MiB). It is an API route today, with no screen. Details and limits are in
-  [Export and import](../api/export-api.md#eln-archives).
+- **How:** open the project, choose **Import from another ELN** and pick the
+  `.eln` file (up to 64 MiB). The same import is available to scripts, the
+  assistant and agents ([ELN import API](../api/eln-import-api.md)).
 - **What arrives:** one **draft** experiment per experiment in the archive, with
-  title, tags and the written text, plus a closing note naming the original
-  identifier so you can trace it back.
-- **What does not:** attached files, signatures, audit history, and blocks that
-  point at other objects (sheets, datasets, charts). Each is listed in the
-  response as a warning, so nothing is silently dropped and nothing is faked.
+  title, tags, the written text and the attached files, plus a closing note
+  naming the original identifier so you can trace it back.
+- **What does not:** signatures, audit history, and blocks that point at other
+  objects (sheets, datasets, charts). Each is listed in the result as a
+  warning, so nothing is silently dropped and nothing is faked.
   Entry names that try to escape the archive, encrypted entries and ZIP64 are
   refused.
 

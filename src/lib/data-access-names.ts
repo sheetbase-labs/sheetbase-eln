@@ -29,6 +29,11 @@ export const dataAccessKeys = {
   columns: ['data-access', 'columns'] as const,
 }
 
+/** A failed or rate-limited request can hand back a non-array body. */
+function asRows<T>(data: T[] | undefined): T[] {
+  return Array.isArray(data) ? data : []
+}
+
 export function useReportingNames(): ReportingNames {
   const enabled = useDataAccess()
 
@@ -50,11 +55,11 @@ export function useReportingNames(): ReportingNames {
 
   return useMemo(() => {
     const views = new Map(
-      (models.data ?? []).map((row) => [row.model_key, row.view_name]),
+      asRows(models.data).map((row) => [row.model_key, row.view_name]),
     )
 
     const names = new Map(
-      (columns.data ?? []).map((row) => [
+      asRows(columns.data).map((row) => [
         `${row.model_key}\u0000${row.field_key}`,
         row.column_name,
       ]),

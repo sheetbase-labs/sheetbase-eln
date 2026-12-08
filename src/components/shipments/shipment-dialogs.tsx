@@ -466,7 +466,11 @@ function NewShipmentForm({
               </Select>
             </Field>
             <Field
-              label={t('shipments.form.counterparty')}
+              label={
+                direction === 'inbound'
+                  ? t('shipments.form.counterpartyInbound')
+                  : t('shipments.form.counterparty')
+              }
               hint={t('shipments.form.counterpartyHint')}
               error={interacted ? counterpartyError : null}
               required
@@ -500,7 +504,7 @@ function NewShipmentForm({
                 value={expectedOn}
                 onChange={setExpectedOn}
                 label={t('shipments.form.expected')}
-                placeholder={t('shipments.form.expected')}
+                placeholder={t('shipments.form.pickDate')}
               />
             </div>
             {projects.length > 0 && !shipment ? (

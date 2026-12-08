@@ -438,6 +438,7 @@ jobs:
         tests/browser/journeys/move-record-workflow.test.ts
         tests/browser/journeys/workflow-sweep.test.ts
         tests/browser/journeys/board-view.test.ts
+        tests/browser/journeys/eln-import.test.ts
         tests/browser/journeys/milestone-editing.test.ts
         tests/browser/journeys/milestone-templates.test.ts
         tests/browser/journeys/files-and-folders.test.ts

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
+import { experimentPath } from '#/lib/navigation'
 
 import type { FeatureActionResult } from '../define'
 import type { ElnImportAction } from './cards'
@@ -33,7 +34,7 @@ export async function runElnImportAction(
   const first = reply.created[0]
 
   return {
-    openHref: first ? `/records/${first.id}/notebook` : undefined,
+    openHref: first ? experimentPath(first.id) : undefined,
     note: `${reply.created.length} experiment(s) imported as drafts${reply.warnings.length ? `; ${reply.warnings.length} note(s) about what was left out` : ''}.`,
   }
 }

@@ -120,6 +120,13 @@ test('CHART-SHEET-01 a chart plots a notebook sheet directly, and the sheet can 
     timeout: 60_000,
   })
 
+  // The studio opens on a readable chart, in plain words.
+  await expect(
+    page.getByRole('button', { name: 'Hide chart options' }),
+  ).toBeVisible({ timeout: 30_000 })
+
+  await expect(page.getByText(/encodings/i)).toHaveCount(0)
+
   const datasetId = new URL(page.url()).searchParams.get('dataset') ?? ''
 
   const rows = await withAdminDb((db) =>

@@ -609,6 +609,22 @@ describe('buildDefaultChartSpec', () => {
     expect(spec!.fields.series?.fieldId).toBe('col-cat')
     expect(spec!.datasets[0].datasetId).toBe(t.id)
   })
+
+  it('does not split a text label column into one series per row', () => {
+    const spec = buildDefaultChartSpec(
+      table({
+        columns: [
+          column({ id: 'label', label: 'Sample', logical_type: 'text' }),
+          column({ id: 'a', label: 'Titre', logical_type: 'decimal' }),
+          column({ id: 'b', label: 'Viability', logical_type: 'decimal' }),
+        ],
+      }),
+    )
+
+    expect(spec?.fields.x?.fieldId).toBe('a')
+    expect(spec?.fields.y.fieldId).toBe('b')
+    expect(spec?.fields.series).toBeNull()
+  })
 })
 
 describe('createDatasetSavedViewStore', () => {

@@ -54,8 +54,14 @@ async function sheetFromPaste(
 }
 
 async function showDetails(page: Page) {
+  await page.getByRole('switch', { name: 'Details' }).click()
+}
+
+async function openReuse(page: Page) {
   await page.getByRole('button', { name: 'More sheet tools' }).click()
-  await page.getByRole('menuitem', { name: 'Details', exact: true }).click()
+  await page
+    .getByRole('menuitem', { name: 'Reuse or link this sheet…' })
+    .click()
 }
 
 async function columnMenu(page: Page, column: string, entry: string) {
@@ -140,11 +146,11 @@ test('DATA-11 a sheet with local columns only is told how to keep its data', asy
   page,
 }) => {
   await sheetFromPaste(page)
-  await showDetails(page)
+  await openReuse(page)
+  await page.getByRole('button', { name: 'More options' }).click()
   await page
-    .getByRole('button', { name: 'More options' })
-    .click()
-  await page.getByLabel('Name for the dataset').fill(uniqueName('Kept readings'))
+    .getByLabel('Name for the dataset')
+    .fill(uniqueName('Kept readings'))
   await page.getByRole('button', { name: 'Check first' }).last().click()
 
   await expect(page.getByRole('alert')).toContainText(
@@ -156,11 +162,11 @@ test('DATA-12 a sheet with no reference column is told why it cannot become a de
   page,
 }) => {
   await sheetFromPaste(page)
-  await showDetails(page)
+  await openReuse(page)
+  await page.getByRole('button', { name: 'More options' }).click()
   await page
-    .getByRole('button', { name: 'More options' })
-    .click()
-  await page.getByLabel('Template code').fill(`journey_${Date.now().toString(36)}`)
+    .getByLabel('Template code')
+    .fill(`journey_${Date.now().toString(36)}`)
   await page.getByLabel('Template name').fill(uniqueName('Plate layout'))
   await page.getByRole('button', { name: 'Save template as draft' }).click()
   await expect(page.getByRole('alert')).toContainText(

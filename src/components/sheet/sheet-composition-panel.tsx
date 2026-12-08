@@ -1,49 +1,90 @@
 import { t } from '#/copy'
+import { recordKindName } from '#/lib/record-kind-names'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import type { CanonicalSheetGridColumn } from '#/lib/canonical-sheet-grid'
 
 interface CompositionPart {
   key: string
-  origin: CanonicalSheetGridColumn['origin']
+  kind: 'dataset' | 'link' | 'own' | 'calculation'
   title: string
   detail?: string
   columns: CanonicalSheetGridColumn[]
 }
 
-const ORIGIN_ICON: Record<CanonicalSheetGridColumn['origin'], IconName> = {
-  bound: 'database',
-  local: 'edit',
+const PART_ICON: Record<CompositionPart['kind'], IconName> = {
+  dataset: 'database',
+  link: 'link',
+  own: 'edit',
   calculation: 'sigma',
+}
+
+function linkTarget(column: CanonicalSheetGridColumn): string | null {
+  const target = column.field?.relationship?.target
+
+  return column.presentation.kind === 'record-picker' &&
+    target?.kind === 'model'
+    ? target.modelKey
+    : null
+}
+
+function partFor(
+  column: CanonicalSheetGridColumn,
+  mode: 'live' | 'pinned' | null,
+): Pick<CompositionPart, 'key' | 'kind' | 'title' | 'detail'> {
+  if (column.origin === 'calculation')
+    return {
+      key: 'calculation',
+      kind: 'calculation',
+      title: t('notebook.sheetComposition.calculations'),
+    }
+
+  if (column.origin === 'bound') {
+    const source = column.sourceLabel ?? column.group
+    const [name = source, ...rest] = source.split(' · ')
+
+    const state = mode ? t(`notebook.sheetComposition.${mode}`) : null
+
+    return {
+      key: `bound:${source}`,
+      kind: 'dataset',
+      title: [name, state, ...rest].filter(Boolean).join(' · '),
+    }
+  }
+
+  const modelKey = linkTarget(column)
+
+  if (modelKey)
+    return {
+      key: `link:${modelKey}`,
+      kind: 'link',
+      title: t('notebook.sheetComposition.linkedRecords', {
+        kind: recordKindName(modelKey),
+      }),
+      detail: t('notebook.sheetComposition.recordType', {
+        kind: recordKindName(modelKey),
+      }),
+    }
+
+  return {
+    key: 'own',
+    kind: 'own',
+    title: t('notebook.sheetComposition.thisExperiment'),
+  }
 }
 
 function compositionParts(
   columns: readonly CanonicalSheetGridColumn[],
+  mode: 'live' | 'pinned' | null,
 ): CompositionPart[] {
   const parts: CompositionPart[] = []
 
   for (const column of columns) {
-    const key = `${column.origin}:${column.sourceLabel ?? column.group}`
-    const part = parts.find((entry) => entry.key === key)
+    const next = partFor(column, mode)
+    const part = parts.find((entry) => entry.key === next.key)
 
-    if (part) {
-      part.columns.push(column)
-      continue
-    }
-
-    parts.push({
-      key,
-      origin: column.origin,
-      title:
-        column.origin === 'calculation'
-          ? t('notebook.sheetComposition.calculations')
-          : (column.sourceLabel ?? column.group),
-      detail:
-        column.origin === 'bound' && column.sourceLabel
-          ? column.group
-          : undefined,
-      columns: [column],
-    })
+    if (part) part.columns.push(column)
+    else parts.push({ ...next, columns: [column] })
   }
 
   return parts
@@ -53,6 +94,7 @@ export function SheetCompositionPanel({
   columns,
   rowsMatchedOn,
   from,
+  mode = null,
   onAddToDataset,
 }: {
   columns: readonly CanonicalSheetGridColumn[]
@@ -61,9 +103,11 @@ export function SheetCompositionPanel({
 
   from: string
 
+  mode?: 'live' | 'pinned' | null
+
   onAddToDataset?: (columns: readonly CanonicalSheetGridColumn[]) => void
 }) {
-  const parts = compositionParts(columns)
+  const parts = compositionParts(columns, mode)
 
   return (
     <aside
@@ -74,18 +118,18 @@ export function SheetCompositionPanel({
         <h4>{t('notebook.sheetComposition.title')}</h4>
         <ul className="tx-made">
           {parts.map((part) => (
-            <li key={part.key} className={part.origin === 'local' ? 'loc' : ''}>
-              {part.origin === 'calculation' ? (
+            <li key={part.key} className={part.kind === 'own' ? 'loc' : ''}>
+              {part.kind === 'calculation' ? (
                 <span className="fxm">ƒx</span>
               ) : (
-                <Icon name={ORIGIN_ICON[part.origin]} size={12} />
+                <Icon name={PART_ICON[part.kind]} size={12} />
               )}
               <span>
                 <b>{part.title}</b>
                 {[part.detail, part.columns.map((c) => c.label).join(', ')]
                   .filter(Boolean)
                   .join(' · ')}
-                {part.origin === 'local' && onAddToDataset ? (
+                {part.kind === 'own' && onAddToDataset ? (
                   <button
                     type="button"
                     className="tx-add"

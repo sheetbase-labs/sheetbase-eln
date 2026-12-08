@@ -116,10 +116,37 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
     )
     .toBe('sheet')
 
+  // 1b. The default sheet is the table and its status line, nothing else, and
+  // its columns share the width instead of scrolling sideways.
+  await expect(page.getByRole('switch', { name: 'Details' })).toBeVisible()
+  await expect(
+    page.getByRole('complementary', { name: 'What this sheet is made of' }),
+  ).toHaveCount(0)
+  await expect(page.getByText('Reason for change')).toHaveCount(0)
+  await expect(page.getByText('Link data and reuse')).toHaveCount(0)
+  await expect(page.locator('[data-sheet-use-panel]')).toHaveCount(0)
+  const sideways = await page
+    .getByRole('grid')
+    .first()
+    .evaluate((grid) => {
+      let node: HTMLElement | null = grid as HTMLElement
+      let widest = 0
+      while (node && node.getAttribute('role') !== 'toolbar') {
+        widest = Math.max(widest, node.scrollWidth - node.clientWidth)
+        node = node.parentElement
+        if (node?.tagName === 'MAIN') break
+      }
+
+      return widest
+    })
+  expect(sideways).toBeLessThanOrEqual(3)
+
   // 2. The panel says what a scientist can do, with one action each, and none
   // of the old layout vocabulary.
   await page.getByRole('button', { name: 'More sheet tools' }).click()
-  await page.getByRole('menuitem', { name: 'Details', exact: true }).click()
+  await page
+    .getByRole('menuitem', { name: 'Reuse or link this sheet…' })
+    .click()
   const panel = page.locator('[data-sheet-use-panel]')
   await expect(panel).toContainText('What do you want to do with this sheet?')
   await expect(panel.getByRole('button', { name: 'Chart' })).toBeVisible()
@@ -137,8 +164,9 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
   ])
     await expect(page.getByText(jargon)).toHaveCount(0)
 
-  // The sheet's own "Made of" panel sits under a narrow sheet, not beside it
-  // squeezing the columns.
+  // Details is a switch in the sheet header; it opens the "Made of" panel, which
+  // sits under a narrow sheet rather than squeezing the columns.
+  await page.getByRole('switch', { name: 'Details' }).click()
   const grid = page.getByRole('grid').first()
   const aside = page.getByRole('complementary', {
     name: 'What this sheet is made of',
@@ -147,6 +175,12 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
   const gridBox = await grid.boundingBox()
   const asideBox = await aside.boundingBox()
   expect(asideBox?.y ?? 0).toBeGreaterThan(gridBox?.y ?? 0)
+  await expect(aside).toContainText('This experiment')
+  await expect(aside).toContainText('Sample, Titre, Viability')
+  await expect(
+    aside.getByRole('button', { name: 'Add to dataset…' }),
+  ).toBeVisible()
+  await expect(aside).toContainText('The sheet’s own rows')
 
   // 3. The side panel holds the names section in Properties and never scrolls
   // sideways.

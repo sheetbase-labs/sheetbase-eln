@@ -3,6 +3,7 @@ import {
   RouterProvider,
   createMemoryHistory,
   createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
@@ -338,17 +339,29 @@ describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
     revisions.mockRestore()
   })
 
-  it('leaves Properties to the record when no cell is selected', () => {
+  it('leaves Properties to the record when no cell is selected', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
 
+    const root = createRootRouteWithContext<{ auth: null }>()({
+      component: () => (
+        <NotebookInspector record={record} links={[]} linksLoading={false} />
+      ),
+    })
+
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ['/'] }),
+      context: { auth: null },
+    })
+
     render(
       <QueryClientProvider client={queryClient}>
-        <NotebookInspector record={record} links={[]} linksLoading={false} />
+        <RouterProvider router={router} />
       </QueryClientProvider>,
     )
-    expect(screen.getByText('EXP-2025-0001')).toBeTruthy()
+    expect(await screen.findByText('EXP-2025-0001')).toBeTruthy()
     expect(screen.queryByText('Selected cell')).toBeNull()
     expect(screen.queryByText('Validation')).toBeNull()
   })

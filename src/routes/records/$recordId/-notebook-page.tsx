@@ -5,6 +5,7 @@ import { RecordBodySkeleton } from '#/components/ui/page-skeleton'
 import { NOTEBOOK_STRUCTURE_SCOPE } from '#/lib/notebook-structure-scope'
 import { ObjectLink } from '#/components/ui/object-link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchMyProjectPermissions } from '#/lib/workspace-access'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   getRouteApi,
@@ -217,6 +218,7 @@ import {
   PinnedRelationshipPanel,
   RelationshipPanel,
 } from '#/components/knowledge/relationship-panel'
+import { RecordAliases } from '#/components/record-page/record-aliases'
 import { RecordLineageSection } from '#/components/knowledge/record-lineage-section'
 import { requiredSectionChecklist, validateBlock } from '#/lib/blocks'
 import type { ActionBlockContext } from '#/lib/notebook-action-blocks'
@@ -558,6 +560,21 @@ function useNotebookPageModel(
 
   const navigate = useNavigate()
 
+  const projectPermissions = useQuery({
+    queryKey: ['workspace', 'my-project-permissions-map'],
+    queryFn: () => fetchMyProjectPermissions(notebookDataClient),
+    staleTime: 60_000,
+  })
+
+  const recordProjectId = record?.projectId ?? null
+
+  // Only a loaded answer can take editing away, so the page never flickers
+  // read-only while it waits. Records outside a project follow the role alone.
+  const projectEditable =
+    !recordProjectId ||
+    !projectPermissions.data ||
+    projectPermissions.data.get(recordProjectId)?.can_edit === true
+
   const shellContext = {
     workspace: context.workspace ? { name: context.workspace.name } : null,
     user: { name: context.user.name, email: context.user.email },
@@ -571,6 +588,7 @@ function useNotebookPageModel(
     ...parts,
     project,
     record,
+    projectEditable,
     sequences,
     blocks,
     links,
@@ -688,6 +706,7 @@ function notebookReadyPage(
     loadSampleSummary,
     project,
     record,
+    projectEditable,
     sequences,
     blocks,
     partsView,
@@ -770,7 +789,9 @@ function notebookReadyPage(
     )
 
   const canWrite =
-    hasCapability(workspaceRole, 'record.create') && !readingForReview
+    hasCapability(workspaceRole, 'record.create') &&
+    !readingForReview &&
+    projectEditable
 
   const displayRecord =
     historicalRevisionId && historicalRevisionQuery.data
@@ -4216,6 +4237,7 @@ function notebookProperties({
               from this record at a bounded depth. Historical revisions show
               pinned evidence only, so the live traversal stays hidden there. */}
       {isHistorical ? null : <RecordLineageSection recordId={record.id} />}
+      {isHistorical ? null : <RecordAliases recordId={record.id} />}
 
       <InspectorSection title={t('notebook.notebookPage.filesTitle')}>
         <FileList items={fileItems} />

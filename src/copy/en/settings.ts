@@ -2094,8 +2094,7 @@ export const settings = {
     },
     index: {
       help: 'Help',
-      guidesSheetbaseRelease:
-        'Guides for Sheetbase {version}, the release running in this workspace.',
+      guidesSheetbaseRelease: 'Short guides to everyday work in Sheetbase.',
       searchHelp: 'Search help',
       searchHelpEPlaceholder: 'Search help, e.g. amendment, snapshot, import',
       results: 'Results for “{q}”',

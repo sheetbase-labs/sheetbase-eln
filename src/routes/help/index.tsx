@@ -16,7 +16,6 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { Section } from '#/components/ui/layout'
 import { Icon } from '#/components/icons'
 import { Dot } from '#/components/ui/status'
-import { useHelp } from '#/lib/help'
 import { CATEGORY_TONES } from '#/lib/record-workflows'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
@@ -41,7 +40,6 @@ function HelpCentre() {
     .inScope('global')
     .filter((definition) => !definition.id.startsWith('go-'))
 
-  const help = useHelp()
   const workflow = useRecordWorkflow('experiment')
   const [query, setQuery] = useState(q)
   const term = q.trim().toLowerCase()
@@ -51,8 +49,6 @@ function HelpCentre() {
         `${a.title} ${a.summary} ${a.terms}`.toLowerCase().includes(term),
       )
     : []
-
-  const version = help?.release.version ?? 'this release'
 
   const flow = workflow.data
     ? [...workflow.data.statuses]
@@ -71,7 +67,7 @@ function HelpCentre() {
             {t('settings.help.index.help')}
           </h1>
           <p className="m-0 mt-0.5 text-body text-fg-muted">
-            {t('settings.help.index.guidesSheetbaseRelease', { version })}
+            {t('settings.help.index.guidesSheetbaseRelease')}
           </p>
           <form
             role="search"
@@ -291,9 +287,6 @@ function HelpCentre() {
             <h2 className="font-sans text-label font-semibold">
               {t('settings.help.index.support')}
             </h2>
-            <span className="text-fg-muted">
-              {t('settings.help.index.contactServiceDesk')}
-            </span>
             <a href="#support">{t('settings.help.index.contactSupport')}</a>
           </section>
         </aside>

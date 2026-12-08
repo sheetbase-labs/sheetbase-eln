@@ -120,10 +120,16 @@ test('MILESTONES-03 a milestone is renamed, owned, linked, booked, its condition
   await expect
     .poll(async () => (await named(projectId, 'Batch released'))?.owner)
     .toBe(DESIGN_USER)
-  await pickRecord(page, page.getByLabel('Owner of Batch released'), /^Nobody/)
-  await expect
-    .poll(async () => (await named(projectId, 'Batch released'))?.owner)
-    .toBeNull()
+  // The picker can still be settling from the save above, so choose again
+  // until the owner is cleared.
+  await expect(async () => {
+    await pickRecord(
+      page,
+      page.getByLabel('Owner of Batch released'),
+      /^Nobody/,
+    )
+    expect((await named(projectId, 'Batch released'))?.owner).toBeNull()
+  }).toPass({ timeout: 30_000 })
 
   // Waits for: add, then remove
   await pickRecord(

@@ -143,6 +143,19 @@ export function checksGateReason(gate: ReviewChecksGate): string | null {
   return null
 }
 
+/**
+ * Approving is signing, and a reviewer can only sign once their signature is
+ * certified. Until it is, say so on the button instead of leaving it dead.
+ */
+export function certificationGateReason(input: {
+  loaded: boolean
+  certified: boolean
+}): string | null {
+  return input.loaded && !input.certified
+    ? t('projects.revisionPage.checks.gateCertify')
+    : null
+}
+
 export interface StepperState {
   [step: string]: ApprovalStepStatus
 }

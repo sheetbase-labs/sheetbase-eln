@@ -143,6 +143,7 @@ import {
 import {
   buildApprovalSteps,
   buildStepperState,
+  certificationGateReason,
   checksGateReason,
   commentTargetLabel,
   renderError,
@@ -381,7 +382,13 @@ function ReviewWorkspace({
         permission={permission}
         integrityDigest={integrityDigest}
         draftCommentCount={commentDrafts.count}
-        approveBlockedReason={checksGateReason(checksGate)}
+        approveBlockedReason={
+          checksGateReason(checksGate) ??
+          certificationGateReason({
+            loaded: state.signing.certifications.isSuccess,
+            certified: state.signing.certificationCurrent,
+          })
+        }
         onApproveAndSign={approveAndSign.onApproveAndSign}
         openDecision={search.decide}
         openRequest={requestChangesAsk}

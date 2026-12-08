@@ -1,6 +1,6 @@
 import { t } from '#/copy'
 import { useState } from 'react'
-import type { Dispatch, SetStateAction } from 'react'
+import type { ComponentProps, Dispatch, SetStateAction } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
@@ -51,6 +51,7 @@ export function NotebookSheetBlock({
   readOnly = false,
   frozenEvidence,
   onCellSelectionChange,
+  onChart,
 }: {
   block: NotebookBlock
   record: NotebookRecord
@@ -59,6 +60,8 @@ export function NotebookSheetBlock({
   frozenEvidence?: FrozenSheetEvidence | null
 
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
+
+  onChart?: ComponentProps<typeof CanonicalSheetWorkspace>['onChart']
 }) {
   if (frozenEvidence) {
     return <FrozenSheetEvidencePanel evidence={frozenEvidence} />
@@ -89,6 +92,7 @@ export function NotebookSheetBlock({
       recordId={record.id}
       readOnly={readOnly}
       onCellSelectionChange={onCellSelectionChange}
+      onChart={onChart}
     />
   )
 }
@@ -590,12 +594,14 @@ function NotebookInstanceSheetEmbed({
   recordId,
   readOnly,
   onCellSelectionChange,
+  onChart,
 }: {
   instanceId: string
   projectId: string | null
   recordId: string
   readOnly: boolean
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
+  onChart?: ComponentProps<typeof CanonicalSheetWorkspace>['onChart']
 }) {
   const instance = useQuery({
     queryKey: ['sheet-instance', instanceId],
@@ -659,6 +665,7 @@ function NotebookInstanceSheetEmbed({
             unsyncedCellState(rowId, columnId)
           }
           onCellSelectionChange={onCellSelectionChange}
+          onChart={onChart}
           heading={
             <h3
               className="truncate text-body font-semibold text-fg"

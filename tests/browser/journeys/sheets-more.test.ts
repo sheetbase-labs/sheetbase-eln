@@ -142,10 +142,10 @@ test('DATA-11 a sheet with local columns only is told how to keep its data', asy
   await sheetFromPaste(page)
   await showDetails(page)
   await page
-    .getByRole('button', { name: 'Link data and reuse this sheet' })
+    .getByRole('button', { name: 'More options' })
     .click()
-  await page.getByLabel('Dataset name').fill(uniqueName('Kept readings'))
-  await page.getByRole('button', { name: 'Preview' }).last().click()
+  await page.getByLabel('Name for the dataset').fill(uniqueName('Kept readings'))
+  await page.getByRole('button', { name: 'Check first' }).last().click()
 
   await expect(page.getByRole('alert')).toContainText(
     'add a column to a dataset',
@@ -158,11 +158,11 @@ test('DATA-12 a sheet with no reference column is told why it cannot become a de
   await sheetFromPaste(page)
   await showDetails(page)
   await page
-    .getByRole('button', { name: 'Link data and reuse this sheet' })
+    .getByRole('button', { name: 'More options' })
     .click()
-  await page.getByLabel('Layout key').fill(`journey_${Date.now().toString(36)}`)
-  await page.getByLabel('Layout name').fill(uniqueName('Plate layout'))
-  await page.getByRole('button', { name: 'Extract draft' }).click()
+  await page.getByLabel('Template code').fill(`journey_${Date.now().toString(36)}`)
+  await page.getByLabel('Template name').fill(uniqueName('Plate layout'))
+  await page.getByRole('button', { name: 'Save template as draft' }).click()
   await expect(page.getByRole('alert')).toContainText(
     'add a column to a dataset',
   )

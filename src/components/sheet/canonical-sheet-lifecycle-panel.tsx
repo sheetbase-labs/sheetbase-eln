@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Icon } from '#/components/icons'
+import type { IconName } from '#/components/icons'
 
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -637,26 +638,71 @@ function useCanonicalSheetLifecycle({
   }
 }
 
-export function CanonicalSheetLifecyclePanel(
-  props: Parameters<typeof useCanonicalSheetLifecycle>[0],
-) {
+export interface SheetUseAction {
+  available: boolean
+  run: () => void
+  pending: boolean
+}
+
+export function CanonicalSheetLifecyclePanel({
+  chart,
+  dataset,
+  ...props
+}: Parameters<typeof useCanonicalSheetLifecycle>[0] & {
+  chart: SheetUseAction
+  dataset: SheetUseAction
+}) {
   const controller = useCanonicalSheetLifecycle(props)
 
   const { open, setOpen, upgradeAvailability, confirmation, setConfirming } =
     controller
 
   return (
-    <div className="border-t px-2 py-2">
-      <div className="flex items-center gap-2">
+    <div className="border-t px-3 py-3" data-sheet-use-panel>
+      <h4 className="text-body font-semibold text-fg">
+        {t('notebook.canonicalSheetLifecyclePanel.useTitle')}
+      </h4>
+      <ul className="m-0 mt-2 grid list-none gap-2 p-0 @2xl:grid-cols-3">
+        {chart.available ? (
+          <UseAction
+            title={t('notebook.canonicalSheetLifecyclePanel.chartTitle')}
+            hint={t('notebook.canonicalSheetLifecyclePanel.chartHint')}
+            action={t('notebook.canonicalSheetLifecyclePanel.chartAction')}
+            icon="chart"
+            disabled={chart.pending}
+            onClick={chart.run}
+          />
+        ) : null}
+        {dataset.available ? (
+          <UseAction
+            title={t('notebook.canonicalSheetLifecyclePanel.datasetTitle')}
+            hint={t('notebook.canonicalSheetLifecyclePanel.datasetHint')}
+            action={t('notebook.canonicalSheetLifecyclePanel.datasetAction')}
+            icon="database"
+            disabled={dataset.pending}
+            onClick={dataset.run}
+          />
+        ) : null}
+        <UseAction
+          title={t('notebook.canonicalSheetLifecyclePanel.templateTitle')}
+          hint={t('notebook.canonicalSheetLifecyclePanel.templateHint')}
+          action={t('notebook.canonicalSheetLifecyclePanel.templateAction')}
+          icon="copy"
+          disabled={controller.publishExtracted.isPending}
+          onClick={() => setConfirming('extract-publish')}
+        />
+      </ul>
+      <div className="mt-2 flex items-center gap-2">
         <Button
           type="button"
           size="sm"
           variant="quiet"
+          aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
           {open
-            ? t('notebook.canonicalSheetLifecyclePanel.hideSourcesAndReuse')
-            : t('notebook.canonicalSheetLifecyclePanel.sourcesExtractUpgrade')}
+            ? t('notebook.canonicalSheetLifecyclePanel.hideMoreOptions')
+            : t('notebook.canonicalSheetLifecyclePanel.moreOptions')}
         </Button>
         {upgradeAvailability.status === 'upgrade-available' &&
         upgradeAvailability.latestVersion ? (
@@ -704,6 +750,42 @@ export function CanonicalSheetLifecyclePanel(
   )
 }
 
+function UseAction({
+  title,
+  hint,
+  action,
+  icon,
+  disabled,
+  onClick,
+}: {
+  title: string
+  hint: string
+  action: string
+  icon: IconName
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <li className="flex flex-col gap-2 rounded-md border border-border p-3">
+      <div className="min-w-0">
+        <p className="m-0 text-body font-medium text-fg">{title}</p>
+        <p className="m-0 mt-0.5 text-label text-fg-muted">{hint}</p>
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        icon={icon}
+        className="mt-auto self-start"
+        disabled={disabled}
+        onClick={onClick}
+      >
+        {action}
+      </Button>
+    </li>
+  )
+}
+
 function LifecycleContent({
   controller,
 }: {
@@ -729,7 +811,6 @@ function LifecycleContent({
     extractName,
     setExtractName,
     extract,
-    publishExtracted,
     upgradePreview,
     upgrade,
     materializeName,
@@ -887,15 +968,6 @@ function LifecycleContent({
             onClick={() => extract.mutate()}
           >
             {t('notebook.canonicalSheetLifecyclePanel.extractDraft')}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={publishExtracted.isPending}
-            onClick={() => setConfirming('extract-publish')}
-          >
-            {t('notebook.canonicalSheetLifecyclePanel.extractAndPublish')}
           </Button>
           <Button
             type="button"

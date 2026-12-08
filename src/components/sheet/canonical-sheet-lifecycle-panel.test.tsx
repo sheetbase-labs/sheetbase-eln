@@ -198,6 +198,8 @@ async function renderPanel(
       }}
       client={createDataClient(fetcher)}
       onInstance={vi.fn()}
+      chart={{ available: true, run: vi.fn(), pending: false }}
+      dataset={{ available: false, run: vi.fn(), pending: false }}
     />,
   )
 
@@ -216,10 +218,10 @@ describe('CanonicalSheetLifecyclePanel', () => {
     })
 
     const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'More options' }))
     await user.click(
-      screen.getByRole('button', { name: 'Link data and reuse this sheet' }),
+      screen.getByRole('button', { name: 'Save template as draft' }),
     )
-    await user.click(screen.getByRole('button', { name: 'Extract draft' }))
     await screen.findByRole('link', { name: 'Review sheet layout' })
     expect(selections[0]).toMatchObject({
       bindings: configuration.bindings.map((binding) => ({
@@ -240,11 +242,11 @@ describe('CanonicalSheetLifecyclePanel', () => {
   it('takes an extracted Definition directly to its governed configuration', async () => {
     const { calls } = await renderPanel()
     const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.type(screen.getByLabelText('Template code'), 'assay_results')
     await user.click(
-      screen.getByRole('button', { name: 'Link data and reuse this sheet' }),
+      screen.getByRole('button', { name: 'Save template as draft' }),
     )
-    await user.type(screen.getByLabelText('Layout key'), 'assay_results')
-    await user.click(screen.getByRole('button', { name: 'Extract draft' }))
 
     const link = await screen.findByRole('link', {
       name: 'Review sheet layout',
@@ -290,9 +292,7 @@ describe('CanonicalSheetLifecyclePanel', () => {
   it('writes no Dataset until the confirmation is accepted, and none on cancel', async () => {
     const { calls } = await renderPanel()
     const user = userEvent.setup()
-    await user.click(
-      screen.getByRole('button', { name: 'Link data and reuse this sheet' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'More options' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(calls).not.toContain('preview_sheet_materialization')
@@ -306,9 +306,7 @@ describe('CanonicalSheetLifecyclePanel', () => {
     const { queryClient } = await renderPanel()
     queryClient.setQueryData(['dataset-explorer-summaries', 'other-view'], [])
     const user = userEvent.setup()
-    await user.click(
-      screen.getByRole('button', { name: 'Link data and reuse this sheet' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'More options' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
@@ -329,12 +327,8 @@ describe('CanonicalSheetLifecyclePanel', () => {
   it('publishes no Definition until the extract-and-publish confirmation is accepted', async () => {
     const { calls } = await renderPanel()
     const user = userEvent.setup()
-    await user.click(
-      screen.getByRole('button', { name: 'Link data and reuse this sheet' }),
-    )
-    await user.click(
-      screen.getByRole('button', { name: 'Extract and publish' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.click(screen.getByRole('button', { name: 'Save as template' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(calls).not.toContain('extract_sheet_definition_draft')
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -346,19 +340,15 @@ describe('CanonicalSheetLifecyclePanel', () => {
     const { calls, queryClient } = await renderPanel()
     queryClient.setQueryData(['sheet-definition-versions', 'definition-1'], [])
     const user = userEvent.setup()
-    await user.click(
-      screen.getByRole('button', { name: 'Link data and reuse this sheet' }),
-    )
-    await user.click(
-      screen.getByRole('button', { name: 'Extract and publish' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.click(screen.getByRole('button', { name: 'Save as template' }))
     expect(
       queryClient.getQueryState(['sheet-definition-versions', 'definition-1'])
         ?.isInvalidated,
     ).toBe(false)
     const dialog = await screen.findByRole('alertdialog')
     await user.click(
-      within(dialog).getByRole('button', { name: 'Extract and publish' }),
+      within(dialog).getByRole('button', { name: 'Save as template' }),
     )
     await waitFor(() =>
       expect(

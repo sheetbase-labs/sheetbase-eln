@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
-import type { ChartColumn, ChartRow } from './chart-spec'
+import { CHART_SPEC_VERSION } from './chart-spec'
+import type { ChartColumn, ChartRow, ChartSpec, ChartType } from './chart-spec'
 import { CHART_ROW_ID_KEY } from './visualisation-pipeline'
 import {
   fetchSheetInstances,
@@ -22,6 +23,17 @@ export interface ChartSheetSource {
 export interface ChartSheetData {
   source: ChartSheetSource
   rows: ChartRow[]
+}
+
+const jsonRecord = z.record(z.string(), z.json())
+
+const unitMetadata = z.object({ symbol: z.string().optional() }).catch({})
+
+/** The axis unit, left out entirely when the column has none. */
+function unitField(unit: ChartColumn['unit']): { unit?: string } {
+  const { symbol } = unitMetadata.parse(unit)
+
+  return symbol === undefined ? {} : { unit: symbol }
 }
 
 const numberText = z
@@ -145,4 +157,73 @@ export async function fetchChartSheetData(
   const wire = rows.at(0)
 
   return wire === undefined ? null : sheetChartData(sheetInstanceFromWire(wire))
+}
+
+export function chartSpecForColumns(
+  datasetId: string,
+  type: ChartType,
+  columns: ChartColumn[],
+): ChartSpec {
+  const numbers = columns.filter(
+    (column) =>
+      column.logicalType === 'integer' || column.logicalType === 'decimal',
+  )
+
+  const [xCol, yCol] =
+    numbers.length >= 2
+      ? numbers
+      : [columns.at(0), columns.at(1) ?? columns.at(0)]
+
+  return {
+    specVersion: CHART_SPEC_VERSION,
+    type,
+    datasets: [{ datasetId }],
+    fields: {
+      x: xCol ? { fieldId: xCol.id } : null,
+      y: yCol ? { fieldId: yCol.id } : { fieldId: '' },
+      series: null,
+      color: null,
+      size: null,
+      facet: null,
+    },
+    filters: [],
+    transformations: [],
+    typeParams: {},
+    display: {
+      axes: {
+        x: {
+          label: xCol?.label ?? 'x',
+          scale: 'linear',
+          ...unitField(xCol?.unit),
+        },
+        y: {
+          label: yCol?.label ?? 'y',
+          scale: 'linear',
+          ...unitField(yCol?.unit),
+        },
+      },
+      series: [],
+      legend: { visible: true },
+    },
+    overlays: { errorBars: null },
+  }
+}
+
+/** A chart block for a notebook sheet: plots its first two number columns. */
+export function sheetChartBlockPayload(instance: SheetInstance) {
+  const spec = chartSpecForColumns(
+    instance.id,
+    'line',
+    sheetChartColumns(instance),
+  )
+
+  const payload = {
+    title: instance.name,
+    spec: {
+      ...spec,
+      datasets: [{ datasetId: instance.id, sourceKind: 'sheet' }],
+    },
+  }
+
+  return jsonRecord.parse(payload)
 }

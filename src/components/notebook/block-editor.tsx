@@ -1,5 +1,8 @@
 import { rich, t } from '#/copy'
-import { fetchChartSheetSources } from '#/lib/chart-sheet-source'
+import {
+  chartSpecForColumns,
+  fetchChartSheetSources,
+} from '#/lib/chart-sheet-source'
 import type { ChartSheetSource } from '#/lib/chart-sheet-source'
 import type { CanonicalDatasetSource } from '#/lib/chart-data'
 import { chartTypePatch } from '#/lib/chart-type-patch'
@@ -108,12 +111,7 @@ import { readAnnotations, withAnnotations } from '#/lib/image-annotations'
 import { validateFileForUpload } from '#/lib/file-attach'
 import { formatFileSize } from '#/lib/format-numbers'
 import { FILE_MAX_BYTES, isInlinePreviewableImage } from '#/lib/file-policy'
-import {
-  AXIS_SCALES,
-  CHART_SPEC_VERSION,
-  CHART_TYPES,
-  HEATMAP_AGGREGATES,
-} from '#/lib/chart-spec'
+import { AXIS_SCALES, CHART_TYPES, HEATMAP_AGGREGATES } from '#/lib/chart-spec'
 import type { AnalysisBlockPayload } from '#/lib/analysis-block'
 import { validateAnalysisBlockPayload } from '#/lib/analysis-block'
 import { PipelineOutputBlockEditor } from './pipeline-output-block-editor'
@@ -133,7 +131,6 @@ import {
 } from '#/lib/analysis-definitions-data'
 import type {
   ChartBlockPayload,
-  ChartColumn,
   ChartSpec,
   ChartType,
   AxisScale,
@@ -2729,7 +2726,7 @@ function useChartDraft({
         ?.columns ??
       []
 
-    const next = chartSpecForDataset(datasetId, spec?.type ?? 'line', col)
+    const next = chartSpecForColumns(datasetId, spec?.type ?? 'line', col)
 
     a.setDraft({
       ...draft,
@@ -3207,56 +3204,6 @@ function ChartTypeParameters({
   )
 }
 
-function chartSpecForDataset(
-  datasetId: string,
-  type: ChartType,
-  columns: ChartColumn[],
-): ChartSpec {
-  const numbers = columns.filter(
-    (column) =>
-      column.logicalType === 'integer' || column.logicalType === 'decimal',
-  )
-
-  const [xCol, yCol] =
-    numbers.length >= 2
-      ? numbers
-      : [columns.at(0), columns.at(1) ?? columns.at(0)]
-
-  return {
-    specVersion: CHART_SPEC_VERSION,
-    type,
-    datasets: [{ datasetId }],
-    fields: {
-      x: xCol ? { fieldId: xCol.id } : null,
-      y: yCol ? { fieldId: yCol.id } : { fieldId: '' },
-      series: null,
-      color: null,
-      size: null,
-      facet: null,
-    },
-    filters: [],
-    transformations: [],
-    typeParams: {},
-    display: {
-      axes: {
-        x: {
-          label: xCol?.label ?? 'x',
-          scale: 'linear',
-          unit: unitMetadata.parse(xCol?.unit).symbol,
-        },
-        y: {
-          label: yCol?.label ?? 'y',
-          scale: 'linear',
-          unit: unitMetadata.parse(yCol?.unit).symbol,
-        },
-      },
-      series: [],
-      legend: { visible: true },
-    },
-    overlays: { errorBars: null },
-  }
-}
-
 function useChartPreview(draft: ChartBlockPayload) {
   const spec = draft.spec ?? null
   const frozen = draft.frozen ?? null
@@ -3336,8 +3283,6 @@ function bindingValue(binding: { fieldId: string } | null | undefined): string {
 function parseBinding(v: string): { fieldId: string } | null {
   return v ? { fieldId: v } : null
 }
-
-const unitMetadata = z.object({ symbol: z.string().optional() }).catch({})
 
 function PlateMapBlockEditor({
   block,

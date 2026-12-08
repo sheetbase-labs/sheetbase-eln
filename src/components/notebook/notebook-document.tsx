@@ -1842,6 +1842,9 @@ function NotebookBuiltInBlockBody({
         record={record}
         readOnly={isReadOnly}
         onCellSelectionChange={onCellSelectionChange}
+        onChart={(payload) =>
+          void notebook.handleInsert('chart', block.id, { payload })
+        }
         frozenEvidence={
           frozenSheetEvidence
             ? (frozenSheetEvidence.get(block.id) ?? null)

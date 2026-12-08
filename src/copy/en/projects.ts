@@ -993,8 +993,7 @@ export const projects = {
     system: 'System',
     label: 'Record history',
     title: 'Complete history',
-    description:
-      'Creation, edits, submissions, comments, checks, signatures and amendments — in the order they happened.',
+    description: 'Everything that happened to this record, in order.',
     refreshing: 'Refreshing…',
     loadFailed: 'Couldn’t load the record history',
     revision: 'Revision {id}…',
@@ -3440,14 +3439,14 @@ export const projects = {
       superseded: 'Superseded',
     },
     commentTargets: {
-      revision: 'the whole revision',
-      block: 'a block in the frozen revision',
-      table_region: 'a region of a scientific table',
-      diff: 'a change in this comparison',
+      revision: 'the whole submission',
+      block: 'this block',
+      table_region: 'part of this table',
+      diff: 'this change',
       record: 'the whole notebook',
-      sheet_cell: 'a frozen sheet cell',
-      sheet_row: 'a frozen sheet row',
-      sheet_range: 'a frozen sheet range',
+      sheet_cell: 'this cell',
+      sheet_row: 'this row',
+      sheet_range: 'these cells',
     },
     breadcrumbs: {
       home: 'Home',
@@ -3577,16 +3576,15 @@ export const projects = {
       requestChanges: 'Request changes',
       reject: 'Reject',
       withdraw: 'Withdraw',
-      title: '{label} this review?',
-      outcome:
-        'The submission will move to “{state}”. This can’t be undone from the workspace.',
+      title: '{label}?',
+      outcome: 'Its status becomes “{state}”. This can’t be undone.',
       returnDrafts: {
-        one: 'This return sends your {count} draft comment to the author; they become visible on the revision and must be resolved before it can be resubmitted.',
+        one: 'Your {count} draft comment goes to the author with this. They resolve it before submitting again.',
         other:
-          'This return sends your {count} draft comments to the author; they become visible on the revision and must be resolved before it can be resubmitted.',
+          'Your {count} draft comments go to the author with this. They resolve them before submitting again.',
       },
-      approveNote: 'Optional note for the audit trail…',
-      otherNote: 'Explain the reason for the audit trail…',
+      approveNote: 'Add a note. Optional.',
+      otherNote: 'Say why. The author sees it.',
       noteLabel: '{label} note',
       cancel: 'Cancel',
       submitting: 'Submitting…',
@@ -3654,7 +3652,7 @@ export const projects = {
       checksNotPassed:
         'Signing requires this revision’s review checks to have passed for its digest. Run the checks and resolve any blocking failures first.',
       unavailable: 'Signing isn’t available for you on this revision.',
-      requestWitnessLabel: 'Request a witness for this frozen revision',
+      requestWitnessLabel: 'Ask someone to witness this version',
       witnessesFailed:
         'The members who may witness couldn’t be loaded, so nobody can be asked. Reload the review to try again.',
       witnessesLoading: 'Loading the members who may witness…',
@@ -3671,7 +3669,7 @@ export const projects = {
     },
     evidenceExport: {
       title: 'Evidence export',
-      body: 'Download a deterministic evidence package (ZIP): machine-readable JSON, frozen sheet grids as CSV, the pinned file manifest and a sha256 checksum list. Submitted revisions are immutable; the package never changes after download-time content is captured.',
+      body: 'The submitted record as a ZIP: its data, sheets and a checksum list.',
       download: 'Download evidence package (ZIP)',
     },
     amendment: {
@@ -3696,13 +3694,13 @@ export const projects = {
     onlyTheOriginalSubmitterMay:
       'Only the original submitter may withdraw this review.',
     returnsTheSubmissionToThe:
-      'Returns the submission to the author with your note. The revision isn’t approved; a new revision must be submitted to resume review.',
+      'Returns the submission to the author with your note. They fix it and submit it again.',
     closesTheReviewAsRejected:
-      'Closes the review as rejected. The revision isn’t approved and can’t be re-activated; a new revision must be submitted if changes are wanted.',
+      'Rejects this submission for good. The author would have to submit a new version.',
     approvesTheRevisionThisIs:
       'You are approving the version that was submitted. Next you can sign it, which locks the notebook.',
     withdrawsTheSubmissionFromReview:
-      'Withdraws the submission from review. The revision remains visible in history but is no longer active; a new revision must be submitted to resume.',
+      'Withdraws the submission from review. It stays in the history. Submit again to resume.',
   },
   reviewNextStep: {
     theAssignedReviewers: 'the assigned reviewers',

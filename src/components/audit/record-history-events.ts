@@ -124,14 +124,26 @@ function detailPhrase(event: TimelineEventWire): string {
       return ''
     }
 
-    case 'revision':
-      return wireText(event.reason)
+    case 'revision': {
+      const reason = wireText(event.reason)
+
+      return reason === 'submit' ? '' : reason
+    }
+
     case 'submission':
-      return wireText(event.state)
+      return ''
     case 'decision':
       return words(wireText(event.decision))
-    case 'check':
-      return wireText(event.overallStatus)
+    case 'check': {
+      const status = wireText(event.overallStatus)
+
+      return status === 'pass'
+        ? 'passed'
+        : status === 'fail'
+          ? 'failed'
+          : status
+    }
+
     case 'signature':
       return wireText(event.signatureMeaning)
     case 'comment':

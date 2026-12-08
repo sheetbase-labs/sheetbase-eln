@@ -956,7 +956,7 @@ test('controlled author submission certifies and signs atomically through the re
   await page
     .getByRole('menuitem', { name: 'Workflow, witness and signatures' })
     .click()
-  const picker = page.getByLabel('Request a witness for this frozen revision')
+  const picker = page.getByLabel('Ask someone to witness this version')
   await pickPerson(page, picker, verifier)
 
   await expect(

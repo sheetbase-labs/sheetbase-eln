@@ -510,7 +510,7 @@ describe('ActionButtons — confirmation consequence text', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(
-      within(dialog).getByText(/Closes the review as rejected/),
+      within(dialog).getByText(/Rejects this submission for good/),
     ).toBeTruthy()
   })
 
@@ -770,7 +770,7 @@ describe('witness picker effective project authority', () => {
       const user = userEvent.setup()
 
       const picker = await screen.findByLabelText(
-        'Request a witness for this frozen revision',
+        'Ask someone to witness this version',
       )
 
       // SAFETY: the labelled control is the witness picker, which renders as a `<button>`; the assertion lets the suite read its `disabled` property.
@@ -788,7 +788,7 @@ describe('witness picker effective project authority', () => {
       await user.keyboard('{Escape}')
       await choose(
         user,
-        'Request a witness for this frozen revision',
+        'Ask someone to witness this version',
         /Unreadable admin/,
       )
       expect((await screen.findByRole('alert')).textContent).toContain(
@@ -800,11 +800,7 @@ describe('witness picker effective project authority', () => {
         'is_workspace_writer',
         'signature_witness_candidates',
       ])
-      await choose(
-        user,
-        'Request a witness for this frozen revision',
-        /View only/,
-      )
+      await choose(user, 'Ask someone to witness this version', /View only/)
       expect(screen.queryByRole('alert')).toBeNull()
       expect(isDisabled('Request witness')).toBe(false)
     } finally {
@@ -871,18 +867,14 @@ describe('witness picker effective project authority', () => {
       const user = userEvent.setup()
 
       const picker = await screen.findByLabelText(
-        'Request a witness for this frozen revision',
+        'Ask someone to witness this version',
       )
 
       // SAFETY: the labelled control is the witness picker, which renders as a `<button>`; the assertion lets the suite read its `disabled` property.
       await waitFor(() =>
         expect((picker as HTMLButtonElement).disabled).toBe(false),
       )
-      await choose(
-        user,
-        'Request a witness for this frozen revision',
-        /View only/,
-      )
+      await choose(user, 'Ask someone to witness this version', /View only/)
       await act(async () => {
         void queryClient.invalidateQueries({
           queryKey: ['signature-witness-candidates'],
@@ -954,18 +946,14 @@ describe('witness picker effective project authority', () => {
       const user = userEvent.setup()
 
       const picker = await screen.findByLabelText(
-        'Request a witness for this frozen revision',
+        'Ask someone to witness this version',
       )
 
       // SAFETY: the labelled control is the witness picker, which renders as a `<button>`; the assertion lets the suite read its `disabled` property.
       await waitFor(() =>
         expect((picker as HTMLButtonElement).disabled).toBe(false),
       )
-      await choose(
-        user,
-        'Request a witness for this frozen revision',
-        /View only/,
-      )
+      await choose(user, 'Ask someone to witness this version', /View only/)
       expect(isDisabled('Request witness')).toBe(false)
       await act(async () => {
         await queryClient.invalidateQueries({
@@ -1060,7 +1048,9 @@ describe('REV-01.3 — return carries the draft comment count', () => {
       screen.getByRole('button', { name: 'Return with 1 comment' }),
     )
     const dialog = await screen.findByRole('alertdialog')
-    expect(within(dialog).getByText(/sends your 1 draft comment/)).toBeTruthy()
+    expect(
+      within(dialog).getByText(/Your 1 draft comment goes to the author/),
+    ).toBeTruthy()
   })
 })
 
@@ -1560,7 +1550,7 @@ describe('QA-183 — an unusable witness picker states why', () => {
       await waitFor(() =>
         expect(
           screen
-            .getByLabelText('Request a witness for this frozen revision')
+            .getByLabelText('Ask someone to witness this version')
             .hasAttribute('disabled'),
         ).toBe(true),
       )

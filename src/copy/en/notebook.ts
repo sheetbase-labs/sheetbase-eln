@@ -1349,13 +1349,8 @@ export const notebook = {
   },
   eSignDialog: {
     signingAs: 'Signing as',
-    meaning: 'Meaning',
-    whatYouSign: 'What you sign',
     versionUnavailable:
       'This version can’t be identified, so it can’t be signed',
-    submittedVersion: 'The version submitted for review',
-    versionTooltip:
-      'This signature is tied to exactly the content that was submitted. If the notebook changes afterwards, the signature stays with the version you signed.',
     time: 'Time',
     recordedAsTheTime: 'Recorded as the time you sign',
     label: 'Signing password',
@@ -1364,9 +1359,7 @@ export const notebook = {
     typeYourNameToLabel: 'Type your name to confirm',
     demoTitle: 'Demo signature',
     demoNotice:
-      'This demo has no sign-in, so typing your name signs. The signature is marked “Demo signature” and would not count as a real one.',
-    demoAssurance:
-      'In the demo, your name ties this signature to the exact reviewed version. It is not a real signature and carries no certification.',
+      'This demo has no sign-in, so typing your name signs. It wouldn’t count as a real signature.',
     signing: 'Signing…',
     sign: 'Sign',
   },

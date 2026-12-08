@@ -219,11 +219,11 @@ export function ESignDialog({
             ) : (
               <>
                 {beforeYouSign}
-                <SignatureFacts
-                  signingAs={signingAs}
-                  meaningLabel={selected.label}
-                  subject={subject}
-                />
+                {subject && !subject.digest ? (
+                  <Notice tone="bad">
+                    {t('notebook.eSignDialog.versionUnavailable')}
+                  </Notice>
+                ) : null}
                 {demo ? (
                   <Notice
                     tone="info"
@@ -276,11 +276,11 @@ export function ESignDialog({
                 <p className="m-0 text-label text-fg-muted">
                   {selected.description}
                 </p>
-                <p className="m-0 rounded-md border border-border bg-surface-muted px-2 py-1.5 text-label text-fg-muted">
-                  {demo
-                    ? t('notebook.eSignDialog.demoAssurance')
-                    : ASSURANCE_LEVEL_STATEMENT.standard}
-                </p>
+                {demo ? null : (
+                  <p className="m-0 text-label text-fg-muted">
+                    {ASSURANCE_LEVEL_STATEMENT.standard}
+                  </p>
+                )}
                 {mustConfirm ? (
                   <Field label={t('notebook.eSignDialog.typeYourNameToLabel')}>
                     <Input
@@ -311,34 +311,5 @@ export function ESignDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function SignatureFacts({
-  signingAs,
-  meaningLabel,
-  subject,
-}: Pick<ESignDialogProps, 'signingAs' | 'subject'> & { meaningLabel: string }) {
-  return (
-    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-label">
-      <dt className="text-fg-muted">{t('notebook.eSignDialog.signingAs')}</dt>
-      <dd className="m-0">{signingAs}</dd>
-      <dt className="text-fg-muted">{t('notebook.eSignDialog.meaning')}</dt>
-      <dd className="m-0 font-medium">{meaningLabel}</dd>
-      {subject ? (
-        <>
-          <dt className="text-fg-muted">
-            {t('notebook.eSignDialog.whatYouSign')}
-          </dt>
-          <dd className="m-0" title={t('notebook.eSignDialog.versionTooltip')}>
-            {!subject.digest
-              ? t('notebook.eSignDialog.versionUnavailable')
-              : t('notebook.eSignDialog.submittedVersion')}
-          </dd>
-        </>
-      ) : null}
-      <dt className="text-fg-muted">{t('notebook.eSignDialog.time')}</dt>
-      <dd className="m-0">{t('notebook.eSignDialog.recordedAsTheTime')}</dd>
-    </dl>
   )
 }

@@ -70,9 +70,10 @@ export function SignatureDialog({
         }
         description={
           <>
-            {approving ? t('projects.signDialog.approveDescription') : null}{' '}
-            {t('projects.signDialog.description')}
-            {revision.reason ? (
+            {approving
+              ? t('projects.signDialog.approveDescription')
+              : t('projects.signDialog.description')}
+            {revision.reason && revision.reason !== 'submit' ? (
               <>
                 {' '}
                 {t('projects.signDialog.reason', { reason: revision.reason })}

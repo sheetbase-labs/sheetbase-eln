@@ -1197,8 +1197,14 @@ function WorkspaceNotices({
 }) {
   const lockedOut = isLocked && !submission
 
+  // Returned, rejected and withdrawn reviews each have their own next-step
+  // panel below, so a second generic notice would only repeat it.
   const inactive =
-    state && state !== 'submitted' && state !== 'approved' && !isSuperseded
+    state &&
+    !['submitted', 'approved', 'returned', 'rejected', 'withdrawn'].includes(
+      state,
+    ) &&
+    !isSuperseded
 
   if (!lockedOut && !isSuperseded && !inactive && !noPermission) return null
 

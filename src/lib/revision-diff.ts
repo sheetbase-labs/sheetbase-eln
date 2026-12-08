@@ -121,6 +121,9 @@ const TECHNICAL_FIELDS = new Set([
   'schema_version',
   'payloadSchemaVersion',
   'payload_schema_version',
+  // The workflow moves this itself (in progress, returned, in review), so a
+  // reviewer comparing rounds gets noise, not an edit the author made.
+  'status',
 ])
 
 const MISSING = Symbol('missing revision value')

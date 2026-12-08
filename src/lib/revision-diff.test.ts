@@ -214,6 +214,15 @@ describe('diffRevisionEnvelopes', () => {
     ).toBe(true)
   })
 
+  it('does not show the workflow moving the status as an edit', () => {
+    const before = revisionFixture()
+    const after = revisionFixture()
+    before.record.status = 'in_progress'
+    after.record.status = 'returned'
+
+    expect(diffRevisionEnvelopes(before, after).unchanged).toBe(true)
+  })
+
   it('preserves native scientific values and record identity coercion', () => {
     const before = revisionFixture()
     const after = revisionFixture()

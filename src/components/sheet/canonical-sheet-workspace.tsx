@@ -438,6 +438,8 @@ function useCanonicalWorkspaceSession({
 
   const [historyOpen, setHistoryOpen] = useState(false)
 
+  const [reuse, setReuse] = useState(false)
+
   const [benchEntry, setBenchEntryState] = useState(() =>
     readSheetPreference(SHEET_BENCH_KEY),
   )
@@ -2372,6 +2374,8 @@ function useCanonicalWorkspaceSession({
     availableColumnIds,
     details,
     setDetails,
+    reuse,
+    setReuse,
     historyOpen,
     setHistoryOpen,
     benchEntry,
@@ -2660,8 +2664,15 @@ function SheetFilters({ compact = false }: { compact?: boolean }) {
 }
 
 function SheetViewSwitches() {
-  const { matrix, sheetTool, setSheetTool, showChanges, setShowChanges } =
-    useCanonicalWorkspace()
+  const {
+    matrix,
+    sheetTool,
+    setSheetTool,
+    showChanges,
+    setShowChanges,
+    details,
+    setDetails,
+  } = useCanonicalWorkspace()
 
   return (
     <>
@@ -2670,6 +2681,12 @@ function SheetViewSwitches() {
         label={t('notebook.sheetChanges.toggle')}
         title={t('notebook.sheetChanges.toggleHint')}
         onChange={setShowChanges}
+      />
+      <SheetToolbarSwitch
+        on={details}
+        label={t('notebook.sheetToolbar.details')}
+        title={t('notebook.sheetToolbar.detailsHint')}
+        onChange={setDetails}
       />
       <SheetToolbarRule />
       <SheetFilters />
@@ -2725,6 +2742,8 @@ function CanonicalWorkspaceMoreMenu({ phone }: { phone: boolean }) {
     instance,
     details,
     setDetails,
+    reuse,
+    setReuse,
     historyOpen,
     setHistoryOpen,
     showChanges,
@@ -2768,7 +2787,15 @@ function CanonicalWorkspaceMoreMenu({ phone }: { phone: boolean }) {
       ]
     : []
 
+  const reuseItem: SheetMoreItem = {
+    id: 'reuse',
+    label: t('notebook.sheetToolbar.reuse'),
+    icon: 'copy',
+    onSelect: () => setReuse(!reuse),
+  }
+
   const toolItems: SheetMoreItem[] = [
+    ...(canWrite ? [reuseItem] : []),
     {
       id: 'calculator',
       label: t('calculators.open'),
@@ -2841,7 +2868,7 @@ function CanonicalWorkspaceMoreMenu({ phone }: { phone: boolean }) {
           onSelect: () => setShowChanges(!showChanges),
         },
       ]
-    : [detailsItem]
+    : []
 
   const downloadItems: SheetMoreItem[] = [
     {
@@ -3480,6 +3507,13 @@ function CanonicalWorkspaceGridArea() {
           columns={matrix.columns}
           rowsMatchedOn={rowsMatchedOn}
           from={from}
+          mode={
+            datasetBindings.some((b) => b.policy.mode === 'live')
+              ? 'live'
+              : datasetBindings.some((b) => b.policy.mode === 'version')
+                ? 'pinned'
+                : null
+          }
           onAddToDataset={canWrite ? addToDataset : undefined}
         />
       ) : null}
@@ -3658,7 +3692,7 @@ function CanonicalWorkspaceGrid() {
             rows={sheetRows}
             annotations={commentAnnotations}
             rowHeaders
-            stretch="last"
+            stretch="all"
             height="fill"
             spareRows={canWrite ? 1 : 0}
 
@@ -4065,7 +4099,7 @@ function CanonicalWorkspaceDialogs() {
     promoteField,
     setPromoteField,
     canWrite,
-    details,
+    reuse,
   } = useCanonicalWorkspace()
 
   const chart = useChartThisSheet()
@@ -4166,7 +4200,7 @@ function CanonicalWorkspaceDialogs() {
           }}
         />
       ) : null}
-      {canWrite && details ? (
+      {canWrite && reuse ? (
         <CanonicalSheetLifecyclePanel
           instance={instance}
           chart={chart}

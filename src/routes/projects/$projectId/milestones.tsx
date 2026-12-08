@@ -21,6 +21,7 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Muted } from '#/components/ui/layout'
+import { HelpText } from '#/components/ui/help-text'
 import {
   RegistryGrid,
   bandRow,
@@ -288,7 +289,9 @@ function useMilestonePlan() {
   const project = projects.data?.find((item) => item.id === projectId) ?? null
 
   const clientLabel =
-    project?.clientCode ?? t('projects.projectMilestones.theClient')
+    project?.clientName ??
+    project?.clientCode ??
+    t('projects.projectMilestones.theClient')
 
   const milestones = useMemo(
     () =>
@@ -474,9 +477,11 @@ function useMilestonePlan() {
             {row.original.dueAt
               ? formatDay(row.original.dueAt, row.original.timezone)
               : '—'}
-            {risk?.late && row.original.dueAt
-              ? ` · ${relativeDay(row.original.dueAt)}`
-              : ''}
+            {risk?.late && row.original.dueAt ? (
+              <span className="block text-caption">
+                {relativeDay(row.original.dueAt)}
+              </span>
+            ) : null}
           </span>
         )
       },
@@ -1150,7 +1155,9 @@ function Milestones() {
                   client: clientLabel,
                 })}
           </Muted>
-          <Muted className="mb-3 block">{atRiskRule()}</Muted>
+          <Muted className="mb-3 block">
+            <HelpText>{atRiskRule()}</HelpText>
+          </Muted>
           {risks.isError ? (
             <Notice tone="warn" className="mb-3">
               {t('projects.projectMilestones.riskUnreadable')}
@@ -1672,14 +1679,14 @@ function MilestoneRiskNotice({ risk }: { risk: MilestoneRisk | undefined }) {
   if (risk?.risk === 'late')
     return (
       <Notice tone="bad" title={t('projects.projectMilestones.status.late')}>
-        {risk.riskReason}. {atRiskRule()}
+        {risk.riskReason}
       </Notice>
     )
 
   if (risk?.risk === 'at_risk')
     return (
       <Notice tone="warn" title={t('projects.projectMilestones.atRisk')}>
-        {risk.riskReason}. {atRiskRule()}
+        {risk.riskReason}
       </Notice>
     )
 

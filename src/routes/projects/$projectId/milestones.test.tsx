@@ -547,9 +547,11 @@ describe('project milestones plan', () => {
     expect(
       await screen.findByRole('radiogroup', { name: 'Timeline scale' }),
     ).toBeTruthy()
+    // The rule shows its first sentence; the rest sits behind the info button.
     expect(
-      screen.getAllByText(/At risk means due within 14 days/).length,
+      screen.getAllByText(/Late means the due date has passed\./).length,
     ).toBeGreaterThan(0)
+    expect(screen.queryByText(/At risk means due within 14 days/)).toBeNull()
     expect(
       screen.getByText(/Next date CL-017 sees: TFF and polish defined/),
     ).toBeTruthy()

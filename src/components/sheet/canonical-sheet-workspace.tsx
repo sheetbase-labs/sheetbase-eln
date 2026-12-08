@@ -1,6 +1,8 @@
 import { toJson } from '#/lib/json'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { t } from '#/copy'
+import { looksLikeHeaderRow } from '#/lib/sheet-paste-header'
+import { newSheetRowKey } from '#/lib/sheet-row-key'
 import { FILE_MODEL_KEY, FILE_RELATIONSHIP } from '#/lib/file-field'
 import { uploadProjectFile } from '#/lib/file-attach'
 import { usePaneReadOnly } from '#/components/workspace/workspace-navigation'
@@ -986,7 +988,7 @@ function useCanonicalWorkspaceSession({
       )
 
     if (!existing) fieldChanges.push({ operation: 'add', field })
-    const rowKey = crypto.randomUUID()
+    const rowKey = newSheetRowKey()
     await persistLocalCells([{ rowKey, fieldId: field.fieldId, value: null }], {
       fieldChanges,
       rows: [{ kind: 'local', rowKey }],
@@ -1022,7 +1024,7 @@ function useCanonicalWorkspaceSession({
 
           const rows = group.map(() => ({
             kind: 'local' as const,
-            rowKey: crypto.randomUUID(),
+            rowKey: newSheetRowKey(),
           }))
 
           const cells = group.flatMap((values, rowIndex) =>
@@ -1591,9 +1593,35 @@ function useCanonicalWorkspaceSession({
         .filter((field) => field.lifecycle === 'active')
         .map((field) => field.key)
 
+      // A block pasted into an empty sheet that opens with a row of names
+      // names the columns; those cells are not data.
+      const named =
+        info.target.row === 0 &&
+        info.target.column === 0 &&
+        current.rowKeys.length === 0 &&
+        looksLikeHeaderRow(info.values)
+
+      const header = named ? info.values[0] : []
+      const values = named ? info.values.slice(1) : info.values
+
+      const existingColumns = current.columns.slice(info.target.column)
+
+      const renamed = existingColumns.flatMap((column, offset) => {
+        const label = header[offset]?.trim()
+
+        const field = instanceRef.current.state.localFields.find(
+          (item) => item.fieldId === column.id,
+        )
+
+        return label && field
+          ? [{ operation: 'edit' as const, field: { ...field, label } }]
+          : []
+      })
+
       const added = Array.from({ length: info.extraColumns }, (_, offset) => {
         const field = createAdHocTextField(
-          `Column ${current.columns.length + offset + 1}`,
+          header[existingColumns.length + offset]?.trim() ||
+            `Column ${current.columns.length + offset + 1}`,
           keys,
         )
 
@@ -1607,16 +1635,16 @@ function useCanonicalWorkspaceSession({
         ...added.map((field) => field.fieldId),
       ]
 
-      const rows = info.values.map((_, index) => {
+      const rows = values.map((_, index) => {
         const existing = current.rowKeys[info.target.row + index]
 
         return existing
           ? { rowKey: existing, isNew: false }
-          : { rowKey: crypto.randomUUID(), isNew: true }
+          : { rowKey: newSheetRowKey(), isNew: true }
       })
 
-      const cells = info.values.flatMap((values, rowIndex) =>
-        values.map((value, offset) => ({
+      const cells = values.flatMap((rowValues, rowIndex) =>
+        rowValues.map((value, offset) => ({
           rowKey: rows[rowIndex].rowKey,
           fieldId: fieldIds[offset],
           value: value === '' ? null : value,
@@ -1632,10 +1660,13 @@ function useCanonicalWorkspaceSession({
 
       void trackWrite(tracked, () =>
         persistLocalCells(cells, {
-          fieldChanges: added.map((field) => ({
-            operation: 'add' as const,
-            field,
-          })),
+          fieldChanges: [
+            ...renamed,
+            ...added.map((field) => ({
+              operation: 'add' as const,
+              field,
+            })),
+          ],
           rows: rows
             .filter((row) => row.isNew)
             .map((row) => ({ kind: 'local' as const, rowKey: row.rowKey })),
@@ -1644,7 +1675,7 @@ function useCanonicalWorkspaceSession({
         .then(() =>
           setWriteStatus(
             t('notebook.canonicalSheetWorkspace.pasteAddedColumns', {
-              rows: t('common.counts.rows', { count: info.values.length }),
+              rows: t('common.counts.rows', { count: values.length }),
               count: added.length,
             }),
           ),
@@ -1722,7 +1753,7 @@ function useCanonicalWorkspaceSession({
         let rowKey = change.rowId ?? created.get(change.rowIndex)
 
         if (!rowKey) {
-          rowKey = crypto.randomUUID()
+          rowKey = newSheetRowKey()
           created.set(change.rowIndex, rowKey)
         }
 

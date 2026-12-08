@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { newSheetRowKey } from '#/lib/sheet-row-key'
 import { buildSheetCalculationExpression } from '#/lib/sheet-calculation'
 import { createAdHocTextField } from '#/lib/sheet-local-data'
 import {
@@ -276,7 +277,7 @@ const sheetEditData = rpcCard({
     const cells: RpcArgs[] = []
 
     for (const row of input.rows ?? []) {
-      const rowKey = crypto.randomUUID()
+      const rowKey = newSheetRowKey()
       rowKeys.push(rowKey)
 
       for (const [label, value] of Object.entries(row)) {

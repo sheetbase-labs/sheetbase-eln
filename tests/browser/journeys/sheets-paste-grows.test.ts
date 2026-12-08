@@ -74,7 +74,7 @@ async function savedSheet(id: string) {
   })
 }
 
-test('PASTE-01 a block pasted from Excel into a new sheet keeps every row and column', async ({
+test('PASTE-01 a block pasted from Excel into a new sheet keeps every row and column, in order, and names the columns from its first row', async ({
   page,
 }) => {
   const id = await blankSheet(page)
@@ -82,7 +82,7 @@ test('PASTE-01 a block pasted from Excel into a new sheet keeps every row and co
   await pasteIntoActiveGrid(page, BLOCK)
 
   await expect(
-    page.getByText(/Pasted 4 rows and added \d+ columns?\./),
+    page.getByText(/Pasted 3 rows and added \d+ columns?\./),
   ).toBeVisible()
 
   await expect
@@ -105,17 +105,29 @@ test('PASTE-01 a block pasted from Excel into a new sheet keeps every row and co
 
   const state = await savedSheet(id)
   const active = state.localFields.filter((f) => f.lifecycle === 'active')
+  // The row of names above the numbers names the columns; it is not data.
+  expect(active.map((field) => field.label)).toEqual(BLOCK[0])
+
+  // Rows come back in the order they were pasted, not in key order.
   const cells = Object.values(state.localValues).map((row) =>
     active.map((field) => String(row[field.fieldId] ?? '')),
   )
-  expect(cells).toHaveLength(4)
-  expect(cells).toEqual(expect.arrayContaining(BLOCK.map((row) => row)))
+  expect(cells).toEqual(BLOCK.slice(1))
 
   // And it survives a reload, in the order it was pasted.
   await page.reload()
   await waitForHydration(page)
   await expect(page.getByRole('gridcell', { name: /SMP-3/ })).toBeVisible()
   await expect(page.getByRole('gridcell', { name: /6\.1/ })).toBeVisible()
+
+  const firstColumn = await page
+    .getByRole('gridcell', { name: /SMP-\d/ })
+    .allInnerTexts()
+  expect(firstColumn.map((text) => text.trim())).toEqual([
+    'SMP-1',
+    'SMP-2',
+    'SMP-3',
+  ])
 })
 
 test('PASTE-02 a tall block that fits the columns adds the rows it needs', async ({

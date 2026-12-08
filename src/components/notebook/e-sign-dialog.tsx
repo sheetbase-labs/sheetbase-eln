@@ -158,7 +158,6 @@ export function ESignDialog({
   const {
     meaning,
     setMeaning,
-    allowedMeanings,
     selected,
     reset: resetMeaning,
   } = useSignatureMeaning({ meanings, initialMeaning })
@@ -201,6 +200,7 @@ export function ESignDialog({
         className="w-[min(560px,calc(100vw-32px))]"
       >
         <DialogHeader title={title} description={description} />
+        {/* react-doctor-disable-next-line react-doctor/no-prevent-default -- the dialog signs through onSubmit, never a native form post */}
         <form
           className="flex min-h-0 flex-1 flex-col"
           onSubmit={(event) => {
@@ -214,87 +214,24 @@ export function ESignDialog({
           }}
         >
           <DialogBody>
-            {blocked ? (
-              blocked
-            ) : (
-              <>
-                {beforeYouSign}
-                {subject && !subject.digest ? (
-                  <Notice tone="bad">
-                    {t('notebook.eSignDialog.versionUnavailable')}
-                  </Notice>
-                ) : null}
-                {demo ? (
-                  <Notice
-                    tone="info"
-                    title={t('notebook.eSignDialog.demoTitle')}
-                  >
-                    {t('notebook.eSignDialog.demoNotice')}
-                  </Notice>
-                ) : (
-                  <Field
-                    label={t('notebook.eSignDialog.label')}
-                    hint={t('notebook.eSignDialog.hint')}
-                  >
-                    <Input
-                      ref={passwordRef}
-                      aria-label={t('notebook.eSignDialog.label')}
-                      type="password"
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                    />
-                  </Field>
-                )}
-                {meanings.length > 0 ? (
-                  <Field
-                    label={t('notebook.eSignDialog.signatureMeaningLabel')}
-                  >
-                    <Select
-                      aria-label={t(
-                        'notebook.eSignDialog.signatureMeaningLabel',
-                      )}
-                      value={meaning}
-                      onChange={(event) => {
-                        const chosenMeaning = meanings.find(
-                          (value) => value === event.target.value,
-                        )
-
-                        if (chosenMeaning) setMeaning(chosenMeaning)
-                      }}
-                    >
-                      {SIGNATURE_MEANING_OPTIONS.filter((option) =>
-                        allowedMeanings.has(option.value),
-                      ).map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                ) : null}
-                <p className="m-0 text-label text-fg-muted">
-                  {selected.description}
-                </p>
-                {demo ? null : (
-                  <p className="m-0 text-label text-fg-muted">
-                    {ASSURANCE_LEVEL_STATEMENT.standard}
-                  </p>
-                )}
-                {mustConfirm ? (
-                  <Field label={t('notebook.eSignDialog.typeYourNameToLabel')}>
-                    <Input
-                      ref={confirmationRef}
-                      aria-label={t('notebook.eSignDialog.typeYourNameToLabel')}
-                      type="text"
-                      placeholder={signingAs}
-                      value={confirmation}
-                      onChange={(event) => setConfirmation(event.target.value)}
-                      autoComplete="off"
-                    />
-                  </Field>
-                ) : null}
-              </>
+            {blocked ?? (
+              <SignFields
+                beforeYouSign={beforeYouSign}
+                subject={subject}
+                demo={demo}
+                passwordRef={passwordRef}
+                confirmationRef={confirmationRef}
+                password={password}
+                setPassword={setPassword}
+                confirmation={confirmation}
+                setConfirmation={setConfirmation}
+                mustConfirm={mustConfirm}
+                signingAs={signingAs}
+                meanings={meanings}
+                meaning={meaning}
+                setMeaning={setMeaning}
+                meaningDescription={selected.description}
+              />
             )}
             {errorMessage ? <Notice tone="bad">{errorMessage}</Notice> : null}
           </DialogBody>
@@ -311,5 +248,133 @@ export function ESignDialog({
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function MeaningPicker({
+  meanings,
+  meaning,
+  onChange,
+  description,
+}: {
+  meanings: readonly PostSubmissionSignatureMeaning[]
+  meaning: PostSubmissionSignatureMeaning
+  onChange: (meaning: PostSubmissionSignatureMeaning) => void
+  description: string
+}) {
+  const allowed = new Set(meanings)
+
+  return (
+    <>
+      {meanings.length > 0 ? (
+        <Field label={t('notebook.eSignDialog.signatureMeaningLabel')}>
+          <Select
+            aria-label={t('notebook.eSignDialog.signatureMeaningLabel')}
+            value={meaning}
+            onChange={(event) => {
+              const chosen = meanings.find(
+                (value) => value === event.target.value,
+              )
+
+              if (chosen) onChange(chosen)
+            }}
+          >
+            {SIGNATURE_MEANING_OPTIONS.filter((option) =>
+              allowed.has(option.value),
+            ).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
+      <p className="m-0 text-label text-fg-muted">{description}</p>
+    </>
+  )
+}
+
+function SignFields({
+  beforeYouSign,
+  subject,
+  demo,
+  passwordRef,
+  confirmationRef,
+  password,
+  setPassword,
+  confirmation,
+  setConfirmation,
+  mustConfirm,
+  signingAs,
+  meanings,
+  meaning,
+  setMeaning,
+  meaningDescription,
+}: Pick<ESignDialogProps, 'beforeYouSign' | 'subject' | 'signingAs'> & {
+  demo: boolean
+  passwordRef: React.RefObject<HTMLInputElement | null>
+  confirmationRef: React.RefObject<HTMLInputElement | null>
+  password: string
+  setPassword: (value: string) => void
+  confirmation: string
+  setConfirmation: (value: string) => void
+  mustConfirm: boolean
+  meanings: readonly PostSubmissionSignatureMeaning[]
+  meaning: PostSubmissionSignatureMeaning
+  setMeaning: (meaning: PostSubmissionSignatureMeaning) => void
+  meaningDescription: string
+}) {
+  return (
+    <>
+      {beforeYouSign}
+      {subject && !subject.digest ? (
+        <Notice tone="bad">
+          {t('notebook.eSignDialog.versionUnavailable')}
+        </Notice>
+      ) : null}
+      {demo ? (
+        <Notice tone="info" title={t('notebook.eSignDialog.demoTitle')}>
+          {t('notebook.eSignDialog.demoNotice')}
+        </Notice>
+      ) : (
+        <Field
+          label={t('notebook.eSignDialog.label')}
+          hint={t('notebook.eSignDialog.hint')}
+        >
+          <Input
+            ref={passwordRef}
+            aria-label={t('notebook.eSignDialog.label')}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </Field>
+      )}
+      <MeaningPicker
+        meanings={meanings}
+        meaning={meaning}
+        onChange={setMeaning}
+        description={meaningDescription}
+      />
+      {demo ? null : (
+        <p className="m-0 text-label text-fg-muted">
+          {ASSURANCE_LEVEL_STATEMENT.standard}
+        </p>
+      )}
+      {mustConfirm ? (
+        <Field label={t('notebook.eSignDialog.typeYourNameToLabel')}>
+          <Input
+            ref={confirmationRef}
+            aria-label={t('notebook.eSignDialog.typeYourNameToLabel')}
+            type="text"
+            placeholder={signingAs}
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            autoComplete="off"
+          />
+        </Field>
+      ) : null}
+    </>
   )
 }

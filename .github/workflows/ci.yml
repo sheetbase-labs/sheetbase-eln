@@ -431,6 +431,7 @@ jobs:
         tests/browser/journeys/notebook-more.test.ts
         tests/browser/journeys/sheets-more.test.ts
         tests/browser/journeys/sheets-paste-grows.test.ts
+        tests/browser/journeys/newcomer.test.ts
         tests/browser/journeys/data-import.test.ts
         tests/browser/journeys/start-admin.test.ts
         tests/browser/journeys/lists-simplified.test.ts

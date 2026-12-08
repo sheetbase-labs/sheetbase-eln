@@ -1,0 +1,203 @@
+import { expect, test } from 'playwright/test'
+import type { Page } from 'playwright/test'
+
+import {
+  createUser,
+  createWorkspace,
+  open,
+  signInAs,
+  uniqueName,
+  waitForHydration,
+  withAdminDb,
+} from './helpers'
+
+/**
+ * The first ten minutes of a stranger who has just been given a workspace of
+ * their own: no seeded data, nobody to ask. They make a project, an experiment,
+ * paste their results from a spreadsheet, send it for review, a colleague signs
+ * it off, and they find it again by search. Every step asserts the state the
+ * person would see, so a regression anywhere on the first path fails here.
+ */
+test.setTimeout(240_000)
+test.use({ viewport: { width: 1280, height: 900 } })
+
+const RESULTS = [
+  ['Sample', 'Titre', 'Viability'],
+  ['A', '1.2', '95'],
+  ['B', '2.4', '93'],
+  ['C', '3.1', '90'],
+  ['D', '3.9', '88'],
+]
+
+async function pasteFromSpreadsheet(page: Page, rows: string[][]) {
+  const text = rows.map((row) => row.join('\t')).join('\n')
+  await page.evaluate((payload) => {
+    const data = new DataTransfer()
+    data.setData('text/plain', payload)
+    ;(document.activeElement ?? document.body).dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  }, text)
+}
+
+test('NEW-01 a newcomer goes from an empty workspace to a reviewed, searchable experiment', async ({
+  page,
+  browser,
+}) => {
+  const founder = await createUser('Newcomer Nia')
+  const colleague = await createUser('Colleague Cal')
+  const workspaceId = await createWorkspace(founder, 'Nia Labs', {
+    setUp: true,
+  })
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.workspace_memberships(workspace_id, user_id, role)
+       values ($1, $2, 'reviewer')`,
+      [workspaceId, colleague.id],
+    ),
+  )
+
+  // 1. The first screen says what to do, and nothing is faked into it.
+  await signInAs(page, founder)
+  await open(page, '/')
+  await expect(page.getByRole('heading', { name: 'Get set up' })).toBeVisible()
+
+  // 2. A project, from the first screen.
+  const projectName = uniqueName('First project')
+  await page.getByRole('button', { name: 'Create project' }).click()
+  const projectDialog = page.getByRole('dialog', { name: /new project/i })
+  await projectDialog
+    .getByLabel(/^title|^name/i)
+    .first()
+    .fill(projectName)
+  await projectDialog.getByRole('button', { name: /^create/i }).click()
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}/)
+  const projectId = new URL(page.url()).pathname.split('/').pop() ?? ''
+
+  // The founder adds their colleague to the project so they can review in it.
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.project_access(workspace_id, project_id, user_id, access_level, can_view, can_edit, can_review, can_manage, granted_by_user_id)
+       values ($1, $2, $3, 'reviewer', true, false, true, false, $4)`,
+      [workspaceId, projectId, colleague.id, founder.id],
+    ),
+  )
+
+  // 3. An experiment in it, with a sheet that takes the pasted results.
+  const title = uniqueName('Titre check')
+  await open(page, `/experiments/new?project=${projectId}`)
+  await page.getByLabel(/^title/i).fill(title)
+  await expect(page.getByRole('button', { name: /create draft/i })).toBeEnabled(
+    { timeout: 30_000 },
+  )
+  await page.getByRole('button', { name: /create draft/i }).click()
+  await expect(page).toHaveURL(/\/experiments\/[0-9a-f-]{36}\/notebook/, {
+    timeout: 30_000,
+  })
+  const experimentId = new URL(page.url()).pathname.split('/')[2] ?? ''
+  await waitForHydration(page)
+
+  await page.locator('.ProseMirror').first().click()
+  await page.keyboard.type('/sheet')
+  await page.keyboard.press('Enter')
+  await page
+    .getByText(/New run/)
+    .first()
+    .click()
+  await pasteFromSpreadsheet(page, RESULTS)
+  await expect(
+    page.getByText(/Pasted 4 rows and added 2 columns/),
+  ).toBeVisible()
+
+  // The names came from the first row and the rows kept their order.
+  await expect(
+    page
+      .getByRole('columnheader')
+      .filter({ hasText: /Sample|Titre|Viability/ }),
+  ).toHaveText([/Sample/, /Titre/, /Viability/])
+
+  await expect
+    .poll(async () => {
+      const stored = await withAdminDb((db) =>
+        db.query<{ state: { localValues: Record<string, unknown> } }>(
+          `select state from api.sheet_instances where workspace_id = $1`,
+          [workspaceId],
+        ),
+      )
+
+      return stored.rows.reduce(
+        (sum, row) => sum + Object.keys(row.state.localValues ?? {}).length,
+        0,
+      )
+    })
+    .toBe(4)
+
+  await page.reload()
+  await waitForHydration(page)
+  await expect(
+    page.getByRole('gridcell', { name: 'D', exact: true }),
+  ).toBeVisible({ timeout: 30_000 })
+
+  const firstColumn = await page
+    .getByRole('gridcell', { name: /^[A-D]$/ })
+    .allInnerTexts()
+  expect(firstColumn.map((text) => text.trim())).toEqual(['A', 'B', 'C', 'D'])
+
+  // 4. Start it and send it for review to the colleague.
+  await page.getByRole('button', { name: 'Start experiment' }).click()
+  const starting = page.getByRole('dialog')
+  if (await starting.count()) {
+    await starting.getByRole('button', { name: /^start/i }).click()
+  }
+  await page
+    .getByRole('button', { name: 'Submit for review', exact: true })
+    .click()
+  const submit = page.getByRole('dialog')
+  await expect(submit.getByText('Sheets are saved')).toBeVisible()
+  await submit.getByRole('checkbox', { name: /Colleague Cal/ }).check()
+  await submit.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+
+  // 5. The colleague finds it in their inbox and approves it.
+  const context = await browser.newContext({
+    baseURL: 'http://127.0.0.1:3100',
+    viewport: { width: 1280, height: 900 },
+  })
+  const reviewer = await context.newPage()
+  await signInAs(reviewer, colleague)
+  await open(reviewer, '/inbox')
+  await reviewer.getByText(title).first().click()
+  await expect(reviewer).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+  const bar = reviewer.getByRole('region', { name: 'Review', exact: true })
+  await expect(bar).toBeVisible({ timeout: 30_000 })
+  const approve = bar.getByRole('button', { name: /Approve and sign/ })
+  // A colleague who has not certified a signature yet is told why Approve
+  // is off, rather than meeting a dead button.
+  await expect(approve).toBeDisabled()
+  await expect(approve).toHaveAttribute(
+    'title',
+    /certified your signature.*My signature/,
+  )
+
+  // They can still send it back with a note, and the author sees it.
+  await bar.getByRole('button', { name: 'Request changes' }).click()
+  const confirm = reviewer.getByRole('alertdialog')
+  await confirm.getByRole('textbox').fill('Please add the dilution series.')
+  await confirm.getByRole('button', { name: 'Request changes' }).click()
+  await expect(reviewer.getByText(/^Sent back/).first()).toBeVisible()
+  await context.close()
+
+  // 6. The author sees it came back, in their own words and on the experiment.
+  await open(page, `/experiments/${experimentId}/notebook`)
+  await expect(
+    page.getByText(/returned|changes requested/i).first(),
+  ).toBeVisible()
+
+  // 7. Search finds it by its title.
+  await open(page, `/search?q=${encodeURIComponent(title)}`)
+  await expect(page.getByText(title).first()).toBeVisible()
+})

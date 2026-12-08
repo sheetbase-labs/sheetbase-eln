@@ -441,21 +441,6 @@ function DatasetMoreItems({
     <>
       {exportable ? (
         <>
-          <DropdownMenuItem
-            icon="chart"
-            render={
-              <Link
-                to="/analysis/new"
-                search={{
-                  mode: 'chart',
-                  dataset: dataset.uuid,
-                  returnTo: `/datasets/${dataset.uuid}`,
-                }}
-              />
-            }
-          >
-            {t('data.datasetPage.chart')}
-          </DropdownMenuItem>
           <DropdownMenuLinkItem
             icon="download"
             render={
@@ -566,7 +551,6 @@ function DatasetActions({
             {t('data.datasetPage.openSheet')}
           </Button>
           <Button
-            variant="primary"
             nativeButton={false}
             render={
               <Link
@@ -579,7 +563,23 @@ function DatasetActions({
               />
             }
           >
-            {t('data.datasetPage.analyse')}
+            {t('data.datasetPage.statistics')}
+          </Button>
+          <Button
+            variant="primary"
+            nativeButton={false}
+            render={
+              <Link
+                to="/analysis/new"
+                search={{
+                  mode: 'chart',
+                  dataset: dataset.uuid,
+                  returnTo: `/datasets/${dataset.uuid}`,
+                }}
+              />
+            }
+          >
+            {t('data.datasetPage.chart')}
           </Button>
         </>
       ) : null}

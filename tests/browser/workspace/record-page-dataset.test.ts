@@ -24,12 +24,13 @@ test('says the dataset once, with Analyse first and the rest under ⋯', async (
   await expect(meta.locator('[data-record-id]')).toHaveText('DS-0298')
   await expect(meta.locator('[data-record-fact]')).toHaveCount(4)
   await expect(
-    page.locator('[data-record-page]').getByRole('button', { name: 'Analyse' }),
+    page.locator('[data-record-page]').getByRole('button', { name: 'Chart' }),
   ).toBeVisible()
-
-  await page.getByRole('button', { name: 'More dataset actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Chart' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(
+    page
+      .locator('[data-record-page]')
+      .getByRole('button', { name: 'Statistics' }),
+  ).toBeVisible()
 })
 
 test('opens on the first rows and the checks', async ({ page }) => {

@@ -4069,6 +4069,7 @@ function CanonicalWorkspaceDialogs() {
   } = useCanonicalWorkspace()
 
   const chart = useChartThisSheet()
+
   const datasetSave = useSaveSheetAsDataset(
     instance,
     commentActor?.user.id ?? null,

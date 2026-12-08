@@ -9,6 +9,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '#/components/ui/popover'
+import { Icon } from '#/components/icons'
 import { Tabs } from '#/components/ui/tabs'
 import {
   apiRoute,
@@ -119,11 +120,11 @@ export function DataAccessButton({ handle }: { handle: DataAccessHandle }) {
     <Popover>
       <PopoverTrigger
         data-data-access-trigger
-        className="mx-act mono text-[11px] font-semibold"
+        className="mx-act"
         aria-label={t('settings.dataAccessDataAccessPanel.dataAccessAria')}
         title={t('settings.dataAccessDataAccessPanel.dataAccessAria')}
       >
-        {'{ }'}
+        <Icon name="database" size={14} />
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-[80vh] overflow-auto">
         <DataAccessPanel handle={handle} />

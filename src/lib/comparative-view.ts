@@ -437,7 +437,7 @@ export const COMPARATIVE_MATCH_MODE_LABELS: Record<
   ComparativeMatchMode,
   string
 > = {
-  row_key: 'Dataset row key',
+  row_key: 'Row number',
   position: 'Row position',
   field: 'Field value',
 }
@@ -489,7 +489,7 @@ export function describeComparativeMatchRule(
       return `Rows are matched by the value of ${fieldLabel ?? 'the selected field'} on each row. A value present on one side only is listed as unmatched.`
     case 'row_key':
     default:
-      return 'Rows are matched by the dataset row key recorded with each row — the same row identity the frozen source pins. A row present on one side only is listed as unmatched.'
+      return 'Rows are matched by the row number stored with each row. A row that appears on one side only is listed as unmatched.'
   }
 }
 

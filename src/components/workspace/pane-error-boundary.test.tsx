@@ -31,7 +31,7 @@ describe('PaneErrorBoundary', () => {
 
     expect(screen.getByText('other pane')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toContain(
-      'This pane stopped working',
+      'This page didn’t load',
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

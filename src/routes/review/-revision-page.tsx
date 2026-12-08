@@ -1293,7 +1293,11 @@ export function WorkspaceHeader({
             },
             { label: record?.identifier ?? revision?.id ?? '', mono: true },
           ]}
-          title={record?.title ?? t('projects.revisionPage.header.untitled')}
+          title={
+            record
+              ? record.title || t('projects.revisionPage.header.untitled')
+              : ''
+          }
           meta={
             <HeaderMeta
               lifecycle={lifecycle}

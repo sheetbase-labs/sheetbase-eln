@@ -247,7 +247,7 @@ export function InstrumentRecord({
         lastDataAt: intake.lastDataAt,
         userLabel: names.userLabel,
       })}
-      actions={<InstrumentActions instrument={i} />}
+      actions={<InstrumentActions instrument={i} latest={latest} />}
       moreLabel={t('library.instruments.record.moreActions')}
       more={
         canRecord || canCalibrate ? (

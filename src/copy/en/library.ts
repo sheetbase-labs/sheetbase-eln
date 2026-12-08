@@ -231,7 +231,7 @@ export const library = {
       couldNotSaveLimits: 'Couldn’t save the limits',
       agentRunning: 'Agent running · last seen {when}',
       agentNotRunning: 'Agent not seen in the last 20 minutes',
-      agentNotDownloaded: 'Agent not downloaded yet',
+      agentNotDownloaded: 'Not set up yet',
       dialogTitle: 'Set up live readings for {name}',
       dialogDescription:
         'Download a small agent for the computer beside the instrument. It follows the source you choose and sends each value here as it appears.',
@@ -525,7 +525,6 @@ export const library = {
       modelField: 'Model',
       serialField: 'Serial',
       createdField: 'Created',
-      createdOnBy: '{date} by {name}',
       noChangesYet: 'No changes recorded yet.',
       noneAttached: 'None attached',
       progressFor: 'Progress for {name}',
@@ -3042,9 +3041,8 @@ export const library = {
       showEmptyFields: 'Show empty fields ({emptyCount})',
       label: 'Label',
       withdrawals: 'Withdrawals',
-      noWithdrawalsRecorded: 'No withdrawals recorded',
+
       showAsTree: 'Show as tree',
-      noDerivedSamplesRecorded: 'No derived samples recorded',
     },
     lineage: {
       thisSampleHasALarge:

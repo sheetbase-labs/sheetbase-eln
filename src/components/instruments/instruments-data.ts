@@ -169,7 +169,7 @@ export function intakeHealth(
   const ageDays = (now.getTime() - Date.parse(last.createdAt)) / 86_400_000
 
   if (!Number.isFinite(ageDays) || ageDays <= INTAKE_STALE_DAYS)
-    return { tone: 'ok', label: 'Healthy' }
+    return { tone: 'ok', label: 'Receiving data' }
 
   return { tone: 'warn', label: `No data for ${Math.floor(ageDays)} days` }
 }

@@ -626,6 +626,23 @@ describe('J-INS-10 overdue calibration and its certificate', () => {
     ).toBe(1)
   })
 
+  it('offers no Book while the page says the instrument cannot be booked', async () => {
+    state.calibrations.current = [OVERDUE]
+    renderPage()
+
+    await screen.findByText(/^Calibration overdue\./)
+    expect(screen.queryByRole('button', { name: 'Book' })).toBeNull()
+  })
+
+  it('offers Book again once a valid calibration is recorded', async () => {
+    state.calibrations.current = [
+      { ...OVERDUE, dueAt: '2099-01-01T00:00:00.000Z' },
+    ]
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: 'Book' })).toBeTruthy()
+  })
+
   it('names who can record it when the viewer cannot', async () => {
     state.role.current = 'viewer'
     state.calibrations.current = [OVERDUE]

@@ -18,10 +18,19 @@ import { t } from '#/copy'
 
 export function InstrumentActions({
   instrument,
+  latest,
 }: {
   instrument: InstrumentRow
+  latest: InstrumentCalibrationRow | null
 }) {
-  const bookable = !instrument.retiredAt && !isOutOfService(instrument)
+  const down = isOutOfService(instrument)
+
+  // The page says an overdue instrument can't be booked, so it offers no Book.
+  const overdue = latest
+    ? calibrationStatus(latest.dueAt).label === 'Overdue'
+    : false
+
+  const bookable = !instrument.retiredAt && !down && !overdue
 
   return (
     <>

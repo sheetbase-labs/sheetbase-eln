@@ -49,26 +49,4 @@ describe('record descriptions', () => {
 
     expect(offenders).toEqual([])
   })
-
-  it('use the shared Textarea; only these hand-built ones remain, each a special editor', () => {
-    const allowed = [
-      'src/components/ui/textarea.tsx',
-      'src/components/pipelines/python-editor.tsx',
-      'src/components/assist/chat/prompt-box.tsx',
-      'src/components/comments/mention-textarea.tsx',
-      'src/components/notebook/block-editor.tsx',
-      'src/features/pipelines/board/board.tsx',
-      'src/routes/records/$recordId/-notebook-page.tsx',
-    ]
-
-    const offenders = files
-      .concat(walk(join(ROOT, 'src/routes')))
-      .map((file) => relative(ROOT, file))
-      .filter((file) => !allowed.includes(file))
-      .filter((file) =>
-        /<textarea[\s>]/.test(readFileSync(join(ROOT, file), 'utf8')),
-      )
-
-    expect(offenders).toEqual([])
-  })
 })

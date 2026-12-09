@@ -116,6 +116,16 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
+    label: 'Sheet layouts',
+    icon: 'template',
+    link: { to: '/settings/lab/sheet-layouts' },
+    match: (p) =>
+      p.startsWith('/settings/lab/sheet-layouts') ||
+      p.startsWith('/sheet-definitions/'),
+    alwaysFor: MODEL_ROLES,
+  },
+  {
+    place: 'lab',
     label: 'Instruments and parsers',
     icon: 'cpu',
     link: { to: '/settings/lab/instruments' },

@@ -1170,6 +1170,10 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignMilestones(db),
   },
   {
+    name: 'design studies',
+    run: (db) => seedDesignStudies(db),
+  },
+  {
     name: 'design sample measurements',
     run: (db) => seedDesignMeasurements(db),
   },
@@ -6020,6 +6024,101 @@ const DESIGN_MILESTONES: readonly DesignMilestone[] = [
     conditions: [['CL-017 approval received', false, null]],
   },
 ]
+
+const DESIGN_STUDIES: ReadonlyArray<{
+  title: string
+  summary: string
+  startsOn: string
+  endsOn: string
+  home: string
+  experiments: readonly string[]
+}> = [
+  {
+    title: 'AAV9 upstream to downstream transfer',
+    summary:
+      'Does the transfection and clarification process hold titre and step yield when moved to the new site?',
+    startsOn: '2026-10-05',
+    endsOn: '2027-02-26',
+    home: 'aav9-process-transfer',
+    experiments: ['EXP-0138', 'EXP-0142'],
+  },
+  {
+    title: 'Perfusion scale-down comparability',
+    summary:
+      'Is the Ambr 250 perfusion model comparable to the 2 L bioreactor for growth, viability and glucose use?',
+    startsOn: '2026-09-14',
+    endsOn: '2027-01-29',
+    home: 'ambr-250-perfusion-scale-down',
+    experiments: ['EXP-0117', 'EXP-0119', 'EXP-0121'],
+  },
+  {
+    title: 'LVV hold-time stability',
+    summary:
+      'How long can lentiviral vector be held at 2 to 8 °C before infectious titre drops more than 20 %?',
+    startsOn: '2026-11-02',
+    endsOn: '2027-03-31',
+    home: 'lvv-stability-2-8c',
+    experiments: [],
+  },
+]
+
+async function seedDesignStudies(
+  db: Parameters<SeedStep['run']>[0],
+): Promise<void> {
+  const workspaceId = DESIGN_WORKSPACE_IDS.processDevelopment
+  await withDesignClaims(
+    db,
+    DESIGN_USER_IDS.gareth,
+    workspaceId,
+    async (client) => {
+      for (const study of DESIGN_STUDIES) {
+        const have = await client.query<{ id: string }>(
+          "select id from api.records where workspace_id=$1 and kind='study' and title=$2 and deleted_at is null",
+          [workspaceId, study.title],
+        )
+
+        if (have.rows.length > 0) continue
+
+        const project = await client.query<{ id: string }>(
+          'select id from api.projects where workspace_id=$1 and key=$2',
+          [workspaceId, study.home],
+        )
+
+        const created = await client.query<{ id: string }>(
+          'select id from api.create_study($1,$2,$3,$4,$5::date,$6::date)',
+          [
+            workspaceId,
+            study.title,
+            project.rows.at(0)?.id ?? null,
+            study.summary,
+            study.startsOn,
+            study.endsOn,
+          ],
+        )
+
+        const studyId = created.rows.at(0)?.id
+
+        if (!studyId) throw new Error(`study ${study.title} not created`)
+
+        for (const identifier of study.experiments) {
+          const experiment = await client.query<{ id: string }>(
+            'select id from api.records where workspace_id=$1 and identifier=$2',
+            [workspaceId, identifier],
+          )
+
+          const experimentId = experiment.rows.at(0)?.id
+
+          if (!experimentId) continue
+
+          await client.query('select api.link_study_experiment($1,$2)', [
+            studyId,
+            experimentId,
+          ])
+        }
+      }
+    },
+  )
+}
 
 async function seedDesignMilestones(
   db: Parameters<SeedStep['run']>[0],

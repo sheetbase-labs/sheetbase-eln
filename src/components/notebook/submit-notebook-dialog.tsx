@@ -13,6 +13,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 
+import { Select } from '#/components/ui/select'
 import { Button } from '#/components/ui/button'
 import { Person } from '#/components/ui/person'
 import { Checkbox } from '#/components/ui/checkbox'
@@ -830,11 +831,10 @@ export function SubmitNotebookDialog(
         <DialogBody className="text-body">
           {(workflows.data?.length ?? 0) > 1 ? (
             <Field label={t('notebook.submitNotebookDialog.label')}>
-              <select
+              <Select
                 aria-label={t('notebook.submitNotebookDialog.label')}
                 value={workflowId}
                 disabled={submit.isPending || workflows.isPending}
-                className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
                 onChange={(event) => {
                   setWorkflowId(event.target.value)
                   setAuthorPassword('')
@@ -854,7 +854,7 @@ export function SubmitNotebookDialog(
                       : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           ) : null}
           {workflows.isError ? (

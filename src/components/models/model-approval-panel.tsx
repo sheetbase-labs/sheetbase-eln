@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { Checkbox } from '#/components/ui/checkbox'
 import { Banner, Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
@@ -753,11 +754,10 @@ function SubmitDialog({
                   key={role}
                   className="flex cursor-pointer items-center gap-2 text-label text-fg"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={roles.includes(role)}
                     disabled={busy}
-                    onChange={() => toggleRole(role)}
+                    onCheckedChange={() => toggleRole(role)}
                   />
                   {role === 'reviewer'
                     ? t('library.models.modelApprovalPanel.reviewerQa')
@@ -772,11 +772,10 @@ function SubmitDialog({
             ) : null}
           </fieldset>
           <label className="flex cursor-pointer items-center gap-2 text-label text-fg">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={independent}
               disabled={busy || requireIndependence}
-              onChange={(event) => setIndependent(event.target.checked)}
+              onCheckedChange={(checked) => setIndependent(checked)}
             />
             {t(
               'library.models.modelApprovalPanel.requireAnIndependentApproverThe',

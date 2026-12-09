@@ -9,6 +9,7 @@ import {
   Muted,
   PageHeader,
 } from '#/components/ui/layout'
+import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import { Badge } from '#/components/ui/badge'
 import { Status } from '#/components/ui/status'
@@ -1832,11 +1833,10 @@ function FieldCardinalityEditor({
       </Field>
 
       <label className="flex items-center gap-2 text-label">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={!(field.nullable ?? true)}
           disabled={locked}
-          onChange={(event) => onPatch({ nullable: !event.target.checked })}
+          onCheckedChange={(checked) => onPatch({ nullable: !checked })}
         />
         {t('library.models.edit.requiredForNewDatasets')}
       </label>
@@ -1858,14 +1858,13 @@ function FieldLifecycleEditor({
     <>
       <InspectorSection title={t('library.models.edit.fieldLifecycle')}>
         <label className="flex items-start gap-2 text-label">
-          <input
-            type="checkbox"
+          <Checkbox
             className="mt-0.5 shrink-0"
             checked={field.lifecycle === 'retired'}
             disabled={locked}
-            onChange={(event) =>
+            onCheckedChange={(checked) =>
               onPatch({
-                lifecycle: event.target.checked ? 'retired' : 'active',
+                lifecycle: checked ? 'retired' : 'active',
               })
             }
           />

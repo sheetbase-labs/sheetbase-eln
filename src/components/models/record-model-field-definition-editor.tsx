@@ -1,4 +1,5 @@
 import { Icon } from '#/components/icons'
+import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { t } from '#/copy'
@@ -158,13 +159,12 @@ export function RecordModelFieldDefinitionEditor({
           onChange={onChange}
         />
         <label className="flex items-start gap-2 border-t border-border-subtle pt-3 text-label">
-          <input
-            type="checkbox"
+          <Checkbox
             className="mt-0.5 shrink-0"
             checked={field.lifecycle === 'retired'}
-            onChange={(event) =>
+            onCheckedChange={(checked) =>
               onChange({
-                lifecycle: event.target.checked ? 'retired' : 'active',
+                lifecycle: checked ? 'retired' : 'active',
               })
             }
           />

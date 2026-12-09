@@ -2,6 +2,7 @@ import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import * as React from 'react'
 
 import { t } from '#/copy'
+import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import { StatGrid } from '#/components/viz/stat-grid'
 import type { StatColumn } from '#/components/viz/stat-grid'
@@ -465,13 +466,12 @@ function CompareFields({ model }: { model: CompareModel }) {
               key={column.id}
               className="flex items-center gap-1.5 text-xs"
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 aria-label={t('data.compareView.ariaGroupBy', {
                   label: column.label,
                 })}
                 checked={groupFields.has(column.id)}
-                onChange={() => toggleGroupField(column.id)}
+                onCheckedChange={() => toggleGroupField(column.id)}
               />
               {column.label}
             </label>

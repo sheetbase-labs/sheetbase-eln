@@ -1,3 +1,4 @@
+import { Checkbox } from '#/components/ui/checkbox'
 import { Person } from '#/components/ui/person'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { useId, useMemo, useState } from 'react'
@@ -1703,13 +1704,12 @@ function InvitationProjects({
       <div className="flex max-h-40 flex-col gap-1 overflow-auto">
         {projects.map((project) => (
           <label key={project.id} className="flex items-center gap-2 text-body">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={projectIds.has(project.id)}
-              onChange={(event) => {
+              onCheckedChange={(checked) => {
                 const next = new Set(projectIds)
 
-                if (event.target.checked) next.add(project.id)
+                if (checked) next.add(project.id)
                 else next.delete(project.id)
                 onProjectsChange(next)
               }}

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field } from '#/components/ui/input'
@@ -739,11 +740,10 @@ function RuleDialog({
             } as const,
           ].map((c) => (
             <label key={c.key} className="flex items-center gap-2 text-body">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={flags[c.key]}
-                onChange={(e) =>
-                  setFlags({ ...flags, [c.key]: e.target.checked })
+                onCheckedChange={(checked) =>
+                  setFlags({ ...flags, [c.key]: checked })
                 }
               />
               {c.label}

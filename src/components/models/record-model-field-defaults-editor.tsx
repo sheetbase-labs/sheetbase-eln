@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 import type { ModelMetadataPatch } from '#/lib/model-fields'
@@ -34,10 +35,9 @@ export function RecordModelFieldDefaultsEditor({
         {t('library.models.recordModelVersionEditor.validationAndDefaults')}
       </h4>
       <label className="flex items-center gap-2 text-label">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={!field.nullable}
-          onChange={(event) => onChange({ nullable: !event.target.checked })}
+          onCheckedChange={(checked) => onChange({ nullable: !checked })}
         />
         {t('library.models.recordModelVersionEditor.requiredForNewRecords')}
       </label>

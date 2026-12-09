@@ -114,6 +114,19 @@ export function RecordNotebookRoute() {
   )
 }
 
+/** Lets Details load its own data before the notebook's scripts compete for the network. */
+function useAfterFirstPaint(delayMs: number): boolean {
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), delayMs)
+
+    return () => clearTimeout(timer)
+  }, [delayMs])
+
+  return ready
+}
+
 function useOpeningTab(): RecordShellTab {
   const search = useRouterState({ select: (state) => state.location.search })
   const hash = useRouterState({ select: (state) => state.location.hash })
@@ -147,6 +160,7 @@ function RecordShell({
 
   const modelName = model.data?.name ?? recordKindLabel(record.kind)
   const onNotebook = tab === 'notebook'
+  const notebookReady = useAfterFirstPaint(1200)
 
   return (
     <RecordPage
@@ -224,9 +238,15 @@ function RecordShell({
       <div
         className={cn('flex min-h-0 min-w-0 flex-1', !onNotebook && 'hidden')}
       >
-        <Suspense fallback={null}>
-          <RecordNotebookPage context={context} recordId={record.id} embedded />
-        </Suspense>
+        {notebookReady || onNotebook ? (
+          <Suspense fallback={null}>
+            <RecordNotebookPage
+              context={context}
+              recordId={record.id}
+              embedded
+            />
+          </Suspense>
+        ) : null}
       </div>
       {onNotebook ? null : (
         <div className="flex min-w-0 flex-1 flex-col">

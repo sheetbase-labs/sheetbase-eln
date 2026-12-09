@@ -127,6 +127,26 @@ function useAfterFirstPaint(delayMs: number): boolean {
   return ready
 }
 
+function EmbeddedNotebook({
+  context,
+  recordId,
+  show,
+}: {
+  context: RecordRouteContext
+  recordId: string
+  show: boolean
+}) {
+  const afterFirstPaint = useAfterFirstPaint(1200)
+
+  if (!afterFirstPaint && !show) return null
+
+  return (
+    <Suspense fallback={null}>
+      <RecordNotebookPage context={context} recordId={recordId} embedded />
+    </Suspense>
+  )
+}
+
 function useOpeningTab(): RecordShellTab {
   const search = useRouterState({ select: (state) => state.location.search })
   const hash = useRouterState({ select: (state) => state.location.hash })
@@ -160,7 +180,6 @@ function RecordShell({
 
   const modelName = model.data?.name ?? recordKindLabel(record.kind)
   const onNotebook = tab === 'notebook'
-  const notebookReady = useAfterFirstPaint(1200)
 
   return (
     <RecordPage
@@ -238,15 +257,11 @@ function RecordShell({
       <div
         className={cn('flex min-h-0 min-w-0 flex-1', !onNotebook && 'hidden')}
       >
-        {notebookReady || onNotebook ? (
-          <Suspense fallback={null}>
-            <RecordNotebookPage
-              context={context}
-              recordId={record.id}
-              embedded
-            />
-          </Suspense>
-        ) : null}
+        <EmbeddedNotebook
+          context={context}
+          recordId={record.id}
+          show={onNotebook}
+        />
       </div>
       {onNotebook ? null : (
         <div className="flex min-w-0 flex-1 flex-col">

@@ -1,3 +1,4 @@
+import { Input } from '#/components/ui/input'
 import { LabLogo } from '#/components/ui/lab-logo'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -435,7 +436,7 @@ function EmailLinkForm({
       <label htmlFor="sign-in-email" className="text-label text-fg-muted">
         {t('settings.signIn.signEmailedLink')}
       </label>
-      <input
+      <Input
         id="sign-in-email"
         type="email"
         name="email"
@@ -443,7 +444,6 @@ function EmailLinkForm({
         required
         value={actions.email}
         onChange={(event) => actions.setEmail(event.target.value)}
-        className="h-9 rounded-md border border-border bg-surface px-3 text-body"
       />
       <Button
         type="submit"

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { parseTwoFactorSearch } from './-sign-in-search'
 
+import { Input } from '#/components/ui/input'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { authClient } from '#/lib/auth-client'
@@ -85,7 +86,7 @@ export function TwoFactorSurface({
             {backup
               ? t('settings.signIn.twoFactor.backupCode')
               : '6-digit code'}
-            <input
+            <Input
               id="two-factor-code"
               name="code"
               ref={codeInput}
@@ -94,7 +95,6 @@ export function TwoFactorSurface({
               required
               value={code}
               onChange={(event) => setCode(event.target.value)}
-              className="h-9 rounded-md border border-border bg-surface px-3 text-body"
             />
           </label>
           <Button

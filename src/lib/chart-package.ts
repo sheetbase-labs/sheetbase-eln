@@ -511,14 +511,90 @@ export function buildPackageFigure(
 
   if (!figure) return null
 
-  if (!pointLine) return applyDisplayOptions(figure, spec)
+  if (!pointLine)
+    return relabelAxes(applyDisplayOptions(figure, spec), spec, materialised)
 
   const model = applyDisplayOptions(
     applyRenderSemantics(figure, spec, materialised.series),
     spec,
   )
 
-  return { ...model, ariaLabel: pointLineAriaLabel(spec, materialised) }
+  return relabelAxes(
+    { ...model, ariaLabel: pointLineAriaLabel(spec, materialised) },
+    spec,
+    materialised,
+  )
+}
+
+const SUPERSCRIPT = new Map([
+  ['-', '⁻'],
+  ['0', '⁰'],
+  ['1', '¹'],
+  ['2', '²'],
+  ['3', '³'],
+  ['4', '⁴'],
+  ['5', '⁵'],
+  ['6', '⁶'],
+  ['7', '⁷'],
+  ['8', '⁸'],
+  ['9', '⁹'],
+])
+
+// A tick for a very large or very small number: 2×10¹² rather than a run of
+// zeros that the axis margin cuts off.
+export function compactTickLabel(value: number): string | null {
+  const size = Math.abs(value)
+
+  if (!Number.isFinite(value) || size === 0) return null
+
+  if (size < 1_000_000 && size >= 0.001) return null
+  const [mantissa, exponent] = value.toExponential(2).split('e')
+  const digits = String(Number(mantissa))
+  const power = String(Number(exponent))
+
+  return `${digits}×10${power
+    .split('')
+    .map((c) => SUPERSCRIPT.get(c) ?? c)
+    .join('')}`
+}
+
+// Tick labels the figure library doesn't make: compact numbers on a numeric
+// axis, and the group names under a strip chart, which it draws as a scatter.
+function relabelAxes(
+  figure: FigureModel,
+  spec: ChartSpec,
+  materialised: MaterialisedChart,
+): FigureModel {
+  const compact = (axis: FigureModel['x']): FigureModel['x'] => {
+    if (axis.kind === 'band') return axis
+
+    return {
+      ...axis,
+      ticks: axis.ticks.map((tick) => ({
+        ...tick,
+        label: compactTickLabel(tick.value) ?? tick.label,
+      })),
+    }
+  }
+
+  const groups = materialised.series.map((item) => item.label)
+
+  const x =
+    spec.type === 'strip' && groups.length > 0
+      ? {
+          ...figure.x,
+          ticks: figure.x.ticks
+            .filter(
+              (tick) =>
+                Number.isInteger(tick.value) &&
+                tick.value >= 1 &&
+                tick.value <= groups.length,
+            )
+            .map((tick) => ({ ...tick, label: groups[tick.value - 1] })),
+        }
+      : compact(figure.x)
+
+  return { ...figure, x, y: compact(figure.y) }
 }
 
 function pointLineAriaLabel(

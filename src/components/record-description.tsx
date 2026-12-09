@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { RichTextEditor } from '#/components/notebook/rich-text-editor'
 import { toast } from '#/components/ui/sonner'
@@ -22,14 +22,15 @@ export function RecordDescription({
   editable,
   save: persist,
   onShown,
-  onSettled,
+  invalidates = [],
 }: {
   value: string | null
   editable: boolean
   save: (next: string) => Promise<void>
   onShown?: (next: string) => void
-  onSettled?: () => void
+  invalidates?: readonly (readonly unknown[])[]
 }) {
+  const queryClient = useQueryClient()
   const saved = value ?? ''
 
   const [payload, setPayload] = useState<RichTextPayload>(() => ({
@@ -58,7 +59,10 @@ export function RecordDescription({
         error instanceof Error ? error.message : t('common.description.failed'),
       )
     },
-    onSuccess: () => onSettled?.(),
+    onSuccess: () => {
+      for (const queryKey of invalidates)
+        void queryClient.invalidateQueries({ queryKey })
+    },
   })
 
   useEffect(() => {

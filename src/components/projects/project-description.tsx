@@ -22,9 +22,7 @@ export function ProjectDescription({
         await setProjectDescription(project.id, next)
       }}
       onShown={(next) => setShown(queryClient, project.id, next)}
-      onSettled={() =>
-        void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
-      }
+      invalidates={[PROJECTS_KEY]}
     />
   )
 }

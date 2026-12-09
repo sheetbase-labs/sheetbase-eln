@@ -36,7 +36,9 @@ function studyMatches(study: Study, needle: string): boolean {
 }
 
 function searchText(study: Study): string {
-  return [study.identifier, study.title, study.summary].join(' ').toLowerCase()
+  return [study.identifier, study.title, study.description]
+    .join(' ')
+    .toLowerCase()
 }
 
 function useStudyColumns() {
@@ -75,12 +77,14 @@ function useStudyColumns() {
         ),
       },
       {
-        id: 'summary',
-        header: t('studies.columns.summary'),
+        id: 'description',
+        header: t('common.description.label'),
         size: 260,
-        accessorFn: (study) => study.summary,
+        accessorFn: (study) => study.description,
         cell: ({ row }) => (
-          <span className="truncate text-fg-muted">{row.original.summary}</span>
+          <span className="truncate text-fg-muted">
+            {row.original.description}
+          </span>
         ),
       },
       {

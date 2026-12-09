@@ -14,6 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
+import { Textarea } from '#/components/inventory/list'
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
@@ -32,7 +33,7 @@ export function NewStudyDialog({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [title, setTitle] = useState('')
-  const [summary, setSummary] = useState('')
+  const [description, setDescription] = useState('')
   const [projectId, setProjectId] = useState('')
   const [startsOn, setStartsOn] = useState<string | undefined>()
   const [endsOn, setEndsOn] = useState<string | undefined>()
@@ -44,7 +45,7 @@ export function NewStudyDialog({
       createStudy({
         workspaceId,
         title,
-        summary,
+        description,
         homeProjectId: projectId,
         startsOn,
         endsOn,
@@ -52,7 +53,7 @@ export function NewStudyDialog({
     onSuccess: (study) => {
       void queryClient.invalidateQueries({ queryKey: studyKeys.all })
       setTitle('')
-      setSummary('')
+      setDescription('')
       setProjectId('')
       setStartsOn(undefined)
       setEndsOn(undefined)
@@ -92,10 +93,13 @@ export function NewStudyDialog({
                 autoFocus
               />
             </Field>
-            <Field label={t('studies.create.summary')}>
-              <Input
-                value={summary}
-                onChange={(event) => setSummary(event.target.value)}
+            <Field label={t('common.description.label')}>
+              <Textarea
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                rows={3}
+                maxLength={20000}
+                placeholder={t('studies.create.descriptionPlaceholder')}
               />
             </Field>
             <Field label={t('studies.create.project')}>

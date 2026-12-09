@@ -8,7 +8,6 @@ export const studies = {
   columns: {
     id: 'ID',
     title: 'Study',
-    summary: 'Summary',
     window: 'Runs',
     plan: 'Plan',
   },
@@ -26,7 +25,7 @@ export const studies = {
   create: {
     title: 'New study',
     name: 'Title',
-    summary: 'Summary',
+    descriptionPlaceholder: 'What question does this study answer?',
     project: 'Home project',
     noProject: 'No home project',
     starts: 'Starts',
@@ -37,8 +36,6 @@ export const studies = {
     cancel: 'Cancel',
   },
   panel: {
-    summary: 'Summary',
-    summaryPlaceholder: 'What question does this study answer?',
     starts: 'Starts',
     ends: 'Ends',
     saved: 'Saved',

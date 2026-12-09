@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { RecordDescription } from '#/components/record-description'
 import { useWritableProjects } from '#/components/projects/use-writable-projects'
 import { ExperimentPicker } from '#/components/record-picker/experiment-picker'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
@@ -68,9 +69,6 @@ export function StudyPanel({
 
 function StudyBasics({ study, editable }: { study: Study; editable: boolean }) {
   const queryClient = useQueryClient()
-  const [summary, setSummary] = useState(study.summary)
-
-  useEffect(() => setSummary(study.summary), [study.summary])
 
   const save = useMutation({
     mutationFn: (edit: StudyEdit) => editStudy(study, edit),
@@ -79,26 +77,21 @@ function StudyBasics({ study, editable }: { study: Study; editable: boolean }) {
       void queryClient.invalidateQueries({ queryKey: ['records'] })
     },
     onError: (error) => {
-      setSummary(study.summary)
       toast.error(failure(error, t('studies.panel.saveFailed')))
     },
   })
 
   return (
-    <section className="flex max-w-3xl flex-col gap-3">
-      <Field label={t('studies.panel.summary')}>
-        <Input
-          value={summary}
-          placeholder={t('studies.panel.summaryPlaceholder')}
-          disabled={!editable}
-          onChange={(event) => setSummary(event.target.value)}
-          onBlur={() => {
-            if (summary.trim() !== study.summary.trim()) {
-              save.mutate({ summary })
-            }
-          }}
-        />
-      </Field>
+    <section className="flex flex-col gap-3">
+      <RecordDescription
+        value={study.description}
+        editable={editable}
+        save={(next) => editStudy(study, { description: next })}
+        onSettled={() => {
+          void queryClient.invalidateQueries({ queryKey: studyKeys.all })
+          void queryClient.invalidateQueries({ queryKey: ['records'] })
+        }}
+      />
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label={t('studies.panel.starts')}>
           <DateField

@@ -43,7 +43,7 @@ export interface Study {
   updatedAt: string
   createdByUserId: string
   archivedAt: string | null
-  summary: string
+  description: string
   startsOn: string | null
   endsOn: string | null
   planVersion: number
@@ -63,7 +63,7 @@ function toStudy(row: StudyWire): Study {
     updatedAt: row.updated_at,
     createdByUserId: row.created_by_user_id,
     archivedAt: row.archived_at,
-    summary: row.studies?.summary ?? '',
+    description: row.studies?.summary ?? '',
     startsOn: row.studies?.starts_on ?? null,
     endsOn: row.studies?.ends_on ?? null,
     planVersion: row.studies?.plan_version ?? 1,
@@ -98,7 +98,7 @@ export function useStudy(id: string) {
 export interface CreateStudyInput {
   workspaceId: string
   title: string
-  summary: string
+  description: string
   homeProjectId: string
   startsOn: string | undefined
   endsOn: string | undefined
@@ -111,7 +111,7 @@ export async function createStudy(input: CreateStudyInput): Promise<{
     p_workspace_id: input.workspaceId,
     p_title: input.title.trim(),
     p_home_project_id: input.homeProjectId || null,
-    p_summary: input.summary.trim() || null,
+    p_summary: input.description.trim() || null,
     p_starts_on: input.startsOn ?? null,
     p_ends_on: input.endsOn ?? null,
   })
@@ -119,7 +119,7 @@ export async function createStudy(input: CreateStudyInput): Promise<{
 
 export interface StudyEdit {
   title?: string
-  summary?: string
+  description?: string
   startsOn?: string | null
   endsOn?: string | null
 }
@@ -131,7 +131,7 @@ export async function editStudy(study: Study, edit: StudyEdit): Promise<void> {
     p_expected_metadata_version: study.metadataVersion,
     p_title: edit.title ?? study.title,
     p_status: study.status,
-    p_summary: (edit.summary ?? study.summary).trim() || null,
+    p_summary: (edit.description ?? study.description).trim() || null,
     p_starts_on: edit.startsOn === undefined ? study.startsOn : edit.startsOn,
     p_ends_on: edit.endsOn === undefined ? study.endsOn : edit.endsOn,
     p_custom_fields: null,

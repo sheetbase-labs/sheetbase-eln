@@ -117,16 +117,29 @@ export function PaneHeader(props: PaneHeaderProps) {
           {parents.map((crumb) => (
             <span key={crumb.href ?? crumb.label} className="contents">
               {crumb.href ? (
-                <button
-                  type="button"
-                  role="link"
+                <a
+                  href={crumb.href}
                   className="mx-crumb is-link"
-                  onClick={() => {
+                  onClick={(event) => {
+                    // A plain click moves this pane; a modified one keeps the
+                    // browser's own open-in-new-tab behaviour.
+                    if (
+                      event.defaultPrevented ||
+                      event.button !== 0 ||
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    )
+                      return
+
+                    event.preventDefault()
+
                     if (crumb.href) props.onCrumb(crumb.href)
                   }}
                 >
                   {crumb.label}
-                </button>
+                </a>
               ) : (
                 <span className="mx-crumb">{crumb.label}</span>
               )}

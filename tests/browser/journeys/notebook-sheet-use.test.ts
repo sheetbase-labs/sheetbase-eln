@@ -118,7 +118,8 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
 
   // 1b. The default sheet is the table and its status line, nothing else, and
   // its columns share the width instead of scrolling sideways.
-  await expect(page.getByRole('switch', { name: 'Details' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Show changes' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Details' })).toHaveCount(0)
   await expect(
     page.getByRole('complementary', { name: 'What this sheet is made of' }),
   ).toHaveCount(0)
@@ -164,9 +165,10 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
   ])
     await expect(page.getByText(jargon)).toHaveCount(0)
 
-  // Details is a switch in the sheet header; it opens the "Made of" panel, which
+  // Details is in the sheet's More menu; it opens the "Made of" panel, which
   // sits under a narrow sheet rather than squeezing the columns.
-  await page.getByRole('switch', { name: 'Details' }).click()
+  await page.getByRole('button', { name: 'More sheet tools' }).click()
+  await page.getByRole('menuitem', { name: 'Details' }).click()
   const grid = page.getByRole('grid').first()
   const aside = page.getByRole('complementary', {
     name: 'What this sheet is made of',

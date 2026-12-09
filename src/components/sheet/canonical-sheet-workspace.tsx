@@ -2675,15 +2675,8 @@ function SheetFilters({ compact = false }: { compact?: boolean }) {
 }
 
 function SheetViewSwitches() {
-  const {
-    matrix,
-    sheetTool,
-    setSheetTool,
-    showChanges,
-    setShowChanges,
-    details,
-    setDetails,
-  } = useCanonicalWorkspace()
+  const { matrix, sheetTool, setSheetTool, showChanges, setShowChanges } =
+    useCanonicalWorkspace()
 
   return (
     <>
@@ -2692,12 +2685,6 @@ function SheetViewSwitches() {
         label={t('notebook.sheetChanges.toggle')}
         title={t('notebook.sheetChanges.toggleHint')}
         onChange={setShowChanges}
-      />
-      <SheetToolbarSwitch
-        on={details}
-        label={t('notebook.sheetToolbar.details')}
-        title={t('notebook.sheetToolbar.detailsHint')}
-        onChange={setDetails}
       />
       <SheetToolbarRule />
       <SheetFilters />
@@ -2879,7 +2866,7 @@ function CanonicalWorkspaceMoreMenu({ phone }: { phone: boolean }) {
           onSelect: () => setShowChanges(!showChanges),
         },
       ]
-    : []
+    : [detailsItem]
 
   const downloadItems: SheetMoreItem[] = [
     {
@@ -3668,7 +3655,7 @@ function CanonicalWorkspaceGrid() {
       ) : (
         <div
           ref={gridContainerRef}
-          className="mx-3.5 my-3 max-h-[var(--sheet-grid-max-h,70vh)] min-h-40 shrink overflow-hidden rounded-md border border-border max-md:mx-2 max-md:my-2"
+          className="mx-3.5 my-3 max-h-[var(--sheet-grid-max-h,70vh)] shrink overflow-hidden rounded-md border border-border max-md:mx-2 max-md:my-2"
 
           style={{
             height:

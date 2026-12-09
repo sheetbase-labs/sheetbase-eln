@@ -169,10 +169,15 @@ export function chartSpecForColumns(
       column.logicalType === 'integer' || column.logicalType === 'decimal',
   )
 
+  const labels = columns.filter((column) => !numbers.includes(column))
+
+  // One number and some labels: label the bars by the first label column.
   const [xCol, yCol] =
     numbers.length >= 2
       ? numbers
-      : [columns.at(0), columns.at(1) ?? columns.at(0)]
+      : numbers.length === 1 && labels.length > 0
+        ? [labels[0], numbers[0]]
+        : [columns.at(0), columns.at(1) ?? columns.at(0)]
 
   return {
     specVersion: CHART_SPEC_VERSION,
@@ -211,10 +216,17 @@ export function chartSpecForColumns(
 
 /** A chart block for a notebook sheet: plots its first two number columns. */
 export function sheetChartBlockPayload(instance: SheetInstance) {
+  const columns = sheetChartColumns(instance)
+
+  const numberCount = columns.filter(
+    (column) =>
+      column.logicalType === 'integer' || column.logicalType === 'decimal',
+  ).length
+
   const spec = chartSpecForColumns(
     instance.id,
-    'line',
-    sheetChartColumns(instance),
+    numberCount === 1 ? 'bar' : 'line',
+    columns,
   )
 
   const payload = {

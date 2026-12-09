@@ -86,6 +86,22 @@ test('NB-BENCH-01 write, sheet, paste, copy, chart and submit from a draft', asy
   await pasteFromSpreadsheet(page, RESULTS)
   await expect(page.getByText(/Pasted 3 rows/)).toBeVisible()
 
+  // The sheet is as tall as its rows and the New run prompt: no blank strip
+  // under the last row, and the toolbar is one row with no Details switch.
+  const shape = await page.evaluate(() => {
+    const grid = document.querySelector('[role=grid]')
+    const bar = document.querySelector('[role=toolbar]')
+
+    return {
+      grid: grid?.getBoundingClientRect().height ?? 0,
+      bar: bar?.getBoundingClientRect().height ?? 0,
+    }
+  })
+
+  expect(shape.grid, 'no blank strip under the grid').toBeLessThanOrEqual(150)
+  expect(shape.bar, 'the toolbar is one row').toBeLessThan(60)
+  await expect(page.getByRole('switch', { name: 'Details' })).toHaveCount(0)
+
   // Write below the sheet.
   await page.getByRole('button', { name: 'Add text below' }).click()
   await expect(

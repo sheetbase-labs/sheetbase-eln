@@ -54,7 +54,8 @@ async function sheetFromPaste(
 }
 
 async function showDetails(page: Page) {
-  await page.getByRole('switch', { name: 'Details' }).click()
+  await page.getByRole('button', { name: 'More sheet tools' }).click()
+  await page.getByRole('menuitem', { name: 'Details' }).click()
 }
 
 async function openReuse(page: Page) {

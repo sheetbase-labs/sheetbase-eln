@@ -173,6 +173,7 @@ function defaultAxisColumns(columns: ChartColumn[]) {
   const label = columns.find((column) => !isNumberColumn(column))
 
   if (numbers.length >= 2) return [numbers[0], numbers[1]]
+
   if (numbers.length === 1 && label) return [label, numbers[0]]
 
   return [columns.at(0), columns.at(1) ?? columns.at(0)]

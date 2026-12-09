@@ -448,6 +448,26 @@ describe('applyFilters', () => {
 })
 
 describe('materialiseChart', () => {
+  it('draws one strip group per category chosen for X', () => {
+    const spec = baseSpec({
+      type: 'strip',
+      fields: {
+        ...baseSpec().fields,
+        x: { fieldId: COL_REP },
+        series: null,
+      },
+    })
+
+    const chart = materialiseChart(spec, COLUMNS, ROWS)
+
+    expect(chart.state.kind).toBe('ok')
+    expect(chart.series.map((series) => series.identifier)).toEqual([
+      'Rep 1',
+      'Rep 2',
+    ])
+    expect(chart.series[0]?.points).toHaveLength(2)
+  })
+
   it('retains raw scientific keys and native category labels at the public row boundary', () => {
     const nested = Object.fromEntries([['__proto__', { value: 5 }]])
 

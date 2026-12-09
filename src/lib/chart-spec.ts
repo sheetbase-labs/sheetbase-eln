@@ -1982,9 +1982,19 @@ export function materialiseChart<Row>(
       }),
     )
 
+  // A strip or violin chart draws one group per category. A category chosen for
+  // X is that grouping, unless a series already splits the points.
+  const groupedByX =
+    isCategoricalColumn(xCol) && xCol && !seriesCol
+      ? {
+          ...spec,
+          fields: { ...spec.fields, series: { fieldId: xCol.id } },
+        }
+      : spec
+
   if (type === 'violin')
     return withTransforms(
-      materialiseViolin(spec, yCol, working, {
+      materialiseViolin(groupedByX, yCol, working, {
         columns,
         xLabel,
         yLabel,
@@ -1995,7 +2005,7 @@ export function materialiseChart<Row>(
 
   if (type === 'strip')
     return withTransforms(
-      materialiseStrip(spec, yCol, working, {
+      materialiseStrip(groupedByX, yCol, working, {
         columns,
         xLabel,
         yLabel,

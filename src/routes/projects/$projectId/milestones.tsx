@@ -1527,15 +1527,14 @@ function MilestoneDetails({
           {t('projects.projectMilestones.clientPortal')}
         </h3>
         <label className="flex items-start gap-2 text-body">
-          <input
-            type="checkbox"
+          <Checkbox
             aria-label={t('projects.projectMilestones.showTo', {
               client: clientLabel,
             })}
             disabled={denied || setVisibility.isPending}
             checked={selected.clientVisible}
-            onChange={(e) => {
-              if (e.target.checked)
+            onCheckedChange={(nextChecked) => {
+              if (nextChecked)
                 setVisibility.mutate({
                   task: selected,
                   clientVisible: true,

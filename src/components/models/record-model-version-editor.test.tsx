@@ -64,14 +64,15 @@ describe('RecordModelVersionEditor — field change contract', () => {
     expect(panel.textContent).toContain('3 records use v2')
     expect(panel.textContent).toContain('2 records use v1')
     expect(panel.textContent).toContain('1 template and 2 sheets')
-    expect(screen.getByLabelText('New records only')).toHaveProperty(
-      'checked',
-      true,
-    )
     expect(
-      screen.getByLabelText(
-        'Also migrate eligible open records after publication (2)',
-      ),
+      screen
+        .getByRole('radio', { name: 'New records only' })
+        .getAttribute('aria-checked'),
+    ).toBe('true')
+    expect(
+      screen.getByRole('radio', {
+        name: 'Also migrate eligible open records after publication (2)',
+      }),
     ).toBeTruthy()
   })
 
@@ -115,9 +116,9 @@ describe('RecordModelVersionEditor — field change contract', () => {
       { target: { value: 'Extend range after service' } },
     )
     fireEvent.click(
-      screen.getByLabelText(
-        'Also migrate eligible open records after publication (2)',
-      ),
+      screen.getByRole('radio', {
+        name: 'Also migrate eligible open records after publication (2)',
+      }),
     )
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     expect(save).toHaveBeenCalledWith(

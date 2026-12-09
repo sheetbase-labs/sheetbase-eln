@@ -1,3 +1,4 @@
+import { Checkbox } from '#/components/ui/checkbox'
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#/copy'
@@ -195,16 +196,16 @@ export function AgentWorkflowsBoard({
                     {runsThisWeek(runs, d.id, now)}
                   </TableCell>
                   <TableCell className="text-center">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       aria-label={t('data.workflowsBoard.ariaIsOn', {
                         name: d.name,
                       })}
                       checked={d.enabled}
                       disabled={!canToggle(d) || pending}
                       onClick={(e) => e.stopPropagation()}
-                      onChange={(e) => onToggle(d, e.target.checked)}
-                      className="size-3.5 accent-[var(--color-primary)]"
+                      onCheckedChange={(nextChecked) =>
+                        onToggle(d, nextChecked)
+                      }
                     />
                   </TableCell>
                 </TableRow>

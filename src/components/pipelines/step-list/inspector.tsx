@@ -1,3 +1,4 @@
+import { Checkbox } from '#/components/ui/checkbox'
 import { useState } from 'react'
 
 import { t } from '#/copy'
@@ -150,11 +151,10 @@ function SelectedStep({ step, index }: { step: PipelineStep; index: number }) {
         </dl>
         {data ? (
           <label className="check mt-3">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={Boolean(step.onlyIfRows)}
-              onChange={(e) => {
-                const on = e.target.checked
+              onCheckedChange={(nextChecked) => {
+                const on = nextChecked
 
                 setConfig((c) => ({
                   ...c,

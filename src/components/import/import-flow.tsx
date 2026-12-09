@@ -1,3 +1,5 @@
+import { Choice } from '#/components/ui/choice'
+import { RadioGroup } from '#/components/ui/radio-group'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import type { PickerOption } from '#/components/record-picker/entity-picker'
@@ -5,14 +7,13 @@ import {
   datasetOption,
   recordSearch,
 } from '#/components/record-picker/entity-options'
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
-import { cn } from '#/lib/utils'
 import { Banner } from '#/components/ui/alert'
 import { BlockedImportDialog } from '#/components/contracts/blocked-import-dialog'
 import type { ContractGateReport } from '#/lib/data-contracts/types'
@@ -134,48 +135,7 @@ interface ImportCommitResponseSummary {
   outcome: Record<string, number>
 }
 
-function TargetChoice({
-  group,
-  checked,
-  onChange,
-  disabled,
-  title,
-  hint,
-}: {
-  group: string
-  checked: boolean
-  onChange: () => void
-  disabled?: boolean
-  title: string
-  hint: string
-}) {
-  return (
-    <label
-      className={cn(
-        'flex cursor-pointer items-start gap-2 rounded-md border border-border bg-surface px-2.5 py-2 hover:bg-surface-hover',
-        checked && 'border-link bg-selection-subtle',
-        disabled && 'cursor-default bg-surface-disabled text-fg-muted',
-      )}
-    >
-      <input
-        type="radio"
-        name={group}
-        className="mt-0.5"
-        checked={checked}
-        disabled={disabled}
-        onChange={onChange}
-      />
-      <span className="min-w-0">
-        <span className="block font-medium text-fg">{title}</span>
-        <span className="block text-fg-muted">{hint}</span>
-      </span>
-    </label>
-  )
-}
-
 function useUploadContext() {
-  const targetGroup = useId()
-
   const datasets = useQuery({
     queryKey: DATASETS_QUERY_KEY,
     queryFn: () => fetchDatasetSummaries(client),
@@ -193,7 +153,6 @@ function useUploadContext() {
   const calibrations = useLatestCalibrationsByInstrument()
 
   return {
-    targetGroup,
     datasets,
     schemas,
     experiments,
@@ -288,14 +247,8 @@ function useUploadTarget({
   initialExperimentId,
   initialDatasetId,
 }: ImportUploadProps) {
-  const {
-    targetGroup,
-    datasets,
-    schemas,
-    experiments,
-    instruments,
-    calibrations,
-  } = useUploadContext()
+  const { datasets, schemas, experiments, instruments, calibrations } =
+    useUploadContext()
 
   const {
     pluginConnectors,
@@ -362,7 +315,6 @@ function useUploadTarget({
   const calibration = calibrationStatus(latestCalibration?.dueAt ?? null)
 
   return {
-    targetGroup,
     datasets,
     schemas,
     experiments,
@@ -813,7 +765,6 @@ function UploadTargetFields({
   props: ImportUploadProps
 }) {
   const {
-    targetGroup,
     datasets,
     schemas,
     datasetRows,
@@ -841,37 +792,35 @@ function UploadTargetFields({
             </Button>
           </Banner>
         ) : null}
-        <TargetChoice
-          group={targetGroup}
-          checked={effectiveMode === 'file'}
-          onChange={() => setMode('file')}
-          title={t('data.importFlow.fromFileTitle')}
-          hint={
-            datasetRows.length === 0 && structureRows.length === 0
+        <RadioGroup
+          value={effectiveMode}
+          onValueChange={(next) => {
+            if (next === 'file' || next === 'new' || next === 'append')
+              setMode(next)
+          }}
+        >
+          <Choice value="file" title={t('data.importFlow.fromFileTitle')}>
+            {datasetRows.length === 0 && structureRows.length === 0
               ? `${t('data.importFlow.fromFileHint')} ${t('data.importFlow.fromFileRecommended')}`
-              : t('data.importFlow.fromFileHint')
-          }
-        />
-        <TargetChoice
-          group={targetGroup}
-          checked={effectiveMode === 'new'}
-          onChange={() => setMode('new')}
-          disabled={structureRows.length === 0 && schemas.isSuccess}
-          title={t('data.importFlow.likeTableTitle')}
-          hint={t('data.importFlow.likeTableHint')}
-        />
-        <TargetChoice
-          group={targetGroup}
-          checked={effectiveMode === 'append'}
-          onChange={() => setMode('append')}
-          disabled={datasetRows.length === 0 && datasets.isSuccess}
-          title={t('data.importFlow.appendTitle')}
-          hint={
-            datasetRows.length === 0 && datasets.isSuccess
+              : t('data.importFlow.fromFileHint')}
+          </Choice>
+          <Choice
+            value="new"
+            disabled={structureRows.length === 0 && schemas.isSuccess}
+            title={t('data.importFlow.likeTableTitle')}
+          >
+            {t('data.importFlow.likeTableHint')}
+          </Choice>
+          <Choice
+            value="append"
+            disabled={datasetRows.length === 0 && datasets.isSuccess}
+            title={t('data.importFlow.appendTitle')}
+          >
+            {datasetRows.length === 0 && datasets.isSuccess
               ? t('data.importFlow.nothingToAppend')
-              : t('data.importFlow.appendHint')
-          }
-        />
+              : t('data.importFlow.appendHint')}
+          </Choice>
+        </RadioGroup>
       </div>
 
       <UploadDatasetFields upload={upload} />

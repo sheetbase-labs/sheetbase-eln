@@ -976,16 +976,15 @@ function DraftFieldsTable({
                       </Select>
                     </TableCell>
                     <TableCell>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         aria-label={t('library.models.edit.required', {
                           key: field.key || 'new field',
                         })}
                         disabled={locked}
                         checked={!field.nullable}
-                        onChange={(event) =>
+                        onCheckedChange={(nextChecked) =>
                           patchField(field.rowKey, {
-                            nullable: !event.target.checked,
+                            nullable: !nextChecked,
                           })
                         }
                       />
@@ -1601,19 +1600,16 @@ function FieldCategoryEditor({
             />
           </Field>
           <label className="flex items-center gap-2 text-label">
-            <input
-              type="checkbox"
+            <Checkbox
               disabled={locked}
               checked={option.lifecycle === 'retired'}
-              onChange={(event) =>
+              onCheckedChange={(nextChecked) =>
                 setOptions(
                   options.map((item) =>
                     item.id === option.id
                       ? {
                           ...item,
-                          lifecycle: event.target.checked
-                            ? 'retired'
-                            : 'active',
+                          lifecycle: nextChecked ? 'retired' : 'active',
                         }
                       : item,
                   ),

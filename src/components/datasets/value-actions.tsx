@@ -1,3 +1,4 @@
+import { Radio, RadioGroup } from '#/components/ui/radio-group'
 import { useId, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -318,7 +319,6 @@ export function MarkOutOfRangeDialog({
   busy = false,
   onSubmit,
 }: MarkOutOfRangeDialogProps) {
-  const groupName = useId()
   const formId = useId()
 
   const [reason, setReason] = useState<FlagReasonCategory>(
@@ -364,22 +364,25 @@ export function MarkOutOfRangeDialog({
               <legend className="mb-1 text-label font-medium text-fg">
                 {t('data.valueActions.reason')}
               </legend>
-              {FLAG_REASON_CATEGORIES.map((category) => (
-                <label
-                  key={category}
-                  className="flex cursor-pointer items-center gap-2 text-label text-fg"
-                >
-                  <input
-                    type="radio"
-                    name={groupName}
-                    value={category}
-                    checked={reason === category}
-                    disabled={busy}
-                    onChange={() => setReason(category)}
-                  />
-                  {category}
-                </label>
-              ))}
+              <RadioGroup
+                value={reason}
+                disabled={busy}
+                onValueChange={(next) => {
+                  const picked = FLAG_REASON_CATEGORIES.find((c) => c === next)
+
+                  if (picked) setReason(picked)
+                }}
+              >
+                {FLAG_REASON_CATEGORIES.map((category) => (
+                  <label
+                    key={category}
+                    className="flex cursor-pointer items-center gap-2 text-label text-fg"
+                  >
+                    <Radio value={category} />
+                    {category}
+                  </label>
+                ))}
+              </RadioGroup>
             </fieldset>
             <Field label={t('data.valueActions.comment')}>
               <Textarea

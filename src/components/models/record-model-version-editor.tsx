@@ -1,3 +1,5 @@
+import { Choice } from '#/components/ui/choice'
+import { RadioGroup } from '#/components/ui/radio-group'
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -230,29 +232,30 @@ export function RecordModelVersionEditor({
               'library.models.recordModelVersionEditor.whatHappensToExistingRecords',
             )}
           </legend>
-          <label className="flex items-start gap-2 text-label">
-            <input
-              type="radio"
-              className="mt-0.5 shrink-0"
-              name="migration-scope"
-              checked={scope === 'new-records-only'}
-              onChange={() => setScope('new-records-only')}
+          <RadioGroup
+            value={scope}
+            onValueChange={(next) => {
+              if (
+                next === 'new-records-only' ||
+                next === 'also-migrate-open-experiments'
+              )
+                setScope(next)
+            }}
+          >
+            <Choice
+              value="new-records-only"
+              title={t(
+                'library.models.recordModelVersionEditor.newRecordsOnly',
+              )}
             />
-            {t('library.models.recordModelVersionEditor.newRecordsOnly')}
-          </label>
-          <label className="flex items-start gap-2 text-label">
-            <input
-              type="radio"
-              className="mt-0.5 shrink-0"
-              name="migration-scope"
-              checked={scope === 'also-migrate-open-experiments'}
-              onChange={() => setScope('also-migrate-open-experiments')}
+            <Choice
+              value="also-migrate-open-experiments"
+              title={t(
+                'library.models.recordModelVersionEditor.alsoMigrateEligibleOpenRecords',
+                { migratableRecords: impact.migratableRecords },
+              )}
             />
-            {t(
-              'library.models.recordModelVersionEditor.alsoMigrateEligibleOpenRecords',
-              { migratableRecords: impact.migratableRecords },
-            )}
-          </label>
+          </RadioGroup>
         </fieldset>
       </section>
 

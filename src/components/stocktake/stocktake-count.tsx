@@ -1,3 +1,4 @@
+import { Progress } from '#/components/ui/progress'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -497,22 +498,15 @@ function StandingAtHeader({
         </div>
       </div>
       {expectedTotal > 0 ? (
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={expectedTotal}
-          aria-valuenow={expectedSeen}
-          aria-label={t('library.stocktake.count.progress', {
+        <Progress
+          value={expectedSeen}
+          max={expectedTotal}
+          tone="success"
+          label={t('library.stocktake.count.progress', {
             counted: expectedSeen,
             total: expectedTotal,
           })}
-          className="h-1.5 overflow-hidden rounded-full bg-surface-hover"
-        >
-          <div
-            className="h-full rounded-full bg-success transition-[width]"
-            style={{ width: `${(expectedSeen / expectedTotal) * 100}%` }}
-          />
-        </div>
+        />
       ) : null}
     </>
   )

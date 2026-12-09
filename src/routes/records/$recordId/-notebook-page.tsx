@@ -2225,26 +2225,7 @@ export function RecordNotebookPanel({
   return <RevisionsTable revisions={revisions} names={names} />
 }
 
-export function useRecordPanelData(recordId: string) {
-  const links = useQuery({
-    queryKey: notebookQueryKeys.links(recordId),
-    queryFn: () => fetchLinksForRecord(notebookDataClient, recordId),
-  })
-
-  const revisions = useQuery({
-    queryKey: notebookQueryKeys.revisions(recordId),
-    queryFn: () => fetchRevisionsForRecord(notebookDataClient, recordId),
-  })
-
-  const signatures = useQuery({
-    queryKey: signatureQueryKeys.forRecord(recordId),
-    queryFn: () => fetchSignaturesForRecord(notebookDataClient, recordId),
-  })
-
-  const sequences = useLinkedSequences(recordId)
-
-  return { links, revisions, signatures, sequences }
-}
+export { useRecordPanelData } from './-record-panel-data'
 
 export function RevisionsTable({
   revisions,

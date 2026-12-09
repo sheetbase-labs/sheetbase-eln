@@ -4,7 +4,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import {
@@ -44,14 +44,29 @@ import { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
-import {
-  NotebookSkeleton,
-  RecordNotebookPage,
-  RecordNotebookPanel,
-  useRecordPanelData,
-} from './-notebook-page'
+import { RecordBodySkeleton } from '#/components/ui/page-skeleton'
+
+import { useRecordPanelData } from './-record-panel-data'
 import { recordShellFacts, recordShellTabs } from './-record-shell-data'
 import type { RecordShellTab } from './-record-shell-data'
+
+// The notebook editor is the heaviest part of a record page and most record
+// kinds open on Details, so it loads beside the page instead of before it.
+const RecordNotebookPage = lazy(async () => ({
+  default: (await import('./-notebook-page')).RecordNotebookPage,
+}))
+
+const RecordNotebookPanel = lazy(async () => ({
+  default: (await import('./-notebook-page')).RecordNotebookPanel,
+}))
+
+function NotebookSkeleton() {
+  return (
+    <div aria-busy="true">
+      <RecordBodySkeleton />
+    </div>
+  )
+}
 
 const Route = getRouteApi('/records/$recordId/notebook')
 
@@ -83,8 +98,14 @@ export function RecordNotebookRoute() {
 
   if (isExperiment) return <NotebookSkeleton />
 
+  if (record.isPending) return <NotebookSkeleton />
+
   if (!record.data)
-    return <RecordNotebookPage context={context} recordId={recordId} />
+    return (
+      <Suspense fallback={<NotebookSkeleton />}>
+        <RecordNotebookPage context={context} recordId={recordId} />
+      </Suspense>
+    )
 
   return (
     <RecordActionsProvider submitVariant="secondary">
@@ -203,7 +224,9 @@ function RecordShell({
       <div
         className={cn('flex min-h-0 min-w-0 flex-1', !onNotebook && 'hidden')}
       >
-        <RecordNotebookPage context={context} recordId={record.id} embedded />
+        <Suspense fallback={null}>
+          <RecordNotebookPage context={context} recordId={record.id} embedded />
+        </Suspense>
       </div>
       {onNotebook ? null : (
         <div className="flex min-w-0 flex-1 flex-col">
@@ -268,21 +291,23 @@ function RecordShellBody({
 
   return (
     <div className="px-4 md:px-6">
-      <RecordNotebookPanel
-        tab={tab}
-        links={panels.links.data ?? []}
-        revisions={panels.revisions.data ?? []}
-        signatures={panels.signatures.data ?? []}
-        signatureError={panels.signatures.isError}
-        signaturesLoading={panels.signatures.isPending}
-        recordId={record.id}
-        projectId={record.projectId}
-        canWrite={
-          canWrite &&
-          !record.lockedAt &&
-          !statusIsIn(record.kind, record.status, 'done', ['approved'])
-        }
-      />
+      <Suspense fallback={<NotebookSkeleton />}>
+        <RecordNotebookPanel
+          tab={tab}
+          links={panels.links.data ?? []}
+          revisions={panels.revisions.data ?? []}
+          signatures={panels.signatures.data ?? []}
+          signatureError={panels.signatures.isError}
+          signaturesLoading={panels.signatures.isPending}
+          recordId={record.id}
+          projectId={record.projectId}
+          canWrite={
+            canWrite &&
+            !record.lockedAt &&
+            !statusIsIn(record.kind, record.status, 'done', ['approved'])
+          }
+        />
+      </Suspense>
     </div>
   )
 }

@@ -38,6 +38,25 @@ function handRolledTextInput(text: string): boolean {
   return false
 }
 
+/** A raw <button> styled to look like a Button or Chip: border or fill, rounding and padding. */
+function looksLikeButton(text: string): boolean {
+  for (const match of text.matchAll(
+    /<button\b[^>]*?className=(?:"[^"]*"|\{[^}]*\})/g,
+  )) {
+    const classes = match[0]
+
+    if (
+      /rounded/.test(classes) &&
+      /\bp[xy]-/.test(classes) &&
+      /(border(?!-0)|bg-primary|bg-surface)/.test(classes) &&
+      !/bg-transparent/.test(classes)
+    )
+      return true
+  }
+
+  return false
+}
+
 const RULES: Rule[] = [
   {
     id: 'select',
@@ -76,9 +95,10 @@ const RULES: Rule[] = [
   },
   {
     id: 'button',
-    use: 'Button or IconButton',
-    offends: (text) => /<button[\s>]/.test(text),
-    pastCase: '<button type="button" className="rounded px-2 py-1 bg-primary">',
+    use: 'Button, IconButton or Chip',
+    offends: looksLikeButton,
+    pastCase:
+      '<button type="button" className="cursor-pointer rounded-full border border-border bg-surface px-2.5 py-0.5 text-label">',
   },
   {
     id: 'dialog',

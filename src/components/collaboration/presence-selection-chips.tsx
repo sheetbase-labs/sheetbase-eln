@@ -1,3 +1,4 @@
+import { Chip } from '#/components/ui/chip'
 import { cn } from '#/lib/utils'
 import { useOthers } from '#/lib/collaboration/room-hooks'
 
@@ -42,14 +43,14 @@ function RemoteSelectionChipsInner({
     <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
       {chips.map((chip) =>
         onSelect ? (
-          <button
+          <Chip
             key={chip.key}
-            type="button"
-            className="inline-flex items-center gap-1 rounded-full border bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted"
+            variant="nav"
+            size="sm"
             onClick={() => onSelect(chip.key)}
           >
             {chip.name} · {chip.rowsLabel}
-          </button>
+          </Chip>
         ) : (
           <span
             key={chip.key}

@@ -445,11 +445,6 @@ export const projects = {
       date: 'Started “{started}” isn’t a date like 2026-11-11',
     },
   },
-  description: {
-    placeholder: 'Add a description. Select text to format it.',
-    saved: 'Description saved',
-    failed: 'Couldn’t save the description.',
-  },
   elnImport: {
     open: 'Import from another ELN',
     title: 'Import from another ELN',

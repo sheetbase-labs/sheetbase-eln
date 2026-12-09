@@ -73,7 +73,7 @@ test('a project is described from creation, written in the notebook editor with 
     expect(await stored(projectId!)).toBe(FIRST)
 
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}`))
-    const box = page.getByTestId('project-description')
+    const box = page.getByTestId('record-description')
     const editor = box.getByRole('textbox')
     await expect(editor.locator('strong')).toHaveText('AAV9')
     await expect(editor.getByRole('listitem')).toHaveCount(2)
@@ -115,7 +115,7 @@ test('a project is described from creation, written in the notebook editor with 
     await page.keyboard.type(SECOND)
     expect((await rested).ok()).toBe(true)
     await page.reload()
-    await expect(page.getByTestId('project-description')).toContainText(SECOND)
+    await expect(page.getByTestId('record-description')).toContainText(SECOND)
 
     const summary = await page.evaluate(async (id) => {
       const response = await fetch('/api/db/rpc/project_list_summary', {

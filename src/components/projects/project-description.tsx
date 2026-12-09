@@ -1,20 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 
-import { RichTextEditor } from '#/components/notebook/rich-text-editor'
-import { toast } from '#/components/ui/sonner'
-import { RichTextContent } from '#/lib/blocks/rich-text'
-import type { RichTextPayload } from '#/lib/blocks/rich-text-data'
-import {
-  markdownToRichText,
-  richTextToMarkdown,
-} from '#/lib/blocks/rich-text-markdown'
-import { t } from '#/copy'
+import { RecordDescription } from '#/components/record-description'
 
 import { PROJECTS_KEY, setProjectDescription } from './project-data'
 import type { ProjectSummary } from './project-data'
-
-const REST_MS = 1500
 
 export function ProjectDescription({
   project,
@@ -24,112 +13,19 @@ export function ProjectDescription({
   canEdit: boolean
 }) {
   const queryClient = useQueryClient()
-  const saved = project.description ?? ''
-  const editable = canEdit && !project.archivedAt
-
-  const [payload, setPayload] = useState<RichTextPayload>(() => ({
-    doc: markdownToRichText(saved),
-  }))
-
-  const written = useRef(saved)
-  const baseline = useRef(saved)
-
-  const typed = useRef(saved)
-  const focused = useRef(false)
-  const rest = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-
-  const write = useMutation({
-    mutationFn: async ({ next }: { next: string; previous: string }) => {
-      await setProjectDescription(project.id, next)
-    },
-    onMutate: ({ next }) => {
-      written.current = next
-      setShown(queryClient, project.id, next)
-    },
-    onError: (error, { previous }) => {
-      written.current = previous
-      setShown(queryClient, project.id, previous)
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t('projects.description.failed'),
-      )
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
-    },
-  })
-
-  useEffect(() => {
-    if (focused.current || saved === typed.current) return
-    typed.current = saved
-    written.current = saved
-    baseline.current = saved
-    setPayload({ doc: markdownToRichText(saved) })
-  }, [saved])
-
-  useEffect(() => () => clearTimeout(rest.current), [])
-
-  const current = useMemo(() => richTextToMarkdown(payload.doc), [payload])
-
-  const save = (value: string) => {
-    if (value === written.current) return
-    write.mutate({ next: value, previous: written.current })
-  }
-
-  if (!editable) {
-    return saved ? (
-      <div
-        data-testid="project-description"
-        className="max-w-[80ch] min-w-0 text-body"
-      >
-        <RichTextContent payload={{ doc: markdownToRichText(saved) }} />
-      </div>
-    ) : null
-  }
 
   return (
-    <div
-      data-testid="project-description"
-      className="max-w-[80ch] min-w-0 text-body"
-      onFocus={() => {
-        if (focused.current) return
-        focused.current = true
-        baseline.current = written.current
+    <RecordDescription
+      value={project.description}
+      editable={canEdit && !project.archivedAt}
+      save={async (next) => {
+        await setProjectDescription(project.id, next)
       }}
-    >
-      <RichTextEditor
-        payload={payload}
-        placeholder={t('projects.description.placeholder')}
-        onChange={(next) => {
-          setPayload(next)
-          typed.current = richTextToMarkdown(next.doc)
-          clearTimeout(rest.current)
-          rest.current = setTimeout(
-            () => save(richTextToMarkdown(next.doc)),
-            REST_MS,
-          )
-        }}
-        onBlur={() => {
-          clearTimeout(rest.current)
-          focused.current = false
-          save(current)
-
-          if (written.current !== baseline.current) {
-            const before = baseline.current
-
-            toast(t('projects.description.saved'), {
-              action: {
-                label: t('common.actions.undo'),
-                onClick: () =>
-                  write.mutate({ next: before, previous: written.current }),
-              },
-            })
-            baseline.current = written.current
-          }
-        }}
-      />
-    </div>
+      onShown={(next) => setShown(queryClient, project.id, next)}
+      onSettled={() =>
+        void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
+      }
+    />
   )
 }
 

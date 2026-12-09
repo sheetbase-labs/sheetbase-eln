@@ -6,7 +6,13 @@ import {
   createRouter,
   RouterContextProvider,
 } from '@tanstack/react-router'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -52,11 +58,18 @@ function renderWithQuery(ui: ReactNode) {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
 
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <RouterContextProvider router={router}>{ui}</RouterContextProvider>
     </QueryClientProvider>,
   )
+
+  // The settings sit behind a button; these tests are about the settings.
+  const options = screen.queryByRole('button', { name: 'Chart options' })
+
+  if (options) fireEvent.click(options)
+
+  return view
 }
 
 const TABLE_ID = '00000000-0000-4000-8000-000000000170'

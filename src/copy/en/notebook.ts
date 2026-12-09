@@ -1082,6 +1082,8 @@ export const notebook = {
     loadingDatasets: 'Loading datasets…',
     selectADataset: 'Select a dataset',
     chartTypeLabel: 'Chart type',
+    showChartOptions: 'Chart options',
+    hideChartOptions: 'Hide chart options',
     seriesFieldOptionalLabel: 'Series field (optional)',
     notUsedForHeatmap: 'Not used for heatmap charts.',
     seriesFieldAriaLabel: 'Series field',

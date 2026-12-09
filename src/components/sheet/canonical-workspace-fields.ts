@@ -1,4 +1,3 @@
-import { t } from '#/copy'
 import type { FieldDefinition } from '#/lib/field-definition'
 import type { CanonicalSheetGridColumn } from '#/lib/canonical-sheet-grid'
 import type { SheetInstance } from '#/lib/sheet-instance-data'
@@ -35,7 +34,6 @@ export function canonicalWorkspaceGridColumn(
     { identifier: string; title: string } | undefined
   >,
 
-  details = true,
 
   people?: ReadonlyMap<string, string>,
 
@@ -49,10 +47,7 @@ export function canonicalWorkspaceGridColumn(
     label: column.label,
     source: column.origin === 'calculation' ? 'calculated' : column.origin,
     readOnly: !canWrite || !column.editable,
-    group: details ? ownerBand(column) : undefined,
-    groupDescription: details ? ownerBandNote(column) : undefined,
-    sourceLabel: details ? column.sourceLabel : undefined,
-    showSource: details || column.origin === 'calculation',
+    showSource: column.origin === 'calculation',
   }
 
   if (kind === 'checkbox') return { ...base, type: 'checkbox' }
@@ -157,21 +152,6 @@ export function canonicalWorkspaceGridColumn(
   }
 
   return { ...base, type: 'text' }
-}
-
-function ownerBand(column: CanonicalSheetGridColumn): string {
-  if (column.origin === 'bound') return column.sourceLabel ?? column.group
-
-  return column.group
-}
-
-function ownerBandNote(column: CanonicalSheetGridColumn): string {
-  if (column.origin === 'calculation')
-    return t('notebook.sheetEditLine.bandDerived')
-
-  return column.origin === 'local'
-    ? t('notebook.sheetEditLine.bandLocal')
-    : t('notebook.sheetEditLine.bandBound')
 }
 
 function withUnit(

@@ -634,7 +634,7 @@ describe('CanonicalSheetEditor — sheet block chrome (EXP-04.2)', () => {
     }
   }
 
-  it('names each column source in the header group and marks calculated columns ƒx', async () => {
+  it('keeps the grid plain and marks calculated columns ƒx', async () => {
     const instance = await composedInstanceWithCalculation()
     rpcMock.mockResolvedValue(twoDatasetWire())
 
@@ -647,55 +647,36 @@ describe('CanonicalSheetEditor — sheet block chrome (EXP-04.2)', () => {
       />,
     )
 
-    const columns = canonicalSheetGridMatrix({
+    const columns = canonicalWorkspaceGridColumn
+
+    const matrix = canonicalSheetGridMatrix({
       instance,
       composition: await composedSnapshot(),
-    }).columns.map((column) =>
-      canonicalWorkspaceGridColumn(column, true, () => ({})),
+    })
+
+    const gridColumns = matrix.columns.map((column) =>
+      columns(column, true, () => ({})),
     )
 
-    const byId = new Map(columns.map((column) => [column.id, column]))
-    const [columnA, columnB] = validSheetDefinitionConfiguration().columns
+    const [columnA] = validSheetDefinitionConfiguration().columns
     const localField = validSheetInstanceState().localFields[0].fieldId
+    const byId = new Map(gridColumns.map((column) => [column.id, column]))
 
-    expect(byId.get(columnA.id)).toMatchObject({
-      source: 'bound',
-      group: 'Results · rev 9',
-      groupDescription: 'edits go back to the source',
-      sourceLabel: 'Results · rev 9',
-    })
-    expect(byId.get(columnB.id)).toMatchObject({
-      source: 'bound',
-      group: 'Comparison · rev 8',
-      sourceLabel: 'Comparison · rev 8',
-    })
+    // No band above the headers and no per-column source caption: the
+    // sources are listed beside the grid when Details is on.
+    for (const column of gridColumns) {
+      expect(column.group).toBeUndefined()
+      expect(column.groupDescription).toBeUndefined()
+      expect(column.sourceLabel).toBeUndefined()
+    }
 
-    expect(byId.get(localField)).toMatchObject({
-      source: 'local',
-      group: 'This experiment',
-      groupDescription: 'edits make a sheet revision',
-    })
-
-    const derived = columns.find((column) => column.source === 'calculated')
-
-    expect(derived).toMatchObject({
-      label: 'Step yield',
-      group: 'Derived',
-      groupDescription: 'calculated, not editable',
-    })
-    expect(derived?.sourceLabel).toBeUndefined()
+    expect(byId.get(columnA.id)).toMatchObject({ source: 'bound' })
+    expect(byId.get(localField)).toMatchObject({ source: 'local' })
 
     expect(
-      screen.getAllByText('edits go back to the source').length > 0,
-    ).toBeTruthy()
+      gridColumns.find((column) => column.source === 'calculated'),
+    ).toMatchObject({ label: 'Step yield', showSource: true })
     expect(screen.getAllByText(/ƒx/).length).toBeGreaterThan(0)
-    expect(columns.filter((column) => column.source === 'bound')).toEqual(
-      expect.not.arrayContaining([
-        expect.objectContaining({
-          group: 'Derived',
-        }),
-      ]),
-    )
   })
 
   it('offers Recalculate beside the stale message and re-reads the results (J-DAT-16)', async () => {

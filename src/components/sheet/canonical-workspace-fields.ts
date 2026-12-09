@@ -34,7 +34,6 @@ export function canonicalWorkspaceGridColumn(
     { identifier: string; title: string } | undefined
   >,
 
-
   people?: ReadonlyMap<string, string>,
 
   peopleChoices?: readonly string[],

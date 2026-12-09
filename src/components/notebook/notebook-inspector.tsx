@@ -90,15 +90,8 @@ function ProvenanceSection({
       provenance.enteredBy ||
       provenance.editedAt)
 
-  if (!provenance || !known) {
-    return (
-      <InspectorSection title={t('notebook.notebookInspector.title')}>
-        <EmptyHint>
-          {t('notebook.notebookInspector.provenanceIsNotAvailable')}
-        </EmptyHint>
-      </InspectorSection>
-    )
-  }
+  // A cell with no known source says nothing about it.
+  if (!provenance || !known) return null
 
   const dataset = provenance.dataset
 

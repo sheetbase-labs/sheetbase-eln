@@ -1455,7 +1455,6 @@ export const notebook = {
   },
   notebookInspector: {
     title: 'Source',
-    provenanceIsNotAvailable: 'Source isn’t available for this cell.',
     label: 'Dataset',
     instrumentLabel: 'Instrument',
     capturedLabel: 'Captured',

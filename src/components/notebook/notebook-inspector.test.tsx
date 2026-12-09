@@ -190,15 +190,16 @@ describe('NotebookInspector Properties', () => {
     expect(screen.queryByText('Not available')).toBeNull()
   })
 
-  it('names an absent provenance section when the cell is not composed', () => {
+  it('leaves out the source section when the cell has no known source', () => {
     render(
       <NotebookInspector
         cell={{ value: { display: 'x' }, validation: null, provenance: null }}
       />,
     )
+    expect(screen.queryByText('Source')).toBeNull()
     expect(
-      screen.getByText('Source isn’t available for this cell.'),
-    ).toBeTruthy()
+      screen.queryByText('Source isn’t available for this cell.'),
+    ).toBeNull()
   })
 
   it('says nothing is selected when there is no cell', () => {

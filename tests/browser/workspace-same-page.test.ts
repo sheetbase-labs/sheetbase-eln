@@ -59,11 +59,17 @@ async function dragOntoEdgeOnce(
 
   if (!box) throw new Error('no pane')
 
+  // A pane taller than the window has its bottom edge off the screen, where a
+  // drag can never raise a hint; aim at the part of the pane that shows.
+  const view = page.viewportSize() ?? { width: 1280, height: 720 }
+  const top = Math.max(box.y, 0)
+  const bottom = Math.min(box.y + box.height, view.height)
+
   const point = {
-    left: { x: box.x + 12, y: box.y + box.height / 2 },
-    right: { x: box.x + box.width - 12, y: box.y + box.height / 2 },
-    top: { x: box.x + box.width / 2, y: box.y + 12 },
-    bottom: { x: box.x + box.width / 2, y: box.y + box.height - 12 },
+    left: { x: box.x + 12, y: (top + bottom) / 2 },
+    right: { x: box.x + box.width - 12, y: (top + bottom) / 2 },
+    top: { x: box.x + box.width / 2, y: top + 12 },
+    bottom: { x: box.x + box.width / 2, y: bottom - 12 },
   }[edge]
 
   await holdLinkOver(page, point)

@@ -135,9 +135,7 @@ test('NB-STEADY-01 a sheet with the details side open, read-only or editable, ne
     expect(seen.stillThere, name).toBe(true)
     expect(seen.removed, `${name}: the grid was torn down`).toBe(0)
     expect(seen.states, `${name}: the grid changed shape`).toHaveLength(1)
-    expect(seen.states[0], `${name}: a row is cut off`).not.toMatch(
-      /y-clipped/,
-    )
+    expect(seen.states[0], `${name}: a row is cut off`).not.toMatch(/y-clipped/)
 
     // The plain sheet fits its page; only the details side may need a
     // sideways scroll on a narrow page.
@@ -207,7 +205,10 @@ test('NB-STEADY-02 a reader of a sheet can select its cells and copy them', asyn
   await signInAs(page2, reader)
   await open(page2, `/experiments/${experimentId}/notebook`)
   await expect(page2.getByRole('grid').first()).toBeVisible({ timeout: 30_000 })
-  await page2.getByRole('gridcell', { name: /Medium A/ }).first().click()
+  await page2
+    .getByRole('gridcell', { name: /Medium A/ })
+    .first()
+    .click()
   await page2.keyboard.press('ControlOrMeta+c')
   await expect
     .poll(() => page2.evaluate(() => navigator.clipboard.readText()))

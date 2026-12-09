@@ -136,12 +136,8 @@ test('NB-BENCH-01 write, sheet, paste, copy, chart and submit from a draft', asy
     .toContain('Medium A')
 
   // Pasted numbers are a number column.
-  await page
-    .getByRole('gridcell', { name: /^41$/ })
-    .first()
-    .click()
-  await expect(page.getByText('Number', { exact: true }).first(),
-  ).toBeVisible()
+  await page.getByRole('gridcell', { name: /^41$/ }).first().click()
+  await expect(page.getByText('Number', { exact: true }).first()).toBeVisible()
 
   // Chart the sheet.
   await page

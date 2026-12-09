@@ -1630,10 +1630,12 @@ function useCanonicalWorkspaceSession({
           : []
       })
 
-      const addedKinds = Array.from({ length: info.extraColumns }, (_, offset) =>
-        pastedColumnKind(
-          values.map((row) => row[existingColumns.length + offset] ?? ''),
-        ),
+      const addedKinds = Array.from(
+        { length: info.extraColumns },
+        (_, offset) =>
+          pastedColumnKind(
+            values.map((row) => row[existingColumns.length + offset] ?? ''),
+          ),
       )
 
       const added = Array.from({ length: info.extraColumns }, (_, offset) => {

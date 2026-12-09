@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import type { LinkProps } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
 import { PageHeader } from '#/components/ui/layout'
@@ -41,13 +41,13 @@ export function SheetDefinitionHeader({
         returnTo
           ? [
               {
-                label: (
-                  <Link to={returnTo} className="text-link">
-                    {t('notebook.sheetDefinitionPage.backToSourceSheet')}
-                  </Link>
-                ),
+                label: returnTo.startsWith('/settings/lab/sheet-layouts')
+                  ? t('settings.sheetLayouts.title')
+                  : t('notebook.sheetDefinitionPage.backToSourceSheet'),
+                // SAFETY: returnTo is read through safeReturnTo, which only lets
+                // an in-app path through.
+                link: { to: returnTo as LinkProps['to'] },
               },
-              { label: t('notebook.sheetDefinitionPage.title') },
             ]
           : undefined
       }
@@ -71,7 +71,10 @@ export function SheetDefinitionHeader({
             </label>
             <span>
               {t('notebook.sheetDefinitionPage.definitionLifecycle', {
-                lifecycle: definitionLifecycle ?? '',
+                lifecycle:
+                  definitionLifecycle === 'retired'
+                    ? t('notebook.sheetDefinitionPage.retired')
+                    : t('notebook.sheetDefinitionPage.inUse'),
               })}
             </span>
           </>

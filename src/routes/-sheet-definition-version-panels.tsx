@@ -16,6 +16,41 @@ type Parameter = SheetDefinitionVersion['configuration']['parameters'][number]
 
 type Column = SheetDefinitionVersion['configuration']['columns'][number]
 
+function kindLabel(kind: string): string {
+  switch (kind) {
+    case 'scalar':
+      return t('notebook.sheetDefinitionPage.kindScalar')
+    case 'integer':
+    case 'decimal':
+      return t('notebook.sheetDefinitionPage.kindNumber')
+    case 'text':
+      return t('notebook.sheetDefinitionPage.kindText')
+    case 'reference':
+      return t('notebook.sheetDefinitionPage.kindReference')
+    case 'boolean':
+      return t('notebook.sheetDefinitionPage.kindBoolean')
+    case 'date':
+      return t('notebook.sheetDefinitionPage.kindDate')
+    case 'category':
+      return t('notebook.sheetDefinitionPage.kindCategory')
+    default:
+      return kind
+  }
+}
+
+function sourceLabel(kind: string): string {
+  switch (kind) {
+    case 'declared':
+      return t('notebook.sheetDefinitionPage.sourceDeclared')
+    case 'bound':
+      return t('notebook.sheetDefinitionPage.sourceBound')
+    case 'calculated':
+      return t('notebook.sheetDefinitionPage.sourceCalculated')
+    default:
+      return kind
+  }
+}
+
 const PARAMETER_COLUMNS: RegistryColumn<Parameter>[] = [
   {
     id: 'input',
@@ -28,7 +63,7 @@ const PARAMETER_COLUMNS: RegistryColumn<Parameter>[] = [
   {
     id: 'type',
     header: t('notebook.sheetDefinitionPage.type'),
-    accessorFn: (parameter) => parameter.type.kind,
+    accessorFn: (parameter) => kindLabel(parameter.type.kind),
   },
   {
     id: 'requirement',
@@ -53,7 +88,7 @@ const COLUMN_COLUMNS: RegistryColumn<Column>[] = [
   {
     id: 'type',
     header: t('notebook.sheetDefinitionPage.type'),
-    accessorFn: (column) => column.field.logicalType,
+    accessorFn: (column) => kindLabel(column.field.logicalType),
   },
   {
     id: 'storageUnit',
@@ -63,7 +98,7 @@ const COLUMN_COLUMNS: RegistryColumn<Column>[] = [
   {
     id: 'source',
     header: t('notebook.sheetDefinitionPage.source'),
-    accessorFn: (column) => column.source.kind,
+    accessorFn: (column) => sourceLabel(column.source.kind),
   },
 ]
 
@@ -151,14 +186,6 @@ export function SheetDefinitionVersionPanels({
           </p>
         )}
       </Section>
-      <details className="min-w-0 border-t border-border pt-3">
-        <summary className="cursor-pointer rounded-sm py-1 text-label font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-          {t('notebook.sheetDefinitionPage.inspectCompleteConfiguration')}
-        </summary>
-        <pre className="max-h-[500px] overflow-auto rounded-md border border-border bg-surface-muted p-3 text-caption">
-          {JSON.stringify(version.configuration, null, 2)}
-        </pre>
-      </details>
       {publishError ? (
         <Notice
           tone="bad"

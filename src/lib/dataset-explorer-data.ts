@@ -669,7 +669,7 @@ export function groupingColumnFromRows(
   return null
 }
 
-// Opens a one-number chart on the groups it holds, once a grouping is known.
+// Opens a one-number chart as a box per group, once a grouping is known.
 export function withGroupingColumn(
   spec: ChartSpec,
   column: ScientificColumnWire,
@@ -683,9 +683,9 @@ export function withGroupingColumn(
 
   return {
     ...spec,
-    type: 'strip',
-    fields: { ...spec.fields, x: { fieldId: column.id } },
-    typeParams: { strip: { jitter: 0.18 } },
+    type: 'box',
+    fields: { ...spec.fields, series: { fieldId: column.id } },
+    typeParams: { box: { showOutliers: true } },
     display: {
       ...spec.display,
       axes: {
@@ -718,15 +718,15 @@ export function buildDefaultChartSpec(
 
   // One number and a category: compare the groups side by side.
   const grouped = !x && category ? category : null
-  const type: ChartType = x ? 'scatter' : grouped ? 'strip' : 'histogram'
-  const series = x ? category : undefined
+  const type: ChartType = x ? 'scatter' : grouped ? 'box' : 'histogram'
+  const series = category
 
   return {
     specVersion: CHART_SPEC_VERSION,
     type,
     datasets: [{ datasetId: table.id }],
     fields: {
-      x: x ? { fieldId: x.id } : grouped ? { fieldId: grouped.id } : null,
+      x: x ? { fieldId: x.id } : null,
       y: { fieldId: y.id },
       series: series ? { fieldId: series.id } : null,
       color: null,
@@ -743,7 +743,7 @@ export function buildDefaultChartSpec(
     typeParams: {},
     display: {
       axes: {
-        x: { label: x?.label ?? grouped?.label ?? y.label, scale: 'linear' },
+        x: { label: x?.label ?? y.label, scale: 'linear' },
         y: { label: x || grouped ? y.label : 'Count', scale: 'linear' },
       },
       series: [

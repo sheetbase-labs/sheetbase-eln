@@ -17,11 +17,14 @@ import {
   setLegendVisible,
 } from '#/lib/figure-display'
 
-const LEGEND_LABELS: Record<LegendPosition, string> = {
-  right: t('data.figureControls.right'),
-  bottom: t('data.figureControls.bottom'),
-  top: t('data.figureControls.top'),
-  hidden: t('data.figureControls.hidden'),
+// Read when drawn, not when the file loads: the copy isn't ready by then.
+function legendLabels(): Record<LegendPosition, string> {
+  return {
+    right: t('data.figureControls.right'),
+    bottom: t('data.figureControls.bottom'),
+    top: t('data.figureControls.top'),
+    hidden: t('data.figureControls.hidden'),
+  }
 }
 
 export function FigureControls({
@@ -129,7 +132,7 @@ export function FigureControls({
             >
               {LEGEND_POSITIONS.map((position) => (
                 <option key={position} value={position}>
-                  {LEGEND_LABELS[position]}
+                  {legendLabels()[position]}
                 </option>
               ))}
             </Select>

@@ -606,11 +606,11 @@ describe('buildDefaultChartSpec', () => {
 
     const spec = buildDefaultChartSpec(t)
     expect(spec).not.toBeNull()
-    // One number and a category: compare the groups side by side.
-    expect(spec!.type).toBe('strip')
+    // One number and a category: a box per group, side by side.
+    expect(spec!.type).toBe('box')
     expect(spec!.fields.y.fieldId).toBe('col-num')
-    expect(spec!.fields.x?.fieldId).toBe('col-cat')
-    expect(spec!.fields.series).toBeNull()
+    expect(spec!.fields.x).toBeNull()
+    expect(spec!.fields.series?.fieldId).toBe('col-cat')
     expect(spec!.datasets[0].datasetId).toBe(t.id)
   })
 
@@ -1013,14 +1013,14 @@ describe('a grouping found from the rows', () => {
     ).toBeNull()
   })
 
-  it('opens a one-number chart on the groups', () => {
+  it('opens a one-number chart as a box per group', () => {
     const spec = buildDefaultChartSpec(table({ columns: [t.columns[1]] }))
     expect(spec).not.toBeNull()
 
     const grouped = withGroupingColumn(spec!, t.columns[0], t)
 
-    expect(grouped.type).toBe('strip')
-    expect(grouped.fields.x?.fieldId).toBe('cond')
+    expect(grouped.type).toBe('box')
+    expect(grouped.fields.series?.fieldId).toBe('cond')
     expect(grouped.display.axes.x.label).toBe('Condition')
     expect(grouped.display.axes.y.label).toBe('Titre')
   })

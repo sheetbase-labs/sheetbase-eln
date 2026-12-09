@@ -2,6 +2,7 @@ import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -193,15 +194,14 @@ export function WorkspaceGroups({
                     className="flex items-center gap-2 text-body"
                     key={p.id}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={memberIds.has(p.id)}
                       disabled={mutation.isPending}
-                      onChange={(e) =>
+                      onCheckedChange={(checked) =>
                         mutation.mutate({
                           kind: 'member',
                           userId: p.id,
-                          isMember: e.target.checked,
+                          isMember: checked,
                         })
                       }
                     />

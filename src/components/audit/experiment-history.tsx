@@ -1,3 +1,4 @@
+import { Select } from '#/components/ui/select'
 import { Person } from '#/components/ui/person'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { Fragment, useState } from 'react'
@@ -311,9 +312,8 @@ export function ExperimentHistoryView({
         />
         <label className="ml-auto flex items-center gap-1 text-label">
           {t('projects.experimentHistory.actorColon')}
-          <select
+          <Select
             aria-label={t('projects.experimentHistory.actorFilter')}
-            className="rounded border border-border bg-surface p-1 text-fg"
             value={actorId}
             onChange={(event) => {
               setActorId(event.target.value)
@@ -335,7 +335,7 @@ export function ExperimentHistoryView({
                   </option>
                 ),
             )}
-          </select>
+          </Select>
         </label>
         <a
           className={buttonVariants({ size: 'sm' })}

@@ -7,6 +7,7 @@ import { Link } from '@tanstack/react-router'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 
+import { Select } from '#/components/ui/select'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import {
@@ -860,8 +861,7 @@ function LifecycleContent({
           <span>
             {t('notebook.canonicalSheetLifecyclePanel.publishedVersion')}
           </span>
-          <select
-            className="flex h-8 w-full rounded-md border border-border bg-surface px-2 text-sm"
+          <Select
             value={selectedVersion?.id ?? ''}
             onChange={(event) => setDefinitionVersionId(event.target.value)}
             aria-label={t('notebook.canonicalSheetLifecyclePanel.ariaLabel')}
@@ -874,7 +874,7 @@ function LifecycleContent({
                 v{version.version}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {datasetParameter ? (
           <label className="space-y-1 text-xs">

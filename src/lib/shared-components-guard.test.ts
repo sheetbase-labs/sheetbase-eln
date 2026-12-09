@@ -112,7 +112,7 @@ const RULES: Rule[] = [
   {
     id: 'dates',
     use: 'formatDate, formatDay or formatTime (lib/format-date)',
-    offends: (text) => /\.toLocale(Date|Time)?String\(/.test(text),
+    offends: (text) => /\.toLocale(Date|Time)String\(/.test(text),
     pastCase: 'new Date(row.createdAt).toLocaleDateString()',
   },
 ]

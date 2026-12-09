@@ -8,6 +8,7 @@ import { CanonicalSheetWorkspace } from '#/components/sheet/canonical-sheet-work
 import type { SheetCellSelection } from '#/components/sheet/canonical-sheet-workspace'
 import { useUnsyncedCellState } from '#/components/offline/offline-edits'
 import { Icon } from '#/components/icons'
+import { Select } from '#/components/ui/select'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import {
@@ -496,7 +497,7 @@ function FrozenCommentControls({
     <div className="flex flex-wrap items-center gap-2">
       <label className="text-xs text-fg-muted">
         {t('notebook.notebookSheetBlock.commentTarget')}
-        <select
+        <Select
           aria-label={t(
             'notebook.notebookSheetBlock.frozenCommentTargetAriaLabel',
           )}
@@ -522,7 +523,7 @@ function FrozenCommentControls({
           <option value="sheet_range">
             {t('notebook.notebookSheetBlock.range')}
           </option>
-        </select>
+        </Select>
       </label>
       <Button
         size="sm"

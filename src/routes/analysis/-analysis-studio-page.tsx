@@ -5,6 +5,7 @@ import { RecordPicker } from '#/components/record-picker/record-picker'
 import type { PickerItem } from '#/components/record-picker/record-picker-data'
 import { downloadTextFile } from '#/lib/download'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { Checkbox } from '#/components/ui/checkbox'
 import { toast } from '#/components/ui/sonner'
 import { Spinner } from '#/components/ui/spinner'
 import {
@@ -2227,11 +2228,10 @@ function ProvenanceToggle({
 }) {
   return (
     <div className="flex grid-cols-[auto_1fr] items-center gap-2">
-      <input
+      <Checkbox
         id={`${id}-provenance`}
-        type="checkbox"
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onCheckedChange={(next) => onChange(next)}
       />
       <label className="text-label text-fg-muted" htmlFor={`${id}-provenance`}>
         {t('data.analysisStudio.includeOwnerVersionSources')}

@@ -1,4 +1,5 @@
 import { PickerSelect } from '#/components/record-picker/entity-picker'
+import { Checkbox } from '#/components/ui/checkbox'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { recordOption } from '#/components/record-picker/entity-options'
 import { useMemo, useState } from 'react'
@@ -2324,10 +2325,9 @@ function MoveDateDialog({
           </Field>
           {task.clientVisible ? (
             <label className="flex items-center gap-2 text-body">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={notifyClient}
-                onChange={(e) => setNotifyClient(e.target.checked)}
+                onCheckedChange={(checked) => setNotifyClient(checked)}
               />
               {t('projects.projectMilestones.moveDate.tell', {
                 client: clientLabel,

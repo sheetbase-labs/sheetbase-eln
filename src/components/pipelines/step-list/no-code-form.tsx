@@ -1,5 +1,6 @@
 import { Fragment, useId } from 'react'
 
+import { Select } from '#/components/ui/select'
 import { t } from '#/copy'
 import {
   BoardButton,
@@ -471,8 +472,7 @@ function CalculateFields({
           {form.terms.map((term, index) => (
             <Fragment key={keys[index]}>
               {index > 0 ? (
-                <select
-                  className="op"
+                <Select
                   aria-label={t('data.stepList.termOperator', { n: index + 1 })}
                   value={term.op ?? '+'}
                   onChange={(e) => {
@@ -488,7 +488,7 @@ function CalculateFields({
                       {formulaSymbolFor(op)}
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : null}
               <input
                 list={listId}

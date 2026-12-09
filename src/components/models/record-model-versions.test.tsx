@@ -434,7 +434,7 @@ describe('Record Model version client contract', () => {
     })
 
     expect(independence).toHaveProperty('disabled', true)
-    expect(independence).toHaveProperty('checked', true)
+    expect(independence.getAttribute('aria-checked')).toBe('true')
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Reason' }), {
       target: { value: 'Review release range' },
     })

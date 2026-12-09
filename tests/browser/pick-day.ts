@@ -30,6 +30,10 @@ export async function pickDay(
   await trigger.click()
   const calendar = page.locator('[data-slot="calendar"]')
 
+  // The popover can still be settling inside a dialog, so click without
+  // waiting for it to stop moving.
+  await calendar.waitFor()
+
   for (let step = 0; step < 36; step++) {
     const shown = (
       await calendar.locator('[role="status"]').first().innerText()
@@ -45,10 +49,10 @@ export async function pickDay(
       .getByRole('button', {
         name: index < wanted ? /next month/i : /previous month/i,
       })
-      .click()
+      .dispatchEvent('click')
   }
 
   await calendar
     .locator(`[data-day="${day}"]:not([data-outside]) button`)
-    .click()
+    .dispatchEvent('click')
 }

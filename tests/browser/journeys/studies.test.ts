@@ -58,7 +58,7 @@ test('a study is created, edited, linked to a project and an experiment, and its
 
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Title').fill(title)
-  await dialog.getByLabel('Summary').fill('Does it hold at 2-8C')
+  await dialog.getByLabel('Description').fill('Does it hold at 2-8C')
   await dialog.getByRole('button', { name: 'Create study' }).click()
 
   await expect(page).toHaveURL(/\/records\/[0-9a-f-]{36}/, { timeout: 30_000 })
@@ -72,11 +72,25 @@ test('a study is created, edited, linked to a project and an experiment, and its
     experiments: 0,
   })
 
-  // Edit the summary in place.
-  const summary = page.getByLabel('Summary')
-  await expect(summary).toHaveValue('Does it hold at 2-8C')
-  await summary.fill('Holds for 12 weeks at 2-8C')
-  await summary.blur()
+  // Edit the description in place, like a project's, then undo it.
+  const editor = page.getByTestId('record-description').getByRole('textbox')
+  await expect(editor).toHaveText('Does it hold at 2-8C')
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+A')
+  await page.keyboard.type('Holds for 12 weeks at 2-8C')
+  await page.getByRole('heading', { level: 1 }).first().click()
+  await expect
+    .poll(async () => (await study(studyId)).summary)
+    .toBe('Holds for 12 weeks at 2-8C')
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect
+    .poll(async () => (await study(studyId)).summary)
+    .toBe('Does it hold at 2-8C')
+  await expect(editor).toHaveText('Does it hold at 2-8C')
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+A')
+  await page.keyboard.type('Holds for 12 weeks at 2-8C')
+  await page.getByRole('heading', { level: 1 }).first().click()
   await expect
     .poll(async () => (await study(studyId)).summary)
     .toBe('Holds for 12 weeks at 2-8C')
@@ -141,9 +155,9 @@ test('a study is created, edited, linked to a project and an experiment, and its
   await open(page, '/studies')
   await expect(page.getByRole('link', { name: title })).toBeVisible()
   await open(page, `/records/${studyId}`)
-  await expect(page.getByLabel('Summary')).toHaveValue(
-    'Holds for 12 weeks at 2-8C',
-  )
+  await expect(
+    page.getByTestId('record-description').getByRole('textbox'),
+  ).toHaveText('Holds for 12 weeks at 2-8C')
 
   // An experiment opened by its record address still lands on its own page,
   // and a study opens straight from the list.
@@ -153,7 +167,7 @@ test('a study is created, edited, linked to a project and an experiment, and its
   await open(page, '/studies')
   await page.getByRole('link', { name: title }).click()
   await expect(page).toHaveURL(new RegExp(`/records/${studyId}`))
-  await expect(page.getByLabel('Summary')).toBeVisible()
+  await expect(page.getByTestId('record-description')).toBeVisible()
 
   void homeId
 })

@@ -188,6 +188,13 @@ test('CORE-13 submit offers the reviewer chosen when the experiment was created'
   const projectPath = await createProject(page, uniqueName('Journey project'))
   await createExperiment(page, projectPath, uniqueName('Review run'))
   await page.getByRole('button', { name: 'Start experiment' }).click()
+
+  // A draft can be submitted too, so wait until the start has landed before
+  // choosing Submit.
+  await expect(
+    page.getByRole('button', { name: 'Start experiment' }),
+  ).toHaveCount(0)
+
   await page
     .getByRole('button', { name: 'Submit for review', exact: true })
     .first()

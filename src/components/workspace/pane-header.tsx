@@ -12,6 +12,7 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { currentPlatform, formatShortcut } from '#/lib/shortcuts'
 import { modeLabel } from '#/lib/workspace-state'
+import { followInPane } from '#/components/workspace/workspace-navigation'
 import { rich, t } from '#/copy'
 import type {
   LinkLetter,
@@ -120,23 +121,9 @@ export function PaneHeader(props: PaneHeaderProps) {
                 <a
                   href={crumb.href}
                   className="mx-crumb is-link"
-                  onClick={(event) => {
-                    // A plain click moves this pane; a modified one keeps the
-                    // browser's own open-in-new-tab behaviour.
-                    if (
-                      event.defaultPrevented ||
-                      event.button !== 0 ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey
-                    )
-                      return
-
-                    event.preventDefault()
-
-                    if (crumb.href) props.onCrumb(crumb.href)
-                  }}
+                  onClick={(event) =>
+                    followInPane(event, () => props.onCrumb(crumb.href ?? ''))
+                  }
                 >
                   {crumb.label}
                 </a>

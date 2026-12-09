@@ -47,6 +47,17 @@ export function isBrowserClick(
   )
 }
 
+// A plain click on a link that moves a pane keeps the page; a modified one is
+// left to the browser, which opens the href in a new tab or window.
+export function followInPane(
+  event: ClickLike & { defaultPrevented: boolean; preventDefault: () => void },
+  go: () => void,
+) {
+  if (event.defaultPrevented || event.altKey || isBrowserClick(event)) return
+  event.preventDefault()
+  go()
+}
+
 export function openBesideOnAlt(
   workspace: WorkspaceNavigation | null,
   href: string,

@@ -168,6 +168,12 @@ test('NEW-01 a newcomer goes from an empty workspace to a reviewed, searchable e
   if (await starting.count()) {
     await starting.getByRole('button', { name: /^start/i }).click()
   }
+
+  // A draft can be submitted too; wait until the start has landed.
+  await expect(
+    page.getByRole('button', { name: 'Start experiment' }),
+  ).toHaveCount(0)
+
   await page
     .getByRole('button', { name: 'Submit for review', exact: true })
     .click()

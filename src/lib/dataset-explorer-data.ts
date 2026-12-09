@@ -642,6 +642,60 @@ export function createDatasetSavedViewStore({
   }
 }
 
+// Imported text columns are never marked as categories, so a column such as
+// "Condition" only shows itself as a grouping by its values: a few different
+// ones, each repeated. Looks at a sample of rows and returns that column.
+export function groupingColumnFromRows(
+  table: ScientificTableWire,
+  rows: readonly ScientificRowWire[],
+): ScientificColumnWire | null {
+  if (rows.length < 4) return null
+
+  for (const column of table.columns) {
+    if (column.logical_type !== 'text' && column.logical_type !== 'category')
+      continue
+
+    const values = rows.map((row) =>
+      String(row[column.id] ?? row[column.field_name] ?? ''),
+    )
+
+    if (values.some((value) => value === '')) continue
+    const distinct = new Set(values).size
+
+    if (distinct >= 2 && distinct <= 12 && distinct * 2 <= rows.length)
+      return column
+  }
+
+  return null
+}
+
+// Opens a one-number chart on the groups it holds, once a grouping is known.
+export function withGroupingColumn(
+  spec: ChartSpec,
+  column: ScientificColumnWire,
+  table: ScientificTableWire,
+): ChartSpec {
+  if (spec.type !== 'histogram' || spec.fields.series) return spec
+
+  const yLabel =
+    table.columns.find((c) => c.id === spec.fields.y.fieldId)?.label ??
+    spec.display.axes.y.label
+
+  return {
+    ...spec,
+    type: 'strip',
+    fields: { ...spec.fields, x: { fieldId: column.id } },
+    typeParams: { strip: { jitter: 0.18 } },
+    display: {
+      ...spec.display,
+      axes: {
+        x: { ...spec.display.axes.x, label: column.label },
+        y: { ...spec.display.axes.y, label: yLabel },
+      },
+    },
+  }
+}
+
 export function buildDefaultChartSpec(
   table: ScientificTableWire,
 ): ChartSpec | null {
@@ -658,18 +712,21 @@ export function buildDefaultChartSpec(
   // are spread, split by a category column when there is one.
   const x = numericColumns.length >= 2 ? numericColumns[0] : null
 
-  const type: ChartType = x ? 'scatter' : 'histogram'
-
   // Only a category column groups points. A text column is usually a label
   // that is different on every row, which would draw one series per point.
-  const series = table.columns.find((c) => c.logical_type === 'category')
+  const category = table.columns.find((c) => c.logical_type === 'category')
+
+  // One number and a category: compare the groups side by side.
+  const grouped = !x && category ? category : null
+  const type: ChartType = x ? 'scatter' : grouped ? 'strip' : 'histogram'
+  const series = x ? category : undefined
 
   return {
     specVersion: CHART_SPEC_VERSION,
     type,
     datasets: [{ datasetId: table.id }],
     fields: {
-      x: x ? { fieldId: x.id } : null,
+      x: x ? { fieldId: x.id } : grouped ? { fieldId: grouped.id } : null,
       y: { fieldId: y.id },
       series: series ? { fieldId: series.id } : null,
       color: null,
@@ -686,8 +743,8 @@ export function buildDefaultChartSpec(
     typeParams: {},
     display: {
       axes: {
-        x: { label: x?.label ?? y.label, scale: 'linear' },
-        y: { label: x ? y.label : 'Count', scale: 'linear' },
+        x: { label: x?.label ?? grouped?.label ?? y.label, scale: 'linear' },
+        y: { label: x || grouped ? y.label : 'Count', scale: 'linear' },
       },
       series: [
         {

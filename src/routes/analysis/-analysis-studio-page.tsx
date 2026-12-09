@@ -45,7 +45,13 @@ import { citeViewInNotebook } from '#/lib/cite-view-in-notebook'
 import { specSourceDatasetId } from '#/lib/analysis-spec-source'
 import { stableStringify } from '#/lib/notebook-submission'
 import type { ComparativeViewConfig } from '#/lib/comparative-view'
-import { buildDefaultChartSpec } from '#/lib/dataset-explorer-data'
+import {
+  buildDefaultChartSpec,
+  datasetExplorerDataClient,
+  fetchDatasetRowPage,
+  groupingColumnFromRows,
+  withGroupingColumn,
+} from '#/lib/dataset-explorer-data'
 import { buildDefaultComparativeViewConfig } from '#/lib/comparative-view'
 import type {
   CanonicalDatasetSource,
@@ -296,6 +302,37 @@ function useAnalysisStudio() {
     setSelectedViewId(null)
     setViewName('')
     markClean(next, '', exportSettingsSnapshot.current)
+
+    // One number and no marked category: look at the rows for a column whose
+    // few repeated values are the groups, and open on those instead.
+    if (next?.type === 'histogram' && !search.x && !search.y) {
+      const sample = dataset
+
+      void fetchDatasetRowPage(datasetExplorerDataClient, sample, {
+        pageIndex: 0,
+        pageSize: 50,
+        sorting: [],
+        filters: [],
+      })
+        .then((page) => {
+          const column = groupingColumnFromRows(sample, page.rows)
+
+          if (!column || selectedDatasetSnapshot.current?.id !== sample.id)
+            return
+
+          const grouped = withGroupingColumn(next, column, sample)
+
+          // Leave it alone if the person has already changed the chart.
+          setSpec((current) => {
+            if (stableStringify(current) !== stableStringify(next))
+              return current
+            markClean(grouped, '', exportSettingsSnapshot.current)
+
+            return grouped
+          })
+        })
+        .catch(() => {})
+    }
   }, [selectedDataset?.id, search.x, search.y])
 
   function loadView(view: AnalysisViewWire) {

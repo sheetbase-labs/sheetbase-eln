@@ -50,8 +50,15 @@ export function numberFromText(value: SheetLocalValue): number | null {
   return parsed.success ? parsed.data : null
 }
 
+const blankText = z.string().trim().length(0)
+
+/** A cell with nothing in it: a column of numbers can have gaps. */
+function isBlankCell(value: SheetLocalValue) {
+  return value === null || blankText.safeParse(value).success
+}
+
 /**
- * Pasted columns are stored as text. A text column whose every value reads as a
+ * Pasted columns are stored as text. A text column whose every filled cell reads as a
  * number is plotted, and saved to a dataset, as a number.
  */
 export function numericTextFieldIds(instance: SheetInstance): Set<string> {
@@ -62,7 +69,7 @@ export function numericTextFieldIds(instance: SheetInstance): Set<string> {
 
   for (const cells of Object.values(instance.state.localValues))
     for (const [fieldId, value] of Object.entries(cells)) {
-      if (!candidates.has(fieldId) || value === null) continue
+      if (!candidates.has(fieldId) || isBlankCell(value)) continue
 
       if (numberFromText(value) === null) candidates.delete(fieldId)
       else candidates.set(fieldId, true)

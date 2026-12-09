@@ -50,9 +50,10 @@ export function numberFromText(value: SheetLocalValue): number | null {
   return parsed.success ? parsed.data : null
 }
 
-const blankText = z.string().trim().length(0)
+/** Nothing, or only the dash a sheet shows for a value not yet measured. */
+const blankText = z.string().regex(/^[\s\-\u2012-\u2015\u2212]*$/)
 
-/** A cell with nothing in it: a column of numbers can have gaps. */
+/** A cell with no value: a column of numbers can have gaps. */
 function isBlankCell(value: SheetLocalValue) {
   return value === null || blankText.safeParse(value).success
 }

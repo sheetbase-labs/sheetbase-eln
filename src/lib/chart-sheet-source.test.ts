@@ -98,7 +98,7 @@ describe('the default chart of a sheet', () => {
 })
 
 describe('number columns with gaps', () => {
-  it('still reads a text column as numbers when some cells are empty', () => {
+  it('still reads a text column as numbers when some cells are empty or a dash', () => {
     const { instance, fieldId, rows } = sheet()
 
     const gappy = {
@@ -109,6 +109,7 @@ describe('number columns with gaps', () => {
           [rows[0]]: { [fieldId]: '4.37' },
           second: { [fieldId]: '' },
           third: { [fieldId]: null },
+          fourth: { [fieldId]: '—' },
         },
       },
     }

@@ -1,0 +1,161 @@
+import { expect, test } from 'playwright/test'
+import type { Page } from 'playwright/test'
+
+import {
+  createExperiment,
+  createProject,
+  createUser,
+  createWorkspace,
+  signInAs,
+  uniqueName,
+  waitForHydration,
+  withAdminDb,
+} from './helpers'
+
+/**
+ * A bench scientist's whole turn on a notebook page: write, add a sheet, paste
+ * results from a spreadsheet, copy a cell, chart the sheet and send the
+ * experiment for review straight from a draft. Each step checks what the
+ * scientist sees or what was saved, not only that a control appeared.
+ */
+test.setTimeout(240_000)
+
+test.use({
+  viewport: { width: 1440, height: 900 },
+  permissions: ['clipboard-read', 'clipboard-write'],
+})
+
+const RESULTS = [
+  ['Medium', 'Fold expansion', 'Purity'],
+  ['Medium A', '41', '95.2'],
+  ['Medium B', '39', '96.6'],
+  ['Current medium', '—', '—'],
+]
+
+async function pasteFromSpreadsheet(page: Page, rows: string[][]) {
+  const text = rows.map((row) => row.join('\t')).join('\n')
+  await page.evaluate((payload) => {
+    const data = new DataTransfer()
+    data.setData('text/plain', payload)
+    ;(document.activeElement ?? document.body).dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  }, text)
+}
+
+test('NB-BENCH-01 write, sheet, paste, copy, chart and submit from a draft', async ({
+  page,
+}) => {
+  const founder = await createUser('Bench Bea')
+  await createWorkspace(founder, 'Bench Labs', { setUp: true })
+  await signInAs(page, founder)
+
+  const projectPath = await createProject(page, uniqueName('Bench project'))
+
+  const experimentId = await createExperiment(
+    page,
+    projectPath,
+    uniqueName('Bench flow'),
+  )
+
+  const status = () =>
+    withAdminDb(async (db) => {
+      const { rows } = await db.query(
+        `select status from api.records where id = $1`,
+        [experimentId],
+      )
+
+      return String(rows[0]?.status)
+    })
+
+  expect(await status()).toBe('draft')
+  await waitForHydration(page)
+
+  // Add a sheet and paste results from a spreadsheet.
+  await page.locator('.ProseMirror').first().click()
+  await page.keyboard.type('/sheet')
+  await page.keyboard.press('Enter')
+  await page
+    .getByText(/New run/)
+    .first()
+    .click()
+  await pasteFromSpreadsheet(page, RESULTS)
+  await expect(page.getByText(/Pasted 3 rows/)).toBeVisible()
+
+  // Write below the sheet.
+  await page.getByRole('button', { name: 'Add text below' }).click()
+  await expect(
+    page.getByRole('textbox', { name: 'Text content' }),
+  ).toBeFocused()
+  await page.keyboard.type('Compared two media for the expansion.')
+  await expect(page.getByText('Compared two media')).toBeVisible()
+
+  // The sheet is plain: no reason box, no band, no view-only footer.
+  await expect(page.getByText(/Reason for change/i)).toHaveCount(0)
+  await expect(page.getByText(/edits make a sheet revision/i)).toHaveCount(0)
+  await expect(page.getByText(/View only/)).toHaveCount(0)
+
+  // The "New run" row shows the same selection ring as any other cell.
+  await page
+    .getByRole('gridcell', { name: /New run/ })
+    .first()
+    .click()
+
+  const ring = await page.evaluate(() => {
+    const outline = document.querySelector('.selection-outline')
+    const prompt = document.querySelector('.append-row')
+
+    if (!outline || !prompt) return null
+    const above = Number(getComputedStyle(outline).zIndex)
+    const below = Number(getComputedStyle(prompt).zIndex)
+    const box = outline.getBoundingClientRect()
+    const row = prompt.getBoundingClientRect()
+
+    return { above, below, top: box.top - row.top, height: box.height }
+  })
+
+  expect(ring, 'the selection ring is drawn').not.toBeNull()
+  expect(ring?.above, 'the ring is over the prompt').toBeGreaterThan(
+    ring?.below ?? Infinity,
+  )
+  expect(ring?.top, 'the ring starts at the prompt row').toBe(0)
+  expect(ring?.height, 'the ring is a whole row tall').toBeGreaterThan(20)
+
+  // Select a cell and copy it.
+  await page
+    .getByRole('gridcell', { name: /Medium A/ })
+    .first()
+    .click()
+  await page.keyboard.press('ControlOrMeta+c')
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('Medium A')
+
+  // Pasted numbers are a number column.
+  await page
+    .getByRole('gridcell', { name: /^41$/ })
+    .first()
+    .click()
+  await expect(page.getByText('Number', { exact: true }).first(),
+  ).toBeVisible()
+
+  // Chart the sheet.
+  await page
+    .getByRole('button', { name: /^Chart/ })
+    .first()
+    .click()
+  await expect(page.getByText(/Show data table \(3 points\)/)).toBeVisible({
+    timeout: 30_000,
+  })
+
+  // Submit for review from a draft: the experiment is started on the way.
+  await page.reload()
+  await page.getByRole('grid').first().waitFor()
+  await page.getByRole('button', { name: 'Submit for review' }).first().click()
+  await expect.poll(status, { timeout: 30_000 }).toBe('in_progress')
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30_000 })
+})

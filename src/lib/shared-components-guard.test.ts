@@ -67,7 +67,7 @@ const RULES: Rule[] = [
   {
     id: 'table',
     use: 'Table (ui/table) or SheetGrid',
-    offends: (text) => /<table[\s>]/.test(text),
+    offends: (text) => /(?<!["'`])<table[\s>]/.test(text),
     pastCase: '<table className="w-full text-sm"><thead>',
   },
   {

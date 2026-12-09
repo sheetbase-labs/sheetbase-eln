@@ -588,9 +588,6 @@ function useMilestonePlan() {
     return false
   }
 
-  const nextPhasePosition = () =>
-    phases.reduce((max, phase) => Math.max(max, phase.position + 1), 0)
-
   const add = useMutation({
     mutationFn: async (input: {
       title: string
@@ -604,7 +601,6 @@ function useMilestonePlan() {
               workspaceId,
               name: input.newPhase,
               projectId,
-              position: nextPhasePosition(),
             })
           ).id
         : input.workstreamId || null
@@ -781,7 +777,6 @@ function useMilestonePlan() {
             workspaceId,
             name: input.name,
             projectId,
-            position: nextPhasePosition(),
           })
 
           return t('projects.projectMilestones.phases.added')

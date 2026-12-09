@@ -18,6 +18,7 @@ import {
 } from '#/components/ui/dialog'
 import { IconButton } from '#/components/ui/icon-button'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { RadioGroup } from '#/components/ui/radio-group'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
@@ -1189,14 +1190,13 @@ function ConditionRow({
           />
         ) : null}
         {condition.kind === 'date_reached' ? (
-          <Input
-            aria-label={t('notebook.gates.dialog.dateLabel')}
-            type="date"
-            className="w-auto"
-            value={condition.date}
-            onChange={(event) =>
-              onChange({ kind: 'date_reached', date: event.target.value })
+          <DateField
+            value={condition.date || undefined}
+            onChange={(day) =>
+              onChange({ kind: 'date_reached', date: day ?? '' })
             }
+            label={t('notebook.gates.dialog.dateLabel')}
+            placeholder={t('common.actions.pickDate')}
           />
         ) : null}
         <IconButton

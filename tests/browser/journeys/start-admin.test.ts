@@ -16,6 +16,7 @@ import {
   withAdminDb,
   withBuiltInExperimentWorkflow,
 } from './helpers'
+import { pickDay } from '../pick-day'
 
 test.setTimeout(60_000)
 test.use({ viewport: { width: 1280, height: 900 } })
@@ -221,7 +222,11 @@ test.describe('as the seeded workspace admin', () => {
       .click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel(/^Name/).fill('Release package')
-    await dialog.getByLabel(/^Due date/).fill('2026-12-01')
+    await pickDay(
+      page,
+      dialog.getByRole('button', { name: 'Due date', exact: true }),
+      '2026-12-01',
+    )
     await dialog.getByRole('button', { name: 'Add milestone' }).click()
     const milestone = page.getByRole('button', { name: /Release package/ })
     await milestone.first().click()

@@ -12,7 +12,8 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Field, Input } from '#/components/ui/input'
+import { Field } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Muted, Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { toast } from '#/components/ui/sonner'
@@ -313,10 +314,11 @@ function AssignDialog({
             label={t('library.protocols.trainingRoster.dueField')}
             hint={t('library.protocols.trainingRoster.dueHint')}
           >
-            <Input
-              type="date"
-              value={dueOn}
-              onChange={(e) => setDueOn(e.target.value)}
+            <DateField
+              value={dueOn || undefined}
+              onChange={(day) => setDueOn(day ?? '')}
+              label={t('library.protocols.trainingRoster.dueField')}
+              placeholder={t('common.actions.pickDate')}
             />
           </Field>
           <Field

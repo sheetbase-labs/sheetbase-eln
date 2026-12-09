@@ -19,6 +19,7 @@ import type { Tone } from '#/components/ui/status'
 import { Banner, Notice } from '#/components/ui/alert'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Select } from '#/components/ui/select'
 import { Muted } from '#/components/ui/layout'
 import { HelpText } from '#/components/ui/help-text'
@@ -1856,10 +1857,11 @@ function StartFromTemplateDialog({
             label={t('projects.projectMilestones.template.startDate')}
             required
           >
-            <Input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+            <DateField
+              value={startDate || undefined}
+              onChange={(day) => setStartDate(day ?? '')}
+              label={t('projects.projectMilestones.template.startDate')}
+              placeholder={t('common.actions.pickDate')}
             />
           </Field>
           {source ? (
@@ -1948,10 +1950,11 @@ function AddMilestoneDialog({
             />
           </Field>
           <Field label={t('projects.projectMilestones.add.dueDate')} required>
-            <Input
-              type="date"
-              value={dueAt}
-              onChange={(e) => setDueAt(e.target.value)}
+            <DateField
+              value={dueAt || undefined}
+              onChange={(day) => setDueAt(day ?? '')}
+              label={t('projects.projectMilestones.add.dueDate')}
+              placeholder={t('common.actions.pickDate')}
             />
           </Field>
           <Field label={t('projects.projectMilestones.add.phase')}>
@@ -2300,10 +2303,11 @@ function MoveDateDialog({
             label={t('projects.projectMilestones.moveDate.newDate')}
             required
           >
-            <Input
-              type="date"
-              value={dueAt}
-              onChange={(e) => setDueAt(e.target.value)}
+            <DateField
+              value={dueAt || undefined}
+              onChange={(day) => setDueAt(day ?? '')}
+              label={t('projects.projectMilestones.moveDate.newDate')}
+              placeholder={t('common.actions.pickDate')}
             />
           </Field>
           <Field

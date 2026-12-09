@@ -1,5 +1,6 @@
 import { Chip } from '#/components/ui/chip'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Select } from '#/components/ui/select'
 import { isoWeekday } from '#/lib/recurring'
 import type { RepeatForm } from '#/lib/recurring'
@@ -137,11 +138,12 @@ export function RepeatFields({
               </Field>
             ) : (
               <Field label={t('projects.recurring.lastDay')}>
-                <Input
-                  type="date"
+                <DateField
+                  value={value.until || undefined}
+                  onChange={(day) => set({ until: day ?? '' })}
+                  label={t('projects.recurring.lastDay')}
+                  placeholder={t('common.actions.pickDate')}
                   min={firstDay}
-                  value={value.until}
-                  onChange={(e) => set({ until: e.target.value })}
                 />
               </Field>
             )}

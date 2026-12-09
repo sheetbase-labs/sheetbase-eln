@@ -39,6 +39,7 @@ import { IconButton } from '#/components/ui/icon-button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { FileDrop } from '#/components/ui/file-drop'
 import { Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Notice } from '#/components/ui/alert'
 import { Textarea } from '#/components/inventory/list'
 import { Select } from '#/components/ui/select'
@@ -804,16 +805,16 @@ function CorrectiveActionsEditor(props: BlockEditorProps) {
               }
               onBlur={() => a.flush()}
             />
-            <Input
-              aria-label={t('notebook.blockEditor.dueDateIAriaLabel', {
+            <DateField
+              value={item.due ?? undefined}
+              onChange={(day) => {
+                update(i, { due: day ?? null })
+                a.flush()
+              }}
+              label={t('notebook.blockEditor.dueDateIAriaLabel', {
                 i: i + 1,
               })}
-              type="date"
-              value={item.due ?? ''}
-              onChange={(event) =>
-                update(i, { due: event.target.value || null })
-              }
-              onBlur={() => a.flush()}
+              placeholder={t('common.actions.pickDate')}
             />
             <div className="flex items-center gap-1">
               <Select

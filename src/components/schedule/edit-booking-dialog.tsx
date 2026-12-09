@@ -11,6 +11,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { describeCalendarError, editBooking } from '#/lib/calendar'
 import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -113,10 +114,11 @@ export function EditBookingDialog({
             <Input value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
           <Field label={t('projects.bookDialog.date')} required>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
+            <DateField
+              value={date || undefined}
+              onChange={(day) => setDate(day ?? '')}
+              label={t('projects.bookDialog.date')}
+              placeholder={t('common.actions.pickDate')}
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">

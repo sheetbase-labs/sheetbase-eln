@@ -15,6 +15,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { personOption } from '#/components/record-picker/entity-options'
 import { Select } from '#/components/ui/select'
@@ -225,10 +226,11 @@ export function NewProjectDialog({
                   />
                 </Field>
                 <Field label={t('projects.projectsPage.form.startDate')}>
-                  <Input
-                    type="date"
-                    value={startedOn}
-                    onChange={(e) => setStartedOn(e.target.value)}
+                  <DateField
+                    value={startedOn || undefined}
+                    onChange={(day) => setStartedOn(day ?? '')}
+                    label={t('projects.projectsPage.form.startDate')}
+                    placeholder={t('common.actions.pickDate')}
                   />
                 </Field>
               </CollapsiblePanel>

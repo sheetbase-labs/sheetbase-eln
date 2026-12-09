@@ -115,6 +115,7 @@ export const common = {
     archive: 'Archive',
     back: 'Back',
     cancel: 'Cancel',
+    pickDate: 'Pick a date',
     clear: 'Clear',
     close: 'Close',
     confirm: 'Confirm',

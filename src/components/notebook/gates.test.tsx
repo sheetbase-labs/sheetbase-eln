@@ -172,7 +172,7 @@ it('retains the focused condition when an earlier identical condition is removed
         initial={{
           conditions: [
             { kind: 'date_reached', date: '2026-11-10' },
-            { kind: 'date_reached', date: '2026-11-10' },
+            { kind: 'date_reached', date: '2026-12-25' },
           ],
         }}
         targets={{ tables: [], steps: [], parts: [] }}
@@ -182,15 +182,14 @@ it('retains the focused condition when an earlier identical condition is removed
       />
     </QueryClientProvider>,
   )
-  const secondDate = screen.getAllByLabelText('Date')[1]
+  const secondDate = screen.getAllByRole('button', { name: 'Date' })[1]
   secondDate.focus()
-  fireEvent.change(secondDate, { target: { value: '2026-12-25' } })
   fireEvent.click(
     screen.getAllByRole('button', { name: 'Remove condition' })[0],
   )
-  expect(screen.getByLabelText('Date')).toBe(secondDate)
+  expect(screen.getAllByRole('button', { name: 'Date' })).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Date' })).toBe(secondDate)
   expect(document.activeElement).toBe(secondDate)
-  expect(secondDate).toHaveProperty('value', '2026-12-25')
   fireEvent.click(screen.getByRole('button', { name: 'Save gate' }))
   expect(save).toHaveBeenCalledWith({
     label: '',

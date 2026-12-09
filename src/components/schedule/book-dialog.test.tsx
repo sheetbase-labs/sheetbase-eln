@@ -1,4 +1,6 @@
 import { choose } from '../../../tests/unit/picker'
+import { pickDayIn } from '#/components/ui/pick-day-test-helper'
+import { formatDate } from '#/lib/format-date'
 import {
   cleanup,
   fireEvent,
@@ -183,9 +185,11 @@ describe('BookDialog', () => {
       renderDialog()
 
       const dialog = await openAndFill(user)
-      fireEvent.change(within(dialog).getByLabelText(/Date/), {
-        target: { value: date },
-      })
+      await pickDayIn(
+        user,
+        within(dialog).getByRole('button', { name: /Date/ }),
+        date,
+      )
       await user.click(within(dialog).getByRole('button', { name: 'Book' }))
 
       await vi.waitFor(() =>
@@ -259,8 +263,8 @@ describe('BookDialog', () => {
       await screen.findByRole('button', { name: 'Book instrument' }),
     )
     const first = screen.getByRole('dialog')
-    const firstDate = within(first).getByLabelText<HTMLInputElement>(/Date/)
-    expect(firstDate.value).toBe('2026-10-12')
+    const firstDate = within(first).getByRole('button', { name: /Date/ })
+    expect(firstDate.textContent).toContain(formatDate('2026-10-12'))
 
     await user.keyboard('{Escape}')
     unmount()
@@ -278,8 +282,8 @@ describe('BookDialog', () => {
       await screen.findByRole('button', { name: 'Book instrument' }),
     )
     const second = screen.getByRole('dialog')
-    const nextDate = within(second).getByLabelText<HTMLInputElement>(/Date/)
-    expect(nextDate.value).toBe('2026-10-19')
+    const nextDate = within(second).getByRole('button', { name: /Date/ })
+    expect(nextDate.textContent).toContain(formatDate('2026-10-19'))
   })
 
   it('says why the picker is empty when the workspace has no instruments', async () => {

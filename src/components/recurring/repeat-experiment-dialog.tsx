@@ -13,6 +13,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Select } from '#/components/ui/select'
 import { Tabs } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/sonner'
@@ -226,10 +227,11 @@ export function RepeatExperimentDialog({
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label={t('projects.recurring.experiment.firstDay')} required>
-            <Input
-              type="date"
-              value={firstDay}
-              onChange={(e) => setFirstDay(e.target.value)}
+            <DateField
+              value={firstDay || undefined}
+              onChange={(day) => setFirstDay(day ?? '')}
+              label={t('projects.recurring.experiment.firstDay')}
+              placeholder={t('common.actions.pickDate')}
             />
           </Field>
           <Tabs

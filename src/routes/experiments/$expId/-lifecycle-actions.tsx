@@ -205,6 +205,17 @@ export function ExperimentLifecycleActions({
         holdPending={hold.isPending}
         startPending={start.isPending}
         onStart={() => start.mutate()}
+        onStartAndSubmit={() =>
+          start.mutate(undefined, {
+            onSuccess: () =>
+              navigate({
+                to: '/experiments/$expId/notebook',
+                params: { expId: e.id },
+                // SAFETY: the notebook route declares no search schema for one-shot
+                search: { reopen: 'submit' } as never,
+              }),
+          })
+        }
         onHold={hold.mutate}
       />
       {/* Submit and Sign, handed up by the notebook while it is open. */}
@@ -463,6 +474,7 @@ function LifecycleHeaderButtons({
   holdPending,
   startPending,
   onStart,
+  onStartAndSubmit,
   onHold,
 }: {
   experiment: ExperimentRow
@@ -472,6 +484,7 @@ function LifecycleHeaderButtons({
   holdPending: boolean
   startPending: boolean
   onStart: () => void
+  onStartAndSubmit: () => void
   onHold: (status: 'on_hold' | 'in_progress' | 'completed') => void
 }) {
   const e = experiment
@@ -540,7 +553,12 @@ function LifecycleHeaderButtons({
           {t('projects.lifecycle.reopen')}
         </Button>
       ) : null}
-      {secondary.includes('submit') && submitFromHere
+      {secondary.includes('submit') && submitFromHere && primary === 'start' ? (
+        <Button disabled={startPending} onClick={onStartAndSubmit}>
+          <SubmitLabel status={e.status} />
+        </Button>
+      ) : null}
+      {secondary.includes('submit') && submitFromHere && primary !== 'start'
         ? submitLink('secondary')
         : null}
       {primary === 'start' ? (

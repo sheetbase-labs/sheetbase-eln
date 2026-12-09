@@ -18,6 +18,7 @@ const step = (over: Partial<NextStepInput>) =>
 describe('experimentNextStep', () => {
   it('starts a draft or planned experiment', () => {
     expect(step({ status: 'draft' }).primary).toBe('start')
+    expect(step({ status: 'draft' }).secondary).toEqual(['submit'])
     expect(step({ status: 'planned' }).primary).toBe('start')
   })
 

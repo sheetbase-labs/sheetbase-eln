@@ -51,6 +51,7 @@ import { ProjectNavigationTree } from '#/components/project-navigation-tree'
 import { NotebookPrintStyles } from '#/components/notebook/print-notebook'
 import { SignNotebookDialog } from '#/components/notebook/sign-notebook-dialog'
 import { ShareWithClientDialog } from '#/components/client-sharing/share-with-client-dialog'
+import { startExperimentRecord } from '#/lib/experiment-lifecycle'
 import { SubmitNotebookDialog } from '#/components/notebook/submit-notebook-dialog'
 import { CurrentStepCard } from '#/components/notebook/current-step-card'
 import { SeriesBar } from '#/components/experiments/series-bar'
@@ -1817,6 +1818,35 @@ function RecordHeaderControls({
   )
 }
 
+/**
+ * Submit for review from a draft starts the experiment on the way, so the
+ * scientist does not have to find Start first.
+ */
+function useSubmitRecord(record: NotebookRecord, openDialog: () => void) {
+  const queryClient = useQueryClient()
+
+  const draft =
+    record.kind === 'experiment' &&
+    statusIsIn('experiment', record.status, 'not_started', ['draft'])
+
+  return () => {
+    if (!draft) {
+      openDialog()
+
+      return
+    }
+
+    startExperimentRecord(notebookDataClient, { recordId: record.id })
+      .then(() =>
+        queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.record(record.id),
+        }),
+      )
+      .then(openDialog)
+      .catch((error: Error) => toast.error(error.message))
+  }
+}
+
 export function StickyRecordHeader(
   props: Parameters<typeof useRecordHeaderModel>[0],
 ) {
@@ -1848,6 +1878,8 @@ export function StickyRecordHeader(
     canSign,
   } = model
 
+  const submitRecord = useSubmitRecord(record, () => setSubmitOpen(true))
+
   const recordActions = recordHeaderActions(model)
   const offered = useOfferRecordActions(recordActions, embedded)
 
@@ -1872,7 +1904,7 @@ export function StickyRecordHeader(
           submitVariant={submitVariant}
           showSubmit={showSubmit}
           canSign={canSign}
-          onSubmit={() => setSubmitOpen(true)}
+          onSubmit={submitRecord}
           onSign={() => setSignOpen(true)}
           extensionActions={extensionActions}
           onExtensionAction={onExtensionAction}

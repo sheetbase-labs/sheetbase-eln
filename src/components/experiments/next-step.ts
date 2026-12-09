@@ -76,7 +76,7 @@ export function experimentNextStep(input: NextStepInput): NextStep {
   switch (status) {
     case 'draft':
     case 'planned':
-      return author('start')
+      return author('start', ['submit'])
     case 'in_progress':
       return input.regulated ? author('submit') : author('finish', ['submit'])
     case 'returned':
@@ -102,7 +102,7 @@ function customNextStep(
 ): NextStep {
   switch (category) {
     case 'not_started':
-      return author('start')
+      return author('start', ['submit'])
     case 'active':
       return input.custom?.needsReview || !input.custom?.finishStatus
         ? author('submit')

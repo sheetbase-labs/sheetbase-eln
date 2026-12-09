@@ -104,7 +104,6 @@ export function useRecordSubmitPermission({
   historicalRevisionId,
   reviewActivity,
   lockedAt,
-  embedded,
   canWrite,
 }: {
   record: NotebookRecord
@@ -113,7 +112,6 @@ export function useRecordSubmitPermission({
   historicalRevisionId?: string
   reviewActivity: string
   lockedAt: string | null
-  embedded: boolean
   canWrite: boolean
 }) {
   const maySubmit = canWrite && Boolean(projectId && currentUserId)
@@ -128,12 +126,7 @@ export function useRecordSubmitPermission({
   const canEditTitle =
     canWrite && !lockedAt && !record.archivedAt && !historicalRevisionId
 
-  const showSubmit =
-    canSubmit &&
-    !(
-      embedded &&
-      statusIsIn(record.kind, record.status, 'not_started', ['draft'])
-    )
+  const showSubmit = canSubmit
 
   return { canSubmit, canEditTitle, showSubmit }
 }
@@ -276,7 +269,6 @@ export function useRecordHeaderFlags({
     historicalRevisionId,
     reviewActivity: reviewState.reviewActivity,
     lockedAt: reviewState.lockedAt,
-    embedded,
     canWrite,
   })
 

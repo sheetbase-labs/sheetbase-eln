@@ -87,10 +87,7 @@ function StudyBasics({ study, editable }: { study: Study; editable: boolean }) {
         value={study.description}
         editable={editable}
         save={(next) => editStudy(study, { description: next })}
-        onSettled={() => {
-          void queryClient.invalidateQueries({ queryKey: studyKeys.all })
-          void queryClient.invalidateQueries({ queryKey: ['records'] })
-        }}
+        invalidates={[studyKeys.all, ['records']]}
       />
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label={t('studies.panel.starts')}>

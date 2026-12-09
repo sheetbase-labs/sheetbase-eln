@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { sheetChartColumns, sheetChartRows } from './chart-sheet-source'
+import {
+  chartSpecForColumns,
+  sheetChartColumns,
+  sheetChartRows,
+} from './chart-sheet-source'
 import { sheetInstanceFromWire } from './sheet-instance-data'
 import { validSheetInstanceState } from './sheet-instance.test'
 import { sheetDatasetFields, sheetDatasetRows } from './sheet-to-dataset'
@@ -69,5 +73,25 @@ describe('charting a notebook sheet', () => {
         values: { [fieldId]: 'independent value' },
       },
     ])
+  })
+})
+
+describe('the default chart of a sheet', () => {
+  const label = { id: 'a', label: 'Aliquot', logicalType: 'text' } as const
+  const titre = { id: 'b', label: 'Titre', logicalType: 'decimal' } as const
+  const p24 = { id: 'c', label: 'p24', logicalType: 'decimal' } as const
+
+  it('plots the first two number columns against each other', () => {
+    const spec = chartSpecForColumns('d', 'line', [label, titre, p24])
+
+    expect(spec.fields.x).toEqual({ fieldId: 'b' })
+    expect(spec.fields.y).toEqual({ fieldId: 'c' })
+  })
+
+  it('labels the bars by the first text column when only one is a number', () => {
+    const spec = chartSpecForColumns('d', 'bar', [label, titre])
+
+    expect(spec.fields.x).toEqual({ fieldId: 'a' })
+    expect(spec.fields.y).toEqual({ fieldId: 'b' })
   })
 })

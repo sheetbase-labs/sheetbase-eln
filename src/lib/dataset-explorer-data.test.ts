@@ -10,6 +10,7 @@ import {
   datasetSavedViewStorageKey,
   fetchDatasetLifecycleById,
   getNextDatasetPageParam,
+  groupingColumnFromRows,
   fetchDatasetRowPage,
   fetchDatasetSummaries,
   keepDatasetVersion,
@@ -17,6 +18,7 @@ import {
   resolveDatasetDeepLinkSelection,
   sanitizeDatasetView,
   validateTransformations,
+  withGroupingColumn,
 } from './dataset-explorer-data'
 import { createDataClient } from './data-client'
 import type {
@@ -604,11 +606,11 @@ describe('buildDefaultChartSpec', () => {
 
     const spec = buildDefaultChartSpec(t)
     expect(spec).not.toBeNull()
-    // X and Y only take numbers, so one number column has nothing to plot against.
-    expect(spec!.type).toBe('histogram')
+    // One number and a category: compare the groups side by side.
+    expect(spec!.type).toBe('strip')
     expect(spec!.fields.y.fieldId).toBe('col-num')
-    expect(spec!.fields.x).toBeNull()
-    expect(spec!.fields.series?.fieldId).toBe('col-cat')
+    expect(spec!.fields.x?.fieldId).toBe('col-cat')
+    expect(spec!.fields.series).toBeNull()
     expect(spec!.datasets[0].datasetId).toBe(t.id)
   })
 
@@ -972,5 +974,54 @@ describe('snapshot version reads and keeps (DSET-04.3)', () => {
       p_version_id: 'v-1',
       p_reason: 'Still needed',
     })
+  })
+})
+
+describe('a grouping found from the rows', () => {
+  const t = table({
+    columns: [
+      column({ id: 'cond', field_name: 'c1', label: 'Condition' }),
+      column({
+        id: 'titre',
+        field_name: 'c2',
+        label: 'Titre',
+        logical_type: 'decimal',
+      }),
+    ],
+  })
+
+  const rowsOf = (values: string[]) =>
+    values.map((value, index) => ({
+      id: `r${index}`,
+      version: 1,
+      cond: value,
+      titre: index,
+    }))
+
+  it('picks a text column with a few repeated values', () => {
+    const found = groupingColumnFromRows(
+      t,
+      rowsOf(['4C', '4C', '25C', '25C', '40C', '40C']),
+    )
+
+    expect(found?.id).toBe('cond')
+  })
+
+  it('leaves out a column that is different on every row', () => {
+    expect(
+      groupingColumnFromRows(t, rowsOf(['a', 'b', 'c', 'd', 'e', 'f'])),
+    ).toBeNull()
+  })
+
+  it('opens a one-number chart on the groups', () => {
+    const spec = buildDefaultChartSpec(table({ columns: [t.columns[1]] }))
+    expect(spec).not.toBeNull()
+
+    const grouped = withGroupingColumn(spec!, t.columns[0], t)
+
+    expect(grouped.type).toBe('strip')
+    expect(grouped.fields.x?.fieldId).toBe('cond')
+    expect(grouped.display.axes.x.label).toBe('Condition')
+    expect(grouped.display.axes.y.label).toBe('Titre')
   })
 })

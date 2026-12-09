@@ -311,12 +311,17 @@ test.describe('on a phone', () => {
 
     try {
       await setStatus(id, 'backlog')
-      await open(page, '/experiments')
-      await page.getByRole('tab', { name: /Board/ }).click()
-      await page.getByRole('searchbox').fill(title)
-      await expect(page.getByTestId('board-card')).toHaveCount(1, {
-        timeout: 30_000,
-      })
+      // The page may still hold the built-in statuses it read a moment ago, so
+      // load the board again until it shows this lab's columns.
+      await expect(async () => {
+        await open(page, '/experiments')
+        await page.getByRole('tab', { name: /Board/ }).click()
+        await page.getByRole('searchbox').fill(title)
+        await expect(page.getByTestId('board-card')).toHaveCount(1, {
+          timeout: 15_000,
+        })
+        await expect(column(page, 'shipped')).toBeAttached({ timeout: 2_000 })
+      }).toPass({ timeout: 120_000 })
       await expect(cardIn(page, 'backlog', id)).toBeVisible()
 
       const overflow = await page.evaluate(

@@ -101,3 +101,24 @@ test('DATA-CHART-02 a dataset page leads with Chart, and one number column opens
   })
   await expect(page.getByText('Nothing to plot yet')).toHaveCount(0)
 })
+
+test('DATA-CHART-03 one number split by a condition column opens as a group-by-group chart', async ({
+  page,
+}) => {
+  const name = uniqueName('By condition')
+
+  // A file name that matches no dataset, so the page offers a new one.
+  await startFromFile(
+    page,
+    `${name.toLowerCase().replace(/\W+/g, '-')}.csv`,
+    'Condition,Titre\n4C,5.1\n4C,5.3\n25C,4.2\n25C,4.4\n40C,3.1\n40C,2.9\n',
+  )
+  await importAs(page, name, 6)
+  await page.getByRole('button', { name: 'Chart this data' }).click()
+
+  await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart/)
+  await expect(page.getByText('Chart type · strip')).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(page.getByText('Nothing to plot yet')).toHaveCount(0)
+})

@@ -2806,6 +2806,49 @@ function ChartSourceField({
   )
 }
 
+/**
+ * A chart with nothing chosen yet starts with its settings open; a chart that
+ * cannot be drawn shows them so the cause can be fixed.
+ */
+function useChartOptions(hasSpec: boolean, cannotDraw: boolean) {
+  const [open, setOpen] = React.useState(!hasSpec)
+
+  return {
+    showOptions: open || cannotDraw,
+    toggleOptions: () => setOpen(!(open || cannotDraw)),
+  }
+}
+
+function ChartOptions({
+  readOnly,
+  shown,
+  onToggle,
+  children,
+}: {
+  readOnly?: boolean
+  shown: boolean
+  onToggle: () => void
+  children: React.ReactNode
+}) {
+  if (readOnly) return null
+
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="quiet"
+        aria-expanded={shown}
+        onClick={onToggle}
+      >
+        {shown
+          ? t('notebook.blockEditor.hideChartOptions')
+          : t('notebook.blockEditor.showChartOptions')}
+      </Button>
+      {shown ? children : null}
+    </>
+  )
+}
+
 function ChartBlockEditor(props: BlockEditorProps) {
   const { block, readOnly, onFreezeChart, onUnfreezeChart } = props
 
@@ -2836,6 +2879,11 @@ function ChartBlockEditor(props: BlockEditorProps) {
 
   const { previewMaterialised, previewLoading, frozenFacets } = preview
 
+  const { showOptions, toggleOptions } = useChartOptions(
+    !!spec,
+    !previewLoading && previewMaterialised.state.kind !== 'ok',
+  )
+
   return (
     <div className="space-y-4">
       <ChartRenderer
@@ -2849,7 +2897,11 @@ function ChartBlockEditor(props: BlockEditorProps) {
         facetTotal={frozenFacets?.total}
       />
 
-      {readOnly ? null : (
+      <ChartOptions
+        readOnly={readOnly}
+        shown={showOptions}
+        onToggle={toggleOptions}
+      >
         <div className="rounded-lg border border-border bg-surface space-y-4 p-3">
           <ChartField label={t('notebook.blockEditor.titleLabel')}>
             <Input
@@ -2981,7 +3033,7 @@ function ChartBlockEditor(props: BlockEditorProps) {
             )}
           />
         </div>
-      )}
+      </ChartOptions>
 
       <AutosaveFooter
         status={a.status}

@@ -26,14 +26,9 @@ const KANBAN = [
   ['dropped', 'Dropped', 'cancelled', false, null],
 ] as const
 
+/** The Demo workspace the signed-in design user works in. */
 async function workspaceId(): Promise<string> {
-  return withAdminDb(async (db) => {
-    const { rows } = await db.query<{ workspace_id: string }>(
-      `SELECT workspace_id FROM api.records WHERE id = (SELECT id FROM api.records WHERE kind = 'experiment' LIMIT 1)`,
-    )
-
-    return rows[0].workspace_id
-  })
+  return '00000000-0000-4000-8000-000000000300'
 }
 
 async function useKanban(ws: string): Promise<void> {

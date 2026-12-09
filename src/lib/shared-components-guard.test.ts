@@ -25,7 +25,8 @@ type Rule = {
   pastCase: string
 }
 
-const INPUT_OK = /type=["'{]+(file|hidden|color)/
+const INPUT_OK =
+  /type=["'{]+(file|hidden|color|checkbox|radio|range|date|datetime-local|time)/
 
 function handRolledTextInput(text: string): boolean {
   for (const match of text.matchAll(/<input\b/g)) {

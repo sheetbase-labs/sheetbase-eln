@@ -28,13 +28,12 @@ export async function pickDayIn(
   await user.click(trigger)
 
   for (let step = 0; step < 36; step++) {
-    const caption =
-      (await screen.findByRole('status', {}, { timeout: 5000 })).textContent ??
-      ''
-    const [name, shownYear] = caption.trim().split(' ')
+    const status = await screen.findByRole('status', {}, { timeout: 5000 })
+    const [name, shownYear] = status.textContent.trim().split(' ')
     const shown = Number(shownYear) * 12 + MONTHS.indexOf(name)
 
     if (shown === wanted) break
+
     await user.click(
       screen.getByRole('button', {
         name: shown < wanted ? /next month/i : /previous month/i,

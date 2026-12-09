@@ -1,25 +1,3 @@
-function TextDay({
-  value,
-  onChange,
-  label,
-  min,
-}: {
-  value: string
-  onChange: (day: string) => void
-  label: string
-  min: string
-}) {
-  return (
-    <DateField
-      value={value || undefined}
-      onChange={(day) => onChange(day ?? '')}
-      label={label}
-      placeholder={t('common.actions.pickDate')}
-      min={min}
-    />
-  )
-}
-
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
@@ -58,6 +36,28 @@ import {
   fetchWorkspaceMembers,
 } from '#/lib/workspace-admin'
 import { t } from '#/copy'
+
+function TextDay({
+  value,
+  onChange,
+  label,
+  min,
+}: {
+  value: string
+  onChange: (day: string) => void
+  label: string
+  min: string
+}) {
+  return (
+    <DateField
+      value={value || undefined}
+      onChange={(day) => onChange(day ?? '')}
+      label={label}
+      placeholder={t('common.actions.pickDate')}
+      min={min}
+    />
+  )
+}
 
 export const Route = createFileRoute('/settings/account/away')({
   component: Away,

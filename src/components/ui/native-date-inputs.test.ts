@@ -10,7 +10,7 @@ function walk(dir: string, out: string[] = []): string[] {
     const path = join(dir, entry)
 
     if (statSync(path).isDirectory()) walk(path, out)
-    else if (/\.tsx$/.test(entry) && !/\.(test|stories)\./.test(entry))
+    else if (entry.endsWith('.tsx') && !/\.(test|stories)\./.test(entry))
       out.push(path)
   }
 

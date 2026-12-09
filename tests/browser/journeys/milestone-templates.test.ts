@@ -80,7 +80,11 @@ async function addMilestone(
     .click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(input.title)
-  await dialog.getByLabel(/^Due date/).fill(input.due)
+  await pickDay(
+    page,
+    dialog.getByRole('button', { name: 'Due date', exact: true }),
+    input.due,
+  )
 
   if (input.newPhase) {
     await dialog.getByLabel(/^Phase$/).selectOption({ label: 'New phase…' })

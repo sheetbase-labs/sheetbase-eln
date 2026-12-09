@@ -1136,6 +1136,12 @@
   z-index: 6;
 }
 
+/* The selection ring sits over every cell, the "New run" prompt included;
+   under it the prompt hid the ring and left a stray line below it. */
+.spreadsheet .selection-outline {
+  z-index: 7;
+}
+
 /* The frozen first column ends in a quiet edge, not the selection blue: a
    held column is not a selection. */
 .spreadsheet .grid-cell.freeze-column-edge {
@@ -1409,4 +1415,10 @@
 .column-resizer {
   right: 0;
   width: 5px;
+}
+
+/* A cell's text can be selected and copied; the grid turns text selection off
+   for the whole grid, so a double click selects one cell's text. */
+[role='gridcell'] {
+  user-select: text;
 }

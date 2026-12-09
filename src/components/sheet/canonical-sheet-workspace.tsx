@@ -23,6 +23,7 @@ import { Link, useNavigate, useRouteContext } from '@tanstack/react-router'
 import { SheetFiltersButton } from './sheet-filters-popover'
 import { SheetCompositionPanel } from './sheet-composition-panel'
 import { useGridScrollbarHeight } from './use-grid-scrollbar-height'
+import { useSelectableCells } from './use-selectable-cells'
 import { useCellWriteMarks } from './sheet-write-marks'
 import { gridStoredText } from './grid-client-values'
 import { SheetbaseTableGrid } from '#/components/sheet/sheetbase-grid'
@@ -142,6 +143,7 @@ import type {
   BoundValueState,
 } from '#/lib/sheet-bound-columns'
 import type { SheetInstance } from '#/lib/sheet-instance-data'
+import { pastedCellValue, pastedColumnKind } from '#/lib/sheet-paste'
 import type { PastedTable } from '#/lib/sheet-paste'
 import {
   createAdHocTextField,
@@ -1011,8 +1013,12 @@ function useCanonicalWorkspaceSession({
         .filter((field) => field.lifecycle === 'active')
         .map((field) => field.key)
 
-      const pastedFields = table.headers.map((label) => {
-        const field = createAdHocTextField(label, keys)
+      const kinds = table.headers.map((_, column) =>
+        pastedColumnKind(table.rows.map((row) => row[column] ?? '')),
+      )
+
+      const pastedFields = table.headers.map((label, column) => {
+        const field = createAdHocTextField(label, keys, kinds[column])
         keys.push(field.key)
 
         return field
@@ -1038,7 +1044,7 @@ function useCanonicalWorkspaceSession({
             values.map((value, column) => ({
               rowKey: rows[rowIndex].rowKey,
               fieldId: pastedFields[column].fieldId,
-              value: value === '' ? null : value,
+              value: pastedCellValue(value, kinds[column]),
             })),
           )
 
@@ -1624,11 +1630,18 @@ function useCanonicalWorkspaceSession({
           : []
       })
 
+      const addedKinds = Array.from({ length: info.extraColumns }, (_, offset) =>
+        pastedColumnKind(
+          values.map((row) => row[existingColumns.length + offset] ?? ''),
+        ),
+      )
+
       const added = Array.from({ length: info.extraColumns }, (_, offset) => {
         const field = createAdHocTextField(
           header[existingColumns.length + offset]?.trim() ||
             `Column ${current.columns.length + offset + 1}`,
           keys,
+          addedKinds[offset],
         )
 
         keys.push(field.key)
@@ -1653,7 +1666,10 @@ function useCanonicalWorkspaceSession({
         rowValues.map((value, offset) => ({
           rowKey: rows[rowIndex].rowKey,
           fieldId: fieldIds[offset],
-          value: value === '' ? null : value,
+          value: pastedCellValue(
+            value,
+            addedKinds[offset - existingColumns.length] ?? 'text',
+          ),
         })),
       )
 
@@ -1661,7 +1677,7 @@ function useCanonicalWorkspaceSession({
         rowKey: cell.rowKey,
         columnId: cell.fieldId,
         before: '',
-        after: cell.value ?? '',
+        after: String(cell.value ?? ''),
       }))
 
       void trackWrite(tracked, () =>
@@ -3627,6 +3643,7 @@ function CanonicalWorkspaceGrid() {
   } = useCanonicalWorkspace()
 
   const scrollbarHeight = useGridScrollbarHeight(gridContainerRef)
+  useSelectableCells(gridContainerRef)
 
   return (
     <>

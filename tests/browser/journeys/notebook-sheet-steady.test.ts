@@ -212,5 +212,14 @@ test('NB-STEADY-02 a reader of a sheet can select its cells and copy them', asyn
   await expect
     .poll(() => page2.evaluate(() => navigator.clipboard.readText()))
     .toContain('Medium A')
+
+  // A double click selects the cell's own text.
+  await page2
+    .getByRole('gridcell', { name: /Medium B/ })
+    .first()
+    .dblclick()
+  await expect
+    .poll(() => page2.evaluate(() => window.getSelection()?.toString() ?? ''))
+    .toContain('Medium B')
   await context.close()
 })

@@ -1354,6 +1354,21 @@ export const settings = {
     useColumns: 'Match files with these columns',
     cantRead: 'Can’t read this file with these options: {reason}',
   },
+  sheetLayouts: {
+    title: 'Sheet layouts',
+    intro:
+      'A sheet layout is the set of columns and calculations a sheet starts from. Open one to see its inputs, publish a new version or retire it.',
+    listTitle: 'All sheet layouts',
+    name: 'Name',
+    about: 'About',
+    status: 'Status',
+    active: 'In use',
+    retired: 'Retired',
+    loadError: 'Sheet layouts couldn’t be loaded. Try again.',
+    emptyTitle: 'No sheet layouts yet',
+    emptyBody:
+      'Make one from a notebook sheet: choose Save as a sheet layout in its menu.',
+  },
   parserSettings: {
     askWorkspaceAdmin: 'Ask an admin or schema editor to create and test it.',
     pickRetainedExport:

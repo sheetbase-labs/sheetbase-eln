@@ -79,3 +79,29 @@ test('lab watchers send findings to the inbox instead of listing them', async ({
   await page.getByText('See findings in your Inbox').click()
   await expect(page).toHaveURL(/\/inbox/)
 })
+
+test('sheet layouts are listed in Lab setup and each opens its own page', async ({
+  page,
+}) => {
+  await open(page, '/settings/lab/instruments')
+  await page.getByRole('link', { name: 'Sheet layouts' }).click()
+  await expect(page).toHaveURL(/\/settings\/lab\/sheet-layouts/)
+  await expect(
+    page.getByRole('heading', { name: 'Sheet layouts', exact: true }),
+  ).toBeVisible()
+
+  // Either the layouts of this lab, or a plain note on how to make one.
+  const rows = page.getByRole('row').filter({ hasText: /In use|Retired/ })
+
+  if (await rows.count()) {
+    await rows.first().click()
+    await expect(page).toHaveURL(/\/sheet-definitions\//)
+    await expect(
+      page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', {
+        name: 'Sheet layouts',
+      }),
+    ).toBeVisible()
+  } else {
+    await expect(page.getByText('No sheet layouts yet')).toBeVisible()
+  }
+})

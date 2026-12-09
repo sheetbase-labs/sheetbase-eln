@@ -30,6 +30,7 @@ const LAB = [
   'Sample workflows',
   'Workflows',
   'Milestone templates',
+  'Sheet layouts',
   'Instruments and parsers',
   'Retention and holds',
   'Scheduled reports',
@@ -186,6 +187,6 @@ describe('SHELL-01.2 settings navigation', () => {
 
     expect(
       settingsNavForRole('steward', revoked).lab.map((i) => i.label),
-    ).toEqual(['Models', 'Instruments and parsers'])
+    ).toEqual(['Models', 'Sheet layouts', 'Instruments and parsers'])
   })
 })

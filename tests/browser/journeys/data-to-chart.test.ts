@@ -43,6 +43,7 @@ async function startFromFile(page: Page, filename: string, content: string) {
     })
 
     if (await fresh.isVisible()) await fresh.check({ timeout: 2000 })
+
     if (await next.isVisible()) await next.click({ timeout: 2000 })
 
     await expect(page.getByLabel('Dataset name')).toBeVisible({ timeout: 4000 })

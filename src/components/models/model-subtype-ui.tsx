@@ -14,7 +14,7 @@ import {
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Muted } from '#/components/ui/layout'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { EmptyState } from '#/components/ui/empty-state'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'

@@ -22,7 +22,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
 import {

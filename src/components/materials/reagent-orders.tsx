@@ -31,7 +31,8 @@ import {
 } from '#/components/ui/dialog'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { ListFooter, Textarea, hiddenCount } from '#/components/inventory/list'
+import { ListFooter, hiddenCount } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { materialListQueryKeys } from '#/components/materials/materials-data'
 import {
   ORDER_TONE,

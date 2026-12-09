@@ -11,7 +11,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Button } from '#/components/ui/button'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { toast } from '#/components/ui/sonner'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { addTextSection, reportKeys } from '#/lib/reports'

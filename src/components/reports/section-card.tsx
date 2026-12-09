@@ -14,7 +14,7 @@ import {
 import { Input } from '#/components/ui/input'
 import { ObjectLink } from '#/components/ui/object-link'
 import { Status } from '#/components/ui/status'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { toast } from '#/components/ui/sonner'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {

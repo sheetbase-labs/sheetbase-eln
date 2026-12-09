@@ -32,7 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { toast } from '#/components/ui/sonner'
 import { hasCapability } from '#/lib/capability'
 import { DataClientError } from '#/lib/data-client'

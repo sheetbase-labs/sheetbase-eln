@@ -66,7 +66,7 @@ import {
 import { Skeleton } from '#/components/ui/skeleton'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { personOption } from '#/components/record-picker/entity-options'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { AmendNotebookDialog } from '#/components/notebook/amend-notebook-dialog'
 import { reviewQueryKeys, reviewsDataClient } from '#/lib/reviews'
 import { formatDate, formatNotebookDateTime } from '#/lib/notebook-data'
@@ -1452,8 +1452,8 @@ function DraftCommentRow({
       </p>
       {editing ? (
         <div className="space-y-2">
-          <textarea
-            className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+          <Textarea
+            rows={3}
             aria-label={t('projects.revisionPage.drafts.bodyLabel')}
             value={body}
             onChange={(event) => setBody(event.target.value)}

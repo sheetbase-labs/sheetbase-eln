@@ -41,7 +41,7 @@ import { FileDrop } from '#/components/ui/file-drop'
 import { Input } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
 import { Notice } from '#/components/ui/alert'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { Select } from '#/components/ui/select'
 import {
   DropdownMenu,

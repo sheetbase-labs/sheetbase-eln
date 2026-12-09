@@ -25,7 +25,7 @@ import {
   ConfirmDialogHeader,
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { formatInstrumentDay } from '#/components/instruments/instruments-data'
 import { uploadProjectFile } from '#/lib/file-attach'
 import {

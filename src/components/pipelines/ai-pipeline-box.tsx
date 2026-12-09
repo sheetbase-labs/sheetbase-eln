@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { t } from '#/copy'
+import { Textarea } from '#/components/ui/textarea'
 import { Button } from '#/components/ui/button'
 import { CodeBlock } from '#/components/ui/code-block'
 import { Field } from '#/components/ui/input'
@@ -115,14 +116,14 @@ export function AiPipelineBox({
         label={t('data.pipelineAi.label')}
         hint={t('data.pipelineAi.hint')}
       >
-        <textarea
+        <Textarea
           aria-label={t('data.pipelineAi.label')}
           value={text}
           rows={2}
           maxLength={4000}
           placeholder={t('data.pipelineAi.placeholder')}
           onChange={(event) => setText(event.target.value)}
-          className="w-full resize-y rounded-md border border-border bg-surface px-2.5 py-2 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-accent"
+          className="resize-y"
         />
       </Field>
       <div className="flex flex-wrap items-center gap-2">

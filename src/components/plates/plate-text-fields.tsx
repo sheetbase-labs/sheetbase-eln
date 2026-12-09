@@ -1,4 +1,4 @@
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field } from '#/components/ui/input'
 import { t } from '#/copy'

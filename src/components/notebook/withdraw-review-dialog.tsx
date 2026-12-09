@@ -12,7 +12,7 @@ import {
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
 import { Button } from '#/components/ui/button'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { notebookQueryKeysAfterSignature } from '#/lib/notebook-experience'
 import {
   DECISION_CONSEQUENCE,

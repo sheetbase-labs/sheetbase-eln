@@ -17,7 +17,7 @@ import { Select } from '#/components/ui/select'
 import { Section, Muted } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import {

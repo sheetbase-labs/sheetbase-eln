@@ -1,6 +1,7 @@
 import { t } from '#/copy'
 import { useState } from 'react'
 
+import { Textarea } from '#/components/ui/textarea'
 import { Button } from '#/components/ui/button'
 import { encodeSuggestion } from '#/lib/review-suggestion'
 
@@ -35,8 +36,8 @@ export function SuggestEditComposer({
       </p>
       <label className="block text-xs font-medium">
         {t('projects.reviewRoom.suggestion.replaceWith')}
-        <textarea
-          className="mt-1 min-h-[64px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-sm font-normal leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+        <Textarea
+          className="mt-1 min-h-16 font-normal"
           value={replacement}
           onChange={(event) => setReplacement(event.target.value)}
         />
@@ -44,10 +45,10 @@ export function SuggestEditComposer({
       <p className="m-0 text-xs text-fg-muted">
         {t('projects.reviewRoom.suggestion.replaceHint')}
       </p>
-      <textarea
+      <Textarea
         aria-label={t('projects.reviewRoom.suggestion.note')}
         placeholder={t('projects.reviewRoom.suggestion.note')}
-        className="min-h-[40px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-sm leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+        rows={2}
         value={note}
         onChange={(event) => setNote(event.target.value)}
       />

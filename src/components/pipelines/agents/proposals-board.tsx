@@ -20,7 +20,7 @@ import { Notice } from '#/components/ui/alert'
 import { DescriptionList, Muted } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import type {
   AgentOperationEvent,
   AgentOperationProposal,

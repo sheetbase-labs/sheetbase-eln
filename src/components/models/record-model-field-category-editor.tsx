@@ -1,5 +1,5 @@
 import { Field } from '#/components/ui/input'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { t } from '#/copy'
 import type { ModelMetadataPatch } from '#/lib/model-fields'
 import type { RecordModelVersionDefinition } from '#/lib/record-model-versions'

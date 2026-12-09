@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 
+import { Textarea } from '#/components/ui/textarea'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import {
@@ -211,8 +212,8 @@ export function BulkRegisterDialog({
                   label={t('library.samples.bulkRegisterDialog.samples')}
                   required
                 >
-                  <textarea
-                    className="mono min-h-[140px] rounded-md border border-border bg-surface p-2 text-label"
+                  <Textarea
+                    className="mono min-h-36 text-label"
                     value={text}
                     onChange={(event) => setText(event.target.value)}
                     placeholder={t(

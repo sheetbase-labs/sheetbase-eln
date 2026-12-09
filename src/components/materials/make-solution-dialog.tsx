@@ -15,7 +15,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { materialListQueryKeys } from '#/components/materials/materials-data'
 import { useWritableProjectNames } from '#/components/samples/samples-data'
 import { formatDate } from '#/lib/format-date'

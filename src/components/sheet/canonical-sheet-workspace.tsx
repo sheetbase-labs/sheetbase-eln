@@ -3866,13 +3866,19 @@ function SelectedCellFoot() {
       entry.columnId === matrix.columns[selected.col]?.id,
   )
 
+  const breach = selectedBreach(matrix, selected)
+
+  // The Properties panel already names the cell; the foot speaks only when a
+  // rule is broken or the cell has comments.
+  if (!breach && !note?.count) return null
+
   return (
     <SelectedCellLine
       label={t('notebook.sheetChanges.cellLabel', {
         row: selected.row + 1,
         column: selectedColumn.label,
       })}
-      breach={selectedBreach(matrix, selected)}
+      breach={breach}
       comments={note?.count ?? 0}
     />
   )

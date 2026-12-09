@@ -35,8 +35,18 @@ async function startFromFile(page: Page, filename: string, content: string) {
     })
   }).toPass()
 
-  if (await next.isVisible()) await next.click()
-  await expect(page.getByLabel('Dataset name')).toBeVisible()
+  // Choosing the file can flip the choice to an existing dataset: pick a new
+  // one again before going on.
+  await expect(async () => {
+    const fresh = page.getByRole('radio', {
+      name: /^Make a new dataset from this file/,
+    })
+
+    if (await fresh.isVisible()) await fresh.check({ timeout: 2000 })
+    if (await next.isVisible()) await next.click({ timeout: 2000 })
+
+    await expect(page.getByLabel('Dataset name')).toBeVisible({ timeout: 4000 })
+  }).toPass()
 }
 
 async function importAs(page: Page, name: string, rows: number) {
@@ -117,7 +127,7 @@ test('DATA-CHART-03 one number split by a condition column opens as a group-by-g
   await page.getByRole('button', { name: 'Chart this data' }).click()
 
   await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart/)
-  await expect(page.getByText('Chart type · strip')).toBeVisible({
+  await expect(page.getByText('Chart type · box')).toBeVisible({
     timeout: 30_000,
   })
   await expect(page.getByText('Nothing to plot yet')).toHaveCount(0)

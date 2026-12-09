@@ -38,7 +38,7 @@ async function holdLinkOver(page: Page, point: { x: number; y: number }) {
   }).toPass({ timeout: 20_000 })
 }
 
-async function dragOntoEdge(
+async function dragOntoEdgeOnce(
   page: Page,
   edge: 'left' | 'right' | 'top' | 'bottom',
 ) {
@@ -68,6 +68,24 @@ async function dragOntoEdge(
 
   await holdLinkOver(page, point)
   await page.mouse.up()
+}
+
+/**
+ * A drop can land where the hint was for another zone and split nothing, so
+ * the drag is begun again until the split has happened.
+ */
+async function dragOntoEdge(
+  page: Page,
+  edge: 'left' | 'right' | 'top' | 'bottom',
+) {
+  const before = await panes(page).count()
+
+  await expect(async () => {
+    if ((await panes(page).count()) > before) return
+
+    await dragOntoEdgeOnce(page, edge)
+    await expect(panes(page)).toHaveCount(before + 1, { timeout: 3_000 })
+  }).toPass({ timeout: 40_000 })
 }
 
 test('the page already open can be opened again beside itself', async ({

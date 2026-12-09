@@ -5,7 +5,6 @@
     "src/features/pipelines/board/board.tsx": "Pipeline board has its own self-contained form kit."
   },
   "table": {
-    "src/components/open-data/open-tables.tsx": "Predates this rule. Move to Table (ui/table) or SheetGrid, or write the reason here.",
     "src/components/scheduler/instrument-timeline.tsx": "Booking timeline grid laid out by time, not a data table."
   },
   "textarea": {
@@ -18,11 +17,11 @@
   },
   "text-input": {
     "src/components/notebook/ai-composer.tsx": "Chat-style composer, like the assistant prompt box.",
-    "src/components/notebook/block-editor.tsx": "Predates this rule. Move to Input (ui/input), or write the reason here.",
-    "src/components/notebook/notebook-block.tsx": "Predates this rule. Move to Input (ui/input), or write the reason here.",
+    "src/components/notebook/block-editor.tsx": "Borderless inline fields inside a notebook block, edited in place; the form Input border and height do not fit.",
+    "src/components/notebook/notebook-block.tsx": "Block title edited in place at the block header, sized to the text.",
     "src/components/pipelines/simple/action-menu.tsx": "Search box inside a hand-built popover menu; moves with the menu to DropdownMenu/Command.",
-    "src/components/pipelines/simple/token.tsx": "Predates this rule. Move to Input (ui/input), or write the reason here.",
-    "src/components/pipelines/step-list/no-code-form.tsx": "Predates this rule. Move to Input (ui/input), or write the reason here.",
+    "src/components/pipelines/simple/token.tsx": "Inline token input sized to its characters inside a sentence-style step.",
+    "src/components/pipelines/step-list/no-code-form.tsx": "Inline term field with a datalist inside a formula row, sized to the row.",
     "src/components/record-picker/entity-picker.tsx": "The search box inside the shared picker itself.",
     "src/components/sheet/formula-reference-editor.tsx": "In-cell formula editor: sits inside the grid cell like the typed-text editor.",
     "src/components/sheet/sheet-bench-entry.tsx": "Bench entry cell inside the grid: fills the cell box.",
@@ -32,16 +31,9 @@
     "src/routes/foundations.tsx": "Design foundations page that shows raw elements on purpose."
   },
   "choice-input": {
-    "src/components/datasets/value-actions.tsx": "Predates this rule. Move to Checkbox, RadioGroup or DateField, or write the reason here.",
     "src/components/dev-toolbar/dev-toolbar.tsx": "Development-only toolbar, never shown to lab users.",
-    "src/components/import/import-flow.tsx": "Predates this rule. Move to Checkbox, RadioGroup or DateField, or write the reason here.",
-    "src/components/models/record-model-version-editor.tsx": "Predates this rule. Move to Checkbox, RadioGroup or DateField, or write the reason here.",
-    "src/components/pipelines/agents/workflows-board.tsx": "Predates this rule. Move to Checkbox, RadioGroup or DateField, or write the reason here.",
-    "src/components/pipelines/step-list/inspector.tsx": "Predates this rule. Move to Checkbox, RadioGroup or DateField, or write the reason here.",
     "src/components/sequence/sequence-viewer.tsx": "No shared slider exists; a native range is the right control.",
-    "src/components/settings/profile-photo.tsx": "No shared slider exists; a native range is the right control.",
-    "src/routes/models/$modelId/edit.tsx": "Predates this rule. Move to Checkbox, RadioGroup or DateField, or write the reason here.",
-    "src/routes/projects/$projectId/milestones.tsx": "Predates this rule. Move to Checkbox, RadioGroup or DateField, or write the reason here."
+    "src/components/settings/profile-photo.tsx": "No shared slider exists; a native range is the right control."
   },
   "button": {
     "src/components/live/connection-status.tsx": "Compact status button wrapped in a Tooltip with its own sizing.",
@@ -56,16 +48,14 @@
   "menu": {
     "src/components/comments/mention-textarea.tsx": "Mention suggestions anchored to the caret; focus stays in the textarea.",
     "src/components/notebook/slash-command-menu.tsx": "Editor-anchored slash menu: the editor owns the keyboard handling, so it cannot be a DropdownMenu.",
-    "src/components/samples/position-picker.tsx": "Predates this rule. Move to DropdownMenu, Select or Command, or write the reason here.",
+    "src/components/samples/position-picker.tsx": "Box chooser: a filterable list with its own selection and grid behaviour, not a menu of actions.",
     "src/components/sheet/function-autocomplete.tsx": "Formula autocomplete listbox anchored to the cell editor; focus stays in the cell.",
     "src/components/shortcuts/shortcut-provider.tsx": "The shortcut cheat-sheet overlay lists keys; it is not a choice menu."
   },
   "tabs": {
     "src/components/workspace/workspace-tabs.tsx": "Draggable, closable pane tabs with their own layout rules."
   },
-  "progress": {
-    "src/components/stocktake/stocktake-count.tsx": "Predates this rule. Move to Progress, or write the reason here."
-  },
+  "progress": {},
   "browser-dialogs": {},
   "dates": {}
 }

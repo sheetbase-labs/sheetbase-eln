@@ -7,6 +7,13 @@ export const common = {
     you: 'You',
   },
 
+  description: {
+    label: 'Description',
+    placeholder: 'Add a description. Select text to format it.',
+    saved: 'Description saved',
+    failed: 'Couldn’t save the description.',
+  },
+
   status: {
     draft: 'Draft',
     planned: 'Planned',

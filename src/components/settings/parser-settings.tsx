@@ -107,7 +107,7 @@ function useParserDraft(
     name: '',
     format: 'csv',
     instrumentId: instrumentId ?? '',
-    headers: 'sample',
+    headers: '',
     signature: '{}',
     mapping: '{}',
     layout: {},
@@ -892,6 +892,7 @@ function ParserDraftEditor({
         >
           <Input
             value={draft.headers}
+            placeholder={t('settings.parserSettings.columnsPlaceholder')}
             onChange={(e) => onChange({ headers: e.target.value })}
           />
         </Field>

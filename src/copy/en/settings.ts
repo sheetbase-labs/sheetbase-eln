@@ -1444,6 +1444,7 @@ export const settings = {
       'A new name makes a new parser; the name of an existing one adds its next revision. A column mapping needs a test file linked to a dataset.',
     fileFormat: 'File format',
     columnsFileMust: 'Columns the file must have',
+    columnsPlaceholder: 'Optional, for example Sample, Reading',
     commaSeparatedColumnHint:
       'Comma-separated column headings. A file without them isn’t read by this parser.',
     advanced: 'Advanced',

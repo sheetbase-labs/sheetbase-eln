@@ -41,8 +41,6 @@ export const contracts = {
     schedule: 'Checked',
     scheduleEvery: 'Every {every}',
     scheduleOff: 'Only when you ask, and on imports and pipeline runs',
-    description: 'Description',
-    descriptionHint: 'What this contract is for, in a sentence.',
     save: 'Save',
     saved: 'Contract saved',
     readOnly:

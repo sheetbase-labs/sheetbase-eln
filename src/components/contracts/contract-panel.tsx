@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
 import { Banner } from '#/components/ui/alert'
+import { RecordDescription } from '#/components/record-description'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -14,7 +15,6 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Field, Input } from '#/components/ui/input'
 import { Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
@@ -250,12 +250,14 @@ function ContractStanding({
   members,
   ownerName,
   update,
+  saveDescription,
 }: {
   contract: DataContract
   canEdit: boolean
   members: Record<string, string> | undefined
   ownerName: string | null
   update: (patch: ContractPatch) => void
+  saveDescription: (next: string) => Promise<void>
 }) {
   return (
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -321,25 +323,13 @@ function ContractStanding({
             : t('contracts.panel.never')}
         </dd>
       </div>
-      {canEdit ? (
-        <div className="sm:col-span-2">
-          <Field label={t('contracts.panel.description')}>
-            <Input
-              key={contract.updatedAt}
-              defaultValue={contract.description ?? ''}
-              placeholder={t('contracts.panel.descriptionHint')}
-              onBlur={(e) => {
-                const next = e.target.value.trim()
-
-                if (next !== (contract.description ?? ''))
-                  update({ description: next })
-              }}
-            />
-          </Field>
-        </div>
-      ) : contract.description ? (
-        <div className="sm:col-span-2">{contract.description}</div>
-      ) : null}
+      <div className="sm:col-span-2 lg:col-span-4">
+        <RecordDescription
+          value={contract.description}
+          editable={canEdit}
+          save={saveDescription}
+        />
+      </div>
     </dl>
   )
 }
@@ -752,6 +742,9 @@ export function ContractPanel({
           members={members.data}
           ownerName={ownerName}
           update={update.mutate}
+          saveDescription={async (next) => {
+            await update.mutateAsync({ description: next })
+          }}
         />
       </Section>
 

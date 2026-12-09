@@ -133,10 +133,7 @@ export function AddSheetColumnButton({
     >
       <DialogTrigger
         render={
-          <button
-            type="button"
-            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-1 text-body text-fg-muted hover:bg-hover"
-          />
+          <Button type="button" variant="quiet" size="sm" className="mt-2" />
         }
       >
         <Icon name="plus" size={14} />

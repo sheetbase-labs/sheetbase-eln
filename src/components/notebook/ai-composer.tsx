@@ -1,3 +1,4 @@
+import { Chip } from '#/components/ui/chip'
 import * as React from 'react'
 import type { Editor } from '@tiptap/react'
 
@@ -221,15 +222,16 @@ export function AiComposer({
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {chips.map((chip) => (
-            <button
+            <Chip
               key={chip.label}
-              type="button"
+              variant="nav"
+              size="sm"
               disabled={busy}
               onClick={chip.run}
-              className="cursor-pointer rounded-full border border-border bg-surface px-2.5 py-0.5 text-label text-fg hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
+              className="disabled:cursor-default disabled:opacity-60"
             >
               {chip.label}
-            </button>
+            </Chip>
           ))}
         </div>
       )}

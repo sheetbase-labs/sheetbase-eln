@@ -106,6 +106,7 @@ export const sheetLocalCellSchema = cell
 export function createAdHocTextField(
   label: string,
   existingKeys: string[] = [],
+  logicalType: 'text' | 'decimal' = 'text',
 ) {
   const trimmed = label.trim() || 'Column'
 
@@ -130,7 +131,7 @@ export function createAdHocTextField(
     key: candidate,
     label: trimmed,
     description: null,
-    logicalType: 'text' as const,
+    logicalType,
     nullable: true,
     defaultValue: null,
     cardinality: 'one' as const,

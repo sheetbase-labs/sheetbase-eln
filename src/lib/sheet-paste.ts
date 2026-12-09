@@ -46,3 +46,32 @@ export function parsePastedTable(text: string): PastedTable | null {
     },
   }
 }
+
+/** Nothing, or only the dash a sheet shows for a value not yet measured. */
+const BLANK_CELL = /^[\s\-‒-―−]*$/
+
+function numberFromCell(value: string): number | null {
+  const text = value.trim()
+
+  return text !== '' && Number.isFinite(Number(text)) ? Number(text) : null
+}
+
+/** A pasted column is a number column when every filled cell is a number. */
+export function pastedColumnKind(values: string[]): 'text' | 'decimal' {
+  const filled = values.filter((value) => !BLANK_CELL.test(value))
+
+  return filled.length > 0 &&
+    filled.every((value) => numberFromCell(value) !== null)
+    ? 'decimal'
+    : 'text'
+}
+
+/** What a pasted cell is saved as: a number in a number column, else its text. */
+export function pastedCellValue(
+  value: string,
+  kind: 'text' | 'decimal',
+): string | number | null {
+  if (kind === 'decimal') return numberFromCell(value)
+
+  return value === '' ? null : value
+}

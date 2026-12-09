@@ -69,7 +69,7 @@ const FULL_FACTS: NotebookInspectorCellFacts = {
   },
   column: {
     field: 'Turbidity out',
-    type: 'Decimal',
+    type: 'Number',
     unit: 'NTU',
     validation: 'Allowed 0–50',
     required: true,
@@ -158,7 +158,7 @@ describe('NotebookInspector Properties', () => {
     if (!column) throw new Error('Missing column section')
 
     expect(within(column).getByText('Turbidity out')).toBeTruthy()
-    expect(within(column).getByText('Decimal')).toBeTruthy()
+    expect(within(column).getByText('Number')).toBeTruthy()
     expect(within(column).getByText('NTU')).toBeTruthy()
     expect(within(column).getByText('Yes')).toBeTruthy()
     expect(within(column).getByText('Linked')).toBeTruthy()
@@ -285,7 +285,7 @@ describe('canonicalCellFacts', () => {
     expect(facts.provenance?.editedAt).toBeNull()
     expect(facts.column).toMatchObject({
       field: 'Turbidity out',
-      type: 'Decimal',
+      type: 'Number',
       unit: 'NTU',
       validation: 'Allowed 0–50',
       required: true,

@@ -19,16 +19,10 @@ import {
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouteContext } from '@tanstack/react-router'
-import {
-  fetchWorkspaceGeneral,
-  workspaceGeneralQueryKey,
-} from '#/lib/workspace-general'
 
 import { SheetFiltersButton } from './sheet-filters-popover'
-import {
-  SheetBindingCards,
-  SheetCompositionPanel,
-} from './sheet-composition-panel'
+import { SheetCompositionPanel } from './sheet-composition-panel'
+import { useGridScrollbarHeight } from './use-grid-scrollbar-height'
 import { useCellWriteMarks } from './sheet-write-marks'
 import { gridStoredText } from './grid-client-values'
 import { SheetbaseTableGrid } from '#/components/sheet/sheetbase-grid'
@@ -1482,13 +1476,12 @@ function useCanonicalWorkspaceSession({
           column,
           canWrite,
           () => recordLabelsRef.current,
-          details,
           people,
           peopleChoices,
         ),
       ),
 
-    [matrix, canWrite, details, labelsVersion, people, peopleChoices],
+    [matrix, canWrite, labelsVersion, people, peopleChoices],
   )
 
   useEffect(() => {
@@ -3422,14 +3415,6 @@ function CanonicalWorkspaceGridArea() {
     binding.kind === 'dataset' ? [binding] : [],
   )
 
-  const general = useQuery({
-    queryKey: workspaceGeneralQueryKey,
-    queryFn: () => fetchWorkspaceGeneral(),
-    enabled: details,
-  })
-
-  const reasonRequired = general.data?.requireChangeReason ?? true
-
   const rowsMatchedOn =
     resolvedRowIdentity && resolvedRowIdentity.kind !== 'local'
       ? resolvedRowIdentity.columnIds.flatMap(
@@ -3488,13 +3473,6 @@ function CanonicalWorkspaceGridArea() {
     <div className="flex min-h-0 shrink-0 flex-initial max-md:flex-col max-md:overflow-y-auto @max-3xl/sheet:flex-col @max-3xl/sheet:overflow-y-auto">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:flex-none @max-3xl/sheet:flex-none">
         <CanonicalWorkspaceGrid />
-        {details && !showChanges ? (
-          <SheetBindingCards
-            live={datasetBindings.some((b) => b.policy.mode === 'live')}
-            pinned={datasetBindings.some((b) => b.policy.mode === 'version')}
-            reasonRequired={reasonRequired}
-          />
-        ) : null}
         {showChanges ? (
           <SheetChangeList
             rows={rows}
@@ -3648,6 +3626,8 @@ function CanonicalWorkspaceGrid() {
     cellMark,
   } = useCanonicalWorkspace()
 
+  const scrollbarHeight = useGridScrollbarHeight(gridContainerRef)
+
   return (
     <>
       {matrix.columns.length === 0 ? (
@@ -3672,11 +3652,12 @@ function CanonicalWorkspaceGrid() {
           className="mx-3.5 my-3 max-h-[var(--sheet-grid-max-h,70vh)] min-h-40 shrink overflow-hidden rounded-md border border-border max-md:mx-2 max-md:my-2"
 
           style={{
-            height: gridBoxHeight(
-              shownRowCount(sheetRows, sheetColumns, presentation.filters) +
-                (canWrite ? 1 : 0),
-              gridBandHeight(sheetColumns),
-            ),
+            height:
+              gridBoxHeight(
+                shownRowCount(sheetRows, sheetColumns, presentation.filters) +
+                  (canWrite ? 1 : 0),
+                gridBandHeight(sheetColumns),
+              ) + scrollbarHeight,
           }}
         >
           <SheetKeyboardShortcuts
@@ -3907,12 +3888,7 @@ function CanonicalWorkspaceStatus() {
     localMutate,
     addCalculation,
     errorCursor,
-    selectedColumn,
-    provenance,
     details,
-    selected,
-    canWrite,
-    instance,
   } = useCanonicalWorkspace()
 
   const error =
@@ -3955,18 +3931,6 @@ function CanonicalWorkspaceStatus() {
         <p role="status">
           {errorCursor.rowKey}: {errorCursor.message}
         </p>
-      ) : null}
-      {details && selectedColumn ? (
-        <SheetProvenanceLine
-          columnLabel={selectedColumn.label}
-          columnOrigin={selectedColumn.origin}
-          provenance={provenance}
-          rowNumber={selected.row + 1}
-          canWrite={canWrite}
-          editable={selectedColumn.editable}
-          nextRevision={instance.revision + 1}
-          sourceLabel={selectedColumn.sourceLabel}
-        />
       ) : null}
     </div>
   )

@@ -1399,3 +1399,14 @@
     transparent
   );
 }
+
+/*
+ * The grid's column-resize handle straddles the column edge, so the last
+ * one pokes past a grid whose columns fill its width exactly. That alone
+ * raises a sideways scrollbar and, with it, a flicker. Keep the handle on the
+ * inside of the edge.
+ */
+.column-resizer {
+  right: 0;
+  width: 5px;
+}

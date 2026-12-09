@@ -159,25 +159,31 @@ export async function fetchChartSheetData(
   return wire === undefined ? null : sheetChartData(sheetInstanceFromWire(wire))
 }
 
+function isNumberColumn(column: ChartColumn) {
+  return column.logicalType === 'integer' || column.logicalType === 'decimal'
+}
+
+/**
+ * The x and y columns of a sheet's first chart: two number columns plot
+ * against each other, and one number column is labelled by the first other
+ * column.
+ */
+function defaultAxisColumns(columns: ChartColumn[]) {
+  const numbers = columns.filter(isNumberColumn)
+  const label = columns.find((column) => !isNumberColumn(column))
+
+  if (numbers.length >= 2) return [numbers[0], numbers[1]]
+  if (numbers.length === 1 && label) return [label, numbers[0]]
+
+  return [columns.at(0), columns.at(1) ?? columns.at(0)]
+}
+
 export function chartSpecForColumns(
   datasetId: string,
   type: ChartType,
   columns: ChartColumn[],
 ): ChartSpec {
-  const numbers = columns.filter(
-    (column) =>
-      column.logicalType === 'integer' || column.logicalType === 'decimal',
-  )
-
-  const labels = columns.filter((column) => !numbers.includes(column))
-
-  // One number and some labels: label the bars by the first label column.
-  const [xCol, yCol] =
-    numbers.length >= 2
-      ? numbers
-      : numbers.length === 1 && labels.length > 0
-        ? [labels[0], numbers[0]]
-        : [columns.at(0), columns.at(1) ?? columns.at(0)]
+  const [xCol, yCol] = defaultAxisColumns(columns)
 
   return {
     specVersion: CHART_SPEC_VERSION,
@@ -218,10 +224,7 @@ export function chartSpecForColumns(
 export function sheetChartBlockPayload(instance: SheetInstance) {
   const columns = sheetChartColumns(instance)
 
-  const numberCount = columns.filter(
-    (column) =>
-      column.logicalType === 'integer' || column.logicalType === 'decimal',
-  ).length
+  const numberCount = columns.filter(isNumberColumn).length
 
   const spec = chartSpecForColumns(
     instance.id,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   chartSpecForColumns,
+  numericTextFieldIds,
   sheetChartColumns,
   sheetChartRows,
 } from './chart-sheet-source'
@@ -93,5 +94,25 @@ describe('the default chart of a sheet', () => {
 
     expect(spec.fields.x).toEqual({ fieldId: 'a' })
     expect(spec.fields.y).toEqual({ fieldId: 'b' })
+  })
+})
+
+describe('number columns with gaps', () => {
+  it('still reads a text column as numbers when some cells are empty', () => {
+    const { instance, fieldId, rows } = sheet()
+
+    const gappy = {
+      ...instance,
+      state: {
+        ...instance.state,
+        localValues: {
+          [rows[0]]: { [fieldId]: '4.37' },
+          second: { [fieldId]: '' },
+          third: { [fieldId]: null },
+        },
+      },
+    }
+
+    expect(numericTextFieldIds(gappy).has(fieldId)).toBe(true)
   })
 })

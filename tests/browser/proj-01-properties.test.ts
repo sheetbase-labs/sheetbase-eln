@@ -130,9 +130,9 @@ test('PROJ-01 typed creation and unrelated title editing retain every property',
     await expect(
       page.getByRole('combobox', { name: 'Modality', exact: true }),
     ).toHaveValue('AAV5')
-    await expect(page.getByLabel('Start date', { exact: true })).toHaveValue(
-      '2026-08-03',
-    )
+    await expect(
+      page.getByRole('button', { name: 'Start date', exact: true }),
+    ).toContainText(/3 Aug 2026|Aug 3, 2026/)
   } finally {
     if (projectId) {
       const database = new Client({

@@ -61,7 +61,11 @@ async function addMilestone(page: Page, title: string, due: string) {
     .click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Name/).fill(title)
-  await dialog.getByLabel(/^Due date/).fill(due)
+  await pickDay(
+    page,
+    dialog.getByRole('button', { name: 'Due date', exact: true }),
+    due,
+  )
   await dialog.getByRole('button', { name: 'Add milestone' }).click()
   await expect(dialog).toBeHidden()
 }

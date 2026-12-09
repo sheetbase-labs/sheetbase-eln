@@ -34,7 +34,9 @@ export async function pickDay(
     const shown = (
       await calendar.locator('[role="status"]').first().innerText()
     ).trim()
+
     if (shown === caption) break
+
     const [shownMonth, shownYear] = shown.split(' ')
     const index = MONTHS.indexOf(shownMonth) + Number(shownYear) * 12
     const wanted = month - 1 + year * 12

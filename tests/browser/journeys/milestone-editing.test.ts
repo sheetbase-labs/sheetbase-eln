@@ -10,6 +10,7 @@ import {
   uniqueName,
   withAdminDb,
 } from './helpers'
+import { pickDay } from '../pick-day'
 
 test.setTimeout(150_000)
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -163,8 +164,16 @@ test('MILESTONES-03 a milestone is renamed, owned, linked, booked, its condition
     page.getByLabel('Instrument for Batch released'),
     new RegExp(room),
   )
-  await page.getByLabel('From', { exact: true }).fill('2026-10-20')
-  await page.getByLabel('To', { exact: true }).fill('2026-10-21')
+  await pickDay(
+    page,
+    page.getByRole('button', { name: 'From', exact: true }),
+    '2026-10-20',
+  )
+  await pickDay(
+    page,
+    page.getByRole('button', { name: 'To', exact: true }),
+    '2026-10-21',
+  )
   await page.getByRole('button', { name: 'Book', exact: true }).click()
   await expect
     .poll(async () => (await named(projectId, 'Batch released'))?.booked)

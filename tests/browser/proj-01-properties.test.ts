@@ -7,6 +7,7 @@ import type { AxeResults } from 'axe-core'
 import { expect, test } from 'playwright/test'
 
 import { signInAsDesignUser } from '../visual/sign-in'
+import { pickDay } from './pick-day'
 
 config({ path: ['.env.local', '.env'] })
 
@@ -61,7 +62,11 @@ test('PROJ-01 typed creation and unrelated title editing retain every property',
     await dialog
       .getByRole('textbox', { name: 'Agreement reference' })
       .fill('AGR-acceptance')
-    await dialog.getByLabel('Start date', { exact: true }).fill('2026-08-03')
+    await pickDay(
+      page,
+      dialog.getByRole('button', { name: 'Start date', exact: true }),
+      '2026-08-03',
+    )
     await page.addScriptTag({
       path: createRequire(import.meta.url).resolve('axe-core'),
     })

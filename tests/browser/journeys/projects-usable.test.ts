@@ -8,6 +8,7 @@ import {
   waitForHydration,
   withAdminDb,
 } from './helpers'
+import { pickDay } from '../pick-day'
 
 test.setTimeout(150_000)
 
@@ -84,7 +85,11 @@ test('a project is set up, planned and finished with plain words and no Save but
   const dialog = page.getByRole('dialog')
 
   await dialog.getByLabel(/^Name/).fill('Cells banked')
-  await dialog.getByLabel(/^Due date/).fill('2026-01-05')
+  await pickDay(
+    page,
+    dialog.getByRole('button', { name: 'Due date', exact: true }),
+    '2026-01-05',
+  )
   await dialog.getByRole('button', { name: 'Add milestone' }).click()
   await expect(dialog).toBeHidden()
 

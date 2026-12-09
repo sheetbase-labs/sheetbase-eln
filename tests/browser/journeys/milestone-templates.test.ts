@@ -2,6 +2,7 @@ import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
 import { createProject, open, signIn, uniqueName, withAdminDb } from './helpers'
+import { pickDay } from '../pick-day'
 
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -224,7 +225,11 @@ test('MILESTONES-02 a plan is saved as a template, changed in Settings and start
   const start = page.getByRole('dialog', { name: 'Start from a template' })
   await start.getByRole('button', { name: 'Template', exact: true }).click()
   await page.getByRole('option', { name: new RegExp(name) }).click()
-  await start.getByLabel('Start date').fill('2027-01-04')
+  await pickDay(
+    page,
+    start.getByRole('button', { name: 'Start date', exact: true }),
+    '2027-01-04',
+  )
   await expect(start.getByText('Handover')).toBeVisible()
   await start.getByRole('button', { name: 'Create plan' }).click()
   await expect(start).toBeHidden()

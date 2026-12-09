@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
-import { Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Select } from '#/components/ui/select'
 import { Tooltip } from '#/components/ui/tooltip'
 import { t } from '#/copy'
@@ -89,26 +89,26 @@ export function PeriodPicker({ state }: { state: ReportRangeState }) {
       </label>
       {state.period === 'custom' ? (
         <>
-          <label className="flex items-center gap-1 text-label text-fg-muted">
+          <span className="flex items-center gap-1 text-label text-fg-muted">
             {t('spend.controls.from')}
-            <Input
-              type="date"
-              className="h-[26px] w-36 text-label"
-              value={state.from}
+            <DateField
+              value={state.from || undefined}
+              onChange={(day) => state.setFrom(day ?? '')}
+              label={t('spend.controls.from')}
               max={state.to || undefined}
-              onChange={(e) => state.setFrom(e.target.value)}
+              placeholder={t('common.actions.pickDate')}
             />
-          </label>
-          <label className="flex items-center gap-1 text-label text-fg-muted">
+          </span>
+          <span className="flex items-center gap-1 text-label text-fg-muted">
             {t('spend.controls.to')}
-            <Input
-              type="date"
-              className="h-[26px] w-36 text-label"
-              value={state.to}
+            <DateField
+              value={state.to || undefined}
+              onChange={(day) => state.setTo(day ?? '')}
+              label={t('spend.controls.to')}
+              placeholder={t('common.actions.pickDate')}
               min={state.from || undefined}
-              onChange={(e) => state.setTo(e.target.value)}
             />
-          </label>
+          </span>
           {state.invalid ? (
             <span role="alert" className="text-label text-danger-text">
               {t('spend.controls.invalidRange')}

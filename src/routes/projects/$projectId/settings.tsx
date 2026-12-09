@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Muted, Section } from '#/components/ui/layout'
 import { ProjectMembers } from './-members-panel'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { useAutoSave } from '#/components/settings/use-autosave'
@@ -294,10 +295,11 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
                 />
               </Field>
               <Field label={t('projects.projectSettings.startDate')}>
-                <Input
-                  type="date"
-                  value={startedOn}
-                  onChange={(e) => setField('startedOn', e.target.value)}
+                <DateField
+                  value={startedOn || undefined}
+                  onChange={(day) => setField('startedOn', day ?? '')}
+                  label={t('projects.projectSettings.startDate')}
+                  placeholder={t('common.actions.pickDate')}
                 />
               </Field>
             </div>

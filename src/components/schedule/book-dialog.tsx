@@ -7,6 +7,7 @@ import { RequestQualificationButton } from '#/components/instruments/request-qua
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { ObjectLink } from '#/components/ui/object-link'
 import {
   Dialog,
@@ -420,10 +421,11 @@ function TimingFields({
   return (
     <>
       <Field label={t('projects.bookDialog.date')} required>
-        <Input
-          type="date"
-          value={date}
-          onChange={(e) => onDate(e.target.value)}
+        <DateField
+          value={date || undefined}
+          onChange={(day) => onDate(day ?? '')}
+          label={t('projects.bookDialog.date')}
+          placeholder={t('common.actions.pickDate')}
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">

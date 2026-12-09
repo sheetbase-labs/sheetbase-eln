@@ -1,4 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { pickDayIn } from '#/components/ui/pick-day-test-helper'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -79,9 +81,11 @@ describe('EditBookingDialog', () => {
     fireEvent.change(screen.getByLabelText(/^What/), {
       target: { value: 'ELISA plate 5 (moved)' },
     })
-    fireEvent.change(screen.getByLabelText(/^Date/), {
-      target: { value: '2026-10-13' },
-    })
+    await pickDayIn(
+      userEvent.setup(),
+      screen.getByRole('button', { name: /^Date/ }),
+      '2026-10-13',
+    )
     fireEvent.change(screen.getByLabelText(/^From/), {
       target: { value: '09:00' },
     })

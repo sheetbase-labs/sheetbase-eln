@@ -16,6 +16,7 @@ import {
 } from '#/components/ui/confirm-dialog'
 import { IconButton } from '#/components/ui/icon-button'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Muted } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
@@ -419,22 +420,22 @@ export function MilestoneInstruments({
               label={t('projects.projectMilestones.edit.from')}
               className="min-w-0 flex-1"
             >
-              <Input
-                type="date"
-                className="h-8 text-xs"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
+              <DateField
+                value={from || undefined}
+                onChange={(day) => setFrom(day ?? '')}
+                label={t('projects.projectMilestones.edit.from')}
+                placeholder={t('common.actions.pickDate')}
               />
             </Field>
             <Field
               label={t('projects.projectMilestones.edit.to')}
               className="min-w-0 flex-1"
             >
-              <Input
-                type="date"
-                className="h-8 text-xs"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
+              <DateField
+                value={to || undefined}
+                onChange={(day) => setTo(day ?? '')}
+                label={t('projects.projectMilestones.edit.to')}
+                placeholder={t('common.actions.pickDate')}
               />
             </Field>
             <Button

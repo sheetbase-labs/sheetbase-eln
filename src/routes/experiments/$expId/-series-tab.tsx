@@ -34,7 +34,8 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Field, Input } from '#/components/ui/input'
+import { Field } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Notice } from '#/components/ui/alert'
 import { Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
@@ -364,10 +365,11 @@ function AddMemberDialog({
             label={t('projects.series.add.plannedOn')}
             hint={t('projects.series.add.plannedOnHint')}
           >
-            <Input
-              type="date"
-              value={plannedOn}
-              onChange={(event) => setPlannedOn(event.target.value)}
+            <DateField
+              value={plannedOn || undefined}
+              onChange={(day) => setPlannedOn(day ?? '')}
+              label={t('projects.series.add.plannedOn')}
+              placeholder={t('common.actions.pickDate')}
             />
           </Field>
         </DialogBody>
@@ -420,10 +422,11 @@ function PlanDayDialog({
         />
         <DialogBody>
           <Field label={t('projects.series.plan.field')}>
-            <Input
-              type="date"
-              value={day}
-              onChange={(event) => setDay(event.target.value)}
+            <DateField
+              value={day || undefined}
+              onChange={(picked) => setDay(picked ?? '')}
+              label={t('projects.series.plan.field')}
+              placeholder={t('common.actions.pickDate')}
             />
           </Field>
         </DialogBody>

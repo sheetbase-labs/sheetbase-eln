@@ -1,3 +1,25 @@
+function TextDay({
+  value,
+  onChange,
+  label,
+  min,
+}: {
+  value: string
+  onChange: (day: string) => void
+  label: string
+  min: string
+}) {
+  return (
+    <DateField
+      value={value || undefined}
+      onChange={(day) => onChange(day ?? '')}
+      label={label}
+      placeholder={t('common.actions.pickDate')}
+      min={min}
+    />
+  )
+}
+
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
@@ -6,6 +28,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Field, Input } from '#/components/ui/input'
+import { DateField } from '#/components/ui/date-field'
 import { Muted, Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { toast } from '#/components/ui/sonner'
@@ -205,19 +228,19 @@ function Away() {
         >
           <div className="grid gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))]">
             <Field label={t('people.away.from')}>
-              <Input
-                type="date"
+              <TextDay
                 value={startsOn}
+                onChange={setStartsOn}
+                label={t('people.away.from')}
                 min={today()}
-                onChange={(e) => setStartsOn(e.target.value)}
               />
             </Field>
             <Field label={t('people.away.to')}>
-              <Input
-                type="date"
+              <TextDay
                 value={endsOn}
+                onChange={setEndsOn}
+                label={t('people.away.to')}
                 min={startsOn || today()}
-                onChange={(e) => setEndsOn(e.target.value)}
               />
             </Field>
             <Field label={t('people.away.covering')}>

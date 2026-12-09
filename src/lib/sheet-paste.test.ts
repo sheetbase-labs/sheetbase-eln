@@ -4,6 +4,8 @@ import {
   PASTE_MAX_COLUMNS,
   PASTE_MAX_ROWS,
   parsePastedTable,
+  pastedCellValue,
+  pastedColumnKind,
 } from './sheet-paste'
 
 describe('parsePastedTable', () => {
@@ -47,5 +49,19 @@ describe('parsePastedTable', () => {
     expect(table?.headers).toHaveLength(PASTE_MAX_COLUMNS)
     expect(table?.rows).toHaveLength(PASTE_MAX_ROWS)
     expect(table?.clipped).toEqual({ columns: 3, rows: 2 })
+  })
+})
+
+describe('pasted columns', () => {
+  it('reads a column of numbers, with gaps, as a number column', () => {
+    expect(pastedColumnKind(['1', '2.5', '—', ''])).toBe('decimal')
+    expect(pastedCellValue('2.5', 'decimal')).toBe(2.5)
+    expect(pastedCellValue('—', 'decimal')).toBeNull()
+  })
+
+  it('keeps words, and a column with no number in it, as text', () => {
+    expect(pastedColumnKind(['Medium A', '4'])).toBe('text')
+    expect(pastedColumnKind(['—', ''])).toBe('text')
+    expect(pastedCellValue('Medium A', 'text')).toBe('Medium A')
   })
 })

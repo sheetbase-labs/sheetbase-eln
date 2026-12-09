@@ -208,6 +208,10 @@ function useAnalysisStudio() {
   }, [exportSettings])
 
   const [spec, setSpec] = useState<ChartSpec | null>(null)
+  const latestSpec = useRef(spec)
+  useEffect(() => {
+    latestSpec.current = spec
+  }, [spec])
   const [selectedViewId, setSelectedViewId] = useState<string | null>(null)
   const [viewName, setViewName] = useState('')
   const [cleanChart, setCleanChart] = useState('')
@@ -323,13 +327,10 @@ function useAnalysisStudio() {
           const grouped = withGroupingColumn(next, column, sample)
 
           // Leave it alone if the person has already changed the chart.
-          setSpec((current) => {
-            if (stableStringify(current) !== stableStringify(next))
-              return current
-            markClean(grouped, '', exportSettingsSnapshot.current)
-
-            return grouped
-          })
+          if (stableStringify(latestSpec.current) !== stableStringify(next))
+            return
+          setSpec(grouped)
+          markClean(grouped, '', exportSettingsSnapshot.current)
         })
         .catch(() => {})
     }

@@ -655,11 +655,11 @@ export function groupingColumnFromRows(
     if (column.logical_type !== 'text' && column.logical_type !== 'category')
       continue
 
-    const values = rows.map((row) =>
-      String(row[column.id] ?? row[column.field_name] ?? ''),
+    const values = rows.map(
+      (row) => row[column.id] ?? row[column.field_name] ?? null,
     )
 
-    if (values.some((value) => value === '')) continue
+    if (values.some((value) => value === null || value === '')) continue
     const distinct = new Set(values).size
 
     if (distinct >= 2 && distinct <= 12 && distinct * 2 <= rows.length)

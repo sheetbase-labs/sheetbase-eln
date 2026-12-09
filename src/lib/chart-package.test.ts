@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildPackageChartSpec,
+  compactTickLabel,
   buildPackageDataset,
   buildPackageFigure,
   figureCategoryToPx,
@@ -675,5 +676,48 @@ describe('toPackageReferenceLines', () => {
     expect(
       toPackageReferenceLines([{ kind: 'identity', label: 'y = x' }]),
     ).toBeUndefined()
+  })
+})
+
+describe('axis tick labels', () => {
+  it('writes very large and very small numbers compactly', () => {
+    expect(compactTickLabel(2_000_000_000_000)).toBe('2×10¹²')
+    expect(compactTickLabel(-4_500_000)).toBe('-4.5×10⁶')
+    expect(compactTickLabel(0.00002)).toBe('2×10⁻⁵')
+    expect(compactTickLabel(1500)).toBeNull()
+    expect(compactTickLabel(0)).toBeNull()
+  })
+
+  it('compacts a numeric axis with huge values', () => {
+    const figure = buildPackageFigure(
+      makeSpec('scatter'),
+      materialised([
+        series('A', [
+          { x: 1, y: 0 },
+          { x: 2, y: 4_000_000_000_000 },
+        ]),
+      ]),
+    )
+
+    const labels = figure?.y.ticks.map((tick) => tick.label) ?? []
+    expect(labels.some((label) => label.includes('×10'))).toBe(true)
+    expect(labels.some((label) => /^\d{8,}$/.test(label))).toBe(false)
+  })
+
+  it('names the groups under a strip chart', () => {
+    const figure = buildPackageFigure(
+      makeSpec('strip'),
+      materialised([
+        series('4C', [{ x: 1, y: 5 }]),
+        series('25C', [{ x: 2, y: 4 }]),
+        series('40C', [{ x: 3, y: 3 }]),
+      ]),
+    )
+
+    expect(figure?.x.ticks.map((tick) => tick.label)).toEqual([
+      '4C',
+      '25C',
+      '40C',
+    ])
   })
 })

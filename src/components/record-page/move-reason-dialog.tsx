@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { Field } from '#/components/ui/input'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import {
   Dialog,
   DialogBody,

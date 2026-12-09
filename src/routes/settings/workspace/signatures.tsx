@@ -1,4 +1,5 @@
 import { useAutoSave } from '#/components/settings/use-autosave'
+import { Textarea } from '#/components/ui/textarea'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { t } from '#/copy'
 import { useMemo, useState } from 'react'
@@ -436,7 +437,7 @@ function StatementSection({
           : undefined
       }
     >
-      <textarea
+      <Textarea
         aria-label={t('settings.signatures.certificationStatement')}
         rows={4}
         value={text}
@@ -445,7 +446,7 @@ function StatementSection({
           setDraft(e.target.value)
           setConfirming(false)
         }}
-        className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-body text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:cursor-default disabled:bg-surface-disabled disabled:text-fg-muted"
+        className="disabled:cursor-default disabled:bg-surface-disabled disabled:text-fg-muted"
       />
       {canManage && changed ? (
         confirming ? (

@@ -39,7 +39,7 @@ import {
   ConfirmDialogTrigger,
 } from '#/components/ui/confirm-dialog'
 import { Tabs } from '#/components/ui/tabs'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import {
   DropdownMenu,
   DropdownMenuContent,

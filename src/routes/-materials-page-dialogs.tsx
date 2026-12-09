@@ -25,7 +25,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { RequestReorderDialog } from '#/components/materials/reagent-orders'
 import { MakeSolutionDialog } from '#/components/materials/make-solution-dialog'
 import {

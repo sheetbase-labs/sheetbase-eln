@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { Textarea } from '#/components/ui/textarea'
 import { Button } from '#/components/ui/button'
 import { Field } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
@@ -138,12 +139,12 @@ export function FillFromText({
       ) : (
         <div className="flex flex-col gap-2 rounded-md border border-border p-3">
           <Field label={t('library.fill.pasteLabel')}>
-            <textarea
+            <Textarea
               value={text}
               rows={5}
               placeholder={t('library.fill.pastePlaceholder')}
               onChange={(event) => setText(event.target.value)}
-              className="w-full resize-y rounded-md border border-border bg-surface px-2 py-1.5 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+              className="resize-y"
             />
           </Field>
           <div className="flex flex-wrap items-center gap-2">

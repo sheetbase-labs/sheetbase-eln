@@ -14,7 +14,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field } from '#/components/ui/input'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { SignaturesTable } from '#/components/review/signatures-table'
 import { DataClientError } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'

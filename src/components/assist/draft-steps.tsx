@@ -17,10 +17,8 @@ import {
   buildStepsText,
   parseSteps,
 } from '#/lib/assist-steps'
+import { Textarea } from '#/components/ui/textarea'
 import { usePageAi } from '#/lib/use-page-ai'
-
-const AREA =
-  'w-full resize-y rounded-md border border-border bg-surface px-2 py-1.5 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus'
 
 export function DraftStepsButton({
   recordId,
@@ -99,8 +97,8 @@ export function DraftStepsButton({
           />
           <DialogBody>
             <Field label={t('library.protocols.draftSteps.briefLabel')}>
-              <textarea
-                className={AREA}
+              <Textarea
+                className="resize-y"
                 rows={3}
                 value={brief}
                 placeholder={t('library.protocols.draftSteps.briefPlaceholder')}
@@ -127,8 +125,8 @@ export function DraftStepsButton({
                 label={t('library.protocols.draftSteps.stepsLabel')}
                 hint={t('library.protocols.draftSteps.stepsHint')}
               >
-                <textarea
-                  className={AREA}
+                <Textarea
+                  className="resize-y"
                   rows={Math.min(14, Math.max(5, steps.length + 1))}
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}

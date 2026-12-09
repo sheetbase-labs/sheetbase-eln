@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { DataClientError } from '#/lib/data-client'
 import { createAmendment, sign002DataClient } from '#/lib/sign-002'
 import {

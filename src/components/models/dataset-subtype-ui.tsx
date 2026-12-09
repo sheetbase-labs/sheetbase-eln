@@ -13,7 +13,7 @@ import {
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { toast } from '#/components/ui/sonner'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { describeTypeError } from './model-subtype-data'

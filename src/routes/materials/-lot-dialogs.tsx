@@ -17,7 +17,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Button } from '#/components/ui/button'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { ReplacementForm } from '../-materials-page-dialogs'
 import { t } from '#/copy'
 

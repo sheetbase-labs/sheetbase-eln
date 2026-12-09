@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'

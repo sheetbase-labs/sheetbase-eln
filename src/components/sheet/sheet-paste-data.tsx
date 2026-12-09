@@ -12,7 +12,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field } from '#/components/ui/input'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { parsePastedTable } from '#/lib/sheet-paste'
 import type { PastedTable } from '#/lib/sheet-paste'
 

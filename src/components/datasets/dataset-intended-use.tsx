@@ -15,7 +15,7 @@ import { Field } from '#/components/ui/input'
 import { Muted, Section } from '#/components/ui/layout'
 import { RadioGroup } from '#/components/ui/radio-group'
 import { toast } from '#/components/ui/sonner'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { t } from '#/copy'
 

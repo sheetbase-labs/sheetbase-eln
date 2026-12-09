@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import {

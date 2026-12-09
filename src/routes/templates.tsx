@@ -42,9 +42,9 @@ import {
   ListToolbar,
   MobileList,
   hiddenCount,
-  Textarea,
   sortByName,
 } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import {
   RegistryGrid,
   rightAligned,

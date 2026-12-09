@@ -16,7 +16,7 @@ import {
 import { Field } from '#/components/ui/input'
 import { Muted } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import {
   clearDatasetValueFlag,
   flagDatasetValue,

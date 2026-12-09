@@ -17,7 +17,7 @@ import { Field, Input } from '#/components/ui/input'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Select } from '#/components/ui/select'
 import { RecordTypeSelect } from '#/components/models/record-type-select'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import {
   Table,
   TableBody,

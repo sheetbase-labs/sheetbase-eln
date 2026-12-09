@@ -27,7 +27,7 @@ import { Muted } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { TableBox } from '#/components/ui/table'
 import { toast } from '#/components/ui/sonner'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import {
   RegistryGrid,
   bandRow,

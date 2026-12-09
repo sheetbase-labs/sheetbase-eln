@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Choice } from '#/components/ui/choice'

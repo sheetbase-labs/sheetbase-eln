@@ -3,7 +3,7 @@ import { InspectorSection } from '#/components/record'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { LEGEND_POSITIONS } from '#/lib/chart-spec'
 import type { ChartSpec, LegendPosition } from '#/lib/chart-spec'
 import {

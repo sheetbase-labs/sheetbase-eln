@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { Textarea } from '#/components/ui/textarea'
 import { Button } from '#/components/ui/button'
 import {
   Collapsible,
@@ -115,7 +116,7 @@ export function NewProjectDialog({
               />
             </Field>
             <Field label={t('projects.projectsPage.form.description')}>
-              <textarea
+              <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
@@ -123,7 +124,7 @@ export function NewProjectDialog({
                 placeholder={t(
                   'projects.projectsPage.form.descriptionPlaceholder',
                 )}
-                className="w-full resize-y rounded-md border border-border bg-surface px-2 py-1.5 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+                className="resize-y"
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">

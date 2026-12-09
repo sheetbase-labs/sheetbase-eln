@@ -10,7 +10,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field } from '#/components/ui/input'
-import { Textarea } from '#/components/inventory/list'
+import { Textarea } from '#/components/ui/textarea'
 import { ReasonDialog } from '#/components/models/model-approval-panel'
 import type { ProtocolVersion } from '#/lib/controlled-protocols'
 import { t } from '#/copy'

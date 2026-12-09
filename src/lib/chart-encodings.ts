@@ -95,6 +95,15 @@ export function checkAssignment(
           reason: `${ROLE_LABEL[role]} needs a category field; “${column.label}” is ${column.logicalType}.`,
         }
 
+  // Strip and violin charts draw one group per category, so X takes one.
+  if (role === 'x' && (type === 'strip' || type === 'violin'))
+    return isCategoryColumn(column) || isMeasuredColumn(column)
+      ? { ok: true }
+      : {
+          ok: false,
+          reason: `${ROLE_LABEL[role]} needs a category or a number; “${column.label}” is ${column.logicalType}.`,
+        }
+
   return isMeasuredColumn(column)
     ? { ok: true }
     : {

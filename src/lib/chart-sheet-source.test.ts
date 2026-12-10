@@ -89,8 +89,8 @@ describe('the default chart of a sheet', () => {
     expect(spec.fields.y).toEqual({ fieldId: 'c' })
   })
 
-  it('labels the bars by the first text column when only one is a number', () => {
-    const spec = chartSpecForColumns('d', 'bar', [label, titre])
+  it('labels the dots by the first text column when only one is a number', () => {
+    const spec = chartSpecForColumns('d', 'strip', [label, titre])
 
     expect(spec.fields.x).toEqual({ fieldId: 'a' })
     expect(spec.fields.y).toEqual({ fieldId: 'b' })
@@ -115,5 +115,22 @@ describe('number columns with gaps', () => {
     }
 
     expect(numericTextFieldIds(gappy).has(fieldId)).toBe(true)
+  })
+
+  it('reads a text column whose typed numbers were saved as numbers', () => {
+    const { instance, fieldId, rows } = sheet()
+
+    const typed = {
+      ...instance,
+      state: {
+        ...instance.state,
+        localValues: {
+          [rows[0]]: { [fieldId]: 41 },
+          second: { [fieldId]: 39 },
+        },
+      },
+    }
+
+    expect(numericTextFieldIds(typed).has(fieldId)).toBe(true)
   })
 })

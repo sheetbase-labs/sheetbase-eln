@@ -8,15 +8,17 @@ import type { RefObject } from 'react'
  */
 export function useSelectableCells(box: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const element = box.current
-
-    if (!element) return undefined
-
     let timer = 0
 
+    // The grid is not there until the sheet has a column, so listen on the
+    // page and only act on clicks inside the box.
     const select = (event: MouseEvent) => {
+      const element = box.current
+
       const cell =
-        event.target instanceof Element
+        element &&
+        event.target instanceof Element &&
+        element.contains(event.target)
           ? event.target.closest('[role="gridcell"]')
           : null
 
@@ -25,16 +27,16 @@ export function useSelectableCells(box: RefObject<HTMLElement | null>) {
       window.clearTimeout(timer)
 
       timer = window.setTimeout(() => {
-        if (element.querySelector('.cell-editor')) return
+        if (box.current?.querySelector('.cell-editor')) return
         window.getSelection()?.selectAllChildren(cell)
       }, 0)
     }
 
-    element.addEventListener('dblclick', select)
+    document.addEventListener('dblclick', select, true)
 
     return () => {
       window.clearTimeout(timer)
-      element.removeEventListener('dblclick', select)
+      document.removeEventListener('dblclick', select, true)
     }
   }, [box])
 }

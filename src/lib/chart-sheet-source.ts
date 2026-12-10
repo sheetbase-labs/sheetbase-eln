@@ -43,9 +43,14 @@ const numberText = z
   .refine((text) => Number.isFinite(Number(text)))
   .transform(Number)
 
-/** The number a pasted text cell holds, or null when it is anything else. */
+const numberCell = z.union([z.number().finite(), numberText])
+
+/**
+ * The number a cell holds, whether it was pasted as text or typed and saved as
+ * a number, or null when it is anything else.
+ */
 export function numberFromText(value: SheetLocalValue): number | null {
-  const parsed = numberText.safeParse(value)
+  const parsed = numberCell.safeParse(value)
 
   return parsed.success ? parsed.data : null
 }
@@ -237,7 +242,7 @@ export function sheetChartBlockPayload(instance: SheetInstance) {
 
   const spec = chartSpecForColumns(
     instance.id,
-    numberCount === 1 ? 'bar' : 'line',
+    numberCount === 1 ? 'strip' : 'line',
     columns,
   )
 

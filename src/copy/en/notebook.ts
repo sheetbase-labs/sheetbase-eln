@@ -2365,6 +2365,7 @@ export const notebook = {
     unfreezeColumnsLabel: 'Unfreeze columns',
     hideSelectedColumnsLabel: 'Hide selected columns',
     promoteColumnLabel: 'Add to dataset…',
+    renameColumnLabel: 'Rename column…',
     insertRowLabel: 'Insert row',
     insertColumnLabel: 'Insert column',
     deleteLocalRowLabel: 'Delete local row',
@@ -2726,6 +2727,10 @@ export const notebook = {
     exportedCountRowsWith:
       'Exported {count} rows with column and unit details.',
     exportFailed: 'Export failed.',
+  },
+  sheetRenameColumn: {
+    title: 'Rename column',
+    label: 'Column name',
   },
   sheetPasteData: {
     title: 'Paste data',

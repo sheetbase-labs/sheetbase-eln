@@ -171,3 +171,70 @@ test('NB-BENCH-01 write, sheet, paste, copy, chart and submit from a draft', asy
   await expect.poll(status, { timeout: 30_000 }).toBe('in_progress')
   await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30_000 })
 })
+
+test('NB-BENCH-02 type results in by hand: name the columns, enter numbers, chart them', async ({
+  page,
+}) => {
+  const founder = await createUser('Typing Tia')
+  await createWorkspace(founder, 'Typing Labs', { setUp: true })
+  await signInAs(page, founder)
+
+  const projectPath = await createProject(page, uniqueName('Typing project'))
+
+  await createExperiment(page, projectPath, uniqueName('Typed results'))
+  await waitForHydration(page)
+
+  await page.locator('.ProseMirror').first().click()
+  await page.keyboard.type('/sheet')
+  await page.keyboard.press('Enter')
+
+  // Type two runs straight into the New run row.
+  for (const run of ['Medium A', 'Medium B']) {
+    await page
+      .getByRole('gridcell', { name: /New run/ })
+      .first()
+      .click()
+    await page.keyboard.type(run)
+    await page.keyboard.press('Enter')
+  }
+
+  await expect(page.getByRole('gridcell', { name: 'Medium B' })).toBeVisible()
+
+  // Name the first column by double clicking its name.
+  await page.getByRole('columnheader', { name: /Column 1/ }).dblclick()
+  await page.getByRole('textbox', { name: 'Column name' }).fill('Medium')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('columnheader', { name: /Medium/ })).toBeVisible()
+
+  // A new column takes its name as soon as it is opened, and the box closes
+  // once the column is there.
+  await page.getByRole('button', { name: 'More sheet tools' }).click()
+  await page.getByRole('menuitem', { name: /New column/ }).click()
+  await page.keyboard.type('Fold expansion')
+  await page.keyboard.press('Enter')
+  await expect(page.getByPlaceholder('Column name')).toHaveCount(0)
+
+  await expect(
+    page.getByRole('columnheader', { name: /Fold expansion/ }),
+  ).toBeVisible()
+
+  // Enter the numbers down the new column.
+  await page.getByRole('gridcell', { name: 'Medium A' }).first().click()
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('41')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('39')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('gridcell', { name: '39' })).toBeVisible()
+
+  // One column of numbers and a column of names charts as a labelled dot plot,
+  // not "Nothing to plot yet".
+  await page
+    .getByRole('button', { name: /^Chart/ })
+    .first()
+    .click()
+  await expect(page.getByText(/Show data table \(2 points\)/)).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(page.getByText(/Nothing to plot yet/)).toHaveCount(0)
+})

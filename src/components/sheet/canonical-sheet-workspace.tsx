@@ -23,6 +23,7 @@ import { Link, useNavigate, useRouteContext } from '@tanstack/react-router'
 import { SheetFiltersButton } from './sheet-filters-popover'
 import { SheetCompositionPanel } from './sheet-composition-panel'
 import { useGridScrollbarHeight } from './use-grid-scrollbar-height'
+import { useHeaderRename } from './use-header-rename'
 import { useSelectableCells } from './use-selectable-cells'
 import { useCellWriteMarks } from './sheet-write-marks'
 import { gridStoredText } from './grid-client-values'
@@ -60,6 +61,7 @@ import {
 } from '#/components/ui/confirm-dialog'
 import { listInstanceColumnPromotions } from '#/lib/schema-evolution'
 import { SheetPasteData } from '#/components/sheet/sheet-paste-data'
+import { SheetRenameColumn } from '#/components/sheet/sheet-rename-column'
 import { SheetPromote } from '#/components/sheet/sheet-promote'
 import type { SheetPromoteLocalField } from '#/components/sheet/sheet-promote'
 import { BenchCalculatorDialog } from '#/components/calculators/bench-calculator-dialog'
@@ -458,6 +460,8 @@ function useCanonicalWorkspaceSession({
 
   const [promoteField, setPromoteField] =
     useState<SheetPromoteLocalField | null>(null)
+
+  const [renamingColumn, setRenamingColumn] = useState<string | null>(null)
 
   const [pendingDestructive, setPendingDestructive] = useState<{
     title: string
@@ -979,6 +983,21 @@ function useCanonicalWorkspaceSession({
       fieldChanges: [{ operation: 'add', field }],
     })
     setColumnLabel('')
+    // The column is there; the box that made it gets out of the way.
+    setSheetTool(null)
+  }
+
+  async function renameColumn(fieldId: string, label: string) {
+    const field = instance.state.localFields.find(
+      (item) => item.fieldId === fieldId,
+    )
+
+    if (!field) return
+
+    await persistLocalCells([], {
+      fieldChanges: [{ operation: 'edit', field: { ...field, label } }],
+    })
+    setRenamingColumn(null)
   }
 
   async function addRow() {
@@ -2060,6 +2079,20 @@ function useCanonicalWorkspaceSession({
       },
 
       {
+        id: 'rename-column',
+        label: t('notebook.canonicalSheetWorkspace.renameColumnLabel'),
+        disabled: () => !canWrite,
+        onSelect: (context) => {
+          const anchor = context.ranges[0]?.columnIds[0]
+
+          const field = instanceRef.current.state.localFields.find(
+            (item) => item.fieldId === anchor,
+          )
+
+          if (field) setRenamingColumn(field.fieldId)
+        },
+      },
+      {
         id: 'promote-column',
         label: t('notebook.canonicalSheetWorkspace.promoteColumnLabel'),
         disabled: () =>
@@ -2308,6 +2341,9 @@ function useCanonicalWorkspaceSession({
     selected,
     promoteField,
     setPromoteField,
+    renamingColumn,
+    setRenamingColumn,
+    renameColumn,
     pendingDestructive,
     setPendingDestructive,
     keptLocalFields,
@@ -3031,6 +3067,7 @@ function CanonicalWorkspaceAuthoring() {
               {t('notebook.canonicalSheetWorkspace.newColumn2')}
             </span>
             <Input
+              autoFocus
               value={columnLabel}
               onChange={(event) => setColumnLabel(event.target.value)}
               onKeyDown={(event) =>
@@ -3602,6 +3639,7 @@ function CanonicalWorkspaceGrid() {
     gridHandle,
     canWrite,
     setSheetTool,
+    setRenamingColumn,
     activeInput,
     sheetRows,
     sheetColumns,
@@ -3633,6 +3671,14 @@ function CanonicalWorkspaceGrid() {
 
   const scrollbarHeight = useGridScrollbarHeight(gridContainerRef)
   useSelectableCells(gridContainerRef)
+
+  const renamable = useMemo(
+    () =>
+      canWrite ? matrix.columns.filter((item) => item.origin === 'local') : [],
+    [canWrite, matrix.columns],
+  )
+
+  useHeaderRename(gridContainerRef, renamable, setRenamingColumn)
 
   return (
     <>
@@ -4076,6 +4122,10 @@ function CanonicalWorkspaceDialogs() {
     pasteTable,
     promoteField,
     setPromoteField,
+    renamingColumn,
+    setRenamingColumn,
+    renameColumn,
+    localMutate,
     canWrite,
     reuse,
   } = useCanonicalWorkspace()
@@ -4148,6 +4198,20 @@ function CanonicalWorkspaceDialogs() {
             </ConfirmDialogFooter>
           </ConfirmDialogContent>
         </ConfirmDialog>
+      ) : null}
+      {renamingColumn ? (
+        <SheetRenameColumn
+          label={
+            instance.state.localFields.find(
+              (field) => field.fieldId === renamingColumn,
+            )?.label ?? ''
+          }
+          busy={localMutate.isPending}
+          onOpenChange={(next) => {
+            if (!next) setRenamingColumn(null)
+          }}
+          onRename={(label) => void renameColumn(renamingColumn, label)}
+        />
       ) : null}
       <SheetPasteData
         open={pasteOpen}

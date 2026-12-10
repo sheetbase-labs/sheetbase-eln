@@ -206,6 +206,11 @@ test('NB-BENCH-02 type results in by hand: name the columns, enter numbers, char
   await page.keyboard.press('Enter')
   await expect(page.getByRole('columnheader', { name: /Medium/ })).toBeVisible()
 
+  // Naming a column says nothing about a failed save.
+  await page.waitForTimeout(1500)
+  await expect(page.getByText(/must change/)).toHaveCount(0)
+  await expect(page.getByText(/Couldn.t save|Save failed/i)).toHaveCount(0)
+
   // A new column takes its name as soon as it is opened, and the box closes
   // once the column is there.
   await page.getByRole('button', { name: 'More sheet tools' }).click()

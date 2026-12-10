@@ -462,6 +462,7 @@ function useCanonicalWorkspaceSession({
     useState<SheetPromoteLocalField | null>(null)
 
   const [renamingColumn, setRenamingColumn] = useState<string | null>(null)
+  const renameInFlight = useRef(false)
 
   const [pendingDestructive, setPendingDestructive] = useState<{
     title: string
@@ -988,15 +989,27 @@ function useCanonicalWorkspaceSession({
   }
 
   async function renameColumn(fieldId: string, label: string) {
+    if (renameInFlight.current) return
+
     const field = instance.state.localFields.find(
       (item) => item.fieldId === fieldId,
     )
 
     if (!field) return
 
-    await persistLocalCells([], {
-      fieldChanges: [{ operation: 'edit', field: { ...field, label } }],
-    })
+    // A name that did not change has nothing to save.
+    if (field.label !== label) {
+      renameInFlight.current = true
+
+      try {
+        await persistLocalCells([], {
+          fieldChanges: [{ operation: 'edit', field: { ...field, label } }],
+        })
+      } finally {
+        renameInFlight.current = false
+      }
+    }
+
     setRenamingColumn(null)
   }
 

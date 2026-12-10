@@ -40,7 +40,13 @@ export function SheetRenameColumn({
               onFocus={(event) => event.target.select()}
               onChange={(event) => setValue(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && name) onRename(name)
+                if (event.key !== 'Enter') return
+
+                // The grid listens for Enter too; this one is for the name.
+                event.preventDefault()
+                event.stopPropagation()
+
+                if (name && !busy) onRename(name)
               }}
             />
           </Field>

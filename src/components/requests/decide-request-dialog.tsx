@@ -132,8 +132,8 @@ function RequestDecision({
               nativeButton={false}
               render={
                 <Link
-                  to="/models/$modelId/records/$recordId"
-                  params={{ modelId: request.kind, recordId: request.id }}
+                  to="/records/$recordId"
+                  params={{ recordId: request.id }}
                 />
               }
             >

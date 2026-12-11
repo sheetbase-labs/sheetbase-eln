@@ -1,7 +1,5 @@
 import { z } from 'zod'
 
-import { isModelKind } from '#/lib/record-kind-names'
-
 export function projectPath(projectId: string): string {
   return `/projects/${encodeURIComponent(projectId)}`
 }
@@ -72,9 +70,7 @@ export function recordDestination(kind: string, recordId: string): string {
     case 'report':
       return reportPath(recordId)
     default:
-      return isModelKind(kind)
-        ? `/models/${encodeURIComponent(kind)}/records/${encodeURIComponent(recordId)}`
-        : recordPath(recordId)
+      return recordPath(recordId)
   }
 }
 

@@ -1,20 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { RecordModelRecord } from '#/components/models/record-model-record'
-
+// Registry entries and every other model's records share one record page.
+// This address stays so saved links and old bookmarks still land on it.
 export const Route = createFileRoute('/models/$modelId/records/$recordId')({
-  component: ModelRecordDetail,
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: '/records/$recordId',
+      params: { recordId: params.recordId },
+      replace: true,
+    })
+  },
 })
-
-function ModelRecordDetail() {
-  const { modelId, recordId } = Route.useParams()
-  const { context } = Route.useRouteContext()
-
-  return (
-    <RecordModelRecord
-      modelKey={modelId}
-      recordId={recordId}
-      role={context.workspace?.role}
-    />
-  )
-}

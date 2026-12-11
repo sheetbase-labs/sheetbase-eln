@@ -39,10 +39,6 @@ export function recordKindName(kind: string): string {
   return known.get(kind) ?? humanise(kind)
 }
 
-export function isModelKind(kind: string): boolean {
-  return known.has(kind)
-}
-
 export function resetRecordKindNames(): void {
   known = new Map()
 }

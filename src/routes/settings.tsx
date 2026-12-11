@@ -243,7 +243,7 @@ function SettingsLayout() {
         </div>
         <div
           data-settings-content
-          className="@container/settings relative flex min-h-0 min-w-0 flex-1 flex-col overflow-auto max-md:pb-20"
+          className="@container/settings relative flex min-h-0 min-w-0 flex-1 flex-col overflow-auto"
         >
           <SectionLayout mode="settings">
             {!allowed ? (

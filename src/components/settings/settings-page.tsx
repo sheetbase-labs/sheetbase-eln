@@ -94,7 +94,10 @@ export function SettingsBody({
   return (
     <div
       data-settings-body
-      className={cn('flex flex-col gap-8 px-4 py-6 md:px-6', className)}
+      className={cn(
+        'flex flex-col gap-8 px-4 py-6 max-md:pb-20 md:px-6',
+        className,
+      )}
       {...props}
     />
   )

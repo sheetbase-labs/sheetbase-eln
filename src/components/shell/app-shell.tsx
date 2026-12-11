@@ -900,12 +900,17 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
 
   const className = 'max-md:size-8 max-md:px-0'
 
+  const variant = primary.emphasis === 'primary' ? 'primary' : 'secondary'
+
+  // Inviting people is only offered where the members page can do it.
+  if (primary.kind === 'invite' && !inPlace) return null
+
   const label = <span className="max-md:hidden">{primary.label}</span>
 
   if (inPlace)
     return (
       <Button
-        variant="primary"
+        variant={variant}
         icon="plus"
         aria-label={primary.label}
         data-testid="new-primary"
@@ -918,7 +923,7 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
 
   return (
     <Button
-      variant="primary"
+      variant={variant}
       icon="plus"
       nativeButton={false}
       aria-label={primary.label}

@@ -258,7 +258,7 @@ function DatasetsList() {
               identifier={row.original.experimentId}
             />
           ) : (
-            <span>—</span>
+            <span className="text-fg-muted">—</span>
           ),
       },
       {
@@ -269,6 +269,7 @@ function DatasetsList() {
       },
       {
         id: 'validation',
+        size: 200,
         header: t('data.datasetsList.validation'),
         accessorFn: (d) => datasetValidation(d).label,
         cell: ({ row }) => {
@@ -347,24 +348,13 @@ function DatasetListHeader({
     <ListHeader
       title={t('data.datasetsList.datasets')}
       actions={
-        <>
-          {canImport ? (
-            <Button
-              variant="primary"
-              icon="upload"
-              nativeButton={false}
-              render={<Link to="/import" />}
-            >
-              {t('data.datasetsList.importData')}
-            </Button>
-          ) : (
-            <ReadOnlyNote>
-              {t('common.readOnly.cannotAdd', {
-                things: t('common.readOnly.things.datasets'),
-              })}
-            </ReadOnlyNote>
-          )}
-        </>
+        canImport ? undefined : (
+          <ReadOnlyNote>
+            {t('common.readOnly.cannotAdd', {
+              things: t('common.readOnly.things.datasets'),
+            })}
+          </ReadOnlyNote>
+        )
       }
       tabs={
         <Tabs

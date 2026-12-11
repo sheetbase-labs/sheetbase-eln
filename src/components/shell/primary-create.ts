@@ -23,6 +23,8 @@ export type PrimaryKind =
   | 'registry'
   | 'analysis'
   | 'importData'
+  | 'chat'
+  | 'invite'
 
 export interface PrimaryCreate {
   kind: PrimaryKind
@@ -31,6 +33,14 @@ export interface PrimaryCreate {
 
   to: string
   search?: object
+
+  /**
+   * Whether the button is the one blue action on screen. It is not where the
+   * page has a forward action of its own (a record, a form) or no creating
+   * to offer (the inbox, settings): there it stays neutral, so the page's own
+   * action is the only blue thing.
+   */
+  emphasis: 'primary' | 'quiet'
 }
 
 const SEGMENT_KIND = new Map<string, PrimaryKind>([
@@ -67,20 +77,29 @@ export function primaryCreate(
   const [segment, id, inner] = pathname.split('/').filter(Boolean)
   const search = createMenuSearch(pathname)
 
+  if (segment === 'agent')
+    return withEmphasis(describe('chat', search), 'primary')
+
+  if (segment === 'settings' && id === 'workspace' && inner === 'members')
+    return withEmphasis(describe('invite', search), 'primary')
+
   // A record of a model (an antibody, a construct...) is not the model
   // screen: "+" there registers another record of the same model.
   if (segment === 'models' && id && inner === 'records') {
-    return {
-      ...describe('registry', search),
-      to: `/models/${id}/records/new`,
-    }
+    return withEmphasis(
+      { ...describe('registry', search), to: `/models/${id}/records/new` },
+      'quiet',
+    )
   }
 
   if (segment === 'records' && id && registryKind) {
-    return {
-      ...describe('registry', search),
-      to: `/models/${registryKind}/records/new`,
-    }
+    return withEmphasis(
+      {
+        ...describe('registry', search),
+        to: `/models/${registryKind}/records/new`,
+      },
+      'quiet',
+    )
   }
 
   const isList = !id || id === 'new'
@@ -88,13 +107,29 @@ export function primaryCreate(
 
   if (segment === 'projects' && isList) kind = 'project'
 
-  return describe(kind, search)
+  // Only a list, or Home, is a place to create from. A record or a form has
+  // its own forward action, and a page that is not a list (the inbox, search,
+  // settings) has nothing of its own to create.
+  const offersCreate =
+    !segment || segment === 'projects' || (SEGMENT_KIND.has(segment) && !id)
+
+  return withEmphasis(
+    describe(kind, search),
+    offersCreate ? 'primary' : 'quiet',
+  )
+}
+
+function withEmphasis(
+  primary: Omit<PrimaryCreate, 'emphasis'>,
+  emphasis: PrimaryCreate['emphasis'],
+): PrimaryCreate {
+  return { ...primary, emphasis }
 }
 
 function describe(
   kind: PrimaryKind,
   search: ReturnType<typeof createMenuSearch>,
-): PrimaryCreate {
+): Omit<PrimaryCreate, 'emphasis'> {
   switch (kind) {
     case 'experiment':
       return {
@@ -243,6 +278,20 @@ function describe(
         icon: 'upload',
         to: '/import',
         search: search.import,
+      }
+    case 'chat':
+      return {
+        kind,
+        label: t('settings.shell.appShell.newHere.chat'),
+        icon: 'squarePen',
+        to: '/agent',
+      }
+    case 'invite':
+      return {
+        kind,
+        label: t('settings.shell.appShell.newHere.invite'),
+        icon: 'user',
+        to: '/settings/workspace/members',
       }
   }
 }

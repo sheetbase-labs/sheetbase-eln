@@ -10,6 +10,7 @@ import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Muted } from '#/components/ui/layout'
 import { Sheet, SheetContent } from '#/components/ui/sheet'
+import { usePageCreate } from '#/components/shell/page-create'
 import { Skeleton } from '#/components/ui/skeleton'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
@@ -125,6 +126,8 @@ export default function AgentPage({
     setHistoryFor(null)
     onNewChat()
   }, [onNewChat])
+
+  usePageCreate('chat', workspaceId ? newChat : null)
 
   if (!workspaceId) {
     return (

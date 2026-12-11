@@ -102,7 +102,7 @@ const LISTS: readonly [path: string, label: string][] = [
   ['/projects', 'New project'],
   ['/experiments', 'New experiment'],
   ['/samples', 'Register sample'],
-  ['/materials', 'Receive lot'],
+  ['/materials', 'New material'],
   ['/instruments', 'New instrument'],
   ['/templates', 'New template'],
   ['/protocols', 'New protocol'],

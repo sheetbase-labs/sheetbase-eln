@@ -171,11 +171,11 @@ test('a sample and a material lot are registered without a project', async ({
   await waitForHydration(page)
   await page.getByTestId('new-primary').click()
 
-  const lotDialog = page.getByRole('dialog', { name: 'Receive lot' })
+  const lotDialog = page.getByRole('dialog', { name: 'New material' })
 
   await lotDialog.getByRole('textbox', { name: /Material/ }).fill(lot)
   await lotDialog.getByRole('spinbutton', { name: /Quantity/ }).fill('3')
-  await lotDialog.getByRole('button', { name: 'Register' }).click()
+  await lotDialog.getByRole('button', { name: 'Add material' }).click()
   await expect.poll(() => recordsNamed(lot)).toHaveLength(1)
   expect((await recordsNamed(lot))[0].project_id).toBeNull()
 })
@@ -187,7 +187,7 @@ test('the lot expiry opens the shared date picker, not the browser one', async (
   await waitForHydration(page)
   await page.getByTestId('new-primary').click()
 
-  const dialog = page.getByRole('dialog', { name: 'Receive lot' })
+  const dialog = page.getByRole('dialog', { name: 'New material' })
 
   await expect(dialog.locator('input[type="date"]')).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Expiry' }).click()

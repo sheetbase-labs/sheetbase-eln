@@ -1,7 +1,7 @@
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
-import { open, pickRecord, signIn } from './helpers'
+import { open, signIn } from './helpers'
 
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -48,11 +48,12 @@ async function inspect(page: Page, inspector: Locator): Promise<void> {
   await expect(inspector).toBeVisible()
 }
 
-test('INV-01 Materials: one Receive lot door, a lot is chosen in the dialog and its stock rises', async ({
+test('INV-01 Materials: New material is the + door, Receive lot adds stock to the selected material', async ({
   page,
 }) => {
   await open(page, '/materials')
   await rowsLoaded(page)
+  await expect(page.getByTestId('new-primary')).toHaveText(/New material/)
   await expect(page.getByRole('button', { name: 'Receive lot' })).toBeVisible()
 
   await expect(page.getByRole('button', { name: 'Register lot' })).toHaveCount(
@@ -79,14 +80,9 @@ test('INV-01 Materials: one Receive lot door, a lot is chosen in the dialog and 
   await page.getByRole('button', { name: 'Receive lot' }).click()
   const dialog = page.getByRole('dialog', { name: 'Receive lot' })
 
-  await expect(dialog.getByLabel(/^Material/)).toBeVisible()
-  await pickRecord(
-    page,
-    dialog.getByRole('button', { name: /^Lot/ }),
-    new RegExp(lotId),
+  await expect(dialog.getByRole('button', { name: /^Material/ })).toContainText(
+    lotId,
   )
-
-  await expect(dialog.getByLabel(/^Material/)).toHaveCount(0)
   await dialog.getByLabel(/^Quantity/).fill('1')
   await dialog.getByRole('button', { name: 'Receive', exact: true }).click()
   await expect(dialog).toBeHidden()
@@ -217,7 +213,7 @@ test('INV-05 Shipments: direction is a column filter, a row opens its shipment',
   expect(await dataRows(page)).toBe(all)
 
   await page.getByRole('row').nth(1).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page).toHaveURL(/\/shipments\/SHP-\d+/)
 })
 
 test('INV-06 Plates: Potency, Quality and Worklists sit apart from Runs', async ({

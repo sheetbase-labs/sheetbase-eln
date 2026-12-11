@@ -195,7 +195,7 @@ export async function reindexInstalledPlugin(
       import('#/lib/postgrest-token'),
     ])
 
-  const [install] = await db
+  const installs = await db
     .select({ key: extensions.key, by: extensions.createdByUserId })
     .from(extensions)
     .where(
@@ -204,6 +204,8 @@ export async function reindexInstalledPlugin(
         eq(extensions.id, extensionId),
       ),
     )
+
+  const install = installs.at(0)
 
   if (!install?.by) return
 

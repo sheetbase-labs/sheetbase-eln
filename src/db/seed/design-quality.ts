@@ -387,7 +387,7 @@ export async function seedDesignSampleWorkflows(db: Db): Promise<void> {
       }
     }
 
-    await move('SMP-2231', ['In testing'])
+    await move('SMP-2231', ['In testing', 'Awaiting review', 'Released'])
     await move('SMP-2226', ['In testing', 'Awaiting review'])
     await move('SMP-2214', ['In testing', 'Awaiting review', 'Released'])
     await move('SMP-2211', [])

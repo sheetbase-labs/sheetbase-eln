@@ -1,7 +1,8 @@
 import { daysUntil } from '#/lib/sample-workflows'
+import { now as appNow } from '#/lib/clock'
 import { t } from '#/copy'
 
-export function dueSummary(dueAt: string | null, now = Date.now()) {
+export function dueSummary(dueAt: string | null, now = appNow().getTime()) {
   const days = daysUntil(dueAt, now)
 
   if (days === null)

@@ -1,11 +1,10 @@
 import * as OclModule from 'openchemlib'
 import type { Molecule } from 'openchemlib'
 import './style.css'
+import { readableStructureInk } from '../../../src/lib/structure-ink'
 
 export const OCL = ((OclModule as { default?: typeof OclModule }).default ??
   OclModule) as typeof OclModule
-
-const INK = /rgb\(0,\s*0,\s*0\)/g
 
 export function isMolfile(text: string): boolean {
   return /\bM {2}END\b|V2000|V3000/.test(text) || text.includes('\n')
@@ -36,19 +35,19 @@ export function molfileOf(text: string): string | null {
   return drawn.toMolfile()
 }
 
-/** A picture in the current text colour, so it reads in light and dark. */
+/** A picture in the current text colour, with atom colours that read in light and dark. */
 export function pictureSvg(
   molecule: Molecule,
   width: number,
   height: number,
 ): string {
-  return molecule
-    .toSVG(width, height, undefined, {
+  return readableStructureInk(
+    molecule.toSVG(width, height, undefined, {
       autoCrop: true,
       autoCropMargin: 4,
       suppressChiralText: true,
-    })
-    .replace(INK, 'currentColor')
+    }),
+  )
 }
 
 export function facts(molecule: Molecule): { formula: string; mass: number } {

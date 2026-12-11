@@ -5,6 +5,7 @@ import {
   executePythonTransform,
   getPythonRuntime,
   getPythonRuntimeInfo,
+  resetPythonRuntimeInfoCache,
   getPythonEnvironment,
   requestPythonEnvironment,
   releasePythonArtefacts,
@@ -27,6 +28,7 @@ const job = {
 const fetchMock = vi.fn<typeof fetch>()
 
 beforeEach(() => {
+  resetPythonRuntimeInfoCache()
   vi.stubEnv('PIPELINE_PYTHON_RUNNER_URL', 'http://runner:8080')
   vi.stubEnv('PIPELINE_PYTHON_RUNNER_TOKEN', 'test-token-'.repeat(4))
   vi.stubGlobal('fetch', fetchMock)
@@ -263,6 +265,18 @@ describe('Python contract and environment', () => {
       python: '3.12.8',
       packages: { numpy: '2.2.6' },
     })
+  })
+
+  it('asks the runner once for pages that load close together, but not for run pins', async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ runtime, python: '3.12.8' }),
+    )
+    await getPythonRuntimeInfo()
+    await getPythonRuntimeInfo()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await getPythonRuntime()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
 

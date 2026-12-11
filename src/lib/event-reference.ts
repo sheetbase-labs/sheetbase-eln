@@ -28,7 +28,7 @@ export async function renderEventReference(): Promise<string> {
   const groups = new Map<string, EventCatalogueEntry[]>()
 
   for (const entry of EVENT_CATALOGUE) {
-    const group = entry.name.split('.')[0]!
+    const group = entry.name.split('.')[0]
     groups.set(group, [...(groups.get(group) ?? []), entry])
   }
 

@@ -167,7 +167,7 @@ export function HomeBookingsSection({
   return (
     <div className="md:hidden">
       <Section
-        title={t('projects.home.sections.yourBookings')}
+        title={t('projects.home.sections.today')}
         action={
           <Link to="/schedule" className="text-label">
             {t('projects.home.fullSchedule')}
@@ -176,7 +176,7 @@ export function HomeBookingsSection({
       >
         {failed ? (
           <SectionUnavailable
-            what={t('projects.home.sections.yourBookings')}
+            what={t('projects.home.sections.today')}
             onRetry={onRetry}
           />
         ) : bookings.length ? (

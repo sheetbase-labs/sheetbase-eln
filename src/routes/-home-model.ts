@@ -693,7 +693,7 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
   const unavailable = unavailableSections([
     { label: t('projects.home.sections.counts'), queries: [base.countsQuery] },
     {
-      label: t('projects.home.sections.yourBookings'),
+      label: t('projects.home.sections.today'),
       queries: [base.bookingsQuery],
     },
     {

@@ -1462,11 +1462,11 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
 
   return (
     <NamedChartFrame
-        title={title}
-        handle={handle}
-        sources={sources}
-        actions={frameActions}
-      >
+      title={title}
+      handle={handle}
+      sources={sources}
+      actions={frameActions}
+    >
       {liveBody}
     </NamedChartFrame>
   )

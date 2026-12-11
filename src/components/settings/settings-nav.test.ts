@@ -45,6 +45,7 @@ const labels = (
 describe('SHELL-01.2 settings navigation', () => {
   it('never gives two settings pages the same name', () => {
     const nav = settingsNavForRole('admin')
+
     const all = [...nav.lab, ...nav.workspace, ...nav.account].map(
       (i) => i.label,
     )

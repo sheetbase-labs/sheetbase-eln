@@ -31,6 +31,7 @@ export function RepresentationFrame({
   className,
 }: RepresentationFrameProps) {
   const frozen = handle.provenance.frozen
+
   const summary = describeProvenance(
     handle.config.kind,
     handle.source,
@@ -38,6 +39,7 @@ export function RepresentationFrame({
     frozen,
     sourceName ?? t('data.representationFrame.sourceFallback'),
   )
+
   const titleId = React.useId()
 
   const versionLine =

@@ -121,6 +121,8 @@ export interface PhaseBand {
 export function phaseBands(
   milestones: PlanMilestone[],
   phases: PlanPhase[],
+  /** The lane for milestones in no phase; a plan with no phases at all, such as a study's, names it. */
+  unphasedName: string = t('projects.milestoneTimeline.unphased'),
 ): PhaseBand[] {
   const bands: PhaseBand[] = []
   const byPhase = new Map<string | null, PlanMilestone[]>()
@@ -144,7 +146,7 @@ export function phaseBands(
   if (unphased?.length) {
     bands.push({
       id: 'unphased',
-      name: t('projects.milestoneTimeline.unphased'),
+      name: unphasedName,
       ...span(unphased),
     })
   }

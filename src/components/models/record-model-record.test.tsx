@@ -18,7 +18,7 @@ import type { TimelineEventWire } from '#/lib/sign-002'
 import type { RecordModelRecord as ModelRecord } from './models-data'
 import { recordModelDetailQueryKeys, recordModelQueryKeys } from './models-data'
 import { modelTypeQueryKeys } from './model-subtype-data'
-import { RecordModelRecord } from './record-model-record'
+import { RecordModelDetails } from './record-model-record'
 
 const queryClients = new Set<QueryClient>()
 
@@ -126,8 +126,7 @@ async function render(
     </QueryClientProvider>,
   )
 
-  if (options.waitForLoaded !== false)
-    await screen.findByText(/integrations appear in the history/)
+  if (options.waitForLoaded !== false) await screen.findByText('Details')
 
   return { ...result, client }
 }
@@ -161,79 +160,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function wrapperClasses(button: HTMLElement): string[] {
-  return (button.parentElement?.className ?? '').split(/\s+/)
-}
-
-function integrationsNote(): string {
-  return screen
-    .getByText(/integrations appear in the history/)
-    .textContent.trim()
-}
-
-describe('RecordModelRecord — phone actions (MOB-02.4)', () => {
-  it('renders cold queries through an unavailable record and a subsequent loaded record', async () => {
-    let resolveResponse: ((response: Response) => void) | undefined
-
-    const response = new Promise<Response>((resolve) => {
-      resolveResponse = resolve
-    })
-
-    let available = false
-
-    const mounted = await render(
-      <RecordModelRecord modelKey="cell_bank" recordId="rec-1" />,
-      {
-        prefetch: false,
-        waitForLoaded: false,
-        records: () =>
-          available ? Promise.resolve(Response.json([record])) : response,
-      },
-    )
-
-    expect(screen.queryByText('HEK293 WCB lot 3')).toBeNull()
-
-    if (!resolveResponse) throw new Error('Response resolver not initialized')
-    resolveResponse(Response.json([]))
-    expect(await screen.findByText('Record not found')).toBeTruthy()
-    available = true
-    dropSharedReads()
-    await mounted.client.invalidateQueries({
-      queryKey: recordModelDetailQueryKeys.record('rec-1'),
-    })
-    expect(
-      (await screen.findAllByText('HEK293 WCB lot 3')).length,
-    ).toBeGreaterThan(0)
-    expect(screen.queryByText('Record not found')).toBeNull()
-    expect(screen.getAllByText('CB-0012').length).toBeGreaterThan(0)
-  })
-
-  it('moves the record actions to the end of the phone column', async () => {
-    await render(<RecordModelRecord modelKey="cell_bank" recordId="rec-1" />)
-
-    expect(screen.getAllByText('HEK293 WCB lot 3').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('CB-0012').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Cell bank').length).toBeGreaterThan(0)
-    expect(screen.queryByText(/model v4/)).toBeNull()
-
-    for (const name of ['New Cell bank', 'All records']) {
-      const buttons = screen.getAllByRole('button', { name })
-      expect(buttons).toHaveLength(2)
-      const [desktop, phone] = buttons
-      expect(wrapperClasses(desktop)).toContain('max-md:hidden')
-      expect(wrapperClasses(phone)).toContain('md:hidden')
-
-      expect(phone.className).toContain('h-11')
-    }
-  })
-
-  it('reads the record status the same way in the header and the details', async () => {
-    await render(<RecordModelRecord modelKey="cell_bank" recordId="rec-1" />)
-
-    expect(screen.getAllByText('Draft')).toHaveLength(2)
-    expect(screen.queryByText('draft')).toBeNull()
-  })
-
+describe('RecordModelDetails', () => {
   it('shows date fields in the same format as the record metadata', async () => {
     record.custom_fields = { frozen_on: '2026-05-02' }
     fields = [
@@ -253,36 +180,9 @@ describe('RecordModelRecord — phone actions (MOB-02.4)', () => {
         options: [],
       },
     ]
-    await render(<RecordModelRecord modelKey="cell_bank" recordId="rec-1" />)
+    await render(<RecordModelDetails modelKey="cell_bank" recordId="rec-1" />)
 
-    expect(screen.getByText('14 Jul 2026')).toBeTruthy()
-    expect(screen.getByText('2 May 2026')).toBeTruthy()
+    expect(await screen.findByText('2 May 2026')).toBeTruthy()
     expect(screen.queryByText('2026-05-02')).toBeNull()
-  })
-})
-
-describe('RecordModelRecord — integrations note', () => {
-  it('follows the record history instead of asserting nothing has written', async () => {
-    const empty = await render(
-      <RecordModelRecord modelKey="cell_bank" recordId="rec-1" />,
-    )
-
-    const noteWithNoHistory = integrationsNote()
-    empty.unmount()
-
-    timeline = [
-      {
-        type: 'change_event',
-        id: 'event-1',
-        seq: 1,
-        ts: '2026-09-25T00:00:00.000Z',
-        title: 'record update',
-        actorUserId: null,
-      },
-    ]
-    await render(<RecordModelRecord modelKey="cell_bank" recordId="rec-1" />)
-
-    expect(integrationsNote()).toBeTruthy()
-    expect(integrationsNote()).not.toBe(noteWithNoHistory)
   })
 })

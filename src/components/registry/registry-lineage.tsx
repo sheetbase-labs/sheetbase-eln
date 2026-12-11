@@ -19,7 +19,7 @@ import { TableBox } from '#/components/ui/table'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
-import { notebookDataClient } from '#/lib/notebook-data'
+import { notebookDataClient, notebookQueryKeys } from '#/lib/notebook-data'
 import {
   PARENT_ROLES,
   addParent,
@@ -129,11 +129,8 @@ export function RegistryLineage({
         size: 260,
         cell: ({ row }) => (
           <Link
-            to="/models/$modelId/records/$recordId"
-            params={{
-              modelId: row.original.entry.kind,
-              recordId: row.original.entry.id,
-            }}
+            to="/records/$recordId"
+            params={{ recordId: row.original.entry.id }}
             className="truncate font-medium text-fg hover:underline"
           >
             {row.original.entry.title}
@@ -355,21 +352,20 @@ function AddParentDialog({
   )
 }
 
-export function RegistryRetireButton({
+export function useRetireEntry({
   recordId,
-  identifier,
   retired,
   metadataVersion,
+  onDone,
 }: {
   recordId: string
-  identifier: string
   retired: boolean
   metadataVersion: number
+  onDone?: () => void
 }) {
   const queryClient = useQueryClient()
-  const [confirming, setConfirming] = useState(false)
 
-  const change = useMutation({
+  return useMutation({
     mutationFn: () =>
       client.rpc(retired ? 'restore_record' : 'archive_record', {
         p_record_id: recordId,
@@ -377,49 +373,64 @@ export function RegistryRetireButton({
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: registryKeys.all })
-      toast.success(
-        retired ? t('registry.entry.restored') : t('registry.entry.retired'),
-      )
+      void queryClient.invalidateQueries({
+        queryKey: notebookQueryKeys.record(recordId),
+      })
       void queryClient.invalidateQueries({
         queryKey: ['ui-port', 'record-models'],
       })
-      setConfirming(false)
+      toast.success(
+        retired ? t('registry.entry.restored') : t('registry.entry.retired'),
+      )
+      onDone?.()
     },
     onError: (e) =>
       toast.error(messageOf(e, t('registry.entry.couldNotChange'))),
   })
+}
+
+export function RegistryRetireDialog({
+  recordId,
+  identifier,
+  metadataVersion,
+  open,
+  onOpenChange,
+}: {
+  recordId: string
+  identifier: string
+  metadataVersion: number
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const change = useRetireEntry({
+    recordId,
+    retired: false,
+    metadataVersion,
+    onDone: () => onOpenChange(false),
+  })
 
   return (
-    <>
-      <Button
-        variant="secondary"
-        onClick={() => (retired ? change.mutate() : setConfirming(true))}
-        disabled={change.isPending}
-      >
-        {retired ? t('registry.entry.restore') : t('registry.entry.retire')}
-      </Button>
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent className="w-[min(440px,calc(100vw-32px))]">
-          <DialogHeader
-            title={t('registry.entry.retireTitle', { number: identifier })}
-          />
-          <DialogBody>
-            <p className="m-0 text-body">{t('registry.entry.retireBody')}</p>
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button variant="quiet" />}>
-              {t('registry.entry.cancel')}
-            </DialogClose>
-            <Button
-              variant="primary"
-              disabled={change.isPending}
-              onClick={() => change.mutate()}
-            >
-              {t('registry.entry.retireConfirm')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(440px,calc(100vw-32px))]">
+        <DialogHeader
+          title={t('registry.entry.retireTitle', { number: identifier })}
+        />
+        <DialogBody>
+          <p className="m-0 text-body">{t('registry.entry.retireBody')}</p>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="quiet" />}>
+            {t('registry.entry.cancel')}
+          </DialogClose>
+          <Button
+            variant="primary"
+            disabled={change.isPending}
+            onClick={() => change.mutate()}
+          >
+            {t('registry.entry.retireConfirm')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

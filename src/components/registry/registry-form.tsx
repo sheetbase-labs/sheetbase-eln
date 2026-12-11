@@ -10,14 +10,12 @@ import type { DuplicateMatch } from '#/lib/bio-registry'
 import { SEQUENCE_ACCEPT, parseSequenceFile } from '#/lib/sequence'
 
 export function DuplicateNotice({
-  modelKey,
   matches,
   acknowledged,
   onAcknowledge,
   onAddLot,
   addingLot = false,
 }: {
-  modelKey: string
   matches: DuplicateMatch[]
   acknowledged: boolean
   onAcknowledge: (value: boolean) => void
@@ -54,8 +52,8 @@ export function DuplicateNotice({
           {listed.map((m) => (
             <Link
               key={m.id}
-              to="/models/$modelId/records/$recordId"
-              params={{ modelId: modelKey, recordId: m.id }}
+              to="/records/$recordId"
+              params={{ recordId: m.id }}
               className="text-link underline-offset-2 hover:underline"
             >
               {t('registry.duplicate.use', { number: m.identifier })}

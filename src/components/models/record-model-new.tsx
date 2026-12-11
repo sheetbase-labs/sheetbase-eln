@@ -261,8 +261,8 @@ function useNewRecord(modelKey: string) {
         }),
       )
       await navigate({
-        to: '/models/$modelId/records/$recordId',
-        params: { modelId: lotKind ?? modelKey, recordId: lot.id },
+        to: '/records/$recordId',
+        params: { recordId: lot.id },
       })
     } catch (caught) {
       setSubmitError(
@@ -536,11 +536,8 @@ function recordSubmission({
           customFields,
         )
       await navigate({
-        to: '/models/$modelId/records/$recordId',
-        params: {
-          modelId: parentKey ? rootKey : modelKey,
-          recordId: created.id,
-        },
+        to: '/records/$recordId',
+        params: { recordId: created.id },
       })
     } catch (caught) {
       if (isDuplicateError(caught)) {
@@ -671,7 +668,6 @@ export function RecordModelNew({ modelKey }: { modelKey: string }) {
 function NewRecordFields({ form }: { form: NewRecord }) {
   const {
     isRegistry,
-    modelKey,
     title,
     setTitle,
     interacted,
@@ -723,7 +719,6 @@ function NewRecordFields({ form }: { form: NewRecord }) {
       {matches.length > 0 ? (
         <div className="md:col-span-2">
           <DuplicateNotice
-            modelKey={modelKey}
             matches={matches}
             acknowledged={acknowledged}
             onAcknowledge={setAcknowledged}

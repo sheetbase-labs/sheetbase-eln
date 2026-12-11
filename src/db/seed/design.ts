@@ -16,6 +16,7 @@ import { seedDesignSubtypes } from './design-subtypes'
 import { seedDesignStorage } from './design-storage'
 import { seedDesignSafety } from './design-safety'
 import { seedDesignRegistries } from './design-registries'
+import { seedDesignCompounds } from './design-compounds'
 import { seedDesignPlates } from './design-plates'
 import {
   seedDesignCalendar,
@@ -1375,6 +1376,10 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design registries',
     run: (db) => seedDesignRegistries(db),
+  },
+  {
+    name: 'design compounds',
+    run: (db) => seedDesignCompounds(db),
   },
   {
     name: 'design shipments',

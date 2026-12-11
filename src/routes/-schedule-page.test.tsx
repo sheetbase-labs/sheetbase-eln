@@ -222,10 +222,8 @@ describe('ADR-0054 Schedule', () => {
 
   it('offers the instruments by display id and name in the picker', async () => {
     const user = userEvent.setup()
-    renderSchedule()
-    await screen.findByRole('link', { name: /INS-0008/ })
-
-    await user.click(screen.getByRole('button', { name: 'Book instrument' }))
+    renderSchedule('/schedule?new=true')
+    await screen.findByRole('dialog')
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: /Instrument/,

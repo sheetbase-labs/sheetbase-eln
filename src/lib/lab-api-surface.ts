@@ -2472,8 +2472,8 @@ const LAB_RPCS_HAND_WRITTEN: LabRpcIndex = {
       "Adds readings to one storage unit or room (name exactly one), creating a measurement for a new name. A temperature starts with that place's own range as its limits. Going outside the limits, or coming back, tells the people who manage storage and sends `storage.alarm.raised` or `storage.alarm.cleared` to webhooks. Returns how many were stored.",
     scope: 'lab:write',
     params: [
-      ['p_unit_id', 'uuid', 0],
-      ['p_room_id', 'uuid', 0],
+      ['p_unit_id', 'uuid', 1],
+      ['p_room_id', 'uuid', 1],
       ['p_readings', 'json', 1],
     ],
     result: 'json',
@@ -2688,8 +2688,8 @@ const LAB_RPCS_HAND_WRITTEN: LabRpcIndex = {
     params: [
       ['p_kind', 'text', 1],
       ['p_field_name', 'text', 1],
-      ['p_plugin_key', 'text', 0],
-      ['p_type_id', 'text', 0],
+      ['p_plugin_key', 'text', 1],
+      ['p_type_id', 'text', 1],
     ],
     result: 'bool',
   },
@@ -2873,7 +2873,7 @@ const LAB_RPCS_HAND_WRITTEN: LabRpcIndex = {
     scope: 'lab:write',
     params: [
       ['p_member_record_id', 'uuid', 1],
-      ['p_planned_on', 'date', 0],
+      ['p_planned_on', 'date', 1],
     ],
     result: 'json',
   },
@@ -3725,7 +3725,7 @@ const LAB_RPCS_HAND_WRITTEN: LabRpcIndex = {
     scope: 'lab:write',
     params: [
       ['p_workspace_id', 'uuid', 1],
-      ['p_id', 'uuid', 0],
+      ['p_id', 'uuid', 1],
       ['p_name', 'text', 1],
       ['p_endpoint_url', 'text', 1],
       ['p_namespace', 'text', 0],

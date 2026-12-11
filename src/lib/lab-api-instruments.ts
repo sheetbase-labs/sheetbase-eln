@@ -868,7 +868,7 @@ export const INSTRUMENT_RPCS = {
       ['p_expected_dataset_revision', 'bigint', 1],
       ['p_rows', 'json', 1],
       ['p_idempotency_key', 'text', 1],
-      ['p_file_id', 'uuid', 0],
+      ['p_file_id', 'uuid', 1],
       ['p_mapping', 'json', 1],
       ['p_outcome', 'json', 1],
       ['p_parser_id', 'uuid', 0],

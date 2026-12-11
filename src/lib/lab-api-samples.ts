@@ -475,7 +475,7 @@ export const SAMPLE_LAB_RPCS = {
     scope: 'lab:write',
     params: [
       ['p_workspace_id', 'uuid', 1],
-      ['p_sample_type', 'text', 0],
+      ['p_sample_type', 'text', 1],
       ['p_rules', 'json', 1],
     ],
     result: 'row:sample_release_rules',

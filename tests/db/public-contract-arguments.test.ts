@@ -48,28 +48,6 @@ interface Body {
   required?: string[]
 }
 
-// Functions whose arguments have no default in the database although the
-// contract marks them optional, so a call that leaves one out finds no
-// function. Found by the Python SDK's live tests; each needs the contract to
-// mark the argument required (and nullable), or the function to gain a default.
-// Shrink this list, never grow it.
-const REQUIRED_BUT_DOCUMENTED_OPTIONAL = new Set([
-  'commit_dataset_import',
-  'confirm_protocol_version_current',
-  'create_webhook_subscription',
-  'record_storage_readings',
-  'report_project_status',
-  'save_lineage_target',
-  'save_publication_target',
-  'save_scheduled_report',
-  'set_field_plugin_type',
-  'set_instrument_rate',
-  'set_project_access_rule',
-  'set_reagent_order_price',
-  'set_sample_release_rules',
-  'set_series_member_day',
-])
-
 function contractRpcs(): Array<{
   name: string
   arguments: string[]
@@ -133,8 +111,6 @@ describe('public RPC contract against the database functions', () => {
     const wrong: string[] = []
 
     for (const rpc of contractRpcs()) {
-      if (REQUIRED_BUT_DOCUMENTED_OPTIONAL.has(rpc.name)) continue
-
       const candidates = functions.get(rpc.name) ?? []
 
       const matches = candidates.some((fn) => {

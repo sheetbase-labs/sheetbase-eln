@@ -50,19 +50,92 @@ async function aliasesOf(recordId: string): Promise<string[]> {
   }
 }
 
-test('a registry record offers to register another of the same kind, not a new model', async ({
+async function archivedAt(identifier: string): Promise<string | null> {
+  const db = new Client({
+    connectionString: process.env.MIGRATION_DATABASE_URL,
+  })
+
+  await db.connect()
+
+  try {
+    const result = await db.query(
+      'select archived_at from api.records where identifier = $1',
+      [identifier],
+    )
+
+    return result.rows[0]?.archived_at ?? null
+  } finally {
+    await db.end()
+  }
+}
+
+test('a registry entry opens on the shared record page, registers another from the top +, and retires and restores', async ({
   page,
 }) => {
   await page.goto('/registry')
   await waitForHydration(page)
   await page.getByText('VEC-0005', { exact: true }).first().click()
-  await expect(page).toHaveURL(/\/models\/aav_vector\/records\//)
+  await expect(page).toHaveURL(/\/records\/[0-9a-f-]{36}\/notebook$/)
+  const recordUrl = page.url()
 
+  // The same page as every other kind: tabs, no page-level buttons.
+  for (const tab of ['Details', 'Notebook', 'History'])
+    await expect(page.getByRole('tab', { name: tab })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Lineage' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'All records' })).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'New AAV vector' }),
+  ).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'New AAV vector' })).toHaveCount(
+    0,
+  )
+
+  // The one + is context aware: it registers another of this kind.
   const create = page.getByTestId('new-primary')
 
   await expect(create).toHaveAccessibleName('Register')
+  await expect(create).toHaveAttribute(
+    'href',
+    /\/models\/aav_vector\/records\/new/,
+  )
 
-  await create.click()
+  // Each event is listed once on the History tab.
+  await page.getByRole('tab', { name: 'History' }).click()
+  await expect(
+    page
+      .getByRole('region', { name: 'Record history' })
+      .getByText('Created a registry entry', { exact: true }),
+  ).toHaveCount(1)
+  await page.getByRole('tab', { name: 'Details' }).click()
+
+  // Retire is in the ⋯ menu, asks first, and the entry says so once retired.
+  expect(await archivedAt('VEC-0005')).toBeNull()
+  await page.getByRole('button', { name: 'More record actions' }).click()
+  await page.getByRole('menuitem', { name: 'Retire' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Retire' }).click()
+  await expect(
+    page.getByText('This entry is retired. It keeps its number and lineage.'),
+  ).toBeVisible()
+  await expect.poll(() => archivedAt('VEC-0005')).not.toBeNull()
+  await page.getByRole('button', { name: 'More record actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Retire' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByText('This entry is retired.')).toHaveCount(0)
+  await expect.poll(() => archivedAt('VEC-0005')).toBeNull()
+
+  // The old address still lands on the shared page.
+  const id = recordUrl.split('/').at(-2) ?? ''
+
+  await page.goto(`/models/aav_vector/records/${id}`)
+  await expect(page).toHaveURL(recordUrl)
+
+  await expect(page.getByTestId('new-primary')).toHaveAttribute(
+    'href',
+    /\/models\/aav_vector\/records\/new/,
+  )
+  await page.getByTestId('new-primary').click()
   await expect(page).toHaveURL(/\/models\/aav_vector\/records\/new/)
 })
 

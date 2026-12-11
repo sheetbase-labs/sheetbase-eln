@@ -359,8 +359,8 @@ function datasetTabs({
     mode: 'url',
     label: t('data.datasetPage.datasetSections'),
     value: current,
-    // Seven tabs don't fit a phone: the rest go under More.
-    phoneKeep: 4,
+    // Seven tabs don't fit a phone: three stay, the rest go under More.
+    phoneKeep: 3,
     items: [
       {
         key: 'overview',

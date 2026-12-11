@@ -296,9 +296,7 @@ function OverviewMilestones({
       id: 'due',
       header: t('projects.projectOverview.columns.due'),
       cell: ({ row }) => (
-        <span className="mono text-fg-muted">
-          {formatDate(row.original.dueAt)}
-        </span>
+        <span className="text-fg-muted">{formatDate(row.original.dueAt)}</span>
       ),
     },
     {

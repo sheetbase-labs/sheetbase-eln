@@ -358,7 +358,8 @@ function useScheduleScreen({
 }
 
 export function Schedule() {
-  const { book, experiment, returnTo } = Route.useSearch()
+  const { book, experiment, returnTo, new: openNew } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const screen = useScheduleScreen({ book, experiment, returnTo })
 
   return (
@@ -374,6 +375,13 @@ export function Schedule() {
         anchor={screen.anchor}
         today={screen.today}
         bookedResourceId={screen.book}
+        autoOpenBooking={openNew === true}
+        onBookingAutoOpened={() =>
+          void navigate({
+            search: (current) => ({ ...current, new: undefined }),
+            replace: true,
+          })
+        }
         experiment={screen.experiment}
         experimentRecord={screen.forExperiment.data ?? null}
         experimentSamples={screen.experimentSamples.data}
@@ -628,6 +636,8 @@ function ScheduleToolbar({
   anchor,
   today,
   bookedResourceId,
+  autoOpenBooking,
+  onBookingAutoOpened,
   experiment,
   experimentRecord,
   experimentSamples,
@@ -636,6 +646,8 @@ function ScheduleToolbar({
   onRepeated,
   onCancel,
 }: {
+  autoOpenBooking: boolean
+  onBookingAutoOpened: () => void
   subtitle: string
   view: 'week' | 'day'
   onView: (view: 'week' | 'day') => void
@@ -720,6 +732,8 @@ function ScheduleToolbar({
         defaultDate={view === 'day' ? anchor : addDays(today, 3)}
         defaultResourceId={bookedResourceId}
         defaultOpen={Boolean(bookedResourceId) || Boolean(experiment)}
+        autoOpen={autoOpenBooking}
+        onAutoOpened={onBookingAutoOpened}
         defaultTitle={bookingTitle}
         experiment={
           experimentRecord

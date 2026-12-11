@@ -1948,6 +1948,7 @@ export const settings = {
         request: 'New request',
         incident: 'Report incident',
         study: 'New study',
+        booking: 'Book instrument',
         registry: 'Register',
         analysis: 'New analysis',
         importData: 'Import data',

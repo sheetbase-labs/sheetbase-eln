@@ -52,6 +52,10 @@ export interface BookingDialogProps {
 
   defaultOpen?: boolean
 
+  /** Open once on request (the top-bar +), then say so. */
+  autoOpen?: boolean
+  onAutoOpened?: () => void
+
   defaultTitle?: string
 
   experiment?: {
@@ -75,6 +79,8 @@ export function BookDialog({
   onBooked,
   defaultResourceId,
   defaultOpen,
+  autoOpen,
+  onAutoOpened,
   defaultTitle,
   experiment,
   sampleOptions = [],
@@ -129,6 +135,12 @@ export function BookDialog({
 
     setOpen(next)
   }
+
+  useEffect(() => {
+    if (!autoOpen) return
+    changeOpen(true)
+    onAutoOpened?.()
+  }, [autoOpen])
 
   useEffect(() => {
     if (!open) {

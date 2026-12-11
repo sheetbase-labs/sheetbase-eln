@@ -10,6 +10,7 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 
 interface ScheduleSearch {
   book?: string
+  new?: true
   experiment?: string
   returnTo?: string
 }
@@ -23,6 +24,8 @@ export const Route = createFileRoute('/schedule')({
     const decoded: ScheduleSearch = {}
 
     if (book.success) decoded.book = book.data
+
+    if (search.new === true || search.new === 'true') decoded.new = true
 
     if (experiment) decoded.experiment = experiment
 

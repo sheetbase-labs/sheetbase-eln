@@ -134,7 +134,7 @@ afterEach(() => {
   api.rpcs = []
 })
 
-function renderSchedule() {
+function renderSchedule(entry = '/schedule') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -155,7 +155,7 @@ function renderSchedule() {
 
   const router = createRouter({
     routeTree: root.addChildren([route]),
-    history: createMemoryHistory({ initialEntries: ['/schedule'] }),
+    history: createMemoryHistory({ initialEntries: [entry] }),
   })
 
   return render(
@@ -211,6 +211,13 @@ describe('ADR-0054 Schedule', () => {
 
     expect(screen.queryByRole('link', { name: /INS-0006/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Retired reader/ })).toBeNull()
+  })
+
+  it('opens the booking dialog once when the top-bar + sends you here', async () => {
+    renderSchedule('/schedule?new=true')
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/Instrument/)).toBeTruthy()
   })
 
   it('offers the instruments by display id and name in the picker', async () => {

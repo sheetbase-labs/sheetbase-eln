@@ -61,6 +61,7 @@ export type SearchResultType =
   | 'plate_design'
   | 'parser'
   | 'person'
+  | 'shipment'
 
 export const SEARCH_RESULT_TYPES = [
   'record',
@@ -83,6 +84,7 @@ export const SEARCH_RESULT_TYPES = [
   'plate_design',
   'parser',
   'person',
+  'shipment',
 ] as const
 
 export type MatchedField =
@@ -266,6 +268,7 @@ export const SEARCH_RESULT_GROUPS = [
   'Deviations',
   'Plate designs',
   'Parsers',
+  'Shipments',
 ] as const
 
 export type SearchResultGroup = (typeof SEARCH_RESULT_GROUPS)[number]
@@ -306,6 +309,8 @@ export function searchResultGroupLabel(group: SearchResultGroup): string {
       return t('projects.search.groupPlateDesigns')
     case 'Parsers':
       return t('projects.search.groupParsers')
+    case 'Shipments':
+      return t('projects.search.groupShipments')
   }
 }
 
@@ -348,6 +353,8 @@ export function searchResultGroup(
       return 'Plate designs'
     case 'parser':
       return 'Parsers'
+    case 'shipment':
+      return 'Shipments'
   }
 
   if (
@@ -497,6 +504,7 @@ const GROUP_OBJECT_TYPES = new Map<string, string[]>([
   ['Deviations', ['deviation']],
   ['Plate designs', ['plate_design']],
   ['Parsers', ['parser']],
+  ['Shipments', ['shipment']],
 ])
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/

@@ -21,6 +21,7 @@ const BY_TYPE = new Map<string, IconName>([
   ['plate_design', 'schema'],
   ['parser', 'code'],
   ['person', 'user'],
+  ['shipment', 'move'],
 ])
 
 const BY_KIND = new Map<string, IconName>([

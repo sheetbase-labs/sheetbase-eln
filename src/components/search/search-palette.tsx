@@ -60,6 +60,7 @@ const GROUP_ICONS: Record<SearchResultGroup, IconName> = {
   Deviations: 'warn',
   'Plate designs': 'schema',
   Parsers: 'code',
+  Shipments: 'move',
 }
 
 const SUGGESTION_KIND_LABELS = {

@@ -54,6 +54,7 @@ Register Sheetbase as a confidential web client with the authorisation-code flow
 and these values:
 
 - **Redirect URI:** `<BETTER_AUTH_URL>/api/auth/callback/oidc`
+- **Post-logout redirect URI:** `<BETTER_AUTH_URL>/sign-in`
 - **Scopes:** `openid email profile`
 
 Set `OIDC_ISSUER_URL` to the issuer, for example
@@ -67,6 +68,39 @@ their existing account only when the provider reports the email as verified.
 
 Multi-factor for SSO sign-ins is the identity provider's policy; Sheetbase does
 not add a second prompt.
+
+Signing out of Sheetbase also ends the person's session at the provider and
+sends them back to the Sheetbase sign-in page, so the next sign-in asks for
+their password again (a shared bench computer is left clean). That return trip
+only works when `<BETTER_AUTH_URL>/sign-in` is registered with the provider as a
+post-logout redirect URI; without it the provider shows its own "you are logged
+out" page, or an error, and the person has to come back by hand. The Sheetbase
+session has ended either way.
+
+Any person the provider signs in can reach Sheetbase: an address outside your
+workspace's domains starts its own, separate workspace rather than joining
+yours. Restrict who can sign in at the provider (assign the application to the
+right users or groups there).
+
+### Setting it up on a provider
+
+- **Keycloak** (tested): create a client in your realm with _Client
+  authentication_ on and the standard flow only, add the redirect and
+  post-logout URIs above, and set `OIDC_ISSUER_URL` to
+  `https://<host>/realms/<realm>`. For groups, add a _Group Membership_ mapper
+  to the client with token claim name `groups`, _Full group path_ off, and ID
+  token on. A person in no group gets no `groups` claim at all, which Sheetbase
+  reads as "send nothing" and leaves their role alone, so taking someone out of
+  their last group does not demote them; give everyone a group (such as a
+  `viewers` group mapped to Viewer) if roles must follow removals.
+- **Entra ID** and **Okta**: register a web application with the redirect URI
+  above, use the issuer from the provider's OpenID Connect metadata
+  (`https://login.microsoftonline.com/<tenant>/v2.0`, or your Okta
+  authorisation server's issuer URL), and make sure the email address is
+  released as a verified email. To use groups, add a groups claim to the ID
+  token, and give the provider's group _names_ (or ids, whichever it emits) in
+  the Sign-in groups list. These two have not been run against a live tenant
+  (see [Single sign-on](../trust/sso.md)).
 
 ## Company single sign-on (SAML 2.0)
 
@@ -97,6 +131,23 @@ Then set, in the environment:
 - Optional: `SAML_EMAIL_ATTRIBUTE` (default `email`), `SAML_NAME_ATTRIBUTE`
   (default `displayName`), `SAML_GROUPS_ATTRIBUTE` (the attribute that lists a
   person's groups, used for [roles from groups](#roles-from-groups)).
+
+A person whose address is in `SAML_EMAIL_DOMAINS` counts as having a verified
+email on first sign-in, so they join the workspace that lets that domain join
+(Settings > Members and roles > Let colleagues join) with the role their groups
+give, just as OIDC sign-ins do.
+
+Sheetbase does not sign its sign-in requests. If the provider's metadata says
+`WantAuthnRequestsSigned="true"` (Keycloak's realm metadata always does)
+Sheetbase treats it as false, so the sign-in still starts; a provider that
+really insists on signed requests will refuse them with its own message. In
+Keycloak turn _Client signature required_ off on the client.
+
+On Keycloak (tested), create a SAML client whose _Client ID_ is the entity ID
+above, with the ACS URL above, _Name ID format_ email, _Sign assertions_ on and
+_Force POST binding_ on. Add mappers for the `email` and `displayName` (first
+name) user properties and, for roles, a _Group list_ mapper named `groups`. Set
+`SAML_IDP_METADATA` to the realm's `…/realms/<realm>/protocol/saml/descriptor`.
 
 What Sheetbase checks on every response: the XML signature against the
 configured certificate (assertions must be signed unless

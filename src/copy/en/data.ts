@@ -2844,9 +2844,6 @@ export const data = {
     live: 'Live',
     editable: 'editable',
     loadingRepresentation: 'Loading representation…',
-    datasetV: 'Dataset {slice} · v{slice2}',
-    dataset: 'Dataset {slice}',
-    record: 'Record {slice}',
     datasetVersion: 'Dataset version {slice}',
   },
   snapshotSourceBanner: {

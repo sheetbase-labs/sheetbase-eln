@@ -122,15 +122,17 @@ function shortId(id: string): string {
   return id.slice(0, 8)
 }
 
-function describeProvenance(
+export function describeProvenance(
   kind: RepresentationKind,
   source: RepresentationSource,
   config: RepresentationConfig,
   frozen: boolean,
+  sourceName?: string,
 ): string {
   const parts: string[] = []
 
-  if (source.datasetId) parts.push(`Dataset ${shortId(source.datasetId)}`)
+  if (source.datasetId)
+    parts.push(sourceName ?? `Dataset ${shortId(source.datasetId)}`)
 
   if (source.versionId) parts.push(`Version ${shortId(source.versionId)}`)
   else if (source.datasetId) parts.push(frozen ? 'snapshot' : 'live')

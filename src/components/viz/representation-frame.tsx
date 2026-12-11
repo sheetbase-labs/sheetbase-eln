@@ -4,11 +4,14 @@ import { t } from '#/copy'
 import { cn } from '#/lib/utils'
 import { Badge } from '#/components/ui/badge'
 import { Icon } from '#/components/icons'
+import { describeProvenance } from '#/lib/representations'
 import type { RepresentationHandle } from '#/lib/representations'
 
 export interface RepresentationFrameProps {
   title: string
   handle: RepresentationHandle
+  /** The source's own name. Without it the frame never shows an id fragment. */
+  sourceName?: string
   loading?: boolean
 
   error?: string | null
@@ -17,27 +20,10 @@ export interface RepresentationFrameProps {
   className?: string
 }
 
-function sourceBadgeText(handle: RepresentationHandle): string | null {
-  const { datasetId, versionId, recordId } = handle.source
-
-  if (datasetId) {
-    return versionId
-      ? t('data.representationFrame.datasetV', {
-          slice: datasetId.slice(0, 8),
-          slice2: versionId.slice(0, 8),
-        })
-      : t('data.representationFrame.dataset', { slice: datasetId.slice(0, 8) })
-  }
-
-  if (recordId)
-    return t('data.representationFrame.record', { slice: recordId.slice(0, 8) })
-
-  return null
-}
-
 export function RepresentationFrame({
   title,
   handle,
+  sourceName,
   loading = false,
   error = null,
   actions,
@@ -45,7 +31,13 @@ export function RepresentationFrame({
   className,
 }: RepresentationFrameProps) {
   const frozen = handle.provenance.frozen
-  const sourceBadge = sourceBadgeText(handle)
+  const summary = describeProvenance(
+    handle.config.kind,
+    handle.source,
+    handle.config,
+    frozen,
+    sourceName,
+  )
   const titleId = React.useId()
 
   const versionLine =
@@ -77,12 +69,6 @@ export function RepresentationFrame({
                 {t('data.representationFrame.live')}
               </Badge>
             )}
-            {sourceBadge ? (
-              <Badge variant="chg" className="shrink-0">
-                <Icon name="database" size={12} aria-hidden="true" />
-                {sourceBadge}
-              </Badge>
-            ) : null}
           </div>
           {versionLine ? (
             <p className="mt-0.5 truncate text-xs text-fg-muted">
@@ -91,7 +77,7 @@ export function RepresentationFrame({
           ) : null}
           <p className="mt-0.5 truncate text-xs text-fg-muted">
             {[
-              handle.provenance.summary,
+              summary,
               handle.readOnly ? null : t('data.representationFrame.editable'),
             ]
               .filter(Boolean)

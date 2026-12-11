@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router'
 
 import { RequestQualificationButton } from '#/components/instruments/request-qualification-button'
 import { Button } from '#/components/ui/button'
+import { useAutoOpenDialog } from '#/components/shell/page-create'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
@@ -87,7 +88,13 @@ export function BookDialog({
   onCancel,
   onRepeated,
 }: BookingDialogProps) {
-  const [open, setOpen] = useState(defaultOpen ?? false)
+  // The top-bar + opens this on the schedule page, or lands here with ?new.
+  const [open, setOpen] = useAutoOpenDialog(
+    'booking',
+    Boolean(autoOpen || defaultOpen),
+    autoOpen ? onAutoOpened : undefined,
+  )
+
   const [resourceId, setResourceId] = useState(defaultResourceId ?? '')
 
   const [typedTitle, setTitle] = useState<string | null>(null)
@@ -135,12 +142,6 @@ export function BookDialog({
 
     setOpen(next)
   }
-
-  useEffect(() => {
-    if (!autoOpen) return
-    changeOpen(true)
-    onAutoOpened?.()
-  }, [autoOpen])
 
   useEffect(() => {
     if (!open) {

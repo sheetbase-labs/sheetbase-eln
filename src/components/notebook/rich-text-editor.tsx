@@ -540,7 +540,8 @@ function useNotebookTextEditing({
                   .setHeading({ level: 2 })
                   .run()
               } else {
-                if (DIALOG_SLASH_TYPES.has(selected.type)) removeSlashQuery(view)
+                if (DIALOG_SLASH_TYPES.has(selected.type))
+                  removeSlashQuery(view)
                 replacingRef.current = true
                 cb.onSlashCommand?.(selected.type)
               }

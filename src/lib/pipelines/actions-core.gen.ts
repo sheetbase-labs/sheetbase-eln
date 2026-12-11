@@ -1487,6 +1487,12 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
         required: false,
         nullable: false,
       },
+      {
+        name: 'p_study_record_id',
+        type: 'uuid',
+        required: false,
+        nullable: true,
+      },
     ],
   },
   {
@@ -9395,6 +9401,33 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
         name: 'p_connector_id',
         type: 'uuid',
         required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'study_results',
+    rpc: 'study_results',
+    label: 'Read every result of a study',
+    description:
+      'Returns `{ total, experiments, rows }`: the results of every experiment in the study, newest first. `experiments` lists each experiment (`experimentId`, `identifier`, `title`, `status`) with its own `total`. Each row is the same as `record_results` returns, plus `experimentId` and `experimentIdentifier` for the experiment it came from. Only experiments and datasets you may see are included. Changes nothing.',
+    arguments: [
+      {
+        name: 'p_study_record_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_include_snapshots',
+        type: 'boolean',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_limit',
+        type: 'integer',
+        required: false,
         nullable: false,
       },
     ],

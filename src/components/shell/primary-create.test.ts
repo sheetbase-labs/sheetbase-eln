@@ -28,6 +28,15 @@ describe('primaryCreate', () => {
     expect(primaryCreate('/analysis').to).toBe('/analysis/new')
   })
 
+  it('books an instrument on the schedule, not another experiment', () => {
+    expect(primaryCreate('/schedule')).toMatchObject({
+      kind: 'booking',
+      label: 'Book instrument',
+      to: '/schedule',
+      search: { new: true },
+    })
+  })
+
   it('keeps the kind on a record of that list', () => {
     expect(primaryCreate('/materials/lot-1').kind).toBe('materialLot')
     expect(primaryCreate('/instruments/inst-1').kind).toBe('instrument')

@@ -19,6 +19,7 @@ export type PrimaryKind =
   | 'request'
   | 'incident'
   | 'study'
+  | 'booking'
   | 'registry'
   | 'analysis'
   | 'importData'
@@ -48,6 +49,7 @@ const SEGMENT_KIND = new Map<string, PrimaryKind>([
   ['requests', 'request'],
   ['incidents', 'incident'],
   ['studies', 'study'],
+  ['schedule', 'booking'],
   ['registry', 'registry'],
   ['analysis', 'analysis'],
   ['datasets', 'importData'],
@@ -210,6 +212,14 @@ function describe(
         label: t('settings.shell.appShell.newHere.study'),
         icon: 'flask',
         to: '/studies',
+      }
+    case 'booking':
+      return {
+        kind,
+        label: t('settings.shell.appShell.newHere.booking'),
+        icon: 'calendar',
+        to: '/schedule',
+        search: { new: true },
       }
     case 'registry':
       return {

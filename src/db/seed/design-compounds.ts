@@ -162,6 +162,7 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
 
     for (const c of COMPOUNDS) {
       const molecule = Molecule.fromSmiles(c.smiles)
+
       const made = await client.query<{ id: string }>(
         'select id from api.create_registry_entry($1,$2,$3,$4::jsonb,true,null)',
         [
@@ -176,7 +177,8 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
           }),
         ],
       )
-      const id = made.rows[0]?.id
+
+      const id = made.rows.at(0)?.id
 
       if (!id) throw new Error(`compound not created: ${c.title}`)
 
@@ -185,11 +187,14 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
 
     for (const l of LOTS) {
       const parentId = ids.at(l.compound)
+
       const made = await client.query<{ id: string }>(
         `select id from api.create_model_record($1,$2,$3,'draft','{}'::text[],'{}'::jsonb,$4::jsonb)`,
         [null, lot.key, String(l.fields.lot_number), JSON.stringify(l.fields)],
       )
-      const row = made.rows[0]
+
+      const row = made.rows.at(0)
+
       const parent = await client.query<{ kind: string; identifier: string }>(
         'select kind, identifier from api.records where id = $1',
         [parentId],

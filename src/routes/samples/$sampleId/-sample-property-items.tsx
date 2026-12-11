@@ -2,6 +2,7 @@ import { formatSampleEventDateTime } from '#/components/samples/sample-history'
 import { formatHoldDate } from '#/components/samples/sample-hold-data'
 import type { RecordWire } from '#/lib/notebook-data'
 import { t } from '#/copy'
+import { formatMagnitude, formatNumber } from '#/lib/format-numbers'
 
 import { formatVolume } from './-sample-details-data'
 import { PurposeLink } from './-sample-purpose-link'
@@ -47,12 +48,14 @@ export function samplePropertyItems({
       t('library.samples.summary.capsidTitre'),
       capsid ? (
         <span>
-          {capsid.valueText ??
-            (capsid.value != null
-              ? capsid.value.toLocaleString('en-GB', {
+          {capsid.valueText != null
+            ? formatNumber(capsid.valueText)
+            : capsid.value != null
+              ? (formatMagnitude(capsid.value) ??
+                capsid.value.toLocaleString('en-GB', {
                   maximumFractionDigits: 2,
-                })
-              : '—')}
+                }))
+              : '—'}
           {capsid.unit ? ` ${capsid.unit}` : ''}
           {capsid.provenance.datasetDisplayId ? (
             <>

@@ -58,6 +58,9 @@ export function SettingsPasskeys() {
 
       return data
     },
+    // A refused list (no real session, as on the demo) must say so at once,
+    // not sit on "Loading…" through the default retries.
+    retry: false,
   })
 
   const refresh = () =>

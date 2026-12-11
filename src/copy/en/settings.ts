@@ -1953,6 +1953,8 @@ export const settings = {
         registry: 'Register',
         analysis: 'New analysis',
         importData: 'Import data',
+        chat: 'New chat',
+        invite: 'Invite people',
       },
       notificationsCouldMarked:
         'The notifications couldn’t be marked read. Try again.',

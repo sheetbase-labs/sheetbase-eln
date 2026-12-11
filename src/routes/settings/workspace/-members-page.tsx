@@ -9,6 +9,7 @@ import { z } from 'zod'
 
 import { ProjectListFailure } from '#/components/projects/project-list'
 import { Button } from '#/components/ui/button'
+import { usePageCreate } from '#/components/shell/page-create'
 import { Status } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
@@ -688,6 +689,11 @@ function InternalMembers({
     revoke,
   } = useMemberDirectory({ sendInvitation })
 
+  usePageCreate(
+    'invite',
+    canManage ? () => setDialog({ kind: 'invite' }) : null,
+  )
+
   return (
     <>
       <SettingsHeader
@@ -709,12 +715,6 @@ function InternalMembers({
                   onClick={() => setDialog({ kind: 'groups' })}
                 >
                   {t('settings.members.groups')}
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={() => setDialog({ kind: 'invite' })}
-                >
-                  {t('settings.members.invitePeople')}
                 </Button>
               </>
             ) : null}

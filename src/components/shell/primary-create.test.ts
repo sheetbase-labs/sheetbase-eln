@@ -69,3 +69,39 @@ describe('primaryCreate', () => {
     expect(primaryCreate('/inbox').kind).toBe('experiment')
   })
 })
+
+describe('primaryCreate emphasis', () => {
+  it('is the one blue action on a list and on Home', () => {
+    expect(primaryCreate('/').emphasis).toBe('primary')
+    expect(primaryCreate('/experiments').emphasis).toBe('primary')
+    expect(primaryCreate('/datasets').emphasis).toBe('primary')
+    expect(primaryCreate('/projects/PRJ-0001/experiments').emphasis).toBe(
+      'primary',
+    )
+  })
+
+  it('steps back to neutral where the page has its own forward action', () => {
+    expect(primaryCreate('/experiments/exp-1').emphasis).toBe('quiet')
+    expect(primaryCreate('/experiments/new').emphasis).toBe('quiet')
+    expect(primaryCreate('/samples/smp-1').emphasis).toBe('quiet')
+    expect(primaryCreate('/records/rec-1').emphasis).toBe('quiet')
+  })
+
+  it('steps back to neutral on pages with nothing of their own to create', () => {
+    expect(primaryCreate('/inbox').emphasis).toBe('quiet')
+    expect(primaryCreate('/settings/workspace/general').emphasis).toBe('quiet')
+  })
+
+  it('starts a chat on the agent page and invites people on members', () => {
+    expect(primaryCreate('/agent')).toMatchObject({
+      kind: 'chat',
+      label: 'New chat',
+      emphasis: 'primary',
+    })
+    expect(primaryCreate('/settings/workspace/members')).toMatchObject({
+      kind: 'invite',
+      label: 'Invite people',
+      emphasis: 'primary',
+    })
+  })
+})

@@ -25,6 +25,11 @@ import {
   vi,
 } from 'vitest'
 import { z } from 'zod'
+import {
+  PageCreateProvider,
+  useHasPageCreate,
+  useRunPageCreate,
+} from '#/components/shell/page-create'
 import type { WorkspaceMemberWire } from '#/lib/workspace-admin'
 import type { EmailInvitationResult } from '#/lib/invitation-email'
 
@@ -157,6 +162,19 @@ beforeEach(() => {
   suspendMock.mockResolvedValue(undefined)
 })
 
+// The shell's top-bar button: the one place inviting is offered, shown only
+// while the members page registers it for someone allowed to manage.
+function TopBarInvite() {
+  const offered = useHasPageCreate('invite')
+  const run = useRunPageCreate()
+
+  return offered ? (
+    <button type="button" onClick={() => run?.('invite')}>
+      Invite people
+    </button>
+  ) : null
+}
+
 function renderMembers() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -172,7 +190,12 @@ function renderMembers() {
   const route = createRoute({
     getParentRoute: () => root,
     path: '/settings/workspace/members',
-    component: () => <Members sendInvitation={emailMock} />,
+    component: () => (
+      <PageCreateProvider>
+        <TopBarInvite />
+        <Members sendInvitation={emailMock} />
+      </PageCreateProvider>
+    ),
     validateSearch: Route.options.validateSearch,
     beforeLoad: () => ({
       context: {

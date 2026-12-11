@@ -184,6 +184,48 @@ takes raw PostgREST expressions. `update` refuses to run without a row filter.
 The hand-written resources below add conveniences on top (pandas, batching,
 idempotent commits, waiting for runs).
 
+### The lab areas
+
+The lab's day-to-day work has a namespace each, built from the same contract, so
+a new RPC for an area appears in it with no hand-written code. Methods keep the
+RPC's name, so the SDK, the API docs, MCP and the assistant all say the same
+thing. Every one is also on `client.rpc`. `AsyncSheetbaseClient` has the same
+namespaces.
+
+| Namespace            | What it covers                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `client.samples`     | Register, receive, aliquot, pool, move, measure, reserve, quarantine, dispose         |
+| `client.materials`   | Lots, reorders (request, order, receive, cancel), stock movements, expiry, safety     |
+| `client.storage`     | Sites, rooms, freezers, shelves, racks, boxes, environment readings, stocktakes       |
+| `client.instruments` | Set-up, qualification, bookings, runs, jobs, feeds, calibration, service              |
+| `client.shipments`   | Create, update, send, receive, cancel                                                 |
+| `client.studies`     | Studies, workstreams, tasks, deliverables, links, plan snapshots, milestone templates |
+| `client.reviews`     | Review workflows, approve, request changes, reject, part sign-offs, timestamps        |
+| `client.plates`      | Designs, runs, worklists, layout templates, snapshots                                 |
+| `client.analyses`    | Analysis definitions and views                                                        |
+| `client.comments`    | Comments on records, sheets and notebooks                                             |
+
+```python
+sample = client.samples.register_samples(
+    project_id=project_id, samples=[{"title": "Lysate 7", "barcode": "BC-0007", "quantity": 10}]
+)[0]
+client.samples.receive_sample(
+    record_id=sample["id"], quantity=5, location="Freezer A, shelf 1",
+    expected_metadata_version=sample["metadata_version"],
+)
+
+shipment = client.shipments.create_shipment(
+    direction="outbound", counterparty="Partner lab", items=[{"title": "Lysate 7", "quantity": 1}]
+)
+client.shipments.mark_shipment_in_transit(shipment_id=shipment["id"])
+
+client.reviews.approve_review(submission_id=sid, expected_revision_digest=digest, note="Looks right")
+```
+
+Reads use the tables (`client.tables.shipments`, `client.tables.study_tasks`,
+`client.tables.review_submissions` ...). Submitting a record for review and
+signing stay in the app on purpose: they need a signed-in person's session.
+
 ### Keeping it in sync
 
 `pnpm openapi:generate` regenerates the contract and then the SDK; on its own,
@@ -402,6 +444,17 @@ for row in client.datasets.iter_rows(dataset_id="..."):
 cd sdks/python
 pip install -e ".[dev]"
 pytest   # contract parity, generated layer, smoke path, resources, async client
+```
+
+The live tests in `live_tests/` run every lab area against a real local API
+(they skip without one). From the app repository, `tests/api/python-sdk.test.ts`
+starts the API on an isolated database, creates a token and runs them:
+
+```bash
+pnpm test:api tests/api/python-sdk.test.ts   # needs uv, or SHEETBASE_SDK_PYTHON
+```
+
+```bash
 pnpm sdk:generate   # from the repo root, after the OpenAPI contract changes
 ```
 

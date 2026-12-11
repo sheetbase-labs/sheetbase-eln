@@ -30,7 +30,7 @@ from typing import Any, Optional, Sequence
 
 import httpx
 
-from sheetbase._generated import AsyncRpc, AsyncTables
+from sheetbase._generated import AsyncLabAreas, AsyncRpc, AsyncTables
 from sheetbase._http import AsyncHttpTransport, TableHead
 from sheetbase._version import API_VERSION, __version__
 from sheetbase._pipeline_source import apply_step_source, check_source
@@ -103,6 +103,19 @@ class AsyncSheetbaseClient:
         self.tables = AsyncTables(self._transport)
         #: Every public RPC as a typed async method (also callable for raw access).
         self.rpc = AsyncRpc(self._transport)
+        # The lab areas as namespaces over the typed RPCs, e.g. client.samples.register_samples(...),
+        # client.shipments.create_shipment(...), client.reviews.approve_review(...).
+        _areas = AsyncLabAreas(self.rpc)
+        self.samples = _areas.samples
+        self.storage = _areas.storage
+        self.materials = _areas.materials
+        self.instruments = _areas.instruments
+        self.shipments = _areas.shipments
+        self.studies = _areas.studies
+        self.reviews = _areas.reviews
+        self.plates = _areas.plates
+        self.analyses = _areas.analyses
+        self.comments = _areas.comments
 
     @property
     def version(self) -> str:

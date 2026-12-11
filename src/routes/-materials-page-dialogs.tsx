@@ -421,27 +421,66 @@ export function ReceiveForm({
   )
 }
 
-const NEW_LOT = 'new'
+function NewMaterialDialog({
+  open,
+  onOpenChange,
+  projects,
+  busy,
+  onRegister,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  projects: Map<string, string>
+  busy: boolean
+  onRegister: (input: RegisterLotInput) => void
+}): React.ReactElement {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
+        <DialogHeader
+          title={t('library.materials.page.newMaterialTitle')}
+          description={t('library.materials.page.newMaterialHint')}
+        />
+        <DialogBody>
+          <RegisterLotForm
+            busy={busy}
+            projects={projects}
+            onSubmit={onRegister}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button />}>
+            {t('common.actions.cancel')}
+          </DialogClose>
+          <Button
+            variant="primary"
+            type="submit"
+            form="register-lot-form"
+            disabled={busy}
+          >
+            {busy
+              ? t('library.materials.page.registering')
+              : t('library.materials.page.addMaterial')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 function ReceiveLotDialog({
   open,
   onOpenChange,
   initialLot,
   lots,
-  projects,
-  registerBusy,
-  receiveBusy,
-  onRegister,
+  busy,
   onReceive,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialLot: string
   lots: MaterialListRow[]
-  projects: Map<string, string>
-  registerBusy: boolean
-  receiveBusy: boolean
-  onRegister: (input: RegisterLotInput) => void
+  busy: boolean
   onReceive: (input: {
     lot: MaterialListRow
     quantity: number
@@ -452,13 +491,10 @@ function ReceiveLotDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[min(520px,calc(100vw-32px))]">
         <ReceiveLotContent
-          key={initialLot}
+          key={`${open}-${initialLot}`}
           initialLot={initialLot}
           lots={lots}
-          projects={projects}
-          registerBusy={registerBusy}
-          receiveBusy={receiveBusy}
-          onRegister={onRegister}
+          busy={busy}
           onReceive={onReceive}
         />
       </DialogContent>
@@ -469,18 +505,12 @@ function ReceiveLotDialog({
 function ReceiveLotContent({
   initialLot,
   lots,
-  projects,
-  registerBusy,
-  receiveBusy,
-  onRegister,
+  busy,
   onReceive,
 }: {
   initialLot: string
   lots: MaterialListRow[]
-  projects: Map<string, string>
-  registerBusy: boolean
-  receiveBusy: boolean
-  onRegister: (input: RegisterLotInput) => void
+  busy: boolean
   onReceive: (input: {
     lot: MaterialListRow
     quantity: number
@@ -489,22 +519,22 @@ function ReceiveLotContent({
 }): React.ReactElement {
   const [choice, setChoice] = useState(initialLot)
   const lot = lots.find((row) => row.uuid === choice)
-  const busy = lot ? receiveBusy : registerBusy
 
   return (
     <>
-      <DialogHeader title={t('library.materials.page.receiveLotTitle')} />
+      <DialogHeader
+        title={t('library.materials.page.receiveLotTitle')}
+        description={t('library.materials.page.receiveLotHint')}
+      />
       <DialogBody>
         <div className="flex flex-col gap-4">
-          <Field label={t('library.materials.page.whichLot')}>
+          <Field label={t('library.materials.page.whichMaterial')}>
             <SearchableSelect
-              noun="lot"
+              noun="material"
               value={choice}
               onValueChange={setChoice}
             >
-              <option value={NEW_LOT}>
-                {t('library.materials.page.aNewLot')}
-              </option>
+              <option value="">{t('library.materials.page.choose')}</option>
               {lots.map((row) => (
                 <option key={row.uuid} value={row.uuid}>
                   {t('library.materials.page.lotChoice', {
@@ -518,16 +548,10 @@ function ReceiveLotContent({
           </Field>
           {lot ? (
             <ReceiveForm
-              busy={receiveBusy}
+              busy={busy}
               onSubmit={(input) => onReceive({ lot, ...input })}
             />
-          ) : (
-            <RegisterLotForm
-              busy={registerBusy}
-              projects={projects}
-              onSubmit={onRegister}
-            />
-          )}
+          ) : null}
         </div>
       </DialogBody>
       <DialogFooter>
@@ -537,16 +561,12 @@ function ReceiveLotContent({
         <Button
           variant="primary"
           type="submit"
-          form={lot ? 'receive-lot-form' : 'register-lot-form'}
-          disabled={busy}
+          form="receive-lot-form"
+          disabled={busy || !lot}
         >
-          {lot
-            ? receiveBusy
-              ? t('library.materials.page.receiving')
-              : t('library.materials.page.receive')
-            : registerBusy
-              ? t('library.materials.page.registering')
-              : t('library.materials.page.register')}
+          {busy
+            ? t('library.materials.page.receiving')
+            : t('library.materials.page.receive')}
         </Button>
       </DialogFooter>
     </>
@@ -565,7 +585,8 @@ export function MaterialsDialogs({
   solutionOpen,
   onSolutionOpenChange,
   registerOpen,
-  onReceiveLotOpenChange,
+  onRegisterOpenChange,
+  onReceiveOpenChange,
   registerBusy,
   onRegister,
   replacementOpen,
@@ -587,6 +608,7 @@ export function MaterialsDialogs({
   onReorderOpenChange: (open: boolean) => void
 
   receiveOpen: boolean
+  onReceiveOpenChange: (open: boolean) => void
   receiveBusy: boolean
   onReceive: (input: {
     lot: MaterialListRow
@@ -597,7 +619,7 @@ export function MaterialsDialogs({
   onSolutionOpenChange: (open: boolean) => void
 
   registerOpen: boolean
-  onReceiveLotOpenChange: (open: boolean) => void
+  onRegisterOpenChange: (open: boolean) => void
   registerBusy: boolean
   onRegister: (input: RegisterLotInput) => void
   replacementOpen: boolean
@@ -634,15 +656,20 @@ export function MaterialsDialogs({
         onOpenChange={onSolutionOpenChange}
       />
 
-      <ReceiveLotDialog
-        open={registerOpen || receiveOpen}
-        onOpenChange={onReceiveLotOpenChange}
-        initialLot={receiveOpen && sel ? sel.uuid : NEW_LOT}
-        lots={lots}
+      <NewMaterialDialog
+        open={registerOpen}
+        onOpenChange={onRegisterOpenChange}
         projects={projects}
-        registerBusy={registerBusy}
-        receiveBusy={receiveBusy}
+        busy={registerBusy}
         onRegister={onRegister}
+      />
+
+      <ReceiveLotDialog
+        open={receiveOpen}
+        onOpenChange={onReceiveOpenChange}
+        initialLot={sel?.uuid ?? ''}
+        lots={lots}
+        busy={receiveBusy}
         onReceive={onReceive}
       />
 

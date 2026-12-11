@@ -267,6 +267,15 @@ export const designSteps: Array<SeedStep> = [
                ai_cloud_egress_enabled = true
          where workspace_id = ${PROCESS}
            and ai_provider_profile is null`)
+
+      if (!profile.embeddingModel) return
+
+      await db.execute(sql`
+        update api.workspace_settings
+           set semantic_search_enabled = true,
+               embeddings_profile = ${profile.id}
+         where workspace_id = ${PROCESS}
+           and embeddings_profile is null`)
     },
   },
   {

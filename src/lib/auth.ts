@@ -208,6 +208,10 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
             scopes: ['openid', 'email', 'profile', ...(oidc.extraScopes ?? [])],
             pkce: true,
             requireIdTokenVerification: true,
+            // Signing out also ends the provider's session. Without a place to
+            // come back to, the person is left on the provider's "you are
+            // logged out" page.
+            postLogoutRedirectURI: '/sign-in',
 
             mapProfileToUser: (profile) => {
               const groups = groupsFromProfile(

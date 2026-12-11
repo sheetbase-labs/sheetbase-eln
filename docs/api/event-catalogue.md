@@ -6,6 +6,10 @@ them. Read this instead of inferring meaning from database table changes:
 internal `change_events` entity/operation pairs are an implementation
 detail and may change; the names here will not.
 
+Every event, by name, is in [the event reference](event-reference.md), which is
+generated from the catalogue and checked in CI so it cannot fall behind. This
+page explains how to read them.
+
 Pinned in code by `src/lib/event-catalogue.ts` (`EVENT_CATALOGUE`), which
 drift tests hold equal to the webhook delivery map. `change_events` stays
 the single durable source; events are lightweight notifications, not a

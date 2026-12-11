@@ -81,6 +81,7 @@
     "check:tables": "tsx scripts/check-tables.mts",
     "check:agent-text": "node scripts/check-agent-text.mjs",
     "docs:generate": "node scripts/generate-docs-index.mjs",
+    "docs:events": "tsx scripts/generate-event-reference.ts",
     "check:docs": "node scripts/generate-docs-index.mjs --check && node scripts/check-docs.mjs",
     "check:test-globals": "tsx scripts/check-test-globals.mts",
     "check:suppressions": "node scripts/check-suppressions.mjs",

@@ -83,6 +83,7 @@ describe('watchEnvironment', () => {
     const refresh = vi.fn(async () => 'ready')
 
     let release = () => {}
+
     const gate = new Promise<void>((done) => {
       release = done
     })

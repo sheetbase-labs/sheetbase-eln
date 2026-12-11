@@ -257,5 +257,5 @@ test('INV-07 Incidents: Open, Closed and All tabs add up, and the button says wh
   await expect.poll(async () => await dataRows(page)).toBe(all)
 
   await page.getByRole('row').nth(1).click()
-  await expect(page).toHaveURL(/\/models\/.+\/records\//)
+  await expect(page).toHaveURL(/\/records\/[0-9a-f-]{36}/)
 })

@@ -370,20 +370,8 @@ export const PEOPLE_OPERATIONS = defineOperations([
     kind: 'write',
     inputs: [
       project(),
-      note(
-        'p_user_id',
-        'text',
-        'The person; leave out for a group.',
-        false,
-        true,
-      ),
-      note(
-        'p_group_id',
-        'uuid',
-        'The group; leave out for a person.',
-        false,
-        true,
-      ),
+      note('p_user_id', 'text', 'The person; null for a group.', true, true),
+      note('p_group_id', 'uuid', 'The group; null for a person.', true, true),
       note('p_can_view', 'bool', 'May see the project.'),
       note('p_can_edit', 'bool', 'May change work in it.'),
       note('p_can_review', 'bool', 'May review work in it.'),

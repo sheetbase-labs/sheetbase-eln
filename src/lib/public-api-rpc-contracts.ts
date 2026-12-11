@@ -725,10 +725,13 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
     summary: 'Add or change a publishing repository',
     description:
       'Needs integrations access. Pass `p_id` null to add one. The access token is set at the settings page, never over the API.',
-    required: ['p_workspace_id', 'p_kind', 'p_name', 'p_base_url'],
+    required: ['p_workspace_id', 'p_id', 'p_kind', 'p_name', 'p_base_url'],
     properties: {
       p_workspace_id: uuid('Workspace UUID.'),
-      p_id: uuid('Repository UUID to change, or null to add.'),
+      p_id: {
+        ...uuid('Repository UUID to change, or null to add.'),
+        nullable: true,
+      },
       p_kind: text('`zenodo`, `invenio`, `figshare` or `dataverse`.'),
       p_name: text('A name people recognise.'),
       p_base_url: text('The repository’s web address.'),
@@ -2379,11 +2382,11 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
     summary: 'Experiments by state for a period',
     description:
       'One row per project: experiments by state, what is late, what finished in the period, and orders still open. Needs a personal token.',
-    required: ['p_workspace_id', 'p_from', 'p_to'],
+    required: ['p_workspace_id', 'p_project_id', 'p_from', 'p_to'],
     properties: {
       p_workspace_id: uuid('Workspace UUID; must match the token.'),
       p_project_id: {
-        ...uuid('Limit to one project. Omit for all.'),
+        ...uuid('Limit to one project. Null for all.'),
         nullable: true,
       },
       p_from: { ...TIMESTAMPTZ, description: 'Start of the period, included.' },
@@ -2460,7 +2463,7 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
     summary: 'Set or remove the price of an order',
     description:
       'Records what a reagent order cost. A null price removes it. Needs permission to place orders and a personal token.',
-    required: ['p_order_id', 'p_total_price'],
+    required: ['p_order_id', 'p_total_price', 'p_currency'],
     properties: {
       p_order_id: uuid('Order UUID.'),
       p_total_price: {
@@ -2476,7 +2479,7 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
     summary: 'Set or remove an instrument’s recharge rate',
     description:
       'What each booked hour is charged to the person or project that books it. A null rate stops charging. Needs permission to manage instruments and a personal token.',
-    required: ['p_instrument_id', 'p_rate_per_hour'],
+    required: ['p_instrument_id', 'p_rate_per_hour', 'p_currency'],
     properties: {
       p_instrument_id: uuid('Instrument UUID.'),
       p_rate_per_hour: {
@@ -2493,15 +2496,22 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
     description:
       'Emails a report on a rhythm with the detail attached as CSV. Pass an existing `p_id` to change a schedule. Recipients must be members of the workspace and are checked again at send time. Needs permission to edit the schema, or to manage instruments for the usage report, and a personal token.',
     required: [
+      'p_id',
       'p_name',
       'p_kind',
+      'p_project_id',
       'p_period',
+      'p_open_hours',
       'p_frequency',
+      'p_weekday',
+      'p_month_day',
+      'p_send_hour',
+      'p_time_zone',
       'p_recipient_user_ids',
     ],
     properties: {
       p_id: {
-        ...uuid('Existing schedule to change. Omit to create.'),
+        ...uuid('Existing schedule to change. Null to create.'),
         nullable: true,
       },
       p_name: text('Name, up to 120 characters.'),
@@ -2509,7 +2519,10 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
         type: 'string',
         enum: ['instrument_usage', 'spend', 'project_status'],
       },
-      p_project_id: { ...uuid('Limit to one project.'), nullable: true },
+      p_project_id: {
+        ...uuid('Limit to one project. Null for all.'),
+        nullable: true,
+      },
       p_period: {
         type: 'string',
         enum: [

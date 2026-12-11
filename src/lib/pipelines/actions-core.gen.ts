@@ -5170,14 +5170,14 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
       {
         name: 'p_next_review_due_at',
         type: 'timestamptz',
-        required: false,
-        nullable: false,
+        required: true,
+        nullable: true,
       },
       {
         name: 'p_reason',
         type: 'text',
-        required: false,
-        nullable: false,
+        required: true,
+        nullable: true,
       },
     ],
   },
@@ -5743,13 +5743,13 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
       {
         name: 'p_user_id',
         type: 'text',
-        required: false,
+        required: true,
         nullable: true,
       },
       {
         name: 'p_group_id',
         type: 'uuid',
-        required: false,
+        required: true,
         nullable: true,
       },
       {

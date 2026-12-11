@@ -347,11 +347,11 @@ export const NOTEBOOK_OPERATIONS = defineOperations([
     inputs: [
       input('p_version_id', 'uuid'),
       {
-        ...input('p_next_review_due_at', 'ts', false),
+        ...input('p_next_review_due_at', 'ts', true, true),
         description: 'When it is next due for review.',
       },
       {
-        ...input('p_reason', 'text', false),
+        ...input('p_reason', 'text', true, true),
         description: 'Why, in a sentence.',
       },
     ],

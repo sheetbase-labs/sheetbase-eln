@@ -20,6 +20,7 @@ describe('demo compounds', () => {
     const searcher = new SSSearcher()
 
     searcher.setFragment(core)
+
     for (const c of COMPOUNDS) {
       searcher.setMolecule(Molecule.fromSmiles(c.smiles))
       expect(searcher.isFragmentInMolecule(), c.title).toBe(true)

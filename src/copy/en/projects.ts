@@ -3297,7 +3297,6 @@ export const projects = {
     loading: 'Loading your home…',
     sections: {
       counts: 'Counts',
-      yourBookings: 'Your bookings',
       needsAttention: 'Needs attention',
       awaitingReview: 'Awaiting your review',
       recentActivity: 'Recent activity',
@@ -3345,7 +3344,7 @@ export const projects = {
       change: '{label}: {value}',
       changed: '{from} → {to}',
       edited: 'Content changed',
-      none: 'No activity recorded yet.',
+      none: 'Nothing from your teammates lately.',
       subjectHistory: 'History of {subject}',
     },
   },

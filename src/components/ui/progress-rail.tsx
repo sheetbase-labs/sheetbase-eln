@@ -32,7 +32,7 @@ export function ProgressRail({
             segment.state === 'done'
               ? 'bg-success'
               : segment.state === 'now'
-                ? 'bg-link'
+                ? 'bg-fg'
                 : 'bg-border',
           )}
         />

@@ -36,8 +36,8 @@ const COMING_UP_ICON: Record<
   booking: { icon: 'calendar', className: 'text-fg-muted' },
   review: { icon: 'edit', className: 'text-review' },
   expiry: { icon: 'warn', className: 'text-warning-text' },
-  milestone: { icon: 'clock', className: 'text-link' },
-  'planned-end': { icon: 'clock', className: 'text-link' },
+  milestone: { icon: 'clock', className: 'text-fg-muted' },
+  'planned-end': { icon: 'clock', className: 'text-fg-muted' },
 }
 
 const START_SOMETHING = [

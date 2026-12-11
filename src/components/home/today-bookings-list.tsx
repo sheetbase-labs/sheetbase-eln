@@ -23,7 +23,7 @@ export function TodayBookingsList({
           key={b.id}
           className="flex min-h-11 items-center gap-3 border-b border-border-subtle py-2 last:border-0"
         >
-          <span className="num w-10 shrink-0 font-medium text-link">
+          <span className="num w-10 shrink-0 font-medium text-fg">
             {formatTime(b.startsAt, { timeZone })}
           </span>
           <div className="min-w-0">

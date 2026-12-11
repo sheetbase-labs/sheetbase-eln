@@ -632,10 +632,15 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
       `),
       db.execute<PipelineRunStatsRow>(sql`
         SELECT count(*) FILTER (WHERE status = 'running')::int AS active_runs,
-               count(*) FILTER (WHERE status = 'failed' AND started_at > now() - interval '24 hours')::int AS recent_failures,
+               count(*) FILTER (
+                 WHERE pr.status = 'failed' AND pr.started_at > now() - interval '24 hours'
+                   AND NOT EXISTS (
+                     SELECT 1 FROM api.pipeline_runs retry
+                      WHERE retry.retry_of_run_id = pr.id AND retry.status = 'succeeded')
+               )::int AS recent_failures,
                count(*) FILTER (WHERE status = 'failed' AND error_code = 'stale_run_reconciled' AND started_at > now() - interval '24 hours')::int AS recovered_stale
-        FROM api.pipeline_runs
-        WHERE workspace_id = ${data.workspaceId}::uuid
+        FROM api.pipeline_runs pr
+        WHERE pr.workspace_id = ${data.workspaceId}::uuid
       `),
       db.execute<PruneStatsRow>(sql`
         SELECT max(p.rows_removed_at)::text AS last_pruned,

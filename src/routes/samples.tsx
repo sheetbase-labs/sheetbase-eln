@@ -334,6 +334,7 @@ function sampleColumns({
     ),
     {
       id: 'status',
+      size: 200,
       header: t('library.samples.list.status'),
       accessorFn: (s) => s.status.label,
       cell: ({ row }) => (

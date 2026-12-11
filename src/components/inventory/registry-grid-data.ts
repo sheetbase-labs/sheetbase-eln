@@ -131,3 +131,55 @@ export function compareCells(a: Comparable, b: Comparable): number {
 export function gridHeight(count: number, max: number, rowHeight = 33): number {
   return Math.min(max, 31 + count * rowHeight + 14)
 }
+
+/** Rows below this are too few to say a column carries nothing. */
+const UNIFORM_MIN_ROWS = 3
+
+const cellScalar = z.union([z.string(), z.number(), z.boolean()])
+
+function cellText<T extends RowData>(
+  column: RegistryColumn<T>,
+  row: T,
+): string {
+  if ('accessorFn' in column)
+    return String(cellScalar.safeParse(column.accessorFn(row, 0)).data ?? '')
+
+  if ('accessorKey' in column) {
+    const key = String(column.accessorKey)
+
+    return String(
+      cellScalar.safeParse(
+        Object.entries(row).find(([name]) => name === key)?.[1],
+      ).data ?? '',
+    )
+  }
+
+  return ''
+}
+
+/**
+ * Columns that opted in with `meta.hideWhenUniform` and show one and the same
+ * value on every row (an Owner that is always you, a Type that is always
+ * "Experiment"). They would only take the width the names need.
+ */
+export function uniformColumnIds<T extends RowData>(
+  columns: readonly RegistryColumn<T>[],
+  rows: readonly RegistryRow<T>[],
+): string[] {
+  const data = rows.filter((row): row is T => !isBand(row))
+
+  if (data.length < UNIFORM_MIN_ROWS) return []
+
+  return columns.flatMap((column) => {
+    const rule = column.meta?.hideWhenUniform
+
+    if (!rule || !column.id) return []
+
+    const read = (row: T) =>
+      rule === true ? cellText(column, row) : String(rule(row) ?? '')
+
+    const first = read(data[0])
+
+    return data.every((row) => read(row) === first) ? [column.id] : []
+  })
+}

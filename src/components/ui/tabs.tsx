@@ -1,7 +1,7 @@
 import { useContext, useRef } from 'react'
 import { z } from 'zod'
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
-import { Link } from '@tanstack/react-router'
+import { Link, useMatchRoute } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { Icon } from '#/components/icons'
 import {
@@ -12,7 +12,11 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { TabIndicator } from '#/components/ui/tab-indicator'
 import { useTabRail } from '#/components/ui/tab-rail'
-import { PhoneTabsWidth, phoneTabsThatFit } from '#/components/ui/phone-tabs'
+import {
+  DEFAULT_PHONE_TABS_WIDTH,
+  PhoneTabsWidth,
+  phoneTabsThatFit,
+} from '#/components/ui/phone-tabs'
 import { t } from '#/copy'
 import { cn } from '#/lib/utils'
 
@@ -215,24 +219,45 @@ function UrlTabs({
   phoneKeep: ownPhoneKeep,
   keepFilter = false,
 }: Extract<TabsProps, { mode: 'url' }>) {
-  const phoneWidth = useContext(PhoneTabsWidth)
+  const contextWidth = useContext(PhoneTabsWidth)
+
+  // A strip that does not fit a phone tucks its last tabs under More instead of
+  // cutting one off mid-word; chips and segments keep scrolling.
+  const phoneWidth =
+    contextWidth ?? (variant === 'strip' ? DEFAULT_PHONE_TABS_WIDTH : undefined)
+
   const rail = useRef<HTMLElement>(null)
 
   useTabRail(rail)
+
+  const matchRoute = useMatchRoute()
+
+  // The open tab always stays in the row on a phone: by key when the page names
+  // one, otherwise by the route that is showing.
+  const currentIndex =
+    value === undefined
+      ? tabItems.findIndex((item) =>
+          Boolean(
+            matchRoute({
+              to: item.link.to,
+              params: item.link.params,
+              fuzzy: false,
+            }),
+          ),
+        )
+      : tabItems.findIndex((item) => item.key === value)
 
   const phoneKeep =
     ownPhoneKeep ??
     (phoneWidth === undefined
       ? undefined
-      : phoneTabsThatFit(tabItems, phoneWidth))
+      : phoneTabsThatFit(tabItems, phoneWidth, currentIndex))
 
   const items = keepFilter ? tabItems.map(carryFilter) : tabItems
 
   const tuckedItems = items.filter(
-    (item, index) =>
-      phoneKeep !== undefined &&
-      index >= phoneKeep &&
-      (value === undefined || item.key !== value),
+    (_item, index) =>
+      phoneKeep !== undefined && index >= phoneKeep && index !== currentIndex,
   )
 
   const tucked = new Set(tuckedItems)

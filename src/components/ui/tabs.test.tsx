@@ -288,4 +288,27 @@ describe('phoneTabsThatFit — a list header keeps its views on one phone row', 
       ),
     ).toBe(1)
   })
+
+  it('reserves room for the open tab, so it is never pushed out of the row', () => {
+    const items = [
+      { label: 'Notebook' },
+      { label: 'Summary' },
+      { label: 'Samples', count: 12 },
+      { label: 'Data', count: 6 },
+      { label: 'Review' },
+      { label: 'History' },
+    ]
+
+    const keep = phoneTabsThatFit(items, 345, 5)
+
+    expect(keep).toBeDefined()
+    // First tabs plus History plus More fit in 345px.
+    const width = (n: number) => n * 7.6 + 22
+    const kept = (keep ?? 0) - 1
+    expect(
+      items.slice(0, kept).reduce((sum, i) => sum + width(i.label.length), 0) +
+        width('History'.length) +
+        72,
+    ).toBeLessThanOrEqual(345 + 20)
+  })
 })

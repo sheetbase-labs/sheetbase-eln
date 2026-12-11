@@ -15,7 +15,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '#/components/ui/popover'
-import { PhoneTabsWidth } from '#/components/ui/phone-tabs'
+import {
+  DEFAULT_PHONE_TABS_WIDTH,
+  PhoneTabsWidth,
+} from '#/components/ui/phone-tabs'
 import { usePhone } from '#/lib/use-phone'
 import { Skeleton } from '#/components/ui/skeleton'
 import { SEARCH_SETTLE_MS, useSettledValue } from '#/lib/settled-value'
@@ -44,8 +47,6 @@ export function ReadOnlyNote({ children }: { children: React.ReactNode }) {
 
 export const PHONE_SCROLL_ROW =
   'contents max-md:-mx-4 max-md:flex max-md:min-w-0 max-md:basis-[calc(100%+2rem)] max-md:items-center max-md:gap-1 max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0'
-
-const PHONE_TABS_WIDTH = 345
 
 export const PHONE_FOLD_ACTIONS =
   'max-md:flex-nowrap max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden'
@@ -95,7 +96,7 @@ export function ListHeader({
         ) : null}
         {actions && phone ? <MoreListActions>{actions}</MoreListActions> : null}
       </div>
-      <PhoneTabsWidth value={PHONE_TABS_WIDTH}>
+      <PhoneTabsWidth value={DEFAULT_PHONE_TABS_WIDTH}>
         {tabs ? (
           <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
             {tabs}

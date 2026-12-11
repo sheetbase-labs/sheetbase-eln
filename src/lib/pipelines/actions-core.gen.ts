@@ -2178,12 +2178,12 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     rpc: 'save_analysis_view',
     label: 'Save an analysis view',
     description:
-      'Creates a view (leave `p_id` out) or saves a new version of one you own. `p_charts` is a JSON list of one to eight chart specifications and `p_source_revisions` the data versions it was made from, so the view can be reproduced. Returns the view. Sends `analysis_view.created` or `analysis_view.updated`.',
+      'Creates a view (pass `p_id` as null) or saves a new version of one you own. `p_charts` is a JSON list of one to eight chart specifications and `p_source_revisions` the data versions it was made from, so the view can be reproduced. Returns the view. Sends `analysis_view.created` or `analysis_view.updated`.',
     arguments: [
       {
         name: 'p_id',
         type: 'uuid',
-        required: false,
+        required: true,
         nullable: true,
       },
       {

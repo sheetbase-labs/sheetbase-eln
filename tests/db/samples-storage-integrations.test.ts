@@ -63,7 +63,7 @@ async function location(
   unitType: string | null = null,
 ) {
   const { rows } = await client.query(
-    `SELECT api.create_storage_location($1,$2,$3,$4,$5,$6) AS r`,
+    `SELECT api.create_storage_location(p_workspace_id => $1, p_level => $2, p_parent_location_id => $3, p_name => $4, p_code => $5, p_unit_type => $6) AS r`,
     [WS, level, parent, name, code, unitType],
   )
   return rows[0].r as { id: string; level: string; name: string }
@@ -216,7 +216,7 @@ describe('storage locations through functions', () => {
     const viewer = await actor(VIEWER)
     await expectDenied(
       viewer.query(
-        `SELECT api.create_storage_location($1,'site',null,'Nope','N',null)`,
+        `SELECT api.create_storage_location(p_workspace_id => $1, p_level => 'site', p_name => 'Nope', p_code => 'N')`,
         [WS],
       ),
       '42501',

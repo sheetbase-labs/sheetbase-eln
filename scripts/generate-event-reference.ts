@@ -5,5 +5,8 @@ import {
   renderEventReference,
 } from '../src/lib/event-reference'
 
-writeFileSync(EVENT_REFERENCE_PATH, await renderEventReference())
+const text = await renderEventReference()
+
+writeFileSync(EVENT_REFERENCE_PATH, text)
+
 process.stdout.write(`Wrote ${EVENT_REFERENCE_PATH}\n`)

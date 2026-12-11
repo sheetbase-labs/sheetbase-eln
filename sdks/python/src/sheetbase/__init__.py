@@ -38,7 +38,7 @@ from sheetbase._pipeline_source import (
     notebook_to_python,
     parse_requirements,
 )
-from sheetbase._generated import AsyncRpc, AsyncTables, Rpc, Tables
+from sheetbase._generated import AsyncLabAreas, AsyncRpc, AsyncTables, LabAreas, Rpc, Tables
 from sheetbase._unset import UNSET, Unset
 from sheetbase.resources.events import (
     EVENT_NAMES,
@@ -76,9 +76,11 @@ __all__ = [
     "EventStreamResource",
     "PluginsResource",
     "__version__",
+    "AsyncLabAreas",
     "AsyncRpc",
     "AsyncTables",
     "EVENT_NAMES",
+    "LabAreas",
     "Rpc",
     "Tables",
     "UNSET",

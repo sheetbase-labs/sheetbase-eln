@@ -9,7 +9,9 @@ Reads ``docs/api/openapi/external-api-v0.json`` and writes
 - ``tables.py``: one class per public table, offering only the HTTP methods the
   contract lists, collected on ``Tables`` / ``AsyncTables``;
 - ``rpc.py``: one method per public RPC with keyword arguments (``p_`` prefix
-  dropped), collected on ``Rpc`` / ``AsyncRpc``.
+  dropped), collected on ``Rpc`` / ``AsyncRpc``;
+- ``lab.py``: the lab areas (samples, storage, materials, instruments, shipments,
+  studies, reviews, plates, analyses, comments) as namespaces of those methods.
 
 Run ``pnpm sdk:generate`` (or this script) after ``pnpm openapi:generate``.
 ``--check`` exits non-zero when the committed files are out of date; CI runs it.
@@ -412,7 +414,10 @@ def render_tables(spec: dict[str, Any], tables: list[dict[str, Any]]) -> str:
     return head + "\n\n".join(classes) + "\n\n" + collection("") + "\n\n" + collection("Async")
 
 
-def render_rpc(spec: dict[str, Any], rpcs: list[dict[str, Any]], mapper: TypeMapper) -> str:
+def render_methods(
+    spec: dict[str, Any], rpcs: list[dict[str, Any]], mapper: TypeMapper
+) -> tuple[list[str], list[str], set[str]]:
+    """The typed sync and async method text for each RPC, and the models they name."""
     schemas = spec["components"]["schemas"]
     methods_sync: list[str] = []
     methods_async: list[str] = []
@@ -475,6 +480,12 @@ def render_rpc(spec: dict[str, Any], rpcs: list[dict[str, Any]], mapper: TypeMap
             + f"        return await self._call({py_string(rpc['name'])}, _request_body)  # type: ignore[no-any-return]\n"
         )
 
+    return methods_sync, methods_async, used
+
+
+def render_rpc(spec: dict[str, Any], rpcs: list[dict[str, Any]], mapper: TypeMapper) -> str:
+    methods_sync, methods_async, used = render_methods(spec, rpcs, mapper)
+
     names = "".join(f"        {py_string(r['name'])},\n" for r in rpcs)
     common = (
         "    NAMES = (\n" + names + "    )\n\n"
@@ -532,14 +543,105 @@ def render_rpc(spec: dict[str, Any], rpcs: list[dict[str, Any]], mapper: TypeMap
     return head + sync_cls + "\n\n" + async_cls
 
 
+# The lab areas, each a namespace on the client (``client.samples`` ...). An RPC
+# belongs to the first area whose pattern matches its name, so a new RPC for an
+# area reaches that area's namespace on its own. Everything also stays on
+# ``client.rpc``.
+LAB_AREAS: tuple[tuple[str, str, str, str], ...] = (
+    ("samples", "Samples", r"sample|aliquot", "Samples: registering, receiving, aliquots and pools, moving, measurements, reservations, workflows and release."),
+    ("storage", "Storage", r"storage|stocktake", "Storage locations, boxes and unit types, environment readings and stocktakes."),
+    ("materials", "Materials", r"reagent|material|_lot|lot_|lots", "Materials and stock: lots, orders, movements, expiry and safety."),
+    ("instruments", "Instruments", r"instrument|booking|calibration", "Instruments: set-up, qualification, bookings, runs, jobs, feeds and calibration."),
+    ("shipments", "Shipments", r"shipment", "Shipments: create, update, send, receive and cancel."),
+    ("studies", "Studies", r"study|milestone", "Studies: workstreams, tasks, deliverables, links, plan snapshots and milestone templates."),
+    ("reviews", "Reviews", r"review|signature|signoff|sign_off|signing", "Reviews and signing: decisions, requests for changes, part sign-offs and trusted timestamps."),
+    ("plates", "Plates", r"plate", "Plates: designs, runs, worklists, snapshots and measurements."),
+    ("analyses", "Analyses", r"analysis", "Analyses: definitions, views, blocks and their sources."),
+    ("comments", "Comments", r"comment", "Comments on records, sheets and notebooks."),
+)
+
+
+def lab_area_of(name: str) -> str | None:
+    for key, _cls, pattern, _doc in LAB_AREAS:
+        if re.search(pattern, name):
+            return key
+    return None
+
+
+def render_lab(spec: dict[str, Any], rpcs: list[dict[str, Any]], mapper: TypeMapper) -> str:
+    """One namespace class per lab area, with the typed methods of its RPCs."""
+    grouped: dict[str, list[dict[str, Any]]] = {key: [] for key, *_ in LAB_AREAS}
+    for rpc in rpcs:
+        area = lab_area_of(rpc["name"])
+        if area:
+            grouped[area].append(rpc)
+
+    used: set[str] = set()
+    sync_classes: list[str] = []
+    async_classes: list[str] = []
+    for key, cls, _pattern, doc in LAB_AREAS:
+        methods_sync, methods_async, area_used = render_methods(spec, grouped[key], mapper)
+        used |= area_used
+        names = "".join(f"        {py_string(r['name'])},\n" for r in grouped[key])
+        for prefix, transport, rpc_cls, methods in (
+            ("", "HttpTransport", "Rpc", methods_sync),
+            ("Async", "AsyncHttpTransport", "AsyncRpc", methods_async),
+        ):
+            call = "await self._rpc._call(name, body)" if prefix else "self._rpc._call(name, body)"
+            define = "async def" if prefix else "def"
+            sync_note = "" if not prefix else "Async counterpart of :class:`%s`.\n\n" % cls
+            text = (
+                f"class {prefix}{cls}:\n"
+                + docstring(sync_note + doc + f"\n\nReached as ``client.{key}``.", "    ")
+                + "\n"
+                + f"    NAMES = (\n{names}    )\n\n"
+                + f"    def __init__(self, rpc: {rpc_cls}) -> None:\n"
+                + "        self._rpc = rpc\n\n"
+                + f"    {define} _call(self, name: str, body: Dict[str, Any]) -> Any:\n"
+                + f"        return {call}\n\n"
+                + "\n".join(methods)
+            )
+            (async_classes if prefix else sync_classes).append(text)
+
+    def namespaces(prefix: str) -> str:
+        rpc_cls = f"{prefix}Rpc"
+        attrs = "".join(f"        self.{key} = {prefix}{cls}(rpc)\n" for key, cls, *_ in LAB_AREAS)
+        return (
+            f"class {prefix}LabAreas:\n"
+            f'    """The lab areas as namespaces on the client."""\n\n'
+            f"    def __init__(self, rpc: {rpc_cls}) -> None:\n{attrs}"
+        )
+
+    body = "\n\n".join(sync_classes + [namespaces("")] + async_classes + [namespaces("Async")])
+    typing_names = [n for n in ("Any", "Dict", "List", "Literal", "Optional", "Union") if re.search(rf"\b{n}\b", body)]
+    head = (
+        HEADER.format(version=spec["info"]["version"])
+        + '"""The lab areas (samples, materials, instruments ...) as namespaces over the typed RPCs."""\n'
+        + "from __future__ import annotations\n\n"
+        + f"from typing import {', '.join(typing_names)}\n\n"
+        + "from sheetbase._generated.rpc import AsyncRpc, Rpc\n"
+        + "from sheetbase._unset import UNSET, Unset\n"
+        + (
+            "from sheetbase._generated.models import (\n"
+            + "".join(f"    {n},\n" for n in sorted(used))
+            + ")\n"
+            if used
+            else ""
+        )
+        + "\n\n"
+    )
+    return head + body
+
+
 def render_init(spec: dict[str, Any]) -> str:
     return (
         HEADER.format(version=spec["info"]["version"])
         + '"""The generated, typed layer of the SDK. See ``scripts/generate.py``."""\n'
+        + "from sheetbase._generated.lab import AsyncLabAreas, LabAreas\n"
         + "from sheetbase._generated.rpc import AsyncRpc, Rpc\n"
         + "from sheetbase._generated.tables import AsyncTables, Tables\n\n"
         + f"CONTRACT_VERSION = {py_string(spec['info']['version'])}\n\n"
-        + '__all__ = ["AsyncRpc", "AsyncTables", "CONTRACT_VERSION", "Rpc", "Tables"]\n'
+        + '__all__ = ["AsyncLabAreas", "AsyncRpc", "AsyncTables", "CONTRACT_VERSION", "LabAreas", "Rpc", "Tables"]\n'
     )
 
 
@@ -567,6 +669,7 @@ def render(spec: dict[str, Any], events: dict[str, Any] | None = None) -> dict[s
         "models.py": render_models(spec, rpcs, mapper),
         "tables.py": render_tables(spec, tables),
         "rpc.py": render_rpc(spec, rpcs, mapper),
+        "lab.py": render_lab(spec, rpcs, mapper),
         "__init__.py": render_init(spec),
     }
     if events is not None:

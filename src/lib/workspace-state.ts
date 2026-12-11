@@ -224,6 +224,15 @@ const KINDS: { match: RegExp; kind: PaneKind }[] = [
     },
   },
   {
+    match: /^\/shipments\/[^/]+/,
+    kind: {
+      key: 'shipment',
+      label: t('projects.paneKinds.shipment'),
+      icon: 'move',
+      record: true,
+    },
+  },
+  {
     match: /^\/(?:review|evidence)\/[^/]+/,
     kind: {
       key: 'review',

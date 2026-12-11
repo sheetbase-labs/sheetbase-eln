@@ -1,4 +1,5 @@
-export const RECORD_REF = /\b(?:EXP|SMP|MAT|PRT|DS|INS|PRJ|PL|AN)-\d{3,6}\b/g
+export const RECORD_REF =
+  /\b(?:EXP|SMP|MAT|PRT|DS|INS|PRJ|PL|AN|SHP)-\d{3,6}\b/g
 
 export function recordRefsIn(text: string, limit = 12): string[] {
   const seen = new Set<string>()

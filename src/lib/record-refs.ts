@@ -32,6 +32,8 @@ const SOURCES = new Map<string, RefSource>([
     { table: 'pipeline_definitions', column: 'display_id', kind: 'pipeline' },
   ],
   ['AN', { table: 'analysis_views', column: 'display_id', kind: 'analysis' }],
+  // A shipment is numbered, not named: SHP-0007 is number 7.
+  ['SHP', { table: 'shipments', column: 'number', kind: 'shipment' }],
 ])
 
 export type RefPart = { text: string; ref: boolean }
@@ -59,9 +61,12 @@ async function lookUp(ref: string): Promise<string | null> {
   if (!source) return null
   const select = source.kind ? source.column : `${source.column},kind`
 
+  const value =
+    source.column === 'number' ? Number(ref.slice(ref.indexOf('-') + 1)) : ref
+
   const rows = await notebookDataClient.list<{ kind?: string }>(
     source.table,
-    `?select=${select}&${source.column}=eq.${encodeURIComponent(ref)}&limit=1`,
+    `?select=${select}&${source.column}=eq.${encodeURIComponent(value)}&limit=1`,
   )
 
   const row = rows.at(0)

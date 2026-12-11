@@ -12,6 +12,9 @@ export function appPathFromHref(
 
   if (!value || value.startsWith('#')) return null
 
+  if (value.startsWith('SHP-') && WHOLE_REF.test(value))
+    return `/shipments/${value}`
+
   if (WHOLE_REF.test(value)) return `/records/${value}`
 
   if (value.startsWith('/') && !value.startsWith('//')) return value

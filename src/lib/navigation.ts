@@ -94,6 +94,7 @@ export type ObjectKind =
   | 'report'
   | 'review'
   | 'plate_run'
+  | 'shipment'
 
 const OBJECT_KIND_ALIASES = new Map<string, ObjectKind>([
   ['protocol', 'protocol_template'],
@@ -140,6 +141,8 @@ export function objectPath(kind: string, ref: string): string | null {
       return `/review/${key}`
     case 'plate_run':
       return `/plates?run=${key}`
+    case 'shipment':
+      return `/shipments/${key}`
     default:
       return null
   }
@@ -166,6 +169,7 @@ export type CanonicalSearchResultType =
   | 'plate_design'
   | 'parser'
   | 'person'
+  | 'shipment'
 
 export function searchResultDestination(
   resultType: CanonicalSearchResultType,

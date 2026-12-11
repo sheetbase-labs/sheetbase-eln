@@ -9,6 +9,7 @@ import {
   formatRelativeTime,
   notebookDataClient,
 } from '#/lib/notebook-data'
+import { fetchShipment, shipmentReference } from '#/lib/shipments'
 import { paneKind } from '#/lib/workspace-state'
 
 export interface PeekFact {
@@ -542,6 +543,38 @@ async function readReview(
   }
 }
 
+async function readShipment(
+  client: DataClient,
+  ref: string,
+): Promise<PeekSummary | null> {
+  const row = await fetchShipment(client, ref)
+
+  if (!row) return null
+
+  const items = await client.list<{ id: string }>(
+    'shipment_items',
+    `?shipment_id=eq.${row.id}&select=id`,
+  )
+
+  return {
+    identifier: shipmentReference(row.number),
+    title: row.counterparty,
+    status:
+      row.status === 'received'
+        ? row.direction === 'outbound'
+          ? 'delivered'
+          : 'received'
+        : row.status,
+    facts: [
+      fact('Direction', row.direction === 'outbound' ? 'Sending' : 'Receiving'),
+      fact('Carrier', row.carrier),
+      row.expected_on ? fact('Expected', formatDate(row.expected_on)) : null,
+      fact('Items', items.length),
+      when('Created', row.created_at),
+    ].filter(present),
+  }
+}
+
 const READERS = new Map<
   string,
   (client: DataClient, ref: string) => Promise<PeekSummary | null>
@@ -555,6 +588,7 @@ const READERS = new Map<
   ['analysis', readAnalysis],
   ['project', readProject],
   ['instrument', readInstrument],
+  ['shipment', readShipment],
   ['sheet', readSheet],
   ['pipeline', readPipeline],
   ['model', readModel],

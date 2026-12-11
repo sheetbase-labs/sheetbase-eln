@@ -51,6 +51,7 @@ export const SEARCH_TYPE_OPTIONS: readonly SearchOption[] = [
   },
   { value: 'parser', label: t('projects.searchFilter.types.parser') },
   { value: 'person', label: t('projects.searchFilter.types.person') },
+  { value: 'shipment', label: t('projects.searchFilter.types.shipment') },
 ]
 
 const STATUS_VALUES = [

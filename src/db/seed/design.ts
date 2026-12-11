@@ -3051,6 +3051,12 @@ interface DesignDataset {
 const AMBR_FIELDS: ReadonlyArray<DesignDatasetField> = [
   { key: 'vessel', label: 'Vessel', logicalType: 'text', required: true },
   {
+    key: 'experiment',
+    label: 'Experiment',
+    logicalType: 'reference',
+    targetModelKey: 'experiment',
+  },
+  {
     key: 'day',
     label: 'Day',
     logicalType: 'integer',
@@ -3189,6 +3195,12 @@ const CLARIFICATION_FIELDS: ReadonlyArray<DesignDatasetField> = [
 
 const FILTRATION_FIELDS: ReadonlyArray<DesignDatasetField> = [
   { key: 'run', label: 'Run', logicalType: 'text', required: true },
+  {
+    key: 'experiment',
+    label: 'Experiment',
+    logicalType: 'reference',
+    targetModelKey: 'experiment',
+  },
   { key: 'time_min', label: 'Time', logicalType: 'integer', unit: 'min' },
   {
     key: 'pressure_bar',
@@ -3581,6 +3593,7 @@ export function ambrRows(): ReturnType<DesignDataset['rows']> {
 
       rows.push({
         vessel,
+        experiment: day <= 8 ? 'EXP-0117' : day <= 15 ? 'EXP-0119' : 'EXP-0121',
         day,
         time,
         vcd,
@@ -3732,6 +3745,7 @@ function clarificationRows(): ReturnType<DesignDataset['rows']> {
 function filtrationRows(count: number): ReturnType<DesignDataset['rows']> {
   return Array.from({ length: count }, (_, i) => ({
     run: `R-${String(i + 1).padStart(2, '0')}`,
+    experiment: 'EXP-0142',
     time_min: i * 5,
     pressure_bar: Number((0.8 + (i % 7) * 0.12).toFixed(2)),
     flow_lpm: Number((2 + (i % 5) * 0.25).toFixed(2)),
@@ -6051,6 +6065,8 @@ const DESIGN_STUDIES: ReadonlyArray<{
   endsOn: string
   home: string
   experiments: readonly string[]
+  /** The study's own milestones: title, due day, status. */
+  milestones: ReadonlyArray<readonly [string, string, string]>
 }> = [
   {
     title: 'AAV9 upstream to downstream transfer',
@@ -6060,6 +6076,11 @@ const DESIGN_STUDIES: ReadonlyArray<{
     endsOn: '2027-02-26',
     home: 'aav9-process-transfer',
     experiments: ['EXP-0138', 'EXP-0142'],
+    milestones: [
+      ['Transfection sweep complete', '2026-10-23', 'in_progress'],
+      ['Clarification screen read out', '2026-11-27', 'not_started'],
+      ['Transfer comparability report signed', '2027-02-12', 'not_started'],
+    ],
   },
   {
     title: 'Perfusion scale-down comparability',
@@ -6069,6 +6090,11 @@ const DESIGN_STUDIES: ReadonlyArray<{
     endsOn: '2027-01-29',
     home: 'ambr-250-perfusion-scale-down',
     experiments: ['EXP-0117', 'EXP-0119', 'EXP-0121'],
+    milestones: [
+      ['Qualification runs finished', '2026-09-22', 'completed'],
+      ['Feed optimisation decision', '2026-09-24', 'in_progress'],
+      ['Comparability summary written', '2026-12-18', 'not_started'],
+    ],
   },
   {
     title: 'LVV hold-time stability',
@@ -6078,6 +6104,11 @@ const DESIGN_STUDIES: ReadonlyArray<{
     endsOn: '2027-03-31',
     home: 'lvv-stability-2-8c',
     experiments: [],
+    milestones: [
+      ['Day 0 baseline titre', '2026-11-06', 'not_started'],
+      ['Day 28 pull', '2026-12-04', 'not_started'],
+      ['Stability report', '2027-03-24', 'not_started'],
+    ],
   },
 ]
 
@@ -6135,8 +6166,61 @@ async function seedDesignStudies(
           ])
         }
       }
+
+      await seedDesignStudyMilestones(client, workspaceId)
     },
   )
+}
+
+async function seedDesignStudyMilestones(
+  client: {
+    query: (
+      sql: string,
+      values?: unknown[],
+    ) => Promise<{ rows: Array<{ id: string }> }>
+  },
+  workspaceId: string,
+): Promise<void> {
+  for (const study of DESIGN_STUDIES) {
+    const found = await client.query(
+      "select id from api.records where workspace_id=$1 and kind='study' and title=$2 and deleted_at is null",
+      [workspaceId, study.title],
+    )
+
+    const studyId = found.rows.at(0)?.id
+
+    if (!studyId) continue
+
+    for (const [position, [title, due, status]] of study.milestones.entries()) {
+      const have = await client.query(
+        "select id from api.study_tasks where study_record_id=$1 and task_type='milestone' and title=$2",
+        [studyId, title],
+      )
+
+      if (have.rows.length > 0) continue
+
+      await client.query(
+        `select id from api.create_study_task(p_workspace_id=>$1,p_title=>$2,p_task_type=>'milestone',
+          p_status=>$3,p_due_at=>$4,p_timezone=>'Europe/London',p_position=>$5,
+          p_assignments=>$6::jsonb,p_study_record_id=>$7)`,
+        [
+          workspaceId,
+          title,
+          status,
+          `${due}T00:00:00+00:00`,
+          position,
+          JSON.stringify([
+            {
+              userId: DESIGN_USER_IDS.gareth,
+              displayName: 'Gareth P.',
+              role: 'assignee',
+            },
+          ]),
+          studyId,
+        ],
+      )
+    }
+  }
 }
 
 async function seedDesignMilestones(

@@ -83,7 +83,7 @@ export const COMPOUNDS: ReadonlyArray<{
 
 const LOTS: ReadonlyArray<{
   compound: number
-  fields: Record<string, string>
+  fields: Record<string, string | number>
 }> = [
   {
     compound: 3,
@@ -91,7 +91,7 @@ const LOTS: ReadonlyArray<{
       lot_number: 'QZ-004-A',
       supplier: 'In-house synthesis',
       amount: '250 mg',
-      purity_percent: '98.4',
+      purity_percent: 98.4,
       received_on: '2026-09-02',
     },
   },
@@ -101,7 +101,7 @@ const LOTS: ReadonlyArray<{
       lot_number: 'QZ-008-A',
       supplier: 'In-house synthesis',
       amount: '120 mg',
-      purity_percent: '99.1',
+      purity_percent: 99.1,
       received_on: '2026-09-10',
     },
   },
@@ -111,7 +111,7 @@ const LOTS: ReadonlyArray<{
       lot_number: 'QZ-010-A',
       supplier: 'Contract chemistry',
       amount: '1 g',
-      purity_percent: '97.6',
+      purity_percent: 97.6,
       received_on: '2026-09-16',
     },
   },
@@ -128,6 +128,7 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
 
   await withDesignClaims(db, GARETH, PROCESS, async (client) => {
     await client.query('begin')
+
     await client.query(
       'select api.create_starter_model($1,$2,$3,$4,$5::jsonb,false)',
       [
@@ -138,6 +139,7 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
         JSON.stringify(lot.fields),
       ],
     )
+
     await client.query(
       'select api.create_registry_model($1,$2,$3,$4,$5::jsonb,$6::text[],$7)',
       [
@@ -150,6 +152,7 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
         null,
       ],
     )
+
     await client.query('select api.set_registry_lot_kind($1,$2)', [
       compound.key,
       lot.key,
@@ -168,22 +171,23 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
           JSON.stringify({
             structure: molecule.toMolfile(),
             target: 'EGFR',
-            ic50_nm: String(c.ic50),
-            solubility_um: String(c.solubility),
+            ic50_nm: c.ic50,
+            solubility_um: c.solubility,
           }),
         ],
       )
       const id = made.rows[0]?.id
 
       if (!id) throw new Error(`compound not created: ${c.title}`)
+
       ids.push(id)
     }
 
     for (const l of LOTS) {
-      const parentId = ids[l.compound]
+      const parentId = ids.at(l.compound)
       const made = await client.query<{ id: string }>(
         `select id from api.create_model_record($1,$2,$3,'draft','{}'::text[],'{}'::jsonb,$4::jsonb)`,
-        [null, lot.key, l.fields.lot_number, JSON.stringify(l.fields)],
+        [null, lot.key, String(l.fields.lot_number), JSON.stringify(l.fields)],
       )
       const row = made.rows[0]
       const parent = await client.query<{ kind: string; identifier: string }>(
@@ -193,6 +197,7 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
 
       if (!row || !parentId)
         throw new Error(`lot not created: ${l.fields.lot_number}`)
+
       await client.query(
         `insert into api.record_links
            (source_record_id, target_record_id, target_kind, target_identifier,
@@ -208,6 +213,7 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
         ],
       )
     }
+
     await client.query('commit')
   })
 
@@ -218,6 +224,7 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
       (workspace_id, kind, field_name, plugin_key, type_id, created_by_user_id)
     values (${PROCESS}, ${compound.key}, 'structure', ${PLUGIN}, 'structure', ${GARETH})
     on conflict do nothing`)
+
   await db.execute(sql`
     insert into api.registry_sameness_rules
       (workspace_id, model_key, plugin_item, updated_by_user_id)

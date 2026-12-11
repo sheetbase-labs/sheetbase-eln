@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { core } from 'zod'
 
 import { withDesignClaims } from './claims'
+import { seedDemoWebhooks } from './design-demo-webhooks'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -27,6 +28,8 @@ export async function seedDesignPipelineTriggers(db: Db): Promise<void> {
     select ${PROCESS}, 'aav9-process-teams', 'Teams · #aav9-process',
            'https://example.webhook.office.com/aav9-process', '[]'::jsonb, 'active'
     where not exists (select 1 from api.webhook_subscriptions where workspace_id = ${PROCESS} and key = 'aav9-process-teams')`)
+
+  await seedDemoWebhooks(db)
 
   const { rows: subs } = await db.execute<{ id: string }>(
     sql`select id from api.webhook_subscriptions where workspace_id = ${PROCESS} and key = 'aav9-process-teams'`,

@@ -95,6 +95,9 @@ describe('CORE-06.2 canonical Notebook Sheet Instance blocks', () => {
     ).rows[0].result
     const instanceB = second.instance.id as string
     expect(instanceB).not.toBe(instanceA)
+    // New sheets are numbered within their notebook, not all "Notebook sheet".
+    expect(first.instance.name).toBe('Sheet 1')
+    expect(second.instance.name).toBe('Sheet 2')
     expect(second.block.payload.instanceId).toBe(instanceB)
 
     const shared = (

@@ -1486,14 +1486,26 @@ function NamedChartFrame({
   children: React.ReactNode
 }) {
   // A pinned snapshot never re-reads live data, so it doesn't look up the name.
-  const first = handle.provenance.frozen ? undefined : sources[0]?.datasetId
-  const names = useDatasetNames(first ? [first] : [])
+  const source = handle.provenance.frozen ? undefined : sources[0]
+
+  const sheetName = useSheetName(
+    source?.kind === 'sheet' ? source.datasetId : '',
+  )
+
+  const datasetId = source?.kind === 'sheet' ? undefined : source?.datasetId
+  const names = useDatasetNames(datasetId ? [datasetId] : [])
 
   return (
     <RepresentationFrame
       title={title}
       handle={handle}
-      sourceName={first ? names.data?.[first] : undefined}
+      sourceName={
+        source?.kind === 'sheet'
+          ? sheetName.data
+          : datasetId
+            ? names.data?.[datasetId]
+            : undefined
+      }
       actions={actions}
     >
       {children}
@@ -1502,14 +1514,38 @@ function NamedChartFrame({
 }
 
 interface ChartDatasetSource {
+  /** The dataset's id, or the sheet's id when `kind` is 'sheet'. */
   datasetId: string
+  kind?: 'sheet'
   versionId?: string
+}
+
+function useSheetName(sheetId: string) {
+  return useQuery({
+    queryKey: ['notebook', 'chart-sheet-name', sheetId] as const,
+    queryFn: async () => {
+      const rows = await notebookDataClient.list<{ name: string }>(
+        'sheet_instances',
+        `?select=name&id=eq.${encodeURIComponent(sheetId)}&limit=1`,
+      )
+
+      return rows.at(0)?.name
+    },
+    enabled: sheetId.length > 0,
+    staleTime: 60_000,
+  })
 }
 
 function chartSourcesFromSpec(spec: ChartSpec | null): ChartDatasetSource[] {
   return (spec?.datasets ?? [])
     .filter((d) => d.datasetId.length > 0)
-    .map((d) => ({ datasetId: d.datasetId }))
+    .map((d): ChartDatasetSource => {
+      const source: ChartDatasetSource = { datasetId: d.datasetId }
+
+      if (d.sourceKind === 'sheet') source.kind = 'sheet'
+
+      return source
+    })
 }
 
 function chartSourcesFromFrozen(
@@ -1544,9 +1580,11 @@ function ChartOpenDatasetActions({
               : source.datasetId
           }
           to={
-            source.versionId
-              ? datasetVersionPath(source.datasetId, source.versionId)
-              : datasetPath(source.datasetId)
+            source.kind === 'sheet'
+              ? sheetPath(source.datasetId)
+              : source.versionId
+                ? datasetVersionPath(source.datasetId, source.versionId)
+                : datasetPath(source.datasetId)
           }
           className="text-xs text-fg-muted underline underline-offset-2 hover:text-fg"
         >
@@ -1557,7 +1595,9 @@ function ChartOpenDatasetActions({
                   versionId: source.versionId.slice(0, 8),
                 })
               : t('notebook.blockPreview.datasetIndex', { index: index + 1 })
-            : t('notebook.blockPreview.openDataset')}
+            : source.kind === 'sheet'
+              ? t('notebook.blockPreview.openSheet')
+              : t('notebook.blockPreview.openDataset')}
         </Link>
       ))}
     </span>

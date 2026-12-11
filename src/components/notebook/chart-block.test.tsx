@@ -46,8 +46,18 @@ function renderWithQuery(ui: ReactNode) {
     },
   })
 
-  if (dataset)
+  if (dataset) {
     client.setQueryData([chartQueryKeys.dataset(TABLE_ID), 0, null], dataset)
+    client.setQueryData(
+      [chartQueryKeys.dataset(TABLE_ID), 0, null, 'sheet'],
+      dataset,
+    )
+  }
+
+  client.setQueryData(
+    ['notebook', 'chart-sheet-name', TABLE_ID],
+    'Titre readings',
+  )
   client.setQueryData(
     [
       ...chartQueryKeys.versionRows('22222222-2222-4222-8222-222222222222'),
@@ -179,6 +189,27 @@ describe('ChartBlockPreview — live resolution', () => {
     await waitFor(() => {
       expect(document.querySelector('[role="img"]')).toBeTruthy()
     })
+  })
+
+  it('names a charted sheet and links to it, never showing an id fragment', async () => {
+    mockOkDataset()
+    renderWithQuery(
+      <BlockPreview
+        block={makeBlock({
+          title: 'Stability curve',
+          spec: lineSpec({
+            datasets: [{ datasetId: TABLE_ID, sourceKind: 'sheet' }],
+          }),
+          frozen: null,
+        })}
+      />,
+    )
+
+    expect(await screen.findByText(/Titre readings/)).toBeTruthy()
+    expect(screen.queryByText(new RegExp(TABLE_ID.slice(0, 8)))).toBeNull()
+
+    const open = screen.getByRole('link', { name: 'Open sheet' })
+    expect(open.getAttribute('href')).toBe(`/sheets/${TABLE_ID}`)
   })
 
   it('renders a loading state while the dataset resolves', () => {

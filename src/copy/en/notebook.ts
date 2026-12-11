@@ -1235,6 +1235,7 @@ export const notebook = {
     datasetIndexVersionVersionid: 'Dataset {index} · version {versionId}',
     datasetIndex: 'Dataset {index}',
     openDataset: 'Open dataset',
+    openSheet: 'Open sheet',
     noPlateMapConfigured:
       'No plate map configured. Select this block to set dimensions and assign wells.',
     titlePlateMapSpec: '{title} — plate map spec is incomplete or unsupported.',

@@ -309,6 +309,34 @@ export function databaseStore(): RuntimeStore {
             eq(table.extensionId, extensionId),
           ),
         )
+
+      const [watch, reindex] = await Promise.all([
+        import('./environment-watch.server'),
+        import('./reindex.server'),
+      ])
+
+      watch.afterEnvironmentSaved(environment.state, workspaceId, extensionId, {
+        reindex: reindex.reindexInstalledPlugin,
+        watch: (workspace, extension) =>
+          watch.watchEnvironment(workspace, extension, {
+            reindex: reindex.reindexInstalledPlugin,
+            wait: (ms) => new Promise((done) => setTimeout(done, ms).unref()),
+            refresh: async (workspace2, extension2) => {
+              const store = databaseStore()
+              const row = await store.load(workspace2, extension2)
+
+              if (!row) return 'none'
+
+              const next = await refreshEnvironment(
+                { store, runner: runnerEnvironments },
+                workspace2,
+                row,
+              )
+
+              return next.row.environmentState
+            },
+          }),
+      })
     },
     async saveOverrides(workspaceId, extensionId, overrides) {
       const [{ db }, { and, eq }, { table }] = await Promise.all([

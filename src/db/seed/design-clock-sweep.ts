@@ -164,6 +164,16 @@ async function sweepTables(db: Db, at: string, shift: number): Promise<void> {
         EXECUTE format('UPDATE api.%I SET created_at = updated_at WHERE created_at > updated_at', r.tbl);
         EXECUTE format('ALTER TABLE api.%I ENABLE TRIGGER USER', r.tbl);
       END LOOP;
+
+      -- Deliveries queued while the seed ran are due now. The shift above
+      -- pushed their next try months ahead, so they would never be sent.
+      ALTER TABLE api.webhook_deliveries DISABLE TRIGGER USER;
+      UPDATE api.webhook_deliveries
+         SET next_attempt_at = now()
+       WHERE status IN ('pending', 'retrying')
+         AND created_at > event_cutoff
+         AND next_attempt_at > now();
+      ALTER TABLE api.webhook_deliveries ENABLE TRIGGER USER;
     END
     $sweep$`)
 }

@@ -41,6 +41,14 @@ describe('primaryCreate', () => {
     expect(primaryCreate('/models').kind).toBe('model')
   })
 
+  it('registers another entry of the same registry from the shared record page', () => {
+    const primary = primaryCreate('/records/rec-1', 'antibody')
+
+    expect(primary.kind).toBe('registry')
+    expect(primary.to).toBe('/models/antibody/records/new')
+    expect(primaryCreate('/records/rec-1').kind).toBe('experiment')
+  })
+
   it('hands a sample on to an experiment prefilled with it', () => {
     const primary = primaryCreate('/experiments/exp-1')
 

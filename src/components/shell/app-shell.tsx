@@ -77,6 +77,12 @@ import {
   useHasPageCreate,
   useRunPageCreate,
 } from './page-create'
+import { useWorkspaceRecordModel } from '#/components/models/models-data'
+import {
+  fetchRecord,
+  notebookDataClient,
+  notebookQueryKeys,
+} from '#/lib/notebook-data'
 import { primaryCreate } from './primary-create'
 import type { PrimaryCreate } from './primary-create'
 import { ShellFoldContext } from './shell-fold'
@@ -931,6 +937,21 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
   )
 }
 
+/** The registry model of the record open on the shared record page, if it is one. */
+function useOpenRegistryKind(pathname: string): string | null {
+  const recordId = /^\/records\/([^/]+)/.exec(pathname)?.[1] ?? ''
+
+  const record = useQuery({
+    queryKey: notebookQueryKeys.record(recordId),
+    queryFn: () => fetchRecord(notebookDataClient, recordId),
+    enabled: Boolean(recordId),
+  })
+
+  const model = useWorkspaceRecordModel(record.data?.kind ?? '')
+
+  return model.data?.is_registry ? (record.data?.kind ?? null) : null
+}
+
 function NewMenu({
   open,
   onOpenChange,
@@ -947,7 +968,8 @@ function NewMenu({
   })
 
   const search = createMenuSearch(pathname)
-  const primary = primaryCreate(pathname)
+  const registryKind = useOpenRegistryKind(pathname)
+  const primary = primaryCreate(pathname, registryKind)
 
   const href = useRouterState({ select: (state) => state.location.href })
   const previousHref = useRef(href)

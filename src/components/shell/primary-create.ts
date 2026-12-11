@@ -53,7 +53,15 @@ const SEGMENT_KIND = new Map<string, PrimaryKind>([
   ['datasets', 'importData'],
 ])
 
-export function primaryCreate(pathname: string): PrimaryCreate {
+/**
+ * `registryKind` is the model key of the record open at `/records/<id>` when
+ * that model is a registry: the shared record page carries no model in its
+ * address, so the shell reads it from the record and passes it in.
+ */
+export function primaryCreate(
+  pathname: string,
+  registryKind?: string | null,
+): PrimaryCreate {
   const [segment, id, inner] = pathname.split('/').filter(Boolean)
   const search = createMenuSearch(pathname)
 
@@ -63,6 +71,13 @@ export function primaryCreate(pathname: string): PrimaryCreate {
     return {
       ...describe('registry', search),
       to: `/models/${id}/records/new`,
+    }
+  }
+
+  if (segment === 'records' && id && registryKind) {
+    return {
+      ...describe('registry', search),
+      to: `/models/${registryKind}/records/new`,
     }
   }
 

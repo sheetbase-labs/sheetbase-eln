@@ -19,6 +19,20 @@ export function samlServiceProvider(baseUrl: string, config: SamlConfig) {
   }
 }
 
+/**
+ * Sheetbase does not sign its sign-in requests. Some providers (Keycloak's
+ * realm metadata, for one) advertise `WantAuthnRequestsSigned="true"` whether
+ * or not the client checks signatures, and the SAML library then refuses to
+ * start a sign-in at all. Say "false" so the sign-in starts; a provider that
+ * truly insists on signed requests rejects it with its own, clearer message.
+ */
+export function relaxSignedRequestFlag(metadata: string): string {
+  return metadata.replace(
+    /(WantAuthnRequestsSigned\s*=\s*)(["'])true\2/gi,
+    '$1$2false$2',
+  )
+}
+
 export type SamlAttributeValue = string | readonly unknown[] | null | undefined
 
 const samlAttribute = z.union([z.array(z.unknown()), z.string()])
@@ -65,7 +79,7 @@ export function samlPluginOptions(
     : mapping
 
   const idpMetadata = config.idpMetadata
-    ? { metadata: config.idpMetadata }
+    ? { metadata: relaxSignedRequestFlag(config.idpMetadata) }
     : {
         entityID: config.idpEntityId ?? '',
         cert: config.idpCert,

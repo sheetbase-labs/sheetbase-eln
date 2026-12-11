@@ -441,6 +441,11 @@ export function createAuth(database: typeof db = db, deps: AuthDeps = {}) {
                 message: 'That address is not one this sign-in speaks for.',
               })
             }
+
+            // The administrator named this domain as one the provider speaks
+            // for, so its addresses are verified. Without this a SAML account
+            // stayed unverified and could never join its workspace by domain.
+            return { data: { ...created, emailVerified: true } }
           },
 
           after: async (createdUser) => {

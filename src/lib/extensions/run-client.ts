@@ -146,7 +146,7 @@ const confirmationSchema = z.object({
   summary: z.string().nullable(),
 })
 
-const operationAnswerSchema = z.object({
+const operationAnswerSchema = z.looseObject({
   error: z.string().optional(),
   confirm: confirmationSchema.optional(),
   hostResults: z.array(z.json()).optional(),

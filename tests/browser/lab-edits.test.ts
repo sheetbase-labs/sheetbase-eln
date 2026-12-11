@@ -200,7 +200,8 @@ test('a shipment’s details are edited and a cleared field stays cleared', asyn
   await page.reload()
   await waitForHydration(page)
   await page.getByText(counterparty, { exact: true }).click()
-  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByRole('button', { name: 'More shipment actions' }).click()
+  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
 
   const dialog = page.getByRole('dialog')
   await dialog

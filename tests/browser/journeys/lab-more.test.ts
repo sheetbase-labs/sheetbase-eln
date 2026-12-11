@@ -63,7 +63,7 @@ test('LAB-J09 a reagent lot is received and the stock rises', async ({
   const dialog = page.getByRole('dialog', { name: 'Receive lot' })
   await pickRecord(
     page,
-    dialog.getByRole('button', { name: /^Lot/ }),
+    dialog.getByRole('button', { name: /^Material/ }),
     new RegExp(lotId),
   )
   await dialog.getByLabel(/^Quantity/).fill('1')

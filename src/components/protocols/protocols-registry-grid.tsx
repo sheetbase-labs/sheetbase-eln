@@ -113,7 +113,7 @@ export function useProtocolColumns({
         id: 'owner',
         accessorFn: (p) => ownerLabel(p.createdByUserId),
         header: t('library.protocols.protocolsRegistryGrid.owner'),
-        meta: { cellClassName: 'text-fg-muted' },
+        meta: { cellClassName: 'text-fg-muted', hideWhenUniform: true },
         cell: ({ row }) => (
           <Person
             name={ownerLabel(row.original.createdByUserId)}

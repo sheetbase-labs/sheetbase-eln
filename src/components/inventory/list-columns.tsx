@@ -57,6 +57,7 @@ export function ownerColumn<T extends RowData>(
     id: 'owner',
     header,
     size: 140,
+    meta: { hideWhenUniform: true },
     accessorFn: nameOf,
     cell: ({ row }) => {
       const name = nameOf(row.original)
@@ -82,6 +83,7 @@ export function updatedColumn<T extends RowData>(
     id: 'updated',
     header,
     size: 124,
+    meta: { hideWhenUniform: (row) => formatDate(read(row)) },
     accessorFn: (row) => read(row) ?? '',
     cell: ({ row }) => (
       <span className="text-fg-muted">{formatDate(read(row.original))}</span>

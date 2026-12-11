@@ -39,7 +39,7 @@ import { Checkbox } from '#/components/ui/checkbox'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 import type { BulkSelection } from './bulk-selection'
-import { compareCells, isBand } from './registry-grid-data'
+import { compareCells, isBand, uniformColumnIds } from './registry-grid-data'
 import type { RegistryColumn, RegistryRow } from './registry-grid-data'
 import {
   useLinkedRegistrySelection,
@@ -266,9 +266,17 @@ export function RegistryGrid<T extends RowData>({
   const sortable = sortableProp && sorting !== undefined && !grouped
   const hidden = view?.hidden
 
+  const uniform = useMemo(
+    () => uniformColumnIds(columns, rows),
+    [columns, rows],
+  )
+
   const columnVisibility = useMemo<ColumnVisibilityState>(
-    () => Object.fromEntries((hidden ?? []).map((id) => [id, false])),
-    [hidden],
+    () =>
+      Object.fromEntries(
+        [...(hidden ?? []), ...uniform].map((id) => [id, false]),
+      ),
+    [hidden, uniform],
   )
 
   const events = useRegistryEvents({
@@ -579,7 +587,7 @@ function RegistryTable<T extends RowData>({
             menu ? ' [&_th:last-child]:pr-11 max-md:[&_th:last-child]:pr-9' : ''
           }`,
           body:
-            '[&_td:has([data-band])]:z-40! [&_td:has([data-band])]:contain-none! [&_td:has([data-band])]:overflow-visible [&_td_a.mono]:text-fg [&_td]:border-border-subtle [&_tr:hover_td]:bg-row-hover [&_tr:active:not(:has([data-band]))_td]:bg-nav-selected [&_td]:h-[var(--grid-row-h,33px)] [&_td]:py-0 [&_td]:px-2.5 [&_td:first-child]:pl-6 max-md:[&_td:first-child]:pl-3 [&_td:last-child]:pr-6 max-md:[&_td:last-child]:pr-3' +
+            '[&_td:has([data-band])]:z-40! [&_td:has([data-band])]:contain-none! [&_td:has([data-band])]:overflow-visible [&_td_a.mono]:text-fg [&_td_a[data-record-link]]:text-fg [&_td]:border-border-subtle [&_tr:hover_td]:bg-row-hover [&_tr:active:not(:has([data-band]))_td]:bg-nav-selected [&_td]:h-[var(--grid-row-h,33px)] [&_td]:py-0 [&_td]:px-2.5 [&_td:first-child]:pl-6 max-md:[&_td:first-child]:pl-3 [&_td:last-child]:pr-6 max-md:[&_td:last-child]:pr-3' +
             (stableWidths
               ? ' [&_td]:overflow-hidden [&_td]:text-ellipsis'
               : ''),

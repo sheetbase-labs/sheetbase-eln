@@ -169,7 +169,7 @@ export function useFittedColumns({
 
   const visibility = useMemo(
     () =>
-      viewing || dropped.size > 0
+      viewing || dropped.size > 0 || Object.keys(hidden).length > 0
         ? {
             ...hidden,
             ...Object.fromEntries([...dropped].map((id) => [id, false])),

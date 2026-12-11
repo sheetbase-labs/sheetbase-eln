@@ -60,6 +60,10 @@ export interface DataGridColumnMeta<TData> {
   fillWidth?: boolean
 
   grow?: boolean
+
+  /** Drop the column while every row shows the same value: it says nothing. */
+  hideWhenUniform?:
+    boolean | ((row: TData) => string | number | boolean | null | undefined)
 }
 
 export const dataGridFeatures = tableFeatures({

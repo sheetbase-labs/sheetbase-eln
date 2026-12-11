@@ -855,6 +855,7 @@ export function useAddedFieldListColumns<T extends object>(
     const typeColumn: RegistryColumn<T> = {
       id: 'model_type',
       header: t('library.models.addedFields.type'),
+      meta: { hideWhenUniform: true },
       accessorFn: (row) =>
         typeForVersion(types, byId?.get(String(row[idField]))?.model_version_id)
           ?.name ?? model.name,

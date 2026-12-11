@@ -539,7 +539,7 @@ function useTemplateColumns({
         id: 'owner',
         header: t('library.templates.list.owner'),
         accessorFn: (item) => ownerName(item.createdByUserId),
-        meta: { cellClassName: 'text-fg-muted' },
+        meta: { cellClassName: 'text-fg-muted', hideWhenUniform: true },
         cell: ({ row }) => (
           <Person
             name={ownerName(row.original.createdByUserId)}

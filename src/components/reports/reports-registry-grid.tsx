@@ -88,7 +88,7 @@ export function useReportColumns({
         id: 'project',
         accessorFn: (r) => r.projectTitle ?? '',
         header: t('projects.reports.grid.project'),
-        meta: { cellClassName: 'text-fg-muted' },
+        meta: { cellClassName: 'text-fg-muted', hideWhenUniform: true },
         sortFn: (a, b) =>
           compareRegistryText(
             a.original.projectTitle ?? '',
@@ -123,7 +123,7 @@ export function useReportColumns({
         id: 'owner',
         accessorFn: (r) => ownerLabel(r.createdByUserId),
         header: t('projects.reports.grid.owner'),
-        meta: { cellClassName: 'text-fg-muted' },
+        meta: { cellClassName: 'text-fg-muted', hideWhenUniform: true },
         cell: ({ row }) => (
           <Person
             name={ownerLabel(row.original.createdByUserId)}

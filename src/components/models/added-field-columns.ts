@@ -21,6 +21,7 @@ export function addedFieldColumns<T extends object>(
       header: field.label,
       accessorFn: (row) => addedFieldSortValue(field, customFieldsOf(row)),
       meta: {
+        hideWhenUniform: true,
         exportValue: (row) =>
           addedFieldDisplay(field, customFieldsOf(row)?.[field.fieldName]),
       },

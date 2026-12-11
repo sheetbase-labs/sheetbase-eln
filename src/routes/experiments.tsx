@@ -931,6 +931,7 @@ function experimentColumns({
     {
       id: 'next',
       header: t('projects.experimentsList.columns.nextStep'),
+      meta: { hideWhenUniform: true },
       accessorFn: (e) => yourNextStep(e, userId),
       cell: ({ row }) => {
         const label = yourNextStep(row.original, userId)
@@ -943,6 +944,7 @@ function experimentColumns({
     {
       id: 'due',
       header: t('projects.experimentsList.columns.due'),
+      meta: { hideWhenUniform: true },
       accessorFn: (e) => e.plannedEnd ?? '',
       cell: ({ row }) => {
         const due = row.original.plannedEnd
@@ -983,6 +985,7 @@ function experimentColumns({
     {
       id: 'owner',
       header: t('projects.experimentsList.columns.owner'),
+      meta: { hideWhenUniform: true },
       accessorFn: (e) => e.owner,
       cell: ({ row }) => (
         <Person name={row.original.owner} userId={row.original.ownerId} />
@@ -991,6 +994,7 @@ function experimentColumns({
     {
       id: 'assignee',
       header: t('projects.experimentsList.columns.assignee'),
+      meta: { hideWhenUniform: true },
       accessorFn: (e) => e.assignee ?? undefined,
       cell: ({ row }) =>
         row.original.assignee ? (
@@ -1006,7 +1010,11 @@ function experimentColumns({
       id: 'updated',
       header: t('projects.experimentsList.columns.updated'),
       accessorFn: (e) => e.updatedAt,
-      meta: { headerClassName: 'text-right', cellClassName: 'text-right' },
+      meta: {
+        headerClassName: 'text-right',
+        cellClassName: 'text-right',
+        hideWhenUniform: (e) => formatListDate(e.updatedAt, now()),
+      },
       cell: ({ row }) => (
         <span className="text-fg-muted">
           {formatListDate(row.original.updatedAt, now())}

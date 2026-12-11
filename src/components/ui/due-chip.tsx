@@ -27,7 +27,9 @@ export function DueChip({
   const days = daysUntil(due, now.toISOString())
   const date = formatListDate(due, now)
 
-  if (done || days > 6) {
+  // Only what is late, due today or due tomorrow is worth words; further out
+  // the column reads as dates, the same as every other date in a list.
+  if (done || days > 1) {
     return <span className={cn('text-fg-muted', className)}>{date}</span>
   }
 

@@ -237,11 +237,8 @@ export function RetentionPanel({
       accessorFn: (row) => row.title,
       cell: ({ row }) => (
         <Link
-          to="/models/$modelId/records/$recordId"
-          params={{
-            modelId: row.original.kind,
-            recordId: row.original.record_id,
-          }}
+          to="/records/$recordId"
+          params={{ recordId: row.original.record_id }}
           className="text-link"
         >
           {row.original.title}

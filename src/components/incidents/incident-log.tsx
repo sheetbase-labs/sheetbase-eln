@@ -169,8 +169,8 @@ export function IncidentLog({
         accessorFn: (entry) => entry.title,
         cell: ({ row }) => (
           <Link
-            to="/models/$modelId/records/$recordId"
-            params={{ modelId: row.original.kind, recordId: row.original.id }}
+            to="/records/$recordId"
+            params={{ recordId: row.original.id }}
             className="truncate font-medium text-fg hover:underline"
             onClick={(event) => event.stopPropagation()}
           >
@@ -226,8 +226,8 @@ export function IncidentLog({
 
   const open = (entry: IncidentEntry) =>
     void navigate({
-      to: '/models/$modelId/records/$recordId',
-      params: { modelId: entry.kind, recordId: entry.id },
+      to: '/records/$recordId',
+      params: { recordId: entry.id },
     })
 
   function report() {

@@ -309,7 +309,7 @@ export async function fetchTypedObjects(
   type: ModelType,
 ): Promise<TypedObject[]> {
   if (!type.versionIds.length) return []
-  const { root, builtIn, host } = typeHost(types, type.key)
+  const { builtIn, host } = typeHost(types, type.key)
   const pins = `model_version_id=in.(${type.versionIds.join(',')})`
 
   if (host === 'project') {
@@ -363,7 +363,7 @@ export async function fetchTypedObjects(
     name: row.title,
     href: builtIn
       ? recordDestination(row.kind, row.id)
-      : `/models/${encodeURIComponent(root)}/records/${encodeURIComponent(row.id)}`,
+      : `/records/${encodeURIComponent(row.id)}`,
     customFields: pipelineJsonObjectSchema.parse(row.custom_fields ?? {}),
   }))
 }

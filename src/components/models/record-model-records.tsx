@@ -217,8 +217,8 @@ function useRecordList(modelKey: string) {
         accessorFn: (record) => record.title,
         cell: ({ row }) => (
           <Link
-            to="/models/$modelId/records/$recordId"
-            params={{ modelId: modelKey, recordId: row.original.id }}
+            to="/records/$recordId"
+            params={{ recordId: row.original.id }}
             className="text-link"
           >
             {row.original.title}

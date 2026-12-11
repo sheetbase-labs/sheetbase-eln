@@ -27,16 +27,14 @@ describe('recordKindName', () => {
     expect(humanise('cellLine')).toBe('Cell line')
   })
 
-  it('sends a record a lab model defines to the page that shows its fields', async () => {
+  it('sends a record a lab model defines to the shared record page', async () => {
     const client = createDataClient(() =>
       Promise.resolve(Response.json([{ key: 'construct', name: 'Construct' }])),
     )
 
     expect(recordDestination('construct', 'r1')).toBe('/records/r1')
     await loadRecordKindNames(client)
-    expect(recordDestination('construct', 'r1')).toBe(
-      '/models/construct/records/r1',
-    )
+    expect(recordDestination('construct', 'r1')).toBe('/records/r1')
     expect(recordDestination('sample', 'r1')).toBe('/samples/r1')
   })
 })

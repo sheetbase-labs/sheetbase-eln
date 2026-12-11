@@ -295,8 +295,8 @@ function useRegistryNavigation(
 
   const open = (entry: RegistryEntry) =>
     void navigate({
-      to: '/models/$modelId/records/$recordId',
-      params: { modelId: entry.kind, recordId: entry.id },
+      to: '/records/$recordId',
+      params: { recordId: entry.id },
     })
 
   function register() {
@@ -381,8 +381,8 @@ function registryColumns(
       size: 280,
       cell: ({ row }) => (
         <Link
-          to="/models/$modelId/records/$recordId"
-          params={{ modelId: row.original.kind, recordId: row.original.id }}
+          to="/records/$recordId"
+          params={{ recordId: row.original.id }}
           className="truncate font-medium text-fg hover:underline"
           onClick={(event) => event.stopPropagation()}
         >

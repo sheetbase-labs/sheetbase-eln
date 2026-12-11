@@ -571,8 +571,8 @@ export function RequestsPage({
 
   const open = (request: RequestRow) =>
     void navigate({
-      to: '/models/$modelId/records/$recordId',
-      params: { modelId: request.kind, recordId: request.id },
+      to: '/records/$recordId',
+      params: { recordId: request.id },
     })
 
   const noForms = formsQuery.isSuccess && forms.length === 0

@@ -6,6 +6,8 @@ import {
   formatCellValue,
   formatFileSize,
   formatMagnitude,
+  formatNumber,
+  formatScientific,
 } from './format-numbers'
 
 describe('formatCount', () => {
@@ -21,11 +23,15 @@ describe('formatCount', () => {
   })
 
   it('uses scientific notation for very large decimals', () => {
-    expect(formatCount(1234567.5)).toBe('1.23e6')
+    expect(formatCount(1234567.5)).toBe('1.23 × 10⁶')
+  })
+
+  it('uses scientific notation for whole numbers past a billion', () => {
+    expect(formatCount(4600000000000)).toBe('4.6 × 10¹²')
   })
 
   it('uses scientific notation for very small decimals', () => {
-    expect(formatCount(0.00042)).toBe('4.20e-4')
+    expect(formatCount(0.00042)).toBe('4.2 × 10⁻⁴')
   })
 
   it('formats moderate decimals with up to 3 significant digits', () => {
@@ -98,6 +104,31 @@ describe('formatFileSize', () => {
   it('returns an em dash for non-finite or negative values', () => {
     expect(formatFileSize(Number.NaN)).toBe('—')
     expect(formatFileSize(-1)).toBe('—')
+  })
+})
+
+describe('formatNumber', () => {
+  it('writes a large titre the way people read it', () => {
+    expect(formatNumber(4600000000000)).toBe('4.6 × 10¹²')
+    expect(formatNumber('4600000000000')).toBe('4.6 × 10¹²')
+    expect(formatNumber(1.234e-7)).toBe('1.23 × 10⁻⁷')
+  })
+
+  it('leaves everyday numbers and text as they were stored', () => {
+    expect(formatNumber(4200)).toBe('4200')
+    expect(formatNumber(15000000)).toBe('15000000')
+    expect(formatNumber('0.5')).toBe('0.5')
+    expect(formatNumber('HL-0934')).toBe('HL-0934')
+    expect(formatNumber('')).toBe('')
+  })
+})
+
+describe('formatScientific', () => {
+  it('trims trailing zeros and carries a rounded mantissa', () => {
+    expect(formatScientific(4.6e12)).toBe('4.6 × 10¹²')
+    expect(formatScientific(9.9996e7)).toBe('1 × 10⁸')
+    expect(formatScientific(-2.5e-9)).toBe('-2.5 × 10⁻⁹')
+    expect(formatScientific(123456, 4)).toBe('1.235 × 10⁵')
   })
 })
 

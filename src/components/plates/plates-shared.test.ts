@@ -16,8 +16,8 @@ describe('fmt', () => {
   })
 
   it('uses exponents for very large and very small values', () => {
-    expect(fmt(123456)).toBe('1.23e+5')
-    expect(fmt(0.0001234)).toBe('1.23e-4')
+    expect(fmt(123456)).toBe('1.23 × 10⁵')
+    expect(fmt(0.0001234)).toBe('1.23 × 10⁻⁴')
   })
 
   it('shows nothing for a missing value', () => {

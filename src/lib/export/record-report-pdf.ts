@@ -3,7 +3,7 @@ import type { PDFFont, PDFPage } from 'pdf-lib'
 import { z } from 'zod'
 
 import { safeText } from '#/lib/client-portal-pdf'
-import { formatMagnitude } from '#/lib/format-numbers'
+import { formatNumber } from '#/lib/format-numbers'
 import { drawFigure, figureHeight } from './figure-draw'
 import type { PdfFigure } from './chart-figure'
 import { frozenSheetGridFromEvidence } from '#/lib/frozen-sheet-grid'
@@ -132,7 +132,7 @@ const text = z
 function reportCell(raw: Cell): string {
   const n = z.number().safeParse(raw)
 
-  if (n.success) return formatMagnitude(n.data) ?? String(n.data)
+  if (n.success) return formatNumber(n.data)
 
   return text.parse(raw)
 }
@@ -154,7 +154,7 @@ function field(payload: Payload, key: string): string {
 function quantityText(raw: Cell): string {
   const n = z.number().safeParse(raw)
 
-  if (n.success) return formatMagnitude(n.data) ?? String(n.data)
+  if (n.success) return formatNumber(n.data)
 
   return text.parse(raw)
 }

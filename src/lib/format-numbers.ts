@@ -7,12 +7,11 @@ export function formatCount(value: number): string {
 
   if (value === 0) return '0'
 
-  if (Number.isInteger(value)) return value.toLocaleString('en-US')
   const abs = Math.abs(value)
 
-  if (abs >= 1e6 || abs < 1e-3) {
-    return value.toExponential(2).replace('e+', 'e').replace('e-0', 'e-')
-  }
+  if (Number.isInteger(value) && abs < 1e9) return value.toLocaleString('en-US')
+
+  if (abs >= 1e6 || abs < 1e-3) return formatScientific(value)
 
   if (abs >= 100) return value.toFixed(1)
 
@@ -67,12 +66,23 @@ export function formatMetricValue(raw: JsonValue | undefined): string {
   }
 }
 
-export function formatCellValue(raw: JsonValue | undefined): string {
+/**
+ * A cell value for display. `exact` keeps every digit ("750,000,000,000"),
+ * for places where two close values are compared side by side.
+ */
+export function formatCellValue(
+  raw: JsonValue | undefined,
+  options: { exact?: boolean } = {},
+): string {
   const value = decodeDisplayValue(raw)
 
   switch (value.kind) {
     case 'number':
-      return Number.isFinite(value.value) ? formatCount(value.value) : '—'
+      if (!Number.isFinite(value.value)) return '—'
+
+      return options.exact
+        ? value.value.toLocaleString('en-US', { maximumFractionDigits: 20 })
+        : formatCount(value.value)
     case 'text':
       return value.value
     case 'other':
@@ -110,6 +120,42 @@ const SUPERSCRIPT = new Map([
   ['9', '⁹'],
 ])
 
+/**
+ * The one way the app writes a number in scientific form: "4.6 × 10¹²",
+ * the mantissa to `significant` figures without trailing zeros.
+ */
+export function formatScientific(value: number, significant = 3): string {
+  if (!Number.isFinite(value)) return '—'
+
+  if (value === 0) return '0'
+
+  const [mantissa, exponent] = value
+    .toExponential(Math.max(significant - 1, 0))
+    .split('e')
+
+  const trimmed = mantissa.includes('.')
+    ? mantissa.replace(/\.?0+$/, '')
+    : mantissa
+
+  const power = String(Number(exponent))
+  const superscript = Array.from(power, (c) => SUPERSCRIPT.get(c) ?? c).join('')
+
+  return `${trimmed} × 10${superscript}`
+}
+
+/** Whether a number is big or small enough to be written in scientific form. */
+export function needsScientific(value: number): boolean {
+  if (!Number.isFinite(value) || value === 0) return false
+  const abs = Math.abs(value)
+
+  return abs >= 1e9 || abs < 1e-4
+}
+
+/**
+ * A stored number as people read it: plain digits for everyday sizes,
+ * "4.6 × 10¹²" for very large or very small ones. Numeric text is read as a
+ * number; other text comes back unchanged.
+ */
 const magnitudeValue = z.union([
   z.number(),
   z
@@ -125,18 +171,14 @@ export function formatMagnitude(
   const parsed = magnitudeValue.safeParse(raw)
   const numeric = parsed.success ? parsed.data : Number.NaN
 
-  if (!Number.isFinite(numeric) || numeric === 0) return undefined
-  const abs = Math.abs(numeric)
+  return needsScientific(numeric) ? formatScientific(numeric) : undefined
+}
 
-  if (abs < 1e9 && abs >= 1e-4) return undefined
-
-  const [mantissa, exponent] = numeric
-    .toExponential(2)
-    .replace(/\.?0+e/, 'e')
-    .split('e')
-
-  const power = String(Number(exponent))
-  const superscript = Array.from(power, (c) => SUPERSCRIPT.get(c) ?? c).join('')
-
-  return `${mantissa} × 10${superscript}`
+/**
+ * A stored number as people read it: plain digits for everyday sizes,
+ * "4.6 × 10¹²" for very large or very small ones. Numeric text is read as a
+ * number; other text comes back unchanged.
+ */
+export function formatNumber(value: number | string): string {
+  return formatMagnitude(value) ?? String(value)
 }

@@ -221,7 +221,7 @@ describe('registry scientific formatting', () => {
     )
     expect(
       formatRegistryValue(0.0000042, { kind: 'scientific', unit: 'µg/mL' }),
-    ).toBe('4.20e-6 µg/mL')
+    ).toBe('4.2 × 10⁻⁶ µg/mL')
     expect(formatRegistryValue(null, { kind: 'scientific' })).toBe('—')
   })
 })

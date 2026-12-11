@@ -9,7 +9,7 @@ import type {
 } from './sheetbase-grid'
 import { categoryCellDisplayText } from '#/lib/canonical-sheet-grid'
 import { selectableFieldOptions } from '#/lib/field-presentation'
-import { formatMagnitude } from '#/lib/format-numbers'
+import { formatMagnitude, formatNumber } from '#/lib/format-numbers'
 import { displayTimeOrDuration, formatDuration } from '#/lib/time-duration'
 import { personName } from '#/lib/well-person'
 import type { SheetPromoteLocalField } from './sheet-promote'
@@ -167,7 +167,7 @@ function withUnit(
   const numeric = number.success ? number.data : Number(stored.data)
 
   if (!Number.isFinite(numeric)) return undefined
-  const text = formatMagnitude(numeric) ?? String(numeric)
+  const text = formatNumber(numeric)
 
   return `${text} ${unit}`
 }

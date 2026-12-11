@@ -1,7 +1,7 @@
 import { degrees, rgb } from 'pdf-lib'
 import type { PDFFont, PDFPage } from 'pdf-lib'
 
-import { formatMagnitude } from '#/lib/format-numbers'
+import { formatNumber } from '#/lib/format-numbers'
 import { safeText } from '#/lib/client-portal-pdf'
 import type { PdfFigure } from './chart-figure'
 
@@ -88,7 +88,7 @@ function niceTicks(lo: number, hi: number, count = 4): number[] {
   return ticks
 }
 
-const tickText = (v: number) => formatMagnitude(v) ?? String(v)
+const tickText = (v: number) => formatNumber(v)
 
 export const FIGURE_HEIGHT = 200
 

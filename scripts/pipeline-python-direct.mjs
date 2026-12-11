@@ -31,6 +31,15 @@ export function directImage(
   return `direct/${'sheetbase-python'}@sha256:${createHash('sha256').update(version).digest('hex')}`
 }
 
+// What a job reports as its pinned runtime. The app only accepts a name@sha256
+// digest, so a job in a plugin's package environment gets a digest of the base
+// runtime and the environment together, not `image+environment`.
+export function directRuntime(image, environment) {
+  if (environment === undefined) return image
+
+  return `direct/sheetbase-python@sha256:${createHash('sha256').update(`${image}+${environment}`).digest('hex')}`
+}
+
 function run(
   command,
   args,
@@ -176,7 +185,10 @@ export async function runDirectJob(job, image, _command, context = {}) {
   validateJob(job)
   const limit = limitsOf(job)
 
-  if (job.runtime !== undefined && job.runtime !== image)
+  if (
+    job.runtime !== undefined &&
+    job.runtime !== directRuntime(image, job.environment)
+  )
     throw new RunnerError(
       'The pinned Python runtime is not available on this runner.',
       409,
@@ -257,7 +269,7 @@ export async function runDirectJob(job, image, _command, context = {}) {
       rows: result.rows,
       logs: result.logs,
       files: [],
-      runtime: job.environment ? `${image}+${job.environment}` : image,
+      runtime: directRuntime(image, job.environment),
       environment: result.environment,
     }
   } finally {

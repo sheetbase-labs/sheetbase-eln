@@ -197,7 +197,7 @@ function OpenConflict({
             ? rich('notebook.cellConflictPanel.bothOfYouChanged2', {
                 value: (
                   <span className="num text-fg">
-                    {formatCellValue(previousValue)}
+                    {formatCellValue(previousValue, { exact: true })}
                   </span>
                 ),
               })
@@ -218,7 +218,7 @@ function OpenConflict({
           value="remote"
           title={
             <span className="num font-semibold">
-              {formatCellValue(conflict.remote_value)}
+              {formatCellValue(conflict.remote_value, { exact: true })}
               {unit ? ` ${unit}` : ''}
             </span>
           }
@@ -234,7 +234,7 @@ function OpenConflict({
           value="local"
           title={
             <span className="num font-semibold">
-              {formatCellValue(conflict.local_value)}
+              {formatCellValue(conflict.local_value, { exact: true })}
               {unit ? ` ${unit}` : ''}
             </span>
           }
@@ -355,7 +355,7 @@ function ResolvedConflict({
 
       <div>
         <span className="num block font-semibold text-fg">
-          {formatCellValue(conflict.resolved_value)}
+          {formatCellValue(conflict.resolved_value, { exact: true })}
           {unit ? ` ${unit}` : ''}
         </span>
         <Muted>

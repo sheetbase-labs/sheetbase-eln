@@ -5,6 +5,7 @@ import type {
 } from '#/components/viz/plate-map'
 import type { Tone } from '#/components/ui/status'
 import { t } from '#/copy'
+import { formatScientific } from '#/lib/format-numbers'
 import type {
   AssayWell,
   PlateAnalysis,
@@ -46,8 +47,7 @@ export function fmt(value: number | null | undefined, digits = 3): string {
   if (value === 0) return '0'
   const abs = Math.abs(value)
 
-  if (abs >= 1e5 || abs < 1e-3)
-    return value.toExponential(Math.max(digits - 1, 1))
+  if (abs >= 1e5 || abs < 1e-3) return formatScientific(value, digits)
 
   const whole = Math.floor(abs).toString().length
 

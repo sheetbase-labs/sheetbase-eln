@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { formatMagnitude } from './format-numbers'
+import { formatNumber } from './format-numbers'
 import { composedRowKeySchema } from './sheet-instance'
 
 const jsonValue = z.json()
@@ -77,9 +77,7 @@ export function formatFrozenCell<Value>(value: Value): string {
   const number = numberValue.safeParse(value)
 
   if (number.success)
-    return Number.isFinite(number.data)
-      ? (formatMagnitude(number.data) ?? String(number.data))
-      : ''
+    return Number.isFinite(number.data) ? formatNumber(number.data) : ''
 
   const text = stringValue.safeParse(value)
 

@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { toStudyTask } from '#/lib/planner'
+import type { StudyTask, StudyTaskWire } from '#/lib/planner'
 
 const client = notebookDataClient
 
@@ -13,6 +15,10 @@ export const studyKeys = {
   projects: (id: string) => ['studies', 'projects', id] as const,
   experiments: (id: string) => ['studies', 'experiments', id] as const,
   snapshots: (id: string) => ['studies', 'snapshots', id] as const,
+  milestones: (id: string) => ['studies', 'milestones', id] as const,
+  milestoneRisks: ['studies', 'milestone-risks'] as const,
+  milestoneLinks: ['studies', 'milestone-links'] as const,
+  milestoneOwners: ['studies', 'milestone-owners'] as const,
 }
 
 interface StudyWire {
@@ -167,6 +173,7 @@ export interface StudyExperimentLink {
   experimentId: string
   identifier: string
   title: string
+  status: string
 }
 
 export async function fetchStudyExperiments(
@@ -174,16 +181,17 @@ export async function fetchStudyExperiments(
 ): Promise<StudyExperimentLink[]> {
   const rows = await client.list<{
     experiment_record_id: string
-    records: { identifier: string; title: string } | null
+    records: { identifier: string; title: string; status: string } | null
   }>(
     'study_experiments',
-    `?study_record_id=eq.${encodeURIComponent(studyId)}&order=created_at.asc&select=experiment_record_id,records!study_experiments_experiment_record_id_fkey(identifier,title)`,
+    `?study_record_id=eq.${encodeURIComponent(studyId)}&order=created_at.asc&select=experiment_record_id,records!study_experiments_experiment_record_id_fkey(identifier,title,status)`,
   )
 
   return rows.map((row) => ({
     experimentId: row.experiment_record_id,
     identifier: row.records?.identifier ?? '',
     title: row.records?.title ?? row.experiment_record_id,
+    status: row.records?.status ?? '',
   }))
 }
 
@@ -258,4 +266,24 @@ export function studyWindow(study: Pick<Study, 'startsOn' | 'endsOn'>): string {
   if (to) return t('studies.window.until', { date: to })
 
   return ''
+}
+
+/** A study's own milestones: planner tasks of type milestone filed under it. */
+export async function fetchStudyMilestones(
+  studyId: string,
+): Promise<StudyTask[]> {
+  const rows = await client.list<StudyTaskWire>(
+    'study_tasks',
+    `?study_record_id=eq.${encodeURIComponent(studyId)}&task_type=eq.milestone&order=due_at.asc,title`,
+  )
+
+  return rows.map((row) => toStudyTask(row))
+}
+
+export function useStudyMilestones(studyId: string) {
+  return useQuery({
+    queryKey: studyKeys.milestones(studyId),
+    queryFn: () => fetchStudyMilestones(studyId),
+    enabled: Boolean(studyId),
+  })
 }

@@ -65,4 +65,47 @@ export const studies = {
     noReason: 'No reason given',
     loadError: 'Couldn’t load this study.',
   },
+  tabs: {
+    milestones: 'Milestones',
+    results: 'Results',
+  },
+  milestones: {
+    tableLabel: 'Study milestones',
+    empty: {
+      title: 'No milestones yet',
+      body: 'A milestone is a date this study has to hit, such as the first run finished or the report signed.',
+    },
+    add: {
+      description: 'A date this study has to hit.',
+      namePlaceholder: 'e.g. All runs finished',
+    },
+    reopen: 'Reopen',
+    reopened: 'Milestone reopened',
+    reopenError: 'Couldn’t reopen it',
+    loadError: 'Couldn’t load the milestones.',
+    riskUnreadable:
+      'Couldn’t read risk right now, so milestones show as unknown.',
+    readOnly: 'You can read this study’s milestones but not change them.',
+    outsideWindow: 'Due after the study ends',
+  },
+  results: {
+    summary: {
+      one: '{count} result from {experiments}',
+      other: '{count} results from {experiments}',
+    },
+    experiments: {
+      one: '{count} experiment',
+      other: '{count} experiments',
+    },
+    noExperiments: {
+      title: 'No experiments in this study yet',
+      body: 'Results are the dataset rows that point at the study’s experiments. Add experiments on the Details tab to see theirs here.',
+    },
+    experimentRow: {
+      one: '{count} result',
+      other: '{count} results',
+    },
+    none: 'No results yet',
+    byExperiment: 'By experiment',
+  },
 } as const

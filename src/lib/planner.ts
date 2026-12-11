@@ -49,6 +49,8 @@ export interface StudyTaskWire {
   workspace_id: string
   workstream_id: string | null
   project_id: string | null
+  /** The study this task is filed under, if any. */
+  study_record_id?: string | null
   title: string
   description: string | null
   task_type: StudyTaskType
@@ -188,6 +190,8 @@ export interface StudyTask {
   workspaceId: string
   workstreamId: string | null
   projectId: string | null
+  /** The study this task is filed under, if any. */
+  studyRecordId?: string | null
   title: string
   description: string | null
   taskType: StudyTaskType
@@ -224,6 +228,7 @@ export interface StudyTaskInput {
   taskType?: StudyTaskType
   workstreamId?: string | null
   projectId?: string | null
+  studyRecordId?: string | null
   description?: string | null
   status?: StudyTaskStatus
   priority?: StudyTaskPriority
@@ -336,6 +341,7 @@ export function toStudyTask(
     workspaceId: task.workspace_id,
     workstreamId: task.workstream_id,
     projectId: task.project_id,
+    studyRecordId: task.study_record_id ?? null,
     title: task.title,
     description: task.description,
     taskType: task.task_type,
@@ -776,6 +782,7 @@ export async function createStudyTask(
     p_tags: input.tags ?? [],
     p_assignments: serializeAssignments(input.assignments),
     p_resources: serializeTaskResources(input.resources),
+    p_study_record_id: input.studyRecordId ?? null,
   })
 }
 

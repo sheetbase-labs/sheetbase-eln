@@ -21,6 +21,10 @@ import {
 import { useRegistryEntryControls } from '#/components/registry/registry-entry-controls'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
 import { StudyPanel } from '#/features/studies/study-panel'
+import { StudyMilestones } from '#/features/studies/study-milestones'
+import { StudyResults } from '#/features/studies/study-results'
+import { useStudy, useStudyMilestones } from '#/features/studies/study-data'
+import { useStudyResults } from '#/lib/record-results'
 import { RecordPage } from '#/components/record-page/record-page'
 import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 import {
@@ -148,11 +152,14 @@ function EmbeddedNotebook({
   )
 }
 
-function useOpeningTab(): RecordShellTab {
+function useOpeningTab(kind: string): RecordShellTab {
   const search = useRouterState({ select: (state) => state.location.search })
   const hash = useRouterState({ select: (state) => state.location.hash })
 
   const revision = 'revision' in search
+
+  if (kind === 'study' && (hash === 'milestones' || hash === 'results'))
+    return hash
 
   return revision || hash ? 'notebook' : 'details'
 }
@@ -164,7 +171,7 @@ function RecordShell({
   context: RecordRouteContext
   record: NotebookRecord
 }) {
-  const opening = useOpeningTab()
+  const opening = useOpeningTab(record.kind)
   const [tab, setTab] = useState<RecordShellTab>(opening)
   const model = useWorkspaceRecordModel(record.kind)
   const panels = useRecordPanelData(record.id)
@@ -172,6 +179,7 @@ function RecordShell({
   const canWrite = hasCapability(context.workspace?.role, 'record.create')
   const { userLabel } = useUserNames([record.createdByUserId])
   const modelFacts = useRecordHeaderFacts(record.kind, record.id)
+  const studyCounts = useStudyCounts(record)
 
   const registry = useRegistryEntryControls({
     record,
@@ -239,6 +247,7 @@ function RecordShell({
           sequences: panels.sequences.data?.length ?? 0,
           revisions: panels.revisions.data?.length ?? 0,
           signatures: panels.signatures.data?.length ?? 0,
+          study: studyCounts,
         })}
         side={
           onNotebook ? null : (
@@ -290,6 +299,49 @@ function RecordShell({
   )
 }
 
+function useStudyCounts(record: NotebookRecord) {
+  const studyId = record.kind === 'study' ? record.id : ''
+  const milestones = useStudyMilestones(studyId)
+  const results = useStudyResults(studyId || undefined)
+
+  if (!studyId) return undefined
+
+  return {
+    milestones: milestones.data?.length ?? 0,
+    results: results.data?.total ?? 0,
+  }
+}
+
+type StudyTab = 'details' | 'milestones' | 'results'
+
+const isStudyTab = (tab: RecordShellTab): tab is StudyTab =>
+  tab === 'details' || tab === 'milestones' || tab === 'results'
+
+/** A study's own tabs: its details, its milestones and its experiments' results. */
+function StudyShellBody({
+  tab,
+  record,
+  canWrite,
+}: {
+  tab: StudyTab
+  record: NotebookRecord
+  canWrite: boolean
+}) {
+  const study = useStudy(record.id)
+
+  if (tab === 'results') return <StudyResults studyId={record.id} />
+
+  if (tab === 'milestones')
+    return study.data ? (
+      <StudyMilestones
+        study={study.data}
+        editable={canWrite && !study.data.archivedAt}
+      />
+    ) : null
+
+  return <StudyPanel recordId={record.id} canWrite={canWrite} />
+}
+
 function recordShellStatus(
   record: NotebookRecord,
 ): NonNullable<Parameters<typeof RecordPage>[0]['status']> {
@@ -312,10 +364,11 @@ function RecordShellBody({
   canWrite: boolean
   panels: ReturnType<typeof useRecordPanelData>
 }) {
-  if (tab === 'details' && record.kind === 'study')
+  if (record.kind === 'study' && isStudyTab(tab))
     return (
-      <StudyPanel
-        recordId={record.id}
+      <StudyShellBody
+        tab={tab}
+        record={record}
         canWrite={canWrite && !record.lockedAt}
       />
     )
@@ -335,6 +388,9 @@ function RecordShellBody({
         <RecordHistoryTab recordId={record.id} />
       </div>
     )
+
+  // Milestones and Results are tabs of a study only.
+  if (tab === 'milestones' || tab === 'results') return null
 
   return (
     <div className="px-4 md:px-6">

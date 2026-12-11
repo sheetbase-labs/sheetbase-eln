@@ -258,7 +258,7 @@ function DatasetsList() {
               identifier={row.original.experimentId}
             />
           ) : (
-            <span className="mono">—</span>
+            <span>—</span>
           ),
       },
       {

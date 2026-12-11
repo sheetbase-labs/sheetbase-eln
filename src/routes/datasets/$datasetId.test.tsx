@@ -54,6 +54,8 @@ const previewFields = [
 ]
 
 let summaryExperimentId: string | null = null
+let summaryFails = false
+let summaryOverrides: Partial<typeof summaryWire> = {}
 
 let preview = {
   totalCount: 31,
@@ -69,8 +71,17 @@ const list = vi.fn(async (resource: string) => {
 })
 
 const rpc = vi.fn(async (name: string) => {
-  if (name === 'dataset_list_summary')
-    return [{ ...summaryWire, experiment_display_id: summaryExperimentId }]
+  if (name === 'dataset_list_summary') {
+    if (summaryFails) throw new Error('Failed to fetch')
+
+    return [
+      {
+        ...summaryWire,
+        experiment_display_id: summaryExperimentId,
+        ...summaryOverrides,
+      },
+    ]
+  }
 
   if (name === 'dataset_version_list') return []
 
@@ -143,6 +154,8 @@ beforeEach(() => {
   list.mockClear()
   rpc.mockClear()
   summaryExperimentId = null
+  summaryFails = false
+  summaryOverrides = {}
 })
 
 afterEach(async () => {
@@ -247,5 +260,31 @@ describe('dataset detail tab search parameter', () => {
         'No rows yet. Import a file or add rows in a sheet.',
       ),
     ).toBeTruthy()
+  })
+
+  it('does not call a dataset missing when the read failed', async () => {
+    summaryFails = true
+
+    renderRoute()
+    expect(await screen.findByText('Dataset couldn’t be loaded')).toBeTruthy()
+    expect(screen.queryByText('Dataset not found')).toBeNull()
+  })
+
+  it('colours a problem the same in the header and in Checks', async () => {
+    summaryOverrides = { issue_count: 1, out_of_range_count: 1 }
+
+    renderRoute()
+    await screen.findAllByText('1 out of range')
+
+    const dots = [
+      ...document.querySelectorAll('[data-slot="status"] > span[aria-hidden]'),
+    ]
+
+    expect(dots.length).toBeGreaterThanOrEqual(2)
+
+    for (const dot of dots) {
+      expect(dot.className).toContain('text-danger')
+      expect(dot.className).not.toContain('text-warning')
+    }
   })
 })

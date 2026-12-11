@@ -549,6 +549,7 @@ export const data = {
     datasets: 'Datasets',
     loadingDataset: 'Loading dataset…',
     datasetFound: 'Dataset not found',
+    datasetCouldLoaded: 'Dataset couldn’t be loaded',
     project: 'Project',
     datasetSchema: 'Dataset structure',
     owner: 'Owner',
@@ -630,6 +631,7 @@ export const data = {
   datasetOverview: {
     loadingDataset: 'Loading the dataset…',
     datasetFound: 'Dataset not found',
+    datasetCouldLoaded: 'The dataset couldn’t be loaded. Try again.',
     summary: 'Summary',
     issues: 'Issues',
     unresolvedValueFlagsFlags: 'No unresolved value flags.',
@@ -664,6 +666,7 @@ export const data = {
     none: 'None',
     lastImport: 'Last import',
     lastImportLine: '{when}, {count} rows, {result}',
+    lastImportNoRows: '{when}, {result}, no rows added',
     created: 'Created',
   },
   datasetRows: {
@@ -1831,6 +1834,7 @@ export const data = {
     tryStopped: 'Stopped at {step}.',
     showRows: 'Show rows',
     draftSection: 'Draft',
+    pipelineSection: 'Pipeline',
     draftSaved: 'Draft saved as version {version}, {when}.',
     runsKeepUsing: 'Runs keep using version {version} until you publish.',
     publishToRun: 'Publish it before it can run.',

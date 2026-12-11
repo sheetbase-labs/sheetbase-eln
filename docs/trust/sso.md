@@ -31,17 +31,23 @@ security reviewer reads first.
 - **One SAML provider per installation.** Providers are set in the environment,
   not added from the app. A lab with two identity providers cannot use SAML for
   both.
-- **No provider-started sign-in** (IdP-initiated) and **no single logout**.
-  People start from Sheetbase; signing out of the identity provider does not end
-  a Sheetbase session, which times out on its own.
+- **No provider-started sign-in** (IdP-initiated) and **no single logout from
+  the provider's side**. People start from Sheetbase; signing out of the
+  identity provider does not end a Sheetbase session, which times out on its
+  own. Signing out of Sheetbase does end an OpenID Connect session at the
+  provider too (SAML sign-out ends only the Sheetbase session).
 - **No SSO tile or app-gallery listing** with Entra, Okta or Google. The
   manual setup is a few minutes of copy and paste, but it is manual.
 - **Not tested against a live Entra ID or Okta tenant by us.** The SAML tests
   sign in through the running app with messages signed by a test provider, and
   refuse a response signed by someone else, replayed, unsolicited or expired.
-  SCIM is tested over HTTP against the app. Neither has run against a real
-  vendor's tenant, and the OIDC groups path in particular has not been run
-  against a real provider. A pilot lab's tenant is the honest test.
+  SCIM is tested over HTTP against the app. Every pull request also runs real
+  browser sign-ins, OpenID Connect and SAML, against a Keycloak server (first
+  sign-in, joining by domain, roles from groups, sign-out and back in, a
+  switched-off person, an address outside the domain, a suspended member). That
+  proves the protocol and account rules against a real provider, not each
+  vendor's own quirks: how Entra or Okta name the groups claim, or their
+  metadata. A pilot lab's tenant is the honest test.
 
 ## Setup checklist for a lab's IT team
 
@@ -59,6 +65,8 @@ security reviewer reads first.
 
 ## Evidence
 
+- `tests/sso/company-sign-in.test.ts`: the real-provider browser journey
+  (`playwright.sso.config.ts`, realm in `tests/sso/realm.json`).
 - `tests/db/auth-saml.test.ts` and `src/lib/saml-config.ts`: SAML configuration
   and the account rules (domain takeover, role from groups).
 - `tests/db/scim.test.ts`, `src/lib/scim.test.ts`, `src/lib/scim.server.test.ts`:

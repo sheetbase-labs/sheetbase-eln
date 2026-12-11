@@ -58,7 +58,7 @@ test('a scientist reaches Workflows only once the owner opens the setting, and e
   await expect(
     page
       .getByRole('navigation', { name: 'Settings sections' })
-      .getByRole('link', { name: 'Workflows' }),
+      .getByRole('link', { name: 'Record workflows' }),
   ).toBeVisible()
 
   await page.getByRole('button', { name: 'Workspace default' }).click()

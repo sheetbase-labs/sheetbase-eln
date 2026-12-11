@@ -3202,7 +3202,7 @@ export const settings = {
       'Where samples are kept: sites, rooms, freezers, shelves and boxes.',
     storageLabels: 'Storage and labels',
     releaseChecks: 'Release checks',
-    workflows: 'Workflows',
+    workflows: 'Sample workflows',
     storageLabelsSections: 'Storage and labels sections',
     storageLocations: 'Storage locations',
     labelTemplates: 'Label templates',

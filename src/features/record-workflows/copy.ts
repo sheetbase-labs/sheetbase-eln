@@ -52,7 +52,7 @@ export const copy = {
     },
   },
   page: {
-    title: 'Workflows',
+    title: 'Record workflows',
     intro:
       'The statuses a record moves through, and what has to happen before it is done. A kind follows the workspace default until you give it its own.',
     viewOnly:

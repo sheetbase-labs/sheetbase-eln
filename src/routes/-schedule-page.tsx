@@ -733,6 +733,7 @@ function ScheduleToolbar({
         defaultResourceId={bookedResourceId}
         defaultOpen={Boolean(bookedResourceId) || Boolean(experiment)}
         autoOpen={autoOpenBooking}
+        trigger={false}
         onAutoOpened={onBookingAutoOpened}
         defaultTitle={bookingTitle}
         experiment={

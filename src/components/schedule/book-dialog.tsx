@@ -55,6 +55,10 @@ export interface BookingDialogProps {
 
   /** Open once on request (the top-bar +), then say so. */
   autoOpen?: boolean
+
+  /** Show the button that opens the dialog. The schedule page leaves it to
+   * the top-bar +. */
+  trigger?: boolean
   onAutoOpened?: () => void
 
   defaultTitle?: string
@@ -82,6 +86,7 @@ export function BookDialog({
   defaultOpen,
   autoOpen,
   onAutoOpened,
+  trigger = true,
   defaultTitle,
   experiment,
   sampleOptions = [],
@@ -270,13 +275,15 @@ export function BookDialog({
         if (!next) onCancel?.()
       }}
     >
-      <Button
-        size="sm"
-        className="ml-2 max-md:ml-0 max-md:w-full"
-        onClick={() => changeOpen(true)}
-      >
-        {t('projects.bookInstrument.label')}
-      </Button>
+      {trigger ? (
+        <Button
+          size="sm"
+          className="ml-2 max-md:ml-0 max-md:w-full"
+          onClick={() => changeOpen(true)}
+        >
+          {t('projects.bookInstrument.label')}
+        </Button>
+      ) : null}
       <DialogContent className="w-[min(480px,calc(100vw-32px))]">
         <DialogHeader title={t('projects.bookDialog.title')} />
         <DialogBody>

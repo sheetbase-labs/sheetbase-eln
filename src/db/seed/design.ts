@@ -8398,6 +8398,8 @@ async function seedDesignWebhookDeliveries(
       },
     })
 
+  await seedDemoWebhooks(db)
+
   const deliveries: Array<{
     identifier: string
     version: number

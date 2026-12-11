@@ -152,6 +152,7 @@ function MaterialsList({
           searchQuery={search.q}
           tab={tab}
           onSolution={() => dialogs.setSolutionOpen(true)}
+          onReceive={() => dialogs.setReceiveOpen(true)}
         />
         {tab === 'orders' ? (
           <ReagentOrdersPanel
@@ -224,12 +225,8 @@ function MaterialsList({
         solutionOpen={dialogs.solutionOpen}
         onSolutionOpenChange={dialogs.setSolutionOpen}
         registerOpen={dialogs.registerOpen}
-        onReceiveLotOpenChange={(open) => {
-          if (open) return
-
-          dialogs.setRegisterOpen(false)
-          dialogs.setReceiveOpen(false)
-        }}
+        onRegisterOpenChange={dialogs.setRegisterOpen}
+        onReceiveOpenChange={dialogs.setReceiveOpen}
         registerBusy={actions.register.isPending}
         onRegister={(input) => actions.register.mutate(input)}
         replacementOpen={dialogs.replacementOpen}

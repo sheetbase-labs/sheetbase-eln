@@ -71,6 +71,7 @@ export function MaterialsHeader({
   searchQuery,
   tab,
   onSolution,
+  onReceive,
 }: {
   canWrite: boolean
   canPlaceOrders: boolean
@@ -81,6 +82,7 @@ export function MaterialsHeader({
   searchQuery: string | undefined
   tab: MaterialTab
   onSolution: () => void
+  onReceive: () => void
 }): React.ReactElement {
   return (
     <ListHeader
@@ -96,6 +98,13 @@ export function MaterialsHeader({
           />
           {canWrite ? (
             <>
+              <Button
+                className="max-md:hidden"
+                variant="secondary"
+                onClick={onReceive}
+              >
+                {t('library.materials.page.receiveLotTitle')}
+              </Button>
               <Button
                 className="max-md:hidden"
                 variant="secondary"
@@ -118,6 +127,9 @@ export function MaterialsHeader({
                   }
                 />
                 <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem onClick={onReceive}>
+                    {t('library.materials.page.receiveLotTitle')}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={onSolution}>
                     {t('library.materials.solution.action')}
                   </DropdownMenuItem>
@@ -201,7 +213,7 @@ export function MaterialsEmptyState({
   if (copy.action === 'register') {
     action = (
       <Button variant="primary" onClick={onRegister}>
-        {t('library.materials.page.registerLot')}
+        {t('library.materials.page.addMaterial')}
       </Button>
     )
   }

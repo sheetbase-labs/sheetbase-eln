@@ -652,11 +652,14 @@ export const library = {
       couldNotReceiveLot: 'Couldn’t receive lot',
       materials: 'Materials',
       scanLabel: 'Scan',
-      registerLot: 'Receive lot',
+      addMaterial: 'Add material',
+      newMaterialTitle: 'New material',
+      newMaterialHint:
+        'Add a reagent or consumable you hold, with its first lot.',
+      receiveLotHint: 'Add stock to a material you already hold.',
+      whichMaterial: 'Material',
       receiveLot: 'Receive stock',
       receiveLotTitle: 'Receive lot',
-      whichLot: 'Lot',
-      aNewLot: 'A new lot',
       lotChoice: '{id} · {name} · lot {lot}',
       materialLists: 'Material lists',
       filter: {
@@ -681,7 +684,7 @@ export const library = {
       noLots: 'No {toLowerCase} lots',
       searchLooksAtIdMaterial:
         'Search looks at ID, material, supplier, lot and location.',
-      registerAMaterialLotTo: 'Register a material lot to start the inventory.',
+      registerAMaterialLotTo: 'Add a material to start the inventory.',
       lotsAppearHereWhenTheir:
         'Lots appear here when their status or expiry puts them in this list.',
       clearSearch: 'Clear search',

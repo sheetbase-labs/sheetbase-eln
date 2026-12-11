@@ -332,6 +332,19 @@ describe('materials toolbar', () => {
 })
 
 describe('receive lot dialog', () => {
+  it('opens from the header on the selected material and does not offer a new one', async () => {
+    const user = userEvent.setup()
+    renderRoute()
+
+    await screen.findAllByText('MAT-0001')
+    await user.click(screen.getByRole('button', { name: 'Receive lot' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Receive lot' })
+
+    expect(within(dialog).queryByLabelText(/^Material \*/)).toBeNull()
+    expect(within(dialog).getByLabelText(/Quantity/)).toBeTruthy()
+    expect(within(dialog).queryByText('A new lot')).toBeNull()
+  })
+
   it('explains a refused receive with no quantity', async () => {
     const user = userEvent.setup()
     renderRoute()
@@ -471,8 +484,8 @@ describe('replacement lot dialog', () => {
   })
 })
 
-describe('registering a first lot', () => {
-  it('offers Register lot on an empty registry and creates the lot', async () => {
+describe('adding a material', () => {
+  it('offers Add material on an empty registry and creates the material', async () => {
     fixtures.reagents = []
     const user = userEvent.setup()
     renderRoute()
@@ -480,13 +493,15 @@ describe('registering a first lot', () => {
     expect(await screen.findByText('No lots in stock')).toBeTruthy()
 
     expect(screen.queryByRole('button', { name: 'Receive stock' })).toBeNull()
-    await user.click(screen.getAllByRole('button', { name: 'Receive lot' })[0])
-    const dialog = await screen.findByRole('dialog')
+    await user.click(screen.getByRole('button', { name: 'Add material' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New material' })
     await choose(user, /^Project/, 'Project A')
     await user.type(within(dialog).getByLabelText(/Material/), 'Sodium acetate')
     await user.type(within(dialog).getByLabelText(/Quantity/), '250')
     await user.type(within(dialog).getByLabelText(/Unit/), 'g')
-    await user.click(within(dialog).getByRole('button', { name: 'Register' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Add material' }),
+    )
 
     await waitFor(() =>
       expect(rpcNamed(activeClient, 'create_model_record')?.args).toMatchObject(
@@ -499,15 +514,17 @@ describe('registering a first lot', () => {
     )
   })
 
-  it('says why a lot cannot be registered without a name or quantity', async () => {
+  it('says why a material cannot be added without a name or quantity', async () => {
     fixtures.reagents = []
     const user = userEvent.setup()
     renderRoute()
 
     await screen.findByText('No lots in stock')
-    await user.click(screen.getAllByRole('button', { name: 'Receive lot' })[0])
-    const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Register' }))
+    await user.click(screen.getByRole('button', { name: 'Add material' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New material' })
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Add material' }),
+    )
 
     expect(rpcNamed(activeClient, 'create_model_record')).toBeUndefined()
     expect(within(dialog).getByText('Enter the material name.')).toBeTruthy()

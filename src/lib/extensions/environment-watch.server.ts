@@ -1,5 +1,3 @@
-import { logger } from '../logger'
-
 // A plugin's Python packages install in the background, and an indexed search
 // provider (Chemistry's structure search) finds nothing until its records are
 // indexed. Records saved before the packages were ready (a seeded demo, or a
@@ -26,6 +24,7 @@ export async function watchEnvironment(
 
   if (watching.has(key)) return
   watching.add(key)
+
   try {
     for (let tries = 0; tries < (deps.maxTries ?? 90); tries++) {
       await deps.wait(deps.everyMs ?? 20_000)
@@ -50,14 +49,12 @@ export function afterEnvironmentSaved(
   deps: {
     watch: (workspaceId: string, extensionId: string) => Promise<void>
     reindex: (workspaceId: string, extensionId: string) => Promise<void>
+    failed: (failure: Error) => void
   },
 ): void {
   if (state === 'building')
     void deps.watch(workspaceId, extensionId).catch(() => undefined)
+
   if (state === 'ready')
-    void deps.reindex(workspaceId, extensionId).catch((error: unknown) =>
-      logger.warn('plugin reindex after install failed', {
-        error: error instanceof Error ? error.message : String(error),
-      }),
-    )
+    void deps.reindex(workspaceId, extensionId).catch(deps.failed)
 }

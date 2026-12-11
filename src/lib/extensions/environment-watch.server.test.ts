@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../logger', () => ({ logger: { warn: vi.fn() } }))
-
 import {
   afterEnvironmentSaved,
   watchEnvironment,
@@ -12,7 +10,11 @@ describe('afterEnvironmentSaved', () => {
     const reindex = vi.fn(async () => undefined)
     const watch = vi.fn(async () => undefined)
 
-    afterEnvironmentSaved('ready', 'w1', 'e1', { reindex, watch })
+    afterEnvironmentSaved('ready', 'w1', 'e1', {
+      reindex,
+      watch,
+      failed: vi.fn(),
+    })
     expect(reindex).toHaveBeenCalledWith('w1', 'e1')
     expect(watch).not.toHaveBeenCalled()
   })
@@ -21,9 +23,21 @@ describe('afterEnvironmentSaved', () => {
     const reindex = vi.fn(async () => undefined)
     const watch = vi.fn(async () => undefined)
 
-    afterEnvironmentSaved('building', 'w1', 'e1', { reindex, watch })
-    afterEnvironmentSaved('failed', 'w1', 'e1', { reindex, watch })
-    afterEnvironmentSaved('none', 'w1', 'e1', { reindex, watch })
+    afterEnvironmentSaved('building', 'w1', 'e1', {
+      reindex,
+      watch,
+      failed: vi.fn(),
+    })
+    afterEnvironmentSaved('failed', 'w1', 'e1', {
+      reindex,
+      watch,
+      failed: vi.fn(),
+    })
+    afterEnvironmentSaved('none', 'w1', 'e1', {
+      reindex,
+      watch,
+      failed: vi.fn(),
+    })
     expect(watch).toHaveBeenCalledTimes(1)
     expect(reindex).not.toHaveBeenCalled()
   })
@@ -67,6 +81,7 @@ describe('watchEnvironment', () => {
 
   it('does not start a second watch for the same plugin', async () => {
     const refresh = vi.fn(async () => 'ready')
+
     let release = () => {}
     const gate = new Promise<void>((done) => {
       release = done

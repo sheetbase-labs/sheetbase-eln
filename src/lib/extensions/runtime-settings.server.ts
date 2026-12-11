@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { logger } from '../logger'
 import {
   getPythonEnvironment,
   requestPythonEnvironment,
@@ -316,6 +317,10 @@ export function databaseStore(): RuntimeStore {
       ])
 
       watch.afterEnvironmentSaved(environment.state, workspaceId, extensionId, {
+        failed: (failure) =>
+          logger.warn('plugin reindex after install failed', {
+            error: failure.message,
+          }),
         reindex: reindex.reindexInstalledPlugin,
         watch: (workspace, extension) =>
           watch.watchEnvironment(workspace, extension, {

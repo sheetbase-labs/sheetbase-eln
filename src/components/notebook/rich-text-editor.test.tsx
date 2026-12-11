@@ -94,3 +94,60 @@ it('keeps keyboard formatting inside the persisted rich-text contract', async ()
   expect(editor.querySelector('strong')?.textContent).toBe('Observation')
   expect(editor.querySelector('u')).toBeNull()
 })
+
+function slashEditor(onSlashCommand: (type: string) => void) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+
+  client.setQueryData([...extensionQueryKeys.extensions, 'points'], [])
+
+  render(
+    <QueryClientProvider client={client}>
+      <RichTextEditor
+        payload={{ doc: { type: 'doc', content: [{ type: 'paragraph' }] } }}
+        onChange={vi.fn()}
+        onBlur={vi.fn()}
+        onSlashCommand={onSlashCommand}
+      />
+    </QueryClientProvider>,
+  )
+}
+
+it('keeps the slash menu open while a two-word block name is typed', async () => {
+  const user = userEvent.setup()
+  slashEditor(vi.fn())
+  const editor = await screen.findByRole('textbox', { name: 'Text content' })
+
+  await user.click(editor)
+  await user.keyboard('/record reference')
+
+  expect(
+    await screen.findByRole('option', { name: /record reference/i }),
+  ).toBeTruthy()
+})
+
+it('closes the slash menu once a spaced query matches nothing', async () => {
+  const user = userEvent.setup()
+  slashEditor(vi.fn())
+  const editor = await screen.findByRole('textbox', { name: 'Text content' })
+
+  await user.click(editor)
+  await user.keyboard('/zzqx not a block')
+
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+})
+
+it('clears the typed command before a dialog block opens, so cancelling leaves no "/gate"', async () => {
+  const user = userEvent.setup()
+  const onSlashCommand = vi.fn()
+  slashEditor(onSlashCommand)
+  const editor = await screen.findByRole('textbox', { name: 'Text content' })
+
+  await user.click(editor)
+  await user.keyboard('/gate')
+  await user.keyboard('{Enter}')
+
+  expect(onSlashCommand).toHaveBeenCalledWith('gate')
+  expect(editor.textContent).toBe('')
+})

@@ -30,6 +30,7 @@ import type {
 } from '#/lib/blocks/rich-text-data'
 import { cn } from '#/lib/utils'
 import { colorForUser } from '#/lib/collaboration/provider'
+import { CALCULATOR_PICKER_TYPE } from '#/lib/blocks/declarations'
 import { SlashCommandMenu } from './slash-command-menu'
 import {
   AI_SLASH_TYPE,
@@ -49,6 +50,13 @@ import { fingerprint, liveFieldName, useLiveRichText } from './live-rich-text'
 import { useCommittedRef } from './use-committed-ref'
 
 const SLASH_MENU_MAX_HEIGHT = 416
+
+// Blocks that open a dialog first. The typed "/gate" must not stay in the
+// notebook if the dialog is cancelled.
+const DIALOG_SLASH_TYPES: ReadonlySet<string> = new Set([
+  'gate',
+  CALCULATOR_PICKER_TYPE,
+])
 
 function contentExtensions(live: boolean) {
   return [
@@ -532,6 +540,7 @@ function useNotebookTextEditing({
                   .setHeading({ level: 2 })
                   .run()
               } else {
+                if (DIALOG_SLASH_TYPES.has(selected.type)) removeSlashQuery(view)
                 replacingRef.current = true
                 cb.onSlashCommand?.(selected.type)
               }
@@ -782,6 +791,19 @@ function useNotebookTextEditing({
     setHasSelection(true)
   }
 
+  // A query may hold spaces ("record reference") while it still matches a block.
+  function slashQueryStillMatches(query: string) {
+    if (!query.includes(' ')) return true
+
+    return (
+      slashCommandFilterCount(
+        query,
+        aiLiveRef.current,
+        pluginOptionsRef.current,
+      ) > 0
+    )
+  }
+
   function checkSlashCommand(ed: typeof editor) {
     if (!ed) return
     const { $from } = ed.state.selection
@@ -793,7 +815,7 @@ function useNotebookTextEditing({
       textBefore.startsWith('/') &&
       $from.parentOffset >= 1 &&
       textAfter === '' &&
-      !textBefore.slice(1).includes(' ')
+      slashQueryStillMatches(textBefore.slice(1))
     ) {
       const query = textBefore.slice(1)
       setSlashMenu({ open: true, query, index: 0 })
@@ -823,6 +845,7 @@ function useNotebookTextEditing({
         editor.chain().focus().setHeading({ level: 2 }).run()
       }
     } else {
+      if (editor && DIALOG_SLASH_TYPES.has(type)) removeSlashQuery(editor.view)
       replacingRef.current = true
       cbRef.current.onSlashCommand?.(type)
     }

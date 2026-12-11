@@ -2845,6 +2845,7 @@ export const data = {
     editable: 'editable',
     loadingRepresentation: 'Loading representation…',
     datasetVersion: 'Dataset version {slice}',
+    sourceFallback: 'Dataset',
   },
   snapshotSourceBanner: {
     useLiveData: 'Use live data',

@@ -28,7 +28,9 @@ function DatasetOverview() {
         <Muted>
           {summaries.isLoading
             ? t('data.datasetOverview.loadingDataset')
-            : t('data.datasetOverview.datasetFound')}
+            : summaries.isError
+              ? t('data.datasetOverview.datasetCouldLoaded')
+              : t('data.datasetOverview.datasetFound')}
         </Muted>
       </div>
     )

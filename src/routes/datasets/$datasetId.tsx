@@ -603,7 +603,9 @@ function DatasetUnavailable({
         title={
           summaries.isLoading
             ? t('data.datasetPage.loadingDataset')
-            : t('data.datasetPage.datasetFound')
+            : summaries.isError
+              ? t('data.datasetPage.datasetCouldLoaded')
+              : t('data.datasetPage.datasetFound')
         }
       />
       <RecordUnavailable

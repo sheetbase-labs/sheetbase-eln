@@ -372,7 +372,13 @@ function DraftSection() {
   )
 
   return (
-    <InspectorSection title={t('data.stepList.draftSection')}>
+    <InspectorSection
+      title={
+        draft || editor.dirty || current?.lifecycle !== 'published'
+          ? t('data.stepList.draftSection')
+          : t('data.stepList.pipelineSection')
+      }
+    >
       {/* With no draft and nothing changed there is nothing to say about
           one: the header already names the published version. */}
       {draft || editor.dirty || current?.lifecycle !== 'published' ? (

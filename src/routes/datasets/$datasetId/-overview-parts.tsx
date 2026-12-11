@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { DatasetIssueActions } from '#/components/datasets/dataset-inspector'
 import { RecordLinkValue } from '#/components/datasets/record-link-value'
 import { toDatasetImportRow } from '#/components/datasets/dataset-import-row'
+import { datasetValidation } from '#/components/datasets/datasets-data'
 import type { DatasetListRow } from '#/components/datasets/datasets-data'
 import { formatDatasetValue } from '#/components/datasets/value-action-presentation'
 import { usePersonNames } from '#/components/models/person-names'
@@ -179,35 +180,50 @@ export function DatasetChecks({ dataset }: { dataset: DatasetListRow }) {
   const last = imports.data?.at(0)
   const lastRow = last ? toDatasetImportRow(last) : null
 
+  // The header colours the problem from datasetValidation; the checks use the
+  // same tone so one problem is never red in one place and amber in another.
+  const checkTone = datasetValidation(dataset).tone
+
   const items: [React.ReactNode, React.ReactNode][] = [
     [
       t('data.datasetOverview.valueFlags'),
       dataset.issues ? (
-        <Status tone="warn">{dataset.issues}</Status>
+        <Status tone={checkTone}>{dataset.issues}</Status>
       ) : (
         t('data.datasetOverview.noneOpen')
       ),
     ],
     [
       t('data.datasetOverview.outOfLimits'),
-      dataset.outOfRange || t('data.datasetOverview.none'),
+      dataset.outOfRange ? (
+        <Status tone={checkTone}>{dataset.outOfRange}</Status>
+      ) : (
+        t('data.datasetOverview.none')
+      ),
     ],
     [
       t('data.datasetOverview.missingUnits'),
-      dataset.missingUnitFields.length
-        ? dataset.missingUnitFields.join(', ')
-        : t('data.datasetOverview.none'),
+      dataset.missingUnitFields.length ? (
+        <Status tone={checkTone}>{dataset.missingUnitFields.join(', ')}</Status>
+      ) : (
+        t('data.datasetOverview.none')
+      ),
     ],
   ]
 
   if (lastRow)
     items.push([
       t('data.datasetOverview.lastImport'),
-      t('data.datasetOverview.lastImportLine', {
-        when: lastRow.when,
-        count: lastRow.rows,
-        result: lastRow.result.label,
-      }),
+      lastRow.rows > 0
+        ? t('data.datasetOverview.lastImportLine', {
+            when: lastRow.when,
+            count: lastRow.rows,
+            result: lastRow.result.label,
+          })
+        : t('data.datasetOverview.lastImportNoRows', {
+            when: lastRow.when,
+            result: lastRow.result.label,
+          }),
     ])
 
   return (

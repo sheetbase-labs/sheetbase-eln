@@ -18,6 +18,7 @@ import {
   RecordMainActionsSlot,
   useOfferedRecordActions,
 } from '#/components/notebook/record-actions'
+import { useRegistryEntryControls } from '#/components/registry/registry-entry-controls'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
 import { StudyPanel } from '#/features/studies/study-panel'
 import { RecordPage } from '#/components/record-page/record-page'
@@ -172,6 +173,20 @@ function RecordShell({
   const { userLabel } = useUserNames([record.createdByUserId])
   const modelFacts = useRecordHeaderFacts(record.kind, record.id)
 
+  const registry = useRegistryEntryControls({
+    record,
+    isRegistry: Boolean(model.data?.is_registry),
+    canWrite,
+    moreItems: offered.length ? <RecordActionItems actions={offered} /> : null,
+    otherStateLine: record.lockedAt ? (
+      <RecordLockedLine
+        recordId={record.id}
+        lockedAt={record.lockedAt}
+        canAmend={canWrite && !record.archivedAt}
+      />
+    ) : null,
+  })
+
   const project = useQuery({
     queryKey: notebookQueryKeys.project(record.projectId ?? 'none'),
     queryFn: () => fetchProject(notebookDataClient, record.projectId!),
@@ -182,99 +197,96 @@ function RecordShell({
   const onNotebook = tab === 'notebook'
 
   return (
-    <RecordPage
-      recordId={record.id}
-      aliasRecordId={record.id}
-      trail={[
-        {
-          label: modelName,
-          link: {
-            to: '/models/$modelId/records',
-            params: { modelId: record.kind },
+    <>
+      <RecordPage
+        recordId={record.id}
+        aliasRecordId={record.id}
+        trail={[
+          {
+            label: modelName,
+            link: {
+              to: '/models/$modelId/records',
+              params: { modelId: record.kind },
+            },
           },
-        },
-        { label: record.identifier, mono: true },
-      ]}
-      title={record.title}
-      identifier={record.identifier}
-      status={recordShellStatus(record)}
-      statusSlot={<WorkflowStatusControl record={record} canWrite={canWrite} />}
-      facts={recordShellFacts({
-        record,
-        projectTitle: project.data?.title ?? null,
-        ownerName: userLabel(record.createdByUserId),
-        modelFacts,
-      })}
-      actions={
-        <>
-          <FavouriteToggle kind="record" objectId={record.id} />
-          <RecordMainActionsSlot />
-        </>
-      }
-      moreLabel={t('notebook.recordPage.moreRecordActions')}
-      more={offered.length ? <RecordActionItems actions={offered} /> : null}
-      stateLine={
-        record.lockedAt ? (
-          <RecordLockedLine
-            recordId={record.id}
-            lockedAt={record.lockedAt}
-            canAmend={canWrite && !record.archivedAt}
-          />
-        ) : null
-      }
-      tabs={recordShellTabs({
-        tab,
-        onTab: setTab,
-        links: panels.links.data?.length ?? 0,
-        sequences: panels.sequences.data?.length ?? 0,
-        revisions: panels.revisions.data?.length ?? 0,
-        signatures: panels.signatures.data?.length ?? 0,
-      })}
-      side={
-        onNotebook ? null : (
+          { label: record.identifier, mono: true },
+        ]}
+        title={record.title}
+        identifier={record.identifier}
+        status={recordShellStatus(record)}
+        statusSlot={
+          <WorkflowStatusControl record={record} canWrite={canWrite} />
+        }
+        facts={recordShellFacts({
+          record,
+          projectTitle: project.data?.title ?? null,
+          ownerName: userLabel(record.createdByUserId),
+          modelFacts,
+        })}
+        actions={
           <>
-            <RecordProperties
-              items={[
-                {
-                  label: t('notebook.recordPage.createdField'),
-                  value: formatDate(record.createdAt, { time: true }),
-                },
-              ]}
-            />
-            <RecordLinks id={record.id} />
-            <RecordActivity
-              recordId={record.id}
-              onShowHistory={() => setTab('history')}
-            />
+            <FavouriteToggle kind="record" objectId={record.id} />
+            <RecordMainActionsSlot />
           </>
-        )
-      }
-      flush={!onNotebook}
-      fill={onNotebook}
-    >
-      {/* The notebook is kept, hidden, on the other tabs: it owns the
-          header's Submit, Sign and ⋯ actions and the dialogs they open. */}
-      <div
-        className={cn('flex min-h-0 min-w-0 flex-1', !onNotebook && 'hidden')}
+        }
+        moreLabel={t('notebook.recordPage.moreRecordActions')}
+        more={registry.more}
+        stateLine={registry.stateLine}
+        tabs={recordShellTabs({
+          tab,
+          onTab: setTab,
+          links: panels.links.data?.length ?? 0,
+          sequences: panels.sequences.data?.length ?? 0,
+          revisions: panels.revisions.data?.length ?? 0,
+          signatures: panels.signatures.data?.length ?? 0,
+        })}
+        side={
+          onNotebook ? null : (
+            <>
+              <RecordProperties
+                items={[
+                  {
+                    label: t('notebook.recordPage.createdField'),
+                    value: formatDate(record.createdAt, { time: true }),
+                  },
+                ]}
+              />
+              <RecordLinks id={record.id} />
+              <RecordActivity
+                recordId={record.id}
+                onShowHistory={() => setTab('history')}
+              />
+            </>
+          )
+        }
+        flush={!onNotebook}
+        fill={onNotebook}
       >
-        <EmbeddedNotebook
-          context={context}
-          recordId={record.id}
-          show={onNotebook}
-        />
-      </div>
-      {onNotebook ? null : (
-        <div className="flex min-w-0 flex-1 flex-col">
-          <RecordShellBody
-            tab={tab}
-            record={record}
-            role={context.workspace?.role ?? null}
-            canWrite={canWrite}
-            panels={panels}
+        {/* The notebook is kept, hidden, on the other tabs: it owns the
+          header's Submit, Sign and ⋯ actions and the dialogs they open. */}
+        <div
+          className={cn('flex min-h-0 min-w-0 flex-1', !onNotebook && 'hidden')}
+        >
+          <EmbeddedNotebook
+            context={context}
+            recordId={record.id}
+            show={onNotebook}
           />
         </div>
-      )}
-    </RecordPage>
+        {onNotebook ? null : (
+          <div className="flex min-w-0 flex-1 flex-col">
+            <RecordShellBody
+              tab={tab}
+              record={record}
+              role={context.workspace?.role ?? null}
+              canWrite={canWrite}
+              panels={panels}
+            />
+          </div>
+        )}
+      </RecordPage>
+      {registry.dialog}
+    </>
   )
 }
 

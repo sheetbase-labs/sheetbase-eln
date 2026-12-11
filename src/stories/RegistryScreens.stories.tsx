@@ -9,7 +9,7 @@ import {
 import type { ReadSequence } from '#/components/registry/registry-form'
 import {
   RegistryLineage,
-  RegistryRetireButton,
+  RegistryRetireDialog,
 } from '#/components/registry/registry-lineage'
 import { RegistryList } from '#/components/registry/registry-list'
 import { PluginTable } from '#/components/extensions/plugin-table'
@@ -185,29 +185,16 @@ export const LineageNoParents: Story = {
   ),
 }
 
-export const RetireButton: Story = {
+export const RetireDialog: Story = {
   parameters: { layout: 'centered' },
   render: () => (
     <QueryClientProvider client={client}>
-      <RegistryRetireButton
+      <RegistryRetireDialog
         recordId="e2"
         identifier="CON-0002"
-        retired={false}
         metadataVersion={1}
-      />
-    </QueryClientProvider>
-  ),
-}
-
-export const RetiredEntryButton: Story = {
-  parameters: { layout: 'centered' },
-  render: () => (
-    <QueryClientProvider client={client}>
-      <RegistryRetireButton
-        recordId="e5"
-        identifier="CL-0002"
-        retired
-        metadataVersion={2}
+        open
+        onOpenChange={() => undefined}
       />
     </QueryClientProvider>
   ),
@@ -229,7 +216,6 @@ function Duplicate({ list }: { list: DuplicateMatch[] }) {
   return (
     <div className="w-[520px] max-w-full">
       <DuplicateNotice
-        modelKey="construct"
         matches={list}
         acknowledged={acknowledged}
         onAcknowledge={setAcknowledged}

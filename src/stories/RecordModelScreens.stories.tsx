@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { RecordModelNew } from '#/components/models/record-model-new'
-import { RecordModelRecord } from '#/components/models/record-model-record'
+import { RecordModelDetails } from '#/components/models/record-model-record'
 import { RecordModelRecords } from '#/components/models/record-model-records'
 import {
   recordModelDetailQueryKeys,
@@ -539,7 +539,9 @@ export const NewRecordBlockedByRules: Story = {
 
 export const Record: Story = {
   decorators: [provider(recordSeeds)],
-  render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
+  render: () => (
+    <RecordModelDetails modelKey={MODEL_KEY} recordId={RECORD_ID} />
+  ),
 }
 
 export const RecordNoHistory: Story = {
@@ -552,47 +554,14 @@ export const RecordNoHistory: Story = {
       { key: recordModelDetailQueryKeys.timeline(RECORD_ID), value: [] },
     ]),
   ],
-  render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
+  render: () => (
+    <RecordModelDetails modelKey={MODEL_KEY} recordId={RECORD_ID} />
+  ),
 }
 
 export const RecordLoading: Story = {
   decorators: [provider([], [{ keys: recordReads, read: 'pending' }])],
-  render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
-}
-
-export const RecordNotFound: Story = {
-  decorators: [
-    provider([
-      ...modelSeeds,
-      ...fieldSeeds,
-      { key: recordModelDetailQueryKeys.record(RECORD_ID), value: null },
-
-      { key: recordModelDetailQueryKeys.usedBy(RECORD_ID), value: [] },
-      { key: recordModelDetailQueryKeys.timeline(RECORD_ID), value: [] },
-    ]),
-  ],
-  render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
-}
-
-export const RecordHistoryFailed: Story = {
-  decorators: [
-    provider(
-      [
-        ...modelSeeds,
-        ...fieldSeeds,
-        {
-          key: recordModelDetailQueryKeys.record(RECORD_ID),
-          value: records[0],
-        },
-        { key: recordModelDetailQueryKeys.usedBy(RECORD_ID), value: usedBy },
-      ],
-      [
-        {
-          keys: [recordModelDetailQueryKeys.timeline(RECORD_ID)],
-          read: 'error',
-        },
-      ],
-    ),
-  ],
-  render: () => <RecordModelRecord modelKey={MODEL_KEY} recordId={RECORD_ID} />,
+  render: () => (
+    <RecordModelDetails modelKey={MODEL_KEY} recordId={RECORD_ID} />
+  ),
 }

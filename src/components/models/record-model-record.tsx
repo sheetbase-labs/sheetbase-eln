@@ -6,15 +6,11 @@ import {
   usePluginPoints,
 } from '#/components/extensions/use-plugin-points'
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
-import { EmptyState } from '#/components/ui/empty-state'
-import { DescriptionList, PageHeader, Section } from '#/components/ui/layout'
-import { Status } from '#/components/ui/status'
+import { DescriptionList, Section } from '#/components/ui/layout'
 import { SpecVerdictBadge } from '#/components/results/spec-verdict'
 import { describeLimits, useRecordQuality } from '#/lib/result-quality'
-import { RecordHistoryTimeline } from '#/components/audit/record-history-timeline'
 import { pickerStatus } from '#/components/record-picker/record-picker-data'
 import { formatDate, notebookDataClient } from '#/lib/notebook-data'
 import { typeForVersion } from '#/lib/model-subtypes'
@@ -34,10 +30,7 @@ import {
 import { RecordModelEditDialog } from './record-model-edit-dialog'
 import { rich, t } from '#/copy'
 import { hasCapability } from '#/lib/capability'
-import {
-  RegistryLineage,
-  RegistryRetireButton,
-} from '#/components/registry/registry-lineage'
+import { RegistryLineage } from '#/components/registry/registry-lineage'
 
 function fieldSections(fields: ModelFieldDefinition[]) {
   const groups = new Map<string, ModelFieldDefinition[]>()
@@ -178,50 +171,6 @@ function useRecordPage({
 
 type RecordPage = ReturnType<typeof useRecordPage>
 
-export function RecordModelRecord(props: {
-  modelKey: string
-  recordId: string
-  role?: string | null
-}) {
-  const page = useRecordPage(props)
-  const { modelKey, recordQuery, record } = page
-
-  if (!recordQuery.isLoading && (!record || record.kind !== modelKey)) {
-    return (
-      <div className="px-4 py-6 md:px-6">
-        <EmptyState
-          icon="table"
-          title={t('library.models.recordModelRecord.recordNotFound')}
-          description={t(
-            'library.models.recordModelRecord.thisRecordIsNotVisible',
-          )}
-          action={
-            <Button
-              variant="primary"
-              nativeButton={false}
-              render={
-                <Link
-                  to="/models/$modelId/records"
-                  params={{ modelId: modelKey }}
-                />
-              }
-            >
-              {t('library.models.recordModelRecord.backToRecords')}
-            </Button>
-          }
-        />
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-      <RecordHeader page={page} />
-      <RecordBody page={page} />
-    </div>
-  )
-}
-
 export function RecordModelDetails(props: {
   modelKey: string
   recordId: string
@@ -229,117 +178,10 @@ export function RecordModelDetails(props: {
 }) {
   const page = useRecordPage(props)
 
-  return <RecordBody page={page} inShell />
+  return <RecordBody page={page} />
 }
 
-function RecordHeader({ page }: { page: RecordPage }) {
-  const { modelKey, model, record, status } = page
-
-  return (
-    <PageHeader
-      trail={[
-        {
-          label: model.data?.name ?? modelKey,
-          link: {
-            to: '/models/$modelId/records',
-            params: { modelId: modelKey },
-          },
-        },
-        { label: record?.identifier ?? '…', mono: true },
-      ]}
-      title={record?.title ?? t('library.models.recordModelRecord.record')}
-      meta={
-        record ? (
-          <>
-            {status ? (
-              <span className="text-fg">
-                <Status tone={status.tone}>{status.label}</Status>
-              </span>
-            ) : null}
-            <span>{model.data?.name ?? modelKey}</span>
-          </>
-        ) : (
-          <span>{t('library.models.recordModelRecord.loadingRecord')}</span>
-        )
-      }
-      actions={<RecordHeaderActions page={page} />}
-    />
-  )
-}
-
-function RecordHeaderActions({ page }: { page: RecordPage }) {
-  const {
-    modelKey,
-    model,
-    record,
-    isRegistry,
-    canWrite,
-    fieldsQuery,
-    setEditing,
-  } = page
-
-  return (
-    <div className="flex gap-2 max-md:hidden">
-      {isRegistry && record && canWrite ? (
-        <RegistryRetireButton
-          recordId={record.id}
-          identifier={record.identifier}
-          retired={Boolean(record.archived_at)}
-          metadataVersion={record.metadata_version ?? 1}
-        />
-      ) : null}
-      {record?.model_version_id &&
-      !fieldsQuery.isError &&
-      !fieldsQuery.isLoading ? (
-        <Button variant="secondary" onClick={() => setEditing(true)}>
-          {t('library.models.recordModelRecord.editDetails')}
-        </Button>
-      ) : null}
-      {record ? <OpenNotebookButton recordId={record.id} /> : null}
-      <Button
-        variant="secondary"
-        nativeButton={false}
-        render={
-          <Link to="/models/$modelId/records" params={{ modelId: modelKey }} />
-        }
-      >
-        {t('library.models.recordModelRecord.allRecords')}
-      </Button>
-      <Button
-        variant="primary"
-        nativeButton={false}
-        render={
-          <Link
-            to="/models/$modelId/records/new"
-            params={{ modelId: modelKey }}
-          />
-        }
-      >
-        {t('common.actions.new')} {model.data?.name ?? 'record'}
-      </Button>
-    </div>
-  )
-}
-
-function OpenNotebookButton({ recordId }: { recordId: string }) {
-  return (
-    <Button
-      variant="secondary"
-      nativeButton={false}
-      render={<Link to="/records/$recordId/notebook" params={{ recordId }} />}
-    >
-      {t('library.models.recordModelRecord.openNotebook')}
-    </Button>
-  )
-}
-
-function RecordBody({
-  page,
-  inShell = false,
-}: {
-  page: RecordPage
-  inShell?: boolean
-}) {
+function RecordBody({ page }: { page: RecordPage }) {
   const {
     modelKey,
     record,
@@ -348,7 +190,6 @@ function RecordBody({
     alerting,
     labelOf,
     laterFields,
-    isRegistry,
     editing,
     setEditing,
     fields,
@@ -356,11 +197,6 @@ function RecordBody({
 
   return (
     <div className="flex min-w-0 flex-col gap-5 px-4 py-4 md:px-6">
-      {isRegistry && record?.archived_at ? (
-        <div className="rounded-md border border-border bg-surface-muted px-3 py-2 text-label">
-          {t('registry.entry.retiredBanner')}
-        </div>
-      ) : null}
       {quality.onHold ? (
         <div
           role="status"
@@ -397,7 +233,7 @@ function RecordBody({
         </div>
       ) : null}
 
-      <RecordDetails page={page} inShell={inShell} />
+      <RecordDetails page={page} />
 
       {record && editing ? (
         <RecordModelEditDialog
@@ -411,22 +247,14 @@ function RecordBody({
       ) : null}
 
       <RecordPanels page={page} />
-      <RecordRelated page={page} inShell={inShell} />
     </div>
   )
 }
 
-function RecordDetails({
-  page,
-  inShell,
-}: {
-  page: RecordPage
-  inShell: boolean
-}) {
+function RecordDetails({ page }: { page: RecordPage }) {
   const { record, fieldsQuery, canWrite, setEditing } = page
 
   const canEdit =
-    inShell &&
     canWrite &&
     Boolean(record?.model_version_id) &&
     !fieldsQuery.isError &&
@@ -453,7 +281,7 @@ function RecordDetails({
           {t('library.models.recordModelRecord.theRecordsModelVersionIs')}
         </p>
       ) : record && !fieldsQuery.isLoading ? (
-        <RecordDetailValues page={page} record={record} inShell={inShell} />
+        <RecordDetailValues page={page} record={record} />
       ) : (
         <p className="text-label text-fg-muted">
           {t('library.models.recordModelRecord.loadingFields')}
@@ -466,34 +294,21 @@ function RecordDetails({
 function RecordDetailValues({
   page,
   record,
-  inShell,
 }: {
   page: RecordPage
   record: NonNullable<RecordPage['record']>
-
-  inShell: boolean
 }) {
-  const {
-    subtype,
-    status,
-    fields,
-    shownByPanel,
-    resultByField,
-    limitsByField,
-  } = page
+  const { subtype, fields, shownByPanel, resultByField, limitsByField } = page
 
   const people = usePersonNames(
     fields.some((field) => field.logicalType === 'person'),
   )
 
   const inHeader = new Set(
-    inShell
-      ? headerFieldsWithValues(fields, record).map((f) => f.fieldName)
-      : [],
+    headerFieldsWithValues(fields, record).map((f) => f.fieldName),
   )
 
   const meta: [React.ReactNode, React.ReactNode][] = [
-    ...identityRows(record, inShell),
     ...(subtype
       ? [
           [t('library.models.recordModelRecord.type'), subtype.name] satisfies [
@@ -502,18 +317,6 @@ function RecordDetailValues({
           ],
         ]
       : []),
-    ...(inShell
-      ? []
-      : ([
-          [
-            t('library.models.recordModelRecord.status'),
-            status ? status.label : record.status,
-          ],
-          [
-            t('library.models.recordModelRecord.created'),
-            formatDate(record.created_at),
-          ],
-        ] satisfies [React.ReactNode, React.ReactNode][])),
     ...(!record.model_version_id
       ? Object.entries(record.custom_fields ?? {}).map<
           [React.ReactNode, React.ReactNode]
@@ -632,23 +435,6 @@ export function useRecordHeaderFacts(
   }))
 }
 
-function identityRows(
-  record: NonNullable<RecordPage['record']>,
-  inShell: boolean,
-): [React.ReactNode, React.ReactNode][] {
-  if (inShell) return []
-
-  return [
-    [
-      'ID',
-      <span key="identifier" className="mono">
-        {record.identifier}
-      </span>,
-    ],
-    [t('library.models.recordModelRecord.name'), record.title],
-  ]
-}
-
 function RecordPanels({ page }: { page: RecordPage }) {
   const { record, pluginPoints, modelKey, isRegistry, canWrite } = page
 
@@ -685,104 +471,5 @@ function RecordPanels({ page }: { page: RecordPage }) {
         />
       ) : null}
     </>
-  )
-}
-
-function RecordRelated({
-  page,
-  inShell,
-}: {
-  page: RecordPage
-  inShell: boolean
-}) {
-  const { usedBy, timeline, timelineQuery, modelKey, model } = page
-
-  if (inShell) return null
-
-  return (
-    <>
-      {usedBy.length ? <RecordUsedBy usedBy={usedBy} /> : null}
-
-      <Section title={t('library.models.recordModelRecord.history')}>
-        <RecordHistoryTimeline
-          events={timeline}
-          loading={timelineQuery.isLoading}
-          error={timelineQuery.error}
-        />
-      </Section>
-
-      <Section title={t('library.models.recordModelRecord.integrations')}>
-        <p className="m-0 text-label text-fg-muted">
-          {timeline.length
-            ? t('library.models.recordModelRecord.resultsFromQcLimsAnd')
-            : t('library.models.recordModelRecord.resultsFromQcLimsAnd2')}
-        </p>
-      </Section>
-
-      {/* MOB-02.4: RecordPhone draws the record's actions at the end of the
-          column as full-width 44px targets, under the fields they act on. The
-          desktop header keeps them. */}
-      <div className="flex flex-col gap-2 md:hidden">
-        <Button
-          variant="primary"
-          size="lg"
-          nativeButton={false}
-          render={
-            <Link
-              to="/models/$modelId/records/new"
-              params={{ modelId: modelKey }}
-            />
-          }
-        >
-          {t('common.actions.new')} {model.data?.name ?? 'record'}
-        </Button>
-        <Button
-          variant="secondary"
-          size="lg"
-          nativeButton={false}
-          render={
-            <Link
-              to="/models/$modelId/records"
-              params={{ modelId: modelKey }}
-            />
-          }
-        >
-          {t('library.models.recordModelRecord.allRecords')}
-        </Button>
-      </div>
-    </>
-  )
-}
-
-function RecordUsedBy({ usedBy }: { usedBy: RecordPage['usedBy'] }) {
-  return (
-    <Section
-      title={t('library.models.recordModelRecord.usedBy')}
-      count={usedBy.length}
-    >
-      <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-label">
-        {usedBy.map((link) => (
-          <li key={`${link.source?.id ?? 'unknown'}-${link.createdAt}`}>
-            {link.source ? (
-              <Link
-                to="/records/$recordId"
-                params={{ recordId: link.source.id }}
-                className="text-link"
-              >
-                {link.source.identifier} · {link.source.title}
-              </Link>
-            ) : (
-              <span className="text-fg-muted">
-                {t('library.models.recordModelRecord.aRecordNotVisibleIn')}
-              </span>
-            )}
-            <span className="text-fg-muted">
-              {' '}
-              · {link.linkType} · {formatDate(link.createdAt)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Section>
   )
 }

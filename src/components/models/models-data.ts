@@ -723,6 +723,8 @@ export function recordModelCsv(
           const shown = displayModelFieldValue(
             field,
             recordFieldValue(record, field.fieldName),
+            undefined,
+            { exact: true },
           )
 
           return [`field:${field.fieldName}`, shown === '—' ? '' : shown]

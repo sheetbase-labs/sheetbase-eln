@@ -2,6 +2,7 @@ import type { DataClient } from '#/lib/data-client'
 import { personName, wellFromText } from './well-person'
 import { z } from 'zod'
 import { toJsonObject } from '#/lib/json'
+import { formatNumber } from '#/lib/format-numbers'
 import {
   pipelineJsonObjectSchema,
   pipelineJsonValueSchema,
@@ -479,8 +480,14 @@ export function displayModelFieldValue<Value>(
   value: Value,
 
   people?: ReadonlyMap<string, string>,
+
+  /** Digits exactly as stored (for files), not "4.6 × 10¹²". */
+  options: { exact?: boolean } = {},
 ): string {
   if (value === null || value === undefined || value === '') return '—'
+  const number = z.number().safeParse(value)
+
+  const numeral = (n: number) => (options.exact ? String(n) : formatNumber(n))
 
   if (definition.logicalType === 'person')
     return personName(modelFieldValueText(value), people)
@@ -508,18 +515,20 @@ export function displayModelFieldValue<Value>(
     legacySymbol,
   )
 
-  const number = z.number().safeParse(value)
-
   if (number.success && definitionOfModelField(definition).quantity) {
     const shown = displayQuantity(
       definitionOfModelField(definition),
       number.data,
     )
 
-    return shown.unit ? `${shown.value} ${shown.unit}` : String(shown.value)
+    return shown.unit
+      ? `${numeral(shown.value)} ${shown.unit}`
+      : numeral(shown.value)
   }
 
-  const text = modelFieldValueText(value)
+  const text = number.success
+    ? numeral(number.data)
+    : modelFieldValueText(value)
 
   return unit ? `${text} ${unit}` : text
 }

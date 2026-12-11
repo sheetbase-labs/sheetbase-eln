@@ -7,6 +7,7 @@ export const copy = {
   intro:
     'Every dataset row that links to this record, grouped by measurement table. Open a row to see it in its dataset.',
   dataset: 'Dataset',
+  experiment: 'Experiment',
   source: 'Source',
   recorded: 'Recorded',
   live: 'Live',
@@ -17,6 +18,8 @@ export const copy = {
   empty: 'No results yet',
   emptyHint:
     'Rows in a dataset show here when one of its link columns points at this record.',
+  studyEmptyHint:
+    'Rows in a dataset show here when one of its link columns points at an experiment in this study.',
   loading: 'Loading results…',
   error: 'Results couldn’t be loaded.',
   retry: 'Try again',

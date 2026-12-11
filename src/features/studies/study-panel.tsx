@@ -10,9 +10,11 @@ import { Button } from '#/components/ui/button'
 import { DateField } from '#/components/ui/date-field'
 import { Field, Input } from '#/components/ui/input'
 import { ObjectLink } from '#/components/ui/object-link'
+import { Status } from '#/components/ui/status'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
+import { statusTone, statusWord } from '#/lib/status-words'
 
 import {
   editStudy,
@@ -237,6 +239,14 @@ function StudyExperiments({
                 identifier={row.identifier}
               />
               <span className="truncate">{row.title}</span>
+              {row.status ? (
+                <Status
+                  tone={statusTone(row.status, 'experiment')}
+                  className="ml-auto text-fg-muted"
+                >
+                  {statusWord(row.status, 'experiment')}
+                </Status>
+              ) : null}
             </li>
           ))}
         </ul>

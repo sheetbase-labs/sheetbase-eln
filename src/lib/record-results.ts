@@ -31,6 +31,9 @@ const resultRowSchema = z.object({
   status: z.string(),
   recordedAt: z.string().nullable(),
   values: z.array(resultValueSchema),
+  /** Set on the rows of a study's results: the experiment each came from. */
+  experimentId: z.string().optional(),
+  experimentIdentifier: z.string().optional(),
 })
 
 const recordResultsSchema = z.object({
@@ -38,11 +41,56 @@ const recordResultsSchema = z.object({
   rows: z.array(resultRowSchema),
 })
 
+const studyResultsSchema = recordResultsSchema.extend({
+  experiments: z.array(
+    z.object({
+      experimentId: z.string(),
+      identifier: z.string(),
+      title: z.string(),
+      status: z.string(),
+      total: z.number(),
+    }),
+  ),
+})
+
 export type RecordResultValue = z.infer<typeof resultValueSchema>
 
 export type RecordResultRow = z.infer<typeof resultRowSchema>
 
 export type RecordResults = z.infer<typeof recordResultsSchema>
+
+export type StudyResults = z.infer<typeof studyResultsSchema>
+
+export const studyResultsQueryKey = (
+  studyId: string,
+  includeSnapshots: boolean,
+) => ['study-results', studyId, includeSnapshots] as const
+
+export async function fetchStudyResults(
+  client: DataClient,
+  studyId: string,
+  includeSnapshots = false,
+): Promise<StudyResults> {
+  const raw = await client.rpc<unknown>('study_results', {
+    p_study_record_id: studyId,
+    p_include_snapshots: includeSnapshots,
+    p_limit: RECORD_RESULTS_PAGE,
+  })
+
+  return studyResultsSchema.parse(raw)
+}
+
+export function useStudyResults(
+  studyId: string | undefined,
+  includeSnapshots = false,
+) {
+  return useQuery({
+    queryKey: studyResultsQueryKey(studyId ?? '', includeSnapshots),
+    queryFn: () =>
+      fetchStudyResults(notebookDataClient, studyId ?? '', includeSnapshots),
+    enabled: Boolean(studyId),
+  })
+}
 
 export const RECORD_RESULTS_PAGE = 500
 

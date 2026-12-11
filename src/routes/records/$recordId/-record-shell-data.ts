@@ -7,6 +7,8 @@ import { t } from '#/copy'
 
 export type RecordShellTab =
   | 'details'
+  | 'milestones'
+  | 'results'
   | 'notebook'
   | 'links'
   | 'sequences'
@@ -52,6 +54,7 @@ export function recordShellTabs({
   sequences,
   revisions,
   signatures,
+  study,
 }: {
   tab: RecordShellTab
   onTab: (tab: RecordShellTab) => void
@@ -59,6 +62,8 @@ export function recordShellTabs({
   sequences: number
   revisions: number
   signatures: number
+  /** Set on a study: it also has its own milestones and its experiments' results. */
+  study?: { milestones: number; results: number }
 }): TabsProps {
   return {
     mode: 'state',
@@ -68,6 +73,20 @@ export function recordShellTabs({
     onValueChange: (key) => onTab(key as RecordShellTab),
     items: [
       { key: 'details', label: t('notebook.recordPage.detailsTab') },
+      ...(study
+        ? [
+            {
+              key: 'milestones',
+              label: t('studies.tabs.milestones'),
+              count: study.milestones,
+            },
+            {
+              key: 'results',
+              label: t('studies.tabs.results'),
+              count: study.results,
+            },
+          ]
+        : []),
       { key: 'notebook', label: t('notebook.recordPage.notebookTab') },
 
       ...(

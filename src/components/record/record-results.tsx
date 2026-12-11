@@ -24,6 +24,7 @@ import {
   resultRowHref,
   RECORD_RESULTS_PAGE,
   useRecordResults,
+  useStudyResults,
 } from '#/lib/record-results'
 import type {
   RecordResultGroup,
@@ -86,7 +87,29 @@ function ResultValue({
 
 function useGroupColumns(group: RecordResultGroup, labels: RecordLinkLabels) {
   return useMemo<RegistryColumn<RecordResultRow>[]>(() => {
+    const experiment: RegistryColumn<RecordResultRow>[] = group.rows.some(
+      (row) => row.experimentId,
+    )
+      ? [
+          {
+            id: 'experiment',
+            header: t('features.recordResults.experiment'),
+            accessorFn: (row) => row.experimentIdentifier ?? '',
+            enableHiding: false,
+            cell: ({ row }) =>
+              row.original.experimentId ? (
+                <ObjectLink
+                  kind="experiment"
+                  id={row.original.experimentId}
+                  identifier={row.original.experimentIdentifier}
+                />
+              ) : null,
+          },
+        ]
+      : []
+
     const own: RegistryColumn<RecordResultRow>[] = [
+      ...experiment,
       {
         id: 'dataset',
         header: t('features.recordResults.dataset'),
@@ -195,19 +218,48 @@ function ResultsTable({
   )
 }
 
+const EMPTY_HINT = {
+  record: 'features.recordResults.emptyHint',
+  study: 'features.recordResults.studyEmptyHint',
+} as const
+
+/** A record's results, or a study's: the rows of its experiments. */
+function useScopedResults(
+  recordId: string,
+  scope: 'record' | 'study',
+  includeSnapshots: boolean,
+) {
+  const recordQuery = useRecordResults(
+    scope === 'record' ? recordId : undefined,
+    includeSnapshots,
+  )
+
+  const studyQuery = useStudyResults(
+    scope === 'study' ? recordId : undefined,
+    includeSnapshots,
+  )
+
+  return scope === 'study' ? studyQuery : recordQuery
+}
+
 export function RecordResults({
   recordId,
   action,
   variant = 'page',
+  scope = 'record',
 }: {
   recordId: string
 
   action?: React.ReactNode
 
   variant?: 'page' | 'panel'
+
+  /** `study`: the record is a study and the rows are its experiments' results. */
+  scope?: 'record' | 'study'
 }) {
   const [includeSnapshots, setIncludeSnapshots] = useState(false)
-  const query = useRecordResults(recordId, includeSnapshots)
+
+  const query = useScopedResults(recordId, scope, includeSnapshots)
   const rows = useMemo(() => query.data?.rows ?? [], [query.data])
   const groups = useMemo(() => groupRecordResults(rows), [rows])
 
@@ -273,7 +325,7 @@ export function RecordResults({
         <EmptyState
           icon="chart"
           title={t('features.recordResults.empty')}
-          description={t('features.recordResults.emptyHint')}
+          description={t(EMPTY_HINT[scope])}
         />
       ) : (
         <>

@@ -4,8 +4,16 @@ import {
   isStudiesProposalTool,
   studiesProposalDefs,
 } from './cards.server'
+import {
+  isStudyReadTool,
+  runStudyReadTool,
+  studyReadDefs,
+} from './reads.server'
 
 export const assistantServer = defineAssistantServer({
+  readDefs: studyReadDefs,
+  isReadTool: isStudyReadTool,
+  runReadTool: runStudyReadTool,
   proposalDefs: studiesProposalDefs,
   isProposalTool: isStudiesProposalTool,
   buildProposal: (name, args, context) =>

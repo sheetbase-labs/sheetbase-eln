@@ -150,6 +150,11 @@ export const PLANNING_OPERATIONS = defineOperations([
       input('p_linked_experiment_record_id', 'uuid', false, true),
       input('p_linked_protocol_record_id', 'uuid', false, true),
       input('p_tags', 'text[]', false),
+      {
+        ...input('p_study_record_id', 'uuid', false, true),
+        description:
+          'Files the task under this study (a study record you can edit), so it shows on the study’s Milestones tab. Leave out for a task that belongs to a project only.',
+      },
     ],
     result: 'row:study_tasks',
     assistant: { tool: 'sheetbase.study.task_add' },

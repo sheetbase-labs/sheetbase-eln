@@ -454,6 +454,7 @@ jobs:
         tests/browser/journeys/milestone-templates.test.ts
         tests/browser/journeys/files-and-folders.test.ts
         tests/browser/journeys/studies.test.ts
+        tests/browser/journeys/study-milestones-results.test.ts
         tests/browser/journeys/projects-usable.test.ts
         tests/browser/note-01-authoring.test.ts
         tests/browser/note-01-review-document.test.ts

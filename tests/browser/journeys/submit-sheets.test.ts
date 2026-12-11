@@ -46,7 +46,7 @@ test('REV-05 submitting a notebook with a sheet checks the sheet saves itself, n
     .getByRole('option', { name: /^Sheet\b/ })
     .first()
     .click()
-  await expect(page.getByText('Notebook sheet').first()).toBeVisible()
+  await expect(page.getByText('Sheet 1', { exact: true }).first()).toBeVisible()
 
   // Type a value straight into the sheet and submit without waiting: the
   // dialog has to wait for that edit to land, not ask the author about it.
@@ -63,7 +63,7 @@ test('REV-05 submitting a notebook with a sheet checks the sheet saves itself, n
   // The sheet is named by its title, not an id fragment, and nothing asks
   // the author to check it by hand.
   await expect(
-    dialog.getByRole('link', { name: 'Notebook sheet' }),
+    dialog.getByRole('link', { name: 'Sheet 1' }),
   ).toBeVisible()
   await expect(dialog.getByText(/Sheet [0-9a-f]{8}/)).toHaveCount(0)
   await expect(dialog.getByText(/can’t see edits inside a sheet/)).toHaveCount(

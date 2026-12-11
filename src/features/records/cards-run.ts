@@ -97,7 +97,7 @@ export async function runRecordsAction(
     case 'storage.update_location':
       await client.rpc('update_storage_location', {
         p_level: action.level,
-        p_id: action.id,
+        p_location_id: action.id,
         p_name: action.name,
         p_code: action.code,
         p_temperature_min_c: action.temperatureMinC,
@@ -109,7 +109,7 @@ export async function runRecordsAction(
     case 'storage.archive_location':
       await client.rpc('set_storage_location_archived', {
         p_level: action.level,
-        p_id: action.id,
+        p_location_id: action.id,
         p_archived: action.archived,
       })
 

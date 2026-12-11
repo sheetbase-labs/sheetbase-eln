@@ -1,0 +1,5 @@
+-- The analysis view's id is an argument the database cannot do without: a new view passes it as null.
+-- The agent action's definition says so.
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('save_analysis_view', '{"operation":"save_analysis_view","rpc":"save_analysis_view","label":"Save an analysis view","description":"Creates a view (pass `p_id` as null) or saves a new version of one you own. `p_charts` is a JSON list of one to eight chart specifications and `p_source_revisions` the data versions it was made from, so the view can be reproduced. Returns the view. Sends `analysis_view.created` or `analysis_view.updated`.","arguments":[{"name":"p_id","type":"uuid","required":true,"nullable":true},{"name":"p_name","type":"text","required":true,"nullable":false},{"name":"p_charts","type":"jsonb","required":true,"nullable":false},{"name":"p_source_revisions","type":"jsonb","required":true,"nullable":false},{"name":"p_export_settings","type":"jsonb","required":false,"nullable":true}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;

@@ -762,10 +762,10 @@ export const PLANNING_OPERATIONS = defineOperations([
     label: 'Save an analysis view',
     summary: 'Save an analysis view',
     description:
-      'Creates a view (leave `p_id` out) or saves a new version of one you own. `p_charts` is a JSON list of one to eight chart specifications and `p_source_revisions` the data versions it was made from, so the view can be reproduced. Returns the view. Sends `analysis_view.created` or `analysis_view.updated`.',
+      'Creates a view (pass `p_id` as null) or saves a new version of one you own. `p_charts` is a JSON list of one to eight chart specifications and `p_source_revisions` the data versions it was made from, so the view can be reproduced. Returns the view. Sends `analysis_view.created` or `analysis_view.updated`.',
     kind: 'write',
     inputs: [
-      input('p_id', 'uuid', false, true),
+      input('p_id', 'uuid', true, true),
       input('p_name', 'text'),
       input('p_charts', 'json'),
       input('p_source_revisions', 'json'),
@@ -813,10 +813,10 @@ export const PLANNING_OPERATIONS = defineOperations([
     label: 'Save an analysis definition',
     summary: 'Save an analysis definition',
     description:
-      'Creates a reusable analysis (leave `p_id` out) or saves a new version of one you own. Returns the definition.',
+      'Creates a reusable analysis (pass `p_id` as null) or saves a new version of one you own. Returns the definition.',
     kind: 'write',
     inputs: [
-      input('p_id', 'uuid', false, true),
+      input('p_id', 'uuid', true, true),
       input('p_name', 'text'),
       input('p_definition', 'json'),
       input('p_source_revisions', 'json'),
@@ -877,7 +877,11 @@ export const PLANNING_OPERATIONS = defineOperations([
     kind: 'write',
     inputs: [
       input('p_view_id', 'uuid'),
-      version('view'),
+      {
+        ...input('p_expected_version', 'int'),
+        description:
+          'The version of the view you last read. A change made since is refused instead of overwritten.',
+      },
       input('p_resolution', 'text'),
       input('p_justification', 'text', false),
     ],

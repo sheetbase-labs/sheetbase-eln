@@ -42,7 +42,7 @@ export function studiesProposalDefs(): ProviderToolDef[] {
   return [
     toolDef(
       STUDY_TASK_ADD_TOOL,
-      `Propose adding a task or milestone to the study planner, in a project if they name one, with an optional due date and priority. ${NOTE}`,
+      `Propose adding a task or milestone to the study planner, in a project or a study if they name one, with an optional due date and priority. ${NOTE}`,
       proposeStudyTaskAddSchema,
     ),
     toolDef(
@@ -95,6 +95,7 @@ interface TaskRow {
   progress_percent: number
   due_at: string | null
   project_id: string | null
+  study_record_id: string | null
   metadata_version: number
   task_type: string
 }
@@ -105,7 +106,7 @@ async function findTask(
 ): Promise<Lookup<TaskRow>> {
   const rows = await context.client.list<TaskRow>(
     'study_tasks',
-    `?title=ilike.${likeValue(text)}&select=id,title,status,priority,progress_percent,due_at,project_id,metadata_version,task_type&order=due_at.asc.nullslast&limit=6`,
+    `?title=ilike.${likeValue(text)}&select=id,title,status,priority,progress_percent,due_at,project_id,study_record_id,metadata_version,task_type&order=due_at.asc.nullslast&limit=6`,
   )
 
   const lower = text.trim().toLowerCase()
@@ -126,8 +127,15 @@ type ProposalTaskEdit = Partial<
   >
 >
 
-const taskLink = (task: { project_id: string | null }) =>
-  task.project_id ? `/projects/${task.project_id}/milestones` : '/projects'
+const taskLink = (task: {
+  project_id: string | null
+  study_record_id?: string | null
+}) =>
+  task.study_record_id
+    ? `/records/${task.study_record_id}#milestones`
+    : task.project_id
+      ? `/projects/${task.project_id}/milestones`
+      : '/projects'
 
 const dayText = (iso: string | null) => (iso ? iso.slice(0, 10) : 'No date')
 
@@ -174,6 +182,36 @@ export async function buildStudiesProposal(
         project = found.value
       }
 
+      let study: { id: string; title: string } | null = null
+
+      if (input.study) {
+        const like = likeValue(input.study)
+
+        const rows = await client.list<{
+          id: string
+          title: string
+          identifier: string
+        }>(
+          'records',
+          `?kind=eq.study&deleted_at=is.null&or=(title.ilike.${like},identifier.ilike.${like})&select=id,title,identifier&limit=6`,
+        )
+
+        const lower = input.study.trim().toLowerCase()
+
+        const found = pick(
+          rows,
+          input.study,
+          'study',
+          (row) => row.title,
+          (row) =>
+            row.title.toLowerCase() === lower ||
+            row.identifier.toLowerCase() === lower,
+        )
+
+        if (!found.ok) return fail(found.message)
+        study = found.value
+      }
+
       const taskType = input.type ?? 'task'
 
       const changes: ProposalChange[] = [
@@ -187,6 +225,9 @@ export async function buildStudiesProposal(
       if (project)
         changes.push({ label: 'Project', before: null, after: project.title })
 
+      if (study)
+        changes.push({ label: 'Study', before: null, after: study.title })
+
       if (input.dueOn)
         changes.push({ label: 'Due', before: null, after: input.dueOn })
 
@@ -199,8 +240,15 @@ export async function buildStudiesProposal(
           tool: name,
           title: input.title,
           summary: input.summary,
-          target: project ? `${project.title} · Planner` : 'Planner',
-          deepLink: taskLink({ project_id: project?.id ?? null }),
+          target: study
+            ? `${study.title} · Milestones`
+            : project
+              ? `${project.title} · Planner`
+              : 'Planner',
+          deepLink: taskLink({
+            project_id: project?.id ?? null,
+            study_record_id: study?.id ?? null,
+          }),
           changes,
           action: {
             kind: 'study.task_add',
@@ -208,6 +256,7 @@ export async function buildStudiesProposal(
             title: input.task.trim(),
             taskType,
             projectId: project?.id ?? null,
+            studyId: study?.id ?? null,
             dueAt: input.dueOn ? atNoon(input.dueOn) : null,
             priority: input.priority ?? null,
             description: input.description ?? null,

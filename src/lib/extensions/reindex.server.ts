@@ -12,6 +12,7 @@ import type { SessionAuthDeps } from '../request-auth'
 import { runExtensionRecordHook } from './data-runtime.server'
 import type { RecordSnapshot } from './hook-answers'
 import {
+  PLUGIN_CLIENT_ID,
   applyHookAnswer,
   clearRecordHookCache,
   defaultRecordHookDeps,
@@ -178,4 +179,48 @@ export async function handlePluginReindex(
   )
 
   return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
+}
+
+/** Re-indexes a plugin's records as the person who installed it. */
+export async function reindexInstalledPlugin(
+  workspaceId: string,
+  extensionId: string,
+): Promise<void> {
+  const [{ db }, { extensions }, { and, eq }, { env }, { mintPostgrestToken }] =
+    await Promise.all([
+      import('#/db/client.server'),
+      import('#/db/schema'),
+      import('drizzle-orm'),
+      import('#/env.server'),
+      import('#/lib/postgrest-token'),
+    ])
+
+  const [install] = await db
+    .select({ key: extensions.key, by: extensions.createdByUserId })
+    .from(extensions)
+    .where(
+      and(
+        eq(extensions.workspaceId, workspaceId),
+        eq(extensions.id, extensionId),
+      ),
+    )
+
+  if (!install?.by) return
+
+  const token = await mintPostgrestToken(env.PGRST_JWT_SECRET, {
+    userId: install.by,
+    workspaceId,
+    sessionId: 'plugin-reindex',
+    clientId: PLUGIN_CLIENT_ID,
+    ttlSeconds: 600,
+  })
+
+  await reindexPlugin(
+    createServerDataClient(token),
+    {
+      workspaceId,
+      actorUserId: install.by,
+    },
+    install.key,
+  )
 }

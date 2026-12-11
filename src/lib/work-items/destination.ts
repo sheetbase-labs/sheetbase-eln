@@ -31,6 +31,7 @@ export type WorkItemLink =
   | { to: '/materials'; search?: { tab: 'orders' } }
   | { to: '/requests'; search: { tab: 'mine' | 'triage' } }
   | { to: '/shipments' }
+  | { to: '/shipments/$shipmentId'; params: { shipmentId: string } }
   | { to: '/plates' }
   | { to: '/datasets' }
   | {
@@ -173,7 +174,13 @@ export function itemLink(item: WorkItem): WorkItemLink {
   if (item.kind === 'reorder_requested' || item.kind === 'reorder_incoming')
     return { to: '/materials', search: { tab: 'orders' } }
 
-  if (item.kind === 'shipment_incoming') return { to: '/shipments' }
+  if (item.kind === 'shipment_incoming')
+    return item.identifier || item.sourceId
+      ? {
+          to: '/shipments/$shipmentId',
+          params: { shipmentId: item.identifier ?? item.sourceId ?? '' },
+        }
+      : { to: '/shipments' }
 
   if (item.kind === 'request_submitted')
     return { to: '/requests', search: { tab: 'triage' } }

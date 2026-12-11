@@ -1,12 +1,14 @@
 import { z } from 'zod'
 
 import type { DataClient } from '#/lib/data-client'
+import { isUuid } from '#/lib/identifier-resolution'
 
 export const shipmentKeys = {
   all: ['shipments'] as const,
   list: ['shipments', 'list'] as const,
   counts: ['shipments', 'counts'] as const,
   items: (shipmentId: string) => ['shipments', 'items', shipmentId] as const,
+  one: (ref: string) => ['shipments', 'one', ref] as const,
 }
 
 export const SHIPMENT_STATUSES = [
@@ -32,6 +34,18 @@ export function isOpenShipment(status: ShipmentStatus): boolean {
 
 export function shipmentReference(number: number): string {
   return `SHP-${String(number).padStart(4, '0')}`
+}
+
+/** The address of a shipment's page: its SHP- reference, as people say it. */
+export function shipmentPath(number: number): string {
+  return `/shipments/${shipmentReference(number)}`
+}
+
+/** Reads `SHP-0007` (or `7`) back to the shipment number, or null. */
+export function shipmentNumberOf(ref: string): number | null {
+  const match = /^(?:SHP-)?(\d{1,9})$/i.exec(ref.trim())
+
+  return match ? Number(match[1]) : null
 }
 
 export interface ShipmentRow {
@@ -74,6 +88,37 @@ export async function fetchShipments(
     status: asShipmentStatus(r.status),
     direction: r.direction === 'inbound' ? 'inbound' : 'outbound',
   }))
+}
+
+/** One shipment, by its id or by its SHP- reference. Null when it isn't there. */
+export async function fetchShipment(
+  client: DataClient,
+  ref: string,
+): Promise<ShipmentRow | null> {
+  const number = shipmentNumberOf(ref)
+
+  const filter = isUuid(ref)
+    ? `id=eq.${ref}`
+    : number === null
+      ? null
+      : `number=eq.${number}`
+
+  if (filter === null) return null
+
+  const rows = await client.list<ShipmentWire>(
+    'shipments',
+    `?select=${SHIPMENT_COLUMNS}&${filter}&limit=1`,
+  )
+
+  const row = rows.at(0)
+
+  return row
+    ? {
+        ...row,
+        status: asShipmentStatus(row.status),
+        direction: row.direction === 'inbound' ? 'inbound' : 'outbound',
+      }
+    : null
 }
 
 export interface ShipmentItem {

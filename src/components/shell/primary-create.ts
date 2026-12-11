@@ -173,6 +173,7 @@ function describe(
         label: t('settings.shell.appShell.newHere.shipment'),
         icon: 'box',
         to: '/shipments',
+        search: { new: true },
       }
     case 'request':
       return {

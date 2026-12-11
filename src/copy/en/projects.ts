@@ -2075,6 +2075,7 @@ export const projects = {
     pipeline: 'Pipeline',
     model: 'Model',
     review: 'Review',
+    shipment: 'Shipment',
     datasets: 'Datasets',
     experiments: 'Experiments',
     samples: 'Samples',
@@ -2880,6 +2881,7 @@ export const projects = {
       plateDesign: 'Plate design',
       parser: 'Parser',
       person: 'Person',
+      shipment: 'Shipment',
     },
     syntaxHint:
       'Narrow as you type: type:sample, -project:"AAV8 TFF", status:approved',
@@ -3860,6 +3862,7 @@ export const projects = {
     groupDeviations: 'Deviations',
     groupPlateDesigns: 'Plate designs',
     groupParsers: 'Parsers',
+    groupShipments: 'Shipments',
     commentOn: 'Comment on {parent}',
     rowInDataset: 'Row in dataset {parent}',
     rowInSheet: 'Row in sheet {parent}',

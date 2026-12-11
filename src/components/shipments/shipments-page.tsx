@@ -1,8 +1,9 @@
-import { usePageCreate } from '#/components/shell/page-create'
+import { useAutoOpenDialog } from '#/components/shell/page-create'
 
 import { useColumnFilter } from '#/components/inventory/column-filter'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -19,6 +20,8 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
+import { ObjectLink } from '#/components/ui/object-link'
+import { useOpenRow } from '#/components/workspace/workspace-navigation'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
 import { t } from '#/copy'
@@ -31,11 +34,12 @@ import {
   isOpenShipment,
   messageOf,
   shipmentKeys,
+  shipmentPath,
   shipmentReference,
 } from '#/lib/shipments'
 import type { ShipmentRow } from '#/lib/shipments'
 
-import { NewShipmentDialog, ShipmentDialog } from './shipment-dialogs'
+import { NewShipmentDialog } from './shipment-dialogs'
 import {
   isLate,
   shipmentStatusLabel,
@@ -81,9 +85,11 @@ function shipmentColumns(
       size: 110,
       accessorFn: (s) => shipmentReference(s.number),
       cell: ({ row }) => (
-        <span className="mono text-fg-muted">
-          {shipmentReference(row.original.number)}
-        </span>
+        <ObjectLink
+          kind="shipment"
+          id={shipmentReference(row.original.number)}
+          identifier={shipmentReference(row.original.number)}
+        />
       ),
     },
     {
@@ -257,12 +263,32 @@ function ShipmentResults({
   )
 }
 
-export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
+export function ShipmentsPage({
+  canWrite,
+  autoOpen = false,
+  onAutoOpened,
+}: {
+  canWrite: boolean
+  autoOpen?: boolean
+  onAutoOpened?: () => void
+}) {
   const [tab, setTab] = useState<Tab>('open')
   const [q, setQ] = useState('')
-  const [creating, setCreating] = useState(false)
-  usePageCreate('shipment', canWrite ? () => setCreating(true) : null)
-  const [selected, setSelected] = useState<ShipmentRow | null>(null)
+
+  const [creating, setCreating] = useAutoOpenDialog(
+    'shipment',
+    autoOpen && canWrite,
+    onAutoOpened,
+    canWrite,
+  )
+
+  const navigate = useNavigate()
+
+  const openShipment = useOpenRow<ShipmentRow>(
+    navigate,
+    (row) => shipmentPath(row.number),
+    (row) => `${shipmentReference(row.number)} · ${row.counterparty}`,
+  )
 
   const shipments = useQuery({
     queryKey: shipmentKeys.list,
@@ -354,15 +380,10 @@ export function ShipmentsPage({ canWrite }: { canWrite: boolean }) {
           filtered={needle !== ''}
           newButton={emptyNewButton}
           canWrite={canWrite}
-          onRowClick={setSelected}
+          onRowClick={openShipment}
         />
       </div>
       <NewShipmentDialog open={creating} onOpenChange={setCreating} />
-      <ShipmentDialog
-        shipment={selected}
-        canWrite={canWrite}
-        onClose={() => setSelected(null)}
-      />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
+import { ProjectListFailure } from '#/components/projects/project-list'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
@@ -723,15 +724,27 @@ function InternalMembers({
       <ListToolbar
         q={q}
         onSearch={setQ}
-        placeholder={t('settings.members.searchPlaceholder', {
-          count: rows.length.toLocaleString('en-GB'),
-        })}
+        placeholder={
+          members.isError
+            ? t('settings.members.searchLabel')
+            : t('settings.members.searchPlaceholder', {
+                count: rows.length.toLocaleString('en-GB'),
+              })
+        }
         label={t('settings.members.searchLabel')}
         filter={filter}
         arrange={arrange}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <MembersListArea
+          failure={
+            members.isError
+              ? {
+                  error: members.error,
+                  onRetry: () => void members.refetch(),
+                }
+              : undefined
+          }
           empty={!rows.length && !members.isLoading}
           loading={members.isLoading}
           shownCount={shownRows.length}
@@ -806,6 +819,7 @@ function InternalMembers({
 }
 
 function MembersListArea({
+  failure,
   empty,
   loading,
   shownCount,
@@ -814,6 +828,7 @@ function MembersListArea({
   onOpen,
   onInvite,
 }: {
+  failure: { error: unknown; onRetry: () => void } | undefined
   empty: boolean
   loading: boolean
   shownCount: number
@@ -823,6 +838,18 @@ function MembersListArea({
   onInvite: (() => void) | undefined
 }) {
   const phone = usePhone()
+
+  // A failed load is not an empty workspace: say so, with a way to retry.
+  if (failure)
+    return (
+      <div className="px-4 py-4 md:px-6">
+        <ProjectListFailure
+          error={failure.error}
+          what={t('settings.members.theMembers')}
+          onRetry={failure.onRetry}
+        />
+      </div>
+    )
 
   if (empty)
     return (

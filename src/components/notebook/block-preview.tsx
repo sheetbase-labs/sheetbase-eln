@@ -152,6 +152,7 @@ import {
 } from '#/lib/sheet-instance-data'
 import { GateBlockView, StepWaitNote } from '#/components/notebook/gates'
 import { sheetBlockInstanceId } from '#/lib/sheet-block'
+import { useDatasetNames } from '#/components/pipelines/pipelines-data'
 
 export interface BlockPreviewProps {
   block: NotebookBlock
@@ -1436,9 +1437,14 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
     if (!handle) return body
 
     return (
-      <RepresentationFrame title={title} handle={handle} actions={frameActions}>
+      <NamedChartFrame
+        title={title}
+        handle={handle}
+        sources={sources}
+        actions={frameActions}
+      >
         {body}
-      </RepresentationFrame>
+      </NamedChartFrame>
     )
   }
 
@@ -1455,8 +1461,41 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
   if (!handle) return liveBody
 
   return (
-    <RepresentationFrame title={title} handle={handle} actions={frameActions}>
+    <NamedChartFrame
+        title={title}
+        handle={handle}
+        sources={sources}
+        actions={frameActions}
+      >
       {liveBody}
+    </NamedChartFrame>
+  )
+}
+
+function NamedChartFrame({
+  title,
+  handle,
+  sources,
+  actions,
+  children,
+}: {
+  title: string
+  handle: React.ComponentProps<typeof RepresentationFrame>['handle']
+  sources: ChartDatasetSource[]
+  actions: React.ReactNode
+  children: React.ReactNode
+}) {
+  const first = sources[0]?.datasetId
+  const names = useDatasetNames(first ? [first] : [])
+
+  return (
+    <RepresentationFrame
+      title={title}
+      handle={handle}
+      sourceName={first ? names.data?.[first] : undefined}
+      actions={actions}
+    >
+      {children}
     </RepresentationFrame>
   )
 }

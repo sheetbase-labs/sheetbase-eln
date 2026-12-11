@@ -15,18 +15,18 @@ short-lived authenticated JWT. The response is a JSON array of result objects.
 
 ## Parameters
 
-| Parameter       | Type        | Default | Description                                                                                    |
-| --------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `p_query`       | text        | `''`    | Search text (plain English, no tsquery syntax needed). Empty = browse all.                     |
-| `p_project_id`  | uuid        | NULL    | Filter by project. Scopes records, datasets and sheet instances.                               |
-| `p_result_type` | text        | NULL    | Object-class facet: `record`, `file`, `dataset`, `sheet` or `template`. NULL = all classes.    |
-| `p_kind`        | text        | NULL    | Record kind (experiment, sample, reagent, protocol_template, report, file, notebook_template). |
-| `p_status`      | text        | NULL    | Filter by status. Record-scoped.                                                               |
-| `p_owner_id`    | text        | NULL    | Filter by `created_by_user_id`. Record-scoped.                                                 |
-| `p_date_from`   | timestamptz | NULL    | Filter by `created_at >=`.                                                                     |
-| `p_date_to`     | timestamptz | NULL    | Filter by `created_at <=`.                                                                     |
-| `p_limit`       | int         | 20      | Page size (clamped to 1–100).                                                                  |
-| `p_offset`      | int         | 0       | Page offset.                                                                                   |
+| Parameter       | Type        | Default | Description                                                                                     |
+| --------------- | ----------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `p_query`       | text        | `''`    | Search text (plain English, no tsquery syntax needed). Empty = browse all.                      |
+| `p_project_id`  | uuid        | NULL    | Filter by project. Scopes records, datasets and sheet instances.                                |
+| `p_result_type` | text        | NULL    | Object-class facet: `record`, `file`, `dataset`, `sheet`, `template` or `shipment`. NULL = all. |
+| `p_kind`        | text        | NULL    | Record kind (experiment, sample, reagent, protocol_template, report, file, notebook_template).  |
+| `p_status`      | text        | NULL    | Filter by status. Record-scoped.                                                                |
+| `p_owner_id`    | text        | NULL    | Filter by `created_by_user_id`. Record-scoped.                                                  |
+| `p_date_from`   | timestamptz | NULL    | Filter by `created_at >=`.                                                                      |
+| `p_date_to`     | timestamptz | NULL    | Filter by `created_at <=`.                                                                      |
+| `p_limit`       | int         | 20      | Page size (clamped to 1–100).                                                                   |
+| `p_offset`      | int         | 0       | Page offset.                                                                                    |
 
 All filters are optional. `NULL` (or omitted) means "no filter on this
 dimension".
@@ -71,7 +71,7 @@ dimension".
 
 | Column               | Type        | Description                                                                                                                                        |
 | -------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `result_type`        | text        | `record`, `file`, `dataset`, `sheet` or `template`.                                                                                                |
+| `result_type`        | text        | `record`, `file`, `dataset`, `sheet`, `template` or `shipment`.                                                                                    |
 | `record_id`          | uuid        | Stable id of the matched object.                                                                                                                   |
 | `kind`               | text        | Fine-grained type: record kind, `dataset`, `sheet_instance` or `notebook_template`.                                                                |
 | `identifier`         | text        | Stable public identifier (EXP-2025-0001); datasets and sheets use their UUID, templates their key.                                                 |

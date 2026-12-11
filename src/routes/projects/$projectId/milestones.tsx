@@ -4,7 +4,7 @@ import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { recordOption } from '#/components/record-picker/entity-options'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
-import { formatDate, formatDay as formatPlanDay } from '#/lib/format-date'
+import { formatDate } from '#/lib/format-date'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   useMutation,
@@ -16,7 +16,6 @@ import {
 import { Button } from '#/components/ui/button'
 import { IconButton } from '#/components/ui/icon-button'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { Banner, Notice } from '#/components/ui/alert'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
@@ -43,6 +42,12 @@ import {
 } from '#/components/ui/dialog'
 import { toast } from '#/components/ui/sonner'
 import { MilestoneTimeline } from '#/components/projects/milestone-timeline'
+import {
+  formatDay,
+  milestoneStatus,
+  relativeDay,
+} from '#/components/projects/milestone-status'
+import { MoveDateDialog } from '#/components/projects/milestone-move-dialog'
 import {
   PhasesDialog,
   SaveAsTemplateDialog,
@@ -139,72 +144,6 @@ interface MilestonesSearch {
 }
 
 const atRiskRule = () => t('projects.projectMilestones.atRiskRule')
-
-interface MilestoneStatus {
-  tone: Tone
-  label: string
-}
-
-function milestoneStatus(task: StudyTask): MilestoneStatus {
-  if (task.status === 'completed')
-    return { tone: 'ok', label: t('projects.projectMilestones.status.done') }
-
-  const due = task.dueAt ? Date.parse(task.dueAt) : null
-
-  if (due && due < appNow().getTime())
-    return { tone: 'bad', label: t('projects.projectMilestones.status.late') }
-
-  if (task.status === 'blocked')
-    return {
-      tone: 'bad',
-      label: t('projects.projectMilestones.status.blocked'),
-    }
-
-  if (task.status === 'review')
-    return {
-      tone: 'review',
-      label: t('projects.projectMilestones.status.inReview'),
-    }
-
-  if (task.status === 'in_progress')
-    return {
-      tone: 'progress',
-      label: t('projects.projectMilestones.status.inProgress'),
-    }
-
-  return {
-    tone: 'none',
-    label: t('projects.projectMilestones.status.notStarted'),
-  }
-}
-
-function daysUntil(dueAt: string, now = appNow().getTime()): number {
-  const due = new Date(dueAt)
-  due.setHours(0, 0, 0, 0)
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-
-  return Math.round((due.getTime() - today.getTime()) / 86_400_000)
-}
-
-function formatDay(iso: string, timezone = 'UTC'): string {
-  try {
-    return formatPlanDay(iso, { timeZone: timezone })
-  } catch {
-    return formatPlanDay(iso, { timeZone: 'UTC' })
-  }
-}
-
-function relativeDay(dueAt: string, now = appNow().getTime()): string {
-  const days = daysUntil(dueAt, now)
-
-  if (days === 0) return t('projects.projectMilestones.relative.today')
-
-  if (days > 0)
-    return t('projects.projectMilestones.relative.in', { count: days })
-
-  return t('projects.projectMilestones.relative.late', { count: -days })
-}
 
 type PlanTemplateCandidate = PlanSource
 
@@ -2259,97 +2198,6 @@ function AddConditionForm({
         {t('projects.projectMilestones.condition.add')}
       </Button>
     </div>
-  )
-}
-
-function MoveDateDialog({
-  task,
-  clientLabel,
-  onClose,
-  onSubmit,
-  busy,
-}: {
-  task: StudyTask
-  clientLabel: string
-  onClose: () => void
-  onSubmit: (input: {
-    dueAt: string
-    reason: string
-    notifyClient: boolean
-  }) => void
-  busy: boolean
-}) {
-  const [dueAt, setDueAt] = useState(() => task.dueAt?.slice(0, 10) ?? '')
-  const [reason, setReason] = useState('')
-  const [notifyClient, setNotifyClient] = useState(task.clientVisible)
-
-  return (
-    <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent className="w-[min(480px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('projects.projectMilestones.moveDate.title')}
-          description={t('projects.projectMilestones.moveDate.description')}
-        />
-        <DialogBody>
-          <Field label={t('projects.projectMilestones.moveDate.current')}>
-            <Input value={formatDate(task.dueAt)} disabled />
-          </Field>
-          <Field
-            label={t('projects.projectMilestones.moveDate.newDate')}
-            required
-          >
-            <DateField
-              value={dueAt || undefined}
-              onChange={(day) => setDueAt(day ?? '')}
-              label={t('projects.projectMilestones.moveDate.newDate')}
-              placeholder={t('common.actions.pickDate')}
-            />
-          </Field>
-          <Field
-            label={t('projects.projectMilestones.moveDate.reason')}
-            required
-            hint={
-              task.clientVisible
-                ? t('projects.projectMilestones.moveDate.reasonHint', {
-                    client: clientLabel,
-                  })
-                : undefined
-            }
-          >
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={t('projects.projectMilestones.moveDate.placeholder')}
-            />
-          </Field>
-          {task.clientVisible ? (
-            <label className="flex items-center gap-2 text-body">
-              <Checkbox
-                checked={notifyClient}
-                onCheckedChange={(checked) => setNotifyClient(checked)}
-              />
-              {t('projects.projectMilestones.moveDate.tell', {
-                client: clientLabel,
-              })}
-            </label>
-          ) : null}
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            disabled={busy || !dueAt || reason.trim().length < 3}
-            onClick={() =>
-              onSubmit({ dueAt, reason: reason.trim(), notifyClient })
-            }
-          >
-            {t('projects.projectMilestones.moveDate.action')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
 

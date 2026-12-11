@@ -113,6 +113,7 @@ export function MilestoneTimeline({
   selectedId,
   onSelect,
   now = appNow().getTime(),
+  laneName,
 }: {
   milestones: PlanMilestone[]
   phases: PlanPhase[]
@@ -122,6 +123,8 @@ export function MilestoneTimeline({
   selectedId: string | null
   onSelect: (id: string) => void
   now?: number
+  /** What to call the lane of milestones that are in no phase. */
+  laneName?: string
 }) {
   const dated = milestones.filter((m) => m.dueAt)
 
@@ -136,7 +139,7 @@ export function MilestoneTimeline({
   const width = end - start || 1
   const at = (time: number) => ((time - start) / width) * 100
   const ticks = timelineTicks(start, end, scale)
-  const bands = phaseBands(milestones, phases)
+  const bands = phaseBands(milestones, phases, laneName)
   const rowOf = new Map<string, number>()
   bands.forEach((band, index) => {
     band.milestones.forEach((m) => rowOf.set(m.id, index))

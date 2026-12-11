@@ -43,6 +43,7 @@ import { seedDesignAgentRegistry } from './design-agents'
 import { seedDesignPipelineTriggers } from './design-pipeline-triggers'
 import { seedDesignExperimentStory } from './design-story'
 import { seedDemoSigning } from './design-demo-signing'
+import { seedDemoTidy } from './design-demo-tidy'
 import { seedDemoFileBytes } from './design-demo-files'
 import { seedDemoWebhooks } from './design-demo-webhooks'
 import {
@@ -1503,6 +1504,10 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design demo signing',
     run: (db) => seedDemoSigning(db),
+  },
+  {
+    name: 'design demo tidy',
+    run: (db) => seedDemoTidy(db),
   },
   {
     name: 'design clock sweep',

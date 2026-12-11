@@ -175,8 +175,8 @@ function ChartHeading({
     )
 
   return (
-    <figcaption className="flex items-start justify-between gap-3 border-b px-4 py-3">
-      <div className="min-w-0">
+    <figcaption className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b px-4 py-3">
+      <div className="min-w-0 flex-1 basis-40">
         <div className="flex items-center gap-2">
           <h3 id={titleId} className="truncate text-sm font-semibold">
             {title}

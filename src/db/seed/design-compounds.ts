@@ -222,6 +222,22 @@ export async function seedDesignCompounds(db: Db): Promise<void> {
     await client.query('commit')
   })
 
+  // Dated well before the other registry entries, as an older series would be.
+  // The Chemistry record panel calls the Python runner, which CI does not run,
+  // so the compounds stay out of the newest rows the navigation test opens.
+  await db.execute(sql`alter table api.records disable trigger set_updated_at`)
+
+  try {
+    await db.execute(sql`
+      update api.records
+         set created_at = ${new Date('2025-11-03T09:00:00+00:00').toISOString()}::timestamptz,
+             updated_at = ${new Date('2025-11-03T09:00:00+00:00').toISOString()}::timestamptz
+       where workspace_id = ${PROCESS}
+         and kind in (${COMPOUND_STARTER.compound.key}, ${COMPOUND_STARTER.lot.key})`)
+  } finally {
+    await db.execute(sql`alter table api.records enable trigger set_updated_at`)
+  }
+
   // The Chemistry plugin installs when the app first loads, after the seed, so
   // bind its structure field type and sameness rule directly.
   await db.execute(sql`

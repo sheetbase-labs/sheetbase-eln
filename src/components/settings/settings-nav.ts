@@ -100,7 +100,7 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
-    label: 'Workflows',
+    label: 'Record workflows',
     icon: 'pipeline',
     link: { to: '/settings/lab/record-workflows' },
     match: (p) => p.startsWith('/settings/lab/record-workflows'),

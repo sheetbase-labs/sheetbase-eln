@@ -28,7 +28,7 @@ const LAB = [
   'Label templates',
   'Sample release',
   'Sample workflows',
-  'Workflows',
+  'Record workflows',
   'Milestone templates',
   'Sheet layouts',
   'Instruments and parsers',
@@ -43,6 +43,15 @@ const labels = (
 ) => settingsNavForRole(role)[place].map((i) => i.label)
 
 describe('SHELL-01.2 settings navigation', () => {
+  it('never gives two settings pages the same name', () => {
+    const nav = settingsNavForRole('admin')
+    const all = [...nav.lab, ...nav.workspace, ...nav.account].map(
+      (i) => i.label,
+    )
+
+    expect(all.filter((l, at) => all.indexOf(l) !== at)).toEqual([])
+  })
+
   it('shows ordinary members only their account', () => {
     for (const role of [
       'member',
@@ -81,7 +90,7 @@ describe('SHELL-01.2 settings navigation', () => {
     expect(labels('steward', 'lab')).toEqual(
       LAB.filter(
         (l) =>
-          l !== 'Workflows' &&
+          l !== 'Record workflows' &&
           l !== 'Milestone templates' &&
           l !== 'Retention and holds' &&
           l !== 'Scheduled reports' &&

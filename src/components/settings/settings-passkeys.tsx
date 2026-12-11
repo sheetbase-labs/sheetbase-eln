@@ -42,7 +42,16 @@ function messageOf(error: Error): string {
   return error instanceof Error ? error.message : t('people.passkeys.failed')
 }
 
-export function SettingsPasskeys() {
+type ListPasskeys = typeof authClient.passkey.listUserPasskeys
+
+const listFromAuthClient: ListPasskeys = () =>
+  authClient.passkey.listUserPasskeys()
+
+export function SettingsPasskeys({
+  listPasskeys = listFromAuthClient,
+}: {
+  listPasskeys?: ListPasskeys
+}) {
   const queryClient = useQueryClient()
   const supported = usePasskeysSupported()
   const [name, setName] = useState('')
@@ -52,7 +61,7 @@ export function SettingsPasskeys() {
   const list = useQuery({
     queryKey: passkeysQueryKey,
     queryFn: async () => {
-      const { data, error } = await authClient.passkey.listUserPasskeys()
+      const { data, error } = await listPasskeys()
 
       if (error) throw new Error(error.message ?? t('people.passkeys.failed'))
 

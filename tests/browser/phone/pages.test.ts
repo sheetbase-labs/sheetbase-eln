@@ -207,6 +207,88 @@ async function oneRowProblems(page: Page): Promise<string[]> {
   })
 }
 
+/**
+ * A tab strip that scrolls sideways showed "Histor" cut mid-word, and nothing
+ * said there was more. On a phone a strip shows whole tabs and tucks the rest
+ * under More, so no visible tab may cross the strip's edge.
+ */
+async function clippedTabProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = []
+    for (const rail of Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[data-tabs="strip"], [data-page-tabs]',
+      ),
+    )) {
+      const box = rail.getBoundingClientRect()
+      if (box.height === 0) continue
+      const name = rail.getAttribute('aria-label') ?? 'tab strip'
+      // A strip that fades its hidden edge says there is more; a page's own
+      // tab row must show whole tabs.
+      if (
+        rail.hasAttribute('data-fade-end') &&
+        !rail.closest('[data-page-tabs]')
+      )
+        continue
+      const view = {
+        left: Math.max(box.left, 0),
+        right: Math.min(box.right, window.innerWidth),
+      }
+      for (const tab of Array.from(
+        rail.querySelectorAll<HTMLElement>(
+          ':scope > a, :scope > button, :scope > [role="tab"], :scope > * > a, :scope > * > [role="tab"]',
+        ),
+      )) {
+        const r = tab.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0) continue
+        if (r.right > view.right + 1 || r.left < view.left - 1)
+          out.push(
+            `"${name}": tab "${(tab.textContent ?? '').trim().slice(0, 24)}" is cut off at the edge`,
+          )
+      }
+    }
+    return out
+  })
+}
+
+/**
+ * A pane that keeps 80px of padding outside a scroll area leaves a dead strip
+ * under it (the Settings members list ended 80px above the screen bottom, and
+ * its last row was cut in half). A scroll area must reach the bottom of the
+ * visible screen unless something real is pinned under it.
+ */
+async function deadStripProblems(page: Page): Promise<string[]> {
+  const area = await visibleArea(page)
+  return page.evaluate((a) => {
+    const out: string[] = []
+    for (const el of Array.from(
+      document.querySelectorAll<HTMLElement>('main *'),
+    )) {
+      const cs = getComputedStyle(el)
+      if (!/auto|scroll/.test(cs.overflowY)) continue
+      if (el.scrollHeight <= el.clientHeight + 1) continue
+      // A list capped on purpose (max-h) is not a pane that should fill.
+      if (cs.maxHeight !== 'none') continue
+      const r = el.getBoundingClientRect()
+      if (r.height < 120 || r.width < 200) continue
+      const gap = a.bottom - r.bottom
+      if (gap <= 8) continue
+      // Something real under the area (a footer bar) is not a dead strip; the
+      // padding of a wrapper that holds the area is.
+      const below = document.elementFromPoint(
+        (r.left + r.right) / 2,
+        r.bottom + Math.min(gap, 16) / 2,
+      )
+      const covered = !below || !below.contains(el)
+      if (!covered)
+        out.push(
+          `a scroll area stops ${Math.round(gap)}px above the bottom of the screen`,
+        )
+    }
+    return out
+  }, area)
+}
+
 async function recordHeaderProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = []
@@ -415,6 +497,8 @@ test.describe('phone sweep', () => {
         ...(await underSystemBars(page)),
         ...(await pageTabProblems(page)),
         ...(await oneRowProblems(page)),
+        ...(await clippedTabProblems(page)),
+        ...(await deadStripProblems(page)),
         ...(await sweepPopups(page, path)),
       ]
       expect(problems, `${path} on a phone`).toEqual([])
@@ -483,6 +567,8 @@ test.describe('phone sweep', () => {
         ...(await underSystemBars(page)),
         ...(await pageTabProblems(page)),
         ...(await oneRowProblems(page)),
+        ...(await clippedTabProblems(page)),
+        ...(await deadStripProblems(page)),
         ...(await recordHeaderProblems(page)),
 
         ...(/^\/projects\/[^/]+$/.test(path)

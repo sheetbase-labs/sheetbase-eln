@@ -614,7 +614,43 @@ export interface PythonRuntimeInfo {
   packages?: Record<string, string>
 }
 
-export async function getPythonRuntimeInfo(): Promise<PythonRuntimeInfo> {
+const RUNTIME_INFO_OK_MS = 5 * 60_000
+const RUNTIME_INFO_FAILED_MS = 30_000
+
+let runtimeInfoCache: {
+  at: number
+  ttl: number
+  settled: Promise<PythonRuntimeInfo>
+} | null = null
+
+/** The runner can take ten seconds to answer when it has been idle, and every
+ * pipeline page asks. Share one answer between callers for a few minutes. */
+export function getPythonRuntimeInfo(): Promise<PythonRuntimeInfo> {
+  const now = Date.now()
+
+  if (runtimeInfoCache && now - runtimeInfoCache.at < runtimeInfoCache.ttl)
+    return runtimeInfoCache.settled
+
+  const entry = {
+    at: now,
+    ttl: RUNTIME_INFO_OK_MS,
+    settled: fetchPythonRuntimeInfo(),
+  }
+
+  runtimeInfoCache = entry
+  entry.settled.catch(() => {
+    entry.ttl = RUNTIME_INFO_FAILED_MS
+  })
+
+  return entry.settled
+}
+
+/** Test hook: forget the shared runtime answer. */
+export function resetPythonRuntimeInfoCache() {
+  runtimeInfoCache = null
+}
+
+async function fetchPythonRuntimeInfo(): Promise<PythonRuntimeInfo> {
   const runnerUrl = process.env.PIPELINE_PYTHON_RUNNER_URL
   const token = process.env.PIPELINE_PYTHON_RUNNER_TOKEN
 
@@ -668,7 +704,8 @@ export async function getPythonRuntimeInfo(): Promise<PythonRuntimeInfo> {
 }
 
 export async function getPythonRuntime(): Promise<string> {
-  return (await getPythonRuntimeInfo()).runtime
+  // Runs pin the digest, so ask the runner rather than the shared answer.
+  return (await fetchPythonRuntimeInfo()).runtime
 }
 
 export interface PythonEnvironmentStatus {

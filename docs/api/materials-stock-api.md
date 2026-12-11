@@ -12,6 +12,14 @@ for scopes and how tokens work).
 
 ## Actions
 
+### Create a material
+
+A material is a record of kind `material`. Create it with `create_model_record`
+(kind `material`, plus its first lot through `record_reagent_movement` with
+`receive`). The Materials page does both from its top **+** ("New material").
+Webhooks see `record.created`; the assistant, MCP and the Python SDK
+(`records.create(kind="material")`) reach it the same way as any record.
+
 ### `record_reagent_movement`
 
 Receive or use stock on a material record, or quarantine it and restore it. Pass the record's

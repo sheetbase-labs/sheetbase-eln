@@ -1077,7 +1077,7 @@ Scope: `lab:write`.
 
 ### `create_shipment`
 
-Create a shipment. Starts a draft inbound or outbound shipment with its items.
+Create a shipment. Starts a draft inbound or outbound shipment with its items. The app shows each shipment on its own page (`/shipments/SHP-0007`) and search finds it as result type `shipment`.
 
 Scope: `lab:write`.
 

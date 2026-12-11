@@ -1047,7 +1047,7 @@ function DayGrid({
                         className={cn(
                           'flex h-full w-full cursor-pointer flex-col justify-center overflow-hidden rounded-sm border px-1.5 text-left text-label leading-[15px]',
                           b.mine
-                            ? 'border-link bg-selection text-fg'
+                            ? 'border-border-strong bg-selection text-fg'
                             : 'border-border bg-surface-muted text-fg-muted',
                         )}
                       >
@@ -1162,7 +1162,7 @@ function WeekGrid({
                   >
                     {formatWeekday(parse(x), { ...UTC, day: true })}
                     {x === today ? (
-                      <span className="ml-1.5 rounded-[3px] bg-inverse px-1 text-[10px] font-semibold text-inverse-foreground">
+                      <span className="ml-1.5 text-label font-normal text-fg-muted">
                         {t('projects.schedulePage.today')}
                       </span>
                     ) : null}
@@ -1223,7 +1223,7 @@ function WeekGrid({
                               className={cn(
                                 'block w-full cursor-pointer rounded-sm border px-1.5 py-1 text-left leading-[16px]',
                                 b.mine
-                                  ? 'border-link bg-selection text-fg'
+                                  ? 'border-border-strong bg-selection text-fg'
                                   : 'border-border bg-surface-muted text-fg-muted',
                                 x < today && 'opacity-70',
                               )}

@@ -447,7 +447,7 @@ export function InspectorSection({
           <span className="min-w-0 truncate">{title}</span>
           <span aria-hidden className="h-px min-w-4 flex-1 bg-border-subtle" />
           {action ? (
-            <span className="shrink-0 font-sans text-label font-normal">
+            <span className="shrink-0 font-sans text-label font-normal [&_a:not([data-slot=button])]:text-link">
               {action}
             </span>
           ) : null}
@@ -550,7 +550,7 @@ export function Section({
         {/* Actions wrap beneath the heading when the pane is too narrow for
             both, rather than running off its edge. */}
         {action ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 max-md:[&_[data-size=md]]:h-8 max-md:[&_[data-size=md]]:px-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 max-md:[&_[data-size=md]]:h-8 max-md:[&_[data-size=md]]:px-2.5 [&_a:not([data-slot=button])]:text-link">
             {action}
           </div>
         ) : null}

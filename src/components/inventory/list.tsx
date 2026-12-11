@@ -70,8 +70,19 @@ export function ListHeader({
   const phone = usePhone()
 
   return (
-    <header className="flex flex-col gap-1 border-b border-border bg-surface px-4 pt-3 md:px-6 md:pt-4">
-      <div className="flex min-h-7 flex-wrap items-center gap-2 max-md:min-h-10 max-md:flex-nowrap">
+    <header
+      data-list-header
+      className={cn(
+        'flex flex-col gap-1 border-b border-border bg-surface px-4 pt-3 md:px-6 md:pt-2',
+        // On a wide screen the actions share the tab row, right aligned, so
+        // the page does not start with a band of white space. A header with
+        // neither tabs nor actions has nothing to show there at all.
+        'md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-x-3 md:gap-y-0',
+        !tabs && !actions && 'md:h-0 md:overflow-hidden md:border-0 md:p-0',
+        !tabs && actions && 'md:pb-2',
+      )}
+    >
+      <div className="flex min-h-7 flex-wrap items-center gap-2 max-md:min-h-10 max-md:flex-nowrap md:contents">
         <h1 className="text-title max-md:min-w-0 max-md:truncate max-md:text-[18px] max-md:leading-6 md:sr-only">
           {title}
         </h1>
@@ -80,12 +91,12 @@ export function ListHeader({
             {subtitle}
           </span>
         ) : null}
-        <span className="flex-1" />
+        <span className="flex-1 md:hidden" />
         {actions ? (
           <div
             data-list-actions
             className={cn(
-              'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap',
+              'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap md:col-start-2 md:row-start-1 md:pb-1',
 
               'max-md:has-[>p]:basis-full max-md:has-[>p]:shrink',
               'max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden',
@@ -98,11 +109,11 @@ export function ListHeader({
       </div>
       <PhoneTabsWidth value={DEFAULT_PHONE_TABS_WIDTH}>
         {tabs ? (
-          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
+          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:col-start-1 md:row-start-1 md:mx-0 md:px-0">
             {tabs}
           </div>
         ) : (
-          <div className="h-3" />
+          <div className="h-3 md:hidden" />
         )}
       </PhoneTabsWidth>
     </header>

@@ -824,6 +824,7 @@ export const settings = {
     invitePeople: 'Invite people',
     members: 'Members',
     members2: 'No members',
+    theMembers: 'the member list',
     invitePeopleWorkDescription: 'Invite people to work in this workspace.',
     invitations: 'Invitations',
     pendingInvitations: 'Pending invitations',

@@ -44,6 +44,7 @@ interface MemberRouteFixture {
   search: { invite?: string }
   workspaceId: string
   restrictedReads: string[]
+  failMembers: boolean
 }
 
 const routeRef: MemberRouteFixture = {
@@ -53,6 +54,7 @@ const routeRef: MemberRouteFixture = {
   search: {},
   workspaceId: 'ws',
   restrictedReads: [],
+  failMembers: false,
 }
 
 vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -67,6 +69,9 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
   switch (resource) {
     case 'workspace_memberships':
       if (routeRef.gate) await routeRef.gate
+
+      if (routeRef.failMembers)
+        return Response.json({ message: 'down' }, { status: 500 })
 
       return Response.json(
         routeRef.members ??
@@ -144,6 +149,7 @@ beforeEach(() => {
   routeRef.role = 'viewer'
   routeRef.members = null
   routeRef.gate = null
+  routeRef.failMembers = false
   routeRef.search = {}
   routeRef.workspaceId = 'ws'
   routeRef.restrictedReads = []
@@ -330,6 +336,19 @@ describe('SET-02 members status', () => {
       screen.getByText('Invite people to work in this workspace.'),
     ).toBeTruthy()
   })
+
+  it('says the list could not load rather than showing an empty workspace', async () => {
+    routeRef.failMembers = true
+    renderMembers()
+
+    expect(
+      await screen.findByText('Couldn’t load the member list.', undefined, {
+        timeout: 20_000,
+      }),
+    ).toBeTruthy()
+    expect(screen.queryByText('No members')).toBeNull()
+    expect(screen.queryByPlaceholderText(/Search \d+ members/)).toBeNull()
+  }, 30_000)
 
   it('confirms before suspending, so a dropdown choice cannot end access alone', async () => {
     const user = userEvent.setup()

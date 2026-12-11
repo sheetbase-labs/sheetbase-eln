@@ -36,7 +36,7 @@ export function RepresentationFrame({
     handle.source,
     handle.config,
     frozen,
-    sourceName,
+    sourceName ?? t('data.representationFrame.sourceFallback'),
   )
   const titleId = React.useId()
 

@@ -1485,7 +1485,8 @@ function NamedChartFrame({
   actions: React.ReactNode
   children: React.ReactNode
 }) {
-  const first = sources[0]?.datasetId
+  // A pinned snapshot never re-reads live data, so it doesn't look up the name.
+  const first = handle.provenance.frozen ? undefined : sources[0]?.datasetId
   const names = useDatasetNames(first ? [first] : [])
 
   return (

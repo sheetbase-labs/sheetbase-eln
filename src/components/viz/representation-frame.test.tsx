@@ -43,7 +43,7 @@ function chartSpec(): ChartSpec {
 }
 
 describe('RepresentationFrame', () => {
-  it('renders the title, a Live badge and the dataset source badge', () => {
+  it('renders the title, a Live badge and the source name, never an id fragment', () => {
     const handle = createRepresentationHandle({
       source: { datasetId: DATASET_ID, versionId: null },
       config: {
@@ -55,13 +55,18 @@ describe('RepresentationFrame', () => {
     })
 
     render(
-      <RepresentationFrame title="Assay trend" handle={handle}>
+      <RepresentationFrame
+        title="Assay trend"
+        handle={handle}
+        sourceName="DS-0012 · Assay readings"
+      >
         <p>kind renderer output</p>
       </RepresentationFrame>,
     )
     expect(screen.getByText('Assay trend')).toBeTruthy()
     expect(screen.getByText('Live')).toBeTruthy()
-    expect(screen.getByText(`Dataset ${DATASET_ID.slice(0, 8)}`)).toBeTruthy()
+    expect(screen.getByText(/DS-0012 · Assay readings/)).toBeTruthy()
+    expect(screen.queryByText(new RegExp(DATASET_ID.slice(0, 8)))).toBeNull()
     expect(screen.queryByText('Snapshot')).toBeNull()
     expect(screen.getByText('kind renderer output')).toBeTruthy()
   })
@@ -85,9 +90,7 @@ describe('RepresentationFrame', () => {
     expect(screen.getByText('Snapshot')).toBeTruthy()
     expect(screen.queryByText('Live')).toBeNull()
     expect(
-      screen.getByText(
-        `Dataset ${DATASET_ID.slice(0, 8)} · v${VERSION_ID.slice(0, 8)}`,
-      ),
+      screen.getByText(`Dataset version ${VERSION_ID.slice(0, 8)}`),
     ).toBeTruthy()
   })
 

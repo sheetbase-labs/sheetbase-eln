@@ -1,0 +1,204 @@
+{
+  "realm": "lab",
+  "enabled": true,
+  "sslRequired": "none",
+  "groups": [
+    {
+      "name": "lab-admins"
+    },
+    {
+      "name": "lab-scientists"
+    }
+  ],
+  "users": [
+    {
+      "username": "alice@lab.test",
+      "email": "alice@lab.test",
+      "firstName": "Alice",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/lab-admins"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sso-test-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "carol@lab.test",
+      "email": "carol@lab.test",
+      "firstName": "Carol",
+      "lastName": "Chem",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/lab-scientists"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sso-test-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "dave@lab.test",
+      "email": "dave@lab.test",
+      "firstName": "Dave",
+      "lastName": "Disabled",
+      "enabled": false,
+      "emailVerified": true,
+      "groups": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sso-test-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "eve@other.test",
+      "email": "eve@other.test",
+      "firstName": "Eve",
+      "lastName": "Outside",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/lab-scientists"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sso-test-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "frank@lab.test",
+      "email": "frank@lab.test",
+      "firstName": "Frank",
+      "lastName": "Unverified",
+      "enabled": true,
+      "emailVerified": false,
+      "groups": ["/lab-scientists"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sso-test-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "harry@lab.test",
+      "email": "harry@lab.test",
+      "firstName": "Harry",
+      "lastName": "Saml",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/lab-scientists"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sso-test-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "ivan@other.test",
+      "email": "ivan@other.test",
+      "firstName": "Ivan",
+      "lastName": "Saml",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/lab-scientists"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sso-test-password",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "sheetbase",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "sheetbase-sso-secret",
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://127.0.0.1:3300/api/auth/callback/oidc"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:3300/sign-in"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "http://127.0.0.1:3300/api/auth/sso/saml2/sp/metadata?providerId=saml",
+      "enabled": true,
+      "protocol": "saml",
+      "redirectUris": ["http://127.0.0.1:3300/api/auth/sso/saml2/sp/acs/saml"],
+      "attributes": {
+        "saml.authnstatement": "true",
+        "saml.assertion.signature": "true",
+        "saml.server.signature": "false",
+        "saml.client.signature": "false",
+        "saml_name_id_format": "email",
+        "saml.force.post.binding": "true",
+        "saml_assertion_consumer_url_post": "http://127.0.0.1:3300/api/auth/sso/saml2/sp/acs/saml"
+      },
+      "protocolMappers": [
+        {
+          "name": "email",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "email",
+            "attribute.name": "email",
+            "attribute.nameformat": "Basic"
+          }
+        },
+        {
+          "name": "displayName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "firstName",
+            "attribute.name": "displayName",
+            "attribute.nameformat": "Basic"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "saml",
+          "protocolMapper": "saml-group-membership-mapper",
+          "config": {
+            "attribute.name": "groups",
+            "attribute.nameformat": "Basic",
+            "single": "false",
+            "full.path": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -616,6 +616,70 @@ jobs:
     steps:
       - run: test "${{ needs.acceptance.result }}" = "success"
 
+  # Company sign-in against a real identity provider: Keycloak in a container,
+  # OpenID Connect and SAML, the whole path from the admin's first sign-in to a
+  # colleague joining by domain, roles from groups, sign-out, a suspended member
+  # and the refusals (tests/sso/company-sign-in.test.ts). It runs beside the
+  # journeys on its own empty database, so it adds no wall time.
+  sso:
+    name: Company sign-in (Keycloak)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SHEETBASE_DEV_AUTH_FREE: 'false'
+      KEYCLOAK_URL: http://localhost:8180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+      - name: Start Keycloak with the lab realm
+        run: |
+          docker run -d --name keycloak -p 8180:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+            -v "$PWD/tests/sso/realm.json:/opt/keycloak/data/import/realm.json:ro" \
+            quay.io/keycloak/keycloak:26.4.0 start-dev --import-realm
+      - uses: ./.github/actions/services
+        with:
+          host-tools: 'false'
+      - name: Migrate and build
+        run: |
+          pnpm build > "$RUNNER_TEMP/build.log" 2>&1 &
+          build=$!
+          pnpm db:migrate
+          docker compose --env-file .env.ci-compose restart postgrest
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3002/ready; then break; fi
+            sleep 2
+          done
+          curl --fail http://127.0.0.1:3002/ready
+          if ! wait "$build"; then
+            cat "$RUNNER_TEMP/build.log"
+            echo "::error::Production build failed"
+            exit 1
+          fi
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Company sign-in journey
+        run: pnpm exec playwright test --config playwright.sso.config.ts --workers=1
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sso-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+      - name: Service diagnostics
+        if: failure()
+        run: |
+          docker logs --tail=100 keycloak
+          docker compose --env-file .env.ci-compose logs --no-color --tail=100
+      - name: Remove disposable services
+        if: always()
+        run: |
+          docker rm -f keycloak || true
+          docker compose --env-file .env.ci-compose down -v
+
   # What a lab does on its first day, and a week or two later: install on an
   # empty database, sign people in, then upgrade from an older release with
   # their data in place (docs/operations/install-rehearsal.md). No Docker: the

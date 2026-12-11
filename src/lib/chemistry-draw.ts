@@ -2,6 +2,7 @@ import type * as OclModule from 'openchemlib'
 import type { Molecule, Reaction } from 'openchemlib'
 
 import type { DrawnComponent } from '#/lib/chemistry'
+import { readableStructureInk } from '#/lib/structure-ink'
 
 export type Ocl = typeof OclModule
 
@@ -129,12 +130,6 @@ export function reactionSmiles(ocl: Ocl, drawing: string): string {
   return reaction ? reaction.toSmiles() : ''
 }
 
-const INK = /rgb\(0,\s*0,\s*0\)/g
-
-function inkToText(svg: string): string {
-  return svg.replace(INK, 'currentColor')
-}
-
 interface Picture {
   markup: string
   width: number
@@ -142,7 +137,7 @@ interface Picture {
 }
 
 function pictureOf(molecule: Molecule, height: number): Picture {
-  const markup = inkToText(
+  const markup = readableStructureInk(
     molecule.toSVG(height * 2, height, undefined, {
       autoCrop: true,
       autoCropMargin: 4,

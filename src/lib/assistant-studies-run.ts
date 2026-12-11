@@ -22,15 +22,18 @@ export async function runStudiesAction(
         title: action.title,
         taskType: action.taskType,
         projectId: action.projectId,
+        studyRecordId: action.studyId ?? null,
         dueAt: action.dueAt,
         priority: action.priority ?? undefined,
         description: action.description,
       })
 
       return {
-        openHref: task.project_id
-          ? `/projects/${task.project_id}/milestones`
-          : '/projects',
+        openHref: task.study_record_id
+          ? `/records/${task.study_record_id}#milestones`
+          : task.project_id
+            ? `/projects/${task.project_id}/milestones`
+            : '/projects',
       }
     }
 

@@ -279,6 +279,7 @@ const READ_SPECS = {
   'sheetbase.workspace.read': lookupArea('the workspace'),
   'sheetbase.backups.read': lookupArea('backups'),
   'sheetbase.record_results.read': about('read', 'results of', 'record'),
+  'sheetbase.study_results.read': about('read', 'results of', 'study'),
   'sheetbase.record.read': (args) => ({
     verb: 'read',
     noun: 'record',

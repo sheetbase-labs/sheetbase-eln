@@ -57,6 +57,14 @@ export const proposeStudyTaskAddSchema = z.strictObject({
     .max(200)
     .optional()
     .describe('The project it belongs to, by name or key, if they said.'),
+  study: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      'The study it belongs to, by identifier (STD-0001) or title, if they said. A study’s milestones show on its Milestones tab.',
+    ),
   dueOn: day.optional().describe('When it is due, if they said.'),
   priority: z.enum(PRIORITIES).optional(),
   description: z.string().min(1).max(1000).optional(),
@@ -157,6 +165,7 @@ export type StudiesAction =
       title: string
       taskType: 'task' | 'milestone'
       projectId: string | null
+      studyId?: string | null
       dueAt: string | null
       priority: (typeof PRIORITIES)[number] | null
       description: string | null

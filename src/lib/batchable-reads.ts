@@ -8,6 +8,7 @@ export const BATCHABLE_READ_RPCS: ReadonlySet<string> = new Set([
   'record_series',
   'reporting_columns',
   'reporting_models',
+  'study_results',
   'workspace_member_photos',
   'workspace_members_list',
 ])

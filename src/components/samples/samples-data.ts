@@ -51,7 +51,7 @@ export function sampleStatus(
     if (releasedAt) return { tone: 'ok', label: 'Released' }
 
     return storageLocation === null || storageLocation === ''
-      ? { tone: 'none', label: 'Not placed' }
+      ? { tone: 'unplaced', label: 'Not placed' }
       : { tone: 'stored', label: 'Stored' }
   }
 

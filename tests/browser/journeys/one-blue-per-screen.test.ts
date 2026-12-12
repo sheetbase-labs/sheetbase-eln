@@ -48,6 +48,9 @@ test('on a record the top bar steps back, so the page action is the one blue', a
     .click()
   await expect(page).toHaveURL(/\/experiments\//)
   await expect(topBar(page)).toHaveAttribute('data-variant', 'secondary')
+  // The step card loads after the header; wait for it so a late second blue
+  // cannot slip past a count taken too early.
+  await expect(page.getByTestId('current-step-card')).toBeVisible()
   await expect(blue(page)).toHaveCount(1)
   await expect(blue(page).first()).not.toHaveAttribute(
     'data-testid',

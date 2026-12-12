@@ -44,6 +44,7 @@ import { plateRunReference } from '#/lib/plate-runs'
 import { platesLine } from '#/components/notebook/step-plates-line'
 import { stepTimerQueryKeys } from '#/lib/step-timers'
 import { ProgressRail } from '#/components/ui/progress-rail'
+import { useRecordSubmitVariant } from '#/components/notebook/record-actions'
 
 export function CurrentStepCard({
   recordId,
@@ -199,6 +200,15 @@ function partLaterLine(
   })
 }
 
+/**
+ * The card's own forward action is the one blue on the page, unless the header
+ * already offers Submit as the next step (a regulated record cannot just be
+ * marked done), in which case Submit keeps the blue.
+ */
+function useForwardVariant(): 'primary' | 'secondary' {
+  return useRecordSubmitVariant() === 'primary' ? 'secondary' : 'primary'
+}
+
 function RunningPart({
   recordId,
   part,
@@ -213,6 +223,7 @@ function RunningPart({
   submit?: React.ReactNode
 }) {
   const queryClient = useQueryClient()
+  const forwardVariant = useForwardVariant()
 
   const done = useMutation({
     mutationFn: () => setPartDone(notebookDataClient, part.id, true),
@@ -250,7 +261,7 @@ function RunningPart({
       <div className="flex flex-wrap items-center gap-2 max-md:[&>button]:flex-1">
         {canEdit ? (
           <Button
-            variant="primary"
+            variant={forwardVariant}
             icon="check"
             disabled={done.isPending}
             onClick={() => done.mutate()}
@@ -287,6 +298,7 @@ function RunningStep({
 }) {
   const refresh = useRefreshSteps(recordId)
   const queryClient = useQueryClient()
+  const forwardVariant = useForwardVariant()
   const [adding, setAdding] = React.useState(false)
   const [addingPlate, setAddingPlate] = React.useState(false)
 
@@ -353,7 +365,7 @@ function RunningStep({
               {t('features.plateRuns.step.addPlate')}
             </Button>
             <Button
-              variant="primary"
+              variant={forwardVariant}
               disabled={markDone.isPending}
               onClick={() => markDone.mutate()}
               icon="check"

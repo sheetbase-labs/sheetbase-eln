@@ -71,7 +71,13 @@ describe('sampleStatus', () => {
   })
 
   it('says Not placed for a sample in stock with no storage location', () => {
-    expect(sampleStatus('available', null, null).label).toBe('Not placed')
+    expect(sampleStatus('available', null, null)).toEqual({
+      tone: 'unplaced',
+      label: 'Not placed',
+    })
+    expect(sampleStatus('available', null, 'Freezer 1').tone).not.toBe(
+      'unplaced',
+    )
     expect(sampleStatus('available', null, '-80 freezer').label).toBe('Stored')
     expect(sampleStatus('available', null).label).toBe('Stored')
     expect(sampleStatus('available', '2026-11-01', null).label).toBe('Released')

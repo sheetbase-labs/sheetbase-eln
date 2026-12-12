@@ -19,6 +19,8 @@ const tones = {
   draft: `text-neutral-dot ${ring}`,
   stored: `text-fg-muted ${ring}`,
   none: `text-neutral-dot ${ring}`,
+  // A dashed outline reads as "missing" by shape, not only by colour.
+  unplaced: `text-fg-muted ${ring} border-dashed`,
   analysis: `text-analysis ${solid}`,
   lab: `text-lab ${solid}`,
 } as const

@@ -289,6 +289,25 @@ async function deadStripProblems(page: Page): Promise<string[]> {
   }, area)
 }
 
+/**
+ * The Details button floated over the bottom-right of the page and hid text
+ * (the notebook Objective, Home's schedule). It belongs with the page's other
+ * actions, so no inspector trigger may float.
+ */
+async function floatingButtonProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('[data-local-inspector-trigger]'),
+    )
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .filter((el) => /fixed|absolute/.test(getComputedStyle(el).position))
+      .map(
+        () =>
+          'the Details button floats over the page instead of sitting with its actions',
+      ),
+  )
+}
+
 async function recordHeaderProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = []
@@ -499,6 +518,7 @@ test.describe('phone sweep', () => {
         ...(await oneRowProblems(page)),
         ...(await clippedTabProblems(page)),
         ...(await deadStripProblems(page)),
+        ...(await floatingButtonProblems(page)),
         ...(await sweepPopups(page, path)),
       ]
       expect(problems, `${path} on a phone`).toEqual([])
@@ -569,6 +589,7 @@ test.describe('phone sweep', () => {
         ...(await oneRowProblems(page)),
         ...(await clippedTabProblems(page)),
         ...(await deadStripProblems(page)),
+        ...(await floatingButtonProblems(page)),
         ...(await recordHeaderProblems(page)),
 
         ...(/^\/projects\/[^/]+$/.test(path)

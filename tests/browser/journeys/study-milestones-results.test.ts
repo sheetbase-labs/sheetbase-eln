@@ -108,7 +108,7 @@ test('STUDY-02 a study gets its own milestones and the results of its experiment
   // The table shows each with its date and status; a date in the past is late.
   const table = page.getByRole('table', { name: 'Study milestones' })
   await expect(table.getByText('Pilot check')).toBeVisible()
-  await expect(table.getByText('Late', { exact: true })).toBeVisible()
+  await expect(table.getByText('Late', { exact: true }).first()).toBeVisible()
   await expect(table.getByText('Not started').first()).toBeVisible()
 
   // Pick one, rename it and give it an owner.

@@ -1,5 +1,6 @@
 import { HelpText } from './help-text'
 import { use, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from '#/components/icons'
 import { Breadcrumb } from './breadcrumb'
 import type { Crumb } from './breadcrumb'
@@ -378,6 +379,19 @@ export function Inspector({
   const [internalOpen, setInternalOpen] = useState(false)
   const open = controlledOpen ?? internalOpen
 
+  // The details button sits with the page's other actions, so it never floats
+  // over the text. A page without an action row keeps the floating button.
+  const anchor = useRef<HTMLSpanElement>(null)
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+
+  useEffect(() => {
+    const pane = anchor.current?.closest<HTMLElement>('[data-workspace-pane]')
+
+    setHeaderSlot(
+      pane?.querySelector<HTMLElement>('[data-page-actions]') ?? null,
+    )
+  }, [])
+
   const tuckedAway = useTuckedAwayWhileScrollingDown(
     controlledOpen === undefined,
   )
@@ -401,7 +415,24 @@ export function Inspector({
       >
         {children}
       </aside>
-      {controlledOpen === undefined ? (
+      <span ref={anchor} hidden data-inspector-anchor />
+      {controlledOpen === undefined && headerSlot
+        ? createPortal(
+            <Button
+              data-local-inspector-trigger
+              type="button"
+              variant="secondary"
+              icon="info"
+              onClick={() => setOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={label}
+              title={label}
+              className="xl:hidden print:hidden"
+            />,
+            headerSlot,
+          )
+        : null}
+      {controlledOpen === undefined && !headerSlot ? (
         <Button
           data-local-inspector-trigger
           type="button"

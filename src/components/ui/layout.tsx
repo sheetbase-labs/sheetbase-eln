@@ -166,12 +166,13 @@ function HeaderActions({
   compact: boolean
   children?: React.ReactNode
 }) {
-  if (!children) return null
-
+  // Always present, so a page's Details button has a place beside the actions
+  // even when the page has none of its own; empty, it takes no room.
   return (
     <div
       data-page-actions
       className={cn(
+        'empty:hidden',
         'col-start-2 row-start-1 flex max-w-full flex-wrap justify-end gap-2',
         compact
           ? 'max-md:flex-nowrap max-md:items-center'

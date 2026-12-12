@@ -529,6 +529,162 @@ export function ActivityRow({
   )
 }
 
+function TodaySection({
+  bookings,
+  timeZone,
+  loading,
+  failed,
+  onRetry,
+}: {
+  bookings: TodayBooking[]
+  timeZone: string
+  loading: boolean
+  failed: boolean
+  onRetry: () => void
+}): React.ReactElement {
+  return (
+    <InspectorSection
+      title={t('projects.home.sections.today')}
+      action={<Link to="/schedule">{t('projects.home.fullSchedule')}</Link>}
+    >
+      {failed ? (
+        <SectionUnavailable
+          what={t('projects.home.what.todaysBookings')}
+          onRetry={onRetry}
+        />
+      ) : bookings.length ? (
+        <TodayBookingsList bookings={bookings} timeZone={timeZone} />
+      ) : loading ? (
+        <LoadingBlock label={t('projects.home.loading')} rows={2} />
+      ) : (
+        <p className="m-0 text-label text-fg-muted">
+          {t('projects.home.noBookings')}
+        </p>
+      )}
+    </InspectorSection>
+  )
+}
+
+function AttentionSection({
+  datasetIssues,
+  materials,
+  timeZone,
+  loading,
+  failed,
+  onRetry,
+}: {
+  datasetIssues: {
+    id: string
+    identifier: string
+    rowId: string | null
+    fieldId: string | null
+    label: string
+    detail: string
+  }[]
+  materials: AttentionMaterial[]
+  timeZone: string
+  loading: boolean
+  failed: boolean
+  onRetry: () => void
+}): React.ReactElement {
+  return (
+    <InspectorSection title={t('projects.home.sections.needsAttention')}>
+      {failed ? (
+        <SectionUnavailable
+          what={t('projects.home.what.needsAttention')}
+          onRetry={onRetry}
+        />
+      ) : datasetIssues.length || materials.length ? (
+        <RowList>
+          {datasetIssues.map((f) => (
+            <Row
+              key={f.id}
+              to={datasetIssuePath(f)}
+              leading={
+                <span className="text-danger">
+                  <Icon name="warn" size={14} />
+                </span>
+              }
+              title={`${f.identifier} · ${f.label}`}
+              meta={f.detail}
+              detail={f.detail}
+            />
+          ))}
+          {materials.map((material) => (
+            <Row
+              key={material.recordId ?? material.identifier}
+              to={
+                material.recordId
+                  ? reagentPath(material.recordId)
+                  : '/materials'
+              }
+              leading={
+                <span className="text-warning-text">
+                  <Icon name="warn" size={14} />
+                </span>
+              }
+              title={`${material.identifier ?? material.title} · ${homeMaterialExpiryLabel(material, appNow(), timeZone)}`}
+              meta={material.title}
+            />
+          ))}
+        </RowList>
+      ) : loading ? (
+        <LoadingBlock label={t('projects.home.loading')} rows={2} />
+      ) : (
+        <p className="m-0 text-label text-fg-muted">
+          {t('projects.home.nothingNeedsAttention')}
+        </p>
+      )}
+    </InspectorSection>
+  )
+}
+
+function ActivitySection({
+  activity,
+  userId,
+  timeZone,
+  loading,
+  failed,
+  onRetry,
+}: {
+  activity: DescribedAuditEvent[]
+  userId: string
+  timeZone: string
+  loading: boolean
+  failed: boolean
+  onRetry: () => void
+}): React.ReactElement {
+  return (
+    <InspectorSection title={t('projects.home.sections.recentActivity')}>
+      {failed ? (
+        <SectionUnavailable
+          what={t('projects.home.sections.recentActivity')}
+          onRetry={onRetry}
+        />
+      ) : activity.length ? (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {collapseActivity(activity)
+            .slice(0, HOME_ACTIVITY_ROWS)
+            .map((described) => (
+              <ActivityRow
+                key={described.event.id}
+                described={described}
+                userId={userId}
+                timeZone={timeZone}
+              />
+            ))}
+        </ul>
+      ) : loading ? (
+        <LoadingBlock label={t('projects.home.loading')} rows={3} />
+      ) : (
+        <p className="m-0 text-label text-fg-muted">
+          {t('projects.home.activity.none')}
+        </p>
+      )}
+    </InspectorSection>
+  )
+}
+
 export function HomeInspectorToday({
   todayBookings,
   timeZone,
@@ -571,102 +727,29 @@ export function HomeInspectorToday({
 }): React.ReactElement {
   return (
     <Inspector label={t('projects.home.sections.today')}>
-      <InspectorSection
-        title={t('projects.home.sections.today')}
-        action={<Link to="/schedule">{t('projects.home.fullSchedule')}</Link>}
-      >
-        {bookingsFailed ? (
-          <SectionUnavailable
-            what={t('projects.home.what.todaysBookings')}
-            onRetry={onRetryBookings}
-          />
-        ) : todayBookings.length ? (
-          <TodayBookingsList bookings={todayBookings} timeZone={timeZone} />
-        ) : bookingsLoading ? (
-          <LoadingBlock label={t('projects.home.loading')} rows={2} />
-        ) : (
-          <p className="m-0 text-label text-fg-muted">
-            {t('projects.home.noBookings')}
-          </p>
-        )}
-      </InspectorSection>
-
-      <InspectorSection title={t('projects.home.sections.needsAttention')}>
-        {attentionFailed ? (
-          <SectionUnavailable
-            what={t('projects.home.what.needsAttention')}
-            onRetry={onRetryAttention}
-          />
-        ) : datasetIssues.length || materials.length ? (
-          <RowList>
-            {datasetIssues.map((f) => (
-              <Row
-                key={f.id}
-                to={datasetIssuePath(f)}
-                leading={
-                  <span className="text-danger">
-                    <Icon name="warn" size={14} />
-                  </span>
-                }
-                title={`${f.identifier} · ${f.label}`}
-                meta={f.detail}
-                detail={f.detail}
-              />
-            ))}
-            {materials.map((material) => (
-              <Row
-                key={material.recordId ?? material.identifier}
-                to={
-                  material.recordId
-                    ? reagentPath(material.recordId)
-                    : '/materials'
-                }
-                leading={
-                  <span className="text-warning-text">
-                    <Icon name="warn" size={14} />
-                  </span>
-                }
-                title={`${material.identifier ?? material.title} · ${homeMaterialExpiryLabel(material, appNow(), timeZone)}`}
-                meta={material.title}
-              />
-            ))}
-          </RowList>
-        ) : attentionLoading ? (
-          <LoadingBlock label={t('projects.home.loading')} rows={2} />
-        ) : (
-          <p className="m-0 text-label text-fg-muted">
-            {t('projects.home.nothingNeedsAttention')}
-          </p>
-        )}
-      </InspectorSection>
-
-      <InspectorSection title={t('projects.home.sections.recentActivity')}>
-        {activityFailed ? (
-          <SectionUnavailable
-            what={t('projects.home.sections.recentActivity')}
-            onRetry={onRetryActivity}
-          />
-        ) : activity.length ? (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {collapseActivity(activity)
-              .slice(0, HOME_ACTIVITY_ROWS)
-              .map((described) => (
-                <ActivityRow
-                  key={described.event.id}
-                  described={described}
-                  userId={userId}
-                  timeZone={timeZone}
-                />
-              ))}
-          </ul>
-        ) : activityLoading ? (
-          <LoadingBlock label={t('projects.home.loading')} rows={3} />
-        ) : (
-          <p className="m-0 text-label text-fg-muted">
-            {t('projects.home.activity.none')}
-          </p>
-        )}
-      </InspectorSection>
+      <TodaySection
+        bookings={todayBookings}
+        timeZone={timeZone}
+        loading={bookingsLoading}
+        failed={bookingsFailed}
+        onRetry={onRetryBookings}
+      />
+      <AttentionSection
+        datasetIssues={datasetIssues}
+        materials={materials}
+        timeZone={timeZone}
+        loading={attentionLoading}
+        failed={attentionFailed}
+        onRetry={onRetryAttention}
+      />
+      <ActivitySection
+        activity={activity}
+        userId={userId}
+        timeZone={timeZone}
+        loading={activityLoading}
+        failed={activityFailed}
+        onRetry={onRetryActivity}
+      />
     </Inspector>
   )
 }

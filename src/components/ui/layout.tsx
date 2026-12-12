@@ -175,7 +175,9 @@ function HeaderActions({
         'empty:hidden',
         'col-start-2 row-start-1 flex max-w-full flex-wrap justify-end gap-2',
         compact
-          ? 'max-md:flex-nowrap max-md:items-center'
+          ? // Three or more buttons squeeze the title to a couple of letters, so
+            // on a phone they drop to a line of their own under it.
+            'max-md:flex-nowrap max-md:items-center max-md:[&:has(>:nth-child(3))]:col-span-2 max-md:[&:has(>:nth-child(3))]:col-start-1 max-md:[&:has(>:nth-child(3))]:row-start-2'
           : 'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-0 max-md:[&>[data-variant=primary]]:flex-1',
       )}
     >
@@ -202,7 +204,7 @@ function HeaderMeta({
       ref={rail}
       data-page-meta
       className={cn(
-        'col-span-2 row-start-2 flex min-w-0 items-center gap-x-3.5 gap-y-1 text-label text-fg-muted md:flex-wrap',
+        'col-span-2 row-start-2 max-md:row-start-auto flex min-w-0 items-center gap-x-3.5 gap-y-1 text-label text-fg-muted md:flex-wrap',
 
         'max-md:w-full max-md:flex-nowrap max-md:overflow-hidden max-md:whitespace-nowrap max-md:[&>*]:shrink-0 [&>[data-fit-hidden]]:hidden',
         compact && 'max-md:group-data-[collapsed]/header:hidden',

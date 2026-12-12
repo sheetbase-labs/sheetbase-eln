@@ -3051,12 +3051,6 @@ interface DesignDataset {
 const AMBR_FIELDS: ReadonlyArray<DesignDatasetField> = [
   { key: 'vessel', label: 'Vessel', logicalType: 'text', required: true },
   {
-    key: 'experiment',
-    label: 'Experiment',
-    logicalType: 'reference',
-    targetModelKey: 'experiment',
-  },
-  {
     key: 'day',
     label: 'Day',
     logicalType: 'integer',
@@ -3593,7 +3587,6 @@ export function ambrRows(): ReturnType<DesignDataset['rows']> {
 
       rows.push({
         vessel,
-        experiment: day <= 8 ? 'EXP-0117' : day <= 15 ? 'EXP-0119' : 'EXP-0121',
         day,
         time,
         vcd,

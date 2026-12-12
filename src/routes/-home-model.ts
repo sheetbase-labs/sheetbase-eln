@@ -759,6 +759,10 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
   const sectionFailed = (...queries: HomeQueryState[]) =>
     queries.some((query) => query.isError)
 
+  // A section that has not answered yet must not say it is empty.
+  const sectionLoading = (...queries: Pick<HomeQueryState, 'isPending'>[]) =>
+    queries.some((query) => query.isPending)
+
   const retrySection =
     (...queries: HomeQueryState[]) =>
     () => {
@@ -781,6 +785,7 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
     retryUnavailable,
     retryAll,
     sectionFailed,
+    sectionLoading,
     retrySection,
     projects: projects.projects,
     projectIds: projects.projectIds,

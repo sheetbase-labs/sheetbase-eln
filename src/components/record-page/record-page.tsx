@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { Inspector, PageHeader } from '#/components/ui/layout'
+import { useState } from 'react'
 import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
@@ -117,6 +118,9 @@ export function RecordPage({
   actionsOwnMenu = false,
   children,
 }: RecordPageProps) {
+  const [sideOpen, setSideOpen] = useState(false)
+  const sideName = sideLabel ?? t('notebook.recordPage.sidePanel')
+
   return (
     <div data-record-page className="flex min-w-0 flex-1 flex-col">
       <PaneHeaderSlot>
@@ -142,6 +146,8 @@ export function RecordPage({
             actions
           ) : (
             <RecordActions
+              onDetails={side ? () => setSideOpen(true) : undefined}
+              detailsLabel={sideName}
               actions={actions}
               more={more}
               moreLabel={moreLabel}
@@ -175,9 +181,11 @@ export function RecordPage({
         </div>
         {side ? (
           <Inspector
-            aria-label={sideLabel ?? t('notebook.recordPage.sidePanel')}
-            label={sideLabel ?? t('notebook.recordPage.sidePanel')}
+            aria-label={sideName}
+            label={sideName}
             width={300}
+            open={actionsOwnMenu ? undefined : sideOpen}
+            onOpenChange={setSideOpen}
           >
             {side}
             {aliasRecordId ? <RecordAliases recordId={aliasRecordId} /> : null}
@@ -241,14 +249,22 @@ function RecordActions({
   moreLabel,
   followKind,
   recordId,
+  onDetails,
+  detailsLabel,
 }: {
   actions?: React.ReactNode
   more?: React.ReactNode
   moreLabel?: string
   followKind: FollowKind
   recordId: string | null | undefined
+  onDetails?: () => void
+  detailsLabel: string
 }) {
-  if (!more && !recordId) return <>{actions}</>
+  // The details panel is a side column on a wide pane. On a narrow one it opens
+  // from More, so a cramped title row is not given one more button.
+  const [asideHidden, setAsideHidden] = useState(false)
+
+  if (!more && !recordId && !onDetails) return <>{actions}</>
 
   return (
     <>
@@ -262,11 +278,27 @@ function RecordActions({
               title={moreLabel ?? t('notebook.recordPage.moreActions')}
               icon="more"
 
-              className={more ? undefined : 'md:hidden'}
+              className={more || onDetails ? undefined : 'md:hidden'}
+              onClick={(event) => {
+                const aside = event.currentTarget
+                  .closest('[data-record-page]')
+                  ?.querySelector('[data-local-inspector]')
+
+                setAsideHidden(
+                  aside !== null &&
+                    aside !== undefined &&
+                    getComputedStyle(aside).display === 'none',
+                )
+              }}
             />
           }
         />
         <DropdownMenuContent align="end" className="min-w-[200px]">
+          {onDetails && asideHidden ? (
+            <DropdownMenuItem icon="info" onClick={onDetails}>
+              {detailsLabel}
+            </DropdownMenuItem>
+          ) : null}
           {more}
           <FollowMenuItem kind={followKind} objectId={recordId} />
         </DropdownMenuContent>

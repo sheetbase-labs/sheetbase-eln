@@ -190,3 +190,25 @@ describe('recent activity', () => {
     expect(groups[0]?.day).toBe('2026-11-27')
   })
 })
+
+describe('RecordPage details on a narrow pane', () => {
+  it('opens the details panel from More when the side column is hidden', async () => {
+    const user = userEvent.setup()
+    const { container } = render(page({ side: <p>Side facts</p> }))
+
+    // The side column is hidden when the pane is narrow.
+    const aside = container.querySelector<HTMLElement>('[data-local-inspector]')
+
+    expect(aside).not.toBeNull()
+
+    if (aside) aside.style.display = 'none'
+
+    // No floating Details button is added: it is reached from More.
+    expect(container.querySelector('[data-local-inspector-trigger]')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Details' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Details' })).toBeTruthy()
+  })
+})

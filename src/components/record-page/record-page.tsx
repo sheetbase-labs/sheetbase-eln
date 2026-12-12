@@ -121,6 +121,11 @@ export function RecordPage({
   const [sideOpen, setSideOpen] = useState(false)
   const sideName = sideLabel ?? t('notebook.recordPage.sidePanel')
 
+  // Details opens from More only on a page that has a More menu; any other
+  // page keeps the Details button beside its actions.
+  const detailsInMore =
+    Boolean(side) && !actionsOwnMenu && Boolean(more || recordId)
+
   return (
     <div data-record-page className="flex min-w-0 flex-1 flex-col">
       <PaneHeaderSlot>
@@ -146,7 +151,7 @@ export function RecordPage({
             actions
           ) : (
             <RecordActions
-              onDetails={side ? () => setSideOpen(true) : undefined}
+              onDetails={detailsInMore ? () => setSideOpen(true) : undefined}
               detailsLabel={sideName}
               actions={actions}
               more={more}
@@ -184,7 +189,7 @@ export function RecordPage({
             aria-label={sideName}
             label={sideName}
             width={300}
-            open={actionsOwnMenu ? undefined : sideOpen}
+            open={detailsInMore ? sideOpen : undefined}
             onOpenChange={setSideOpen}
           >
             {side}

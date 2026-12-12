@@ -86,7 +86,11 @@ test('a list has no empty band above its tabs: its actions sit on the tab row', 
   await waitForHydration(page)
   const repeating = page.getByRole('button', { name: 'Repeating' })
   await expect(repeating).toBeVisible()
-  const tab = page.getByRole('tab', { name: /^Open/ }).first()
+  const tab = page
+    .getByRole('navigation', { name: 'Experiment views' })
+    .getByRole('link')
+    .first()
+  await expect(tab).toBeVisible()
   const row = Math.abs((await middle(repeating)) - (await middle(tab)))
   expect(row).toBeLessThan(14)
 })

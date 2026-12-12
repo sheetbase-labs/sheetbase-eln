@@ -140,7 +140,7 @@ export function firstRunProgress(steps: FirstRunStep[]) {
 
 export type HomeQueryState = Pick<
   UseQueryResult<unknown>,
-  'isError' | 'refetch'
+  'isError' | 'isPending' | 'refetch'
 >
 
 export interface HomeSection {

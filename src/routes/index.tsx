@@ -113,6 +113,7 @@ export function Home() {
           <HomeBusySections
             todayBookings={model.readWork.todayBookings}
             timeZone={model.timeZone}
+            bookingsLoading={model.sectionLoading(model.bookingsQuery)}
             bookingsFailed={model.sectionFailed(model.bookingsQuery)}
             onRetryBookings={model.retrySection(model.bookingsQuery)}
             reviewCount={model.counts?.reviews}
@@ -142,10 +143,16 @@ export function Home() {
         <HomeInspectorToday
           todayBookings={model.readWork.todayBookings}
           timeZone={model.timeZone}
+          bookingsLoading={model.sectionLoading(model.bookingsQuery)}
           bookingsFailed={model.sectionFailed(model.bookingsQuery)}
           onRetryBookings={model.retrySection(model.bookingsQuery)}
           datasetIssues={model.readWork.datasetIssues}
           materials={model.readWork.materials}
+          attentionLoading={model.sectionLoading(
+            model.datasetIssuesQuery,
+            model.materialsQuery,
+            model.seenQuery,
+          )}
           attentionFailed={model.sectionFailed(
             model.datasetIssuesQuery,
             model.materialsQuery,
@@ -157,6 +164,7 @@ export function Home() {
             model.seenQuery,
           )}
           activity={model.readWork.activity}
+          activityLoading={model.sectionLoading(model.activityQuery)}
           activityFailed={model.sectionFailed(model.activityQuery)}
           onRetryActivity={model.retrySection(model.activityQuery)}
           userId={model.userId}

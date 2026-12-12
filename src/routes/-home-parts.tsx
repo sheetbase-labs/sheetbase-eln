@@ -15,7 +15,7 @@ import {
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import { EmptyState } from '#/components/ui/empty-state'
-import { SectionSkeleton } from '#/components/ui/page-skeleton'
+import { LoadingBlock, SectionSkeleton } from '#/components/ui/page-skeleton'
 import { Skeleton } from '#/components/ui/skeleton'
 import { JoinedWelcome } from '#/components/shell/joined-welcome'
 import { ObjectHistoryDialog } from '#/components/audit/object-history-dialog'
@@ -156,11 +156,13 @@ export function HomeHeader({
 export function HomeBookingsSection({
   bookings,
   timeZone,
+  loading,
   failed,
   onRetry,
 }: {
   bookings: TodayBooking[]
   timeZone: string
+  loading: boolean
   failed: boolean
   onRetry: () => void
 }): React.ReactElement {
@@ -181,6 +183,8 @@ export function HomeBookingsSection({
           />
         ) : bookings.length ? (
           <TodayBookingsList bookings={bookings} timeZone={timeZone} />
+        ) : loading ? (
+          <LoadingBlock label={t('projects.home.loading')} rows={2} />
         ) : (
           <p className="m-0 text-label text-fg-muted">
             {t('projects.home.noBookings')}
@@ -317,6 +321,7 @@ export function HomeReviewsSection({
 export function HomeBusySections({
   todayBookings,
   timeZone,
+  bookingsLoading,
   bookingsFailed,
   onRetryBookings,
   reviewCount,
@@ -328,6 +333,7 @@ export function HomeBusySections({
 }: {
   todayBookings: TodayBooking[]
   timeZone: string
+  bookingsLoading: boolean
   bookingsFailed: boolean
   onRetryBookings: () => void
   reviewCount: number | undefined
@@ -345,6 +351,7 @@ export function HomeBusySections({
       <HomeBookingsSection
         bookings={todayBookings}
         timeZone={timeZone}
+        loading={bookingsLoading}
         failed={bookingsFailed}
         onRetry={onRetryBookings}
       />
@@ -525,19 +532,23 @@ export function ActivityRow({
 export function HomeInspectorToday({
   todayBookings,
   timeZone,
+  bookingsLoading,
   bookingsFailed,
   onRetryBookings,
   datasetIssues,
   materials,
+  attentionLoading,
   attentionFailed,
   onRetryAttention,
   activity,
+  activityLoading,
   activityFailed,
   onRetryActivity,
   userId,
 }: {
   todayBookings: TodayBooking[]
   timeZone: string
+  bookingsLoading: boolean
   bookingsFailed: boolean
   onRetryBookings: () => void
   datasetIssues: {
@@ -549,9 +560,11 @@ export function HomeInspectorToday({
     detail: string
   }[]
   materials: AttentionMaterial[]
+  attentionLoading: boolean
   attentionFailed: boolean
   onRetryAttention: () => void
   activity: DescribedAuditEvent[]
+  activityLoading: boolean
   activityFailed: boolean
   onRetryActivity: () => void
   userId: string
@@ -569,6 +582,8 @@ export function HomeInspectorToday({
           />
         ) : todayBookings.length ? (
           <TodayBookingsList bookings={todayBookings} timeZone={timeZone} />
+        ) : bookingsLoading ? (
+          <LoadingBlock label={t('projects.home.loading')} rows={2} />
         ) : (
           <p className="m-0 text-label text-fg-muted">
             {t('projects.home.noBookings')}
@@ -616,6 +631,8 @@ export function HomeInspectorToday({
               />
             ))}
           </RowList>
+        ) : attentionLoading ? (
+          <LoadingBlock label={t('projects.home.loading')} rows={2} />
         ) : (
           <p className="m-0 text-label text-fg-muted">
             {t('projects.home.nothingNeedsAttention')}
@@ -642,6 +659,8 @@ export function HomeInspectorToday({
                 />
               ))}
           </ul>
+        ) : activityLoading ? (
+          <LoadingBlock label={t('projects.home.loading')} rows={3} />
         ) : (
           <p className="m-0 text-label text-fg-muted">
             {t('projects.home.activity.none')}

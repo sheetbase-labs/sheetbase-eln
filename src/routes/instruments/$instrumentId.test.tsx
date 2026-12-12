@@ -1,3 +1,4 @@
+import { pickDayIn } from '#/components/ui/pick-day-test-helper'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   Outlet,
@@ -13,7 +14,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -417,32 +417,20 @@ describe('live readings', () => {
   })
 })
 
+/** Picks the 15th of the month `months` away from today, whatever today is. */
 async function pickDay(
   user: ReturnType<typeof userEvent.setup>,
   label: RegExp,
   months: number,
 ) {
-  await user.click(screen.getByRole('button', { name: label }))
+  const target = new Date()
 
-  for (let step = 0; step < Math.abs(months); step += 1) {
-    await user.click(
-      await screen.findByRole('button', {
-        name: months > 0 ? /next month/i : /previous month/i,
-      }),
-    )
-  }
+  target.setDate(1)
+  target.setMonth(target.getMonth() + months)
 
-  const grid = await screen.findByRole('grid')
+  const day = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-15`
 
-  const days = within(grid)
-    .getAllByRole('gridcell')
-    .map((cell) => within(cell).queryByRole('button'))
-    .filter(
-      (day): day is HTMLButtonElement =>
-        day instanceof HTMLButtonElement && !day.disabled,
-    )
-
-  await user.click(days[10])
+  await pickDayIn(user, screen.getByRole('button', { name: label }), day)
 }
 
 describe('instrument qualification', () => {

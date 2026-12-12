@@ -97,3 +97,30 @@ test('a list has no empty band above its tabs: its actions sit on the tab row', 
   const row = Math.abs((await middle(repeating)) - (await middle(tab)))
   expect(row).toBeLessThan(14)
 })
+
+test('the Materials table runs to the right edge with no gap', async ({
+  page,
+}) => {
+  await open(page, '/materials')
+  await waitForHydration(page)
+  await expect(headers(page).first()).toBeVisible()
+
+  const gap = await page.evaluate(() => {
+    const table = document.querySelector('table')
+    const scroller = table?.closest('[data-slot="data-grid-scrollable"]')
+
+    const last = [...document.querySelectorAll('th')]
+      .filter((th) => th.getBoundingClientRect().width > 0)
+      .at(-1)
+
+    if (!table || !last) return null
+
+    const edge = (scroller ?? table).getBoundingClientRect().right
+
+    return Math.round(edge - last.getBoundingClientRect().right)
+  })
+
+  expect(gap).not.toBeNull()
+
+  expect(gap ?? 999).toBeLessThanOrEqual(2)
+})

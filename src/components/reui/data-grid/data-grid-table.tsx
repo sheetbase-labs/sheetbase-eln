@@ -628,7 +628,12 @@ function DataGridTableFillCol() {
 function responsiveHidden(className: string | undefined): string | undefined {
   const tokens = className
     ?.split(/\s+/)
-    .filter((token) => token === 'hidden' || token.endsWith(':hidden'))
+    .filter(
+      (token) =>
+        token === 'hidden' ||
+        token.endsWith(':hidden') ||
+        token === 'hide-in-narrow-pane',
+    )
 
   return tokens?.length ? tokens.join(' ') : undefined
 }

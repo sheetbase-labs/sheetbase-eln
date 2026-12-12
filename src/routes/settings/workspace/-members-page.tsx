@@ -654,6 +654,19 @@ function useMemberDirectory({
   }
 }
 
+/** Hands the shell's top-bar button the invite step, for whoever may manage. */
+function OfferInvite({
+  canManage,
+  onInvite,
+}: {
+  canManage: boolean
+  onInvite: () => void
+}) {
+  usePageCreate('invite', canManage ? onInvite : null)
+
+  return null
+}
+
 function InternalMembers({
   sendInvitation,
 }: {
@@ -689,13 +702,12 @@ function InternalMembers({
     revoke,
   } = useMemberDirectory({ sendInvitation })
 
-  usePageCreate(
-    'invite',
-    canManage ? () => setDialog({ kind: 'invite' }) : null,
-  )
-
   return (
     <>
+      <OfferInvite
+        canManage={canManage}
+        onInvite={() => setDialog({ kind: 'invite' })}
+      />
       <SettingsHeader
         title={t('settings.members.membersRoles')}
         border={false}

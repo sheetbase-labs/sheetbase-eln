@@ -148,16 +148,18 @@ export async function writeIcebergMetadata(
     snapshots,
   })
 
-  for (const file of built.files) {
-    const key = icebergKey(workspaceId, dir, file.name)
+  await Promise.all(
+    built.files.map(async (file) => {
+      const key = icebergKey(workspaceId, dir, file.name)
 
-    if (await storage.head(key)) continue
-    await storage.putStream(
-      key,
-      new Blob([new Uint8Array(file.bytes)]).stream(),
-      256 * 1024 * 1024,
-    )
-  }
+      if (await storage.head(key)) return
+      await storage.putStream(
+        key,
+        new Blob([new Uint8Array(file.bytes)]).stream(),
+        256 * 1024 * 1024,
+      )
+    }),
+  )
 
   return built.metadataName
 }

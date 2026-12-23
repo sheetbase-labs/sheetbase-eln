@@ -129,29 +129,37 @@ async function writeComments(
         ).rows.map((r) => [Number(r.column_id), r.value]),
   )
 
+  // Which column comments changed: ended first, then written, each in one go.
+  const ended: number[] = []
+  const written: Array<{ id: number; text: string }> = []
+
   for (const [i] of columns.entries()) {
     const columnId = i + 1
     const wanted = input.columnComments?.[i] ?? undefined
 
     if (currentColumns.get(columnId) === wanted) continue
 
-    if (currentColumns.has(columnId)) {
-      await q(
-        `UPDATE ${s}.ducklake_column_tag SET end_snapshot = $1
-          WHERE table_id = $2 AND column_id = $3 AND key = 'comment' AND end_snapshot IS NULL`,
-        [snapshot, tableId, columnId],
-      )
-    }
+    if (currentColumns.has(columnId)) ended.push(columnId)
 
-    if (wanted) {
-      await q(
-        `INSERT INTO ${s}.ducklake_column_tag (table_id, column_id, begin_snapshot, end_snapshot, key, value)
-         VALUES ($1, $2, $3, NULL, 'comment', $4)`,
-        [tableId, columnId, snapshot, wanted],
-      )
-    }
-
+    if (wanted) written.push({ id: columnId, text: wanted })
     changed = true
+  }
+
+  if (ended.length > 0) {
+    await q(
+      `UPDATE ${s}.ducklake_column_tag SET end_snapshot = $1
+        WHERE table_id = $2 AND column_id = ANY($3::bigint[]) AND key = 'comment' AND end_snapshot IS NULL`,
+      [snapshot, tableId, ended],
+    )
+  }
+
+  if (written.length > 0) {
+    await q(
+      `INSERT INTO ${s}.ducklake_column_tag (table_id, column_id, begin_snapshot, end_snapshot, key, value)
+       SELECT $1, c.id, $2, NULL, 'comment', c.text
+         FROM unnest($3::bigint[], $4::text[]) AS c(id, text)`,
+      [tableId, snapshot, written.map((w) => w.id), written.map((w) => w.text)],
+    )
   }
 
   return changed
@@ -593,7 +601,8 @@ export async function createAliasViews(
       )
     ).rows.map((r) => r.n)
 
-    const fresh = names.filter((n) => !taken.includes(n))
+    const takenNames = new Set(taken)
+    const fresh = names.filter((n) => !takenNames.has(n))
 
     if (fresh.length === 0) {
       await conn.query('COMMIT')

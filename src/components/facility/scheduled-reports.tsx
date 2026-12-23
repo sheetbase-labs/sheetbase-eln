@@ -7,7 +7,6 @@ import { useRouteContext } from '@tanstack/react-router'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -60,6 +59,7 @@ import type {
   ScheduledReport,
 } from '#/lib/scheduled-reports'
 import { canScheduleKind } from './scheduled-report-access'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const client = notebookDataClient
 
@@ -230,17 +230,14 @@ function RecipientPicker({
       hint={t('spend.schedule.form.recipientsHint')}
       error={error}
     >
-      <span className="flex max-h-44 flex-col gap-1.5 overflow-auto rounded-md border border-border px-2.5 py-2">
+      <span className="flex max-h-44 flex-col gap-1.5 overflow-auto">
         {members.map((m) => (
-          <label key={m.user_id} className="flex items-center gap-2 text-body">
-            <Checkbox
-              checked={chosen.has(m.user_id)}
-              onCheckedChange={(checked) =>
-                onToggle(m.user_id, checked === true)
-              }
-            />
-            {m.name}
-          </label>
+          <ChoiceCheckbox
+            key={m.user_id}
+            title={m.name}
+            checked={chosen.has(m.user_id)}
+            onCheckedChange={(checked) => onToggle(m.user_id, checked === true)}
+          />
         ))}
       </span>
     </Field>

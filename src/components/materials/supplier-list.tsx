@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -21,6 +20,8 @@ import {
   setModelSupplierList,
   supplierKeys,
 } from '#/lib/suppliers'
+import { Card } from '#/components/ui/card'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const client = notebookDataClient
 
@@ -71,7 +72,7 @@ export function SetUpSuppliers({ canSetUp }: { canSetUp: boolean }) {
   if (!canSetUp) return null
 
   return (
-    <div className="flex flex-col items-start gap-1.5 rounded-md border border-border px-3 py-2">
+    <Card padding="sm" className="flex flex-col items-start gap-1.5">
       <span className="text-label font-medium">
         {t('spend.suppliers.setUpTitle')}
       </span>
@@ -85,7 +86,7 @@ export function SetUpSuppliers({ canSetUp }: { canSetUp: boolean }) {
       >
         {t('spend.suppliers.setUp')}
       </Button>
-    </div>
+    </Card>
   )
 }
 
@@ -135,14 +136,12 @@ export function SupplierListDialog({
           description={t('spend.suppliers.listDialog.description')}
         />
         <DialogBody>
-          <label className="flex items-center gap-2 text-body">
-            <Checkbox
-              checked={checked}
-              disabled={keys.isPending}
-              onCheckedChange={(next) => setChoice(next === true)}
-            />
-            {t('spend.suppliers.listDialog.useAs')}
-          </label>
+          <ChoiceCheckbox
+            title={t('spend.suppliers.listDialog.useAs')}
+            checked={checked}
+            disabled={keys.isPending}
+            onCheckedChange={(next) => setChoice(next === true)}
+          />
         </DialogBody>
         <DialogFooter>
           <DialogClose render={<Button variant="quiet" />}>

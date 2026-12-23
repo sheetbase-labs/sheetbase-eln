@@ -8,6 +8,7 @@ import { RequestQualificationButton } from '#/components/instruments/request-qua
 import { t } from '#/copy'
 
 import type { QualificationRow } from './-instrument-columns'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function QualificationSection({
   instrumentId,
@@ -133,9 +134,9 @@ function QualificationRequests({
 
   return (
     <div className="mt-2 flex flex-col gap-1.5">
-      <h3 className="m-0 text-label font-medium text-fg">
+      <SectionHeading as="h3" level="small" className="font-medium">
         {t('library.instruments.record.waitingToBeQualified')}
-      </h3>
+      </SectionHeading>
       {requests.map((request) => (
         <div
           key={request.id}

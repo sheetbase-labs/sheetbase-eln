@@ -12,7 +12,13 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { Status } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
-import { DescriptionList, Inspector } from '#/components/ui/layout'
+import {
+  DescriptionList,
+  Inspector,
+  InspectorHeader,
+  InspectorBody,
+  InspectorSection,
+} from '#/components/ui/layout'
 import {
   HazardPictograms,
   MaterialSafetySection,
@@ -390,22 +396,54 @@ export function MaterialInspectorHeader({
   onQuarantine: () => void
 }): React.ReactElement {
   return (
-    <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
-      <span className="mono text-fg-muted">
-        {t('library.materials.page.lot', { id: sel.id, lot: sel.lot })}
-      </span>
-      <Link
-        to="/materials/$lotId"
-        params={{ lotId: sel.uuid }}
-        className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
-      >
-        {sel.name}
-      </Link>
-      {sel.expiryNote ? (
-        <div className="text-label">
+    <InspectorHeader
+      identifier={t('library.materials.page.lot', { id: sel.id, lot: sel.lot })}
+      title={sel.name}
+      titleRender={<Link to="/materials/$lotId" params={{ lotId: sel.uuid }} />}
+      status={
+        sel.expiryNote ? (
           <Status tone={sel.status.tone}>{sel.expiryNote}</Status>
-        </div>
-      ) : null}
+        ) : null
+      }
+      actions={
+        <>
+          {canWrite ? (
+            <Button variant="secondary" size="sm" onClick={onReceive}>
+              {t('library.materials.page.receiveLot')}
+            </Button>
+          ) : null}
+          <Button variant="secondary" size="sm" onClick={onRegisterReplacement}>
+            {t('library.materials.page.registerReplacementLot')}
+          </Button>
+          {canWrite && !openOrder ? (
+            <Button variant="secondary" size="sm" onClick={onRequestReorder}>
+              {t('library.materials.orders.requestReorder')}
+            </Button>
+          ) : null}
+          {sel.tabs.includes('quarantine') ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={restoring}
+              onClick={onRestore}
+            >
+              {restoring
+                ? t('library.materials.page.restoring')
+                : t('common.actions.restore')}
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={quarantining}
+              onClick={onQuarantine}
+            >
+              {t('library.materials.page.quarantine')}
+            </Button>
+          )}
+        </>
+      }
+    >
       <HazardPictograms
         pictograms={safetyPictograms ?? []}
         size={28}
@@ -437,43 +475,7 @@ export function MaterialInspectorHeader({
           </Link>
         </div>
       ) : null}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {canWrite ? (
-          <Button variant="secondary" size="sm" onClick={onReceive}>
-            {t('library.materials.page.receiveLot')}
-          </Button>
-        ) : null}
-        <Button variant="secondary" size="sm" onClick={onRegisterReplacement}>
-          {t('library.materials.page.registerReplacementLot')}
-        </Button>
-        {canWrite && !openOrder ? (
-          <Button variant="secondary" size="sm" onClick={onRequestReorder}>
-            {t('library.materials.orders.requestReorder')}
-          </Button>
-        ) : null}
-        {sel.tabs.includes('quarantine') ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={restoring}
-            onClick={onRestore}
-          >
-            {restoring
-              ? t('library.materials.page.restoring')
-              : t('common.actions.restore')}
-          </Button>
-        ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={quarantining}
-            onClick={onQuarantine}
-          >
-            {t('library.materials.page.quarantine')}
-          </Button>
-        )}
-      </div>
-    </div>
+    </InspectorHeader>
   )
 }
 
@@ -491,13 +493,10 @@ export function MaterialInspectorFacts({
   usage: ReagentUsageLink[]
 }): React.ReactElement {
   return (
-    <div className="flex flex-col gap-4 px-4 py-3.5">
+    <InspectorBody>
       {/* The registry's inspector is a top-level section of the page, so
                 its headings are H2 (H1 → H2, no skipped level). */}
-      <section>
-        <h2 className="mb-1.5 font-sans text-label font-semibold">
-          {t('library.materials.page.lot2')}
-        </h2>
+      <InspectorSection title={t('library.materials.page.lot2')}>
         <DescriptionList
           hideEmpty
           labelWidth={88}
@@ -532,34 +531,27 @@ export function MaterialInspectorFacts({
             ['Stock', stockOfTotal(sel)],
           ]}
         />
-      </section>
+      </InspectorSection>
       <MaterialSafetySection
         recordId={sel.uuid}
         name={sel.name}
         projectId={sel.projectId}
         canEdit={canWrite}
+        inPanel
       />
-      <section>
-        {replacementLink ? (
-          <>
-            <h2 className="mb-1.5 font-sans text-label font-semibold">
-              {t('library.materials.page.replacementLot')}
-            </h2>
-            <p className="text-label text-fg-muted">
-              {`${replacementLink.targetIdentifier}${replacementLink.reason ? ` · ${replacementLink.reason}` : ''}`}
-            </p>
-          </>
-        ) : (
+      {replacementLink ? (
+        <InspectorSection title={t('library.materials.page.replacementLot')}>
           <p className="text-label text-fg-muted">
-            {t('library.materials.page.noReplacementLot')}
+            {`${replacementLink.targetIdentifier}${replacementLink.reason ? ` · ${replacementLink.reason}` : ''}`}
           </p>
-        )}
-      </section>
+        </InspectorSection>
+      ) : (
+        <p className="text-label text-fg-muted">
+          {t('library.materials.page.noReplacementLot')}
+        </p>
+      )}
       {usage.length ? (
-        <section>
-          <h2 className="mb-1.5 font-sans text-label font-semibold">
-            {t('library.materials.page.usedIn')}
-          </h2>
+        <InspectorSection title={t('library.materials.page.usedIn')}>
           <ul className="flex flex-col gap-1">
             {usage.map((link) => (
               <li key={link.id} className="text-label">
@@ -580,9 +572,9 @@ export function MaterialInspectorFacts({
               </li>
             ))}
           </ul>
-        </section>
+        </InspectorSection>
       ) : null}
-    </div>
+    </InspectorBody>
   )
 }
 
@@ -618,10 +610,7 @@ export function MaterialInspector({
   onQuarantine: () => void
 }): React.ReactElement {
   return (
-    <Inspector
-      aria-label={t('library.materials.page.materialLot')}
-      className="gap-0 p-0"
-    >
+    <Inspector aria-label={t('library.materials.page.materialLot')} flush>
       <MaterialInspectorHeader
         sel={sel}
         safetyPictograms={safetyPictograms}

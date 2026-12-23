@@ -84,7 +84,7 @@ export function ListHeader({
       )}
     >
       <div className="flex min-h-7 flex-wrap items-center gap-2 max-md:min-h-10 max-md:flex-nowrap md:contents">
-        <h1 className="text-title max-md:min-w-0 max-md:truncate max-md:text-[18px] max-md:leading-6 md:sr-only">
+        <h1 className="text-title max-md:min-w-0 max-md:truncate max-md:text-section md:sr-only">
           {title}
         </h1>
         {subtitle ? (

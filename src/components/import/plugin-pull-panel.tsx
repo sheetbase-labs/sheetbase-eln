@@ -12,6 +12,9 @@ import type { ExtensionConnectorDeclaration } from '#/lib/extensions/data-points
 import type { ExtensionField } from '#/lib/extensions/points'
 import { pullWithConnector } from '#/lib/extensions/plugin-files'
 import type { RunnerItem } from '#/lib/extensions/runner-points'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Field } from '#/components/ui/input'
 
 type Connector = RunnerItem<ExtensionConnectorDeclaration>
 
@@ -91,23 +94,21 @@ export function PluginPullPanel({
   })
 
   return (
-    <section
+    <Card
+      render={<section />}
       aria-label={t('plugins.import.pullTitle')}
-      className="grid max-w-[640px] gap-3 rounded-md border border-border p-3"
+      className="grid max-w-[640px] gap-3"
     >
       <div className="grid gap-1">
-        <h2 className="m-0 text-body font-medium text-fg">
+        <SectionHeading level="small" className="text-body font-medium">
           {t('plugins.import.pullTitle')}
-        </h2>
+        </SectionHeading>
         <p className="m-0 text-label text-fg-muted">
           {t('plugins.import.pullHint')}
         </p>
       </div>
       {connectors.length > 1 ? (
-        <label className="flex flex-col gap-1 text-label">
-          <span className="font-medium text-fg">
-            {t('plugins.import.choose')}
-          </span>
+        <Field label={t('plugins.import.choose')}>
           <Select
             value={active.name}
             aria-label={t('plugins.import.choose')}
@@ -124,7 +125,7 @@ export function PluginPullPanel({
               </option>
             ))}
           </Select>
-        </label>
+        </Field>
       ) : (
         <p className="m-0 text-body font-medium text-fg">{declaration.title}</p>
       )}
@@ -169,6 +170,6 @@ export function PluginPullPanel({
             : t('plugins.import.pull')}
         </Button>
       </div>
-    </section>
+    </Card>
   )
 }

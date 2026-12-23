@@ -5,7 +5,7 @@ import { t } from '#/copy'
 import { Banner } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { FileDrop } from '#/components/ui/file-drop'
-import { PageHeader, Section } from '#/components/ui/layout'
+import { PageHeader, Section, DescriptionList } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
@@ -189,46 +189,49 @@ export function ImportReceipt({
         ) : null}
 
         <Section title={t('data.importReceipt.receipt')}>
-          <dl className="m-0 grid grid-cols-[120px_1fr] gap-y-1 text-body">
-            <dt className="text-fg-muted">{t('data.importReceipt.dataset')}</dt>
-            <dd className="m-0">
-              <Link
-                to="/datasets/$datasetId"
-                params={{ datasetId: receipt.dataset_id }}
-                search={{ view: 'imports' }}
-                className="text-link"
-              >
-                {t('data.importReceipt.openDataset')}
-              </Link>
-            </dd>
-            <dt className="text-fg-muted">{t('data.importReceipt.parser')}</dt>
-            <dd className="m-0">{parser}</dd>
-            <dt className="text-fg-muted">
-              {t('data.importReceipt.worksheet')}
-            </dt>
-            <dd className="m-0">{worksheet}</dd>
-            <dt className="text-fg-muted">{t('data.importReceipt.sha256')}</dt>
-            <dd className="m-0 break-all font-mono text-xs">{checksum}</dd>
-            <dt className="text-fg-muted">{t('data.importReceipt.rows')}</dt>
-            <dd className="m-0">{rows}</dd>
-            {receipt.snapshot_version_id ? (
-              <>
-                <dt className="text-fg-muted">
-                  {t('data.importReceipt.snapshot')}
-                </dt>
-                <dd className="m-0">
-                  <Link
-                    to="/datasets/$datasetId/rows"
-                    params={{ datasetId: receipt.dataset_id }}
-                    search={{ snapshot: receipt.snapshot_version_id }}
-                    className="text-link"
-                  >
-                    {receipt.snapshot_version_id.slice(0, 8)}
-                  </Link>
-                </dd>
-              </>
-            ) : null}
-          </dl>
+          <DescriptionList
+            labelWidth={120}
+            className="gap-y-1 text-body"
+            items={[
+              [
+                t('data.importReceipt.dataset'),
+                <Link
+                  key="dataset"
+                  to="/datasets/$datasetId"
+                  params={{ datasetId: receipt.dataset_id }}
+                  search={{ view: 'imports' }}
+                  className="text-link"
+                >
+                  {t('data.importReceipt.openDataset')}
+                </Link>,
+              ],
+              [t('data.importReceipt.parser'), parser],
+              [t('data.importReceipt.worksheet'), worksheet],
+              [
+                t('data.importReceipt.sha256'),
+                <span key="sha" className="break-all font-mono text-caption">
+                  {checksum}
+                </span>,
+              ],
+              [t('data.importReceipt.rows'), rows],
+              ...(receipt.snapshot_version_id
+                ? [
+                    [
+                      t('data.importReceipt.snapshot'),
+                      <Link
+                        key="snapshot"
+                        to="/datasets/$datasetId/rows"
+                        params={{ datasetId: receipt.dataset_id }}
+                        search={{ snapshot: receipt.snapshot_version_id }}
+                        className="text-link"
+                      >
+                        {receipt.snapshot_version_id.slice(0, 8)}
+                      </Link>,
+                    ] satisfies [React.ReactNode, React.ReactNode],
+                  ]
+                : []),
+            ]}
+          />
         </Section>
 
         {sources.length ? (

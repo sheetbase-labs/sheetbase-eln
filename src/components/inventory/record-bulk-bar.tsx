@@ -44,6 +44,7 @@ import type { ModelFieldDefinition } from '#/lib/model-fields'
 import { notebookDataClient } from '#/lib/notebook-data'
 
 import type { BulkSelection } from './bulk-selection'
+import { Toolbar } from '#/components/ui/toolbar'
 
 type DialogName = 'archive' | 'move' | 'assign' | 'field' | 'labels'
 
@@ -131,148 +132,146 @@ export function RecordBulkBar({
   }
 
   return (
-    <div
-      role="region"
-      aria-label={t('library.bulk.bar')}
-      className="flex flex-wrap items-center gap-1.5 border-b border-border bg-selection px-4 py-1.5 md:px-6"
-    >
-      <span className="num mr-1 text-label font-medium">
-        {t('library.bulk.selected', { count: selection.count })}
-      </span>
-      {restore ? null : (
-        <Button size="sm" icon="tag" onClick={() => setDialog('labels')}>
-          {t('library.bulk.printLabels')}
-        </Button>
-      )}
-      {canWrite && restore ? (
-        <Button
-          size="sm"
-          icon="undo"
-          disabled={restoring}
-          onClick={() => {
-            setRestoring(true)
-            void (async () => {
-              try {
-                report(
-                  'restore',
-                  await bulkRestore(
-                    client,
-                    await fetchBulkTargets(client, selection.ids),
-                  ),
-                )
-              } catch (error) {
-                toast.error(
-                  error instanceof Error
-                    ? error.message
-                    : t('library.bulk.errors.generic'),
-                )
-              } finally {
-                setRestoring(false)
-              }
-            })()
-          }}
-        >
-          {t('library.bulk.restore')}
-        </Button>
-      ) : null}
-      {canWrite && !restore ? (
-        <>
-          <Button size="sm" icon="user" onClick={() => setDialog('assign')}>
-            {t('library.bulk.assign')}
+    <div role="region" aria-label={t('library.bulk.bar')}>
+      <Toolbar className="gap-1.5 border-border bg-selection py-1.5 max-md:flex-wrap">
+        <span className="num mr-1 text-label font-medium">
+          {t('library.bulk.selected', { count: selection.count })}
+        </span>
+        {restore ? null : (
+          <Button size="sm" icon="tag" onClick={() => setDialog('labels')}>
+            {t('library.bulk.printLabels')}
           </Button>
+        )}
+        {canWrite && restore ? (
           <Button
             size="sm"
-            icon="edit"
-            disabled={!kind}
-            title={kind ? undefined : t('library.bulk.setFieldMixed')}
-            onClick={() => setDialog('field')}
+            icon="undo"
+            disabled={restoring}
+            onClick={() => {
+              setRestoring(true)
+              void (async () => {
+                try {
+                  report(
+                    'restore',
+                    await bulkRestore(
+                      client,
+                      await fetchBulkTargets(client, selection.ids),
+                    ),
+                  )
+                } catch (error) {
+                  toast.error(
+                    error instanceof Error
+                      ? error.message
+                      : t('library.bulk.errors.generic'),
+                  )
+                } finally {
+                  setRestoring(false)
+                }
+              })()
+            }}
           >
-            {t('library.bulk.setField')}
+            {t('library.bulk.restore')}
           </Button>
-          {move ? (
-            <Button size="sm" icon="move" onClick={() => setDialog('move')}>
-              {t('library.bulk.move')}
+        ) : null}
+        {canWrite && !restore ? (
+          <>
+            <Button size="sm" icon="user" onClick={() => setDialog('assign')}>
+              {t('library.bulk.assign')}
             </Button>
-          ) : null}
-          {archive ? (
             <Button
               size="sm"
-              variant="danger"
-              icon="archive"
-              onClick={() => setDialog('archive')}
+              icon="edit"
+              disabled={!kind}
+              title={kind ? undefined : t('library.bulk.setFieldMixed')}
+              onClick={() => setDialog('field')}
             >
-              {t('library.bulk.archive')}
+              {t('library.bulk.setField')}
             </Button>
-          ) : null}
-        </>
-      ) : null}
-      <span className="flex-1" />
-      <Button size="sm" variant="quiet" onClick={selection.clear}>
-        {t('library.bulk.clear')}
-      </Button>
+            {move ? (
+              <Button size="sm" icon="move" onClick={() => setDialog('move')}>
+                {t('library.bulk.move')}
+              </Button>
+            ) : null}
+            {archive ? (
+              <Button
+                size="sm"
+                variant="danger"
+                icon="archive"
+                onClick={() => setDialog('archive')}
+              >
+                {t('library.bulk.archive')}
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+        <span className="flex-1" />
+        <Button size="sm" variant="quiet" onClick={selection.clear}>
+          {t('library.bulk.clear')}
+        </Button>
 
-      <ArchiveDialog
-        open={dialog === 'archive'}
-        onOpenChange={close}
-        count={selection.count}
-        run={async () =>
-          bulkArchive(client, await fetchBulkTargets(client, selection.ids))
-        }
-        onDone={(outcome) => report('archive', outcome)}
-      />
-      <MoveDialog
-        open={dialog === 'move'}
-        onOpenChange={close}
-        how={move ?? 'project'}
-        count={selection.count}
-        client={client}
-        run={async (destination) => {
-          const targets = await fetchBulkTargets(client, selection.ids)
-
-          return move === 'location'
-            ? bulkMoveToLocation(client, targets, destination)
-            : bulkMoveToProject(client, targets, destination)
-        }}
-        onDone={(outcome) => report('move', outcome)}
-      />
-      <AssignDialog
-        open={dialog === 'assign'}
-        onOpenChange={close}
-        count={selection.count}
-        run={async (userId) =>
-          bulkAssign(
-            client,
-            await fetchBulkTargets(client, selection.ids),
-            userId,
-          )
-        }
-        onDone={(outcome) => report('assign', outcome)}
-      />
-      {kind ? (
-        <SetFieldDialog
-          open={dialog === 'field'}
+        <ArchiveDialog
+          open={dialog === 'archive'}
           onOpenChange={close}
-          kind={kind}
+          count={selection.count}
+          run={async () =>
+            bulkArchive(client, await fetchBulkTargets(client, selection.ids))
+          }
+          onDone={(outcome) => report('archive', outcome)}
+        />
+        <MoveDialog
+          open={dialog === 'move'}
+          onOpenChange={close}
+          how={move ?? 'project'}
           count={selection.count}
           client={client}
-          run={async (fieldName, value) =>
-            bulkSetField(
+          run={async (destination) => {
+            const targets = await fetchBulkTargets(client, selection.ids)
+
+            return move === 'location'
+              ? bulkMoveToLocation(client, targets, destination)
+              : bulkMoveToProject(client, targets, destination)
+          }}
+          onDone={(outcome) => report('move', outcome)}
+        />
+        <AssignDialog
+          open={dialog === 'assign'}
+          onOpenChange={close}
+          count={selection.count}
+          run={async (userId) =>
+            bulkAssign(
               client,
               await fetchBulkTargets(client, selection.ids),
-              fieldName,
-              value,
+              userId,
             )
           }
-          onDone={(outcome) => report('field', outcome)}
+          onDone={(outcome) => report('assign', outcome)}
         />
-      ) : null}
-      <BulkLabels
-        open={dialog === 'labels'}
-        onOpenChange={close}
-        ids={selection.ids}
-        client={client}
-        onPrinted={onChanged}
-      />
+        {kind ? (
+          <SetFieldDialog
+            open={dialog === 'field'}
+            onOpenChange={close}
+            kind={kind}
+            count={selection.count}
+            client={client}
+            run={async (fieldName, value) =>
+              bulkSetField(
+                client,
+                await fetchBulkTargets(client, selection.ids),
+                fieldName,
+                value,
+              )
+            }
+            onDone={(outcome) => report('field', outcome)}
+          />
+        ) : null}
+        <BulkLabels
+          open={dialog === 'labels'}
+          onOpenChange={close}
+          ids={selection.ids}
+          client={client}
+          onPrinted={onChanged}
+        />
+      </Toolbar>
     </div>
   )
 }

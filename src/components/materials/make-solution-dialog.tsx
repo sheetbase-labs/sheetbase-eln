@@ -32,6 +32,7 @@ import type {
   PrepareSolutionInput,
 } from '#/lib/solution-prep'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function useDebounced<T>(value: T, delay: number): T {
   const [settled, setSettled] = useState(value)
@@ -324,9 +325,9 @@ function SolutionForm({
         aria-label={t('library.materials.solution.ingredients')}
         className="flex flex-col gap-2"
       >
-        <h3 className="font-sans text-label font-semibold">
+        <SectionHeading as="h3" level="small">
           {t('library.materials.solution.ingredients')}
-        </h3>
+        </SectionHeading>
         {ingredients.length === 0 ? (
           <p className="text-label text-fg-muted">
             {errors.ingredients ? (

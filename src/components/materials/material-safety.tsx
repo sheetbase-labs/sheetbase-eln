@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -39,6 +38,10 @@ import type {
 import { notebookDataClient } from '#/lib/notebook-data'
 import { cn } from '#/lib/utils'
 import { GhsPictogram } from './ghs-pictogram'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
+import { Checkbox } from '#/components/ui/checkbox'
+import { InspectorSection } from '#/components/ui/layout'
 
 export function HazardPictograms({
   pictograms,
@@ -86,6 +89,7 @@ export function MaterialSafetySection({
   projectId,
   canEdit,
   className,
+  inPanel = false,
 }: {
   recordId: string
   name: string
@@ -93,30 +97,24 @@ export function MaterialSafetySection({
   projectId: string | null
   canEdit: boolean
   className?: string
+  /** Inside a side panel, head it like the panel's other groups. */
+  inPanel?: boolean
 }) {
   const query = useMaterialSafety(recordId)
   const [open, setOpen] = useState(false)
   const safety = query.data ?? null
   const hazardous = isHazardous(safety)
 
-  return (
-    <section
-      aria-label={t('safety.panel.title')}
-      className={className}
-      data-slot="material-safety"
-    >
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <h2 className="font-sans text-label font-semibold">
-          {t('safety.panel.title')}
-        </h2>
-        {canEdit ? (
-          <Button size="sm" variant="quiet" onClick={() => setOpen(true)}>
-            {hazardous || safety?.sheet
-              ? t('safety.panel.edit')
-              : t('safety.panel.add')}
-          </Button>
-        ) : null}
-      </div>
+  const editButton = canEdit ? (
+    <Button size="sm" variant="quiet" onClick={() => setOpen(true)}>
+      {hazardous || safety?.sheet
+        ? t('safety.panel.edit')
+        : t('safety.panel.add')}
+    </Button>
+  ) : null
+
+  const body = (
+    <>
       {query.isLoading ? null : !hazardous && !safety?.sheet ? (
         <p className="text-label text-fg-muted">{t('safety.panel.empty')}</p>
       ) : (
@@ -131,6 +129,27 @@ export function MaterialSafetySection({
           onClose={() => setOpen(false)}
         />
       ) : null}
+    </>
+  )
+
+  return (
+    <section
+      aria-label={t('safety.panel.title')}
+      className={className}
+      data-slot="material-safety"
+    >
+      {inPanel ? (
+        <InspectorSection title={t('safety.panel.title')} action={editButton}>
+          {body}
+        </InspectorSection>
+      ) : (
+        <>
+          <SectionHeading level="small" action={editButton} className="mb-1.5">
+            {t('safety.panel.title')}
+          </SectionHeading>
+          {body}
+        </>
+      )}
     </section>
   )
 }
@@ -156,9 +175,9 @@ function MaterialSafetySummary({ safety }: { safety: MaterialSafety | null }) {
       ) : null}
       {safety && safety.hazardStatements.length > 0 ? (
         <div>
-          <h3 className="mb-1 text-label font-medium">
+          <SectionHeading as="h3" level="small" className="mb-1 font-medium">
             {t('safety.panel.statements')}
-          </h3>
+          </SectionHeading>
           <ul className="flex flex-col gap-0.5">
             {safety.hazardStatements.map((code) => (
               <li key={code} className="flex gap-2 text-label">
@@ -304,19 +323,14 @@ function SafetyEditDialog({
             shownSheet={shownSheet}
             onChange={setSheet}
           />
-          <label className="flex items-start gap-2 text-label">
-            <Checkbox
-              checked={allLots}
-              onCheckedChange={(next) => setAllLots(Boolean(next))}
-              aria-label={t('safety.edit.applyToLots', { name })}
-            />
-            <span className="flex flex-col">
-              <span>{t('safety.edit.applyToLots', { name })}</span>
-              <span className="text-fg-muted">
-                {t('safety.edit.applyToLotsHint')}
-              </span>
-            </span>
-          </label>
+          <ChoiceCheckbox
+            title={t('safety.edit.applyToLots', { name })}
+            checked={allLots}
+            onCheckedChange={(next) => setAllLots(Boolean(next))}
+            aria-label={t('safety.edit.applyToLots', { name })}
+          >
+            {t('safety.edit.applyToLotsHint')}
+          </ChoiceCheckbox>
         </DialogBody>
         <DialogFooter>
           <DialogClose render={<Button />}>

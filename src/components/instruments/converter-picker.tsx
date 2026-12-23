@@ -12,6 +12,7 @@ import {
   ConverterClientError,
   fetchConverters,
 } from '#/lib/instrument-data/converter-client'
+import { Card } from '#/components/ui/card'
 
 export function ConverterPicker({
   instrumentId,
@@ -73,7 +74,7 @@ export function ConverterPicker({
   ].sort()
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+    <Card className="flex flex-col gap-2">
       <p className="m-0 text-label text-fg-muted">
         {t('quality.instrumentData.picker.body')}
       </p>
@@ -124,6 +125,6 @@ export function ConverterPicker({
           {t('common.actions.cancel')}
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }

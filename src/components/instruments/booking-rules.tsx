@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -27,6 +26,7 @@ import {
 } from '#/lib/booking-rules'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { InstrumentRow } from './instruments-data'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const client = notebookDataClient
 
@@ -197,23 +197,20 @@ function BookingRulesDialog({
                   </span>
                 ) : null}
                 {(protocols.data ?? []).map((p) => (
-                  <label
+                  <ChoiceCheckbox
                     key={p.id}
-                    className="flex items-center gap-2 text-body"
+                    title={p.title}
+                    checked={selectedIds.has(p.id)}
+                    onCheckedChange={(checked) =>
+                      setIds((c) =>
+                        checked === true
+                          ? [...c, p.id]
+                          : c.filter((id) => id !== p.id),
+                      )
+                    }
                   >
-                    <Checkbox
-                      checked={selectedIds.has(p.id)}
-                      onCheckedChange={(checked) =>
-                        setIds((c) =>
-                          checked === true
-                            ? [...c, p.id]
-                            : c.filter((id) => id !== p.id),
-                        )
-                      }
-                    />
-                    <span className="mono text-fg-muted">{p.identifier}</span>
-                    {p.title}
-                  </label>
+                    <span className="mono">{p.identifier}</span>
+                  </ChoiceCheckbox>
                 ))}
               </span>
             </Field>

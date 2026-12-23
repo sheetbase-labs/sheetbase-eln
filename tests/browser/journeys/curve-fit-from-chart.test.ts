@@ -300,6 +300,18 @@ test('CURVE-02 a notebook with a fitted curve is submitted, read and approved', 
       reviewer.getByRole('region', { name: /Michaelis Menten fit/ }),
     ).toBeVisible()
 
+    // The numbers are worked out from the frozen sheet, so the reviewer sees
+    // the model, both fitted values and their errors, not only the fit's name.
+    const frozenFit = reviewer.getByRole('region', {
+      name: 'Analysis of the frozen sheet',
+    })
+
+    await expect(frozenFit).toContainText('Michaelis–Menten curve')
+    await expect(frozenFit).toContainText('212.7')
+    await expect(frozenFit).toContainText('0.0641')
+    await expect(frozenFit).toContainText('6.947')
+    await expect(frozenFit).toContainText('0.008281')
+
     await bar
       .getByRole('button', { name: 'Approve and sign', exact: true })
       .click()

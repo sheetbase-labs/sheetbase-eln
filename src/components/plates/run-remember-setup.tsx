@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useRouteContext } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -15,6 +14,7 @@ import {
   saveAssaySetup,
 } from '#/lib/plate-assay-setup'
 import type { PlateRunRow } from '#/lib/plate-runs'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const client = notebookDataClient
 
@@ -78,13 +78,14 @@ export function useRememberFromRun({
   }
 
   const field = design ? (
-    <label className="flex items-center gap-2 text-label md:col-span-2">
-      <Checkbox
-        checked={onDesign}
-        onCheckedChange={(value) => setChoice(value === true)}
-      />
-      {t('features.plateRuns.setup.rememberFromRun', { design: design.name })}
-    </label>
+    <ChoiceCheckbox
+      title={t('features.plateRuns.setup.rememberFromRun', {
+        design: design.name,
+      })}
+      className="md:col-span-2"
+      checked={onDesign}
+      onCheckedChange={(value) => setChoice(value === true)}
+    />
   ) : run.design_id === null ? (
     <div className="md:col-span-2">
       <Field

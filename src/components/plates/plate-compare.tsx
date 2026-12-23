@@ -24,6 +24,7 @@ import { plateRunReference } from '#/lib/plate-runs'
 import type { PlateRunRow } from '#/lib/plate-runs'
 
 import { fmt, qcTone, qualityLabel } from './plates-shared'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
 
@@ -102,14 +103,12 @@ export function PlateCompare({ runs }: { runs: PlateRunRow[] }) {
       aria-label={t('features.plateRuns.compare.title')}
       className="flex min-w-0 flex-col gap-2"
     >
-      <div className="flex flex-col gap-0.5">
-        <h3 className="m-0 font-heading text-doc font-semibold">
-          {t('features.plateRuns.compare.title')}
-        </h3>
-        <p className="m-0 text-label text-fg-muted">
-          {t('features.plateRuns.compare.hint')}
-        </p>
-      </div>
+      <SectionHeading
+        as="h3"
+        description={t('features.plateRuns.compare.hint')}
+      >
+        {t('features.plateRuns.compare.title')}
+      </SectionHeading>
       <TableBox>
         <Table caption={t('features.plateRuns.compare.title')}>
           <TableHeader>

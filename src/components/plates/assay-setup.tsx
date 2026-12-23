@@ -1,4 +1,3 @@
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { t } from '#/copy'
@@ -7,6 +6,7 @@ import type { AssayDesign, AssaySetup } from '#/lib/plate-assay-setup'
 
 import { controlsLine, setupLines } from './assay-setup-lines'
 import type { AssaySetupChoice } from './use-assay-setup'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 function RememberedSetup({
   design,
@@ -43,17 +43,17 @@ function RememberSetupChoice({ choice }: { choice: AssaySetupChoice }) {
 
   if (design && choice.canRememberOnDesign)
     return (
-      <label className="flex items-center gap-2 text-label">
-        <Checkbox
-          checked={choice.rememberOnDesign}
-          onCheckedChange={(value) => choice.onRememberOnDesign(value === true)}
-        />
-        {design.setup
-          ? t('features.plateRuns.setup.rememberUpdate', {
-              design: design.name,
-            })
-          : t('features.plateRuns.setup.remember', { design: design.name })}
-      </label>
+      <ChoiceCheckbox
+        title={
+          design.setup
+            ? t('features.plateRuns.setup.rememberUpdate', {
+                design: design.name,
+              })
+            : t('features.plateRuns.setup.remember', { design: design.name })
+        }
+        checked={choice.rememberOnDesign}
+        onCheckedChange={(value) => choice.onRememberOnDesign(value === true)}
+      />
     )
 
   if (!design && choice.hasControls)

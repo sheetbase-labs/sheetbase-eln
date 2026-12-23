@@ -5,7 +5,6 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -67,6 +66,10 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { PageHeader } from '#/components/ui/layout'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const client = notebookDataClient
 
@@ -430,48 +433,56 @@ function RunHeader({
   onArchive: () => void
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle px-6 py-3 max-md:px-4">
-      <Button size="sm" variant="quiet" onClick={onBack}>
-        {t('plates.back')}
-      </Button>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h1 className="truncate font-heading text-[17px] font-semibold">
+    <PageHeader
+      title={
+        <>
           <span className="mono mr-2 text-fg-muted">{reference}</span>{' '}
           {run.name}
-        </h1>
-        <span className="text-label text-fg-muted">
-          {t(`plates.formats.${run.format}`)} ·{' '}
-          {t('plates.run.created', { date: formatDate(run.created_at) })}
-          {run.analysed_at
-            ? ` · ${t('plates.run.analysedOn', { date: formatDate(run.analysed_at) })}`
-            : ''}
-        </span>
-      </div>
-      <Status tone={qcTone(run.status === 'draft' ? null : run.qc_status)}>
-        {qualityLabel(run)}
-      </Status>
-      {canWrite ? (
-        <>
-          <Button size="sm" onClick={onSettings}>
-            {t('plates.run.settings')}
-          </Button>
-          <Button size="sm" onClick={onWorklist}>
-            {t('plates.run.worklist')}
-          </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={analysing}
-            onClick={onAnalyse}
-          >
-            {analysed ? t('plates.run.reanalyse') : t('plates.run.analyse')}
-          </Button>
-          <Button size="sm" variant="quiet" onClick={onArchive}>
-            {t('plates.run.archive')}
-          </Button>
         </>
-      ) : null}
-    </div>
+      }
+      meta={
+        <>
+          <Status tone={qcTone(run.status === 'draft' ? null : run.qc_status)}>
+            {qualityLabel(run)}
+          </Status>
+          <span>
+            {t(`plates.formats.${run.format}`)} ·{' '}
+            {t('plates.run.created', { date: formatDate(run.created_at) })}
+            {run.analysed_at
+              ? ` · ${t('plates.run.analysedOn', { date: formatDate(run.analysed_at) })}`
+              : ''}
+          </span>
+        </>
+      }
+      actions={
+        <>
+          <Button size="sm" variant="quiet" onClick={onBack}>
+            {t('plates.back')}
+          </Button>
+          {canWrite ? (
+            <>
+              <Button size="sm" onClick={onSettings}>
+                {t('plates.run.settings')}
+              </Button>
+              <Button size="sm" onClick={onWorklist}>
+                {t('plates.run.worklist')}
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={analysing}
+                onClick={onAnalyse}
+              >
+                {analysed ? t('plates.run.reanalyse') : t('plates.run.analyse')}
+              </Button>
+              <Button size="sm" variant="quiet" onClick={onArchive}>
+                {t('plates.run.archive')}
+              </Button>
+            </>
+          ) : null}
+        </>
+      }
+    />
   )
 }
 
@@ -708,13 +719,11 @@ function HitsTab({
             {t('plates.hits.pickToPlate')}
           </Button>
         ) : null}
-        <label className="flex items-center gap-2">
-          <Checkbox
-            checked={onlyHits}
-            onCheckedChange={(checked) => onOnlyHitsChange(checked === true)}
-          />
-          {t('plates.hits.onlyHits')}
-        </label>
+        <ChoiceCheckbox
+          title={t('plates.hits.onlyHits')}
+          checked={onlyHits}
+          onCheckedChange={(checked) => onOnlyHitsChange(checked === true)}
+        />
       </div>
       {samples.length > 0 ? (
         <RegistryGrid
@@ -837,15 +846,21 @@ function QcCard({ run }: { run: PlateRunRow }) {
       ]
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border-subtle p-4">
-      <div className="flex items-center gap-2">
-        <h2 className="flex-1 font-heading text-[15px] font-semibold">
-          {t('plates.qc.title')}
-        </h2>
-        <Status tone={qcTone(qc.status)}>
-          {t(`plates.qc.status.${qc.status}`)}
-        </Status>
-      </div>
+    <Card
+      tone="plain"
+      padding="lg"
+      className="flex flex-col gap-3 border-border-subtle"
+    >
+      <SectionHeading
+        level="group"
+        action={
+          <Status tone={qcTone(qc.status)}>
+            {t(`plates.qc.status.${qc.status}`)}
+          </Status>
+        }
+      >
+        {t('plates.qc.title')}
+      </SectionHeading>
       {a.quantify ? (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-label sm:grid-cols-4">
           <Metric
@@ -938,7 +953,7 @@ function QcCard({ run }: { run: PlateRunRow }) {
               : t('plates.qc.edgeNone')}
         </span>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -954,9 +969,7 @@ function Metric({
   return (
     <div className="flex flex-col" title={title}>
       <dt className="text-fg-muted">{label}</dt>
-      <dd className="num font-heading text-[18px] font-semibold">
-        {value || '—'}
-      </dd>
+      <dd className="num text-section">{value || '—'}</dd>
     </div>
   )
 }
@@ -1085,15 +1098,14 @@ function SettingsDialog({
                 </option>
               </Select>
             </Field>
-            <label className="flex items-center gap-2 text-label md:col-span-2">
-              <Checkbox
-                checked={config.subtractBlank}
-                onCheckedChange={(v) =>
-                  setConfig({ ...config, subtractBlank: v === true })
-                }
-              />
-              {t('plates.settings.subtractBlank')}
-            </label>
+            <ChoiceCheckbox
+              title={t('plates.settings.subtractBlank')}
+              className="md:col-span-2"
+              checked={config.subtractBlank}
+              onCheckedChange={(v) =>
+                setConfig({ ...config, subtractBlank: v === true })
+              }
+            />
             <Field
               label={t('plates.settings.hitRule')}
               className="md:col-span-2"
@@ -1180,9 +1192,9 @@ function SettingsDialog({
                 </option>
               </Select>
             </Field>
-            <h3 className="font-medium md:col-span-2">
+            <SectionHeading as="h3" level="small" className="md:col-span-2">
               {t('plates.settings.qcLimits')}
-            </h3>
+            </SectionHeading>
             <Field label={t('plates.settings.zPrimeMin')}>
               <Input
                 inputMode="decimal"

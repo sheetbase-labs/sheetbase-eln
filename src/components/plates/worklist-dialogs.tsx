@@ -10,8 +10,7 @@ import {
 } from '#/components/instruments/robot-section'
 import { RecordPickerDialog } from '#/components/record-picker/record-picker'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
-import { Choice } from '#/components/ui/choice'
+import { Choice, ChoiceCheckbox } from '#/components/ui/choice'
 import {
   Collapsible,
   CollapsiblePanel,
@@ -200,7 +199,7 @@ function PlanSummary({
     <>
       <div
         role="status"
-        className="rounded-md bg-muted px-3 py-2 text-label text-fg-muted"
+        className="rounded-md bg-surface-muted px-3 py-2 text-label text-fg-muted"
       >
         {plan.transfers.length === 0
           ? t('plates.worklist.previewNone')
@@ -829,18 +828,13 @@ function CompleteWorklistFields({
           ? t('plates.worklists.complete.noLog')
           : t('plates.worklists.complete.summary', counts)}
       </p>
-      <label className="flex items-start gap-2 text-label">
-        <Checkbox
-          checked={withdraw}
-          onCheckedChange={(v) => onWithdrawChange(v === true)}
-        />
-        <span className="flex flex-col">
-          {t('plates.worklists.complete.withdraw')}
-          <span className="text-fg-muted">
-            {t('plates.worklists.complete.withdrawHint')}
-          </span>
-        </span>
-      </label>
+      <ChoiceCheckbox
+        title={t('plates.worklists.complete.withdraw')}
+        checked={withdraw}
+        onCheckedChange={(v) => onWithdrawChange(v === true)}
+      >
+        {t('plates.worklists.complete.withdrawHint')}
+      </ChoiceCheckbox>
       {withdraw && !recordId ? (
         <div className="flex items-center gap-2 text-label">
           <span className="font-medium">

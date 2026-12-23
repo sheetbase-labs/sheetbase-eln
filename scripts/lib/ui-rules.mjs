@@ -507,7 +507,11 @@ export const RULES = [
     use: 'ListToolbar, or Toolbar for any other filter or action bar',
     why: 'Toolbars copied by hand drift in spacing from the list toolbar.',
     scope: 'structural',
-    tag: ({ tokens }) =>
+    // A clickable list row (a button or link) shares the spacing but is a row.
+    tag: ({ tag, tokens }) =>
+      tag !== 'button' &&
+      tag !== 'a' &&
+      tag !== 'Link' &&
       tokens.includes('border-b') &&
       tokens.includes('px-4') &&
       tokens.includes('md:px-6') &&

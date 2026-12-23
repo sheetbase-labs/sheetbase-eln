@@ -82,7 +82,7 @@ function toEntry(group: {
       </>
     ),
     badge: correlated ? (
-      <Badge variant="kind" className="h-4 px-1 text-[10px]">
+      <Badge variant="kind" className="h-4 px-1 text-micro">
         {t('projects.objectHistory.rotation')}
       </Badge>
     ) : undefined,

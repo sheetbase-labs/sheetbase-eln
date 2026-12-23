@@ -149,8 +149,8 @@ export function ApprovalStepper({
               <Icon name={meta.icon} className="size-3.5" aria-hidden="true" />
             </span>
             <div className="min-w-0 pt-1">
-              <p className="text-sm font-medium">{def.title}</p>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="text-prose font-medium">{def.title}</p>
+              <p className="truncate text-caption text-fg-muted">
                 {t(`projects.approvalStepper.states.${status.state}`)}
                 {def.role ? ` · ${def.role}` : ''}
                 {status.actor

@@ -4,6 +4,7 @@ import { useUserNames } from '#/lib/user-names'
 import { formatDate, notebookDataClient } from '#/lib/notebook-data'
 import { listTrailEvidence } from '#/lib/trail-evidence'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function stepKeys(
   steps: { href: string; title: string; identifier?: string }[],
@@ -39,10 +40,9 @@ export function SavedTrails({ recordId }: { recordId: string }) {
       aria-label={t('projects.savedTrails.title')}
       className="border-b border-border px-6 py-3"
     >
-      <h2 className="m-0 mb-1 text-section">
-        {t('projects.savedTrails.title')}{' '}
-        <span className="text-fg-muted">{rows.length}</span>
-      </h2>
+      <SectionHeading count={rows.length} className="mb-1">
+        {t('projects.savedTrails.title')}
+      </SectionHeading>
       <ul className="m-0 grid list-none gap-2 p-0">
         {rows.map((row) => {
           const keys = stepKeys(row.steps)

@@ -26,6 +26,7 @@ import { readableChangeValue } from '#/lib/audit-history'
 import type { AuditLink, FieldChange } from '#/lib/audit-history'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 export interface HistoryEntry {
   readonly id: string
@@ -94,7 +95,7 @@ function RowIcon({ icon }: { icon: IconName }) {
 
 function ChangeChip({ change }: { change: FieldChange }) {
   return (
-    <div className="flex flex-wrap items-center gap-1 text-xs">
+    <div className="flex flex-wrap items-center gap-1 text-caption">
       <span className="text-fg-muted">{change.label}:</span>
       {change.kind === 'changed' ? (
         <>
@@ -130,16 +131,20 @@ function ChangeChip({ change }: { change: FieldChange }) {
 function RawPayload({ value }: { value: unknown }) {
   return (
     <Collapsible className="pt-1">
-      <CollapsibleTrigger className="text-xs text-fg-muted hover:text-fg">
+      <CollapsibleTrigger className="text-caption text-fg-muted hover:text-fg">
         {t('projects.historyTimeline.rawEvent')}
       </CollapsibleTrigger>
       <CollapsiblePanel
         role="group"
         aria-label={t('projects.historyTimeline.rawEventPayload')}
       >
-        <pre className="mt-1 overflow-x-auto rounded-md border bg-surface-muted/40 p-2 font-mono text-[11px] leading-snug text-fg-muted">
+        <Card
+          render={<pre />}
+          padding="none"
+          className="mt-1 overflow-x-auto rounded-md bg-surface-muted/40 p-2 font-mono text-caption leading-snug text-fg-muted"
+        >
           {JSON.stringify(value, null, 2)}
-        </pre>
+        </Card>
       </CollapsiblePanel>
     </Collapsible>
   )
@@ -163,7 +168,7 @@ function HistoryRow({ entry, step }: { entry: HistoryEntry; step: number }) {
           {entry.title}
           {entry.badge}
         </TimelineTitle>
-        <p className="truncate text-xs text-fg-muted">
+        <p className="truncate text-caption text-fg-muted">
           {entry.actor ? (
             <>
               {entry.actorUserId ? (
@@ -187,14 +192,14 @@ function HistoryRow({ entry, step }: { entry: HistoryEntry; step: number }) {
         </p>
       </TimelineHeader>
       {hasDetail ? (
-        <TimelineContent className="mt-1 space-y-1 text-xs">
+        <TimelineContent className="mt-1 space-y-1 text-caption">
           {entry.changes?.map((change) => (
             <ChangeChip key={change.label} change={change} />
           ))}
           {entry.related?.map((related) => (
             <div
               key={related.id}
-              className="flex flex-wrap items-center gap-1 text-xs text-fg-muted"
+              className="flex flex-wrap items-center gap-1 text-caption text-fg-muted"
             >
               <span aria-hidden>↳</span>
               {related.text}
@@ -207,7 +212,7 @@ function HistoryRow({ entry, step }: { entry: HistoryEntry; step: number }) {
           {entry.link ? (
             <a
               href={entry.link.href}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary-text no-underline hover:underline"
+              className="inline-flex items-center gap-1 text-caption font-medium text-primary-text no-underline hover:underline"
             >
               {entry.link.label}
             </a>
@@ -324,7 +329,7 @@ export function HistoryTimeline({
         />
       ) : null}
       {footer !== undefined ? (
-        <p className="pt-2 text-xs text-fg-muted">{footer}</p>
+        <p className="pt-2 text-caption text-fg-muted">{footer}</p>
       ) : null}
     </div>
   )

@@ -55,6 +55,10 @@ true removes the public term. Sends `term.updated`.
 
 Retire a term, or offer it again with `p_retired` false. Sends `term.updated`.
 
+### `create_term_list_from_options`
+
+Copies a choice field's own options into a new shared list with the same keys, so no stored value changes. Pass `p_definition_id`, `p_key`, `p_label` and optionally `p_description`. It returns the new list's `id` and `key`. Moving the field itself onto the list is a model draft change: set its `category_source` to `{"kind":"vocabulary","vocabularyId":"<list id>"}` and publish. Terms added or changed later reach the field's options automatically.
+
 ## What fields mean
 
 ### `list_field_meanings`

@@ -44,6 +44,20 @@ export async function runTermListAction(
       )
 
       return { openHref: PAGE }
+    case 'term_list.from_field':
+      await client.rpc(
+        'create_term_list_from_options',
+        params(
+          {
+            p_definition_id: action.definitionId,
+            p_key: action.key,
+            p_label: action.label,
+          },
+          { p_description: action.description },
+        ),
+      )
+
+      return { openHref: PAGE }
     case 'term_list.archive':
       await client.rpc('set_term_list_archived', {
         p_list_id: action.listId,

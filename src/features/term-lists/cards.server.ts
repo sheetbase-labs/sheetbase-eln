@@ -12,6 +12,7 @@ import {
   proposeTermAddSchema,
   proposeTermListArchiveSchema,
   proposeTermListCreateSchema,
+  proposeTermListFromFieldSchema,
   proposeTermListUpdateSchema,
   proposeTermRetireSchema,
   proposeTermUpdateSchema,
@@ -21,6 +22,7 @@ import {
   TERM_ADD_TOOL,
   TERM_LIST_ARCHIVE_TOOL,
   TERM_LIST_CREATE_TOOL,
+  TERM_LIST_FROM_FIELD_TOOL,
   TERM_LIST_UPDATE_TOOL,
   TERM_RETIRE_TOOL,
   TERM_UPDATE_TOOL,
@@ -39,6 +41,13 @@ interface ListRow {
   key: string
   label: string
   lifecycle: string
+}
+
+interface FieldRow {
+  id: string
+  kind: string
+  field_name: string
+  label: string
 }
 
 interface TermRow {
@@ -63,6 +72,11 @@ export function termListProposalDefs(): ProviderToolDef[] {
       TERM_LIST_CREATE_TOOL,
       `Propose adding a lab-wide list of choices (species, tissue, cell line …) that any field can use. For people who may edit the schema. ${NOTE}`,
       proposeTermListCreateSchema,
+    ),
+    toolDef(
+      TERM_LIST_FROM_FIELD_TOOL,
+      `Propose making a shared list from the choices of a record field, keeping each choice's key so no stored value changes. The field itself is switched to the list afterwards in a new version of its model. ${NOTE}`,
+      proposeTermListFromFieldSchema,
     ),
     toolDef(
       TERM_LIST_UPDATE_TOOL,
@@ -177,6 +191,54 @@ export async function buildTermListProposal(
         ],
         action: {
           kind: 'term_list.create',
+          key: input.key,
+          label: input.label,
+          description: input.description ?? null,
+        },
+      })
+    }
+
+    case TERM_LIST_FROM_FIELD_TOOL: {
+      const parsed = parse(proposeTermListFromFieldSchema, args)
+
+      if (!parsed.ok) return { ok: false, message: parsed.message }
+      const input = parsed.data
+
+      const fields = await client.list<FieldRow>(
+        'record_field_definitions',
+        `?kind=eq.${encodeURIComponent(input.model)}&logical_type=eq.category&lifecycle=eq.active&or=(field_name.eq.${encodeURIComponent(input.field)},label.ilike.${likeValue(input.field)})&select=id,kind,field_name,label&limit=6`,
+      )
+
+      const field = pick(
+        fields,
+        input.field,
+        'field with choices',
+        (row) => `${row.label} (${row.field_name})`,
+        (row) => row.field_name === input.field,
+      )
+
+      if (!field.ok) return { ok: false, message: field.message }
+
+      const options = await client.count(
+        'model_field_options',
+        `?definition_id=eq.${field.value.id}`,
+      )
+
+      return done({
+        title: input.title,
+        summary: input.summary,
+        target: input.label,
+        deepLink: PAGE,
+        changes: [
+          {
+            label: 'Shared list',
+            before: 'New',
+            after: `${input.label} (${input.key}), ${options} choices from ${field.value.label}`,
+          },
+        ],
+        action: {
+          kind: 'term_list.from_field',
+          definitionId: field.value.id,
           key: input.key,
           label: input.label,
           description: input.description ?? null,

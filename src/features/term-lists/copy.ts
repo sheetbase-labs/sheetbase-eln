@@ -10,6 +10,11 @@ export const copy = {
       applying: 'Saving…',
       applied: 'List saved',
     },
+    listFromField: {
+      apply: 'Make list',
+      applying: 'Making…',
+      applied: 'List made',
+    },
     archiveList: {
       apply: 'Apply',
       applying: 'Saving…',

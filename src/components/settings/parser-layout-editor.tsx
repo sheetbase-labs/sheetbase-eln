@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { Checkbox } from '#/components/ui/checkbox'
 import { FileDrop } from '#/components/ui/file-drop'
 import { Field, Input } from '#/components/ui/input'
 import { Muted } from '#/components/ui/layout'
@@ -14,6 +13,8 @@ import { readWithLayout } from '#/lib/import/parser-layout'
 import type { ParserLayout } from '#/lib/import/parser-layout'
 import { t } from '#/copy'
 import { tidyLayout } from './parser-layout-settings'
+import { CheckRow } from '#/components/settings/settings-page'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export { tidyLayout } from './parser-layout-settings'
 
@@ -78,9 +79,9 @@ export function ParserLayoutEditor({
   return (
     <div className="flex flex-col gap-3 md:col-span-2">
       <div>
-        <h3 className="m-0 text-body font-semibold">
+        <SectionHeading as="h3" level="group">
           {t('settings.parserLayout.title')}
-        </h3>
+        </SectionHeading>
         <Muted>{t('settings.parserLayout.intro')}</Muted>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
@@ -207,38 +208,38 @@ export function ParserLayoutEditor({
         </Field>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="flex items-center gap-2 text-body">
-          <Checkbox
-            checked={Boolean(value.readDetails)}
-            disabled={disabled}
-            onCheckedChange={(on) => set({ readDetails: Boolean(on) })}
-          />
-          <Tip tip={t('settings.parserLayout.detailsTip')}>
-            {t('settings.parserLayout.details')}
-          </Tip>
-        </label>
-        <label className="flex items-center gap-2 text-body">
-          <Checkbox
-            checked={Boolean(value.decimalComma)}
-            disabled={disabled}
-            onCheckedChange={(on) => set({ decimalComma: Boolean(on) })}
-          />
-          <Tip tip={t('settings.parserLayout.decimalCommaTip')}>
-            {t('settings.parserLayout.decimalComma')}
-          </Tip>
-        </label>
-        <label className="flex items-center gap-2 text-body">
-          <Checkbox
-            checked={Boolean(value.plateGrid)}
-            disabled={disabled}
-            onCheckedChange={(on) =>
-              set({ plateGrid: on ? { valueName: 'Reading' } : undefined })
-            }
-          />
-          <Tip tip={t('settings.parserLayout.plateTip')}>
-            {t('settings.parserLayout.plate')}
-          </Tip>
-        </label>
+        <CheckRow
+          checked={Boolean(value.readDetails)}
+          disabled={disabled}
+          onCheckedChange={(on) => set({ readDetails: Boolean(on) })}
+          title={
+            <Tip tip={t('settings.parserLayout.detailsTip')}>
+              {t('settings.parserLayout.details')}
+            </Tip>
+          }
+        />
+        <CheckRow
+          checked={Boolean(value.decimalComma)}
+          disabled={disabled}
+          onCheckedChange={(on) => set({ decimalComma: Boolean(on) })}
+          title={
+            <Tip tip={t('settings.parserLayout.decimalCommaTip')}>
+              {t('settings.parserLayout.decimalComma')}
+            </Tip>
+          }
+        />
+        <CheckRow
+          checked={Boolean(value.plateGrid)}
+          disabled={disabled}
+          onCheckedChange={(on) =>
+            set({ plateGrid: on ? { valueName: 'Reading' } : undefined })
+          }
+          title={
+            <Tip tip={t('settings.parserLayout.plateTip')}>
+              {t('settings.parserLayout.plate')}
+            </Tip>
+          }
+        />
         {value.plateGrid ? (
           <Field
             label={t('settings.parserLayout.plateName')}

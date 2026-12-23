@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { myProfileQueryKey } from '#/lib/user-preferences'
 import { adminQueryKeys } from '#/lib/workspace-admin'
@@ -101,8 +101,7 @@ export function ChangeEmailDialog({
             <EmailChangeReceipt result={result} forOther={forOther} />
           ) : (
             <div className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1 text-label">
-                {t('account.email.newAddress')}
+              <Field label={t('account.email.newAddress')}>
                 <Input
                   type="email"
                   value={value}
@@ -118,7 +117,7 @@ export function ChangeEmailDialog({
                     if (value.trim() && !request.isPending) request.mutate()
                   }}
                 />
-              </label>
+              </Field>
               {refusal ? <Notice tone="bad">{refusal}</Notice> : null}
             </div>
           )}

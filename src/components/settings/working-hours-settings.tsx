@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
@@ -17,6 +16,7 @@ import {
   timeToMinute,
 } from '#/lib/scheduler'
 import { DEFAULT_HOURS } from '#/lib/scheduler/plan'
+import { CheckRow } from '#/components/settings/settings-page'
 
 const client = notebookDataClient
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const
@@ -126,20 +126,19 @@ export function WorkingHoursSettings({
       <Field label={t('automation.schedule.hours.days')}>
         <span className="flex flex-wrap gap-x-4 gap-y-2">
           {WEEKDAYS.map((day) => (
-            <label key={day} className="flex items-center gap-2 text-body">
-              <Checkbox
-                checked={days.includes(day)}
-                disabled={!canManage}
-                onCheckedChange={(checked) =>
-                  setDays((c) =>
-                    checked === true
-                      ? [...new Set([...c, day])]
-                      : c.filter((d) => d !== day),
-                  )
-                }
-              />
-              {t(`automation.schedule.hours.weekdays.${day}`)}
-            </label>
+            <CheckRow
+              key={day}
+              checked={days.includes(day)}
+              disabled={!canManage}
+              onCheckedChange={(checked) =>
+                setDays((c) =>
+                  checked === true
+                    ? [...new Set([...c, day])]
+                    : c.filter((d) => d !== day),
+                )
+              }
+              title={t(`automation.schedule.hours.weekdays.${day}`)}
+            />
           ))}
         </span>
       </Field>

@@ -16,7 +16,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
-import { Muted } from '#/components/ui/layout'
+import { Muted, Section, SectionLayout } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
@@ -37,6 +37,7 @@ import {
 } from '#/lib/release-rules'
 import type { ReleaseRule, ReleaseRuleKind } from '#/lib/release-rules'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 const defaultClient = createDataClient()
 
@@ -306,18 +307,22 @@ function RuleEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="m-0 text-section">
-          {sampleType === ALL_TYPES
-            ? t('settings.releaseRules.allTypes')
-            : t('settings.releaseRules.editTitle', { type: sampleType })}
-        </h2>
-        {sampleType === ALL_TYPES ? null : (
-          <p className="m-0 mt-0.5 text-label text-fg-muted">
-            {t('settings.releaseRules.typeHint')}
-          </p>
-        )}
-      </div>
+      <SectionLayout mode="stack">
+        <Section
+          className="gap-0"
+          title={
+            sampleType === ALL_TYPES
+              ? t('settings.releaseRules.allTypes')
+              : t('settings.releaseRules.editTitle', { type: sampleType })
+          }
+        >
+          {sampleType === ALL_TYPES ? null : (
+            <p className="m-0 mt-0.5 text-label text-fg-muted">
+              {t('settings.releaseRules.typeHint')}
+            </p>
+          )}
+        </Section>
+      </SectionLayout>
       <fieldset
         disabled={!canManage}
         className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0"
@@ -326,9 +331,10 @@ function RuleEditor({
           <Muted>{t('settings.releaseRules.noChecks')}</Muted>
         ) : null}
         {drafts.map(({ id, rule }, index) => (
-          <div
+          <Card
+            tone="plain"
+            className="flex flex-col gap-2 rounded-md"
             key={id}
-            className="flex flex-col gap-2 rounded-md border border-border p-3"
           >
             <div className="flex items-end gap-2">
               <Field
@@ -444,7 +450,7 @@ function RuleEditor({
                 }
               />
             </Field>
-          </div>
+          </Card>
         ))}
         <div>
           <Button

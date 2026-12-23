@@ -1,4 +1,3 @@
-import { Checkbox } from '#/components/ui/checkbox'
 import { Person } from '#/components/ui/person'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { useId, useMemo, useState } from 'react'
@@ -14,7 +13,7 @@ import { Status } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
-import { Muted, Section } from '#/components/ui/layout'
+import { Muted, Section, DescriptionList } from '#/components/ui/layout'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -52,6 +51,7 @@ import { toast } from '#/components/ui/sonner'
 import {
   SettingsBody,
   SettingsHeader,
+  CheckRow,
 } from '#/components/settings/settings-page'
 import { JoinDomainsSection } from '#/components/settings/join-domains'
 import { DirectorySyncSection } from '#/components/settings/directory-sync'
@@ -1048,14 +1048,14 @@ function MemberDetailDialog({
           }
         />
         <DialogBody>
-          <dl className="m-0 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-body">
-            {facts.map(([label, value]) => (
-              <div key={label} className="contents">
-                <dt className="text-fg-muted">{label}</dt>
-                <dd className="m-0 min-w-0 break-words">{value || '—'}</dd>
-              </div>
-            ))}
-          </dl>
+          <DescriptionList
+            labelWidth={112}
+            className="gap-y-1.5 text-body"
+            items={facts.map(([label, value]) => [
+              label,
+              <span className="break-words">{value || '—'}</span>,
+            ])}
+          />
           {canManage && !isYou ? (
             <div
               role="group"
@@ -1742,19 +1742,18 @@ function InvitationProjects({
       <Muted>{t('settings.members.theyJoinProjects')}</Muted>
       <div className="flex max-h-40 flex-col gap-1 overflow-auto">
         {projects.map((project) => (
-          <label key={project.id} className="flex items-center gap-2 text-body">
-            <Checkbox
-              checked={projectIds.has(project.id)}
-              onCheckedChange={(checked) => {
-                const next = new Set(projectIds)
+          <CheckRow
+            key={project.id}
+            checked={projectIds.has(project.id)}
+            onCheckedChange={(checked) => {
+              const next = new Set(projectIds)
 
-                if (checked) next.add(project.id)
-                else next.delete(project.id)
-                onProjectsChange(next)
-              }}
-            />
-            {project.title}
-          </label>
+              if (checked) next.add(project.id)
+              else next.delete(project.id)
+              onProjectsChange(next)
+            }}
+            title={project.title}
+          />
         ))}
       </div>
       {projectIds.size > 0 ? (

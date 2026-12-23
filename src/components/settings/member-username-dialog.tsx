@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import {
   Dialog,
   DialogBody,
@@ -59,15 +59,14 @@ export function MemberUsernameDialog({
           )}
         />
         <DialogBody>
-          <label className="flex flex-col gap-1 text-label">
-            {t('settings.memberUsernameDialog.username2')}
+          <Field label={t('settings.memberUsernameDialog.username2')}>
             <Input
               value={value}
               autoFocus
               className="w-[260px]"
               onChange={(e) => setValue(e.target.value)}
             />
-          </label>
+          </Field>
           {save.isError ? (
             <Notice tone="bad">{describeAdminError(save.error)}</Notice>
           ) : null}

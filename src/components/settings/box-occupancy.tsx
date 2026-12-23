@@ -29,6 +29,7 @@ import type {
   SettablePositionStatus,
 } from '#/lib/storage-positions'
 import { cn } from '#/lib/utils'
+import { Card } from '#/components/ui/card'
 
 const STATUS_ITEMS: ReadonlyArray<{
   status: SettablePositionStatus
@@ -130,7 +131,11 @@ export function BoxOccupancy({
           total: cells.length,
         })}
       </span>
-      <div className="overflow-auto rounded-md border border-border p-2">
+      <Card
+        tone="plain"
+        padding="none"
+        className="overflow-auto rounded-md p-2"
+      >
         <div
           role="grid"
           aria-label={t('library.samples.positionPicker.gridAria', { name })}
@@ -142,7 +147,7 @@ export function BoxOccupancy({
             <span
               key={col}
               aria-hidden="true"
-              className="num text-center text-[10px] text-fg-muted"
+              className="num text-center text-micro text-fg-muted"
             >
               {col + 1}
             </span>
@@ -158,7 +163,7 @@ export function BoxOccupancy({
             />
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   )
 }
@@ -182,7 +187,7 @@ function Row({
     <>
       <span
         aria-hidden="true"
-        className="num flex items-center justify-center text-[10px] text-fg-muted"
+        className="num flex items-center justify-center text-micro text-fg-muted"
       >
         {rowLetter(row)}
       </span>
@@ -236,7 +241,7 @@ function CellMark({ cell }: { cell: PositionCell }) {
   }
 
   return cell.status === 'available' ? null : (
-    <span aria-hidden="true" className="text-[10px] leading-none text-fg-muted">
+    <span aria-hidden="true" className="text-micro leading-none text-fg-muted">
       {cell.status === 'missing' ? '?' : '–'}
     </span>
   )

@@ -33,6 +33,7 @@ import { sentenceCase } from '#/lib/sentence-case'
 import { cn } from '#/lib/utils'
 import { canOpenSettings } from '#/lib/settings-access'
 import { formatDate } from '#/lib/format-date'
+import { Card } from '#/components/ui/card'
 
 const diagnosticsKey = (workspaceId: string) => [
   'admin-diagnostics',
@@ -389,7 +390,11 @@ function DeploymentDetails({
           : t('settings.diagnostics.releasesValidatedBefore')
       }
     >
-      <div className="grid grid-cols-1 gap-x-8 gap-y-4 rounded-md border border-border p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <Card
+        tone="plain"
+        padding="lg"
+        className="grid grid-cols-1 gap-x-8 gap-y-4 rounded-md lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+      >
         <DescriptionList
           labelWidth={130}
           className="text-body"
@@ -463,7 +468,7 @@ function DeploymentDetails({
             ],
           ]}
         />
-      </div>
+      </Card>
     </Section>
   )
 }

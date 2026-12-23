@@ -32,6 +32,7 @@ import {
 } from '#/lib/workspace-units'
 import type { WorkspaceUnit, WorkspaceUnitInput } from '#/lib/workspace-units'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const defaultClient = createDataClient()
 
@@ -231,9 +232,9 @@ function UnitForm({
         if (!problem && canManage) save.mutate()
       }}
     >
-      <h2 className="m-0 text-heading font-semibold text-fg">
+      <SectionHeading level="group">
         {unit ? unit.symbol : t('settings.unitsPanel.newUnit')}
-      </h2>
+      </SectionHeading>
       <Field label={t('settings.unitsPanel.symbol')}>
         <Input
           value={input.symbol}

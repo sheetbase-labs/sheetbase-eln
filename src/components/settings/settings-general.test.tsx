@@ -1,4 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
@@ -85,7 +91,7 @@ const { SettingsGeneral } = await import('./settings-general')
 const { dropSharedReads } = await import('#/lib/data-client')
 
 function renderSection(workspaceName?: string) {
-  return render(
+  const tree = (
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -93,8 +99,15 @@ function renderSection(workspaceName?: string) {
     >
       <SettingsGeneral workspaceId="ws-1" workspaceName={workspaceName} />
       <Toaster />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => tree }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  render(<RouterProvider router={router} />)
 }
 
 afterEach(() => {

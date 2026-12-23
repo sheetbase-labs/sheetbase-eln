@@ -31,6 +31,8 @@ import type {
 } from '#/lib/extensions/runtime-config'
 
 import { environmentTone } from './plugin-status'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Card } from '#/components/ui/card'
 
 export { environmentTone } from './plugin-status'
 
@@ -179,16 +181,20 @@ function RuntimeForm({
           aria-labelledby="runtime-packages"
           className="flex flex-col gap-2"
         >
-          <div className="flex items-center justify-between gap-3">
-            <h3 id="runtime-packages" className="text-body font-medium text-fg">
-              {t('plugins.admin.runtime.packages')}
-            </h3>
-            {info.requirements.length > 0 ? (
-              <Status tone={environmentTone[environment.state]}>
-                {t(`plugins.admin.runtime.state.${environment.state}`)}
-              </Status>
-            ) : null}
-          </div>
+          <SectionHeading
+            as="h3"
+            level="small"
+            id="runtime-packages"
+            action={
+              info.requirements.length > 0 ? (
+                <Status tone={environmentTone[environment.state]}>
+                  {t(`plugins.admin.runtime.state.${environment.state}`)}
+                </Status>
+              ) : null
+            }
+          >
+            {t('plugins.admin.runtime.packages')}
+          </SectionHeading>
           {info.requirements.length === 0 ? (
             <p className="text-body text-fg-muted">
               {t('plugins.admin.runtime.packagesNone')}
@@ -248,9 +254,9 @@ function RuntimeForm({
           aria-labelledby="runtime-network"
           className="flex flex-col gap-2"
         >
-          <h3 id="runtime-network" className="text-body font-medium text-fg">
+          <SectionHeading as="h3" level="small" id="runtime-network">
             {t('plugins.admin.runtime.network')}
-          </h3>
+          </SectionHeading>
           {info.network.length === 0 ? (
             <p className="text-body text-fg-muted">
               {t('plugins.admin.runtime.networkNone')}
@@ -259,12 +265,14 @@ function RuntimeForm({
             <>
               <ul className="flex flex-wrap gap-1.5">
                 {info.network.map((host) => (
-                  <li
+                  <Card
                     key={host}
-                    className="rounded-md border border-border-subtle bg-surface-sunken px-1.5 py-0.5 font-mono text-label text-fg"
+                    render={<li />}
+                    padding="none"
+                    className="rounded-md border-border-subtle bg-surface-sunken px-1.5 py-0.5 font-mono text-label text-fg"
                   >
                     {host}
-                  </li>
+                  </Card>
                 ))}
               </ul>
               <p className="text-caption text-fg-muted">
@@ -278,14 +286,14 @@ function RuntimeForm({
           aria-labelledby="runtime-limits"
           className="flex flex-col gap-2"
         >
-          <div>
-            <h3 id="runtime-limits" className="text-body font-medium text-fg">
-              {t('plugins.admin.runtime.limits')}
-            </h3>
-            <p className="text-caption text-fg-muted">
-              {t('plugins.admin.runtime.limitsHint')}
-            </p>
-          </div>
+          <SectionHeading
+            as="h3"
+            level="small"
+            id="runtime-limits"
+            description={t('plugins.admin.runtime.limitsHint')}
+          >
+            {t('plugins.admin.runtime.limits')}
+          </SectionHeading>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {PLUGIN_LIMIT_KEYS.map((key) => {
               const copy = {

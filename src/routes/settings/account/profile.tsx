@@ -3,7 +3,6 @@ import { useAutoSave } from '#/components/settings/use-autosave'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { setDisplayClock } from '#/lib/display-clock'
 import type { ClockFormat } from '#/lib/display-clock'
 import { Field, Input } from '#/components/ui/input'
@@ -19,6 +18,7 @@ import { SettingsTwoFactor } from '#/components/settings/settings-two-factor'
 import {
   SettingsBody,
   SettingsHeader,
+  CheckRow,
 } from '#/components/settings/settings-page'
 import { updateProfileNameFn } from '#/components/settings/settings-profile-data'
 import { useTheme } from '#/components/lib/theme'
@@ -34,8 +34,8 @@ import {
 } from '#/lib/user-preferences'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ThemePref } from '#/components/lib/theme'
-import { cn } from '#/lib/utils'
 import { t } from '#/copy'
+import { Tabs } from '#/components/ui/tabs'
 
 const roleLabels = new Map(Object.entries(WORKSPACE_ROLE_LABELS))
 
@@ -413,79 +413,49 @@ function DisplayPreferences() {
     <>
       <Section title={t('settings.profile.appearance')}>
         <div className="flex flex-wrap items-center gap-3.5">
-          <div
-            role="radiogroup"
-            aria-label={t('settings.profile.appearance')}
-            className="inline-flex rounded-md border border-border p-0.5"
-          >
-            {APPEARANCE.map((option) => {
-              const on = theme.pref === option.value
+          <Tabs
+            mode="state"
+            variant="segment"
+            label={t('settings.profile.appearance')}
+            value={theme.pref}
+            onValueChange={(next) => {
+              const option = APPEARANCE.find((item) => item.value === next)
 
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => chooseAppearance(option.value)}
-                  className={cn(
-                    'h-6 cursor-pointer rounded-sm border-0 bg-transparent px-2.5 text-label text-fg',
-                    on && 'bg-nav-selected font-medium',
-                  )}
-                >
-                  {option.label}
-                </button>
-              )
-            })}
-          </div>
+              if (option) chooseAppearance(option.value)
+            }}
+            items={APPEARANCE.map((option) => ({
+              key: option.value,
+              label: option.label,
+            }))}
+          />
         </div>
       </Section>
 
       <Section title={t('settings.profile.display')}>
         <div className="flex flex-col gap-3.5">
           <Field label={t('settings.profile.clock')}>
-            <div
-              role="radiogroup"
-              aria-label={t('settings.profile.clock')}
-              className="inline-flex w-fit rounded-md border border-border p-0.5"
-            >
-              {(
-                [
-                  ['24h', t('settings.profile.clock24')],
-                  ['12h', t('settings.profile.clock12')],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={clock === value}
-                  onClick={() => chooseDisplay({ clock: value })}
-                  className={cn(
-                    'h-6 cursor-pointer rounded-sm border-0 bg-transparent px-2.5 text-label text-fg',
-                    clock === value && 'bg-nav-selected font-medium',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </Field>
-          <label className="flex items-start gap-2 text-body">
-            <Checkbox
-              className="mt-0.5"
-              checked={context.alwaysShowLayout === true}
-              onCheckedChange={(checked) =>
-                chooseDisplay({ alwaysShowLayout: checked === true })
+            <Tabs
+              mode="state"
+              variant="segment"
+              label={t('settings.profile.clock')}
+              value={clock}
+              onValueChange={(next) =>
+                chooseDisplay({ clock: next === '12h' ? '12h' : '24h' })
               }
+              items={[
+                { key: '24h', label: t('settings.profile.clock24') },
+                { key: '12h', label: t('settings.profile.clock12') },
+              ]}
             />
-            <span className="flex flex-col">
-              {t('settings.profile.alwaysShowLayout')}
-              <span className="text-label text-fg-muted">
-                {t('settings.profile.alwaysShowLayoutHint')}
-              </span>
-            </span>
-          </label>
+          </Field>
+          <CheckRow
+            checked={context.alwaysShowLayout === true}
+            onCheckedChange={(checked) =>
+              chooseDisplay({ alwaysShowLayout: checked === true })
+            }
+            title={t('settings.profile.alwaysShowLayout')}
+            body={t('settings.profile.alwaysShowLayoutHint')}
+          />
         </div>
       </Section>
     </>

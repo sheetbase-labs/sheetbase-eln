@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Icon } from '#/components/icons'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -17,7 +16,7 @@ import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
-import { Muted } from '#/components/ui/layout'
+import { Muted, Section, SectionLayout } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { Tooltip } from '#/components/ui/tooltip'
 import { ManageUnitTypes } from '#/components/settings/storage-unit-types-dialog'
@@ -28,7 +27,7 @@ import {
   useOutOfRangeCounts,
 } from '#/components/storage/storage-readings'
 import { readingKind } from '#/components/storage/storage-reading-kind'
-import { SettingsBody } from '#/components/settings/settings-page'
+import { SettingsBody, CheckRow } from '#/components/settings/settings-page'
 import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import { useStorageUnitTypes } from '#/lib/storage-unit-types'
@@ -177,15 +176,18 @@ export function StorageLocationsPanel({
           ) : null}
           <span className="flex-1" />
           {archivedCount > 0 ? (
-            <label className="flex cursor-pointer items-center gap-2 text-label text-fg-muted">
-              <Checkbox
-                checked={showArchived}
-                onCheckedChange={(v) => setShowArchived(v)}
-              />
-              {t('settings.storageLocationsPanel.showArchived', {
-                archivedCount,
-              })}
-            </label>
+            <CheckRow
+              checked={showArchived}
+              onCheckedChange={(v) => setShowArchived(v)}
+              className="text-label"
+              title={
+                <span className="text-fg-muted">
+                  {t('settings.storageLocationsPanel.showArchived', {
+                    archivedCount,
+                  })}
+                </span>
+              }
+            />
           ) : null}
         </div>
         <OutOfRangeNotice tree={data} onSelect={setSelectedId} />
@@ -590,19 +592,24 @@ function LocationSummary({
 
   return (
     <>
-      <div>
-        <h2 className="m-0 text-section">{node.name}</h2>
-        <p className="m-0 mt-0.5 text-label text-fg-muted">
-          {meta.label}
-          {node.level === 'box' && describeBoxGrid(node)
-            ? ` · ${describeBoxGrid(node)} grid`
-            : ''}
-          {describeTemperature(node) ? ` · ${describeTemperature(node)}` : ''}
-        </p>
-        <p className="m-0 mt-1 text-label text-fg-muted">
-          {formatNodePath(tree, node)}
-        </p>
-      </div>
+      <SectionLayout mode="stack">
+        <Section title={node.name} className="gap-0">
+          <div>
+            <p className="m-0 mt-0.5 text-label text-fg-muted">
+              {meta.label}
+              {node.level === 'box' && describeBoxGrid(node)
+                ? ` · ${describeBoxGrid(node)} grid`
+                : ''}
+              {describeTemperature(node)
+                ? ` · ${describeTemperature(node)}`
+                : ''}
+            </p>
+            <p className="m-0 mt-1 text-label text-fg-muted">
+              {formatNodePath(tree, node)}
+            </p>
+          </div>
+        </Section>
+      </SectionLayout>
       <div className="flex flex-col gap-1 text-body">
         <Status tone={node.archivedAt ? 'draft' : 'ok'}>
           {node.archivedAt

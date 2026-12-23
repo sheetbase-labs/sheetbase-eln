@@ -14,7 +14,6 @@ import {
   CollapsibleTrigger,
 } from '#/components/ui/collapsible'
 import { Status } from '#/components/ui/status'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Notice } from '#/components/ui/alert'
@@ -519,13 +518,11 @@ function IdentityVerification({
             onChange={(event) => setEmail(event.target.value)}
           />
         </Field>
-        <label className="flex items-center gap-2 text-body">
-          <Checkbox
-            checked={confirmed}
-            onCheckedChange={(value) => setConfirmed(Boolean(value))}
-          />
-          {t('settings.signatures.iIndependentlyConfirmed')}
-        </label>
+        <CheckRow
+          checked={confirmed}
+          onCheckedChange={(value) => setConfirmed(Boolean(value))}
+          title={t('settings.signatures.iIndependentlyConfirmed')}
+        />
         <Button
           disabled={!email || !confirmed || verify.isPending}
           onClick={() => verify.mutate()}

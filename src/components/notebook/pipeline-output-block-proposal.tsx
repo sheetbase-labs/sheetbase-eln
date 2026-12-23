@@ -22,6 +22,8 @@ import type {
   AgentOperationProposal,
   AgentProposalStatus,
 } from '#/lib/agent-operations'
+import { Card } from '#/components/ui/card'
+import { DescriptionList } from '#/components/ui/layout'
 
 const dataClient = createDataClient()
 
@@ -72,7 +74,7 @@ function ValuePreview({ value }: { value: unknown }) {
         : JSON.stringify(value)
 
   return (
-    <code className="text-fg-muted max-w-full overflow-hidden text-ellipsis whitespace-pre-wrap break-all font-mono text-[11px]">
+    <code className="text-fg-muted max-w-full overflow-hidden text-ellipsis whitespace-pre-wrap break-all font-mono text-caption">
       {text && text.length > 400 ? `${text.slice(0, 400)}…` : text}
     </code>
   )
@@ -90,38 +92,49 @@ function ComparePanel({
   const changes = proposal.preview.changes
 
   return (
-    <div
+    <Card
+      tone="plain"
       data-proposal-compare=""
-      className="border-border space-y-2 rounded-md border p-3 text-xs"
+      className="space-y-2 text-caption"
     >
       <p className="font-medium">
         {t('notebook.pipelineOutputBlockProposal.proposedChangeVsThe')}
       </p>
-      <dl className="text-fg-muted grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        <dt>{t('notebook.pipelineOutputBlockProposal.thisBlockNow')}</dt>
-        <dd>
-          {currentOutput ??
-            t('notebook.pipelineOutputBlockProposal.nothingLinkedYet')}
-        </dd>
-        <dt>{t('notebook.pipelineOutputBlockProposal.operation')}</dt>
-        <dd>{agentOperationLabel(proposal.operation_kind)}</dd>
-        <dt>{t('notebook.pipelineOutputBlockProposal.target')}</dt>
-        <dd>{proposal.preview.target.label || '—'}</dd>
-        <dt>{t('notebook.pipelineOutputBlockProposal.impact')}</dt>
-        <dd>
-          {proposal.impact.mutationClass} · {proposal.impact.affectedRows} row
-          {proposal.impact.affectedRows === 1 ? '' : 's'}
-          {proposal.impact.createsDraft
-            ? t('notebook.pipelineOutputBlockProposal.createsADraft')
-            : ''}
-        </dd>
-      </dl>
+      <DescriptionList
+        labelWidth={104}
+        items={[
+          [
+            t('notebook.pipelineOutputBlockProposal.thisBlockNow'),
+            currentOutput ??
+              t('notebook.pipelineOutputBlockProposal.nothingLinkedYet'),
+          ],
+          [
+            t('notebook.pipelineOutputBlockProposal.operation'),
+            agentOperationLabel(proposal.operation_kind),
+          ],
+          [
+            t('notebook.pipelineOutputBlockProposal.target'),
+            proposal.preview.target.label || '—',
+          ],
+          [
+            t('notebook.pipelineOutputBlockProposal.impact'),
+            <>
+              {proposal.impact.mutationClass} · {proposal.impact.affectedRows}{' '}
+              row
+              {proposal.impact.affectedRows === 1 ? '' : 's'}
+              {proposal.impact.createsDraft
+                ? t('notebook.pipelineOutputBlockProposal.createsADraft')
+                : ''}
+            </>,
+          ],
+        ]}
+      />
       {changes.length ? (
         <ul className="space-y-1.5">
           {readOnlyEntries(changes, (change) => JSON.stringify(change)).map(
             ({ key, value: change }) => (
               <li key={key} className="space-y-0.5">
-                <p className="font-mono text-[11px]">{change.path}</p>
+                <p className="font-mono text-caption">{change.path}</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <ValuePreview value={change.before} />
                   <span aria-hidden="true">→</span>
@@ -145,7 +158,7 @@ function ComparePanel({
           {t('notebook.pipelineOutputBlockProposal.openTheProducingRun')}
         </Link>
       ) : null}
-    </div>
+    </Card>
   )
 }
 
@@ -183,9 +196,10 @@ export function PipelineProposalBlock({
 
   return (
     <div data-proposal-id={proposal.id} className="space-y-2">
-      <div
+      <Card
+        padding="sm"
         role="status"
-        className="border-border bg-review-wash flex flex-wrap items-center gap-2.5 rounded-md border px-3 py-2"
+        className="flex flex-wrap items-center gap-2.5 bg-review-wash"
       >
         <Icon
           name="pipeline"
@@ -193,7 +207,7 @@ export function PipelineProposalBlock({
           className="text-review shrink-0"
           aria-hidden="true"
         />
-        <span className="min-w-0 flex-1 text-sm leading-5">
+        <span className="min-w-0 flex-1 text-prose leading-5">
           <b className="font-semibold">
             {runLabel
               ? t('notebook.pipelineOutputBlockProposal.proposedFromRun', {
@@ -216,12 +230,12 @@ export function PipelineProposalBlock({
           onDecide={onDecide}
           onExecute={onExecute}
         />
-      </div>
+      </Card>
 
       <ProposalStatus proposal={proposal} />
 
       {readOnly && decidable ? (
-        <p className="text-fg-muted text-xs">
+        <p className="text-fg-muted text-caption">
           <Link
             to="/pipelines/agents"
             search={{ view: 'proposals', proposal: proposal.id }}
@@ -242,7 +256,7 @@ export function PipelineProposalBlock({
       ) : null}
 
       {rejecting && canDecide ? (
-        <div className="border-border space-y-2 rounded-md border p-3">
+        <Card tone="plain" className="space-y-2">
           <Field label={t('notebook.pipelineOutputBlockProposal.label')}>
             <Textarea
               aria-label={t('notebook.pipelineOutputBlockProposal.label')}
@@ -276,7 +290,7 @@ export function PipelineProposalBlock({
               {t('common.actions.cancel')}
             </Button>
           </div>
-        </div>
+        </Card>
       ) : null}
 
       {showCompare ? (
@@ -292,7 +306,7 @@ export function PipelineProposalBlock({
 
 function ProposalStatus({ proposal }: { proposal: AgentOperationProposal }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs">
+    <div className="flex flex-wrap items-center gap-3 text-caption">
       <Status tone={STATUS_TONE[proposal.status]}>
         {STATUS_LABEL[proposal.status]}
       </Status>
@@ -387,16 +401,17 @@ function ProposalActions({
 
 export function PipelineProposalAbsent({ className }: { className?: string }) {
   return (
-    <p
+    <Card
+      render={<p />}
+      tone="plain"
       role="status"
       data-proposal-state="absent"
       className={
-        className ??
-        'text-fg-muted rounded-md border border-dashed p-3 text-xs leading-5'
+        className ?? 'border-dashed text-caption leading-5 text-fg-muted'
       }
     >
       {PROPOSAL_ABSENT_MESSAGE}
-    </p>
+    </Card>
   )
 }
 
@@ -406,15 +421,16 @@ export function PipelineProposalUnreadable({
   className?: string
 }) {
   return (
-    <p
+    <Card
+      render={<p />}
+      tone="plain"
       role="status"
       data-proposal-state="unreadable"
       className={
-        className ??
-        'text-fg-muted rounded-md border border-dashed p-3 text-xs leading-5'
+        className ?? 'border-dashed text-caption leading-5 text-fg-muted'
       }
     >
       {PROPOSAL_UNREADABLE_MESSAGE}
-    </p>
+    </Card>
   )
 }

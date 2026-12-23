@@ -64,7 +64,7 @@ export function StockWithdrawButton({
   })
 
   if (isWithdrawn({ note })) {
-    return <span className="text-xs text-fg-muted">{note}</span>
+    return <span className="text-caption text-fg-muted">{note}</span>
   }
 
   return (

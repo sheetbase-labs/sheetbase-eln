@@ -35,6 +35,8 @@ import {
 import type { NotebookBlock } from '#/lib/notebook-data'
 import type { AutosaveStatus, SaveResult } from './use-autosave'
 import { readOnlyEntries } from './read-only-entries'
+import { Card } from '#/components/ui/card'
+import { DescriptionList } from '#/components/ui/layout'
 
 const client = notebookDataClient
 const PREVIEW_ROWS = 10
@@ -141,10 +143,10 @@ function Figures({ figures }: { figures: ReturnType<typeof figuresIn> }) {
   return figures.map((figure) => (
     <figure key={figure.key} className="m-0 flex flex-col gap-1 self-start">
       {/* Plots are drawn dark on light, so they sit on white in either theme. */}
-      <img
-        src={figure.src}
-        alt={figure.title}
-        className="max-h-96 max-w-full rounded-md border border-border bg-white p-2"
+      <Card
+        render={<img src={figure.src} alt={figure.title} />}
+        padding="sm"
+        className="max-h-96 max-w-full bg-white"
       />
       <figcaption className="text-label text-fg-muted">
         {figure.title}
@@ -271,46 +273,49 @@ function CodeCellOutputView({
 
 function Provenance({ output }: { output: CodeCellOutput }) {
   return (
-    <dl
-      aria-label={t('automation.codeCell.provenance.title')}
-      className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-label text-fg-muted"
-    >
-      <dt>{t('automation.codeCell.provenance.code')}</dt>
-      <dd className="mono m-0 truncate">{shortDigest(output.sourceDigest)}</dd>
-      <dt>{t('automation.codeCell.provenance.output')}</dt>
-      <dd className="mono m-0 truncate">{shortDigest(output.outputDigest)}</dd>
-      <dt>{t('automation.codeCell.provenance.image')}</dt>
-      <dd className="mono m-0 truncate" title={output.runtime ?? undefined}>
-        {output.runtime === 'postgres-sandbox'
-          ? t('automation.codeCell.provenance.sandbox')
-          : (output.runtime ?? '—')}
-      </dd>
-      {output.inputs.map((input) => (
-        <FragmentRow
-          key={input.alias}
-          label={t('automation.codeCell.provenance.input', {
-            alias: input.alias,
-          })}
-        >
-          {input.label} · {shortDigest(input.digest)}
-        </FragmentRow>
-      ))}
-    </dl>
+    <div role="group" aria-label={t('automation.codeCell.provenance.title')}>
+      <DescriptionList
+        labelWidth={96}
+        items={[
+          [
+            t('automation.codeCell.provenance.code'),
+            <Digest key="code">{shortDigest(output.sourceDigest)}</Digest>,
+          ],
+          [
+            t('automation.codeCell.provenance.output'),
+            <Digest key="output">{shortDigest(output.outputDigest)}</Digest>,
+          ],
+          [
+            t('automation.codeCell.provenance.image'),
+            <Digest key="image" title={output.runtime ?? undefined}>
+              {output.runtime === 'postgres-sandbox'
+                ? t('automation.codeCell.provenance.sandbox')
+                : (output.runtime ?? '—')}
+            </Digest>,
+          ],
+          ...output.inputs.map((input): [React.ReactNode, React.ReactNode] => [
+            t('automation.codeCell.provenance.input', { alias: input.alias }),
+            <Digest key={input.alias}>
+              {input.label} · {shortDigest(input.digest)}
+            </Digest>,
+          ]),
+        ]}
+      />
+    </div>
   )
 }
 
-function FragmentRow({
-  label,
+function Digest({
+  title,
   children,
 }: {
-  label: string
+  title?: string
   children: React.ReactNode
 }) {
   return (
-    <>
-      <dt>{label}</dt>
-      <dd className="mono m-0 truncate">{children}</dd>
-    </>
+    <span className="mono block truncate" title={title}>
+      {children}
+    </span>
   )
 }
 
@@ -343,9 +348,13 @@ export function CodeCellBlockPreview({
           </span>
         ))}
       </div>
-      <pre className="m-0 max-h-80 overflow-auto rounded-md border border-border bg-surface p-2 font-mono text-body text-fg">
+      <Card
+        render={<pre />}
+        padding="sm"
+        className="m-0 max-h-80 overflow-auto font-mono text-body text-fg"
+      >
         {cell.source}
-      </pre>
+      </Card>
       {output ? (
         <CodeCellOutputView output={output} stale={outputIsStale(cell)} />
       ) : (
@@ -615,7 +624,7 @@ export function CodeCellBlockEditor(props: CodeCellEditorProps) {
   const error = run.error ?? reproduce.error
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+    <Card tone="plain" className="flex flex-col gap-3">
       <CodeCellSource
         language={language}
         source={source}
@@ -667,7 +676,7 @@ export function CodeCellBlockEditor(props: CodeCellEditorProps) {
         output={output}
         stale={stale}
       />
-    </div>
+    </Card>
   )
 }
 

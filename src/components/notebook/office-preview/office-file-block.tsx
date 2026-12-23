@@ -110,7 +110,7 @@ export function FilePreview({
     return (
       <div
         role="status"
-        className="flex min-h-80 items-start gap-2 text-sm text-fg-muted"
+        className="flex min-h-80 items-start gap-2 text-prose text-fg-muted"
       >
         <Spinner />
         {t('notebook.officeFiles.loading')}
@@ -120,7 +120,7 @@ export function FilePreview({
 
   if (query.error || !query.data) {
     return (
-      <p role="alert" className="text-sm text-fg-muted">
+      <p role="alert" className="text-prose text-fg-muted">
         {t('notebook.officeFiles.couldNotOpen')}
       </p>
     )
@@ -131,7 +131,7 @@ export function FilePreview({
   return (
     <React.Suspense
       fallback={
-        <div className="flex items-center gap-2 text-sm text-fg-muted">
+        <div className="flex items-center gap-2 text-prose text-fg-muted">
           <Spinner />
           {t('notebook.officeFiles.loading')}
         </div>
@@ -534,7 +534,7 @@ function InlineOfficeFilePreview({
     return (
       <div
         role="status"
-        className="flex min-h-80 items-start gap-2 text-sm text-fg-muted"
+        className="flex min-h-80 items-start gap-2 text-prose text-fg-muted"
       >
         <Spinner />
         {t('notebook.officeFiles.loading')}

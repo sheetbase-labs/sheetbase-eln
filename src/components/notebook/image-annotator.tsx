@@ -25,6 +25,7 @@ import { cn } from '#/lib/utils'
 import { AnnotatedImage, AnnotationMarks } from './annotated-image'
 import { arrowGeometry } from './image-annotation-rendering'
 import type { ImageSize } from './image-annotation-rendering'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 type Tool = 'arrow' | 'label' | 'lane'
 
@@ -404,9 +405,9 @@ function AnnotationList({
 }) {
   return (
     <section aria-labelledby="annotation-list-title" className="shrink-0">
-      <h3 id="annotation-list-title" className="text-label font-medium">
+      <SectionHeading as="h3" level="small" id="annotation-list-title">
         {t('notebook.imageAnnotations.listTitle')}
-      </h3>
+      </SectionHeading>
       {annotations.length === 0 ? (
         <p className="mt-1 text-caption text-fg-muted">
           {t('notebook.imageAnnotations.listEmpty')}

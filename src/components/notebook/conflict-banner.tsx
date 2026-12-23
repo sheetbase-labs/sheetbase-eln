@@ -55,7 +55,7 @@ export function ConflictBanner({
     >
       <p className="mt-1 text-fg-muted">{t('notebook.conflict.latestSaved')}</p>
       <pre
-        className="mt-1 max-h-32 overflow-auto rounded bg-surface-muted p-2 font-mono text-xs"
+        className="mt-1 max-h-32 overflow-auto rounded bg-surface-muted p-2 font-mono text-caption"
         data-conflict-server-preview
       >
         {serverPreview}

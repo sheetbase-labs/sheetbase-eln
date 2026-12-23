@@ -15,8 +15,8 @@ import { z } from 'zod'
 
 import { Select } from '#/components/ui/select'
 import { Button } from '#/components/ui/button'
-import { Person } from '#/components/ui/person'
 import { Checkbox } from '#/components/ui/checkbox'
+import { Person } from '#/components/ui/person'
 import { Field, Input } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
 import { useOfflineEdits } from '#/components/offline/offline-edits'
@@ -77,6 +77,7 @@ import {
 import { BlockPreview } from './block-preview'
 import { useCommittedRef } from './use-committed-ref'
 import { runDefaultRevisionChecks } from '#/lib/review-checks'
+import { Card } from '#/components/ui/card'
 
 const WORKFLOW_KEY = 'default-scientific-review'
 const WORKFLOW_VERSION = 1
@@ -863,13 +864,13 @@ export function SubmitNotebookDialog(
             </Notice>
           ) : null}
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">
+            <legend className="text-prose font-medium">
               {t('notebook.submitNotebookDialog.reviewers')}
             </legend>
             {shownReviewers.map((member) => (
               <label
                 key={member.userId}
-                className="flex items-center gap-2 text-sm"
+                className="flex items-center gap-2 text-prose"
               >
                 <Checkbox
                   disabled={
@@ -1072,7 +1073,7 @@ function SubmissionAuthorSignature({
 > & { pending: boolean }) {
   return (
     <fieldset className="space-y-3" disabled={pending || notCertified}>
-      <legend className="text-sm font-medium">
+      <legend className="text-prose font-medium">
         {t('notebook.submitNotebookDialog.authoredSignature')}
       </legend>
       {notCertified ? (
@@ -1094,7 +1095,7 @@ function SubmissionAuthorSignature({
           </p>
         </Notice>
       ) : null}
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('notebook.submitNotebookDialog.iAuthoredTheExact')}
       </p>
       {demoSigning ? (
@@ -1128,7 +1129,7 @@ function SubmissionAuthorSignature({
         />
       </Field>
       {demoSigning ? null : (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.submitNotebookDialog.threeFailedPasswordAttempts')}
         </p>
       )}
@@ -1149,12 +1150,12 @@ function SubmissionReadiness({
 }) {
   return (
     <fieldset className="space-y-1.5">
-      <legend className="text-sm font-medium">
+      <legend className="text-prose font-medium">
         {t('notebook.submitNotebookDialog.readiness')}
       </legend>
       <ul className="space-y-1.5" data-testid="submission-readiness">
         {checks.map((check) => (
-          <li key={check.id} className="flex items-start gap-2 text-xs">
+          <li key={check.id} className="flex items-start gap-2 text-caption">
             <span
               aria-hidden="true"
               className={
@@ -1193,7 +1194,7 @@ function SubmissionReadiness({
         ))}
       </ul>
       {sheetInstanceIds.length > 0 ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {rich('notebook.submitNotebookDialog.sheetsToCheck', {
             sheets: sheetInstanceIds.map((instanceId, index) => (
               <span key={instanceId}>
@@ -1231,7 +1232,7 @@ function SubmissionEvidencePreview({
       aria-label={t('notebook.submitNotebookDialog.evidencePreviewAriaLabel')}
       className="rounded-md border"
     >
-      <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-fg">
+      <summary className="cursor-pointer px-3 py-2 text-caption font-medium text-fg">
         {t('notebook.submitNotebookDialog.previewWhatSubmittingWill', {
           blocks: t('notebook.submitNotebookDialog.compositionBlocks', {
             count: composition.blockCount,
@@ -1239,22 +1240,24 @@ function SubmissionEvidencePreview({
         })}
       </summary>
       <div className="space-y-2 p-3 pt-0">
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.submitNotebookDialog.thisIsAPreview')}
         </p>
         <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
           {orderedBlocks.length === 0 ? (
-            <p className="text-xs text-fg-muted">
+            <p className="text-caption text-fg-muted">
               {t('notebook.submitNotebookDialog.thisNotebookHasNo')}
             </p>
           ) : (
             orderedBlocks.map((block) => (
-              <div
+              <Card
+                padding="sm"
+                tone="plain"
                 key={block.id}
-                className="rounded border border-border-subtle p-2"
+                className="border-border-subtle"
               >
                 <BlockPreview block={block} />
-              </div>
+              </Card>
             ))
           )}
         </div>

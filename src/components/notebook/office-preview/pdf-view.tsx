@@ -3,6 +3,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 
 import { Button } from '#/components/ui/button'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 export default function PdfView({
   bytes,
@@ -100,7 +101,7 @@ export default function PdfView({
 
   if (failed) {
     return (
-      <p role="alert" className="text-sm text-fg-muted">
+      <p role="alert" className="text-prose text-fg-muted">
         {t('notebook.officeFiles.couldNotOpen')}
       </p>
     )
@@ -136,12 +137,14 @@ export default function PdfView({
           />
         </div>
       </div>
-      <div
-        ref={frame}
+      <Card
+        render={<div ref={frame} />}
+        padding="sm"
+
         className={
           tall
-            ? 'max-h-[70vh] overflow-auto rounded-md border border-border bg-surface-muted/40 p-2'
-            : 'max-h-96 overflow-auto rounded-md border border-border bg-surface-muted/40 p-2'
+            ? 'max-h-[70vh] overflow-auto bg-surface-muted/40'
+            : 'max-h-96 overflow-auto bg-surface-muted/40'
         }
       >
         <canvas
@@ -150,7 +153,7 @@ export default function PdfView({
           aria-label={name}
           className="mx-auto block bg-white"
         />
-      </div>
+      </Card>
     </div>
   )
 }

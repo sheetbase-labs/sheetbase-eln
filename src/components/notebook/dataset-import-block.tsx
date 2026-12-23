@@ -25,6 +25,7 @@ import {
 import type { BlockEditorProps } from './block-editor'
 import { ConflictBanner } from './conflict-banner'
 import { useAutosave } from './use-autosave'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const nonemptyText = z.string().min(1).optional().catch(undefined)
 const text = nonemptyText.parse.bind(nonemptyText)
@@ -493,7 +494,9 @@ export function DatasetImportBlockPreview({
   return (
     <div className="grid min-w-0 gap-3 p-4">
       <div>
-        <h3 className="text-body font-semibold">{filename}</h3>
+        <SectionHeading as="h3" level="group">
+          {filename}
+        </SectionHeading>
         <p className="text-label text-fg-muted">
           {t('notebook.datasetImportBlock.countImportedObservationsPinned', {
             count: receipt.imported_row_ids.length,

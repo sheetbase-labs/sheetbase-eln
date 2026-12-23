@@ -90,7 +90,7 @@ export function AnalysisChartPicker({
         </Button>
       </div>
       {compose.isError ? (
-        <p role="alert" className="text-xs text-danger-text">
+        <p role="alert" className="text-caption text-danger-text">
           {compose.error instanceof Error
             ? compose.error.message
             : t('notebook.analysisChartPicker.couldNotAddThe')}

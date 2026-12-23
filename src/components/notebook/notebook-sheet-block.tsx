@@ -45,6 +45,8 @@ import {
   fetchSheetInstance,
   sheetInstanceDataClient,
 } from '#/lib/sheet-instance-data'
+import { Field } from '#/components/ui/input'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function NotebookSheetBlock({
   block,
@@ -70,7 +72,7 @@ export function NotebookSheetBlock({
 
   if (frozenEvidence === null || record.lockedAt) {
     return (
-      <p className="p-3 text-sm text-fg-muted" role="status">
+      <p className="p-3 text-prose text-fg-muted" role="status">
         {t('notebook.notebookSheetBlock.frozenSheetEvidenceIs')}
       </p>
     )
@@ -80,7 +82,7 @@ export function NotebookSheetBlock({
 
   if (!instanceId) {
     return (
-      <p className="p-3 text-sm text-fg-muted" role="status">
+      <p className="p-3 text-prose text-fg-muted" role="status">
         {t('notebook.notebookSheetBlock.thisBlockHasNo')}
       </p>
     )
@@ -320,14 +322,14 @@ function FrozenSheetHeader({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs font-medium" role="status">
+        <p className="text-caption font-medium" role="status">
           {t('notebook.notebookSheetBlock.frozenSubmittedSheetEvidence')}
         </p>
-        <Badge variant="add" className="text-xs">
+        <Badge variant="add" className="text-caption">
           {t('notebook.notebookSheetBlock.readOnly')}
         </Badge>
       </div>
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('notebook.notebookSheetBlock.reconstructed')} {origin}
         {bindingCount > 0
           ? ` · ${t('notebook.notebookSheetBlock.datasetBindings', { count: bindingCount })}`
@@ -448,7 +450,7 @@ function FrozenSheetGrid({
 
   if (grid.columns.length === 0)
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.notebookSheetBlock.noLocalColumnsWere')}
       </p>
     )
@@ -487,7 +489,7 @@ function FrozenCommentControls({
 
   if (!hasRowKeys) {
     return (
-      <p className="text-xs text-fg-muted" role="status">
+      <p className="text-caption text-fg-muted" role="status">
         {t('notebook.notebookSheetBlock.cellCommentsAreNot')}
       </p>
     )
@@ -495,8 +497,7 @@ function FrozenCommentControls({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="text-xs text-fg-muted">
-        {t('notebook.notebookSheetBlock.commentTarget')}
+      <Field label={t('notebook.notebookSheetBlock.commentTarget')}>
         <Select
           aria-label={t(
             'notebook.notebookSheetBlock.frozenCommentTargetAriaLabel',
@@ -524,7 +525,7 @@ function FrozenCommentControls({
             {t('notebook.notebookSheetBlock.range')}
           </option>
         </Select>
-      </label>
+      </Field>
       <Button
         size="sm"
         disabled={!target}
@@ -534,11 +535,11 @@ function FrozenCommentControls({
       >
         {t('notebook.notebookSheetBlock.commentOnFrozenSelection')}
       </Button>
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('notebook.notebookSheetBlock.selectACellShift')}
       </p>
       {target ? (
-        <p className="text-xs text-fg" role="status">
+        <p className="text-caption text-fg" role="status">
           {targetKind === 'sheet_row'
             ? t('notebook.notebookSheetBlock.selectedRows', {
                 rows: t('common.counts.rows', {
@@ -626,7 +627,7 @@ function NotebookInstanceSheetEmbed({
 
   if (instance.isPending) {
     return (
-      <p className="p-3 text-sm text-fg-muted" role="status">
+      <p className="p-3 text-prose text-fg-muted" role="status">
         {t('notebook.notebookSheetBlock.loadingSheet')}
       </p>
     )
@@ -634,7 +635,7 @@ function NotebookInstanceSheetEmbed({
 
   if (instance.error || !instance.data) {
     return (
-      <p className="p-3 text-sm text-destructive" role="alert">
+      <p className="p-3 text-prose text-danger-text" role="alert">
         {sheetInstanceEmbedErrorMessage(instance.error, !instance.data)}
       </p>
     )
@@ -649,7 +650,7 @@ function NotebookInstanceSheetEmbed({
   return (
     <div className="flex flex-col gap-2">
       {!projectId ? (
-        <p className="px-1 text-xs text-fg-muted" role="status">
+        <p className="px-1 text-caption text-fg-muted" role="status">
           {t('notebook.notebookSheetBlock.thisNotebookHasNo')}
         </p>
       ) : null}
@@ -668,12 +669,9 @@ function NotebookInstanceSheetEmbed({
           onCellSelectionChange={onCellSelectionChange}
           onChart={onChart}
           heading={
-            <h3
-              className="truncate text-body font-semibold text-fg"
-              title={definitionLabel}
-            >
-              {instance.data.name}
-            </h3>
+            <SectionHeading as="h3" level="group" className="truncate">
+              <span title={definitionLabel}>{instance.data.name}</span>
+            </SectionHeading>
           }
           headingAside={
             <>
@@ -681,7 +679,7 @@ function NotebookInstanceSheetEmbed({
                 <SharedNotebooksBadge others={others} total={sharedCount} />
               ) : null}
               {instance.data.lifecycle === 'archived' ? (
-                <Badge variant="kind" className="text-xs">
+                <Badge variant="kind" className="text-caption">
                   {t('notebook.notebookSheetBlock.archived')}
                 </Badge>
               ) : null}
@@ -728,18 +726,18 @@ function SharedNotebooksBadge({
           />
         }
       >
-        <Badge variant="kind" className="cursor-pointer text-xs">
+        <Badge variant="kind" className="cursor-pointer text-caption">
           {t('notebook.notebookSheetBlock.sharedBadge', { count: extra })}
         </Badge>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-0">
-        <p className="border-b px-3 py-2 text-xs font-medium">
+        <p className="border-b px-3 py-2 text-caption font-medium">
           {t('notebook.notebookSheetBlock.alsoUsedIn')}
         </p>
         <ul className="max-h-64 overflow-y-auto py-1">
           {others.map((item) => (
-            <li key={item.recordId} className="px-3 py-1.5 text-sm">
-              <span className="font-mono text-xs text-fg-muted">
+            <li key={item.recordId} className="px-3 py-1.5 text-prose">
+              <span className="font-mono text-caption text-fg-muted">
                 {item.identifier}
               </span>
               <span className="mt-0.5 block truncate">{item.title}</span>

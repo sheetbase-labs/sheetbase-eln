@@ -33,7 +33,7 @@ export function SheetView({
 
   if (!sheet)
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.officeFiles.emptySheet')}
       </p>
     )
@@ -78,7 +78,7 @@ export function SheetView({
         />
       ) : null}
       {sheet.rows.length === 0 ? (
-        <p className="text-sm text-fg-muted">
+        <p className="text-prose text-fg-muted">
           {t('notebook.officeFiles.emptySheet')}
         </p>
       ) : (

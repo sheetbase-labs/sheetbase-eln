@@ -27,6 +27,7 @@ import {
   prepareTimerAlerts,
 } from '#/lib/step-timer-alert'
 import { useWakeLock } from '#/lib/pwa/wake-lock'
+import { Card } from '#/components/ui/card'
 
 export function useStepTimers(enabled = true) {
   return useQuery({
@@ -132,7 +133,7 @@ export function StepTimerControl({
     return (
       <p
         className={cn(
-          'inline-flex items-center gap-1.5 text-xs text-fg-muted',
+          'inline-flex items-center gap-1.5 text-caption text-fg-muted',
           className,
         )}
         data-testid="step-timer-preview"
@@ -166,7 +167,7 @@ export function StepTimerControl({
         <>
           <span
             role="status"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-success-text"
+            className="inline-flex items-center gap-1.5 text-prose font-medium text-success-text"
           >
             <Icon name="check" size={14} />
             {t('notebook.stepTimers.finished')}
@@ -189,7 +190,7 @@ export function StepTimerControl({
         </>
       ) : (
         <>
-          <span className="inline-flex items-center gap-1.5 text-sm tabular-nums">
+          <span className="inline-flex items-center gap-1.5 text-prose tabular-nums">
             <Icon name="clock" size={14} className="text-fg-muted" />
             <span className="font-medium">
               {t('notebook.stepTimers.timeLeft', {
@@ -208,7 +209,7 @@ export function StepTimerControl({
         </>
       )}
       {timer && notificationPermission() === 'denied' ? (
-        <span className="text-xs text-fg-muted">
+        <span className="text-caption text-fg-muted">
           {t('notebook.stepTimers.alertsBlocked')}
         </span>
       ) : null}
@@ -295,10 +296,11 @@ function TrayTimer({
   const done = left === 0
 
   return (
-    <div
+    <Card
+      padding="sm"
       className={cn(
-        'pointer-events-auto flex w-72 max-w-full items-center gap-3 rounded-lg border bg-surface px-3 py-2 shadow-lg',
-        done ? 'border-success' : 'border-border',
+        'pointer-events-auto flex w-72 max-w-full items-center gap-3 shadow-lg',
+        done && 'border-success',
       )}
     >
       <Icon
@@ -309,7 +311,7 @@ function TrayTimer({
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            'text-sm font-semibold tabular-nums',
+            'text-prose font-semibold tabular-nums',
             done && 'text-success-text',
           )}
         >
@@ -322,7 +324,7 @@ function TrayTimer({
         <Link
           to={recordPath(timer.recordId)}
           title={t('notebook.stepTimers.tray.openStep')}
-          className="block truncate text-xs text-fg-muted hover:text-fg"
+          className="block truncate text-caption text-fg-muted hover:text-fg"
         >
           {timer.label}
         </Link>
@@ -332,6 +334,6 @@ function TrayTimer({
           ? t('notebook.stepTimers.dismiss')
           : t('notebook.stepTimers.stop')}
       </Button>
-    </div>
+    </Card>
   )
 }

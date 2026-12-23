@@ -88,6 +88,7 @@ import {
 import { notebookShortcuts } from '#/lib/shortcut-scopes'
 import { holdTypeAhead } from '#/components/notebook/type-ahead-hold'
 import { blockTypeLabel } from './block-labels'
+import { Card } from '#/components/ui/card'
 
 export type { AutosaveStatus, SaveResult } from './block-editor'
 
@@ -1314,7 +1315,7 @@ function NotebookDocumentFooter({
   return (
     <>
       {errorById.__insert ? (
-        <p role="alert" className="text-xs text-danger-text">
+        <p role="alert" className="text-caption text-danger-text">
           {errorById.__insert}
         </p>
       ) : null}
@@ -1336,14 +1337,15 @@ function NotebookDocumentFooter({
         </div>
       ) : null}
       {!isReadOnly && orderedIds.length === 1 ? (
-        <p className="text-xs text-fg-muted" data-print-hide>
+        <p className="text-caption text-fg-muted" data-print-hide>
           <HelpText>{t('notebook.notebookDocument.typeInEmptyText')}</HelpText>
         </p>
       ) : null}
       {undo ? (
-        <div
+        <Card
+          padding="sm"
           role="status"
-          className="flex items-center gap-3 rounded-md border bg-surface-muted/40 px-3 py-2 text-xs"
+          className="flex items-center gap-3 bg-surface-muted/40 text-caption"
         >
           <span>
             {undo.message ?? t('notebook.notebookDocument.blockDeleted')}
@@ -1357,7 +1359,7 @@ function NotebookDocumentFooter({
               {t('notebook.notebookDocument.undo')}
             </button>
           ) : null}
-        </div>
+        </Card>
       ) : null}
       {isSigned && hasQueryClient ? (
         <NotebookSignedSection recordId={record.id} />
@@ -1645,7 +1647,7 @@ function NotebookDocumentBlockTail({
       {moveError && moveError.blockId === block.id ? (
         <p
           role="alert"
-          className="mt-1 px-1 text-xs text-danger-text"
+          className="mt-1 px-1 text-caption text-danger-text"
           data-move-error={moveError.stale ? 'stale' : 'generic'}
         >
           {moveError.message}
@@ -1707,8 +1709,10 @@ function CollapsedNotebookSection({
   onToggle: NotebookDocumentProps['onToggleSection']
 }) {
   return (
-    <div
-      className="mt-1 flex items-center gap-2 rounded-md border border-dashed px-3 py-1.5 text-xs text-fg-muted"
+    <Card
+      padding="sm"
+      tone="plain"
+      className="mt-1 flex items-center gap-2 border-dashed text-caption text-fg-muted"
       data-testid={`section-collapsed-${anchorId}`}
       data-print-hide
     >
@@ -1724,7 +1728,7 @@ function CollapsedNotebookSection({
       >
         {t('notebook.notebookDocument.show')}
       </button>
-    </div>
+    </Card>
   )
 }
 

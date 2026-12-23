@@ -32,6 +32,7 @@ import {
   PipelineProposalUnreadable,
   usePipelineProposalQuery,
 } from './pipeline-output-block-proposal'
+import { Card } from '#/components/ui/card'
 
 const dataClient = createDataClient()
 
@@ -89,7 +90,7 @@ export function PipelineOutputBlockEditor({
   }
 
   return (
-    <div className="space-y-3 rounded-md border p-3">
+    <Card tone="plain" className="space-y-3">
       <div className="flex items-center gap-2">
         <Icon
           name="pipeline"
@@ -97,7 +98,7 @@ export function PipelineOutputBlockEditor({
           className="text-link"
           aria-hidden="true"
         />
-        <span className="text-sm font-medium">
+        <span className="text-prose font-medium">
           {t('notebook.pipelineOutputBlockEditor.pipelineOutputReference')}
         </span>
       </div>
@@ -126,7 +127,7 @@ export function PipelineOutputBlockEditor({
       </Field>
 
       {selected ? (
-        <div className="text-fg-muted space-y-1 text-xs">
+        <div className="text-fg-muted space-y-1 text-caption">
           <p>
             {outputsQuery.data?.length
               ? t(
@@ -176,13 +177,13 @@ export function PipelineOutputBlockEditor({
             {t('notebook.pipelineOutputBlockEditor.clearReference')}
           </Button>
           {offline ? (
-            <span className="text-fg-muted text-xs">
+            <span className="text-fg-muted text-caption">
               {t('notebook.pipelineOutputBlockEditor.offlineChangesWillSync')}
             </span>
           ) : null}
         </div>
       )}
-    </div>
+    </Card>
   )
 }
 
@@ -255,7 +256,7 @@ function EditableProposalReference({
 
   if (!proposal)
     return proposalQuery.isPending ? (
-      <p className="text-fg-muted text-xs" role="status">
+      <p className="text-fg-muted text-caption" role="status">
         {t('notebook.pipelineOutputBlockEditor.loadingTheLinkedProposal')}
       </p>
     ) : (

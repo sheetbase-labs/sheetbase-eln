@@ -414,6 +414,8 @@ export const RULES = [
       )}
     >`,
       '<h1 className="truncate font-heading text-[17px] font-semibold">',
+      // The check-widths rule from PR 954, folded in here.
+      '<h1 className="text-title md:sr-only">Schedule</h1>',
     ],
   },
   {

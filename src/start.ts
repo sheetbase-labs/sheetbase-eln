@@ -65,6 +65,17 @@ const datasetRetentionSchedulerMiddleware = createMiddleware().server(
   },
 )
 
+const pluginDevLinkSweepMiddleware = createMiddleware().server(
+  async ({ next }) => {
+    const { startPluginDevLinkSweep } =
+      await import('#/lib/extensions/dev-link-sweep.server')
+
+    startPluginDevLinkSweep()
+
+    return next()
+  },
+)
+
 const fileTextBackfillMiddleware = createMiddleware().server(
   async ({ next }) => {
     const { startFileTextBackfill } =
@@ -318,6 +329,7 @@ export const startInstance = createStart(() => ({
     pushSchedulerMiddleware,
     channelSchedulerMiddleware,
     datasetRetentionSchedulerMiddleware,
+    pluginDevLinkSweepMiddleware,
     fileTextBackfillMiddleware,
     embeddingIndexerMiddleware,
     sampleHoldSchedulerMiddleware,

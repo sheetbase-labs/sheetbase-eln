@@ -274,7 +274,7 @@ export const apiCredentials = internal.table(
     index('idx_api_credentials_secret_hash').on(table.secretHash),
     check(
       'chk_api_credentials_scopes',
-      sql`cardinality(${table.scopes}) > 0 AND ${table.scopes} <@ ARRAY['projects:read','projects:write','datasets:read','datasets:write','schema:read','schema:write','schema:publish','sheets:read','sheets:write','models:read','models:write','templates:read','templates:write','reviews:read','reviews:write','files:read','files:write','webhooks:read','webhooks:write','agent_operations:read','agent_operations:write','pipelines:read','pipelines:write','admin:read','admin:write','people:read','people:write','lab:read','lab:write','facility:read','facility:write']::text[]`,
+      sql`cardinality(${table.scopes}) > 0 AND ${table.scopes} <@ ARRAY['projects:read','projects:write','datasets:read','datasets:write','schema:read','schema:write','schema:publish','sheets:read','sheets:write','models:read','models:write','templates:read','templates:write','reviews:read','reviews:write','files:read','files:write','webhooks:read','webhooks:write','agent_operations:read','agent_operations:write','pipelines:read','pipelines:write','admin:read','admin:write','people:read','people:write','lab:read','lab:write','facility:read','facility:write','plugins:dev']::text[]`,
     ),
     check(
       'chk_api_credentials_kind',
@@ -8607,6 +8607,8 @@ export const extensionPackages = internal.table('extension_packages', {
     .notNull()
     .default(sql`'{}'::jsonb`),
 
+  devLinked: boolean('dev_linked').notNull().default(false),
+
   environmentId: text('environment_id'),
   environmentState: text('environment_state').notNull().default('none'),
   environmentError: text('environment_error'),
@@ -8624,6 +8626,29 @@ export const extensionPackages = internal.table('extension_packages', {
     onDelete: 'set null',
   }),
 })
+
+export const pluginDevLinks = internal.table(
+  'plugin_dev_links',
+  {
+    workspaceId: uuid('workspace_id')
+      .primaryKey()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    enabledByUserId: text('enabled_by_user_id'),
+    enabledAt: timestamp('enabled_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp('expires_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+  },
+  (table) => [
+    check(
+      'chk_plugin_dev_links_window',
+      sql`${table.expiresAt} > ${table.enabledAt} AND ${table.expiresAt} <= ${table.enabledAt} + interval '31 days'`,
+    ),
+  ],
+)
 
 export const fieldPluginTypes = api.table(
   'field_plugin_types',

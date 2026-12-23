@@ -2405,6 +2405,9 @@ export const settings = {
     people: 'People and continuity',
     peopleDescription:
       'Hand over work, set out of office and map sign-in groups to roles. Acts as the person who made the token, so their own permissions apply.',
+    pluginsDev: 'Plugin live link',
+    pluginsDevDescription:
+      'Lets a plugin developer’s tool install their plugin into a test workspace on every save. Only works while an administrator has switched the live link on for the workspace, and never replaces a plugin that was installed the normal way.',
     personalTokenScopesDescription:
       'Personal-token scopes to read administration data and propose changes for approval. Every read is also checked against the caller’s workspace role.',
   },

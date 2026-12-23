@@ -1,4 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from '@tanstack/react-router'
+import { cleanup, render as renderPlain, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,6 +19,21 @@ import { listShortcuts } from '#/lib/shortcut-scopes'
 import type { ShortcutDefinition } from '#/lib/shortcuts'
 
 afterEach(cleanup)
+
+// The dialog links to the help page, so it needs a router around it.
+function WithRouter({ children }: { children: React.ReactNode }) {
+  const router = createRouter({
+    routeTree: createRootRoute(),
+    history: createMemoryHistory(),
+  })
+
+  return (
+    <RouterContextProvider router={router}>{children}</RouterContextProvider>
+  )
+}
+
+const render = (ui: React.ReactElement) =>
+  renderPlain(ui, { wrapper: WithRouter })
 
 const definitions: ShortcutDefinition[] = [
   {

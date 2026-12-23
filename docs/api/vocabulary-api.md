@@ -24,12 +24,15 @@ Read your units from `workspace_units`.
 ### `create_workspace_unit`
 
 Add a unit. Inputs: `p_symbol`, `p_dimension`, `p_factor`, optional
-`p_aliases` and `p_divisor`. Returns the unit. Sends `unit.created`.
+`p_aliases`, `p_divisor` and `p_ucum`, the unit's public UCUM code when it has
+one (no spaces). `workspace_units.ucum` holds it, and field meanings, the lake
+and exports use it for units the built-in table doesn't know. Returns the unit.
+Sends `unit.created`.
 
 ### `update_workspace_unit`
 
-Change a unit's symbol, aliases, kind or factor. Leave out what stays. Sends
-`unit.updated`.
+Change a unit's symbol, aliases, kind, factor or `p_ucum`. Leave out what
+stays; empty text clears the UCUM code. Sends `unit.updated`.
 
 ### `delete_workspace_unit`
 

@@ -14,6 +14,7 @@ export async function runVocabularyAction(
         p_dimension: action.dimension,
         p_factor: action.factor,
         p_aliases: action.aliases,
+        p_ucum: action.ucum ?? null,
       })
 
       return { openHref: '/settings/lab/units' }

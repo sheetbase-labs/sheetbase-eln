@@ -23,7 +23,7 @@ export const VOCABULARY_OPERATIONS = defineOperations([
     label: 'Add a unit',
     summary: 'Add a unit of your own',
     description:
-      'Adds a unit the built-in table lacks, such as a `vial` or a `plate`. It belongs to a kind (`p_dimension`: an existing one such as `mass`, or a new one) and converts to that kind’s base as `value * p_factor / p_divisor`. Its symbol and aliases can’t be a built-in unit or another of yours. Values typed in it then convert like any other unit. Needs to edit the schema. Returns the unit. Sends `unit.created`.',
+      'Adds a unit the built-in table lacks, such as a `vial` or a `plate`. `p_ucum` gives its public UCUM code, if it has one. It belongs to a kind (`p_dimension`: an existing one such as `mass`, or a new one) and converts to that kind’s base as `value * p_factor / p_divisor`. Its symbol and aliases can’t be a built-in unit or another of yours. Values typed in it then convert like any other unit. Needs to edit the schema. Returns the unit. Sends `unit.created`.',
     kind: 'write',
     scope: 'schema:write',
     inputs: [
@@ -32,6 +32,12 @@ export const VOCABULARY_OPERATIONS = defineOperations([
       note('p_factor', 'num', 'How many of the kind’s base unit one is.'),
       note('p_aliases', 'text[]', 'Other spellings.', false),
       note('p_divisor', 'num', 'Divides the factor. Default 1.', false),
+      note(
+        'p_ucum',
+        'text',
+        'The unit’s UCUM code, such as `mg/mL`, so the unit means the same thing in exports.',
+        false,
+      ),
     ],
     result: 'row:workspace_units',
     assistant: { tool: 'sheetbase.unit.create' },
@@ -53,6 +59,12 @@ export const VOCABULARY_OPERATIONS = defineOperations([
       note('p_factor', 'num', 'A new factor.', false),
       note('p_aliases', 'text[]', 'The whole new list of spellings.', false),
       note('p_divisor', 'num', 'A new divisor.', false),
+      note(
+        'p_ucum',
+        'text',
+        'A new UCUM code. Empty text removes it; leave out to keep it.',
+        false,
+      ),
     ],
     result: 'row:workspace_units',
     assistant: { tool: 'sheetbase.unit.update' },

@@ -10,6 +10,7 @@ export interface WorkspaceUnit {
   dimension: string
   factor: number
   divisor: number
+  ucum: string | null
 }
 
 export interface WorkspaceUnitInput {
@@ -17,6 +18,7 @@ export interface WorkspaceUnitInput {
   dimension: string
   factor: string
   aliases: string
+  ucum: string
 }
 
 export const EMPTY_UNIT_INPUT: WorkspaceUnitInput = {
@@ -24,6 +26,7 @@ export const EMPTY_UNIT_INPUT: WorkspaceUnitInput = {
   dimension: '',
   factor: '1',
   aliases: '',
+  ucum: '',
 }
 
 export const workspaceUnitKeys = {
@@ -35,7 +38,7 @@ export async function fetchWorkspaceUnits(
 ): Promise<WorkspaceUnit[]> {
   return client.list<WorkspaceUnit>(
     'workspace_units',
-    '?select=id,symbol,aliases,dimension,factor,divisor&order=dimension.asc,symbol.asc&limit=1000',
+    '?select=id,symbol,aliases,dimension,factor,divisor,ucum&order=dimension.asc,symbol.asc&limit=1000',
   )
 }
 
@@ -109,6 +112,7 @@ export const inputFromUnit = (unit: WorkspaceUnit): WorkspaceUnitInput => ({
   dimension: unit.dimension,
   factor: String(Number(unit.factor) / Number(unit.divisor)),
   aliases: unit.aliases.join(', '),
+  ucum: unit.ucum ?? '',
 })
 
 export const splitAliases = (text: string): string[] =>
@@ -125,6 +129,8 @@ export function validateUnitInput(input: WorkspaceUnitInput): string | null {
   const factor = Number(input.factor)
 
   if (!Number.isFinite(factor) || factor <= 0) return 'factor'
+
+  if (/\s/.test(input.ucum.trim())) return 'ucum'
 
   return null
 }
@@ -144,6 +150,7 @@ export async function saveWorkspaceUnit(
       p_factor: Number(input.factor),
       p_divisor: 1,
       p_aliases: aliases,
+      p_ucum: input.ucum.trim(),
     })
 
     return
@@ -154,6 +161,7 @@ export async function saveWorkspaceUnit(
     p_dimension: input.dimension.trim(),
     p_factor: Number(input.factor),
     p_aliases: aliases,
+    p_ucum: input.ucum.trim() || null,
   })
 }
 

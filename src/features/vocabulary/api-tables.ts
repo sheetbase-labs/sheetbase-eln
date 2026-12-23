@@ -13,6 +13,7 @@ export const VOCABULARY_LAB_TABLES = {
       ['dimension', 'text', 1],
       ['factor', 'num', 1],
       ['divisor', 'num', 1],
+      ['ucum', 'text', 0],
       ['created_at', 'ts', 1],
       ['updated_at', 'ts', 1],
     ],

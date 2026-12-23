@@ -42,6 +42,11 @@ const factor = z
   .positive()
   .describe('How many of the kind’s base unit one of these is.')
 
+const ucum = z
+  .string()
+  .regex(/^\S{1,60}$/)
+  .describe('The unit’s UCUM code, such as mg/mL. Only when it has one.')
+
 const aliases = z.array(z.string().min(1).max(40)).max(20)
 
 const unitRef = z
@@ -63,6 +68,7 @@ export const proposeUnitCreateSchema = z.strictObject({
   dimension: kind,
   factor,
   aliases: aliases.optional(),
+  ucum: ucum.optional(),
 })
 
 export const proposeUnitUpdateSchema = z.strictObject({
@@ -73,6 +79,7 @@ export const proposeUnitUpdateSchema = z.strictObject({
   dimension: kind.optional(),
   factor: factor.optional(),
   aliases: aliases.optional().describe('The whole new list of spellings.'),
+  ucum: ucum.optional(),
 })
 
 export const proposeUnitDeleteSchema = z.strictObject({
@@ -111,6 +118,7 @@ export type VocabularyAction =
       dimension: string
       factor: number
       aliases: string[]
+      ucum?: string
     }
   | {
       kind: 'unit.update'
@@ -120,6 +128,7 @@ export type VocabularyAction =
         p_dimension?: string
         p_factor?: number
         p_aliases?: string[]
+        p_ucum?: string
       }
     }
   | { kind: 'unit.delete'; unitId: string }

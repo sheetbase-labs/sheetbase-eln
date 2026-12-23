@@ -25,7 +25,7 @@ Every entry also has `id` and `title`; a `run` is a Python function written `mod
 | `exporters`             | Writes a dataset as a file type Sheetbase does not.                                      | `fn(rows, options) -> str or bytes`                                             | `id`, `title`, `description`, `extension`, `mime`, `encoding`, `parameters`, `run` |                                                                                                                       |
 | `previews`              | Shows what is inside a file.                                                             | `fn(content, filename) -> {kind, ...}`                                          | `id`, `title`, `description`, `extensions`, `encoding`, `run`                      |                                                                                                                       |
 | `sameness-keys`         | Turns an entry into a key; the same key means the same thing.                            | `fn(values) -> {key}`                                                           | `id`, `title`, `description`, `fields`, `run`                                      |                                                                                                                       |
-| `event-hooks`           | Reacts to an event with notes, summaries, flags or changes.                              | `fn({event, record}) -> after answer`                                           | `id`, `title`, `description`, `events`, `run`                                      |                                                                                                                       |
+| `event-hooks`           | Reacts to an event with notes, summaries, flags, changes, stored data or app actions.    | `fn({event, record}) -> after answer`                                           | `id`, `title`, `description`, `events`, `run`                                      |                                                                                                                       |
 | `record-hooks`          | Checks, fills in or follows up a save, edit, status change or upload.                    | `fn({when, timing, record, previous, changed, changes, file}) -> answer`        | `id`, `title`, `description`, `when`, `timing`, `run`                              | `kinds`, `statuses`, `file`                                                                                           |
 | `instrument-parsers`    | Reads an instrument's own file into a table.                                             | `fn(content, filename) -> rows`                                                 | `id`, `title`, `description`, `extensions`, `encoding`, `run`                      | `instrument`, `contains`                                                                                              |
 | `label-formats`         | Lays out a label's text lines.                                                           | `fn({record, kinds}) -> {lines}`                                                | `id`, `title`, `description`, `kinds`, `run`                                       |                                                                                                                       |
@@ -51,6 +51,28 @@ Every entry also has `id` and `title`; a `run` is a Python function written `mod
 `permissions` in plugin.json lists the scopes a plugin may use when it calls an app tool.
 A call without the scope is refused with a message that names it. The scopes are:
 `projects:read`, `projects:write`, `datasets:read`, `datasets:write`, `schema:read`, `schema:write`, `schema:publish`, `sheets:read`, `sheets:write`, `models:read`, `models:write`, `templates:read`, `templates:write`, `reviews:read`, `reviews:write`, `files:read`, `files:write`, `webhooks:read`, `webhooks:write`, `agent_operations:read`, `agent_operations:write`, `pipelines:read`, `pipelines:write`, `lab:read`, `lab:write`, `facility:read`, `facility:write`, `admin:read`, `admin:write`, `people:read`, `people:write`, `plugins:dev`.
+
+### The plugin store
+
+Every plugin has a store for small pieces of data it keeps for the whole lab. It needs no permission, only a person who can write. Sheetbase fixes whose store it is, so a plugin cannot reach another plugin’s. A value is at most 64 KB; a plugin keeps at most 1,000 keys and 5 MB. Removing the plugin removes its store; upgrading it keeps it.
+
+| Tool                     | Arguments                           | Answers                                                                                 |
+| ------------------------ | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `sheetbase.store.get`    | `key`                               | `{key, value, version, size_bytes, updated_at}` or null                                 |
+| `sheetbase.store.list`   | `prefix?`, `limit?`                 | a list of entries, by key                                                               |
+| `sheetbase.store.set`    | `key`, `value`, `expected_version?` | the entry; the same value again changes nothing; `expected_version` 0 means only if new |
+| `sheetbase.store.delete` | `key`                               | the removed entry, or null                                                              |
+
+In Python: `from sheetbase_plugin import store`, then `store.get`, `store.put`, `store.delete`, `store.keys`.
+
+### Reactions that act
+
+An event hook or an after-save record hook answers with the usual notes, flags and changes, and also with:
+
+- `acts`: a list of up to 10 `{key, action, arguments}`. `action` is a lab action (see Lab actions in the developer kit reference). It runs as the person whose change set the reaction off, under the workspace’s agent permissions (Auto runs now, Ask waits in that person’s Inbox, Never is refused), and needs the permission the action needs. `key` makes a retry safe: the same event, hook and key never makes the change twice. `p_workspace_id` is filled in for you. The event the plugin receives has `occurredAt` (an ISO time); build times and the like on it, not on the clock, so a retry asks for exactly the same thing. If nobody made the change (a service or a pipeline), nothing runs. A plugin may ask for at most 100 changes an hour for each person.
+- `store`: a list of up to 10 `{key, value}` or `{key, remove: true}` kept in the plugin’s own store, no confirmation needed.
+
+A reaction can read while it runs with `host_call`: its store (`sheetbase.store.get`, `sheetbase.store.list`), lab reads through `sheetbase.lab.act`, and `sheetbase.canonical.read`, `sheetbase.search`, `sheetbase.events.read` and the dataset row tools. Writes through `host_call` are refused in a reaction. What a reaction changes carries the plugin’s mark, and plugins do not react to it, so a reaction cannot set itself off again. In Python: `store.act(key, action, **arguments)`, `store.keep(key, value)`, `store.forget(key)`. Every try is in the audit trail as done through the plugin.
 
 Which scope each app tool and lab action needs is listed in the plugin reference that comes with the
 developer kit (Settings > Workspace > Plugins > Developer kit), because it is written from the tools

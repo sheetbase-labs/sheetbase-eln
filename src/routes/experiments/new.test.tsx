@@ -100,6 +100,7 @@ interface State {
   projects: ReturnType<typeof project>[]
   permissions: ReturnType<typeof assignment>[]
   sample: { id: string; identifier: string; title: string } | null
+  sampleGate: Promise<void> | null
   projectsHang: boolean
   permissionsHang: boolean
   createFailure: string | null
@@ -110,6 +111,7 @@ const state: State = {
   projects: [project(WRITABLE_PROJECT_ID, 'Project A')],
   permissions: [assignment(WRITABLE_PROJECT_ID, true)],
   sample: null,
+  sampleGate: null,
   projectsHang: false,
   permissionsHang: false,
   createFailure: null,
@@ -154,8 +156,13 @@ function fakeClient(): DataClient {
       if (query.includes('metadata_version'))
         return asRows<T>([{ metadata_version: 1 }])
 
-      if (query.includes('id=eq.smp-1') && state.sample)
-        return asRows<T>([state.sample])
+      if (query.includes('id=eq.smp-1') && state.sample) {
+        const found = state.sample
+
+        return state.sampleGate
+          ? state.sampleGate.then(() => asRows<T>([found]))
+          : asRows<T>([found])
+      }
 
       if (query.includes(`id=eq.${PROTOCOL.id}`))
         return asRows<T>([{ identifier: PROTOCOL.identifier }])
@@ -335,6 +342,7 @@ beforeEach(() => {
   state.projects = [project(WRITABLE_PROJECT_ID, 'Project A')]
   state.permissions = [assignment(WRITABLE_PROJECT_ID, true)]
   state.sample = null
+  state.sampleGate = null
   state.projectsHang = false
   state.permissionsHang = false
   state.createFailure = null
@@ -375,6 +383,34 @@ describe('new experiment', () => {
             call.args.p_target_record_id === 'smp-1',
         ),
       ).not.toHaveLength(0),
+    )
+  })
+
+  it('does not create before the sample handed over has been read', async () => {
+    search.current = { sample: 'smp-1' }
+    state.sample = { id: 'smp-1', identifier: 'SMP-0001', title: 'Lysate' }
+    let release: () => void = () => {}
+
+    state.sampleGate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    renderForm()
+
+    const create = await screen.findByRole('button', { name: 'Create draft' })
+
+    // Everything else is ready: only the sample is still being read.
+    await waitFor(() =>
+      expect((create as HTMLButtonElement).disabled).toBe(true),
+    )
+    await screen.findByRole('radio', { name: /Protocol A/ })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect((create as HTMLButtonElement).disabled).toBe(true)
+    release()
+    expect(await screen.findByText(/SMP-0001/)).toBeTruthy()
+    await waitFor(() =>
+      expect((create as HTMLButtonElement).disabled).toBe(false),
     )
   })
 

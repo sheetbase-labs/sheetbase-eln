@@ -95,7 +95,10 @@ export function useNewExperimentForm(
     [assignments.data],
   )
 
-  const accessPending = assignments.isLoading
+  // The record this experiment starts from (a sample or a series) is read
+  // first; creating before it arrives would drop the link to it.
+  const accessPending =
+    assignments.isLoading || sample.isLoading || series.isLoading
   const accessKnown = assignments.isSuccess
 
   const project = projectChoice({

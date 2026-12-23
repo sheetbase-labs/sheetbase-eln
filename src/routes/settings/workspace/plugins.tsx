@@ -78,7 +78,7 @@ import { describeRunnerAdds } from '#/lib/extensions/runner-points'
 import type { ExtensionAddDetail } from '#/lib/extensions/runner-points'
 import type { PluginCheckResult } from '#/lib/extensions/install.server'
 import type { ExtensionRunnerPoint } from '#/lib/extensions/points'
-import { EXTENSION_RUNNER_POINTS } from '#/lib/extensions/points'
+import { EXTENSION_SWITCH_POINTS } from '#/lib/extensions/points'
 
 export const Route = createFileRoute('/settings/workspace/plugins')({
   component: Plugins,
@@ -559,7 +559,7 @@ const pluginCheckSchema = z.object({
   permissions: z.array(z.string()),
   adds: z.array(
     z.object({
-      point: z.enum(EXTENSION_RUNNER_POINTS),
+      point: z.enum(EXTENSION_SWITCH_POINTS),
       items: z.array(
         z.object({ id: z.string(), title: z.string(), detail: z.string() }),
       ),

@@ -269,6 +269,7 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `create_study_task`                          | `lab:write`       | yes          | Create a planner task                                                                          |
 | `create_study_workstream`                    | `lab:write`       | yes          | Create a workstream                                                                            |
 | `create_term_list`                           | `schema:write`    | yes          | Add a lab-wide list of choices                                                                 |
+| `create_term_list_from_options`              | `schema:write`    | yes          | Copy a choice field’s own choices into a new shared list                                       |
 | `create_webhook_parser`                      | `lab:write`       | yes          | Add a parser that is an address elsewhere                                                      |
 | `create_webhook_subscription`                | `webhooks:write`  | yes          | Add a webhook subscription                                                                     |
 | `create_workspace_group`                     | `lab:write`       | yes          | Make a group of people                                                                         |
@@ -687,6 +688,7 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `storage_path`                               | `lab:read`        | no           | Where a position is, as a path                                                                 |
 | `study_results`                              | `datasets:read`   | no           | Every result of a study, by experiment                                                         |
 | `submit_approval_request`                    | `lab:write`       | yes          | Ask for an approval                                                                            |
+| `submit_lab_setup_drafts`                    | `schema:write`    | yes          | Ask for approval of every record type draft a setup import left waiting                        |
 | `submit_request`                             | `lab:write`       | yes          | Send a request to the lab                                                                      |
 | `suspend_member`                             | `lab:write`       | yes          | Suspend a member                                                                               |
 | `track_plate_assay_qc`                       | `lab:write`       | yes          | Track the controls of a plate assay                                                            |

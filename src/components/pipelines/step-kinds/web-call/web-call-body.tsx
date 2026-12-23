@@ -12,6 +12,7 @@ import {
 import { notebookDataClient } from '#/lib/notebook-data'
 import { WEB_CALL_METHODS } from '#/lib/pipelines/web-call'
 import type { PipelineWebCall } from '#/lib/pipelines/web-call'
+import { Link } from '@tanstack/react-router'
 
 export interface WebConnection {
   id: string
@@ -147,9 +148,9 @@ export function WebCallStepBody({
       {!connections.isPending && list.length === 0 ? (
         <div className="muted" style={{ fontSize: 12, paddingLeft: 98 }}>
           {t('features.pipelineConnections.editor.noConnections')}{' '}
-          <a href="/settings/workspace/integrations">
+          <Link to="/settings/workspace/integrations">
             {t('features.pipelineConnections.editor.manage')}
-          </a>
+          </Link>
         </div>
       ) : null}
       <Row label={t('features.pipelineConnections.editor.ask')}>

@@ -48,7 +48,7 @@ function Row({
         <label htmlFor={htmlFor}>{label}</label>
         {children}
       </div>
-      {hint ? <div className="muted pl-[98px] text-xs">{hint}</div> : null}
+      {hint ? <div className="muted pl-[98px] text-caption">{hint}</div> : null}
     </>
   )
 }

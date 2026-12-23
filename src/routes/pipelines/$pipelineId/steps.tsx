@@ -16,6 +16,7 @@ import {
 import { SimpleEditor } from '#/components/pipelines/simple/simple-editor'
 import { recipeOf } from '#/lib/pipelines/simple/compile'
 import { templateById } from '#/lib/pipelines/templates'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/pipelines/$pipelineId/steps')({
   beforeLoad: async ({ context: rootContext, location }) => {
@@ -83,9 +84,9 @@ function StandardSteps() {
   return (
     <div className="pb-scope flex min-w-0 flex-1 flex-col gap-2 px-4 py-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-3 text-label text-fg-muted">
-        <h2 className="m-0 font-heading text-[15px] font-semibold text-fg">
+        <SectionHeading level="group">
           {t('data.stepList.heading')}
-        </h2>
+        </SectionHeading>
         <span className="min-w-0 flex-1 text-right max-sm:order-last max-sm:basis-full max-sm:text-left">
           {editor.trialAt
             ? t('data.stepList.triedAt', {

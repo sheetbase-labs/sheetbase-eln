@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { t } from '#/copy'
 import { Banner } from '#/components/ui/alert'
-import { Checkbox } from '#/components/ui/checkbox'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
@@ -309,22 +309,18 @@ export function ActionStepBody({
               <option value="execute">{t('data.stepList.modeDo')}</option>
             </Select>
           </Field>
-          <label className="flex items-center gap-2 text-body">
-            <Checkbox
-              checked={Boolean(action.forEach)}
-              onCheckedChange={(on) => {
-                const { forEach: _f, ...rest } = action
+          <ChoiceCheckbox
+            title={t('data.stepList.forEachRow')}
+            checked={Boolean(action.forEach)}
+            onCheckedChange={(on) => {
+              const { forEach: _f, ...rest } = action
 
-                onChange({
-                  ...step,
-                  action: on
-                    ? { ...rest, forEach: { $ref: 'previous' } }
-                    : rest,
-                })
-              }}
-            />
-            {t('data.stepList.forEachRow')}
-          </label>
+              onChange({
+                ...step,
+                action: on ? { ...rest, forEach: { $ref: 'previous' } } : rest,
+              })
+            }}
+          />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {definition.arguments
               .filter((a) => !a.server)

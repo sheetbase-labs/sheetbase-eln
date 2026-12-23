@@ -271,7 +271,7 @@ function NoCodeBody({
             if (value === 'sql') setAsking(true)
           }}
         />
-        <span className="muted min-w-0 flex-1 text-xs">
+        <span className="muted min-w-0 flex-1 text-caption">
           {t('data.stepList.formWritesSql')}
         </span>
       </div>

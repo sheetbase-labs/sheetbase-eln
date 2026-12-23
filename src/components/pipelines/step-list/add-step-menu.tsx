@@ -48,7 +48,7 @@ export function AddStepMenu({
               >
                 <span className="flex w-full min-w-0 items-baseline gap-2">
                   <span className="shrink-0">{KIND_META[kind].label}</span>
-                  <span className="min-w-0 flex-1 truncate text-right text-[11px] text-fg-muted">
+                  <span className="min-w-0 flex-1 truncate text-right text-caption text-fg-muted">
                     {KIND_META[kind].hint}
                   </span>
                 </span>
@@ -56,7 +56,7 @@ export function AddStepMenu({
             ))}
           </DropdownMenuGroup>
         ))}
-        <p className="m-0 mt-1 border-t border-border-subtle px-2 pb-1 pt-1.5 text-[11px] leading-[15px] text-fg-muted">
+        <p className="m-0 mt-1 border-t border-border-subtle px-2 pb-1 pt-1.5 text-caption leading-[15px] text-fg-muted">
           {t('data.stepList.addMenuFoot')}
         </p>
       </DropdownMenuContent>

@@ -295,6 +295,23 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was cl
     await expect(
       page.getByRole('checkbox', { name: `Select ${id}` }),
     ).toBeChecked()
+
+    // From the keyboard: Shift+Space ticks the focused row, the one shown
+    // there and not the one at that place in the read order. Plain Space
+    // peeks it instead and ticks nothing.
+    const focused = page.getByRole('row').nth(3)
+    const focusedId = (await focused.innerText()).match(/SMP-\d+/)?.[0]
+
+    await focused.focus()
+    await page.keyboard.press('Space')
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await focused.focus()
+    await page.keyboard.press('Shift+Space')
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2)
+    await expect(
+      page.getByRole('checkbox', { name: `Select ${focusedId}` }),
+    ).toBeChecked()
   } finally {
     await withAdminDb(async (db) => {
       await db.query(

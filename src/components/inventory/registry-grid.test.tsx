@@ -44,7 +44,7 @@ async function startTicking(cell: HTMLElement) {
 
   if (!tr) throw new Error('cell is not in a row')
   tr.focus()
-  await userEvent.keyboard(' ')
+  await userEvent.keyboard('{Shift>} {/Shift}')
 }
 
 function renderGrid(options: {
@@ -509,7 +509,11 @@ describe('registry ticking from the keyboard and a modified click', () => {
     )
 
     first?.focus()
+    // Plain Space is the workspace's peek, so it leaves the ticks alone.
     await userEvent.keyboard(' ')
+    expect(getByLabelText('Ticked IDs').textContent).toBe('b')
+    // Shift+Space ticks the focused row (Beta, shown first): off again.
+    await userEvent.keyboard('{Shift>} {/Shift}')
     expect(getByLabelText('Ticked IDs').textContent).toBe('')
   })
 })

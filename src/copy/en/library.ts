@@ -1314,6 +1314,14 @@ export const library = {
         'Change the field values on this record. The change is written to its history.',
       saveDetails: 'Save details',
     },
+    sharedListSelect: {
+      label: 'Choices come from',
+      hint: 'A shared list keeps every column that uses it the same.',
+      own: 'This column only',
+      pick: 'Pick a shared list',
+      update: 'Update the choices from the list',
+      none: 'Make a shared list first, in Settings > Lab setup > Term lists.',
+    },
     recordModelEdit: {
       text: 'Text',
       number: 'Number',
@@ -3345,6 +3353,7 @@ export const library = {
         duration: 'Duration',
         well: 'Well position',
         person: 'Person',
+        category: 'Choice',
       },
       add: 'Add column',
       adding: 'Adding…',

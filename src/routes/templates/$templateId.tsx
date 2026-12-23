@@ -5,6 +5,7 @@ import {
   useMatchRoute,
 } from '@tanstack/react-router'
 
+import { SharedListWorkspace } from '#/components/models/shared-list-workspace'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
@@ -129,7 +130,9 @@ function TemplateLayout() {
         canPublish={hasCapability(context.workspace?.role, 'schema.publish')}
       />
       <div className="flex min-h-0 flex-1">
-        <Outlet />
+        <SharedListWorkspace value={context.workspace?.id ?? null}>
+          <Outlet />
+        </SharedListWorkspace>
       </div>
     </div>
   )

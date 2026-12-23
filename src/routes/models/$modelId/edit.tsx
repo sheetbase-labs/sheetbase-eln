@@ -81,6 +81,9 @@ import {
   TableBand,
 } from '#/components/models/inherited-fields-table'
 import { RecordModelEdit } from '#/components/models/record-model-edit'
+import { SharedListSelect } from '#/components/models/shared-list-select'
+import { SharedListWorkspace } from '#/components/models/shared-list-workspace'
+import { columnCategoryFromList } from '#/lib/term-lists'
 import { isUuid } from '#/lib/field-value-validation'
 import {
   canPublishDraft,
@@ -521,12 +524,15 @@ type ModelEditorState = ReturnType<typeof useModelEditor>
 
 function ModelEditor() {
   const data = useDatasetEditorContext()
+  const { context } = Route.useRouteContext()
 
   return (
-    <ModelEditorSession
-      key={`${data.modelId}:${data.draft?.id ?? 'none'}`}
-      data={data}
-    />
+    <SharedListWorkspace value={context.workspace?.id ?? null}>
+      <ModelEditorSession
+        key={`${data.modelId}:${data.draft?.id ?? 'none'}`}
+        data={data}
+      />
+    </SharedListWorkspace>
   )
 }
 
@@ -1545,12 +1551,27 @@ function FieldCategoryEditor({
   const category = categoryMetadata(field.category)
   const options = category.options ?? []
 
+  const shared = Boolean(category.vocabularyId)
+  const optionsLocked = locked || shared
+
   function setOptions(next: typeof options) {
     onPatch({ category: { ...category, kind: 'embedded', options: next } })
   }
 
   return (
     <div className="flex flex-col gap-2">
+      <SharedListSelect
+        listId={category.vocabularyId ?? null}
+        options={options}
+        disabled={locked}
+        onPick={(list) =>
+          onPatch({
+            category: list
+              ? columnCategoryFromList(list)
+              : { kind: 'embedded', options },
+          })
+        }
+      />
       <Muted>{t('library.models.edit.retireAnOptionRatherThan')}</Muted>
       {options.map((option, index) => (
         <div
@@ -1566,7 +1587,7 @@ function FieldCategoryEditor({
               aria-label={t('library.models.edit.optionKey', {
                 number: index + 1,
               })}
-              disabled={locked}
+              disabled={optionsLocked}
               value={option.key}
               onChange={(event) =>
                 setOptions(
@@ -1588,7 +1609,7 @@ function FieldCategoryEditor({
               aria-label={t('library.models.edit.optionLabel', {
                 number: index + 1,
               })}
-              disabled={locked}
+              disabled={optionsLocked}
               value={option.label}
               onChange={(event) =>
                 setOptions(
@@ -1603,7 +1624,7 @@ function FieldCategoryEditor({
           </Field>
           <ChoiceCheckbox
             variant="plain"
-            disabled={locked}
+            disabled={optionsLocked}
             checked={option.lifecycle === 'retired'}
             onCheckedChange={(nextChecked) =>
               setOptions(
@@ -1624,7 +1645,7 @@ function FieldCategoryEditor({
       <Button
         size="sm"
         variant="quiet"
-        disabled={locked}
+        disabled={optionsLocked}
         onClick={() =>
           setOptions([
             ...options,

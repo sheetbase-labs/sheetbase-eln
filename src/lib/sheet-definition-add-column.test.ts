@@ -104,6 +104,43 @@ describe('addSheetColumn', () => {
   })
 })
 
+describe('addSheetColumn with a shared list', () => {
+  const category = {
+    kind: 'embedded' as const,
+    vocabularyId: '00000000-0000-4000-8000-0000000000b1',
+    options: [
+      {
+        id: '00000000-0000-4000-8000-0000000000b2',
+        key: 'mouse',
+        label: 'Mouse',
+        displayOrder: 1,
+        lifecycle: 'active' as const,
+      },
+    ],
+  }
+
+  it('adds a choice column that keeps the list it came from', () => {
+    const next = addSheetColumn(
+      base(),
+      { label: 'Species', type: 'category', required: false, category },
+      () => OTHER,
+    )
+
+    expect(next.columns[1].field.logicalType).toBe('category')
+    expect(next.columns[1].field.category).toEqual(category)
+  })
+
+  it('needs a list for a choice column', () => {
+    expect(() =>
+      addSheetColumn(base(), {
+        label: 'Species',
+        type: 'category',
+        required: false,
+      }),
+    ).toThrow(/shared list/)
+  })
+})
+
 describe('columnKeyFor', () => {
   it('joins words, drops marks and avoids a taken key', () => {
     expect(columnKeyFor('Turbidity out (NTU)', new Set())).toBe(

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
+import type { FieldOption } from './field-definition'
 import type { JsonObject } from './workspace-admin'
 
 const termSchema = z.object({
@@ -245,4 +246,58 @@ export function createTermListFromField(
       p_label: input.label,
     })
     .then((row) => createdSchema.parse(row))
+}
+
+/**
+ * The choices of a dataset or sheet column that uses a shared list: the list's
+ * terms as options whose ids are the term ids, so a stored value means the
+ * same term in every version, plus the link back to the list.
+ */
+type ColumnOption = {
+  id: string
+  key: string
+  label: string
+  displayOrder: number
+  lifecycle: 'active' | 'retired'
+}
+
+export type ColumnCategory = {
+  kind: 'embedded'
+  vocabularyId: string
+  options: ColumnOption[]
+}
+
+export function columnCategoryFromList(list: SharedTermList): ColumnCategory {
+  return {
+    kind: 'embedded',
+    vocabularyId: list.id,
+    options: list.terms.map((term, index) => ({
+      id: term.id,
+      key: term.key,
+      label: term.label,
+      displayOrder: index + 1,
+      lifecycle: term.lifecycle,
+    })),
+  }
+}
+
+/** Whether a column's options are the list's current terms. */
+export function columnMatchesList(
+  list: SharedTermList,
+  options: readonly Pick<FieldOption, 'id' | 'label' | 'lifecycle'>[],
+): boolean {
+  const wanted = columnCategoryFromList(list).options
+
+  return (
+    wanted.length === options.length &&
+    options.every((have, index) => {
+      const want = wanted[index]
+
+      return (
+        have.id === want.id &&
+        have.label === want.label &&
+        have.lifecycle === want.lifecycle
+      )
+    })
+  )
 }

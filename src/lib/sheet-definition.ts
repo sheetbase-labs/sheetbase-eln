@@ -128,6 +128,7 @@ const categorySchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('embedded'),
     options: z.array(optionSchema).max(256),
+    vocabularyId: uuid.optional(),
   }),
   z.strictObject({ kind: z.literal('vocabulary'), vocabularyId: uuid }),
 ])

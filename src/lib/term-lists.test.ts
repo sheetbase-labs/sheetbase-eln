@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  columnCategoryFromList,
+  columnMatchesList,
   EMPTY_TERM_INPUT,
   fetchTermLists,
   keyFromLabel,
   termProblem,
 } from './term-lists'
 import type { DataClient } from './data-client'
+import type { SharedTermList } from './term-lists'
 
 describe('term lists', () => {
   it('makes a stable key from a name', () => {
@@ -67,5 +70,59 @@ describe('term lists', () => {
 
     expect(lists).toHaveLength(1)
     expect(lists[0]?.lifecycle).toBe('active')
+  })
+
+  describe('on a column', () => {
+    const term = (
+      id: string,
+      label: string,
+      lifecycle: 'active' | 'retired',
+    ) => ({
+      id,
+      key: label.toLowerCase(),
+      label,
+      description: null,
+      lifecycle,
+      ontology: null,
+      shortForm: null,
+      iri: null,
+      ontologyLabel: null,
+    })
+
+    const list: SharedTermList = {
+      id: 'list-1',
+      key: 'species',
+      label: 'Species',
+      description: null,
+      lifecycle: 'active',
+      terms: [term('t1', 'Human', 'active'), term('t2', 'Rat', 'retired')],
+    }
+
+    it('keeps the list and gives each choice the id of its term', () => {
+      const category = columnCategoryFromList(list)
+
+      expect(category.vocabularyId).toBe('list-1')
+      expect(category.options.map((o) => [o.id, o.displayOrder])).toEqual([
+        ['t1', 1],
+        ['t2', 2],
+      ])
+      expect(category.options[1]?.lifecycle).toBe('retired')
+    })
+
+    it('knows when a column has fallen behind its list', () => {
+      const { options } = columnCategoryFromList(list)
+
+      expect(columnMatchesList(list, options)).toBe(true)
+      expect(columnMatchesList(list, options.slice(0, 1))).toBe(false)
+      expect(
+        columnMatchesList(list, [
+          options[0],
+          { ...options[1], lifecycle: 'active' },
+        ]),
+      ).toBe(false)
+      expect(
+        columnMatchesList(list, [{ ...options[0], label: 'Homo' }, options[1]]),
+      ).toBe(false)
+    })
   })
 })

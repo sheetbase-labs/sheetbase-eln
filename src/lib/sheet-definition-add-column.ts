@@ -1,6 +1,7 @@
 import { parseSheetDefinitionConfiguration } from './sheet-definition'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
 import type { FieldValidation } from './field-definition'
+import type { ColumnCategory } from './term-lists'
 
 export const ADDABLE_COLUMN_TYPES = [
   'text',
@@ -13,6 +14,7 @@ export const ADDABLE_COLUMN_TYPES = [
   'duration',
   'well',
   'person',
+  'category',
 ] as const
 
 export type AddableColumnType = (typeof ADDABLE_COLUMN_TYPES)[number]
@@ -26,6 +28,9 @@ export interface NewSheetColumn {
 
   min?: number
   max?: number
+
+  /** The choices of a `category` column, from a shared list. */
+  category?: ColumnCategory
 }
 
 export function columnKeyFor(
@@ -74,6 +79,9 @@ export function addSheetColumn(
   )
     throw new Error('A column with that name is already in the sheet.')
 
+  if (column.type === 'category' && !column.category)
+    throw new Error('A choice column needs a shared list.')
+
   const numeric = NUMERIC.includes(column.type)
   const unit = numeric ? column.unit?.trim() : undefined
   const id = newId()
@@ -99,7 +107,7 @@ export function addSheetColumn(
           key,
           label,
           fieldId: id,
-          category: null,
+          category: column.type === 'category' ? column.category : null,
           nullable: !column.required,
           quantity: unit
             ? { kind: 'measurement', dimension: unit, storageUnit: unit }

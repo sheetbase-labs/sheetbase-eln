@@ -72,7 +72,7 @@ export interface FieldOption {
 }
 
 export type FieldCategorySource =
-  | { kind: 'embedded'; options: FieldOption[] }
+  | { kind: 'embedded'; options: FieldOption[]; vocabularyId?: string }
   | { kind: 'vocabulary'; vocabularyId: string }
 
 export type PersistedModelFieldCategorySource =

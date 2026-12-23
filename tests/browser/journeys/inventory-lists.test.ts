@@ -1,7 +1,7 @@
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
-import { open, signIn } from './helpers'
+import { DESIGN_USER, open, signIn, withAdminDb } from './helpers'
 
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -258,4 +258,60 @@ test('INV-07 Incidents: Open, Closed and All tabs add up, and the button says wh
 
   await page.getByRole('row').nth(1).click()
   await expect(page).toHaveURL(/\/records\/[0-9a-f-]{36}/)
+})
+
+test('INV-02b Samples: with a saved sort, a Ctrl-click and Space tick the row that was clicked', async ({
+  page,
+}) => {
+  // The table puts rows in its own order, which can differ from the order
+  // they were read in; a tick once landed on the row at the same position in
+  // the read order instead. The sort is saved after signing in, which clears
+  // what earlier journeys left for this person.
+  await withAdminDb(async (db) => {
+    await db.query(
+      `insert into api.list_views(user_id, list_key, sorting)
+       values ($1, 'samples', '[{"id":"name","desc":true}]')
+       on conflict (user_id, list_key) do update set sorting = excluded.sorting`,
+      [DESIGN_USER],
+    )
+  })
+
+  try {
+    await open(page, '/samples')
+    await rowsLoaded(page)
+    // The saved order has arrived once the rows stop moving.
+    await expect
+      .poll(async () => page.getByRole('row').nth(1).innerText(), {
+        intervals: [500],
+      })
+      .toBe(await page.getByRole('row').nth(1).innerText())
+
+    const clicked = page.getByRole('row').nth(2)
+    const id = (await clicked.innerText()).match(/SMP-\d+/)?.[0]
+
+    expect(id).toBeTruthy()
+    await clicked.click({ modifiers: ['Control'] })
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
+    await expect(
+      page.getByRole('checkbox', { name: `Select ${id}` }),
+    ).toBeChecked()
+
+    const other = page.getByRole('row').nth(4)
+    const otherId = (await other.innerText()).match(/SMP-\d+/)?.[0]
+
+    await other.focus()
+    await expect(other).toBeFocused()
+    await page.keyboard.press(' ')
+    await expect(
+      page.getByRole('checkbox', { name: `Select ${otherId}` }),
+    ).toBeChecked()
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2)
+  } finally {
+    await withAdminDb(async (db) => {
+      await db.query(
+        "delete from api.list_views where user_id = $1 and list_key = 'samples'",
+        [DESIGN_USER],
+      )
+    })
+  }
 })

@@ -56,6 +56,41 @@ export function uniqueName(prefix: string): string {
   return `${prefix} ${Date.now().toString(36)}`
 }
 
+/**
+ * Waits until the page has stopped changing: its text is the same for
+ * `stableMs`, or `maxMs` has passed. A fixed sleep after a page opens always
+ * costs its full length; this returns as soon as the page is quiet, and
+ * waits no longer than the sleep it replaces when the page keeps changing.
+ */
+export async function waitForSettled(
+  page: Page,
+  { maxMs = 1500, stableMs = 300 }: { maxMs?: number; stableMs?: number } = {},
+): Promise<void> {
+  const started = Date.now()
+  let last = ''
+  let since = started
+
+  while (Date.now() - started < maxMs) {
+    const text = await page
+      .locator('body')
+      .innerText({ timeout: 2_000 })
+      .catch(() => '')
+    const busy = await page
+      .locator('[aria-busy="true"]')
+      .count()
+      .catch(() => 0)
+
+    if (text !== last || busy > 0) {
+      last = text
+      since = Date.now()
+    } else if (Date.now() - since >= stableMs) {
+      return
+    }
+
+    await page.waitForTimeout(100)
+  }
+}
+
 export async function waitForHydration(page: Page): Promise<void> {
   await page.waitForFunction(
     () =>

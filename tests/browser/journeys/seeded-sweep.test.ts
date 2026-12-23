@@ -1,7 +1,7 @@
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
-import { signIn, withAdminDb } from './helpers'
+import { signIn, waitForSettled, withAdminDb } from './helpers'
 
 test.setTimeout(300_000)
 test.use({ viewport: { width: 1280, height: 900 } })
@@ -64,7 +64,7 @@ for (const tab of TABS) {
       current = `${exp.identifier} (${exp.status}) /${tab}`
       await page.goto(`/experiments/${exp.id}/${tab}`)
       await page.locator('main').waitFor()
-      await page.waitForTimeout(1200)
+      await waitForSettled(page, { maxMs: 1200 })
       const text = await page.locator('main').innerText()
       const hit = text.match(ERROR_TEXT)
       if (hit) problems.push(`${current} shows "${hit[0]}"`)

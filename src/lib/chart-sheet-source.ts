@@ -1,3 +1,10 @@
+import {
+  censoredSubstitute,
+  DEFAULT_CENSORED_POLICY,
+  numbersWithLimits,
+  parseCensored,
+} from './censored-value'
+import type { CensoredPolicy, LimitNote } from './censored-value'
 import { z } from 'zod'
 
 import type { DataClient } from './data-client'
@@ -23,6 +30,8 @@ export interface ChartSheetSource {
 export interface ChartSheetData {
   source: ChartSheetSource
   rows: ChartRow[]
+  /** How results at a limit (such as <LOD) were counted, per column. */
+  limits: LimitNote[]
 }
 
 const jsonRecord = z.record(z.string(), z.json())
@@ -44,6 +53,11 @@ const numberText = z
   .transform(Number)
 
 const numberCell = z.union([z.number().finite(), numberText])
+
+/** A number, or a result at a limit such as <0.5. */
+function isNumberOrLimit(value: SheetLocalValue) {
+  return numberCell.safeParse(value).success || parseCensored(value) !== null
+}
 
 /**
  * The number a cell holds, whether it was pasted as text or typed and saved as
@@ -77,8 +91,8 @@ export function numericTextFieldIds(instance: SheetInstance): Set<string> {
     for (const [fieldId, value] of Object.entries(cells)) {
       if (!candidates.has(fieldId) || isBlankCell(value)) continue
 
-      if (numberFromText(value) === null) candidates.delete(fieldId)
-      else candidates.set(fieldId, true)
+      if (!isNumberOrLimit(value)) candidates.delete(fieldId)
+      else if (numberFromText(value) !== null) candidates.set(fieldId, true)
     }
 
   return new Set([...candidates].flatMap(([id, seen]) => (seen ? [id] : [])))
@@ -107,7 +121,10 @@ export function sheetChartColumns(instance: SheetInstance): ChartColumn[] {
 }
 
 /** One chart row per sheet row; first value wins for multi-value cells. */
-export function sheetChartRows(instance: SheetInstance): ChartRow[] {
+export function sheetChartRows(
+  instance: SheetInstance,
+  policy: CensoredPolicy = DEFAULT_CENSORED_POLICY,
+): ChartRow[] {
   const numeric = numericTextFieldIds(instance)
 
   return Object.entries(instance.state.localValues).map(([rowKey, values]) => {
@@ -116,11 +133,54 @@ export function sheetChartRows(instance: SheetInstance): ChartRow[] {
     for (const [fieldId, value] of Object.entries(values)) {
       const cell = Array.isArray(value) ? (value.at(0) ?? null) : value
 
-      row[fieldId] = numeric.has(fieldId) ? numberFromText(cell) : cell
+      row[fieldId] = numeric.has(fieldId) ? numberWithLimit(cell, policy) : cell
     }
 
     return row
   })
+}
+
+/** A cell's number, counting a result at a limit under the policy. */
+function numberWithLimit(
+  value: SheetLocalValue,
+  policy: CensoredPolicy,
+): number | null {
+  const number = numberFromText(value)
+
+  if (number !== null) return number
+  const limited = parseCensored(value)
+
+  return limited ? censoredSubstitute(limited, policy) : null
+}
+
+/** Per column, how many results sit at a limit. */
+export function sheetLimitNotes(
+  instance: SheetInstance,
+  policy: CensoredPolicy = DEFAULT_CENSORED_POLICY,
+): LimitNote[] {
+  const numeric = numericTextFieldIds(instance)
+  const notes: LimitNote[] = []
+
+  for (const field of instance.state.localFields) {
+    if (!numeric.has(field.fieldId)) continue
+
+    const cells = Object.values(instance.state.localValues).map((values) => {
+      const cell = values[field.fieldId]
+
+      return Array.isArray(cell) ? (cell.at(0) ?? null) : (cell ?? null)
+    })
+
+    const { note } = numbersWithLimits(
+      field.label,
+      cells,
+      policy,
+      field.fieldId,
+    )
+
+    if (note) notes.push(note)
+  }
+
+  return notes
 }
 
 export function sheetChartData(instance: SheetInstance): ChartSheetData {
@@ -132,6 +192,7 @@ export function sheetChartData(instance: SheetInstance): ChartSheetData {
       columns: sheetChartColumns(instance),
     },
     rows: sheetChartRows(instance),
+    limits: sheetLimitNotes(instance),
   }
 }
 

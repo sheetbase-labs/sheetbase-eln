@@ -249,6 +249,15 @@ function ChartReadout({
           })}
         </p>
       ) : null}
+      {materialised.limitNotes?.map((note) => (
+        <p
+          key={note}
+          role="status"
+          className="mt-1 text-xs text-muted-foreground"
+        >
+          {note}
+        </p>
+      ))}
       {materialised.droppedPoints > 0 ? (
         <p role="status" className="mt-1 text-xs text-muted-foreground">
           {t('data.chartRenderer.omittedMissingNonNumeric', {

@@ -528,7 +528,7 @@ describe('StickyRecordHeader — lock state', () => {
 
 describe('NotebookCanvas — locked record', () => {
   it('renders read-only when the record is locked (no client/queryClient)', async () => {
-    await render(
+    await renderWithQuery(
       <NotebookCanvas
         record={lockedRecord}
         blocks={[
@@ -587,7 +587,7 @@ describe('NotebookCanvas', () => {
   })
 
   it('shows a loading state', async () => {
-    const { container } = await render(
+    const { container } = await renderWithQuery(
       <NotebookCanvas
         record={record}
         blocks={[]}
@@ -602,7 +602,7 @@ describe('NotebookCanvas', () => {
   })
 
   it('shows an error state with retry', async () => {
-    await render(
+    await renderWithQuery(
       <NotebookCanvas
         record={record}
         blocks={[]}
@@ -618,7 +618,7 @@ describe('NotebookCanvas', () => {
   })
 
   it('shows the empty notebook state when there are no blocks', async () => {
-    await render(
+    await renderWithQuery(
       <NotebookCanvas
         record={record}
         blocks={[]}
@@ -675,7 +675,7 @@ describe('NotebookCanvas', () => {
       },
     ]
 
-    const { container } = await render(
+    const { container } = await renderWithQuery(
       <NotebookCanvas
         record={archivedRecord}
         blocks={blocks}
@@ -708,7 +708,7 @@ describe('NotebookCanvas', () => {
       },
     ]
 
-    await render(
+    await renderWithQuery(
       <NotebookCanvas
         record={record}
         blocks={blocks}

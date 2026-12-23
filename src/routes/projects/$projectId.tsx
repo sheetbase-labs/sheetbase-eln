@@ -26,6 +26,7 @@ import {
 } from '#/components/projects/project-lists'
 import { resolveIdentifierParam } from '#/lib/identifier-resolution'
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
+import { pluginRecordIdentity } from '#/components/extensions/plugin-record-bag'
 import { useRecentViewTracking } from '#/lib/recents'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
@@ -89,6 +90,13 @@ function ProjectLayout() {
         label: statusLabel(project.status),
       }}
       facts={projectFacts(project)}
+      pluginRecord={pluginRecordIdentity({
+        id: project.id,
+        kind: 'project',
+        identifier: project.displayId ?? project.key,
+        title: project.title,
+        status: project.status,
+      })}
       actions={<ProjectActions projectId={project.id} live={live} />}
       tabs={projectTabs({
         params,

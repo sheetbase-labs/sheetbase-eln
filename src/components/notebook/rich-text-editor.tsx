@@ -38,9 +38,13 @@ import {
   recordSlashUse,
   slashCommandFilterCount,
   slashCommandFilteredOptions,
+  PLUGIN_COMMAND_PREFIX,
+  pluginCommandOptions,
   pluginSlashOptions,
 } from './slash-command-options'
+import { pluginInsertContent } from './plugin-insert'
 import { PLUGIN_BLOCK_PREFIX } from './add-block-menu'
+import { usePluginActionHost } from '#/components/extensions/plugin-places'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
 import { AiComposer } from './ai-composer'
 import { LinkDialog } from './link-dialog'
@@ -323,9 +327,18 @@ function useNotebookTextEditing({
   const aiLiveRef = useCommittedRef(ai.live)
   const pluginPoints = usePluginPoints()
 
+  const placeHost = usePluginActionHost()
+  const placeHostRef = useCommittedRef(placeHost)
+  const commandsRef = useCommittedRef(pluginPoints.slashCommands)
+
   const pluginOptions = React.useMemo(
-    () => pluginSlashOptions(pluginPoints.blocks, PLUGIN_BLOCK_PREFIX),
-    [pluginPoints.blocks],
+    () => [
+      ...pluginSlashOptions(pluginPoints.blocks, PLUGIN_BLOCK_PREFIX),
+      ...(placeHost?.record
+        ? pluginCommandOptions(pluginPoints.slashCommands)
+        : []),
+    ],
+    [pluginPoints.blocks, pluginPoints.slashCommands, placeHost?.record],
   )
 
   const pluginOptionsRef = useCommittedRef(pluginOptions)
@@ -527,6 +540,12 @@ function useNotebookTextEditing({
               if (!selected) return true
 
               recordSlashUse(selected.type)
+
+              if (runPluginCommand(selected.type, view)) {
+                setSlashMenu(SLASH_MENU_CLOSED)
+
+                return true
+              }
 
               if (selected.type === AI_SLASH_TYPE) {
                 removeSlashQuery(view)
@@ -826,6 +845,43 @@ function useNotebookTextEditing({
     }
   }
 
+  /** A plugin's slash command runs, and what it gives back goes where the "/" was. */
+  function runPluginCommand(type: string, view: EditorView): boolean {
+    if (!type.startsWith(PLUGIN_COMMAND_PREFIX)) return false
+    const host = placeHostRef.current
+
+    const item = commandsRef.current.find(
+      (candidate) =>
+        `${PLUGIN_COMMAND_PREFIX}${candidate.extensionKey}/${candidate.id}` ===
+        type,
+    )
+
+    removeSlashQuery(view)
+
+    if (!host?.record || !item) return true
+    const query = slashMenuRef.current.query
+
+    void host
+      .run(item.declaration.title, {
+        kind: 'place-action',
+        extensionKey: item.extensionKey,
+        point: 'slash-commands',
+        itemId: item.id,
+        context: { record: host.record, query },
+      })
+      .then((answer) => {
+        const ed = editorRef.current
+
+        if (!answer?.insert || !ed || ed.isDestroyed) return
+        ed.chain()
+          .focus()
+          .insertContent(pluginInsertContent(answer.insert))
+          .run()
+      })
+
+    return true
+  }
+
   function removeSlashQuery(view: EditorView) {
     const { state, dispatch } = view
     const start = state.selection.$from.start()
@@ -836,7 +892,9 @@ function useNotebookTextEditing({
   function handleSlashSelect(type: string) {
     recordSlashUse(type)
 
-    if (type === AI_SLASH_TYPE) {
+    if (editor && runPluginCommand(type, editor.view)) {
+      // The command runs on its own; the menu only has to close.
+    } else if (type === AI_SLASH_TYPE) {
       if (editor) removeSlashQuery(editor.view)
       setAiComposer({ selection: '' })
     } else if (type === 'rich_text') {

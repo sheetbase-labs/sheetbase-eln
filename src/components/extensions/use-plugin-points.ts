@@ -21,6 +21,10 @@ const EMPTY: ResolvedRunnerPoints = {
   settingsPages: [],
   dashboardWidgets: [],
   reportSections: [],
+  recordActions: [],
+  blockActions: [],
+  slashCommands: [],
+  knowledge: [],
   descriptors: [],
 }
 

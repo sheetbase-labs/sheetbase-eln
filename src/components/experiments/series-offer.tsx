@@ -1,4 +1,3 @@
-import { Checkbox } from '#/components/ui/checkbox'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
 import {
@@ -9,6 +8,7 @@ import {
 import type { SeriesMembership } from '#/lib/experiment-series'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { useQueryClient } from '@tanstack/react-query'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export function SeriesOffer({
   sourceId,
@@ -24,25 +24,17 @@ export function SeriesOffer({
   if (!membership.data) return null
 
   return (
-    <label className="flex cursor-pointer items-start gap-2 text-label">
-      <Checkbox
-        checked={checked}
-        onCheckedChange={(on) => onChange(Boolean(on))}
-        className="mt-0.5"
-      />
-      <span className="flex flex-col">
-        <span>
-          {t('projects.series.offer.label', {
-            identifier: membership.data.series_identifier,
-          })}
-        </span>
-        <span className="text-fg-muted">
-          {t('projects.series.offer.hint', {
-            title: membership.data.series_title,
-          })}
-        </span>
-      </span>
-    </label>
+    <ChoiceCheckbox
+      checked={checked}
+      onCheckedChange={(on) => onChange(Boolean(on))}
+      title={t('projects.series.offer.label', {
+        identifier: membership.data.series_identifier,
+      })}
+    >
+      {t('projects.series.offer.hint', {
+        title: membership.data.series_title,
+      })}
+    </ChoiceCheckbox>
   )
 }
 

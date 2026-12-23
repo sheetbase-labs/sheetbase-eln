@@ -411,7 +411,7 @@ function PickerGroups({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'inline-flex size-4 items-center justify-center rounded-[4px] border border-border-strong bg-surface',
+                        'inline-flex size-4 items-center justify-center rounded-sm border border-border-strong bg-surface',
                         on &&
                           'border-primary bg-primary text-on-accent [&_svg]:text-on-accent',
                       )}
@@ -449,9 +449,7 @@ export function RecordPickerDialog({
       className="w-[min(640px,calc(100vw-32px))]"
     >
       <div className="flex shrink-0 items-center border-b border-border-subtle px-3.5 pb-2 pt-3 max-md:pt-2">
-        <span className="flex-1 font-heading text-[15px] font-semibold">
-          {title}
-        </span>
+        <span className="flex-1 text-heading">{title}</span>
       </div>
       <RecordPicker
         {...props}

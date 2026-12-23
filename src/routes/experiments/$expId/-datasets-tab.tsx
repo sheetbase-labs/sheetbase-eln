@@ -355,10 +355,7 @@ function DatasetFacts({
   const data = provenance.data
 
   return (
-    <Inspector
-      aria-label={t('projects.expDatasets.dataset')}
-      className="w-[300px]"
-    >
+    <Inspector aria-label={t('projects.expDatasets.dataset')}>
       <div className="flex flex-col gap-1">
         <span className="mono text-fg-muted">{dataset.id}</span>
         <Status tone={validation.tone}>{validation.label}</Status>

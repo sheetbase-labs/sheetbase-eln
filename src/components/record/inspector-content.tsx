@@ -21,8 +21,8 @@ function StateBlock({
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
       {icon}
-      <p className="text-sm font-medium text-fg">{title}</p>
-      {hint ? <p className="text-xs text-fg-muted">{hint}</p> : null}
+      <p className="text-prose font-medium text-fg">{title}</p>
+      {hint ? <p className="text-caption text-fg-muted">{hint}</p> : null}
     </div>
   )
 }

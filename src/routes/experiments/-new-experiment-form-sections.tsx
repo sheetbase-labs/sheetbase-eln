@@ -7,7 +7,6 @@ import { DateField } from '#/components/ui/date-field'
 import { Muted } from '#/components/ui/layout'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { personOption } from '#/components/record-picker/entity-options'
-import { Checkbox } from '#/components/ui/checkbox'
 import { AddedFieldsFormSection } from '#/components/models/added-fields'
 import { cancelTarget } from '#/lib/create-context-search'
 import { t } from '#/copy'
@@ -15,6 +14,7 @@ import { t } from '#/copy'
 import type { NewExperimentFormModel } from './-new-experiment-form-model'
 import { copyFromSearch, createErrorMessage } from './-new-experiment-form-data'
 import { FormNotes } from './-new-experiment-form-notes'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 type Form = NewExperimentFormModel
 
@@ -150,13 +150,11 @@ export function DetailsFieldSection({ form }: { form: Form }) {
 export function StartOptionsSection({ form }: { form: Form }) {
   return (
     <>
-      <label className="flex cursor-pointer items-center gap-2 text-label">
-        <Checkbox
-          checked={form.startNow}
-          onCheckedChange={(on) => form.setStartNow(Boolean(on))}
-        />
-        {t('projects.newExperiment.startNow')}
-      </label>
+      <ChoiceCheckbox
+        checked={form.startNow}
+        onCheckedChange={(on) => form.setStartNow(Boolean(on))}
+        title={t('projects.newExperiment.startNow')}
+      />
       {form.start.needsAcknowledgement ? (
         <Field
           label={t('projects.newExperiment.acknowledgement')}
@@ -166,13 +164,11 @@ export function StartOptionsSection({ form }: { form: Form }) {
               : undefined
           }
         >
-          <label className="flex cursor-pointer items-center gap-2 text-label">
-            <Checkbox
-              checked={form.acknowledged}
-              onCheckedChange={(on) => form.setAcknowledged(Boolean(on))}
-            />
-            {t('projects.newExperiment.acknowledge')}
-          </label>
+          <ChoiceCheckbox
+            checked={form.acknowledged}
+            onCheckedChange={(on) => form.setAcknowledged(Boolean(on))}
+            title={t('projects.newExperiment.acknowledge')}
+          />
         </Field>
       ) : null}
       <Field

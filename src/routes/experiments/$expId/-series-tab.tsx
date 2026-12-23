@@ -69,6 +69,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { useUserNames } from '#/lib/user-names'
 import { useExperimentRecord } from '../$expId'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 const experimentSearch = recordSearch(['Experiment'])
 
@@ -310,10 +311,10 @@ function RollupCard({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-md border border-border px-4 py-3">
+    <Card tone="plain" padding="none" className="px-4 py-3">
       <div className="text-label text-fg-muted">{label}</div>
       <div className="num mt-0.5 text-section">{children}</div>
-    </div>
+    </Card>
   )
 }
 

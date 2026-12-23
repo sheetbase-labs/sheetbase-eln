@@ -4,6 +4,7 @@ import type { AssayWell, PlateAnalysis, PlateReadout } from '#/lib/plate-assay'
 import type { PlateFormat } from '#/lib/plate-map'
 
 import { PlateMapPanel, PlateStats } from './plate-run-summary'
+import { Card } from '#/components/ui/card'
 
 export function ControlColumns({
   negative,
@@ -96,9 +97,10 @@ export function PlatePreview({
   const standards = wells.filter((w) => w.role === 'standard').length
 
   return (
-    <div
+    <Card
+      tone="plain"
       role="status"
-      className="flex flex-col gap-3 rounded-md border border-border-subtle p-3"
+      className="flex flex-col gap-3 border-border-subtle"
     >
       {readCount === 0 ? (
         <span className="text-label text-fg-muted">
@@ -141,6 +143,6 @@ export function PlatePreview({
           })}
         </span>
       ) : null}
-    </div>
+    </Card>
   )
 }

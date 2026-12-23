@@ -14,7 +14,6 @@ import {
 } from '#/components/ui/command'
 import { Chip } from '#/components/ui/chip'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Popover,
   PopoverContent,
@@ -26,6 +25,8 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 import { filterPickerOptions } from './entity-picker-filter'
+import { Checkbox } from '#/components/ui/checkbox'
+import { Card } from '#/components/ui/card'
 
 function articleFor(noun: string): string {
   return /^[aeiou]/i.test(noun) ? 'an' : 'a'
@@ -357,7 +358,7 @@ function PickerItem({
           <span
             aria-hidden="true"
             className={cn(
-              'inline-flex size-4 items-center justify-center rounded-[4px] border border-border-strong bg-surface',
+              'inline-flex size-4 items-center justify-center rounded-sm border border-border-strong bg-surface',
               chosen &&
                 'border-primary bg-primary text-on-accent [&_svg]:text-on-accent',
             )}
@@ -707,9 +708,7 @@ export function EntityPickerDialog({
       className="top-[8vh] w-[min(720px,calc(100vw-32px))] max-h-[84vh]"
     >
       <div className="flex shrink-0 items-center border-b border-border-subtle px-3.5 pb-2 pt-3 max-md:pt-2">
-        <span className="flex-1 font-heading text-[15px] font-semibold">
-          {title}
-        </span>
+        <span className="flex-1 text-heading">{title}</span>
       </div>
       {open ? (
         <EntityPicker
@@ -1141,9 +1140,10 @@ export function PickerMultiSelect({
 
   return (
     <>
-      <div
+      <Card
+        padding="none"
         className={cn(
-          'flex min-h-[30px] w-full min-w-0 flex-wrap items-center gap-1.5 rounded-md border border-border bg-surface p-1 pl-1.5 aria-invalid:border-danger',
+          'flex min-h-[30px] w-full min-w-0 flex-wrap items-center gap-1.5 rounded-md p-1 pl-1.5 aria-invalid:border-danger',
           disabled && 'bg-surface-disabled',
           className,
         )}
@@ -1180,7 +1180,7 @@ export function PickerMultiSelect({
             : (placeholder ??
               t('notebook.entityPicker.chooseNounS', { noun: picker.noun }))}
         </button>
-      </div>
+      </Card>
       <EntityPickerDialog
         {...picker}
         open={open}

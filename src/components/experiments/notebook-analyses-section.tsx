@@ -6,6 +6,7 @@ import { AnalysisBlockPreview } from '#/components/notebook/block-preview'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { t } from '#/copy'
 import { z } from 'zod'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const analysisBlockRow = z.object({
   id: z.string(),
@@ -64,7 +65,9 @@ export function NotebookAnalysesSection({
             className="min-w-0 border-t border-border pt-3 first:border-t-0 first:pt-0"
           >
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="m-0 text-body font-semibold">{titleOf(row)}</h3>
+              <SectionHeading as="h3" level="group">
+                {titleOf(row)}
+              </SectionHeading>
               <div className="flex items-center gap-2">
                 <Badge variant="kind">
                   {row.payload.frozen

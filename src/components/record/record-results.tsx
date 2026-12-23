@@ -7,7 +7,6 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { RecordLinkValue } from '#/components/datasets/record-link-value'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Section } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -34,6 +33,8 @@ import type {
 import { displayTimeOrDuration } from '#/lib/time-duration'
 import { personName } from '#/lib/well-person'
 import { usePersonNames } from '#/components/models/person-names'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const SCALAR = z.union([z.string(), z.number(), z.boolean()])
 
@@ -287,18 +288,15 @@ export function RecordResults({
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {variant === 'page' ? (
-          <h2 className="text-section">{t('features.recordResults.title')}</h2>
+          <SectionHeading>{t('features.recordResults.title')}</SectionHeading>
         ) : null}
-        <label
-          className="flex items-center gap-2 text-label text-fg-muted"
-          title={t('features.recordResults.snapshotsHint')}
-        >
-          <Checkbox
+        <span title={t('features.recordResults.snapshotsHint')}>
+          <ChoiceCheckbox
             checked={includeSnapshots}
             onCheckedChange={(checked) => setIncludeSnapshots(checked)}
+            title={t('features.recordResults.snapshots')}
           />
-          {t('features.recordResults.snapshots')}
-        </label>
+        </span>
         {action ? <div className="ml-auto">{action}</div> : null}
       </div>
       {variant === 'page' ? (

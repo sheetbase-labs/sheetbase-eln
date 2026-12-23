@@ -905,7 +905,7 @@ function experimentColumns({
           >
             {row.original.title}
           </Link>
-          <span className="mono block text-[11px] text-fg-muted xl:hidden">
+          <span className="mono block text-caption text-fg-muted xl:hidden">
             {row.original.id}
           </span>
           {issueCount(row.original.uuid) > 0 ? (

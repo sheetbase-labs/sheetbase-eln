@@ -15,6 +15,7 @@ import type { ActivityDay } from '#/lib/record-activity'
 import { t } from '#/copy'
 
 import { useRecordActivity } from './use-record-activity'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface RecordProperty {
   label: string
@@ -83,11 +84,7 @@ export function RecordProperties({
       {tags && (tags.length > 0 || onAddTag) ? (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {tags.map((tag) => (
-            <Badge
-              key={tag}
-              variant="kind"
-              className="px-2 py-0 text-[0.6875rem]"
-            >
+            <Badge key={tag} variant="kind" className="px-2 py-0 text-caption">
               {tag}
             </Badge>
           ))}
@@ -147,7 +144,13 @@ export function ActivityList({
     <div data-record-activity className="flex flex-col gap-3">
       {groups.map((group) => (
         <section key={group.day} className="flex flex-col gap-1.5">
-          <h3 className="text-label text-fg-muted">{group.label}</h3>
+          <SectionHeading
+            as="h3"
+            level="small"
+            className="font-medium text-fg-muted"
+          >
+            {group.label}
+          </SectionHeading>
           <ul className="flex flex-col gap-1.5">
             {group.items.map((entry) => (
               <li key={entry.id} className="text-label leading-5 text-fg">

@@ -6,6 +6,7 @@ import { ObjectLink } from '#/components/ui/object-link'
 import { t } from '#/copy'
 import { useSeriesMembers, useSeriesMembership } from '#/lib/experiment-series'
 import { cn } from '#/lib/utils'
+import { Card } from '#/components/ui/card'
 
 export function SeriesBar({
   recordId,
@@ -21,17 +22,12 @@ export function SeriesBar({
   if (!info) return null
   const chips = members.data ?? []
 
-  return (
-    <nav
-      aria-label={t('projects.series.bar.label')}
-      data-testid={`series-bar-${placement}`}
-      className={cn(
-        'flex min-w-0 items-center gap-2 text-body text-fg-muted',
-        placement === 'header'
-          ? 'max-md:hidden'
-          : 'mx-0 mb-3 rounded-md border border-border px-3 py-1.5 md:hidden',
-      )}
-    >
+  const label = t('projects.series.bar.label')
+  const testId = `series-bar-${placement}`
+  const layout = 'flex min-w-0 items-center gap-2 text-body text-fg-muted'
+
+  const content = (
+    <>
       <Icon name="link" size={14} className="shrink-0" />
       <span className="min-w-0 truncate">
         {t('projects.series.bar.position', {
@@ -112,6 +108,31 @@ export function SeriesBar({
           </Link>
         ) : null}
       </span>
-    </nav>
+    </>
+  )
+
+  if (placement === 'header') {
+    return (
+      <nav
+        aria-label={label}
+        data-testid={testId}
+        className={cn(layout, 'max-md:hidden')}
+      >
+        {content}
+      </nav>
+    )
+  }
+
+  return (
+    <Card
+      render={<nav />}
+      tone="plain"
+      padding="none"
+      aria-label={label}
+      data-testid={testId}
+      className={cn(layout, 'mx-0 mb-3 px-3 py-1.5 md:hidden')}
+    >
+      {content}
+    </Card>
   )
 }

@@ -30,6 +30,9 @@ import { useExperimentLinks } from '../$expId'
 import type { JsonValue } from '#/lib/workspace-admin'
 import { t } from '#/copy'
 import { useListView } from '#/lib/list-views'
+import { Card } from '#/components/ui/card'
+import { cn } from '#/lib/utils'
+import { Field } from '#/components/ui/input'
 
 interface SampleWire {
   id: string
@@ -189,10 +192,7 @@ function SampleInspector({
   const type = text(row, 'sampleType')
 
   return (
-    <Inspector
-      aria-label={t('projects.expSamples.sample')}
-      className="w-[300px]"
-    >
+    <Inspector aria-label={t('projects.expSamples.sample')}>
       <div className="flex flex-col gap-1">
         <span className="mono text-fg-muted">{row.identifier}</span>
         <div className="font-heading text-doc font-semibold">{row.title}</div>
@@ -233,18 +233,20 @@ function SampleInspector({
                   })}
                 </span>
               ) : null}
-              <span
-                className={
-                  a.id === row.id
-                    ? 'rounded-md border border-accent px-2 py-1 text-body'
-                    : 'rounded-md border border-border px-2 py-1 text-body'
-                }
+              <Card
+                render={<span />}
+                tone="plain"
+                padding="none"
+                className={cn(
+                  'px-2 py-1 text-body',
+                  a.id === row.id && 'border-accent',
+                )}
               >
                 <span className="mono">{a.identifier}</span>{' '}
                 {a.id === row.id
                   ? t('projects.expSamples.thisSample')
                   : a.title}
-              </span>
+              </Card>
             </li>
           ))}
         </ol>
@@ -454,8 +456,10 @@ export function ExperimentSamples({ expId }: { expId: string }) {
           }
         >
           <div className="mb-2 flex items-center gap-3 text-label text-fg-muted">
-            <label className="flex items-center gap-1.5">
-              {t('projects.expSamples.status')}
+            <Field
+              label={t('projects.expSamples.status')}
+              className="flex-row items-center gap-1.5"
+            >
               <Select
                 size="sm"
                 value={status}
@@ -468,7 +472,7 @@ export function ExperimentSamples({ expId }: { expId: string }) {
                   </option>
                 ))}
               </Select>
-            </label>
+            </Field>
             <PartFilter
               parts={partList}
               value={partFilter}

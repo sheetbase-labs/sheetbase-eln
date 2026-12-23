@@ -408,6 +408,75 @@ describe('readable, live and Iceberg tables', () => {
     expect(text).toContain('unit: mg/mL (UCUM mg/mL)')
   })
 
+  it('refreshes a live copy when a record it links to is retitled', async () => {
+    const owner = await as(OWNER)
+
+    const schema = await owner.query<{ result: { schema_version_id: string } }>(
+      `SELECT api.create_dataset_schema_definition(
+         $1,'link_schema','Link schema',NULL,
+         '[{"key":"run","label":"Run","logicalType":"reference","nullable":true,"cardinality":"one","relationship":{"target":{"kind":"model","modelKey":"experiment"},"cardinality":"one"}}]'::jsonb) result`,
+      [WS],
+    )
+
+    const versionId = schema.rows[0].result.schema_version_id
+    await owner.query(`SELECT api.publish_dataset_schema_version($1)`, [
+      versionId,
+    ])
+
+    const linkField = (
+      await migrator.query<{ field_id: string }>(
+        `SELECT field_id FROM api.dataset_schema_version_fields WHERE schema_version_id=$1`,
+        [versionId],
+      )
+    ).rows[0].field_id
+
+    const linked = (
+      await owner.query<{ id: string }>(
+        `INSERT INTO api.datasets(workspace_id,schema_version_id,name,created_by_user_id)
+         VALUES($1,$2,'Linked runs',$3) RETURNING id`,
+        [WS, versionId, OWNER],
+      )
+    ).rows[0].id
+
+    const row = (
+      await migrator.query<{ id: string }>(
+        `INSERT INTO api.dataset_rows(dataset_id,workspace_id) VALUES($1,$2) RETURNING id`,
+        [linked, WS],
+      )
+    ).rows[0].id
+
+    await migrator.query(
+      `INSERT INTO api.dataset_row_values(row_id,field_id,reference_id)
+       SELECT $1,$2,id FROM api.records WHERE identifier='EXP-LK1' AND workspace_id=$3`,
+      [row, linkField, WS],
+    )
+    await migrator.query(
+      `UPDATE api.datasets SET revision = revision + 1 WHERE id=$1`,
+      [linked],
+    )
+    await run()
+
+    const stamp = () =>
+      migrator
+        .query<{ f: string }>(
+          `SELECT source_fingerprint AS f FROM api.lake_tables
+            WHERE workspace_id=$1 AND source_kind='dataset_live' AND table_name LIKE 'linked_runs%'`,
+          [WS],
+        )
+        .then((r) => r.rows[0].f)
+
+    const before = await stamp()
+
+    await migrator.query(
+      `UPDATE api.records SET title='Renamed run', updated_at=now() + interval '1 minute'
+        WHERE identifier='EXP-LK1' AND workspace_id=$1`,
+      [WS],
+    )
+    await run()
+
+    expect(await stamp()).not.toBe(before)
+  })
+
   it('names the person who saved each version', async () => {
     const authors = await migrator.query<{ author: string; message: string }>(
       `SELECT c.author, c.commit_message AS message FROM ${schema}.ducklake_snapshot_changes c

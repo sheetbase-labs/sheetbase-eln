@@ -810,12 +810,27 @@ async function datasetSources(
       })
     }
 
+    // A renamed or retitled linked record changes what the live copy shows,
+    // even though nobody touched the dataset.
+    const linkStamp = fields.some((f) => f.logical_type === 'reference')
+      ? (
+          await conn.query<{ stamp: string }>(
+            `SELECT count(*)::text || ':' || coalesce(max(r.updated_at)::text, '') AS stamp
+               FROM api.dataset_rows dr
+               JOIN api.dataset_row_values v ON v.row_id = dr.id AND v.reference_id IS NOT NULL
+               JOIN api.records r ON r.id = v.reference_id
+              WHERE dr.dataset_id = $1`,
+            [dataset.id],
+          )
+        ).rows[0].stamp
+      : ''
+
     sources.push({
       ...common,
       kind: 'dataset_live',
       suffix: '_live',
       fingerprint: sha(
-        `${LAKE_FORMAT}|${dataset.revision}|${dataset.schema_version_id}|${sha(JSON.stringify(head.labels))}`,
+        `${LAKE_FORMAT}|${dataset.revision}|${dataset.schema_version_id}|${linkStamp}|${sha(JSON.stringify(head.labels))}`,
       ),
       columns: head.columns,
       labels: head.labels,

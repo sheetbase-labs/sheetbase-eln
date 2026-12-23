@@ -1,3 +1,4 @@
+import { useRender } from '@base-ui/react/use-render'
 import { HelpText } from './help-text'
 import { use, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -364,17 +365,28 @@ function useTuckedAwayWhileScrollingDown(enabled: boolean): boolean {
   return tucked
 }
 
+const INSPECTOR_SIZE = {
+  default: 'w-inspector',
+  wide: 'w-inspector-wide',
+} as const
+
 export function Inspector({
   className,
   children,
   label = 'Details',
   width,
+  size = 'default',
+  flush = false,
   open: controlledOpen,
   onOpenChange,
   ...props
 }: React.ComponentProps<'aside'> & {
   label?: string
+  /** A width the person dragged to; otherwise pick a `size`. */
   width?: number
+  size?: keyof typeof INSPECTOR_SIZE
+  /** No padding: the panel starts with an `InspectorHeader` and `InspectorBody`. */
+  flush?: boolean
 
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -411,7 +423,9 @@ export function Inspector({
         aria-label={label}
         style={width === undefined ? undefined : { width }}
         className={cn(
-          'hidden w-inspector shrink-0 flex-col gap-6 overflow-auto border-l border-border bg-surface px-5 py-5 xl:flex',
+          'hidden shrink-0 flex-col overflow-auto border-l border-border bg-surface xl:flex',
+          INSPECTOR_SIZE[size],
+          flush ? 'gap-0 p-0' : 'gap-6 px-5 py-5',
           className,
         )}
         {...props}
@@ -454,11 +468,103 @@ export function Inspector({
       ) : null}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent title={label}>
-          <div className="flex flex-col gap-5 p-4">{children}</div>
+          <div className={cn('flex flex-col', flush ? 'gap-0' : 'gap-5 p-4')}>
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     </>
   )
+}
+
+/**
+ * The top of a side panel that shows one item: its ID, its name (usually a
+ * link to the item), a status line and quick actions. Use it in a `flush`
+ * Inspector, followed by `InspectorBody`.
+ */
+export function InspectorHeader({
+  identifier,
+  title,
+  titleRender,
+  status,
+  description,
+  actions,
+  onClose,
+  closeLabel,
+  children,
+}: {
+  identifier?: React.ReactNode
+  title: React.ReactNode
+  /** The element the title renders as, such as a router Link to the item. */
+  titleRender?: React.ReactElement
+  status?: React.ReactNode
+  description?: React.ReactNode
+  actions?: React.ReactNode
+  onClose?: () => void
+  closeLabel?: string
+  children?: React.ReactNode
+}) {
+  const titleClass =
+    'break-words font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline'
+
+  return (
+    <div
+      data-inspector-header
+      className="flex shrink-0 flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5"
+    >
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {identifier ? (
+            <span className="mono text-fg-muted">{identifier}</span>
+          ) : null}
+          {titleRender ? (
+            <InspectorTitleAs render={titleRender} className={titleClass}>
+              {title}
+            </InspectorTitleAs>
+          ) : (
+            <h2 className={cn(titleClass, 'm-0 hover:no-underline')}>
+              {title}
+            </h2>
+          )}
+        </div>
+        {onClose ? (
+          <Button
+            variant="quiet"
+            size="icon"
+            icon="x"
+            className="-mr-1 shrink-0"
+            aria-label={closeLabel}
+            onClick={onClose}
+          />
+        ) : null}
+      </div>
+      {description ? (
+        <p className="m-0 text-label leading-[18px]">{description}</p>
+      ) : null}
+      {status ? <div className="text-label">{status}</div> : null}
+      {children}
+      {actions ? (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">{actions}</div>
+      ) : null}
+    </div>
+  )
+}
+
+function InspectorTitleAs({
+  render,
+  className,
+  children,
+}: {
+  render: React.ReactElement
+  className: string
+  children: React.ReactNode
+}) {
+  return useRender({ render, props: { className, children } })
+}
+
+/** The padded body of a `flush` Inspector under its `InspectorHeader`. */
+export function InspectorBody({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-col gap-4 px-4 py-3.5">{children}</div>
 }
 
 export function InspectorSection({

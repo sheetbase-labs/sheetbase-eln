@@ -23,6 +23,7 @@ import { usePhone } from '#/lib/use-phone'
 import { Skeleton } from '#/components/ui/skeleton'
 import { SEARCH_SETTLE_MS, useSettledValue } from '#/lib/settled-value'
 import { cn } from '#/lib/utils'
+import { Toolbar, ToolbarDivider, ToolbarSpacer } from '#/components/ui/toolbar'
 import {
   ListFilterButton,
   ListFilterChips,
@@ -353,7 +354,7 @@ export function ListToolbar<T extends RowData>({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1 border-b border-border-subtle px-4 py-2 max-md:flex-nowrap md:px-6">
+      <Toolbar>
         <form
           role="search"
           className="relative min-w-0 flex-1 max-md:min-w-[10rem] md:w-[280px] md:flex-none"
@@ -378,11 +379,9 @@ export function ListToolbar<T extends RowData>({
         {/* Every list reads the same way: search on the left, in line with
             the first column, and the view controls gathered on the right
             beside Filter, so the toolbar has one rhythm from page to page. */}
-        <span className="flex-1 max-md:hidden" />
+        <ToolbarSpacer />
         {lead ? <PhoneToolbarRow>{lead}</PhoneToolbarRow> : null}
-        {lead && trailing ? (
-          <span aria-hidden className="mx-1 h-4 w-px bg-border max-md:hidden" />
-        ) : null}
+        {lead && trailing ? <ToolbarDivider /> : null}
         {fields?.length && onToggleField ? (
           <FieldsButton
             fields={fields}
@@ -392,7 +391,7 @@ export function ListToolbar<T extends RowData>({
         ) : null}
         {filter ? <ListFilterButton filter={filter} popover={popover} /> : null}
         {right}
-      </div>
+      </Toolbar>
       {filter ? <ListFilterChips filter={filter} popover={popover} /> : null}
     </>
   )

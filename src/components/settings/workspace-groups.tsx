@@ -2,7 +2,6 @@ import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -25,6 +24,7 @@ import {
 } from '#/lib/workspace-access'
 import type { WorkspaceGroup } from '#/lib/workspace-access'
 import { t } from '#/copy'
+import { CheckRow } from '#/components/settings/settings-page'
 
 const client = createDataClient()
 
@@ -190,23 +190,19 @@ export function WorkspaceGroups({
                   {t('settings.workspaceGroups.explicitMembers')}
                 </legend>
                 {people.map((p) => (
-                  <label
-                    className="flex items-center gap-2 text-body"
+                  <CheckRow
                     key={p.id}
-                  >
-                    <Checkbox
-                      checked={memberIds.has(p.id)}
-                      disabled={mutation.isPending}
-                      onCheckedChange={(checked) =>
-                        mutation.mutate({
-                          kind: 'member',
-                          userId: p.id,
-                          isMember: checked,
-                        })
-                      }
-                    />
-                    {p.name}
-                  </label>
+                    checked={memberIds.has(p.id)}
+                    disabled={mutation.isPending}
+                    onCheckedChange={(checked) =>
+                      mutation.mutate({
+                        kind: 'member',
+                        userId: p.id,
+                        isMember: checked,
+                      })
+                    }
+                    title={p.name}
+                  />
                 ))}
               </fieldset>
               {confirmDelete ? (

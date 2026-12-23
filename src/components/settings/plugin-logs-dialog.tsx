@@ -37,23 +37,23 @@ export function PluginRunEntry({ run }: { run: PluginRunLog }) {
             ? t('plugins.admin.logs.worked')
             : t('plugins.admin.logs.failed')}
         </Status>
-        <span className="font-mono text-sm text-fg">
+        <span className="font-mono text-body text-fg">
           {run.kind}
           {run.entry ? ` · ${run.entry}` : ''}
         </span>
-        <span className="ml-auto text-xs text-fg-muted tabular-nums">
+        <span className="ml-auto text-caption text-fg-muted tabular-nums">
           {formatRelativeTime(run.created_at)} · {took(run.duration_ms)}
         </span>
       </div>
       {run.error ? (
-        <p className="rounded-md bg-danger-subtle px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap text-danger">
+        <p className="rounded-md bg-danger-subtle px-3 py-2 font-mono text-caption break-words whitespace-pre-wrap text-danger">
           {run.error}
         </p>
       ) : null}
       {run.output.length > 0 ? (
         <pre
           aria-label={t('plugins.admin.logs.printed')}
-          className="max-h-48 overflow-auto rounded-md bg-surface-muted px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap text-fg-secondary"
+          className="max-h-48 overflow-auto rounded-md bg-surface-muted px-3 py-2 font-mono text-caption break-words whitespace-pre-wrap text-fg-secondary"
         >
           {run.output.join('\n')}
         </pre>

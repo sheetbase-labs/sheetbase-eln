@@ -8,7 +8,7 @@ import { SettingsBody } from '#/components/settings/settings-page'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -219,8 +219,10 @@ function watcherColumnsFor({
         if (!meta.param || !enabled) return null
 
         return (
-          <label className="flex items-center gap-2 text-label text-fg-muted">
-            {meta.param.label}
+          <Field
+            label={meta.param.label}
+            className="flex-row items-center gap-2 text-fg-muted"
+          >
             <Input
               type="number"
               className="h-6 w-20"
@@ -241,7 +243,7 @@ function watcherColumnsFor({
               }}
             />
             {meta.param.unit}
-          </label>
+          </Field>
         )
       },
     },

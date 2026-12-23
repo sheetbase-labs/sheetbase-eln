@@ -13,6 +13,8 @@ import {
   listChannels,
 } from '#/lib/extensions/outgoing-client'
 import type { ChannelWire } from '#/lib/extensions/outgoing-client'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Card } from '#/components/ui/card'
 
 export function PluginChannels() {
   const channels = useQuery({
@@ -28,9 +30,9 @@ export function PluginChannels() {
       aria-label={t('settings.notifications.channels.heading')}
       className="flex flex-col gap-3"
     >
-      <h2 className="m-0 text-body font-semibold text-fg">
+      <SectionHeading level="group">
         {t('settings.notifications.channels.heading')}
-      </h2>
+      </SectionHeading>
       {channels.data.map((channel) => (
         <ChannelCard
           key={`${channel.extensionKey}:${channel.channelId}`}
@@ -83,7 +85,10 @@ function ChannelCard({ channel }: { channel: ChannelWire }) {
     scope !== channel.mine.scope
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border-subtle p-3">
+    <Card
+      tone="plain"
+      className="flex flex-col gap-3 rounded-md border-border-subtle"
+    >
       <div className="flex flex-col gap-0.5">
         <span className="font-medium text-fg">{channel.title}</span>
         <span className="text-caption text-fg-muted">
@@ -173,6 +178,6 @@ function ChannelCard({ channel }: { channel: ChannelWire }) {
           })}
         </Notice>
       ) : null}
-    </div>
+    </Card>
   )
 }

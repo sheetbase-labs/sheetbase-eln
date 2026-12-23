@@ -4,7 +4,6 @@ import type { Dispatch, SetStateAction } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import {
@@ -27,6 +26,8 @@ import type {
 import { WEBHOOK_EVENT_OPTIONS } from '#/lib/event-catalogue'
 import { t } from '#/copy'
 import { CreationDialogFooter } from './creation-dialog-footer'
+import { CheckRow } from '#/components/settings/settings-page'
+import { Card } from '#/components/ui/card'
 
 const eventGroups = WEBHOOK_EVENT_OPTIONS.reduce<
   Array<{
@@ -276,41 +277,39 @@ function WebhookEvents({
       <span className="text-label font-medium">
         {t('settings.createWebhookDialog.events')}
       </span>
-      <label className="flex items-center gap-2 text-body">
-        <Checkbox
-          checked={allEvents}
-          onCheckedChange={(on) => onAllEvents(Boolean(on))}
-        />
-        {t('settings.createWebhookDialog.everythingSheetbaseSend')}
-      </label>
+      <CheckRow
+        checked={allEvents}
+        onCheckedChange={(on) => onAllEvents(Boolean(on))}
+        title={t('settings.createWebhookDialog.everythingSheetbaseSend')}
+      />
       {allEvents ? null : (
-        <div className="flex max-h-56 flex-col gap-2 overflow-y-auto rounded-md border border-border p-2">
+        <Card
+          tone="plain"
+          padding="none"
+          className="flex max-h-56 flex-col gap-2 overflow-y-auto rounded-md p-2"
+        >
           {eventGroups.map((group) => (
             <div key={group.name} className="flex flex-col gap-1">
               <span className="text-label font-medium text-fg-muted">
                 {group.name}
               </span>
               {group.options.map((option) => (
-                <label
+                <CheckRow
                   key={option.name}
-                  className="flex items-center gap-2 text-body"
-                >
-                  <Checkbox
-                    checked={selectedEvents.has(option.name)}
-                    onCheckedChange={(on) =>
-                      onEvents((current) =>
-                        on
-                          ? [...current, option.name]
-                          : current.filter((event) => event !== option.name),
-                      )
-                    }
-                  />
-                  {option.label}
-                </label>
+                  checked={selectedEvents.has(option.name)}
+                  onCheckedChange={(on) =>
+                    onEvents((current) =>
+                      on
+                        ? [...current, option.name]
+                        : current.filter((event) => event !== option.name),
+                    )
+                  }
+                  title={option.label}
+                />
               ))}
             </div>
           ))}
-        </div>
+        </Card>
       )}
     </div>
   )

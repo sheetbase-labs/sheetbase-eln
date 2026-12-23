@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useRouter, Link } from '@tanstack/react-router'
 
 import { Notice } from '#/components/ui/alert'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -112,12 +112,13 @@ export function SettingsLabSetup() {
       description={t('settings.labSetup.sectionHint')}
     >
       <div>
-        <a
-          href="/?setup=1"
+        <Link
+          to="/"
+          search={{ setup: true }}
           className={cn(buttonVariants({ variant: 'secondary' }))}
         >
           {t('settings.labSetup.sectionAction')}
-        </a>
+        </Link>
       </div>
     </Section>
   )

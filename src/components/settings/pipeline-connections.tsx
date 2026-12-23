@@ -45,6 +45,7 @@ import {
 import type { HpcSettings } from '#/lib/pipelines/remote/client'
 import type { JsonObject } from '#/lib/workspace-admin'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = createDataClient()
 
@@ -743,9 +744,9 @@ function SecretsEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="m-0 text-label font-semibold">
+      <SectionHeading as="h3" level="small">
         {t('features.pipelineConnections.settings.secrets')}
-      </h3>
+      </SectionHeading>
       <Muted>
         {connection.kind === 'hpc'
           ? t('features.pipelineConnections.settings.secretsHintHpc')

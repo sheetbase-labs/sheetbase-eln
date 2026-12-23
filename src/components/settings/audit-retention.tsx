@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { toast } from '#/components/ui/sonner'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import {
   Dialog,
   DialogBody,
@@ -162,8 +162,7 @@ export function RetentionDialog({
           description={t('settings.auditRetention.howLongAuditDescription')}
         />
         <DialogBody>
-          <label className="flex flex-col gap-1 text-label">
-            {t('settings.auditRetention.keepEntriesYears')}
+          <Field label={t('settings.auditRetention.keepEntriesYears')}>
             <Input
               type="number"
               min={1}
@@ -175,7 +174,7 @@ export function RetentionDialog({
               aria-invalid={!valid && value !== '' ? true : undefined}
               onChange={(e) => setYears(e.target.value)}
             />
-          </label>
+          </Field>
           <p className="m-0 text-label text-fg-muted">
             {t('settings.auditRetention.signedRecordsNever')}
           </p>

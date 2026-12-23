@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { toast } from '#/components/ui/sonner'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
 import { Muted } from '#/components/ui/layout'
@@ -163,8 +163,7 @@ export function TimestampsDialog({
         />
         <DialogBody>
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-label">
-              {t('settings.timestamps.authority')}
+            <Field label={t('settings.timestamps.authority')}>
               <Select
                 value={picked}
                 disabled={!canManage || settings.isLoading}
@@ -185,13 +184,16 @@ export function TimestampsDialog({
                   {t('settings.timestamps.custom')}
                 </option>
               </Select>
-            </label>
+            </Field>
             {picked === 'custom' ? (
-              <label
-                className="flex min-w-[240px] flex-1 flex-col gap-1 text-label"
-                title={t('settings.timestamps.addressHint')}
+              <Field
+                label={
+                  <span title={t('settings.timestamps.addressHint')}>
+                    {t('settings.timestamps.address')}
+                  </span>
+                }
+                className="min-w-[240px] flex-1"
               >
-                {t('settings.timestamps.address')}
                 <Input
                   type="url"
                   inputMode="url"
@@ -201,7 +203,7 @@ export function TimestampsDialog({
                   aria-invalid={!customReady ? true : undefined}
                   onChange={(e) => setUrl(e.target.value)}
                 />
-              </label>
+              </Field>
             ) : null}
             {canManage ? (
               <Button

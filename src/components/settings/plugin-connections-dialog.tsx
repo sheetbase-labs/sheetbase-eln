@@ -20,6 +20,7 @@ import {
 } from '#/lib/extensions/outgoing-client'
 import type { ConnectionWire } from '#/lib/extensions/outgoing-client'
 import { connectionNeedsSetup } from './plugin-status'
+import { Card } from '#/components/ui/card'
 
 export { connectionNeedsSetup } from './plugin-status'
 
@@ -136,9 +137,11 @@ function ConnectionForm({ connection }: { connection: ConnectionWire }) {
   const needs = connectionNeedsSetup(connection)
 
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
+      className="flex flex-col gap-3 rounded-md border-border-subtle"
       aria-label={connection.title}
-      className="flex flex-col gap-3 rounded-md border border-border-subtle p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
@@ -210,7 +213,7 @@ function ConnectionForm({ connection }: { connection: ConnectionWire }) {
       {connection.extensionKey === 'protocols-io' ? (
         <TestConnection busy={save.isPending} onResult={setCheck} />
       ) : null}
-    </section>
+    </Card>
   )
 }
 

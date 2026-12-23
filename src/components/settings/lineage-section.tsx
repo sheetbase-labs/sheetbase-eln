@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { ConfirmPrompt } from '#/components/ui/confirm-prompt'
 import { Notice } from '#/components/ui/alert'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, FieldRow, Input } from '#/components/ui/input'
 import { Muted, Section } from '#/components/ui/layout'
 import { TableBox } from '#/components/ui/table'
@@ -33,6 +32,7 @@ import {
 } from '#/lib/provenance/lineage-admin'
 import type { LineageTargetWire } from '#/lib/provenance/lineage-admin'
 import { t } from '#/copy'
+import { CheckRow } from '#/components/settings/settings-page'
 
 function useRefreshLineage(workspaceId: string) {
   const queryClient = useQueryClient()
@@ -475,13 +475,11 @@ function TargetDialog({
               onChange={(e) => setHeaderValue(e.target.value)}
             />
           </Field>
-          <label className="flex items-center gap-2 text-body">
-            <Checkbox
-              checked={enabled}
-              onCheckedChange={(on) => setEnabled(Boolean(on))}
-            />
-            {t('settings.lineage.sendingToggle')}
-          </label>
+          <CheckRow
+            checked={enabled}
+            onCheckedChange={(on) => setEnabled(Boolean(on))}
+            title={t('settings.lineage.sendingToggle')}
+          />
           <Muted>{t('settings.lineage.sendingToggleHint')}</Muted>
           {save.isError ? (
             <Notice tone="bad">{describeAdminError(save.error)}</Notice>

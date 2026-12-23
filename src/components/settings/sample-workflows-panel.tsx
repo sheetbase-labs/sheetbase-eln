@@ -8,14 +8,13 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { IconButton } from '#/components/ui/icon-button'
-import { Muted } from '#/components/ui/layout'
+import { Muted, Section, SectionLayout } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
-import { SettingsBody } from '#/components/settings/settings-page'
+import { SettingsBody, CheckRow } from '#/components/settings/settings-page'
 import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import { fetchSampleTypes } from '#/lib/release-rules'
@@ -42,6 +41,7 @@ import type {
   WorkflowSummary,
 } from '#/lib/sample-workflows'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 const defaultClient = createDataClient()
 
@@ -453,20 +453,17 @@ function EditorBody({
               onChange={(event) => patch({ description: event.target.value })}
             />
           </Field>
-          <label className="flex items-start gap-2 text-body md:col-span-2">
-            <Checkbox
-              checked={draft.autoEnrol}
-              onCheckedChange={(checked) => patch({ autoEnrol: checked })}
-            />
-            <span className="flex flex-col">
-              <span className="font-medium text-fg">
+          <CheckRow
+            checked={draft.autoEnrol}
+            onCheckedChange={(checked) => patch({ autoEnrol: checked })}
+            className="md:col-span-2"
+            title={
+              <span className="font-medium">
                 {t('settings.sampleWorkflows.startOnItsOwn')}
               </span>
-              <span className="text-label text-fg-muted">
-                {t('settings.sampleWorkflows.startOnItsOwnHint')}
-              </span>
-            </span>
-          </label>
+            }
+            body={t('settings.sampleWorkflows.startOnItsOwnHint')}
+          />
         </fieldset>
 
         <WorkflowSteps
@@ -609,28 +606,31 @@ function WorkflowSteps({
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <h2 className="m-0 text-section">
-          {t('settings.sampleWorkflows.stepsHeading')}
-        </h2>
-        <span className="flex-1" />
-        {canManage ? (
-          <Button icon="plus" onClick={onAdd}>
-            {t('settings.sampleWorkflows.addStep')}
-          </Button>
-        ) : null}
-      </div>
-      <TableBox>
-        <RegistryGrid
-          label={t('settings.sampleWorkflows.stepsHeading')}
-          rows={stages}
-          columns={columns}
-          getRowId={(stage) => stage.key}
-          rowSelection={selectedKey ? { [selectedKey]: true } : {}}
-          onRowClick={(stage) => onSelect(stage.key)}
-          sortable={false}
-        />
-      </TableBox>
+      <SectionLayout mode="stack">
+        <Section
+          title={t('settings.sampleWorkflows.stepsHeading')}
+          className="gap-4"
+          action={
+            canManage ? (
+              <Button icon="plus" onClick={onAdd}>
+                {t('settings.sampleWorkflows.addStep')}
+              </Button>
+            ) : null
+          }
+        >
+          <TableBox>
+            <RegistryGrid
+              label={t('settings.sampleWorkflows.stepsHeading')}
+              rows={stages}
+              columns={columns}
+              getRowId={(stage) => stage.key}
+              rowSelection={selectedKey ? { [selectedKey]: true } : {}}
+              onRowClick={(stage) => onSelect(stage.key)}
+              sortable={false}
+            />
+          </TableBox>
+        </Section>
+      </SectionLayout>
     </>
   )
 }
@@ -667,9 +667,14 @@ function StageEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="m-0 text-section">
-        {stage.name || t('settings.sampleWorkflows.unnamedStep')}
-      </h2>
+      <SectionLayout mode="stack">
+        <Section
+          title={stage.name || t('settings.sampleWorkflows.unnamedStep')}
+          className="gap-0"
+        >
+          {null}
+        </Section>
+      </SectionLayout>
       <fieldset
         disabled={!canManage}
         className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0"
@@ -698,20 +703,16 @@ function StageEditor({
             }
           />
         </Field>
-        <label className="flex items-start gap-2 text-body">
-          <Checkbox
-            checked={stage.final}
-            onCheckedChange={(checked) => onChange({ final: checked })}
-          />
-          <span className="flex flex-col">
-            <span className="font-medium text-fg">
+        <CheckRow
+          checked={stage.final}
+          onCheckedChange={(checked) => onChange({ final: checked })}
+          title={
+            <span className="font-medium">
               {t('settings.sampleWorkflows.finalStep')}
             </span>
-            <span className="text-label text-fg-muted">
-              {t('settings.sampleWorkflows.finalStepHint')}
-            </span>
-          </span>
-        </label>
+          }
+          body={t('settings.sampleWorkflows.finalStepHint')}
+        />
 
         {stage.final ? null : (
           <div className="flex flex-col gap-1.5">
@@ -722,22 +723,18 @@ function StageEditor({
               <Muted>{t('settings.sampleWorkflows.noOtherSteps')}</Muted>
             ) : null}
             {others.map((other) => (
-              <label
+              <CheckRow
                 key={other.key}
-                className="flex items-center gap-2 text-body"
-              >
-                <Checkbox
-                  checked={nextStages.has(other.key)}
-                  onCheckedChange={(checked) =>
-                    onChange({
-                      next: checked
-                        ? [...stage.next, other.key]
-                        : stage.next.filter((n) => n !== other.key),
-                    })
-                  }
-                />
-                {other.name || t('settings.sampleWorkflows.unnamedStep')}
-              </label>
+                checked={nextStages.has(other.key)}
+                onCheckedChange={(checked) =>
+                  onChange({
+                    next: checked
+                      ? [...stage.next, other.key]
+                      : stage.next.filter((n) => n !== other.key),
+                  })
+                }
+                title={other.name || t('settings.sampleWorkflows.unnamedStep')}
+              />
             ))}
           </div>
         )}
@@ -855,10 +852,7 @@ function WorkflowAutomations({
         <Muted>{t('settings.sampleWorkflows.noAutomations')}</Muted>
       ) : null}
       {drafts.map(({ id, action }) => (
-        <div
-          key={id}
-          className="flex flex-col gap-2 rounded-md border border-border p-3"
-        >
+        <Card tone="plain" className="flex flex-col gap-2 rounded-md" key={id}>
           <div className="flex items-end gap-2">
             <Field
               label={t('settings.sampleWorkflows.automation')}
@@ -974,7 +968,7 @@ function WorkflowAutomations({
               {validateAction(action)}
             </span>
           ) : null}
-        </div>
+        </Card>
       ))}
       <div>
         <Button

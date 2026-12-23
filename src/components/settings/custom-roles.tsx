@@ -29,6 +29,7 @@ import type { CustomRole, CustomRoleBase } from '#/lib/custom-roles'
 import { createDataClient } from '#/lib/data-client'
 import { describeAdminError } from '#/lib/workspace-admin'
 import { t } from '#/copy'
+import { Section } from '#/components/ui/layout'
 
 const client = createDataClient()
 
@@ -169,15 +170,17 @@ export function CustomRolesSection({
   ]
 
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-section">{t('settings.customRoles.title')}</h2>
-        {canEdit ? (
+    <Section
+      className="gap-2"
+      title={t('settings.customRoles.title')}
+      action={
+        canEdit ? (
           <Button size="sm" onClick={() => setDialog({ kind: 'create' })}>
             {t('settings.customRoles.new')}
           </Button>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
       <p className="m-0 text-label text-fg-muted">
         {t('settings.customRoles.help')}
       </p>
@@ -235,7 +238,7 @@ export function CustomRolesSection({
           onConfirm={() => remove.mutate(dialog.role.id)}
         />
       ) : null}
-    </section>
+    </Section>
   )
 }
 

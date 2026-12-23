@@ -9,7 +9,7 @@ import { Button } from '#/components/ui/button'
 import { LoadMore } from '#/components/ui/load-more'
 import { Notice } from '#/components/ui/alert'
 import { toast } from '#/components/ui/sonner'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
 import { Muted } from '#/components/ui/layout'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
@@ -43,6 +43,7 @@ import type { AuditSearch } from '#/lib/audit-filter'
 import { useScrollLoad } from '#/lib/use-scroll-load'
 import { useSettledValue } from '#/lib/settled-value'
 import { t } from '#/copy'
+import { Toolbar } from '#/components/ui/toolbar'
 
 export const Route = createFileRoute('/settings/workspace/audit')({
   validateSearch: (search): AuditSearch => ({
@@ -411,98 +412,105 @@ function AuditFilters({
   })
 
   return (
-    <div
-      role="toolbar"
-      className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 md:px-6"
-    >
-      <SearchableSelect
-        noun="operation"
-        aria-label={t('settings.audit.operationAria')}
-        size="sm"
-        value={filters.operation}
-        onValueChange={(value) => onChange({ ...filters, operation: value })}
-      >
-        <option value="">{t('settings.audit.operations')}</option>
-        {operations.map((o) => (
-          <option key={o} value={o}>
-            {operationLabel(o)}
-          </option>
-        ))}
-      </SearchableSelect>
-      <SearchableSelect
-        noun="member"
-        aria-label={t('settings.audit.actor')}
-        size="sm"
-        value={filters.actorUserId}
-        onValueChange={(value) => onChange({ ...filters, actorUserId: value })}
-      >
-        <option value="">{t('settings.audit.anyone')}</option>
-        {(members.data ?? []).map((m) => (
-          <option key={m.userId} value={m.userId}>
-            {memberNames.userLabel(m.userId)}
-          </option>
-        ))}
-      </SearchableSelect>
-      <SearchableSelect
-        noun="project"
-        aria-label={t('settings.audit.project')}
-        size="sm"
-        value={filters.projectId}
-        onValueChange={(value) => onChange({ ...filters, projectId: value })}
-      >
-        <option value="">{t('settings.audit.projects3')}</option>
-        {(projectList.data ?? []).map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.title}
-          </option>
-        ))}
-      </SearchableSelect>
-      <label className="block w-[240px]">
-        <span className="sr-only">{t('settings.audit.searchAuditLog')}</span>
-        <Input
-          type="search"
-          value={term}
-          onChange={(e) => onTermChange(e.target.value)}
-          placeholder={t('settings.audit.searchOperationEntityPlaceholder')}
-          className="h-[26px] text-label"
-        />
-      </label>
-      <span className="flex items-center gap-1.5 text-label text-fg-muted">
-        {t('settings.audit.from')}
-        <DateField
-          label={t('settings.audit.from')}
-          value={urlSearch.from}
-          max={urlSearch.to}
-          onChange={(day) => setUrl({ from: parseSearchDay(day) })}
-        />
-      </span>
-      <span className="flex items-center gap-1.5 text-label text-fg-muted">
-        {t('settings.audit.to')}
-        <DateField
-          label={t('settings.audit.to')}
-          value={urlSearch.to}
-          min={urlSearch.from}
-          onChange={(day) => setUrl({ to: parseSearchDay(day) })}
-        />
-      </span>
-      {urlSearch.record ? (
-        <span className="flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2 py-0.5 text-label">
-          {t('settings.audit.record')}
-          <span className="mono">{recordLabel(urlSearch.record)}</span>
-          <Button
-            size="sm"
-            variant="quiet"
-            aria-label={t('settings.audit.clearRecordFilterAria')}
-            onClick={() => setUrl({ record: undefined })}
-          >
-            {t('common.actions.clear')}
-          </Button>
+    <div role="toolbar">
+      <Toolbar className="gap-2 border-border max-md:flex-wrap">
+        <SearchableSelect
+          noun="operation"
+          aria-label={t('settings.audit.operationAria')}
+          size="sm"
+          value={filters.operation}
+          onValueChange={(value) => onChange({ ...filters, operation: value })}
+        >
+          <option value="">{t('settings.audit.operations')}</option>
+          {operations.map((o) => (
+            <option key={o} value={o}>
+              {operationLabel(o)}
+            </option>
+          ))}
+        </SearchableSelect>
+        <SearchableSelect
+          noun="member"
+          aria-label={t('settings.audit.actor')}
+          size="sm"
+          value={filters.actorUserId}
+          onValueChange={(value) =>
+            onChange({ ...filters, actorUserId: value })
+          }
+        >
+          <option value="">{t('settings.audit.anyone')}</option>
+          {(members.data ?? []).map((m) => (
+            <option key={m.userId} value={m.userId}>
+              {memberNames.userLabel(m.userId)}
+            </option>
+          ))}
+        </SearchableSelect>
+        <SearchableSelect
+          noun="project"
+          aria-label={t('settings.audit.project')}
+          size="sm"
+          value={filters.projectId}
+          onValueChange={(value) => onChange({ ...filters, projectId: value })}
+        >
+          <option value="">{t('settings.audit.projects3')}</option>
+          {(projectList.data ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.title}
+            </option>
+          ))}
+        </SearchableSelect>
+        <Field
+          label={
+            <span className="sr-only">
+              {t('settings.audit.searchAuditLog')}
+            </span>
+          }
+          className="w-[240px]"
+        >
+          <Input
+            type="search"
+            value={term}
+            onChange={(e) => onTermChange(e.target.value)}
+            placeholder={t('settings.audit.searchOperationEntityPlaceholder')}
+            className="h-[26px] text-label"
+          />
+        </Field>
+        <span className="flex items-center gap-1.5 text-label text-fg-muted">
+          {t('settings.audit.from')}
+          <DateField
+            label={t('settings.audit.from')}
+            value={urlSearch.from}
+            max={urlSearch.to}
+            onChange={(day) => setUrl({ from: parseSearchDay(day) })}
+          />
         </span>
-      ) : null}
-      <span className="flex-1" />
-      <span className="num whitespace-nowrap text-label text-fg-muted">
-        {countLabel}
-      </span>
+        <span className="flex items-center gap-1.5 text-label text-fg-muted">
+          {t('settings.audit.to')}
+          <DateField
+            label={t('settings.audit.to')}
+            value={urlSearch.to}
+            min={urlSearch.from}
+            onChange={(day) => setUrl({ to: parseSearchDay(day) })}
+          />
+        </span>
+        {urlSearch.record ? (
+          <span className="flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2 py-0.5 text-label">
+            {t('settings.audit.record')}
+            <span className="mono">{recordLabel(urlSearch.record)}</span>
+            <Button
+              size="sm"
+              variant="quiet"
+              aria-label={t('settings.audit.clearRecordFilterAria')}
+              onClick={() => setUrl({ record: undefined })}
+            >
+              {t('common.actions.clear')}
+            </Button>
+          </span>
+        ) : null}
+        <span className="flex-1" />
+        <span className="num whitespace-nowrap text-label text-fg-muted">
+          {countLabel}
+        </span>
+      </Toolbar>
     </div>
   )
 }
@@ -668,7 +676,7 @@ function auditColumns({
             to="/settings/workspace/audit"
             search={{ ...search, record: r.recordId }}
             title={t('settings.audit.showOnlyRecord')}
-            className="mono text-[11px]"
+            className="mono text-caption"
           >
             {recordLabel(r.recordId)}
           </Link>

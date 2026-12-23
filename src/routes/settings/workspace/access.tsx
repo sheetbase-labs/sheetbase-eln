@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field } from '#/components/ui/input'
@@ -29,6 +28,7 @@ import { toast } from '#/components/ui/sonner'
 import {
   SettingsBody,
   SettingsHeader,
+  CheckRow,
 } from '#/components/settings/settings-page'
 import { DataAccessRoles } from '#/components/settings/data-access-roles'
 import { createDataClient } from '#/lib/data-client'
@@ -286,8 +286,10 @@ function Access() {
         {t('settings.access.whoOpenEach')}
       </SettingsHeader>
       <div className="flex gap-3 border-y border-border-subtle px-4 py-2 md:px-6">
-        <label className="text-label">
-          {t('settings.access.project')}
+        <Field
+          label={t('settings.access.project')}
+          className="flex-row items-center"
+        >
           <SearchableSelect
             noun="project"
             aria-label={t('settings.access.filterProjectAria')}
@@ -302,9 +304,11 @@ function Access() {
               </option>
             ))}
           </SearchableSelect>
-        </label>
-        <label className="text-label">
-          {t('settings.access.group')}
+        </Field>
+        <Field
+          label={t('settings.access.group')}
+          className="flex-row items-center"
+        >
           <SearchableSelect
             noun="group"
             aria-label={t('settings.access.filterGroupAria')}
@@ -319,7 +323,7 @@ function Access() {
               </option>
             ))}
           </SearchableSelect>
-        </label>
+        </Field>
       </div>
       <AccessProjects
         rules={access.rules}
@@ -618,10 +622,7 @@ function QaDefault({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="flex flex-col gap-1 text-label">
-        <span className="font-medium text-fg">
-          {t('settings.access.qaGroupView')}
-        </span>
+      <Field label={t('settings.access.qaGroupView')}>
         <PickerSelect
           noun="group"
           aria-label={t('settings.access.qaGroupView')}
@@ -631,7 +632,7 @@ function QaDefault({
           clearLabel={t('settings.access.group2')}
           options={groups.map((g) => ({ id: g.id, label: g.name }))}
         />
-      </label>
+      </Field>
       <Muted>
         {defaults.isError
           ? t('settings.access.currentDefaultCould')
@@ -739,15 +740,14 @@ function RuleDialog({
               label: t('settings.access.manageProjectAccess'),
             } as const,
           ].map((c) => (
-            <label key={c.key} className="flex items-center gap-2 text-body">
-              <Checkbox
-                checked={flags[c.key]}
-                onCheckedChange={(checked) =>
-                  setFlags({ ...flags, [c.key]: checked })
-                }
-              />
-              {c.label}
-            </label>
+            <CheckRow
+              key={c.key}
+              checked={flags[c.key]}
+              onCheckedChange={(checked) =>
+                setFlags({ ...flags, [c.key]: checked })
+              }
+              title={c.label}
+            />
           ))}
           <Muted>{t('settings.access.editReviewInclude')}</Muted>
         </DialogBody>

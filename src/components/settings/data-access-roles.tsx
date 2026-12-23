@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 
-import { Checkbox } from '#/components/ui/checkbox'
 import { Muted, Section } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
 import {
@@ -14,6 +13,7 @@ import {
   updateDataAccessRoles,
 } from '#/lib/data-access'
 import { t } from '#/copy'
+import { CheckRow } from '#/components/settings/settings-page'
 
 export function DataAccessRoles({
   workspaceId,
@@ -75,21 +75,20 @@ export function DataAccessRoles({
           {t('settings.dataAccessRoles.rolesDataAccess')}
         </legend>
         {DATA_ACCESS_ROLE_OPTIONS.map(({ role, label }) => (
-          <label key={role} className="flex items-center gap-2 text-body">
-            <Checkbox
-              checked={
-                ALWAYS_DATA_ACCESS_ROLES.includes(role) || roles.includes(role)
-              }
-              onCheckedChange={(checked) => toggle(role, checked === true)}
-              disabled={
-                !canManage ||
-                query.isPending ||
-                save.isPending ||
-                ALWAYS_DATA_ACCESS_ROLES.includes(role)
-              }
-            />
-            {label}
-          </label>
+          <CheckRow
+            key={role}
+            checked={
+              ALWAYS_DATA_ACCESS_ROLES.includes(role) || roles.includes(role)
+            }
+            disabled={
+              !canManage ||
+              query.isPending ||
+              save.isPending ||
+              ALWAYS_DATA_ACCESS_ROLES.includes(role)
+            }
+            onCheckedChange={(checked) => toggle(role, checked === true)}
+            title={label}
+          />
         ))}
       </fieldset>
       {query.isError ? (

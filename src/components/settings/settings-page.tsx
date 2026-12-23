@@ -1,12 +1,12 @@
 import { cn } from '#/lib/utils'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { t } from '#/copy'
 import { usePhone } from '#/lib/use-phone'
 import {
   MoreListActions,
   PHONE_FOLD_ACTIONS,
 } from '#/components/inventory/list'
+import { Checkbox } from '#/components/ui/checkbox'
 
 export function SettingsHeader({
   title,
@@ -47,7 +47,7 @@ export function SettingsHeader({
       >
         <h1
           className={cn(
-            'text-title max-md:text-[18px] max-md:leading-6',
+            'text-title max-md:text-section',
             phoneActions === 'fold' && 'max-md:min-w-0 max-md:truncate',
           )}
         >
@@ -108,9 +108,11 @@ export function CheckRow({
   onCheckedChange,
   disabled,
   className,
+  'aria-label': ariaLabel,
 }: {
   title: React.ReactNode
   body?: React.ReactNode
+  'aria-label'?: string
   checked: boolean
   onCheckedChange: (v: boolean) => void
   disabled?: boolean
@@ -125,6 +127,7 @@ export function CheckRow({
       )}
     >
       <Checkbox
+        aria-label={ariaLabel}
         checked={checked}
         onCheckedChange={(v) => onCheckedChange(v)}
         disabled={disabled}

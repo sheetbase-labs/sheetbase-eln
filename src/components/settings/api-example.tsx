@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 
 import { CopyButton } from '#/components/ui/copy-button'
-import { Section } from '#/components/ui/layout'
+import { Section, DescriptionList } from '#/components/ui/layout'
 import { rich, t } from '#/copy'
 import { apiExampleCommand } from './api-example-data'
+import { Card } from '#/components/ui/card'
 
 export { apiExampleCommand } from './api-example-data'
 
@@ -23,29 +24,30 @@ export function ApiExample() {
         ),
       })}
     >
-      <dl className="m-0 grid gap-x-8 gap-y-2 text-label sm:grid-cols-2">
-        <div>
-          <dt className="text-fg-muted">
-            {t('settings.apiExample.restProxy')}
-          </dt>
-          <dd className="m-0 mt-0.5">
-            <code>{t('settings.apiExample.apiDb', { table: '{table}' })}</code>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-fg-muted">
-            {t('settings.apiExample.mcpServer')}
-          </dt>
-          <dd className="m-0 mt-0.5">
-            <code>{t('settings.apiExample.postApiMcp')}</code>
-            {t('settings.apiExample.jsonRpc')}
-          </dd>
-        </div>
-      </dl>
+      <DescriptionList
+        labelWidth={112}
+        items={[
+          [
+            t('settings.apiExample.restProxy'),
+            <code>{t('settings.apiExample.apiDb', { table: '{table}' })}</code>,
+          ],
+          [
+            t('settings.apiExample.mcpServer'),
+            <>
+              <code>{t('settings.apiExample.postApiMcp')}</code>
+              {t('settings.apiExample.jsonRpc')}
+            </>,
+          ],
+        ]}
+      />
       <div className="relative">
-        <pre className="m-0 overflow-auto rounded-md border border-border-subtle bg-surface-muted p-3 pr-20 text-label">
+        <Card
+          render={<pre />}
+          tone="muted"
+          className="m-0 overflow-auto rounded-md border-border-subtle pr-20 text-label"
+        >
           <code>{command}</code>
-        </pre>
+        </Card>
         <CopyButton
           value={command}
           aria-label={t('settings.apiExample.copyExampleRequestAria')}

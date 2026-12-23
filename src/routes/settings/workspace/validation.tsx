@@ -33,6 +33,7 @@ import {
 } from '#/lib/validation/client'
 import type { CheckStatus } from '#/lib/validation/types'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/settings/workspace/validation')({
   component: Validation,
@@ -302,9 +303,9 @@ function ValidationEvidence({
 
       {latest ? (
         <section className="flex min-w-0 flex-col gap-2">
-          <h2 className="text-heading">
+          <SectionHeading level="group">
             {t('settings.validation.resultsTitle')}
-          </h2>
+          </SectionHeading>
           <Muted>
             {t('settings.validation.lastRun')}:{' '}
             {formatDate(latest.finished_at, { time: true })} ·{' '}
@@ -330,9 +331,9 @@ function ValidationEvidence({
 
       {runs && runs.length > 1 ? (
         <section className="flex min-w-0 flex-col gap-2">
-          <h2 className="text-heading">
+          <SectionHeading level="group">
             {t('settings.validation.historyTitle')}
-          </h2>
+          </SectionHeading>
           <TableBox>
             <RegistryGrid
               label={t('settings.validation.historyTitle')}
@@ -346,7 +347,9 @@ function ValidationEvidence({
       ) : null}
 
       <section className="flex min-w-0 flex-col gap-2">
-        <h2 className="text-heading">{t('settings.validation.traceTitle')}</h2>
+        <SectionHeading level="group">
+          {t('settings.validation.traceTitle')}
+        </SectionHeading>
         <Muted>{t('settings.validation.traceHint')}</Muted>
         <TableBox>
           <RegistryGrid

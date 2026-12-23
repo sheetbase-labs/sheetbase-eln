@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -23,7 +22,7 @@ import {
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
-import { Muted, Section } from '#/components/ui/layout'
+import { Muted, Section, DescriptionList } from '#/components/ui/layout'
 import { Secret } from '#/components/ui/secret'
 import { Status } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
@@ -35,6 +34,8 @@ import { getDisplayTimeZone } from '#/lib/display-time-zone'
 import { formatDate } from '#/lib/workspace-admin'
 import { rich, t } from '#/copy'
 import { dateTimeFormat } from '#/lib/intl-cache'
+import { CheckRow } from '#/components/settings/settings-page'
+import { Card } from '#/components/ui/card'
 
 function formatCredentialDate(timestamp: string | null | undefined): string {
   if (!timestamp) return t('settings.credentials.never')
@@ -517,10 +518,7 @@ function CredentialRows({
           const state = stateFor(row)
 
           return (
-            <div
-              key={row.id}
-              className="flex flex-col gap-3 rounded-md border border-border bg-surface p-3"
-            >
+            <Card className="flex flex-col gap-3 rounded-md" key={row.id}>
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="m-0 break-words font-medium">{row.name}</p>
@@ -530,40 +528,41 @@ function CredentialRows({
                 </div>
                 <Status tone={state.tone}>{state.label}</Status>
               </div>
-              <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-label">
-                <dt className="text-fg-muted">
-                  {t('settings.credentials.scopes')}
-                </dt>
-                <dd className="m-0">
-                  <ScopeSummary scopes={row.scopes} />
-                </dd>
-                <dt className="text-fg-muted">
-                  {t('settings.credentials.created')}
-                </dt>
-                <dd className="m-0" title={formatDate(row.createdAt)}>
-                  {formatCredentialDate(row.createdAt)}
-                </dd>
-                <dt className="text-fg-muted">
-                  {t('settings.credentials.lastUsed')}
-                </dt>
-                <dd
-                  className="m-0"
-                  title={
-                    row.lastUsedAt ? formatDate(row.lastUsedAt) : undefined
-                  }
-                >
-                  {formatCredentialDate(row.lastUsedAt)}
-                </dd>
-                <dt className="text-fg-muted">
-                  {t('settings.credentials.expires')}
-                </dt>
-                <dd
-                  className="m-0"
-                  title={row.expiresAt ? formatDate(row.expiresAt) : undefined}
-                >
-                  {formatCredentialDate(row.expiresAt)}
-                </dd>
-              </dl>
+              <DescriptionList
+                labelWidth={72}
+                items={[
+                  [
+                    t('settings.credentials.scopes'),
+                    <ScopeSummary scopes={row.scopes} />,
+                  ],
+                  [
+                    t('settings.credentials.created'),
+                    <span title={formatDate(row.createdAt)}>
+                      {formatCredentialDate(row.createdAt)}
+                    </span>,
+                  ],
+                  [
+                    t('settings.credentials.lastUsed'),
+                    <span
+                      title={
+                        row.lastUsedAt ? formatDate(row.lastUsedAt) : undefined
+                      }
+                    >
+                      {formatCredentialDate(row.lastUsedAt)}
+                    </span>,
+                  ],
+                  [
+                    t('settings.credentials.expires'),
+                    <span
+                      title={
+                        row.expiresAt ? formatDate(row.expiresAt) : undefined
+                      }
+                    >
+                      {formatCredentialDate(row.expiresAt)}
+                    </span>,
+                  ],
+                ]}
+              />
               <div className="flex gap-2">
                 <Button
                   size="sm"
@@ -583,7 +582,7 @@ function CredentialRows({
                   {t('settings.credentials.revoke')}
                 </Button>
               </div>
-            </div>
+            </Card>
           )
         })}
       </div>
@@ -738,17 +737,13 @@ function CredentialCreateForm({
                       </p>
                       <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                         {group.scopes.map((scope) => (
-                          <label
+                          <CheckRow
                             key={scope}
-                            className="flex items-center gap-2 text-body"
-                          >
-                            <Checkbox
-                              aria-label={scope}
-                              checked={selected.has(scope)}
-                              onCheckedChange={() => onToggle(scope)}
-                            />
-                            <code className="text-label">{scope}</code>
-                          </label>
+                            aria-label={scope}
+                            checked={selected.has(scope)}
+                            onCheckedChange={() => onToggle(scope)}
+                            title={<code className="text-label">{scope}</code>}
+                          />
                         ))}
                       </div>
                     </div>

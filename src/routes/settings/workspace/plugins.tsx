@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { IconButton } from '#/components/ui/icon-button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -53,6 +52,7 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import {
   SettingsBody,
   SettingsHeader,
+  CheckRow,
 } from '#/components/settings/settings-page'
 import { t } from '#/copy'
 import { createDataClient } from '#/lib/data-client'
@@ -80,6 +80,7 @@ import type { ExtensionAddDetail } from '#/lib/extensions/runner-points'
 import type { PluginCheckResult } from '#/lib/extensions/install.server'
 import type { ExtensionRunnerPoint } from '#/lib/extensions/points'
 import { EXTENSION_SWITCH_POINTS } from '#/lib/extensions/points'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/settings/workspace/plugins')({
   component: Plugins,
@@ -481,24 +482,26 @@ function pluginColumns({
                 .join('\n')
 
               return (
-                <label
+                <CheckRow
                   key={group.point}
-                  className="flex items-center gap-2 text-body text-fg"
-                  title={`${t(`plugins.admin.pointHint.${group.point}`)}\n${items}`}
-                >
-                  <Checkbox
-                    checked={!disabledPoints.has(group.point)}
-                    disabled={busy}
-                    aria-label={t('plugins.admin.pointSwitch', {
-                      point: label,
-                      name: install.name,
-                    })}
-                    onCheckedChange={(next) =>
-                      onPoint(install, group.point, next === true)
-                    }
-                  />
-                  <span className="font-medium">{label}</span>
-                </label>
+                  aria-label={t('plugins.admin.pointSwitch', {
+                    point: label,
+                    name: install.name,
+                  })}
+                  checked={!disabledPoints.has(group.point)}
+                  disabled={busy}
+                  onCheckedChange={(next) =>
+                    onPoint(install, group.point, next === true)
+                  }
+                  title={
+                    <span
+                      className="font-medium"
+                      title={`${t(`plugins.admin.pointHint.${group.point}`)}\n${items}`}
+                    >
+                      {label}
+                    </span>
+                  }
+                />
               )
             })}
           </span>
@@ -770,13 +773,11 @@ function InstallDialog({
                   size: formatSize(plugin.size),
                 })}
               </p>
-              <label className="flex items-start gap-2 text-body text-fg">
-                <Checkbox
-                  checked={trusted}
-                  onCheckedChange={(next) => setTrusted(next === true)}
-                />
-                <span>{t('plugins.admin.install.trust')}</span>
-              </label>
+              <CheckRow
+                checked={trusted}
+                onCheckedChange={(next) => setTrusted(next === true)}
+                title={t('plugins.admin.install.trust')}
+              />
             </div>
           ) : null}
         </DialogBody>
@@ -852,9 +853,9 @@ function usePluginConfiguration({
 function PluginContributions({ adds }: Pick<PluginCheckResult, 'adds'>) {
   return (
     <section aria-labelledby="plugin-adds">
-      <h3 id="plugin-adds" className="text-body font-medium text-fg">
+      <SectionHeading as="h3" level="small" id="plugin-adds">
         {t('plugins.admin.install.adds')}
-      </h3>
+      </SectionHeading>
       {adds.length === 0 ? (
         <p className="text-body text-fg-muted">
           {t('plugins.admin.install.addsNothing')}
@@ -935,9 +936,9 @@ function PluginPackageSummary({ plugin }: { plugin: PluginCheckResult }) {
 function PluginPermissions({ plugin }: { plugin: PluginCheckResult }) {
   return (
     <section aria-labelledby="plugin-asks">
-      <h3 id="plugin-asks" className="text-body font-medium text-fg">
+      <SectionHeading as="h3" level="small" id="plugin-asks">
         {t('plugins.admin.install.asks')}
-      </h3>
+      </SectionHeading>
       <ul className="mt-1 list-disc pl-5 text-body text-fg-muted">
         <li>{t('plugins.admin.install.asksCode')}</li>
         {plugin.hasUi ? <li>{t('plugins.admin.install.asksUi')}</li> : null}

@@ -11,7 +11,6 @@ import {
   CollapsibleTrigger,
 } from '#/components/ui/collapsible'
 import { Status } from '#/components/ui/status'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -34,6 +33,7 @@ import { returnLabel } from '#/lib/return-to'
 import {
   SettingsBody,
   SettingsHeader,
+  CheckRow,
 } from '#/components/settings/settings-page'
 import { canManageSettings } from '#/lib/settings-access'
 import {
@@ -568,13 +568,11 @@ function SignatureCertificationForm({
       <p className="m-0 rounded-md bg-surface-muted px-3 py-2.5 text-body leading-[19px]">
         {statement.text}
       </p>
-      <label className="flex cursor-pointer items-center gap-2 text-body">
-        <Checkbox
-          checked={agreed}
-          onCheckedChange={(v) => setAgreed(Boolean(v))}
-        />
-        {t('settings.mySignature.iReadAgree')}
-      </label>
+      <CheckRow
+        checked={agreed}
+        onCheckedChange={(v) => setAgreed(Boolean(v))}
+        title={t('settings.mySignature.iReadAgree')}
+      />
       <Field
         label={t('settings.mySignature.enterSigningPassword')}
         hint={t('settings.mySignature.useLocalSigningHint')}
@@ -771,18 +769,16 @@ function CredentialEnrollment({
           <Muted>
             {t('settings.mySignature.freshIndependentVerification')}
           </Muted>
-          <label className="flex items-center gap-2 text-body">
-            <Checkbox
-              checked={recovering}
-              onCheckedChange={(value) => {
-                setRecovering(Boolean(value))
-                setMessage(null)
-                setPassword('')
-                setSecret('')
-              }}
-            />
-            {t('settings.mySignature.recoverExistingCredential')}
-          </label>
+          <CheckRow
+            checked={recovering}
+            onCheckedChange={(value) => {
+              setRecovering(Boolean(value))
+              setMessage(null)
+              setPassword('')
+              setSecret('')
+            }}
+            title={t('settings.mySignature.recoverExistingCredential')}
+          />
           <Button
             className="self-start"
             disabled={

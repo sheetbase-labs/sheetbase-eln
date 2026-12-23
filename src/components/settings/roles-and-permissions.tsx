@@ -28,6 +28,7 @@ import type {
 import { describeAdminError } from '#/lib/workspace-admin'
 import { CustomRolesSection } from './custom-roles'
 import { t } from '#/copy'
+import { Section, SectionLayout } from '#/components/ui/layout'
 
 const dataClient = createDataClient()
 
@@ -299,76 +300,78 @@ export function RolesAndPermissions({
   ]
 
   return (
-    <div className="flex flex-col gap-6 px-4 py-5 md:px-6">
-      <section className="flex flex-col gap-2">
-        <h2 className="text-section">
-          {t('settings.rolesAndPermissions.whatEachRole')}
-        </h2>
-        <TableBox>
-          <RegistryGrid
-            label={t('settings.rolesAndPermissions.rolesTable')}
-            rows={ROLE_ROWS.map((r) => ({ id: r.key, ...r }))}
-            columns={roleColumns}
-            getRowId={(r) => r.id}
-            selectable={false}
-          />
-        </TableBox>
-      </section>
+    <SectionLayout mode="stack">
+      <div className="flex flex-col gap-6 px-4 py-5 md:px-6">
+        <Section
+          className="gap-2"
+          title={t('settings.rolesAndPermissions.whatEachRole')}
+        >
+          <TableBox>
+            <RegistryGrid
+              label={t('settings.rolesAndPermissions.rolesTable')}
+              rows={ROLE_ROWS.map((r) => ({ id: r.key, ...r }))}
+              columns={roleColumns}
+              getRowId={(r) => r.id}
+              selectable={false}
+            />
+          </TableBox>
+        </Section>
 
-      <CustomRolesSection
-        workspaceId={workspaceId}
-        canEdit={canEdit}
-        onChanged={() =>
-          queryClient.invalidateQueries({ queryKey: queryKey(workspaceId) })
-        }
-      />
+        <CustomRolesSection
+          workspaceId={workspaceId}
+          canEdit={canEdit}
+          onChanged={() =>
+            queryClient.invalidateQueries({ queryKey: queryKey(workspaceId) })
+          }
+        />
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-section">
-          {t('settings.rolesAndPermissions.whoOpenEach')}
-        </h2>
-        <p className="m-0 text-label text-fg-muted">
-          {canEdit
-            ? t('settings.rolesAndPermissions.chooseWhatEach')
-            : t('settings.rolesAndPermissions.onlyWorkspaceAdmin')}
-        </p>
-        {save.isError ? (
-          <Notice tone="bad">{describeAdminError(save.error)}</Notice>
-        ) : null}
-        <TableBox>
-          <RegistryGrid
-            label={t('settings.rolesAndPermissions.settingsAccessRole')}
-            rows={SETTINGS_AREAS.map((area) => ({ id: area, area }))}
-            columns={areaColumns}
-            fit={false}
-            getRowId={(r) => r.id}
-            selectable={false}
-          />
-        </TableBox>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-section">
-          {t('settings.rolesAndPermissions.whatPeopleCanDo')}
-        </h2>
-        <p className="m-0 text-label text-fg-muted">
-          {canEdit
-            ? t('settings.rolesAndPermissions.workHelp')
-            : t('settings.rolesAndPermissions.onlyWorkspaceAdmin')}
-        </p>
-        <TableBox>
-          <RegistryGrid
-            label={t('settings.rolesAndPermissions.workAccessRole')}
-            rows={WORK_PERMISSIONS.map((permission) => ({
-              id: permission,
-              permission,
-            }))}
-            columns={workColumns}
-            fit={false}
-            getRowId={(r) => r.id}
-            selectable={false}
-          />
-        </TableBox>
-      </section>
-    </div>
+        <Section
+          className="gap-2"
+          title={t('settings.rolesAndPermissions.whoOpenEach')}
+        >
+          <p className="m-0 text-label text-fg-muted">
+            {canEdit
+              ? t('settings.rolesAndPermissions.chooseWhatEach')
+              : t('settings.rolesAndPermissions.onlyWorkspaceAdmin')}
+          </p>
+          {save.isError ? (
+            <Notice tone="bad">{describeAdminError(save.error)}</Notice>
+          ) : null}
+          <TableBox>
+            <RegistryGrid
+              label={t('settings.rolesAndPermissions.settingsAccessRole')}
+              rows={SETTINGS_AREAS.map((area) => ({ id: area, area }))}
+              columns={areaColumns}
+              fit={false}
+              getRowId={(r) => r.id}
+              selectable={false}
+            />
+          </TableBox>
+        </Section>
+        <Section
+          className="gap-2"
+          title={t('settings.rolesAndPermissions.whatPeopleCanDo')}
+        >
+          <p className="m-0 text-label text-fg-muted">
+            {canEdit
+              ? t('settings.rolesAndPermissions.workHelp')
+              : t('settings.rolesAndPermissions.onlyWorkspaceAdmin')}
+          </p>
+          <TableBox>
+            <RegistryGrid
+              label={t('settings.rolesAndPermissions.workAccessRole')}
+              rows={WORK_PERMISSIONS.map((permission) => ({
+                id: permission,
+                permission,
+              }))}
+              columns={workColumns}
+              fit={false}
+              getRowId={(r) => r.id}
+              selectable={false}
+            />
+          </TableBox>
+        </Section>
+      </div>
+    </SectionLayout>
   )
 }

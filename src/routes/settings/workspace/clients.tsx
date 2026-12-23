@@ -7,7 +7,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, FieldRow, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { Muted, Section } from '#/components/ui/layout'
@@ -28,6 +27,7 @@ import { WorkspaceAdminRefusal } from './-admin-refusal'
 import {
   SettingsBody,
   SettingsHeader,
+  CheckRow,
 } from '#/components/settings/settings-page'
 import { createDataClient } from '#/lib/data-client'
 import { formatPortalDay } from '#/lib/client-portal'
@@ -48,6 +48,7 @@ import {
   validClientName,
 } from '#/lib/client-sharing'
 import { canManageSettings } from '#/lib/settings-access'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/settings/workspace/clients')({
   component: ClientsSettings,
@@ -145,13 +146,12 @@ function ClientsSettings() {
                 </Select>
               </Field>
               <ClientActions workspaceId={workspaceId} client={selected} />
-              <label className="flex items-center gap-2 pb-2 text-label">
-                <Checkbox
-                  checked={showArchived}
-                  onCheckedChange={(checked) => setShowArchived(checked)}
-                />
-                {t('settings.clients.showArchived')}
-              </label>
+              <CheckRow
+                checked={showArchived}
+                onCheckedChange={(checked) => setShowArchived(checked)}
+                className="pb-2 text-label"
+                title={t('settings.clients.showArchived')}
+              />
             </FieldRow>
             <ClientSharingPanel
               workspaceId={workspaceId}
@@ -605,9 +605,9 @@ function ClientPreview({
           aria-label={t('settings.clients.clientPortalPreviewAria')}
         >
           <div className="flex flex-col gap-1.5">
-            <h3 className="m-0 text-label font-semibold">
+            <SectionHeading as="h3" level="small">
               {t('settings.clients.projects')}
-            </h3>
+            </SectionHeading>
             {projects.length === 0 ? (
               <Muted>{t('settings.clients.projectSharesAutomatically')}</Muted>
             ) : (
@@ -630,9 +630,9 @@ function ClientPreview({
             )}
           </div>
           <div className="flex flex-col gap-1.5">
-            <h3 className="m-0 text-label font-semibold">
+            <SectionHeading as="h3" level="small">
               {t('settings.clients.approvedRecords')}
-            </h3>
+            </SectionHeading>
             {records.length === 0 ? (
               <Muted>{t('settings.clients.clientWouldSee')}</Muted>
             ) : (

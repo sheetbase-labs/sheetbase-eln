@@ -8,7 +8,7 @@ import { Button } from '#/components/ui/button'
 import { CheckRow, SettingsBody } from '#/components/settings/settings-page'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
-import { Muted } from '#/components/ui/layout'
+import { Muted, Section, SectionLayout } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
@@ -267,10 +267,16 @@ function TemplateForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="m-0 text-section">
-        {template?.name ?? t('settings.labelTemplatesPanel.newTemplate')}
-      </h2>
-      <TemplatePreview input={input} />
+      <SectionLayout mode="stack">
+        <Section
+          title={
+            template?.name ?? t('settings.labelTemplatesPanel.newTemplate')
+          }
+          className="gap-4"
+        >
+          <TemplatePreview input={input} />
+        </Section>
+      </SectionLayout>
       <fieldset
         disabled={!canManage}
         className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0"

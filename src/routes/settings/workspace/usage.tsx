@@ -38,6 +38,7 @@ import { cn } from '#/lib/utils'
 import { now as appNow } from '#/lib/clock'
 import { canOpenSettings } from '#/lib/settings-access'
 import { formatDate, formatDay, formatMonth } from '#/lib/format-date'
+import { Card } from '#/components/ui/card'
 
 export const Route = createFileRoute('/settings/workspace/usage')({
   validateSearch: (search): UsageSearch => ({
@@ -287,15 +288,17 @@ function Usage() {
           <Section title={t('settings.usage.capacityWarnings')}>
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {d.capacityWarnings.map((w) => (
-                <li
+                <Card
+                  render={<li />}
+                  tone="plain"
+                  className="flex items-start gap-2 rounded-md text-label"
                   key={w.category + w.message}
-                  className="flex items-start gap-2 rounded-md border border-border p-3 text-label"
                 >
                   <Status tone={w.level === 'warning' ? 'warn' : 'none'}>
                     {w.level === 'warning' ? 'Warning' : 'Info'}
                   </Status>
                   <span>{w.message}</span>
-                </li>
+                </Card>
               ))}
             </ul>
           </Section>

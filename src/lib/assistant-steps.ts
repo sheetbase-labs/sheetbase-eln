@@ -296,6 +296,11 @@ const READ_SPECS = {
   }),
   'sheetbase.setup.export': plain('read', 'the lab setup file'),
   'sheetbase.setup.preview': plain('read', 'what a setup file would change'),
+  'sheetbase.plugin_setup.list': plain('read', 'which plugins bring a setup'),
+  'sheetbase.plugin_setup.preview': plain(
+    'read',
+    'what a plugin’s setup would change',
+  ),
   'sheetbase.record_board.read': (args) => ({
     verb: 'read',
     noun: `${humane(stringArg(args, 'kind') ?? 'record')} records by status`,

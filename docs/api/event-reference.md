@@ -6,7 +6,7 @@ name. Generated from the event catalogue
 [Event catalogue](event-catalogue.md) explains the envelope, ordering and
 versioning, and what each family means.
 
-417 events, 413 of them deliverable to a webhook.
+418 events, 414 of them deliverable to a webhook.
 
 **Delivered to.** `webhook` events can be subscribed to when you set up a
 webhook (by the name below, or by its wire alias). `stream` events come over
@@ -211,6 +211,7 @@ names are reserved or not surfaced outside the app yet.
 | `extension.point.enabled`      |            | stable | webhook, stream           | Extension point enabled      |
 | `extension.removed`            |            | stable | webhook, stream, pipeline | A plugin is removed          |
 | `extension.settings.changed`   |            | stable | webhook, stream           | Extension settings changed   |
+| `extension.setup.applied`      |            | stable | webhook, stream, pipeline | A plugin’s setup is applied  |
 | `extension.updated`            |            | stable | webhook, stream, pipeline | A plugin is updated          |
 
 ## `file.*`

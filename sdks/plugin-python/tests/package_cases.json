@@ -3468,5 +3468,365 @@
       "python/ops.py": "def viability(input):\n    return {}\n",
       "python/stats.py": "def smooth(df):\n    return df\n"
     }
+  },
+  {
+    "name": "setup file with a record type",
+    "valid": true,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n",
+      "python/stats.py": "def smooth(df):\n    return df\n",
+      "setup.json": "{\"format\": \"sheetbase-setup\", \"formatVersion\": 1, \"contents\": {\"recordTypes\": [{\"key\": \"cell_line\", \"name\": \"Cell line\", \"fields\": []}], \"termLists\": [{\"key\": \"species\", \"name\": \"Species\"}]}}"
+    }
+  },
+  {
+    "name": "setup file that is not JSON",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n",
+      "python/stats.py": "def smooth(df):\n    return df\n",
+      "setup.json": "{nope"
+    }
+  },
+  {
+    "name": "setup file in another format",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n",
+      "python/stats.py": "def smooth(df):\n    return df\n",
+      "setup.json": "{\"format\": \"other\", \"formatVersion\": 1, \"contents\": {}}"
+    }
+  },
+  {
+    "name": "setup file with a repeated key",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n",
+      "python/stats.py": "def smooth(df):\n    return df\n",
+      "setup.json": "{\"format\": \"sheetbase-setup\", \"formatVersion\": 1, \"contents\": {\"recordTypes\": [{\"key\": \"a\"}, {\"key\": \"a\"}]}}"
+    }
+  },
+  {
+    "name": "setup file with an item without a key",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n",
+      "python/stats.py": "def smooth(df):\n    return df\n",
+      "setup.json": "{\"format\": \"sheetbase-setup\", \"formatVersion\": 1, \"contents\": {\"templates\": [{\"name\": \"No key\"}]}}"
+    }
+  },
+  {
+    "name": "setup file with an unknown section",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n",
+      "python/stats.py": "def smooth(df):\n    return df\n",
+      "setup.json": "{\"format\": \"sheetbase-setup\", \"formatVersion\": 1, \"contents\": {\"samples\": [{\"key\": \"a\"}]}}"
+    }
+  },
+  {
+    "name": "setup file with nothing in it",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n",
+      "python/stats.py": "def smooth(df):\n    return df\n",
+      "setup.json": "{\"format\": \"sheetbase-setup\", \"formatVersion\": 1, \"contents\": {\"recordTypes\": []}}"
+    }
+  },
+  {
+    "name": "setup file in a newer format",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n",
+      "python/stats.py": "def smooth(df):\n    return df\n",
+      "setup.json": "{\"format\": \"sheetbase-setup\", \"formatVersion\": 2, \"contents\": {\"recordTypes\": [{\"key\": \"a\"}]}}"
+    }
   }
 ]

@@ -9,6 +9,7 @@ import { EXTENSION_ENTRY_RE, EXTENSION_SWITCH_POINTS, isRecord } from './points'
 import { PLUGIN_UI_ENTRY_RE } from './hooks'
 import { pluginLimit } from './limits'
 import { parsePythonDeclaration } from './runtime-config'
+import { checkPluginSetup, PLUGIN_SETUP_FILE } from './setup'
 
 const MIB = 1024 * 1024
 
@@ -29,6 +30,7 @@ const ROOT_FILES = [
   'LICENSE',
   'LICENSE.md',
   'LICENSE.txt',
+  PLUGIN_SETUP_FILE,
 ]
 
 const TOP_LEVEL = [
@@ -178,6 +180,9 @@ export function validatePluginFiles(files: Record<string, string>): string[] {
     )
 
   if (!('plugin.json' in files)) errors.push('plugin.json is missing')
+
+  if (PLUGIN_SETUP_FILE in files)
+    errors.push(...checkPluginSetup(files[PLUGIN_SETUP_FILE]))
 
   return errors
 }

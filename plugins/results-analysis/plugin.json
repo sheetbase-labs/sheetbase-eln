@@ -9,7 +9,7 @@
       {
         "id": "analyse",
         "title": "Analyse results",
-        "description": "Analyses rows of results: the numbers, a plain summary and an SVG plot. kind dose_response fits a four-parameter curve per group (EC50 with 95% interval, slope, bottom, top, R²) from a dose and a response column. kind fit_curve fits Michaelis–Menten, exponential decay or exponential growth per group (model), giving the parameters and Km, half-life or doubling time with a 95% interval. kind standard_curve fits rows with a known value in x and reads the rows without one off the curve (for example DNA concentration). kind compare_groups compares y between the groups in group (Welch t-test, or ANOVA with Tukey).",
+        "description": "Analyses rows of results: the numbers, a plain summary and an SVG plot. kind dose_response fits a four-parameter curve per group (EC50 with 95% interval, slope, bottom, top, R²) from a dose and a response column. kind fit_curve fits Michaelis–Menten, exponential decay or growth per group (model): parameters and Km, half-life or doubling time with a 95% interval. kind standard_curve fits rows with a known value in x and reads the rows without one off the curve (for example DNA concentration). kind compare_groups compares y between the groups in group (Welch t-test, or ANOVA with Tukey).",
         "access": "read",
         "inputs": [
           {

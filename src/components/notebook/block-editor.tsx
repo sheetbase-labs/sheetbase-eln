@@ -114,7 +114,10 @@ import { formatFileSize } from '#/lib/format-numbers'
 import { FILE_MAX_BYTES, isInlinePreviewableImage } from '#/lib/file-policy'
 import { AXIS_SCALES, CHART_TYPES, HEATMAP_AGGREGATES } from '#/lib/chart-spec'
 import type { AnalysisBlockPayload } from '#/lib/analysis-block'
-import { validateAnalysisBlockPayload } from '#/lib/analysis-block'
+import {
+  sheetDefinitionSnapshot,
+  validateAnalysisBlockPayload,
+} from '#/lib/analysis-block'
 import { PipelineOutputBlockEditor } from './pipeline-output-block-editor'
 import { CodeCellBlockEditor } from './code-cell-block'
 import { DatasetImportBlockEditor } from './dataset-import-block'
@@ -4022,12 +4025,17 @@ function useAnalysisDraft({
     if (!saved) return
 
     const name = saved.name
+    const { definitionSnapshot: _previous, ...rest } = draft
 
-    a.setDraft({
-      ...draft,
-      definitionId: id,
-      title: draft.title || name,
-    })
+    const snapshot = sheetDefinitionSnapshot(
+      analysisDefinition.safeParse(saved.definition).data,
+    )
+
+    const next = { ...rest, definitionId: id, title: draft.title || name }
+
+    a.setDraft(
+      snapshot === undefined ? next : { ...next, definitionSnapshot: snapshot },
+    )
   }
 
   const validation = validateAnalysisBlockPayload(draft)

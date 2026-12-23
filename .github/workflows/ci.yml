@@ -639,9 +639,13 @@ jobs:
       - name: Install browser
         if: steps.browser-cache.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps chromium
+      # The runner image already carries most of the browser's libraries, so
+      # install them (a minute, in every job) only when the browser cannot start.
       - name: Install browser system libraries
         if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+        run: |
+          node -e "require('playwright').chromium.launch().then((b) => b.close())" \
+            || pnpm exec playwright install-deps chromium
       - name: Let the cache read the packages
         run: sudo chown -R "$(id -u):$(id -g)" ~/apt-debs
       - name: Browser journeys

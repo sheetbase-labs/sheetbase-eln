@@ -196,6 +196,47 @@ export function buildSheetCalculationExpression(input: {
   }
 }
 
+/**
+ * The unit a formula's answer carries, worked out from the columns it reads:
+ * `=A1*2` of a column in IU/mL is in IU/mL, a ratio of two columns in the same
+ * unit has none. Null when the formula carries no unit or cannot be read.
+ */
+export function inferCalculationQuantity(input: {
+  source: string
+  columns: ReadonlyArray<{
+    id: string
+    origin: SheetCalculationColumnOrigin
+    field?: { quantity: FieldDefinition['quantity'] } | null
+  }>
+}): FieldDefinition['quantity'] {
+  try {
+    const parsed = parseFormula(input.source.trim(), {
+      tableId: DEPENDENCY_MAP_TABLE_ID,
+      rowIds: dummyRowIds(1),
+      columnIds: input.columns.map((column) => column.id),
+    })
+
+    if (parsed.status !== 'supported') return null
+    const byId = new Map(input.columns.map((column) => [column.id, column]))
+
+    const key = expressionQuantity(
+      parsed.artifact.template,
+      parsed.artifact.bindings.flatMap((binding) => {
+        const quantity =
+          binding.kind === 'cell'
+            ? byId.get(binding.cell.columnId)?.field?.quantity
+            : null
+
+        return [quantity ? JSON.stringify(quantity) : null]
+      }),
+    )
+
+    return key === null ? null : JSON.parse(key)
+  } catch {
+    return null
+  }
+}
+
 export type SheetCalculationInput = {
   dependency: SheetCalculationDependency
   field: FieldDefinition

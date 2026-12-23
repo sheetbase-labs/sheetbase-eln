@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 
-import { calculateSheetSnapshot, plainSheetComposition } from './sheet-calculation.server'
+import {
+  calculateSheetSnapshot,
+  plainSheetComposition,
+} from './sheet-calculation.server'
 import { parseSheetInstanceState } from './sheet-instance'
 
 vi.hoisted(() => {
@@ -87,6 +90,7 @@ describe('calculating a plain sheet with no sheet definition', () => {
     }),
     flags: [],
   })
+
   const valueFor = (rowKey: string) =>
     results.find((result) => result.rowKey === rowKey)
 

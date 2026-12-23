@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { toJson } from '#/lib/json'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { t } from '#/copy'
@@ -162,7 +163,10 @@ import {
   enrichSheetRecordWriteTarget,
 } from '#/lib/sheet-record-commit'
 import type { SheetLocalField } from '#/lib/sheet-column-type'
-import { buildSheetCalculationExpression } from '#/lib/sheet-calculation'
+import {
+  buildSheetCalculationExpression,
+  inferCalculationQuantity,
+} from '#/lib/sheet-calculation'
 import { typedFormulaSource } from '#/lib/sheet-typed-formula'
 import {
   searchSheetRecords,
@@ -1260,7 +1264,13 @@ function useCanonicalWorkspaceSession({
         nullable: true,
         defaultValue: null,
         cardinality: 'one' as const,
-        quantity: typed ? null : (quantityColumn?.field?.quantity ?? null),
+        quantity:
+          !typed && formulaQuantityColumn
+            ? (quantityColumn?.field?.quantity ?? null)
+            : inferCalculationQuantity({
+                source: calculationSource,
+                columns: matrix.columns,
+              }),
         validation: {},
         category: null,
         relationship: null,
@@ -1782,12 +1792,13 @@ function useCanonicalWorkspaceSession({
   const handleBeforeCellsChange = useCallback(
     (changes: SheetbaseGridCellChange[], source: SheetbaseGridWriteSource) => {
       const typedFormula = changes.length === 1 ? changes[0] : undefined
+      const typedText = z.string().safeParse(typedFormula?.next)
 
       if (
         source === 'edit' &&
         typedFormula &&
-        typeof typedFormula.next === 'string' &&
-        typedFormula.next.trimStart().startsWith('=')
+        typedText.success &&
+        typedText.data.trimStart().startsWith('=')
       ) {
         // A value in a cell is a value. A formula typed into one becomes a
         // calculated column that reads the same row, so it is never stored as
@@ -1795,7 +1806,7 @@ function useCanonicalWorkspaceSession({
         const columns = matrixRef.current.columns
 
         const typed = typedFormulaSource({
-          text: typedFormula.next,
+          text: typedText.data,
           rowNumber: typedFormula.rowIndex + 1,
           columnIds: columns.map((column) => column.id),
         })

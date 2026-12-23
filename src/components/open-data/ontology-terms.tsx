@@ -59,7 +59,7 @@ function LinkedTermRow({
   )
 }
 
-function OntologyTermSearch({
+export function OntologyTermSearch({
   onPick,
   onCancel,
 }: {

@@ -9,6 +9,7 @@ import type { DataClient } from '#/lib/data-client'
  */
 
 const termSchema = z.object({
+  id: z.string().nullable().catch(null),
   key: z.string(),
   label: z.string(),
   description: z.string().nullable().catch(null),

@@ -28,18 +28,18 @@ export function RecordedStatistic({
 }) {
   if (!recorded)
     return recordingFailed ? (
-      <p role="alert" className="text-xs text-danger-text">
+      <p role="alert" className="text-caption text-danger-text">
         {t('projects.documentReview.sheetAnalysisNotRecorded')}
       </p>
     ) : (
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('projects.documentReview.sheetAnalysisPending')}
       </p>
     )
 
   if (recorded.status !== 'computed' || !recorded.result)
     return (
-      <p role="alert" className="text-xs text-danger-text">
+      <p role="alert" className="text-caption text-danger-text">
         {recorded.error}
       </p>
     )
@@ -55,7 +55,7 @@ export function RecordedStatistic({
         columns={columns}
         limits={recorded.limits}
       />
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t(
           recorded.added_after_submission
             ? 'projects.documentReview.sheetAnalysisAddedLater'

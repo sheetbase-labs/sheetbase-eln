@@ -69,7 +69,7 @@ export function TwoFactorSurface({
             <span className="text-label text-fg-muted">
               {t('settings.signIn.twoFactor.sheetbase')}
             </span>
-            <h1 className="text-title max-md:text-[18px] max-md:leading-6">
+            <h1 className="text-title max-md:text-section">
               {t('settings.signIn.twoFactor.enterCode')}
             </h1>
           </div>

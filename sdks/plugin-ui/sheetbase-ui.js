@@ -233,6 +233,33 @@
     return nativeFetch ? nativeFetch(url, init) : Promise.reject(new TypeError('Failed to fetch'))
   }
 
+  // A call that was refused (a missing permission, a decline, a failed
+  // operation) rejects its promise. A screen that does not handle that would
+  // sit on "Loading…" for ever, so say what happened in the page itself, in
+  // the same words the rejection carries, and tell Sheetbase too.
+  function showProblem(reason) {
+    var message =
+      reason && reason.message ? String(reason.message) : typeof reason === 'string' ? reason : 'Something went wrong.'
+    var banner = document.getElementById('sheetbase-problem')
+    if (!banner && document.body) {
+      banner = document.createElement('div')
+      banner.id = 'sheetbase-problem'
+      banner.setAttribute('role', 'alert')
+      banner.style.cssText =
+        'margin:8px;padding:8px 12px;border-radius:6px;font:13px/1.4 system-ui,sans-serif;' +
+        'border:1px solid var(--sb-danger,#b42318);color:var(--sb-danger,#b42318);background:transparent'
+      document.body.insertBefore(banner, document.body.firstChild)
+    }
+    if (banner) banner.textContent = message
+    post({ type: 'notify', text: message, tone: 'danger' })
+  }
+  window.addEventListener('unhandledrejection', function (event) {
+    showProblem(event.reason)
+  })
+  window.addEventListener('error', function (event) {
+    showProblem(event.error || event.message)
+  })
+
   function reportHeight() {
     post({
       type: 'resize',

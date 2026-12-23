@@ -64,6 +64,7 @@ export const BACKUP_APPLICATION_NAME = 'sheetbase-backup'
 function withApplicationName(url: string): string {
   const parsed = new URL(url)
   parsed.searchParams.set('application_name', BACKUP_APPLICATION_NAME)
+
   return parsed.toString()
 }
 
@@ -71,6 +72,7 @@ export async function defaultArchiveConnection(): Promise<ArchiveConnection> {
   const client = new PooledClient({
     connectionString: withApplicationName(env.DATABASE_URL),
   })
+
   await client.connect()
 
   return {

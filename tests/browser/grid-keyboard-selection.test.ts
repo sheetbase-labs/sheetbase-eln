@@ -44,7 +44,16 @@ async function openBoundSheet(page: Page): Promise<Locator> {
   await page.goto(`/sheets/${sheet.id}?projectId=${sheet.projectId}`)
   const grid = page.getByRole('grid')
 
-  await expect(grid).toBeVisible({ timeout: 30_000 })
+  // The dev server compiles this route on its first visit and can drop the
+  // first request while it does (ECONNRESET), which left the page without a
+  // grid for the whole wait. Ask once more before calling it missing.
+  try {
+    await expect(grid).toBeVisible({ timeout: 20_000 })
+  } catch {
+    await page.reload()
+    await expect(grid).toBeVisible({ timeout: 30_000 })
+  }
+
   return grid
 }
 

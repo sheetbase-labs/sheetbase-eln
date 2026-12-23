@@ -424,7 +424,9 @@ pipeline.run(
 # as column comments):
 #   from phlo_sheetbase import SheetbaseLake
 #   from phlo_sheetbase.phlo_load import load_into_phlo
-#   load_into_phlo(SheetbaseLake(url, workspace_id, token))`
+#   load_into_phlo(SheetbaseLake(url, workspace_id, token))
+# Run it from your Phlo project folder. It works on the Docker-free puddle stack
+# (DuckLake) as well as Iceberg with Nessie.`
 
   return { duckdb, polars, spark, iceberg, phlo, filesUrl, catalogueUrl }
 }

@@ -362,7 +362,7 @@ function MilestoneDetails({
             task={selected}
             onDeleted={() => {
               onDeleted()
-              plan.refresh()
+              void plan.refresh()
             }}
           />
         </div>

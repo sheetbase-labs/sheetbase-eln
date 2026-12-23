@@ -660,7 +660,10 @@ export function buildSheetState(
 
     const type = allBooleans
       ? 'boolean'
-      : inferColumnType(present.map((cell) => display(cell?.value).trim()))
+      : inferColumnType(
+          present.map((cell) => display(cell?.value).trim()),
+          m.label,
+        )
 
     const logical = allNumbers
       ? type === 'integer'

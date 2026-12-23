@@ -296,6 +296,8 @@ export const CARD_ACTIONS = {
   'sheetbase.data_check.undo': 'undo a fix of the data check',
   'sheetbase.data_check.dismiss': 'leave a data check finding as it is',
   'sheetbase.data_check.restore': 'bring a data check finding back',
+  'sheetbase.plugin_store.set': 'keep a value in a plug-in’s store',
+  'sheetbase.plugin_store.delete': 'remove a value from a plug-in’s store',
   'sheetbase.pipeline_remote.lakehouse_sql': 'run SQL on the lakehouse',
   'sheetbase.plugin.switch': 'switch a plug-in on or off',
   'sheetbase.plugin.remove': 'remove a plug-in',

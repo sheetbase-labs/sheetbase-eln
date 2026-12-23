@@ -118,6 +118,9 @@ import {
   workspaceRequestSchema,
 } from './assistant-workspace'
 import type { DataClient } from './data-client'
+import { listExtensions } from './extensions/client'
+import { knowledgePromptBlock } from './extensions/knowledge'
+import { resolveRunnerPoints } from './extensions/runner-points'
 import {
   listAiPreferences,
   preferencesPromptBlock,
@@ -237,6 +240,7 @@ function instructionsFor(
   timeZone: string,
   now: Date,
   preferences = '',
+  pluginNotes = '',
 ): string {
   const always = DOMAIN_RESOURCES.filter((resource) =>
     ALWAYS_IN_PROMPT.includes(resource.name),
@@ -283,10 +287,21 @@ function instructionsFor(
     ...CHAT_RULES,
     always,
     preferences,
+    pluginNotes,
     clockLine(timeZone, now),
   ]
     .filter((line) => line !== '')
     .join('\n\n')
+}
+
+async function pluginKnowledgeBlock(client: DataClient): Promise<string> {
+  try {
+    return knowledgePromptBlock(
+      resolveRunnerPoints(await listExtensions(client)).knowledge,
+    )
+  } catch {
+    return ''
+  }
 }
 
 async function savedPreferencesBlock(client: DataClient): Promise<string> {
@@ -469,6 +484,7 @@ export async function createAssistantToolkit(deps: {
       timeZone,
       deps.now ?? new Date(),
       await savedPreferencesBlock(deps.client),
+      await pluginKnowledgeBlock(deps.client),
     ),
     async run(wireName, argumentsJson) {
       const name = fromWireToolName(wireName)

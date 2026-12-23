@@ -12,7 +12,6 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { ChoiceCheckbox } from '#/components/ui/choice'
-import { SectionHeading } from '#/components/ui/section-heading'
 import { Field, Input } from '#/components/ui/input'
 import { Secret } from '#/components/ui/secret'
 import { Status } from '#/components/ui/status'

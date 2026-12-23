@@ -2,7 +2,14 @@ import type { ReactNode } from 'react'
 
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
+import { Button } from '#/components/ui/button'
+import { Card } from '#/components/ui/card'
+import { Input } from '#/components/ui/input'
+import { Select } from '#/components/ui/select'
+import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
+import { Tabs } from '#/components/ui/tabs'
+import { Textarea } from '#/components/ui/textarea'
 import { cn } from '#/lib/utils'
 import './board.css'
 
@@ -17,7 +24,11 @@ export function BoardScope({
 }
 
 export function BoardList({ children }: { children: ReactNode }) {
-  return <div className="pb-list">{children}</div>
+  return (
+    <Card padding="none" className="pb-list">
+      {children}
+    </Card>
+  )
 }
 
 export function BoardHead({
@@ -145,7 +156,7 @@ export function BoardIo({
   }>
 }) {
   return (
-    <div className="pb-io">
+    <Card padding="none" tone="plain" className="pb-io">
       {rows.map((row) => (
         <div key={row.label} className={row.mine ? 'me' : undefined}>
           <span className="lab">{row.label}</span>
@@ -153,7 +164,7 @@ export function BoardIo({
           <span className="cnt num">{row.count}</span>
         </div>
       ))}
-    </div>
+    </Card>
   )
 }
 
@@ -247,55 +258,43 @@ export function BoardSegmented({
   onChange: (value: string) => void
 }) {
   return (
-    <div className="seg" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          className={o.value === value ? 'on' : undefined}
-          aria-pressed={o.value === value}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <Tabs
+      mode="state"
+      variant="segment"
+      label={label}
+      items={options.map((o) => ({ key: o.value, label: o.label }))}
+      value={value}
+      onValueChange={onChange}
+    />
   )
 }
 
+/** A dense-board button: the shared Button, where an icon-only one is quiet. */
 export function BoardButton({
   variant = 'default',
   size = 'md',
-  icon,
   iconOnly,
   className,
   type = 'button',
-  children,
   ...rest
-}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+}: Omit<React.ComponentProps<typeof Button>, 'variant' | 'size'> & {
   variant?: 'default' | 'primary' | 'quiet' | 'danger'
   size?: 'md' | 'sm'
-  icon?: IconName
   iconOnly?: boolean
-  children?: ReactNode
 }) {
+  const plain = iconOnly ? 'quiet' : 'secondary'
+
   return (
-    <button
+    <Button
       type={type}
+      variant={variant === 'default' ? plain : variant}
+      size={iconOnly && size === 'md' ? 'icon' : size}
       className={cn(
-        'btn',
-        variant === 'primary' && 'btn-p',
-        variant === 'quiet' && 'btn-q',
-        variant === 'danger' && 'btn-danger',
-        size === 'sm' && 'btn-s',
-        iconOnly && 'ib',
+        iconOnly && size === 'sm' && 'w-7 px-0 max-md:w-8 max-md:px-0',
         className,
       )}
       {...rest}
-    >
-      {icon ? <Icon name={icon} size={size === 'sm' ? 12 : 14} /> : null}
-      {children}
-    </button>
+    />
   )
 }
 
@@ -303,27 +302,32 @@ export function BoardInput({
   mono,
   className,
   ...rest
-}: React.InputHTMLAttributes<HTMLInputElement> & { mono?: boolean }) {
-  return <input className={cn('input', mono && 'mono', className)} {...rest} />
+}: Omit<React.ComponentProps<typeof Input>, 'size' | 'className'> & {
+  mono?: boolean
+  className?: string
+}) {
+  return <Input size="sm" className={cn(mono && 'mono', className)} {...rest} />
 }
 
 export function BoardTextarea({
   className,
   ...rest
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn('input', className)} {...rest} />
+}: React.ComponentProps<typeof Textarea>) {
+  return (
+    <Textarea
+      className={cn(
+        'block min-h-[30px] resize-none [field-sizing:content]',
+        className,
+      )}
+      {...rest}
+    />
+  )
 }
 
-export function BoardSelect({
-  className,
-  children,
-  ...rest
-}: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select className={cn('select', className)} {...rest}>
-      {children}
-    </select>
-  )
+export function BoardSelect(
+  props: Omit<React.ComponentProps<typeof Select>, 'size'>,
+) {
+  return <Select size="sm" {...props} />
 }
 
 export function BoardStatus({
@@ -333,10 +337,5 @@ export function BoardStatus({
   tone: Tone
   children: ReactNode
 }) {
-  return (
-    <span className="status">
-      <span className={`dot st-${tone}`} aria-hidden="true" />
-      {children}
-    </span>
-  )
+  return <Status tone={tone}>{children}</Status>
 }

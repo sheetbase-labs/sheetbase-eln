@@ -173,6 +173,45 @@ test('SHT-FLOW a plain notebook sheet keeps typed numbers, takes a unit, calcula
         }),
       ).toBeVisible({ timeout: 30_000 })
 
+    // The calculation bar closes once the calculation is added.
+    await expect(page.getByLabel('Calculation formula')).toHaveCount(0)
+
+    // A formula that points at another row says plainly that it can't.
+    await page.getByRole('button', { name: 'More sheet tools' }).click()
+    await page.getByRole('menuitem', { name: 'New calculation…' }).click()
+    await page.getByLabel('Calculation formula').fill('=A2*2')
+    await page.getByLabel('Calculation label').fill('Next row')
+    await page
+      .getByRole('button', { name: 'Add calculation', exact: true })
+      .click()
+    await expect(page.getByText(/reads its own row only/)).toBeVisible()
+    expect((await storedSheet(id)).calculations).toBe(1)
+    await page.getByLabel('Calculation formula').fill('')
+    await page.keyboard.press('Escape')
+
+    // A unit set by mistake is corrected on a column that has values: the
+    // numbers keep their text, only the label changes, and the calculated
+    // column follows.
+    await page
+      .getByRole('columnheader', { name: /Column 1/ })
+      .click({ button: 'right' })
+    await page.getByText('Type and unit…').click()
+    const correcting = page.getByRole('dialog')
+
+    await correcting.locator('input').last().fill('mg/mL')
+    await expect(correcting.getByText(/not converted/)).toBeVisible()
+    await correcting.getByRole('button', { name: 'Save' }).click()
+    await expect
+      .poll(async () => (await storedSheet(id)).fields[0])
+      .toMatchObject({ logicalType: 'decimal', unit: 'mg/mL' })
+    expect((await storedSheet(id)).values).toEqual(['1.0', '5.0', '9.0'])
+    for (const doubled of ['2', '10', '18'])
+      await expect(
+        page.getByRole('gridcell', {
+          name: new RegExp(`^${doubled}\\s*mg/mL`),
+        }),
+      ).toBeVisible({ timeout: 30_000 })
+
     // 5. Chart the sheet in the notebook.
     await page.getByRole('button', { name: 'Chart', exact: true }).click()
     await expect(page.getByText('Live', { exact: true }).first()).toBeVisible()
@@ -209,6 +248,11 @@ test('SHT-FLOW a plain notebook sheet keeps typed numbers, takes a unit, calcula
     ).toBeVisible({ timeout: 30_000 })
     await expect(reviewer.getByText('Revision not found')).toHaveCount(0)
     await expect(reviewer.getByText('Titre doubled at 72 h.')).toBeVisible()
+
+    // The frozen table the reviewer signs names the unit.
+    await expect(
+      reviewer.getByRole('columnheader', { name: 'Column 1 (mg/mL)' }),
+    ).toBeVisible()
 
     // 8. Approve and sign.
     await bar

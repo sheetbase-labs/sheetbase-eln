@@ -7,9 +7,11 @@ is `sdks/plugin-python/examples/cell-count`.
 
 ## What you can add
 
-Eighteen places in the app take a plugin. Each is declared in `plugin.json` under
-`provides`, points at a Python function, and has its own switch in
-**Settings → Plugins**.
+Twenty-nine places in the app take a plugin: the ones below, and the screens
+listed after the table. Each is declared in `plugin.json` under `provides`, and
+has its own switch in **Settings → Workspace → Plugins**. Every key of every
+point, and which permission each app tool needs, is in
+[the plugin reference](../api/plugin-reference.md), written from the code.
 
 | Point                 | Declare it as           | Your function                                               | Where people meet it                                    |
 | --------------------- | ----------------------- | ----------------------------------------------------------- | ------------------------------------------------------- |
@@ -98,12 +100,19 @@ Home card and a report section).
 Install the helper and make a folder to start from:
 
 ```sh
-pip install sheetbase-plugin        # from sdks/plugin-python in this repository
-sheetbase-plugin init cell-count
+# Settings → Workspace → Plugins → Developer kit downloads a zip with the helper,
+# the screen build tool and the docs. Unzip it and run ./sheetbase-plugin there
+# (python3 -m sheetbase_plugin on Windows). No install, nothing is published.
+sheetbase-plugin init --list              # every kind of plugin you can start from
+sheetbase-plugin init cell-count          # an operation; add --kind block, parser, hook, page...
 cd cell-count
 ```
 
-You get a manifest and one function.
+You get a manifest and one function. `--kind` starts from any of the 29
+points with a small plugin that does one real thing and validates as it is;
+screen kinds also get `ui-src/` (TypeScript) and the files it builds into
+`ui/`. Editors check `plugin.json` against `plugin.schema.json` (the manifest
+names it in `$schema`).
 
 `plugin.json` says what the plugin adds:
 
@@ -173,7 +182,7 @@ in your own Python: `pip install` what you declare (below) before you try it.
 ### Settings an administrator sets
 
 An operation that needs an address or a token declares `settings` beside its
-inputs. An administrator sets them once under **Settings → Plugins →
+inputs. An administrator sets them once under **Settings → Workspace → Plugins →
 Connections**; a secret is sealed and never shown again. Settings are shared by
 name across the plugin's operations: declare `token` on each operation that needs
 it, identically (same label, secret and required), and the administrator enters it
@@ -221,7 +230,7 @@ refused, so list every host you call, including the ones a library redirects to.
 
 ## As the scientist
 
-An owner or administrator opens **Settings → Plugins**, chooses **Add a plugin**
+An owner or administrator opens **Settings → Workspace → Plugins**, chooses **Add a plugin**
 and picks the file. Sheetbase reads it and shows, before anything is added:
 
 - what it is and who made it;
@@ -232,7 +241,7 @@ and picks the file. Sheetbase reads it and shows, before anything is added:
 
 They tick that they have read it and trust it, and add it. That also approves the
 packages and hosts it showed. Sheetbase installs the packages in the background
-(Settings → Plugins shows "Packages: installing…", then "installed", or the
+(Settings → Workspace → Plugins shows "Packages: installing…", then "installed", or the
 installer's own message if a package could not be installed, with **Install
 again**). The plugin stays off until they switch it on, and each part
 (operations, analyses) has its own switch.
@@ -332,6 +341,11 @@ sheetbase.onContext(async (context) => {
 ```
 
 Then run `node sdks/plugin-ui/bin/sheetbase-plugin-ui.mjs build <plugin folder>`.
+It type checks the sources first (when `ui-src/` has a `tsconfig.json` and TypeScript
+is installed there, as the starters arrange) and stops on an error;
+`--no-typecheck` skips that. A call a screen makes that is refused, such as a
+missing permission, rejects its promise with the reason; a screen that does not
+catch it shows the reason in a banner instead of staying on "Loading…".
 It bundles each module (and everything it imports, including CSS, images, fonts
 and WebAssembly) into one script and writes `ui/map.html`, `ui/map.js` and
 `ui/map.css`, which are what you declare in `plugin.json` (`"ui": "ui/map.html"`)
@@ -365,6 +379,10 @@ MCP server has is open to it under its MCP name (`sheetbase.lab.act`,
 `sheetbase.canonical.read`, `sheetbase.search` and the rest). A tool added for
 agents is there for plugins the moment it exists; there is no separate list.
 
+- A call without the scope is refused with a sentence that names it ("This plugin did
+  not ask for projects:read, which sheetbase.search needs. Add it to "permissions"
+  in plugin.json."). [The plugin reference](../api/plugin-reference.md) lists the
+  scope for every tool and lab action, written from the code.
 - The manifest's `permissions` must include the scope the tool needs (for lab
   actions, `lab:read` or `lab:write`). The administrator sees them when the
   plugin is added.
@@ -497,7 +515,7 @@ the answers.
   refusal the service reports with a 200 into an error; without one, any
   non-2xx answer is a failure.
 - Both can declare `settings` (an API address, a token). An administrator sets
-  them under Settings > Plugins > Connections. Secrets are stored sealed and
+  them under Settings > Workspace > Plugins > Connections. Secrets are stored sealed and
   are never shown again. The plugin receives them only for the call that
   needs them.
 

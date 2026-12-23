@@ -1,9 +1,10 @@
 # Plugins: extension points
 
 A plugin is Python code an owner or administrator installs from
-**Settings → Plugins** to add work to a workspace. Everything is fail-closed: a
+**Settings → Workspace → Plugins** to add work to a workspace. Everything is fail-closed: a
 disabled or removed plugin, or a part an administrator has switched off, resolves
-to nothing, never to an error. Plugins are Python only for now. The code runs in
+to nothing, never to an error. A plugin's logic is Python and its screens are
+TypeScript or JavaScript; there is no route for other languages yet. The code runs in
 the same isolated Python runner as pipeline Python steps (no database, no files
 except the plugin's own, and no network except the hosts an administrator approved
 for it). A plugin brings its own pip packages (RDKit, Biopython and so on), and how
@@ -86,7 +87,8 @@ built-in operations use):
 ## The package
 
 A plugin is a `.sbplugin` zip: `plugin.json`, a `python/` folder, optional
-`README.md` and `LICENSE`. `ui/` is refused (reserved). A package is bounded only
+`ui/` (a plugin's own screens: HTML, JavaScript, CSS, images and fonts, built from
+`ui-src/` with `sheetbase-plugin-ui build`), `README.md` and `LICENSE`. A package is bounded only
 to keep a malformed zip from exhausting the server: by default 2,000 files, 16 MiB each,
 64 MiB in all, 32 MiB for the zip. Each is an environment setting (`SHEETBASE_PLUGIN_MAX_FILES`, `SHEETBASE_PLUGIN_MAX_FILE_MB`, `SHEETBASE_PLUGIN_MAX_TOTAL_MB`, `SHEETBASE_PLUGIN_MAX_ARCHIVE_MB`) and `0` removes the bound. The same goes for what a connector or importer may handle: `SHEETBASE_PLUGIN_IMPORT_MAX_MB`, `SHEETBASE_PLUGIN_CONNECTOR_MAX_RESPONSE_MB`, `SHEETBASE_PLUGIN_CONNECTOR_MAX_REQUESTS` and `SHEETBASE_PLUGIN_SEARCH_MAX_DOCUMENTS`. The same rules are checked on an author's
 machine by `sheetbase-plugin validate` (see
@@ -147,7 +149,7 @@ code runs, and the answer is checked against the declared outputs after it.
 runner keeps for that list of packages (plugins with the same list share it). A call
 never installs anything and never waits on pip. Until the install ends the plugin's
 calls answer `503` "still being installed"; if it fails they answer `502` with
-pip's own message, and Settings → Plugins offers **Install again**.
+pip's own message, and Settings → Workspace → Plugins offers **Install again**.
 
 **Hosts** are reachable from the plugin's code through an allow-listing proxy: the
 approved names (exact, or `*.example.org`) on any port, and nothing else. A runner
@@ -155,7 +157,7 @@ with no egress network configured refuses a plugin that has approved hosts rathe
 than running it without them (see
 [Python pipelines](../operations/pipeline-python.md)).
 
-**Limits** are per plugin, set by an administrator in Settings → Plugins →
+**Limits** are per plugin, set by an administrator in Settings → Workspace → Plugins →
 **Python settings**, kept across updates, and applied to every call (assistant,
 MCP, pipelines, API, analysis block). Nothing caps what an administrator may give a
 plugin; the defaults are what it gets until they change them:
@@ -310,7 +312,7 @@ sets once; a secret is sealed when saved and never returned.
 
 An **operation** may declare `settings` too (`[{ "name", "label", "secret",
 "required" }]`, the same shape, up to 8). An administrator sets them in
-Settings → Plugins → Connections, under "Looks things up", once per plugin: a
+Settings → Workspace → Plugins → Connections, under "Looks things up", once per plugin: a
 setting is kept by name, so every operation that declares `token` shares the one
 value and the dialog shows one card. Operations that declare the same name must
 agree on its `label`, `secret` and `required`, or the manifest is refused. A

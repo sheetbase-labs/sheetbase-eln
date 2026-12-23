@@ -128,6 +128,10 @@ test('a lab’s setup is exported, imported into an empty workspace, and importi
   await expect(preview).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(/items? will be added/)).toBeVisible()
   await expect(preview.getByText('New to your lab').first()).toBeVisible()
+
+  // A pipeline with Python in it says so and lets the admin read the code.
+  await preview.getByText('Read the Python code').first().click()
+  await expect(preview.getByText('result = previous').first()).toBeVisible()
   await page.getByRole('button', { name: 'Import setup' }).click()
   await expect(page.getByText('What was imported')).toBeVisible({
     timeout: 60_000,
@@ -210,28 +214,44 @@ test('a lab’s setup is exported, imported into an empty workspace, and importi
 
   expect(asked).toBeGreaterThan(5)
 
-  // The approvers decide (here: marked approved), then the owner publishes.
-  await withAdminDb(async (db) => {
-    await db.query(
-      `update api.approval_requests set state = 'approved' where workspace_id = $1 and object_kind = 'record_model_version' and state = 'pending'`,
+  // The other types are marked approved to keep the run short; cell_bank,
+  // the one carrying rules, is approved by two other people in the app: an
+  // owner and a reviewer, then published by the owner.
+  await withAdminDb((db) =>
+    db.query(
+      `update api.approval_requests r set state = 'approved'
+        where r.workspace_id = $1 and r.object_kind = 'record_model_version' and r.state = 'pending'
+          and r.object_id not in (select v.id from api.record_model_versions v join api.record_models m on m.id = v.model_id
+                                   where m.workspace_id = $1 and m.key = 'cell_bank')`,
       [target],
-    )
-    await db.query('begin')
-    await db.query('set local role authenticated')
-    await db.query(`select set_config('request.jwt.claims', $1, true)`, [
-      JSON.stringify({
-        role: 'authenticated',
-        sub: owner.id,
-        workspace_id: target,
-      }),
-    ])
-    await db.query(
-      `select api.publish_record_model_version(v.id)
-         from api.record_model_versions v join api.record_models m on m.id = v.model_id
-        where m.workspace_id = $1 and m.key = 'cell_bank' and v.lifecycle = 'draft'`,
-      [target],
-    )
-    await db.query('commit')
+    ),
+  )
+
+  const owner2 = await createUser(uniqueName('Second owner'))
+  const reviewer = await createUser(uniqueName('Reviewer'))
+
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.workspace_memberships(workspace_id, user_id, role)
+         values ($1, $2, 'owner'), ($1, $3, 'reviewer')`,
+      [target, owner2.id, reviewer.id],
+    ),
+  )
+
+  for (const person of [reviewer, owner2]) {
+    await signInAs(page, person)
+    await open(page, '/models/cell_bank/edit')
+    await page.getByRole('button', { name: /^Approve v1/ }).click()
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
+    await expect(
+      page.getByRole('region', { name: 'Approval for v1' }),
+    ).toContainText(person.name, { timeout: 30_000 })
+  }
+
+  await open(page, '/models/cell_bank/versions')
+  await page.getByRole('button', { name: /^Publish v1/ }).click()
+  await expect(page.getByText(/v1 is published/)).toBeVisible({
+    timeout: 30_000,
   })
   expect(await rulesOf('cell_bank')).toBeGreaterThan(0)
 
@@ -243,7 +263,7 @@ test('a lab’s setup is exported, imported into an empty workspace, and importi
   })
 
   // Layouts, templates and workflows are the same now; record types wait to
-  // be published, and a pipeline that needs a Python runtime can't be added.
+  // be published.
   const matching = Number(
     (await page.getByText(/\d+ already match/).innerText()).match(
       /(\d+) already match/,

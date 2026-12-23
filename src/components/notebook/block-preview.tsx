@@ -121,6 +121,8 @@ import {
   fetchAnalysisDefinition,
 } from '#/lib/analysis-definitions-data'
 import { AnalysisBlockResult } from './analysis-block-result'
+import { RecordedStatistic } from './recorded-statistic'
+import { RecordedAnalysesContext } from '#/lib/recorded-analysis-context'
 import type { ColumnLabel } from './analysis-block-result'
 import { ChartRenderer } from '#/components/viz/chart-renderer'
 import { RepresentationFrame } from '#/components/viz/representation-frame'
@@ -292,7 +294,7 @@ function renderPayload(
         />
       )
     case 'analysis':
-      return <AnalysisBlockPreview payload={payload} />
+      return <AnalysisBlockPreview payload={payload} blockId={blockId} />
     case 'pipeline_output':
       return <PipelineOutputBlockPreview payload={payload} />
     case 'code_cell':
@@ -2125,7 +2127,13 @@ const parseFrozenAnalysis = previewFrozenAnalysis.parse.bind(
   previewFrozenAnalysis,
 )
 
-export function AnalysisBlockPreview({ payload }: { payload: unknown }) {
+export function AnalysisBlockPreview({
+  payload,
+  blockId,
+}: {
+  payload: unknown
+  blockId?: string
+}) {
   const obj = asObject(payload)
 
   if (!obj || Object.keys(obj).length === 0) {
@@ -2155,6 +2163,7 @@ export function AnalysisBlockPreview({ payload }: { payload: unknown }) {
         frozen={frozen}
         provenance={provenance}
         title={title}
+        blockId={blockId}
       />
     )
   }
@@ -2387,10 +2396,12 @@ function FrozenAnalysisPreview({
   frozen,
   provenance,
   title,
+  blockId,
 }: {
   frozen: FrozenAnalysis
   provenance?: string
   title: string
+  blockId?: string
 }) {
   const pin = frozen.datasetProvenance.at(0)
 
@@ -2455,6 +2466,7 @@ function FrozenAnalysisPreview({
       <FrozenAnalysisEvidence
         frozen={frozen}
         title={title}
+        blockId={blockId}
         rows={rowsQuery.data}
         isLoading={rowsQuery.isLoading}
         hasError={Boolean(rowsQuery.error)}
@@ -2470,17 +2482,20 @@ function FrozenAnalysisPreview({
 function FrozenAnalysisEvidence({
   frozen,
   title,
+  blockId,
   rows,
   isLoading,
   hasError,
 }: {
   frozen: FrozenAnalysis
   title: string
+  blockId?: string
   rows: Awaited<ReturnType<typeof fetchFrozenAnalysisRows>> | undefined
   isLoading: boolean
   hasError: boolean
 }) {
   const pin = frozen.datasetProvenance.at(0)
+  const recordedAnalyses = React.useContext(RecordedAnalysesContext)
 
   if (!pin)
     return (
@@ -2513,7 +2528,9 @@ function FrozenAnalysisEvidence({
       </EvidenceAlert>
     )
 
-  const methodMismatch = frozenAnalysisMethodMismatch(frozen)
+  const methodMismatch = recordedAnalyses
+    ? null
+    : frozenAnalysisMethodMismatch(frozen)
 
   if (methodMismatch)
     return (
@@ -2535,10 +2552,6 @@ function FrozenAnalysisEvidence({
   }))
 
   const parts = analysisBlockParts(frozen.definition)
-
-  const executed = parts.statistic
-    ? runAnalysis(parts.statistic, columns, rows.rows, rows.flags)
-    : null
 
   const chartMaterialised = parts.chart
     ? materialiseLiveChart(parts.chart, {
@@ -2569,14 +2582,57 @@ function FrozenAnalysisEvidence({
           frozen={null}
         />
       ) : null}
-      <FrozenStatisticResult
+      <PinnedStatistic
         statistic={parts.statistic}
-        rows={rows.rows}
+        rows={rows}
         columns={columns}
-        executed={executed}
+        blockId={blockId}
         legacyMethod={frozenAnalysisMethodVersion(frozen) === null}
       />
     </>
+  )
+}
+
+/**
+ * The statistic of a pinned analysis. In a review it is the stored numbers; it
+ * is only worked out here when no review provides them.
+ */
+function PinnedStatistic({
+  statistic,
+  rows,
+  columns,
+  blockId,
+  legacyMethod,
+}: {
+  statistic: AnalysisDefinition | null
+  rows: Awaited<ReturnType<typeof fetchFrozenAnalysisRows>>
+  columns: readonly (ColumnLabel & { logicalType: string })[]
+  blockId?: string
+  legacyMethod: boolean
+}) {
+  const recordedAnalyses = React.useContext(RecordedAnalysesContext)
+
+  if (!statistic) return null
+
+  if (recordedAnalyses)
+    return (
+      <RecordedStatistic
+        statistic={statistic}
+        rows={rows.rows}
+        columns={columns}
+        recorded={blockId ? recordedAnalyses.results.get(blockId) : undefined}
+        recordingFailed={recordedAnalyses.failed}
+      />
+    )
+
+  return (
+    <FrozenStatisticResult
+      statistic={statistic}
+      rows={rows.rows}
+      columns={columns}
+      executed={runAnalysis(statistic, [...columns], rows.rows, rows.flags)}
+      legacyMethod={legacyMethod}
+    />
   )
 }
 

@@ -2,8 +2,9 @@ import * as React from 'react'
 import { z } from 'zod'
 
 import { BlockPreview } from '#/components/notebook/block-preview'
-import type { RecordedAnalysis } from '#/lib/analysis-results-record'
 import { FrozenSheetAnalysis } from './frozen-sheet-analysis'
+import { RecordedAnalysesContext } from '#/lib/recorded-analysis-context'
+import type { RecordedAnalyses } from '#/lib/recorded-analysis-context'
 import type { FrozenSheetEvidence } from '#/lib/sheet-evidence'
 import { FrozenSheetEvidencePanel } from '#/components/notebook/notebook-sheet-block'
 import { Button } from '#/components/ui/button'
@@ -310,11 +311,6 @@ function FrozenFacts({ block }: { block: CanonicalRevisionEntity }) {
   )
 }
 
-interface RecordedAnalyses {
-  results: ReadonlyMap<string, RecordedAnalysis>
-  failed: boolean
-}
-
 function FrozenBlockContent({
   entry,
   sheetEvidence,
@@ -381,7 +377,11 @@ function FrozenBlockContent({
     return <FrozenFacts block={entry.block} />
   }
 
-  return <BlockPreview block={toPreviewBlock(entry.block, recordId)} frozen />
+  return (
+    <RecordedAnalysesContext.Provider value={recorded}>
+      <BlockPreview block={toPreviewBlock(entry.block, recordId)} frozen />
+    </RecordedAnalysesContext.Provider>
+  )
 }
 
 function CommentCard({

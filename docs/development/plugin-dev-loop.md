@@ -97,7 +97,10 @@ The link is refused on an install that signs every visitor in (the public demo, 
 `SHEETBASE_DEV_AUTH_FREE=true` on a laptop): anyone could switch it on, so the server
 answers `403 dev_link_unavailable` and the dialog says so. Two ways to run it:
 
-- **On your own machine**, in `.env.local`, add `SHEETBASE_LIVE_LINK_THIS_MACHINE=true`.
+- **On your own machine**, in `.env.local`, add `SHEETBASE_LIVE_LINK_THIS_MACHINE=true`
+  and restart the dev server (it is read once at start). Then switch the link on in
+  Settings → Workspace → Plugins → Live link, make the `plugins:dev` token under your
+  profile, and push to `http://localhost:3000`.
   It only counts when the app's address is `localhost` or `127.0.0.1`, the request
   names this machine, and nothing forwarded it, so it does nothing on a server.
   Don't open the dev server to your network while it is on.

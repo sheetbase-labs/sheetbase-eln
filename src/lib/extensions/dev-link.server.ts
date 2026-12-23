@@ -59,7 +59,7 @@ export interface DevLinkDeps {
 }
 
 const UNAVAILABLE_MESSAGE =
-  'The live link is not available here: this install signs every visitor in, so anyone could switch it on and run code.'
+  'The live link is not available here: this install signs every visitor in, so anyone could switch it on and run code. On your own machine, set SHEETBASE_LIVE_LINK_THIS_MACHINE=true in .env.local and restart the dev server (docs/development/plugin-dev-loop.md).'
 
 async function defaultRefused(request: Request): Promise<boolean> {
   const [{ env }, { isDevAuthFreeEnabled }] = await Promise.all([

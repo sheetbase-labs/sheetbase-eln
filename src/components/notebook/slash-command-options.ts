@@ -185,6 +185,30 @@ export function pluginSlashOptions(
   }))
 }
 
+export const PLUGIN_COMMAND_PREFIX = 'plugin-command:'
+
+export function pluginCommandOptions(
+  commands: readonly {
+    extensionKey: string
+    extensionName: string
+    id: string
+    declaration: {
+      title: string
+      description: string
+      keywords?: string[]
+    }
+  }[],
+): SlashCommandOption[] {
+  return commands.map((item) => ({
+    type: `${PLUGIN_COMMAND_PREFIX}${item.extensionKey}/${item.id}`,
+    label: item.declaration.title,
+    description: item.declaration.description,
+    icon: 'puzzle',
+    group: PLUGIN_GROUP_ID,
+    aliases: [...(item.declaration.keywords ?? []), item.extensionName],
+  }))
+}
+
 export function slashCommandFilterCount(
   query: string,
   withAi = false,

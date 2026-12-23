@@ -32,6 +32,11 @@ import { ObjectTypeName } from '#/components/models/added-fields'
 import { Icon } from '#/components/icons'
 import { ExtensionObjectActions } from '#/components/extensions/extension-slots'
 import { toExtensionPanelTabs } from '#/components/extensions/extension-panel-tabs'
+import {
+  PluginActionHost,
+  usePluginRecordActions,
+} from '#/components/extensions/plugin-places'
+import { pluginRecordBag } from '#/components/extensions/plugin-record-bag'
 import { PluginScreen } from '#/components/extensions/plugin-screen'
 import { operationAccess } from '#/components/extensions/use-plugin-points'
 import type { useExtensionPoints } from '#/components/extensions/use-extension-points'
@@ -674,7 +679,11 @@ export function RecordNotebookPage(
     )
   }
 
-  return notebookReadyPage({ ...model, record, openNotebookPart })
+  return (
+    <PluginActionHost record={pluginRecordBag(record)}>
+      {notebookReadyPage({ ...model, record, openNotebookPart })}
+    </PluginActionHost>
+  )
 }
 
 function notebookReadyPage(
@@ -1889,7 +1898,8 @@ export function StickyRecordHeader(
 
   const submitRecord = useSubmitRecord(record, () => setSubmitOpen(true))
 
-  const recordActions = recordHeaderActions(model)
+  const fromPlugins = usePluginRecordActions()
+  const recordActions = [...recordHeaderActions(model), ...fromPlugins]
   const offered = useOfferRecordActions(recordActions, embedded)
 
   return (

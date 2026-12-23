@@ -79,9 +79,9 @@ export function usePluginActionRunner() {
     async (
       label: string,
       body: Parameters<typeof runPluginHook>[0] & {
-        kind: 'row-action' | 'column-action'
+        kind: 'row-action' | 'column-action' | 'place-action'
       },
-    ) => {
+    ): Promise<Extract<PluginHookAnswer, { kind: 'action' }> | null> => {
       setBusy(label)
 
       try {
@@ -115,9 +115,15 @@ export function usePluginActionRunner() {
           if (answer.notice.tone === 'danger') toast.error(text)
           else if (answer.notice.tone === 'success') toast.success(text)
           else toast(text)
-        } else if (!answer.view && !answer.download) {
+        } else if (
+          !answer.view &&
+          !answer.download &&
+          answer.insert === undefined
+        ) {
           toast(t('plugins.hooks.actionDone', { action: label }))
         }
+
+        return answer
       } catch (error) {
         toast.error(
           t('plugins.hooks.actionFailed', {
@@ -125,6 +131,8 @@ export function usePluginActionRunner() {
             reason: error instanceof Error ? error.message : String(error),
           }),
         )
+
+        return null
       } finally {
         setBusy(null)
       }

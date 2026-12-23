@@ -23,6 +23,13 @@ import type { FollowKind } from '#/lib/follows'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
+import {
+  PluginActionHost,
+  PluginRecordMenuItems,
+  usePluginRecordActions,
+} from '#/components/extensions/plugin-places'
+import type { PluginValueBag } from '#/lib/extensions/plugin-values'
+
 import { PaneHeaderSlot } from './pane-header-slot'
 import { RecordAliases } from './record-aliases'
 
@@ -79,6 +86,9 @@ export interface RecordPageProps {
   aboveTabs?: React.ReactNode
 
   actionsOwnMenu?: boolean
+
+  /** The record this page is about, so plugin buttons can join the ⋯ menu. */
+  pluginRecord?: PluginValueBag
   children: React.ReactNode
 }
 
@@ -91,7 +101,17 @@ function withoutZeroCounts(tabs: TabsProps): TabsProps {
     : { ...tabs, items: tabs.items.map(hide) }
 }
 
-export function RecordPage({
+export function RecordPage(props: RecordPageProps) {
+  if (!props.pluginRecord) return <RecordPageBody {...props} />
+
+  return (
+    <PluginActionHost record={props.pluginRecord}>
+      <RecordPageBody {...props} />
+    </PluginActionHost>
+  )
+}
+
+function RecordPageBody({
   recordId,
   followKind = 'record',
   trail,
@@ -268,8 +288,9 @@ function RecordActions({
   // The details panel is a side column on a wide pane. On a narrow one it opens
   // from More, so a cramped title row is not given one more button.
   const [asideHidden, setAsideHidden] = useState(false)
+  const fromPlugins = usePluginRecordActions().length > 0
 
-  if (!more && !recordId && !onDetails) return <>{actions}</>
+  if (!more && !recordId && !onDetails && !fromPlugins) return <>{actions}</>
 
   return (
     <>
@@ -283,7 +304,9 @@ function RecordActions({
               title={moreLabel ?? t('notebook.recordPage.moreActions')}
               icon="more"
 
-              className={more || onDetails ? undefined : 'md:hidden'}
+              className={
+                more || onDetails || fromPlugins ? undefined : 'md:hidden'
+              }
               onClick={(event) => {
                 const aside = event.currentTarget
                   .closest('[data-record-page]')
@@ -305,6 +328,7 @@ function RecordActions({
             </DropdownMenuItem>
           ) : null}
           {more}
+          <PluginRecordMenuItems />
           <FollowMenuItem kind={followKind} objectId={recordId} />
         </DropdownMenuContent>
       </DropdownMenu>

@@ -24,6 +24,8 @@ import {
   ReceiveShipmentDialog,
   useShipmentMoves,
 } from './shipment-action-dialogs'
+import { pluginRecordIdentity } from '#/components/extensions/plugin-record-bag'
+
 import { EditShipmentDialog } from './shipment-dialogs'
 import { ShipmentFacts, ShipmentManifest } from './shipment-detail-parts'
 import { isLate, shipmentStatusLabel, shipmentTone } from './shipments-shared'
@@ -133,6 +135,13 @@ function LoadedShipmentPage({
         label: shipmentStatusLabel(shipment),
       }}
       facts={factsFor(shipment)}
+      pluginRecord={pluginRecordIdentity({
+        id: shipment.id,
+        kind: 'shipment',
+        identifier: reference,
+        title: shipment.counterparty,
+        status: shipment.status,
+      })}
       actions={
         canMove ? (
           <ShipmentPrimaryAction

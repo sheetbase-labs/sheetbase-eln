@@ -297,7 +297,6 @@ function BlockActionsMenu({
         align="end"
         finalFocus={() => !selectionMovedRef.current}
       >
-        {menuExtra}
         {menuItems?.map((item) => (
           <React.Fragment key={item.id}>
             <DropdownMenuItem
@@ -312,6 +311,7 @@ function BlockActionsMenu({
             {item.separatorAfter ? <DropdownMenuSeparator /> : null}
           </React.Fragment>
         ))}
+        {menuExtra}
       </DropdownMenuContent>
     </DropdownMenu>
   )

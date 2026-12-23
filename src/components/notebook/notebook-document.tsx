@@ -1,3 +1,4 @@
+import { usePluginBlockMenu } from '#/components/extensions/plugin-places'
 import { t } from '#/copy'
 import {
   usePaneContext,
@@ -1479,6 +1480,7 @@ function NotebookDocumentBlockRow({
   } = notebook
 
   const block = blockById.get(id)
+  const pluginMenu = usePluginBlockMenu(block)
 
   if (!block) return null
   const editable = isEditableBlockType(block.type) && !isReadOnly
@@ -1518,6 +1520,7 @@ function NotebookDocumentBlockRow({
           ariaLabel: t('notebook.notebookDocument.blockNamed', {
             label: block.type,
           }),
+          menuExtra: pluginMenu,
           actions: (
             <NotebookDocumentBlockDiscussion
               blockId={block.id}

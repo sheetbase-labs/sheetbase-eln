@@ -25,6 +25,7 @@ import {
   EMPTY_TERM_INPUT,
 } from '#/lib/term-lists'
 import type { SharedTerm, SharedTermList, TermInput } from '#/lib/term-lists'
+import { SectionHeading } from '#/components/ui/section-heading'
 import { t } from '#/copy'
 
 const errorText = (error: Error | null, fallback: string) =>
@@ -157,9 +158,9 @@ export function ListForm({
         if (!problem && canManage) save.mutate()
       }}
     >
-      <h2 className="m-0 text-heading font-semibold text-fg">
+      <SectionHeading level="group">
         {list ? list.label : t('settings.termListsPanel.newList')}
-      </h2>
+      </SectionHeading>
       <Field label={t('settings.termListsPanel.name')}>
         <Input
           value={label}
@@ -396,9 +397,9 @@ export function TermForm({
         if (!problem && canManage) save.mutate()
       }}
     >
-      <h2 className="m-0 text-heading font-semibold text-fg">
+      <SectionHeading level="group">
         {term ? term.label : t('settings.termListsPanel.newTerm')}
-      </h2>
+      </SectionHeading>
       <Field label={t('settings.termListsPanel.termName')}>
         <Input
           value={input.label}

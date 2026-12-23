@@ -1476,6 +1476,7 @@ function MilestoneDetails({
           {t('projects.projectMilestones.clientPortal')}
         </SectionHeading>
         <ChoiceCheckbox
+          variant="plain"
           title={t('projects.projectMilestones.showTo', {
             client: clientLabel,
           })}

@@ -759,6 +759,7 @@ function BuiltInFieldDialog(props: Parameters<typeof useBuiltInFieldDraft>[0]) {
                 </datalist>
               </Field>
               <ChoiceCheckbox
+                variant="plain"
                 checked={askOnCreate}
                 onCheckedChange={(checked) => setAskOnCreate(checked === true)}
                 title={t(
@@ -769,6 +770,7 @@ function BuiltInFieldDialog(props: Parameters<typeof useBuiltInFieldDraft>[0]) {
                 )}
               />
               <ChoiceCheckbox
+                variant="plain"
                 checked={showInList}
                 onCheckedChange={(checked) => setShowInList(checked === true)}
                 title={t('library.models.builtInModelFields.showItAsAColumn', {
@@ -875,6 +877,7 @@ function BuiltInStartingValue({
   return (
     <>
       <ChoiceCheckbox
+        variant="plain"
         checked={required}
         onCheckedChange={(checked) => setRequired(checked === true)}
         title={t('common.states.required')}

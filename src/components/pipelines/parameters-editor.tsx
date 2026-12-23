@@ -69,6 +69,7 @@ export function ParametersEditor({
               ))}
             </Select>
             <ChoiceCheckbox
+              variant="plain"
               className="py-1.5"
               title={t('common.states.required')}
               aria-label={t('data.parametersEditor.ariaParameterRequired', {

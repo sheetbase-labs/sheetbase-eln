@@ -137,6 +137,7 @@ export function SupplierListDialog({
         />
         <DialogBody>
           <ChoiceCheckbox
+            variant="plain"
             title={t('spend.suppliers.listDialog.useAs')}
             checked={checked}
             disabled={keys.isPending}

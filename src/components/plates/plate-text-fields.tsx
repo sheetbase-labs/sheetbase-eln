@@ -62,12 +62,14 @@ export function PlateTextFields({
       />
       <div className="flex flex-col gap-1.5">
         <ChoiceCheckbox
+          variant="plain"
           title={t('plates.form.analyseNow')}
           checked={analyseNow}
           onCheckedChange={(v) => onAnalyseNow(v === true)}
         />
         {showNotebook ? (
           <ChoiceCheckbox
+            variant="plain"
             title={t('features.plateRuns.form.addToNotebook')}
             checked={addToNotebook}
             onCheckedChange={(v) => onAddToNotebook(v === true)}

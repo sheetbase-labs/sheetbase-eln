@@ -576,6 +576,7 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
           <div className="flex flex-wrap gap-3">
             {fieldOptions.map((field) => (
               <ChoiceCheckbox
+                variant="plain"
                 key={field.fieldName}
                 checked={selectedFields.has(field.fieldName)}
                 onCheckedChange={(checked) =>

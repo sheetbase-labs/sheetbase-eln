@@ -441,6 +441,7 @@ function CompareFields({ model }: { model: CompareModel }) {
         <div className="mt-1 flex flex-wrap gap-2">
           {columns.map((column) => (
             <ChoiceCheckbox
+              variant="plain"
               key={column.id}
               title={column.label}
               aria-label={t('data.compareView.ariaGroupBy', {

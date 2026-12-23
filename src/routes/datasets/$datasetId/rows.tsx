@@ -486,6 +486,7 @@ function RowsToolbar(props: {
         />
       </div>
       <ChoiceCheckbox
+        variant="plain"
         title={t('data.datasetRows.onlyFlaggedRows', {
           loadedFlaggedCount: props.loadedFlaggedCount,
         })}

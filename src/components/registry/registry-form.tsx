@@ -73,6 +73,7 @@ export function DuplicateNotice({
           ) : null}
         </div>
         <ChoiceCheckbox
+          variant="plain"
           title={t('registry.duplicate.registerAnyway')}
           checked={acknowledged}
           onCheckedChange={(checked) => onAcknowledge(checked === true)}

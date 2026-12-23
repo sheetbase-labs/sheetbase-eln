@@ -198,6 +198,7 @@ function BookingRulesDialog({
                 ) : null}
                 {(protocols.data ?? []).map((p) => (
                   <ChoiceCheckbox
+                    variant="plain"
                     key={p.id}
                     title={p.title}
                     checked={selectedIds.has(p.id)}

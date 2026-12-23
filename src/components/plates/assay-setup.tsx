@@ -44,6 +44,7 @@ function RememberSetupChoice({ choice }: { choice: AssaySetupChoice }) {
   if (design && choice.canRememberOnDesign)
     return (
       <ChoiceCheckbox
+        variant="plain"
         title={
           design.setup
             ? t('features.plateRuns.setup.rememberUpdate', {

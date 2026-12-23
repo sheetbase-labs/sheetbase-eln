@@ -353,6 +353,7 @@ export function ReserveDialog({
           </Field>
 
           <ChoiceCheckbox
+            variant="plain"
             title={t('library.samples.withdrawDialog.plannedUseNotYetRun')}
             checked={planned}
             onCheckedChange={(value) => setPlanned(Boolean(value))}

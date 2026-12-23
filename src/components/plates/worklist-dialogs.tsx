@@ -829,6 +829,7 @@ function CompleteWorklistFields({
           : t('plates.worklists.complete.summary', counts)}
       </p>
       <ChoiceCheckbox
+        variant="plain"
         title={t('plates.worklists.complete.withdraw')}
         checked={withdraw}
         onCheckedChange={(v) => onWithdrawChange(v === true)}

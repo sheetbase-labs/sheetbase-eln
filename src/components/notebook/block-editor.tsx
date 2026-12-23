@@ -2089,6 +2089,7 @@ function ExecutionStepEditor(props: BlockEditorProps) {
   return (
     <div className="space-y-3">
       <ChoiceCheckbox
+        variant="plain"
         title={initial.text}
         children={t('notebook.blockEditor.step', {
           number: String(stepNumber ?? ''),
@@ -3819,6 +3820,7 @@ function ValidationConfigEditor({
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {ASSIGNMENT_ROLES.filter((r) => r !== 'empty').map((r) => (
               <ChoiceCheckbox
+                variant="plain"
                 key={r}
                 title={ROLE_STYLES[r].label}
                 checked={requiredRoles.has(r)}

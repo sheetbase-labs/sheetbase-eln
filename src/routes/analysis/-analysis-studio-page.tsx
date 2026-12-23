@@ -2208,6 +2208,7 @@ function ProvenanceToggle({
 }) {
   return (
     <ChoiceCheckbox
+      variant="plain"
       id={`${id}-provenance`}
       title={t('data.analysisStudio.includeOwnerVersionSources')}
       checked={checked}

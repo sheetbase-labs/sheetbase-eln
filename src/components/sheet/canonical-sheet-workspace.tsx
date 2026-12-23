@@ -167,6 +167,7 @@ import {
   buildSheetCalculationExpression,
   inferCalculationQuantity,
 } from '#/lib/sheet-calculation'
+import { calculationQuantityEdits } from '#/lib/sheet-calculation-quantities'
 import { typedFormulaSource } from '#/lib/sheet-typed-formula'
 import {
   searchSheetRecords,
@@ -1022,9 +1023,30 @@ function useCanonicalWorkspaceSession({
   }
 
   async function changeColumn(next: SheetLocalField) {
-    await persistLocalCells([], {
+    const updated = await persistLocalCells([], {
       fieldChanges: [{ operation: 'edit', field: next }],
     })
+
+    // Calculated columns that read this one answer in its unit.
+    const edits = calculationQuantityEdits(updated.state)
+
+    if (edits.length > 0)
+      queryClient.setQueryData(
+        ['sheet-instance', updated.id],
+        await mutateSheetInstanceCalculations(
+          {
+            instanceId: updated.id,
+            expectedRevision: updated.revision,
+            retryToken: crypto.randomUUID(),
+            changes: edits.map((calculation) => ({
+              operation: 'edit' as const,
+              calculation,
+            })),
+          },
+          client,
+        ),
+      )
+
     setTypingColumn(null)
   }
 
@@ -1248,6 +1270,23 @@ function useCanonicalWorkspaceSession({
         )
       }
 
+      if (!typed) {
+        const reading = typedFormulaSource({
+          text: calculationSource,
+          rowNumber: 1,
+          columnIds: matrix.columns.map((column) => column.id),
+        })
+
+        if (!reading.ok && reading.reason !== 'empty')
+          throw new Error(
+            t(
+              reading.reason === 'other_row'
+                ? 'notebook.canonicalSheetWorkspace.typedFormulaOtherRow'
+                : 'notebook.canonicalSheetWorkspace.typedFormulaUnknownColumn',
+            ),
+          )
+      }
+
       const expression = buildSheetCalculationExpression({
         source: calculationSource,
         columns: matrix.columns,
@@ -1320,6 +1359,7 @@ function useCanonicalWorkspaceSession({
       setFormula('')
       setFormulaLabel('')
       setFormulaQuantityColumn('')
+      setSheetTool(null)
     },
   })
 

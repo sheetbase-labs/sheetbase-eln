@@ -2475,7 +2475,7 @@ export const notebook = {
     typedFormulaAdded:
       'Added "{label}" as a calculated column. A formula reads its own row.',
     typedFormulaOtherRow:
-      'A formula in a cell reads its own row only. Use New calculation for the rest.',
+      'A formula reads its own row only. Point it at a column, not at another row.',
     typedFormulaUnknownColumn: 'That formula uses a column this sheet lacks.',
     writeBackSaved: 'Write-back saved.',
     writeBackSheetcellwriteerror: 'Write-back {sheetCellWriteError}.',
@@ -2755,6 +2755,8 @@ export const notebook = {
       well: 'Well position',
       person: 'Person',
     },
+    relabelNote:
+      'This changes the unit label only. The numbers stay as they are, not converted. The change is recorded.',
     notNumbers: {
       one: '{count} value doesn’t fit: {examples}. Fix it first.',
       other: '{count} values don’t fit: {examples}. Fix them first.',

@@ -49,6 +49,15 @@ export function SheetColumnType({
   const [unit, setUnit] = useState(() => field.quantity?.storageUnit ?? '')
   const plan = planColumnChange({ field, type, unit, values })
 
+  const hasNumbers = values.some(
+    (value) => value !== null && value !== undefined && value !== '',
+  )
+
+  const unitChanged =
+    type === 'decimal' &&
+    field.logicalType === 'decimal' &&
+    unit.trim() !== (field.quantity?.storageUnit ?? '')
+
   const unchanged =
     type === field.logicalType &&
     (type !== 'decimal' || unit.trim() === (field.quantity?.storageUnit ?? ''))
@@ -95,6 +104,9 @@ export function SheetColumnType({
                 ))}
               </datalist>
             </Field>
+          ) : null}
+          {unitChanged && hasNumbers ? (
+            <Notice>{t('notebook.sheetColumnType.relabelNote')}</Notice>
           ) : null}
           {plan.ok ? null : (
             <Notice tone="warn">

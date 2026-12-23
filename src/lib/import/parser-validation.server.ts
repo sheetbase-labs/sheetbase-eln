@@ -277,11 +277,13 @@ export async function handleParserValidation(
 
   try {
     const preview =
-      webhook || (layout && file.format !== 'xlsx')
+      webhook || (layout && file.format !== 'xlsx' && file.format !== 'parquet')
         ? null
         : await parseImportBytes(bytes, { fileName: file.filename })
 
-    const text = file.format === 'xlsx' ? null : new TextDecoder().decode(bytes)
+    const text = file.format === 'xlsx' || file.format === 'parquet'
+        ? null
+        : new TextDecoder().decode(bytes)
 
     if (executeEngine && text === null)
       throw new Error('This engine requires a retained text file.')

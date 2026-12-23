@@ -5,7 +5,8 @@ export const IMPORT_LIMITS = {
   rows: 100_000,
 } as const
 
-export type ImportFormat = 'csv' | 'tsv' | 'json' | 'xlsx' | 'clipboard'
+export type ImportFormat =
+  'csv' | 'tsv' | 'json' | 'xlsx' | 'parquet' | 'clipboard'
 
 type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
@@ -41,6 +42,8 @@ export function sniffImportFormat(
 
   if (lower.endsWith('.xlsx')) return 'xlsx'
 
+  if (lower.endsWith('.parquet') || lower.endsWith('.pq')) return 'parquet'
+
   if (lower.endsWith('.json')) return 'json'
 
   if (lower.endsWith('.tsv') || lower.endsWith('.tab')) return 'tsv'
@@ -75,6 +78,16 @@ export async function parseImportBytes(
     options.format ?? sniffImportFormat(options.fileName ?? '', undefined)
 
   if (format === 'xlsx') return parseXlsx(bytes, options.header !== false)
+
+  if (format === 'parquet') {
+    const { readParquetSheet } = await import('./import/parquet')
+
+    return readParquetSheet(
+      new Uint8Array(bytes),
+      { rows: IMPORT_LIMITS.rows },
+      (message) => new ImportParseError(message),
+    )
+  }
   const text = decodeText(bytes)
 
   return parseImportText(text, {

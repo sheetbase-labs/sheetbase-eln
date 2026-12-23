@@ -376,7 +376,7 @@ export async function readAndParse(
       'Retained file checksum does not match its recorded evidence.',
     )
 
-  if (layout && file.format !== 'xlsx') {
+  if (layout && file.format !== 'xlsx' && file.format !== 'parquet') {
     const read = readWithLayout(new TextDecoder().decode(bytes), layout)
 
     const sheet: ImportSheet = splitLimitColumns({
@@ -434,7 +434,7 @@ const canonicalReaderSchema = z.object({
     id: z.uuid(),
     key: z.string(),
     name: z.string(),
-    format: z.enum(['csv', 'tsv', 'xlsx', 'json']),
+    format: z.enum(['csv', 'tsv', 'xlsx', 'json', 'parquet']),
   }),
 })
 
@@ -598,7 +598,9 @@ async function buildFileView(
   const canonical = await canonicalReaders(context.token)
 
   const rawTextHint =
-    file.format === 'xlsx' ? null : await readHeadText(storage, file)
+    file.format === 'xlsx' || file.format === 'parquet'
+      ? null
+      : await readHeadText(storage, file)
 
   const recognitionInput = {
     format: sniffImportFormat(file.filename),
@@ -632,6 +634,7 @@ async function buildFileView(
         !reader.layout ||
         reader.summary.status !== 'approved' ||
         file.format === 'xlsx' ||
+        file.format === 'parquet' ||
         file.format === 'json' ||
         reader.definition.format !== sniffImportFormat(file.filename)
       )

@@ -4574,7 +4574,7 @@ export const parsers = api.table(
   (table) => [
     check(
       'chk_parsers_format',
-      sql`${table.format} IN ('csv', 'tsv', 'xlsx', 'json')`,
+      sql`${table.format} IN ('csv', 'tsv', 'xlsx', 'json', 'parquet')`,
     ),
     check(
       'chk_parsers_key',
@@ -4709,7 +4709,7 @@ export const datasetImportFiles = api.table(
     ),
     check(
       'chk_dataset_import_files_format',
-      sql`${table.format} IN ('csv', 'tsv', 'xlsx', 'json')`,
+      sql`${table.format} IN ('csv', 'tsv', 'xlsx', 'json', 'parquet')`,
     ),
     check('chk_dataset_import_files_size', sql`${table.byteSize} > 0`),
     index('idx_dataset_import_files_workspace').on(table.workspaceId),

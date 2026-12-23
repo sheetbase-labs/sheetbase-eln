@@ -817,10 +817,10 @@ const out = app.querySelector<HTMLElement>('#out')!
 
 box.addEventListener('change', async () => {
   try {
-    // Any app tool by its MCP name. plugin.json "permissions" must hold the scope it needs
+    // Any app tool by its MCP name. A tool that lists things answers { result: [...] }. plugin.json "permissions" must hold the scope it needs
     // (docs/api/plugin-reference.md lists them); a missing one rejects with a message that names it.
-    const found = await sheetbase.host<{ hits?: unknown[] }>('sheetbase.search', { query: box.value })
-    out.textContent = `${found.hits?.length ?? 0} found.`
+    const found = await sheetbase.host<{ result?: unknown[] }>('sheetbase.search', { query: box.value })
+    out.textContent = `${found.result?.length ?? 0} found.`
   } catch (error) {
     out.textContent = (error as Error).message
   }
@@ -829,7 +829,7 @@ box.addEventListener('change', async () => {
     js = '''"use strict";(()=>{var e=document.getElementById("app");e.innerHTML=`
   <p>Search the workspace from this page.</p>
   <input id="query" type="text" placeholder="Words to find" aria-label="Words to find" />
-  <p id="out"></p>`;var t=e.querySelector("#query"),o=e.querySelector("#out");t.addEventListener("change",async()=>{try{let n=await sheetbase.host("sheetbase.search",{query:t.value});o.textContent=`${n.hits?.length??0} found.`}catch(n){o.textContent=n.message}});})();
+  <p id="out"></p>`;var t=e.querySelector("#query"),o=e.querySelector("#out");t.addEventListener("change",async()=>{try{let n=await sheetbase.host("sheetbase.search",{query:t.value});o.textContent=`${n.result?.length??0} found.`}catch(n){o.textContent=n.message}});})();
 '''
     return _screen("pages", "home", "Search", "Searches the workspace and says how many records matched.", ts, js, {"icon": "search"}, ["projects:read"])
 

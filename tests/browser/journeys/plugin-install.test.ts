@@ -164,3 +164,55 @@ test('PLUG-02 a plugin started with init runs its Python in the app and shows th
     rmSync(work, { recursive: true, force: true })
   }
 })
+
+test('PLUG-03 a screen started with init calls an app tool and shows what came back', async ({
+  page,
+}) => {
+  const work = mkdtempSync(path.join(tmpdir(), 'plugin-page-'))
+
+  try {
+    const folder = path.join(work, 'search-page')
+
+    helper('init', folder, '--kind', 'page')
+
+    const file = path.join(work, 'search-page.sbplugin')
+
+    helper('pack', folder, '-o', file)
+
+    const owner = await createUser(uniqueName('Page owner'))
+    await createWorkspace(owner, uniqueName('Page lab'), { setUp: true })
+    await signInAs(page, owner)
+    await open(page, '/settings/workspace/plugins')
+
+    await page.getByRole('button', { name: 'Add a plugin' }).click()
+    await page.getByLabel('Choose a plugin file').setInputFiles(file)
+
+    const dialog = page.getByRole('dialog')
+
+    await expect(dialog.getByText('What it adds')).toBeVisible()
+    await dialog.getByRole('checkbox').click()
+    await dialog.getByRole('button', { name: 'Add plugin' }).click()
+
+    const row = page.getByRole('row', { name: 'Search Page' })
+
+    await row.getByRole('button', { name: 'Switch on' }).click()
+    await expect(row.getByText('On', { exact: true })).toBeVisible()
+
+    // One experiment the page can find.
+    const title = uniqueName('Searchable')
+    const project = await createProject(page, uniqueName('Page project'))
+
+    await createExperiment(page, project, title)
+    await open(page, '/plugins/search-page/home')
+
+    // The page's own box calls sheetbase.search; the starter asked for the
+    // projects:read scope it needs, so the answer comes back as a count.
+    const frame = page.frameLocator('iframe')
+
+    await frame.getByLabel('Words to find').fill(title)
+    await frame.getByLabel('Words to find').press('Tab')
+    await expect(frame.getByText('1 found.')).toBeVisible()
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+})

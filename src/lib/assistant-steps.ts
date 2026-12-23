@@ -241,6 +241,7 @@ const READ_SPECS = {
     'check',
     'reviewed notebooks for later changes',
   ),
+  'sheetbase.plugin_store.read': plain('read', 'what a plug-in has saved'),
   'sheetbase.template.list': search('templates'),
   'sheetbase.templates.read': open('template', 'template'),
   'sheetbase.models.read': open('record model', 'model'),

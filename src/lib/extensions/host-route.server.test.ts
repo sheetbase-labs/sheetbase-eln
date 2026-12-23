@@ -325,3 +325,95 @@ describe('POST /api/plugins/host', () => {
     expect(fixtures.calls).toHaveLength(0)
   })
 })
+
+describe('a plugin’s store through host calls', () => {
+  const reply = (calls: Fixture['calls']) => calls.map((call) => call.name)
+
+  it('always uses the calling plugin’s own key', async () => {
+    const { deps } = setup(['projects:read'])
+    fixtures.calls = []
+
+    const done = await handlePluginHost(
+      post({
+        name: 'sheetbase.store.set',
+        arguments: { key: 'cursor', value: { at: 3 } },
+      }),
+      deps,
+    )
+
+    expect(done.status).toBe(200)
+    expect(fixtures.calls).toEqual([
+      {
+        name: 'set_plugin_store_value',
+        args: {
+          p_plugin: 'chemistry',
+          p_key: 'cursor',
+          p_value: { at: 3 },
+          p_expected_version: null,
+        },
+      },
+    ])
+  })
+
+  it('refuses to change another plugin’s store through the generic action', async () => {
+    const { deps } = setup(['lab:write'])
+    fixtures.calls = []
+
+    const done = await handlePluginHost(
+      post({
+        name: 'sheetbase.lab.act',
+        confirmed: true,
+        arguments: {
+          action: 'delete_plugin_store_value',
+          arguments: { p_plugin: 'someone-else', p_key: 'k' },
+        },
+      }),
+      deps,
+    )
+
+    expect(done.status).toBe(403)
+    expect(reply(fixtures.calls)).toEqual([])
+  })
+
+  it('lets a reaction read but not change', async () => {
+    const { deps } = setup(['projects:write'])
+    const install = fixtures.installed
+
+    if (!install) throw new Error('no install')
+
+    const call = (name: string, args: z.infer<typeof rpcBody>) =>
+      performHostCall(deps, {
+        workspaceId: 'w',
+        userId: 'u',
+        client: fixtureClient(),
+        install,
+        point: 'event-hooks',
+        name,
+        arguments: args,
+        confirmed: false,
+        readOnly: true,
+      })
+
+    expect(
+      await call('sheetbase.store.set', { key: 'k', value: 1 }),
+    ).toMatchObject({
+      ok: false,
+      code: 'read_only',
+    })
+    expect(
+      await call('sheetbase.lab.act', {
+        action: 'create_record_link',
+        arguments: {
+          p_source_record_id: COMPOUND,
+          p_target_kind: 'sample',
+          p_target_identifier: 'S-1',
+          p_link_type: 'x',
+        },
+      }),
+    ).toMatchObject({ ok: false, code: 'read_only' })
+    expect(await call('sheetbase.agent.propose', {})).toMatchObject({
+      ok: false,
+      code: 'read_only',
+    })
+  })
+})

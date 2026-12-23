@@ -39,6 +39,9 @@ import {
 } from '#/lib/search'
 import type { SearchResult, SearchResultGroup } from '#/lib/search'
 import { rich, t } from '#/copy'
+import { Field } from '#/components/ui/input'
+import { Badge } from '#/components/ui/badge'
+import { Notice } from '#/components/ui/alert'
 
 const MAX_PER_GROUP = 3
 
@@ -335,10 +338,14 @@ export function SearchPalette(
           onKeyDown={onKeyDown}
           trailing={
             <>
-              <label className="shrink-0">
-                <span className="sr-only">
-                  {t('projects.searchPalette.scope')}
-                </span>
+              <Field
+                label={
+                  <span className="sr-only">
+                    {t('projects.searchPalette.scope')}
+                  </span>
+                }
+                className="shrink-0 gap-0"
+              >
                 <Select
                   value={scope}
                   onChange={(e) => setScope(e.target.value)}
@@ -356,7 +363,7 @@ export function SearchPalette(
                     ),
                   )}
                 </Select>
-              </label>
+              </Field>
               <Chip
                 variant="toggle"
                 pressed={archived}
@@ -443,9 +450,9 @@ export function SearchPalette(
                           </span>
                         ) : null}
                         {result.archived ? (
-                          <span className="mr-1.5 rounded-sm border border-border px-1 align-middle text-label text-fg-muted">
+                          <Badge variant="kind" className="mr-1.5 align-middle">
                             {t('projects.searchPalette.archived')}
-                          </span>
+                          </Badge>
                         ) : null}
                         <Highlight
                           text={result.title}
@@ -464,7 +471,7 @@ export function SearchPalette(
                             segment.highlighted ? (
                               <mark
                                 key={i}
-                                className="rounded-[2px] bg-highlight px-px text-fg"
+                                className="rounded-sm bg-highlight px-px text-fg"
                               >
                                 {segment.text}
                               </mark>
@@ -566,22 +573,22 @@ function PaletteFeedback({
 
   if (error)
     return (
-      <div role="alert" className="flex flex-col gap-2.5 px-5 py-7">
-        <div className="font-semibold">
-          {t('projects.searchPalette.error.title')}
-        </div>
-        <div className="text-body leading-[19px] text-fg-muted">
+      <div className="px-5 py-7">
+        <Notice
+          tone="bad"
+          title={t('projects.searchPalette.error.title')}
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => runSearch(q.trim(), scope, archived, typed)}
+            >
+              {t('common.actions.tryAgain')}
+            </Button>
+          }
+        >
           {t('projects.searchPalette.error.body')}
-        </div>
-        <div>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => runSearch(q.trim(), scope, archived, typed)}
-          >
-            {t('common.actions.tryAgain')}
-          </Button>
-        </div>
+        </Notice>
       </div>
     )
 

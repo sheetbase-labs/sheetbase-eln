@@ -4,14 +4,15 @@ import { Link } from '@tanstack/react-router'
 import { Icon } from '#/components/icons'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { useSavedSearches } from '#/components/search/use-saved-searches'
 import { now } from '#/lib/clock'
 import { formatListDate } from '#/lib/list-date'
 import { recentSavedSearches, savedQueryToSearch } from '#/lib/search'
 import type { SavedSearchFacets } from '#/lib/search'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const RECENT = 5
 
@@ -61,15 +62,20 @@ export function SavedSearches({
       className="-m-3 flex flex-col"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-3 py-2">
-        <h2 className="m-0 text-body font-semibold text-fg">
+        <SectionHeading
+          level="small"
+          className="flex-1 text-body"
+          action={
+            canSave && !naming ? (
+              <Button size="sm" onClick={() => setNaming(true)}>
+                <Icon name="plus" size={12} />
+                {t('projects.savedSearches.saveThis')}
+              </Button>
+            ) : null
+          }
+        >
           {t('projects.savedSearches.title')}
-        </h2>
-        {canSave && !naming ? (
-          <Button size="sm" onClick={() => setNaming(true)}>
-            <Icon name="plus" size={12} />
-            {t('projects.savedSearches.saveThis')}
-          </Button>
-        ) : null}
+        </SectionHeading>
       </div>
       {naming ? (
         <form
@@ -79,8 +85,7 @@ export function SavedSearches({
             commit()
           }}
         >
-          <label className="flex flex-col gap-1 text-label font-medium text-fg-muted">
-            {t('projects.savedSearches.name')}
+          <Field label={t('projects.savedSearches.name')}>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -89,15 +94,13 @@ export function SavedSearches({
               })}
               autoFocus
             />
-          </label>
+          </Field>
           {canShare ? (
-            <label className="flex items-center gap-2 text-body">
-              <Checkbox
-                checked={shareNew}
-                onCheckedChange={(v) => setShareNew(Boolean(v))}
-              />
-              {t('projects.savedSearches.shareNew')}
-            </label>
+            <ChoiceCheckbox
+              title={t('projects.savedSearches.shareNew')}
+              checked={shareNew}
+              onCheckedChange={(v) => setShareNew(Boolean(v))}
+            />
           ) : null}
           <div className="flex justify-end gap-1.5">
             <Button

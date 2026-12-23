@@ -1,4 +1,4 @@
-import { afterAll, afterEach, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import type * as ChartRendererImplModule from '#/components/viz/chart-renderer-impl'
 import type * as ChartSpecModule from '#/lib/chart-spec'
 
@@ -140,6 +140,16 @@ if (typeof Range !== 'undefined') {
   Range.prototype.getClientRects ||= empty as never
   Range.prototype.getBoundingClientRect ||= (() => new DOMRect()) as never
 }
+
+// findBy*/waitFor give up after one second by default. A component test pays
+// for its lazy imports on first render, and CI runs four shards at once, so
+// the grid sometimes takes longer than that to appear. A test that finds what
+// it waits for still returns at once; only a real failure waits the longer.
+beforeAll(async () => {
+  const { configure } = await import('@testing-library/react')
+
+  configure({ asyncUtilTimeout: 10_000 })
+})
 
 afterEach(async () => {
   const { cleanup } = await import('@testing-library/react')

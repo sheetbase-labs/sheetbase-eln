@@ -22,6 +22,8 @@ import {
   DescriptionList,
   Inspector,
   InspectorSection,
+  InspectorHeader,
+  InspectorBody,
 } from '#/components/ui/layout'
 import {
   ListFooter,
@@ -475,26 +477,23 @@ function ProtocolSummary({
   if (!protocol) return null
 
   return (
-    <Inspector
-      aria-label={t('library.protocols.list.protocolSummary')}
-      className="w-[320px] gap-0 p-0"
-    >
-      <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
-        <span className="mono text-fg-muted">{protocol.identifier}</span>
-        <Link
-          to="/protocols/$protocolId"
-          params={{ protocolId: protocol.id }}
-          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
-        >
-          {protocol.title}
-        </Link>
-        <div className="text-label">
+    <Inspector aria-label={t('library.protocols.list.protocolSummary')} flush>
+      <InspectorHeader
+        identifier={protocol.identifier}
+        title={protocol.title}
+        titleRender={
+          <Link
+            to="/protocols/$protocolId"
+            params={{ protocolId: protocol.id }}
+          />
+        }
+        status={
           <Status tone={protocolStatus(protocol.status).tone}>
             {protocolStatus(protocol.status).label}
           </Status>
-        </div>
-      </div>
-      <div className="flex flex-col gap-4 px-4 py-3.5">
+        }
+      />
+      <InspectorBody>
         <InspectorSection title={t('library.protocols.list.details')}>
           <DescriptionList
             hideEmpty
@@ -515,7 +514,7 @@ function ProtocolSummary({
             ]}
           />
         </InspectorSection>
-      </div>
+      </InspectorBody>
     </Inspector>
   )
 }

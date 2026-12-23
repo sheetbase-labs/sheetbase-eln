@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '#/components/icons'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -29,6 +28,7 @@ import {
 } from '#/lib/sheet-definition-add-column'
 import type { AddableColumnType } from '#/lib/sheet-definition-add-column'
 import { t } from '#/copy'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const TYPE_LABELS: Record<AddableColumnType, () => string> = {
   text: () => t('library.templates.addSheetColumn.types.text'),
@@ -219,13 +219,11 @@ export function AddSheetColumnButton({
                 </div>
               </>
             ) : null}
-            <label className="flex items-center gap-2 text-body">
-              <Checkbox
-                checked={required}
-                onCheckedChange={(next) => setRequired(next)}
-              />
-              {t('library.templates.addSheetColumn.required')}
-            </label>
+            <ChoiceCheckbox
+              checked={required}
+              onCheckedChange={(next) => setRequired(next)}
+              title={t('library.templates.addSheetColumn.required')}
+            />
             {add.error ? (
               <Notice tone="bad">
                 {add.error.message ||

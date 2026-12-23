@@ -49,6 +49,7 @@ import { useTemplateDraft } from '../-template-draft'
 import { ParametersSection, SectionsSection } from './-template-settings'
 import { sheetSettingTargets, valueTypeLabel } from './-template-setting-values'
 import { t } from '#/copy'
+import { Toolbar } from '#/components/ui/toolbar'
 
 type Draft = ReturnType<typeof useTemplateDraft>
 
@@ -492,23 +493,22 @@ function DraftBar({
   onSave: () => void
 }) {
   return (
-    <div
-      role="status"
-      className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-2 md:-mx-6 md:px-6 lg:-ml-10 lg:pl-10"
-    >
-      <span className="min-w-0 flex-1 text-label text-fg-muted">
-        {t('library.templates.notebook.unsaved', { version: nextVersion })}
-      </span>
-      <Button size="sm" disabled={saving} onClick={onDiscard}>
-        {t('library.templates.notebook.discard')}
-      </Button>
-      <Button size="sm" variant="primary" disabled={saving} onClick={onSave}>
-        {saving
-          ? t('common.states.saving')
-          : t('library.templates.notebook.saveAsDraft', {
-              version: nextVersion,
-            })}
-      </Button>
+    <div role="status" className="sticky top-0 z-20 -mx-4 md:-mx-6 lg:-ml-10">
+      <Toolbar className="gap-x-3 gap-y-2 border-border bg-surface max-md:flex-wrap lg:pl-10">
+        <span className="min-w-0 flex-1 text-label text-fg-muted">
+          {t('library.templates.notebook.unsaved', { version: nextVersion })}
+        </span>
+        <Button size="sm" disabled={saving} onClick={onDiscard}>
+          {t('library.templates.notebook.discard')}
+        </Button>
+        <Button size="sm" variant="primary" disabled={saving} onClick={onSave}>
+          {saving
+            ? t('common.states.saving')
+            : t('library.templates.notebook.saveAsDraft', {
+                version: nextVersion,
+              })}
+        </Button>
+      </Toolbar>
     </div>
   )
 }

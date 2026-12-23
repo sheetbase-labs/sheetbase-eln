@@ -31,6 +31,8 @@ import {
 } from './template-structure'
 import { t } from '#/copy'
 import { formatTime } from '#/lib/format-date'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function useTemplateVersionFacts(
   version: NotebookTemplateVersion,
@@ -387,7 +389,7 @@ function SheetColumnsTable({
             <>
               {row.original.label}
               {isNew ? (
-                <span className="ml-1.5 rounded-[3px] bg-success-wash px-1 text-caption text-success-text">
+                <span className="ml-1.5 rounded-sm bg-success-wash px-1 text-caption text-success-text">
                   v{versionNumber}
                 </span>
               ) : null}
@@ -471,7 +473,7 @@ export function TemplateSheetBlock({
   const name = placementName(placement)
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+    <Card padding="none" className="flex flex-col gap-3 px-4 py-3">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <Icon
           name="table"
@@ -513,19 +515,23 @@ export function TemplateSheetBlock({
           />
         </div>
       ) : null}
-    </div>
+    </Card>
   )
 }
 
 export function TemplateSectionBlock({ label }: { label: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <h2 className="m-0 font-heading text-doc font-semibold">{label}</h2>
-      <div className="rounded-md border border-dashed border-border-strong px-3 py-3 text-label text-fg-muted">
+      <SectionHeading>{label}</SectionHeading>
+      <Card
+        tone="plain"
+        padding="none"
+        className="border-dashed border-border-strong p-3 text-label text-fg-muted"
+      >
         {t(
           'library.templates.templateSectionsBoard.anEmptySectionEachNotebook',
         )}
-      </div>
+      </Card>
     </div>
   )
 }

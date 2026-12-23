@@ -65,6 +65,7 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
 import { statusWord } from '#/lib/status-words'
+import { Field } from '#/components/ui/input'
 
 const tabs = [
   'document',
@@ -339,8 +340,10 @@ function ProtocolDocumentTab({
       <div className="mx-auto flex w-full min-w-0 max-w-[760px] flex-1 flex-col gap-4 px-4 py-4 md:px-6">
         <ProtocolHazards links={hazards} />
         {versionRows.length > 1 ? (
-          <label className="flex items-center gap-2 text-label text-fg-muted">
-            {t('library.protocols.detail.version')}
+          <Field
+            label={t('library.protocols.detail.version')}
+            className="flex-row items-center gap-2"
+          >
             <Select
               aria-label={t('library.protocols.detail.protocolVersion')}
               value={shownVersion?.id ?? ''}
@@ -355,7 +358,7 @@ function ProtocolDocumentTab({
                 </option>
               ))}
             </Select>
-          </label>
+          </Field>
         ) : null}
         <ProtocolVersionedDocument
           version={shownVersion}
@@ -936,8 +939,10 @@ function ProtocolTrainingPanel({
 }): React.ReactElement {
   const pickerView =
     versions.length > 1 ? (
-      <label className="flex items-center gap-2 text-label text-fg-muted">
-        {t('library.protocols.detail.version')}
+      <Field
+        label={t('library.protocols.detail.version')}
+        className="flex-row items-center gap-2"
+      >
         <Select
           aria-label={t('library.protocols.detail.protocolVersion')}
           value={version.id}
@@ -949,7 +954,7 @@ function ProtocolTrainingPanel({
             </option>
           ))}
         </Select>
-      </label>
+      </Field>
     ) : null
 
   return (

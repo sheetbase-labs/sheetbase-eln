@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { GateDialog } from '#/components/notebook/gates'
 import { describeConditions } from '#/components/notebook/gate-description'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Muted, Section } from '#/components/ui/layout'
 import { TableBox } from '#/components/ui/table'
@@ -15,6 +14,7 @@ import type {
 } from '#/lib/notebook-template'
 import type { GateCondition } from '#/lib/experiment-gates'
 import { t } from '#/copy'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export type TemplatePart = NonNullable<
   NotebookTemplateConfiguration['parts']
@@ -210,17 +210,14 @@ export function TemplatePartsSection({
     <Section title={t('library.templates.parts.title')} count={parts.length}>
       <Muted>{t('library.templates.parts.hint')}</Muted>
       {onSignOffChange ? (
-        <label
-          className="flex cursor-pointer items-center gap-2 text-label"
-          title={t('notebook.partSignoff.templateSwitchHint')}
-        >
-          <Checkbox
+        <span title={t('notebook.partSignoff.templateSwitchHint')}>
+          <ChoiceCheckbox
             checked={signOff ?? false}
             disabled={disabled || !editable}
             onCheckedChange={(checked) => onSignOffChange(checked)}
+            title={t('notebook.partSignoff.templateSwitch')}
           />
-          {t('notebook.partSignoff.templateSwitch')}
-        </label>
+        </span>
       ) : null}
       {parts.length ? (
         <TableBox>

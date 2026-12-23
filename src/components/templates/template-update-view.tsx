@@ -18,6 +18,7 @@ import type {
 } from '#/lib/notebook-template-upgrade'
 import { rich, t } from '#/copy'
 import { defaultNotebookUpgradeDrafts } from './templates-data'
+import { Card } from '#/components/ui/card'
 
 const AUTOMATIC_LABELS = new Map(
   Object.entries({
@@ -448,7 +449,7 @@ function UpgradeConflict({
   const nestedConflicts = conflict.instancePreview?.conflicts ?? []
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+    <Card tone="plain" className="flex flex-col gap-2">
       <div className="flex items-baseline gap-2">
         <span className="font-medium text-fg">
           {CONFLICT_LABELS.get(conflict.kind) ??
@@ -548,6 +549,6 @@ function UpgradeConflict({
           })}
         </div>
       ) : null}
-    </div>
+    </Card>
   )
 }

@@ -39,6 +39,8 @@ import {
 import type { NotebookTemplateVersion } from '#/lib/notebook-template-data'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Field } from '#/components/ui/input'
 
 interface InUseSearch {
   version?: string
@@ -346,8 +348,10 @@ function InUseFilters({
 }) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-3">
-      <label className="flex items-center gap-1.5 text-label text-fg-muted">
-        {t('library.templates.inUse.version')}
+      <Field
+        label={t('library.templates.inUse.version')}
+        className="flex-row items-center gap-1.5"
+      >
         <Select
           aria-label={t('library.templates.inUse.filterByVersion')}
           size="sm"
@@ -361,9 +365,11 @@ function InUseFilters({
             </option>
           ))}
         </Select>
-      </label>
-      <label className="flex items-center gap-1.5 text-label text-fg-muted">
-        {t('library.templates.inUse.project')}
+      </Field>
+      <Field
+        label={t('library.templates.inUse.project')}
+        className="flex-row items-center gap-1.5"
+      >
         <SearchableSelect
           noun="project"
           aria-label={t('library.templates.inUse.filterByProject')}
@@ -378,7 +384,7 @@ function InUseFilters({
             </option>
           ))}
         </SearchableSelect>
-      </label>
+      </Field>
       {filtersActive ? (
         <Button size="sm" onClick={onClear}>
           {t('library.templates.inUse.clearFilters')}
@@ -433,7 +439,7 @@ function InUseGroups({
             version: version.version,
           })}
         >
-          <h2 className="mb-1 flex items-center gap-2 text-section">
+          <SectionHeading className="mb-1 flex items-center gap-2">
             v{version.version}
             <Status tone={version.id === current?.id ? 'ok' : 'none'}>
               {version.id === current?.id
@@ -445,7 +451,7 @@ function InUseGroups({
                 count: records.length,
               })}
             </span>
-          </h2>
+          </SectionHeading>
           <div className="overflow-hidden rounded-md border border-border">
             <RegistryGrid
               label={t('library.templates.inUse.recordsOnVersion', {

@@ -6,6 +6,10 @@ import {
   formatFrozenCell,
   frozenSheetGridFromEvidence,
 } from '#/lib/frozen-sheet-grid'
+import { headlinesOf } from '#/components/notebook/analysis-headlines'
+import { limitNoteText } from '#/lib/censored-value'
+import type { LimitNote } from '#/lib/censored-value'
+import type { AnalysisResult } from '#/lib/analysis-definition'
 import { sheetEvidenceFromEnvelope } from '#/lib/sheet-evidence'
 import { formatDate } from '#/lib/format-date'
 
@@ -177,6 +181,29 @@ export function safeText(value: string): string {
   }
 
   return out
+}
+
+const recordedAnalysisList = z.array(
+  z.object({
+    blockId: z.string(),
+    status: z.enum(['computed', 'failed']),
+    result: z.custom<AnalysisResult>().nullable(),
+    limits: z.array(z.custom<LimitNote>()).catch([]),
+    engineVersion: z.string(),
+    error: z.string().nullable(),
+    addedAfterSubmission: z.boolean(),
+  }),
+)
+
+type RecordedAnalysisItem = z.infer<typeof recordedAnalysisList>[number]
+
+/** The numbers recorded for a document's sheet analyses, ready to print. */
+function printableAnalyses(items: RecordedAnalysisItem[]) {
+  return items.map((item) => ({
+    ...item,
+    headlines: item.result ? headlinesOf(item.result) : [],
+    limitNotes: item.limits.map(limitNoteText),
+  }))
 }
 
 export async function renderClientPortalRecordPdf(
@@ -355,6 +382,38 @@ export async function renderClientPortalRecordPdf(
             .join(' | '),
         )
       }
+    }
+
+    for (const recorded of printableAnalyses(
+      recordedAnalysisList.catch([]).parse(doc.analysisResults),
+    )) {
+      heading(`Recorded analysis: ${recorded.blockId}`)
+
+      text(
+        recorded.addedAfterSubmission
+          ? `Added after submission (${recorded.engineVersion}); the signed record is unchanged.`
+          : `Recorded at submission (${recorded.engineVersion}).`,
+        { size: 10, color: muted },
+      )
+
+      if (recorded.status === 'failed') {
+        text(recorded.error ?? 'The analysis could not be worked out.')
+        continue
+      }
+
+      for (const headline of recorded.headlines) {
+        if (headline.group) text(headline.group, { font: bold })
+
+        if (headline.note) text(headline.note, { font: mono, size: 9 })
+
+        for (const stat of headline.stats)
+          text(
+            `${stat.label}: ${stat.value}${stat.detail ? ` (${stat.detail})` : ''}`,
+          )
+      }
+
+      for (const note of recorded.limitNotes)
+        text(note, { size: 10, color: muted })
     }
   }
 

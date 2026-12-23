@@ -11,7 +11,8 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Checkbox } from '#/components/ui/checkbox'
+import { ChoiceCheckbox } from '#/components/ui/choice'
+import { SectionHeading } from '#/components/ui/section-heading'
 import { Field, Input } from '#/components/ui/input'
 import { Secret } from '#/components/ui/secret'
 import { Status } from '#/components/ui/status'
@@ -432,32 +433,27 @@ function RemoteSection({
         aria-labelledby="runtime-address"
         className="flex flex-col gap-2"
       >
-        <h3 id="runtime-address" className="text-body font-medium text-fg">
+        <SectionHeading as="h3" level="small" id="runtime-address">
           {t('plugins.admin.runtime.address')}
-        </h3>
+        </SectionHeading>
         <p className="break-all font-mono text-label text-fg">{remote.url}</p>
         <p className="text-caption text-fg-muted">
           {t('plugins.admin.runtime.addressHint')}
         </p>
-        <label className="flex items-start gap-2 text-body text-fg">
-          <Checkbox
-            checked={remote.allowPrivate}
-            disabled={allow.isPending}
-            onCheckedChange={(next) => allow.mutate(next === true)}
-          />
-          <span className="flex flex-col">
-            <span>{t('plugins.admin.runtime.privateLabel')}</span>
-            <span className="text-caption text-fg-muted">
-              {t('plugins.admin.runtime.privateHint')}
-            </span>
-          </span>
-        </label>
+        <ChoiceCheckbox
+          checked={remote.allowPrivate}
+          disabled={allow.isPending}
+          onCheckedChange={(next) => allow.mutate(next === true)}
+          title={t('plugins.admin.runtime.privateLabel')}
+        >
+          {t('plugins.admin.runtime.privateHint')}
+        </ChoiceCheckbox>
       </section>
 
       <section aria-labelledby="runtime-key" className="flex flex-col gap-2">
-        <h3 id="runtime-key" className="text-body font-medium text-fg">
+        <SectionHeading as="h3" level="small" id="runtime-key">
           {t('plugins.admin.runtime.signingKey')}
-        </h3>
+        </SectionHeading>
         <p className="text-caption text-fg-muted">
           {t('plugins.admin.runtime.signingKeyHint')}
         </p>

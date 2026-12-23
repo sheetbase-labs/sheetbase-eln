@@ -29,6 +29,8 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Card } from '#/components/ui/card'
 
 function usedFieldIds(spec: ChartSpec): string[] {
   return chartUsedFieldIds(spec)
@@ -86,9 +88,9 @@ export function FieldsPane({
       className="flex w-[220px] shrink-0 flex-col gap-3 overflow-auto border-r border-border px-3 py-3 max-lg:hidden"
     >
       <section>
-        <h2 className="mb-1 font-sans text-label font-semibold">
+        <SectionHeading level="small" className="mb-1">
           {t('data.analysisDocument.source')}
-        </h2>
+        </SectionHeading>
         <p className="m-0 text-body">
           {dataset?.source.name ?? t('data.analysisDocument.noDataset')}
         </p>
@@ -105,9 +107,9 @@ export function FieldsPane({
         ))}
       </section>
       <section>
-        <h2 className="mb-1 font-sans text-label font-semibold">
+        <SectionHeading level="small" className="mb-1">
           {t('data.analysisDocument.fields')}
-        </h2>
+        </SectionHeading>
         {columns.length === 0 ? (
           <Muted>{t('data.analysisDocument.noFields')}</Muted>
         ) : (
@@ -174,8 +176,10 @@ export function ChartStack({
         const materialised = materialiseLiveChart(spec, dataset)
 
         return (
-          <div
+          <Card
             key={key}
+            padding="none"
+            tone="plain"
             role="group"
             aria-label={t('data.analysisDocument.ariaChart', { value: i + 1 })}
             tabIndex={0}
@@ -189,9 +193,9 @@ export function ChartStack({
             )}
           >
             <div className="mb-1 flex items-center justify-between gap-2">
-              <h2 className="m-0 font-sans text-label font-semibold">
+              <SectionHeading level="small">
                 {i + 1} · {chartTitle(spec)}
-              </h2>
+              </SectionHeading>
             </div>
             <ChartRenderer
               title={title}
@@ -203,7 +207,7 @@ export function ChartStack({
               plotHeight={320}
               showTableAlternative={false}
             />
-          </div>
+          </Card>
         )
       })}
       {onAdd ? (

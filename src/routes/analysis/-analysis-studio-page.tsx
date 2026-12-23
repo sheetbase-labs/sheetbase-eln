@@ -5,7 +5,6 @@ import { RecordPicker } from '#/components/record-picker/record-picker'
 import type { PickerItem } from '#/components/record-picker/record-picker-data'
 import { downloadTextFile } from '#/lib/download'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { Checkbox } from '#/components/ui/checkbox'
 import { toast } from '#/components/ui/sonner'
 import { Spinner } from '#/components/ui/spinner'
 import {
@@ -121,6 +120,9 @@ import {
   useAnalysisStudioSources,
   useAnalysisStudioSourceStatus,
 } from './-analysis-studio-hooks'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Card } from '#/components/ui/card'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export { AnalysisStudioHeader, EmptyAnalysisState }
 
@@ -785,7 +787,7 @@ export function FilterControls({
 
         return (
           <div key={filter.fieldId + i} className="flex items-center gap-1.5">
-            <span className="flex-1 truncate text-xs text-fg-muted">
+            <span className="flex-1 truncate text-caption text-fg-muted">
               {column?.label ?? filter.fieldId}
             </span>
             <div className="w-24">
@@ -803,7 +805,7 @@ export function FilterControls({
                 value={filterText(filter.value)}
                 onChange={(e) => setFilter(i, e.target.value)}
                 placeholder={t('data.analysisStudio.placeholderEq')}
-                className="h-7 bg-surface text-xs"
+                className="h-7 bg-surface text-caption"
               />
             </div>
             <Button
@@ -843,7 +845,7 @@ function SelectedPointSummary({
 
   if (!point) {
     return (
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('data.analysisStudio.clickPointUseArrow')}
       </p>
     )
@@ -1128,25 +1130,24 @@ export function SavedViewsPanel({
 
   return (
     <section className="space-y-3" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="text-sm font-semibold">
+      <SectionHeading level="group" id={`${id}-title`}>
         {t('data.analysisStudio.savedAnalysisViews')}
-      </h2>
-      <p className="text-xs text-fg-muted">
+      </SectionHeading>
+      <p className="text-caption text-fg-muted">
         {t('data.analysisStudio.saveNamedConfigurationSource')}
       </p>
       <div className="flex flex-wrap items-end gap-1.5">
         <div className="flex-1">
-          <label className="text-label text-fg-muted" htmlFor={`${id}-name`}>
-            {t('data.analysisStudio.name')}
-          </label>
-          <Input
-            id={`${id}-name`}
-            aria-label={t('data.analysisStudio.ariaAnalysisViewName')}
-            value={viewName}
-            onChange={(e) => onViewNameChange(e.target.value)}
-            placeholder={t('data.analysisStudio.placeholderEGPhVs')}
-            className="h-8 bg-surface"
-          />
+          <Field label={t('data.analysisStudio.name')}>
+            <Input
+              id={`${id}-name`}
+              aria-label={t('data.analysisStudio.ariaAnalysisViewName')}
+              value={viewName}
+              onChange={(e) => onViewNameChange(e.target.value)}
+              placeholder={t('data.analysisStudio.placeholderEGPhVs')}
+              className="h-8 bg-surface"
+            />
+          </Field>
         </div>
         <Button
           variant="secondary"
@@ -1173,7 +1174,7 @@ export function SavedViewsPanel({
         ) : null}
       </div>
       {views.length === 0 ? (
-        <p className="py-2 text-center text-xs text-fg-muted">
+        <p className="py-2 text-center text-caption text-fg-muted">
           {t('data.analysisStudio.savedViewsYet')}
         </p>
       ) : (
@@ -1182,10 +1183,13 @@ export function SavedViewsPanel({
             const selected = view.id === selectedViewId
 
             return (
-              <li
+              <Card
                 key={view.id}
+                render={<li />}
+                padding="sm"
+                tone="plain"
                 className={cn(
-                  'flex items-center justify-between gap-2 rounded-md border px-2 py-1.5 text-xs',
+                  'flex items-center justify-between gap-2 px-2 py-1.5 text-caption',
                   selected && 'border-review bg-review-wash',
                 )}
               >
@@ -1198,7 +1202,7 @@ export function SavedViewsPanel({
                   })}
                 >
                   <span className="truncate font-medium">{view.name}</span>
-                  <span className="text-xs text-fg-muted">
+                  <span className="text-caption text-fg-muted">
                     {t('data.analysisStudio.vSource', {
                       version: view.version,
                       count: view.source_revisions.length,
@@ -1215,7 +1219,7 @@ export function SavedViewsPanel({
                 >
                   <Icon name="trash" />
                 </Button>
-              </li>
+              </Card>
             )
           })}
         </ul>
@@ -1453,13 +1457,10 @@ export function ExportPanel({
   }
 
   return (
-    <div
-      className="rounded-lg border border-border bg-surface space-y-2 p-4"
-      aria-labelledby={`${id}-title`}
-    >
-      <h2 id={`${id}-title`} className="text-sm font-semibold">
+    <Card padding="lg" className="space-y-2" aria-labelledby={`${id}-title`}>
+      <SectionHeading level="group" id={`${id}-title`}>
         {t('common.actions.export')}
-      </h2>
+      </SectionHeading>
       {mode === 'chart' ? null : <ExportModeNotice />}
       <ExportSettingsGrid id={id} settings={settings} onChange={setSetting} />
       <ProvenanceToggle
@@ -1484,7 +1485,7 @@ export function ExportPanel({
           onClose={() => setCiteOpen(false)}
         />
       ) : null}
-    </div>
+    </Card>
   )
 }
 
@@ -1576,13 +1577,11 @@ export function AnalysisPreview({
 
         {/* Recoverable error / warning states surfaced clearly. */}
         {!validation.ok ? (
-          <div
-            role="alert"
-            className="mx-4 mb-2 rounded-md border border-danger-border bg-danger-wash p-3 text-xs text-danger-text"
+          <Notice
+            tone="bad"
+            className="mx-4 mb-2"
+            title={t('data.analysisStudio.specificationProblems')}
           >
-            <p className="font-semibold">
-              {t('data.analysisStudio.specificationProblems')}
-            </p>
             <ul className="mt-1 list-disc pl-4">
               {validation.errors.map((e) => {
                 const occurrence = errorCounts.get(e) ?? 0
@@ -1592,7 +1591,7 @@ export function AnalysisPreview({
                 return <li key={`${e}:${occurrence}`}>{e}</li>
               })}
             </ul>
-          </div>
+          </Notice>
         ) : null}
         <SourceMovedBanner
           staleDetail={staleDetail}
@@ -1608,23 +1607,12 @@ export function AnalysisPreview({
           onResolve={onResolve}
         />
         {excessiveSize ? (
-          <div
-            role="status"
-            className="mx-4 mb-2 flex items-start gap-2 rounded-md border border-warning-border bg-warning-wash p-3 text-xs"
-          >
-            <Icon
-              name="warn"
-              size={16}
-              className="mt-0.5 text-warning-text"
-              aria-hidden="true"
-            />
-            <span>
-              {t('data.analysisStudio.sourceDatasetHasRows', {
-                rows: formatCount(resultRowCount),
-                limit: formatCount(ANALYSIS_MAX_RESULT_ROWS),
-              })}
-            </span>
-          </div>
+          <Notice tone="warn" role="status" className="mx-4 mb-2">
+            {t('data.analysisStudio.sourceDatasetHasRows', {
+              rows: formatCount(resultRowCount),
+              limit: formatCount(ANALYSIS_MAX_RESULT_ROWS),
+            })}
+          </Notice>
         ) : null}
 
         <div
@@ -1655,7 +1643,7 @@ export function AnalysisPreview({
       <div className="shrink-0 border-t">
         <button
           type="button"
-          className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium"
+          className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-caption font-medium"
           aria-expanded={dataPreviewOpen}
           onClick={() => setDataPreviewOpen((open) => !open)}
         >
@@ -1761,9 +1749,9 @@ export function DataTableAlternative({
     materialised.state.kind !== 'log_scale_invalid'
   ) {
     return (
-      <div className="rounded-lg border bg-surface p-4 text-center text-xs text-fg-muted">
+      <Card padding="lg" className="text-center text-caption text-fg-muted">
         {t('data.analysisStudio.plottableDataTableCurrent')}
-      </div>
+      </Card>
     )
   }
 
@@ -1803,14 +1791,15 @@ export function DataTableAlternative({
       aria-labelledby={`${id}-data-table-title`}
     >
       <div className="flex shrink-0 items-center justify-between border-b px-3 py-2">
-        <h2 id={`${id}-data-table-title`} className="text-sm font-semibold">
+        <SectionHeading
+          level="small"
+          id={`${id}-data-table-title`}
+          count={t('data.analysisStudio.firstRows', {
+            min: Math.min(rows.length, 50),
+          })}
+        >
           {t('data.analysisStudio.dataPreview')}
-          <span className="ml-2 font-normal text-fg-muted">
-            {t('data.analysisStudio.firstRows', {
-              min: Math.min(rows.length, 50),
-            })}
-          </span>
-        </h2>
+        </SectionHeading>
         <div className="flex items-center gap-1">
           <Button
             variant="quiet"
@@ -1840,7 +1829,10 @@ export function DataTableAlternative({
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
         {rows.length === 0 ? (
-          <p role="status" className="p-3 text-center text-xs text-fg-muted">
+          <p
+            role="status"
+            className="p-3 text-center text-caption text-fg-muted"
+          >
             {t('data.analysisStudio.noRows')}
           </p>
         ) : (
@@ -1888,84 +1880,82 @@ function ExportSettingsGrid({
   ) => void
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2 text-xs">
+    <div className="grid grid-cols-2 gap-2 text-caption">
       <div>
-        <label className="text-label text-fg-muted" htmlFor={`${id}-format`}>
-          {t('data.analysisStudio.format')}
-        </label>
-        <Select
-          id={`${id}-format`}
-          aria-label={t('data.analysisStudio.ariaExportFormat')}
-          value={settings.format}
-          onChange={(e) => {
-            const decoded = exportFormatSchema.safeParse(e.target.value)
+        <Field label={t('data.analysisStudio.format')}>
+          <Select
+            id={`${id}-format`}
+            aria-label={t('data.analysisStudio.ariaExportFormat')}
+            value={settings.format}
+            onChange={(e) => {
+              const decoded = exportFormatSchema.safeParse(e.target.value)
 
-            if (decoded.success) onChange('format', decoded.data)
-          }}
-          className="h-8 bg-surface"
-        >
-          <option value="json">
-            {t('data.analysisStudio.jsonSpecProvenance')}
-          </option>
-          <option value="csv">{t('data.analysisStudio.csvDataTable')}</option>
-          <option value="svg">{t('data.analysisStudio.svgChartImage')}</option>
-          <option value="png">
-            {t('data.analysisStudio.pngPublicationRaster')}
-          </option>
-        </Select>
+              if (decoded.success) onChange('format', decoded.data)
+            }}
+            className="h-8 bg-surface"
+          >
+            <option value="json">
+              {t('data.analysisStudio.jsonSpecProvenance')}
+            </option>
+            <option value="csv">{t('data.analysisStudio.csvDataTable')}</option>
+            <option value="svg">
+              {t('data.analysisStudio.svgChartImage')}
+            </option>
+            <option value="png">
+              {t('data.analysisStudio.pngPublicationRaster')}
+            </option>
+          </Select>
+        </Field>
       </div>
       <div>
-        <label className="text-label text-fg-muted" htmlFor={`${id}-theme`}>
-          {t('data.analysisStudio.theme')}
-        </label>
-        <Select
-          id={`${id}-theme`}
-          aria-label={t('data.analysisStudio.ariaExportTheme')}
-          value={settings.theme}
-          onChange={(e) => {
-            const decoded = exportThemeSchema.safeParse(e.target.value)
+        <Field label={t('data.analysisStudio.theme')}>
+          <Select
+            id={`${id}-theme`}
+            aria-label={t('data.analysisStudio.ariaExportTheme')}
+            value={settings.theme}
+            onChange={(e) => {
+              const decoded = exportThemeSchema.safeParse(e.target.value)
 
-            if (decoded.success) onChange('theme', decoded.data)
-          }}
-          className="h-8 bg-surface"
-        >
-          <option value="light">{t('data.analysisStudio.light')}</option>
-          <option value="dark">{t('data.analysisStudio.dark')}</option>
-        </Select>
+              if (decoded.success) onChange('theme', decoded.data)
+            }}
+            className="h-8 bg-surface"
+          >
+            <option value="light">{t('data.analysisStudio.light')}</option>
+            <option value="dark">{t('data.analysisStudio.dark')}</option>
+          </Select>
+        </Field>
       </div>
       <div>
-        <label className="text-label text-fg-muted" htmlFor={`${id}-width`}>
-          {t('data.analysisStudio.widthPx')}
-        </label>
-        <Input
-          id={`${id}-width`}
-          aria-label={t('data.analysisStudio.ariaExportWidth')}
-          type="number"
-          min={320}
-          max={4096}
-          value={settings.width}
-          onChange={(e) =>
-            onChange('width', Number(e.target.value) || settings.width)
-          }
-          className="h-8 bg-surface"
-        />
+        <Field label={t('data.analysisStudio.widthPx')}>
+          <Input
+            id={`${id}-width`}
+            aria-label={t('data.analysisStudio.ariaExportWidth')}
+            type="number"
+            min={320}
+            max={4096}
+            value={settings.width}
+            onChange={(e) =>
+              onChange('width', Number(e.target.value) || settings.width)
+            }
+            className="h-8 bg-surface"
+          />
+        </Field>
       </div>
       <div>
-        <label className="text-label text-fg-muted" htmlFor={`${id}-height`}>
-          {t('data.analysisStudio.heightPx')}
-        </label>
-        <Input
-          id={`${id}-height`}
-          aria-label={t('data.analysisStudio.ariaExportHeight')}
-          type="number"
-          min={240}
-          max={4096}
-          value={settings.height}
-          onChange={(e) =>
-            onChange('height', Number(e.target.value) || settings.height)
-          }
-          className="h-8 bg-surface"
-        />
+        <Field label={t('data.analysisStudio.heightPx')}>
+          <Input
+            id={`${id}-height`}
+            aria-label={t('data.analysisStudio.ariaExportHeight')}
+            type="number"
+            min={240}
+            max={4096}
+            value={settings.height}
+            onChange={(e) =>
+              onChange('height', Number(e.target.value) || settings.height)
+            }
+            className="h-8 bg-surface"
+          />
+        </Field>
       </div>
     </div>
   )
@@ -1996,21 +1986,14 @@ function CiteNotebookDialog({
           description={t('data.analysisStudio.savesAnalysisFrozenVersion')}
         />
         <DialogBody>
-          <label className="flex flex-col gap-1 text-label">
-            <span className="font-medium text-fg">
-              {t('data.analysisStudio.caption')}
-              <span aria-hidden="true" className="text-fg-muted">
-                {' '}
-                *
-              </span>
-            </span>
+          <Field label={t('data.analysisStudio.caption')} required>
             <Input
               autoFocus
               value={caption}
               onChange={(e) => onCaption(e.target.value)}
               placeholder={t('data.analysisStudio.placeholderEGStepYield')}
             />
-          </label>
+          </Field>
           <div className="min-h-[220px] rounded-md border border-border">
             <RecordPicker
               allowed={['Experiment']}
@@ -2074,59 +2057,56 @@ function SourceMovedBanner({
   if (!staleDetail) return null
 
   return (
-    <div
+    <Notice
+      tone="warn"
       role="status"
-      className="mx-4 mb-2 flex flex-wrap items-start gap-2 rounded-md border border-warning-border bg-warning-wash p-3 text-xs"
+      className="mx-4 mb-2"
+      action={
+        selectedViewId && sourceStatus ? (
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={resolving}
+              onClick={() => onResolve('keep')}
+            >
+              {firstMoved
+                ? t('data.analysisStudio.keepR', {
+                    revision: firstMoved.pinned.revision,
+                  })
+                : t('data.analysisStudio.keepPinned')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              disabled={resolving || !canUpdate}
+              aria-describedby={describedById}
+              onClick={() => onResolve('update')}
+            >
+              {liveTarget
+                ? t('data.analysisStudio.updateR', {
+                    revision: liveTarget.live?.revision ?? '',
+                  })
+                : t('data.analysisStudio.updateCurrent')}
+            </Button>
+            {!canUpdate ? (
+              <span id={describedById} className="max-w-[14rem] text-fg-muted">
+                {t('data.analysisStudio.updatingPlaceUnavailableWhile')}
+              </span>
+            ) : null}
+          </div>
+        ) : null
+      }
     >
-      <Icon
-        name="warn"
-        size={16}
-        className="mt-0.5 text-warning-text"
-        aria-hidden="true"
-      />
       <MovedSourceNotes
         staleDetail={staleDetail}
         movedSources={movedSources}
         sourceStatus={sourceStatus}
         sourceStatusError={sourceStatusError}
       />
-      {selectedViewId && sourceStatus ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={resolving}
-            onClick={() => onResolve('keep')}
-          >
-            {firstMoved
-              ? t('data.analysisStudio.keepR', {
-                  revision: firstMoved.pinned.revision,
-                })
-              : t('data.analysisStudio.keepPinned')}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="primary"
-            disabled={resolving || !canUpdate}
-            aria-describedby={describedById}
-            onClick={() => onResolve('update')}
-          >
-            {liveTarget
-              ? t('data.analysisStudio.updateR', {
-                  revision: liveTarget.live?.revision ?? '',
-                })
-              : t('data.analysisStudio.updateCurrent')}
-          </Button>
-          {!canUpdate ? (
-            <span id={describedById} className="max-w-[14rem] text-fg-muted">
-              {t('data.analysisStudio.updatingPlaceUnavailableWhile')}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    </Notice>
   )
 }
 
@@ -2227,16 +2207,13 @@ function ProvenanceToggle({
   onChange: (checked: boolean) => void
 }) {
   return (
-    <div className="flex grid-cols-[auto_1fr] items-center gap-2">
-      <Checkbox
-        id={`${id}-provenance`}
-        checked={checked}
-        onCheckedChange={(next) => onChange(next)}
-      />
-      <label className="text-label text-fg-muted" htmlFor={`${id}-provenance`}>
-        {t('data.analysisStudio.includeOwnerVersionSources')}
-      </label>
-    </div>
+    <ChoiceCheckbox
+      id={`${id}-provenance`}
+      title={t('data.analysisStudio.includeOwnerVersionSources')}
+      checked={checked}
+      onCheckedChange={(next) => onChange(next)}
+      className="items-center border-0 bg-transparent px-0 hover:bg-transparent has-data-checked:bg-transparent py-0"
+    />
   )
 }
 
@@ -2250,7 +2227,7 @@ function PreviewSummaryBadges({
   transformationCount: number
 }) {
   return (
-    <div className="flex items-center gap-2 text-xs text-fg-muted">
+    <div className="flex items-center gap-2 text-caption text-fg-muted">
       <Badge variant="kind">
         {loading ? t('common.states.loading') : `${formatCount(rowCount)} rows`}
       </Badge>

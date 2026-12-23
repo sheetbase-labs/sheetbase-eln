@@ -1,9 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import {
-  DEFAULT_MODALITIES,
-  DEFAULT_STAGES,
-} from '#/components/projects/options'
+import { DEFAULT_MODALITIES, DEFAULT_STAGES } from './project-choice-defaults'
 import { notebookDataClient } from './notebook-data'
 import { workspaceGeneralQueryKey } from './workspace-general'
 

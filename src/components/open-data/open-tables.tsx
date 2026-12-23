@@ -65,6 +65,12 @@ const TABLE_TONE = {
   retired: 'draft',
 } as const
 
+const KIND_LABEL: Record<LakeTable['source_kind'], string> = {
+  model_view: t('openData.tables.kindModel'),
+  dataset: t('openData.tables.kindDataset'),
+  dataset_live: t('openData.tables.kindDatasetLive'),
+}
+
 const tableStatus = (s: LakeTable['status']) =>
   s === 'ready'
     ? t('openData.tables.statusReady')
@@ -245,9 +251,7 @@ function LakeTableGrid({
         accessorFn: (row) => row.source_label,
         cell: ({ row }) => (
           <span title={row.original.source_label}>
-            {row.original.source_kind === 'dataset'
-              ? t('openData.tables.kindDataset')
-              : t('openData.tables.kindModel')}
+            {KIND_LABEL[row.original.source_kind]}
             {' · '}
             {row.original.source_label}
           </span>
@@ -492,7 +496,7 @@ const EXPIRY = [
   { value: '', label: t('openData.logins.never') },
 ] as const
 
-const SNIPPET_ENGINES = ['duckdb', 'polars', 'spark'] as const
+const SNIPPET_ENGINES = ['duckdb', 'polars', 'spark', 'iceberg'] as const
 
 type SnippetEngine = (typeof SNIPPET_ENGINES)[number]
 
@@ -530,6 +534,8 @@ function ConnectSnippets({
           { key: 'polars', label: t('openData.logins.engines.polars') },
 
           { key: 'spark', label: t('openData.logins.engines.spark') },
+
+          { key: 'iceberg', label: t('openData.logins.engines.iceberg') },
         ]}
       />
       <CodeBlock

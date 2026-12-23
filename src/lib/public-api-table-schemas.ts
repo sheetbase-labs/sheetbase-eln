@@ -1272,16 +1272,33 @@ export const TABLE_ROW_SCHEMAS: JsonSchemaMap = {
   ),
   lake_tables: row(
     'lake_tables',
-    'One open table: a model view or a dataset version written as Parquet on the workspace’s storage. Only people with data access see these rows.',
+    'One open table: a model view, the saved versions of a dataset, or a dataset’s live working copy, written as Parquet on the workspace’s storage and described for DuckLake and Iceberg readers. Only people with data access see these rows.',
     {
       id: UUID,
       workspace_id: UUID,
-      source_kind: { type: 'string', enum: ['model_view', 'dataset'] },
+      source_kind: {
+        type: 'string',
+        enum: ['model_view', 'dataset', 'dataset_live'],
+        description:
+          '`dataset` holds the saved versions of a dataset, one snapshot each. `dataset_live` is its live working copy, which includes changes nobody has saved as a version.',
+      },
       source_key: TEXT,
       source_label: TEXT,
       table_name: {
         ...TEXT,
         description: 'The name to query, for example `lab.main.<table_name>`.',
+      },
+      aliases: {
+        type: 'array',
+        description:
+          'Names the table had before it was renamed. They still work as views and in the Iceberg catalogue.',
+        items: TEXT,
+      },
+      iceberg_metadata: {
+        ...TEXT,
+        nullable: true,
+        description:
+          'File name of the table’s current Iceberg metadata, served under `/api/lake/files/<workspace>/iceberg/`. The Iceberg REST catalogue at `/api/lake/iceberg/<workspace>` hands it out.',
       },
       status: {
         type: 'string',

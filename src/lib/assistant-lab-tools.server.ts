@@ -1249,7 +1249,7 @@ const PLAIN_AREAS: Partial<Record<LabArea, PlainArea>> = {
   open_tables: {
     table: 'lake_tables',
     select:
-      'table_name,source_label,source_kind,status,row_count,last_snapshot_at',
+      'table_name,aliases,source_label,source_kind,status,row_count,last_snapshot_at',
     order: 'table_name.asc',
     search: ['table_name', 'source_label'],
     page: '/settings/workspace/open-data',

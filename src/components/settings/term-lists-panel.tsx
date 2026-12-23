@@ -103,18 +103,109 @@ const termColumns: RegistryColumn<SharedTerm>[] = [
   },
 ]
 
-export function TermListsPanel({
-  workspaceId,
+function TermsSection({
+  list,
+  editing,
   canManage,
-  client = defaultClient,
+  onEdit,
+}: {
+  list: SharedTermList
+  editing: Editing
+  canManage: boolean
+  onEdit: (next: Editing) => void
+}) {
+  const label = t('settings.termListsPanel.termsLabel', { list: list.label })
+  const open = editing?.kind === 'term' && editing.key !== 'new'
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <h2 className="m-0 text-heading font-semibold text-fg">{label}</h2>
+        {canManage ? (
+          <Button
+            icon="plus"
+            onClick={() => onEdit({ kind: 'term', key: 'new' })}
+          >
+            {t('settings.termListsPanel.newTerm')}
+          </Button>
+        ) : null}
+      </div>
+      {list.terms.length === 0 ? (
+        <Muted>{t('settings.termListsPanel.noTerms')}</Muted>
+      ) : (
+        <TableBox>
+          <RegistryGrid
+            label={label}
+            rows={list.terms}
+            columns={termColumns}
+            getRowId={(item) => item.key}
+            rowSelection={open ? { [editing.key]: true } : {}}
+            onRowClick={(item) => onEdit({ kind: 'term', key: item.key })}
+          />
+        </TableBox>
+      )}
+    </>
+  )
+}
+
+function DetailPane({
+  workspaceId,
+  lists,
+  list,
+  editing,
+  canManage,
+  client,
+  onDone,
+  onSavedList,
 }: {
   workspaceId: string
+  lists: SharedTermList[]
+  list: SharedTermList | null
+  editing: Editing
   canManage: boolean
-  client?: DataClient
+  client: DataClient
+  onDone: () => void
+  onSavedList: (key: string) => void
 }) {
+  const term =
+    editing?.kind === 'term' && editing.key !== 'new'
+      ? (list?.terms.find((item) => item.key === editing.key) ?? null)
+      : null
+
+  return (
+    <aside
+      aria-label={t('settings.termListsPanel.detailsAria')}
+      className="shrink-0 border-t border-border bg-surface p-4 lg:w-[360px] lg:border-l lg:border-t-0"
+    >
+      {editing?.kind === 'list' ? (
+        <ListForm
+          key={editing.id}
+          list={lists.find((item) => item.id === editing.id) ?? null}
+          canManage={canManage}
+          client={client}
+          onSaved={onSavedList}
+          onCancel={onDone}
+        />
+      ) : editing?.kind === 'term' && list ? (
+        <TermForm
+          key={`${list.id}:${editing.key}`}
+          workspaceId={workspaceId}
+          list={list}
+          term={term}
+          canManage={canManage}
+          client={client}
+          onSaved={onDone}
+          onCancel={onDone}
+        />
+      ) : (
+        <Muted>{t('settings.termListsPanel.pick')}</Muted>
+      )}
+    </aside>
+  )
+}
+
+function useTermListData(workspaceId: string, client: DataClient) {
   const queryClient = useQueryClient()
-  const [selected, setSelected] = useState<string | null>(null)
-  const [editing, setEditing] = useState<Editing>(null)
 
   const lists = useQuery({
     queryKey: termListKeys.all(workspaceId),
@@ -125,29 +216,36 @@ export function TermListsPanel({
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: termListKeys.all(workspaceId) })
 
-  if (lists.isError) {
-    return (
-      <SettingsBody>
-        <Notice tone="bad">{t('settings.termListsPanel.loadFailed')}</Notice>
-      </SettingsBody>
-    )
-  }
+  return { lists, refresh }
+}
 
-  if (!lists.data) {
+export function TermListsPanel({
+  workspaceId,
+  canManage,
+  client = defaultClient,
+}: {
+  workspaceId: string
+  canManage: boolean
+  client?: DataClient
+}) {
+  const [selected, setSelected] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Editing>(null)
+  const { lists, refresh } = useTermListData(workspaceId, client)
+
+  if (lists.isError || !lists.data) {
     return (
       <SettingsBody>
-        <Muted>{t('settings.termListsPanel.loading')}</Muted>
+        {lists.isError ? (
+          <Notice tone="bad">{t('settings.termListsPanel.loadFailed')}</Notice>
+        ) : (
+          <Muted>{t('settings.termListsPanel.loading')}</Muted>
+        )}
       </SettingsBody>
     )
   }
 
   const all = lists.data
   const list = all.find((item) => item.key === selected) ?? null
-
-  const term =
-    editing?.kind === 'term' && editing.key !== 'new'
-      ? (list?.terms.find((item) => item.key === editing.key) ?? null)
-      : null
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -184,80 +282,31 @@ export function TermListsPanel({
           </TableBox>
         )}
         {list ? (
-          <>
-            <div className="flex items-center gap-3">
-              <h2 className="m-0 text-heading font-semibold text-fg">
-                {t('settings.termListsPanel.termsLabel', { list: list.label })}
-              </h2>
-              {canManage ? (
-                <Button
-                  icon="plus"
-                  onClick={() => setEditing({ kind: 'term', key: 'new' })}
-                >
-                  {t('settings.termListsPanel.newTerm')}
-                </Button>
-              ) : null}
-            </div>
-            {list.terms.length === 0 ? (
-              <Muted>{t('settings.termListsPanel.noTerms')}</Muted>
-            ) : (
-              <TableBox>
-                <RegistryGrid
-                  label={t('settings.termListsPanel.termsLabel', {
-                    list: list.label,
-                  })}
-                  rows={list.terms}
-                  columns={termColumns}
-                  getRowId={(item) => item.key}
-                  rowSelection={
-                    editing?.kind === 'term' && editing.key !== 'new'
-                      ? { [editing.key]: true }
-                      : {}
-                  }
-                  onRowClick={(item) =>
-                    setEditing({ kind: 'term', key: item.key })
-                  }
-                />
-              </TableBox>
-            )}
-          </>
+          <TermsSection
+            list={list}
+            editing={editing}
+            canManage={canManage}
+            onEdit={setEditing}
+          />
         ) : null}
       </SettingsBody>
-      <aside
-        aria-label={t('settings.termListsPanel.detailsAria')}
-        className="shrink-0 border-t border-border bg-surface p-4 lg:w-[360px] lg:border-l lg:border-t-0"
-      >
-        {editing?.kind === 'list' ? (
-          <ListForm
-            key={editing.id}
-            list={all.find((item) => item.id === editing.id) ?? null}
-            canManage={canManage}
-            client={client}
-            onSaved={(key) => {
-              void refresh()
-              setSelected(key)
-              setEditing(null)
-            }}
-            onCancel={() => setEditing(null)}
-          />
-        ) : editing?.kind === 'term' && list ? (
-          <TermForm
-            key={`${list.id}:${editing.key}`}
-            workspaceId={workspaceId}
-            list={list}
-            term={term}
-            canManage={canManage}
-            client={client}
-            onSaved={() => {
-              void refresh()
-              setEditing(null)
-            }}
-            onCancel={() => setEditing(null)}
-          />
-        ) : (
-          <Muted>{t('settings.termListsPanel.pick')}</Muted>
-        )}
-      </aside>
+      <DetailPane
+        workspaceId={workspaceId}
+        lists={all}
+        list={list}
+        editing={editing}
+        canManage={canManage}
+        client={client}
+        onDone={() => {
+          void refresh()
+          setEditing(null)
+        }}
+        onSavedList={(key) => {
+          void refresh()
+          setSelected(key)
+          setEditing(null)
+        }}
+      />
     </div>
   )
 }

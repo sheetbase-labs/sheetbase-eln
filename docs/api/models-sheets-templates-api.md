@@ -181,6 +181,21 @@ The same calls work for a token, the assistant, MCP or a pipeline:
    editing), 200 rows to a window, from the definition's calculations. The
    results are readable with `read_sheet_instance_calculation_results`.
 
+### Plain sheets, units and typed numbers
+
+A plain notebook sheet (one made without a sheet layout) is calculated too.
+`POST /api/sheet-calculations` evaluates its instance calculations, and
+`read_sheet_instance_calculation_results` reads them. A formula reads its own row,
+so `=A1*2` doubles column A of every row.
+
+A cell of a `decimal` or `integer` column is a JSON number. When the typed form
+ends in zeros after the point ("1.0", "2.50") it can be sent as that text, which
+is stored as it was typed and read as the number by calculations and charts.
+A column's unit is `quantity.storageUnit`. `mutate_sheet_instance_local_state`
+with an `edit` field change can give a populated column its first unit, or turn
+a text column whose values all fit into a number column. It cannot change a unit
+or type that is already set on a column with values.
+
 ### Formulas that compare and decide
 
 A calculation of a sheet layout can do more than arithmetic. It can compare

@@ -43,6 +43,7 @@ describe('the developer kit', () => {
       'plugin-ui/sheetbase-ui.d.ts',
       'plugin-ui/bin/sheetbase-plugin-ui.mjs',
       'docs/plugin-reference.md',
+      'examples/lab-rules/plugin.json',
     ])
       expect(names, expected).toContain(expected)
   })
@@ -117,5 +118,43 @@ describe('the developer kit', () => {
     expect(
       Object.keys(unzipSync(new Uint8Array(await answer.arrayBuffer()))),
     ).toContain('sheetbase_plugin/cli.py')
+  })
+
+  it('has no link or path that points outside the kit', async () => {
+    const files = await kitFiles()
+
+    for (const [file, text] of files) {
+      if (!file.startsWith('docs/')) continue
+
+      expect(text, file).not.toContain('sdks/')
+      expect(text, file).not.toMatch(/\]\(screenshots\//)
+
+      for (const [, target] of text.matchAll(/\]\(([^)#\s]+)[^)]*\)/g)) {
+        if (/^[a-z]+:/i.test(target)) continue
+
+        expect(files.has(`docs/${target}`), `${file} links to ${target}`).toBe(
+          true,
+        )
+      }
+    }
+  })
+
+  it('ships examples that pass their own tests', async () => {
+    const kit = path.join(work, 'examples-kit')
+
+    for (const [file, bytes] of Object.entries(unzipSync(await buildKit()))) {
+      const target = path.join(kit, file)
+
+      mkdirSync(path.dirname(target), { recursive: true })
+      writeFileSync(target, bytes)
+    }
+
+    const out = execFileSync(
+      'python3',
+      ['-m', 'sheetbase_plugin', 'test', path.join(kit, 'examples/cell-count')],
+      { cwd: kit, env: { ...process.env, PYTHONPATH: kit }, encoding: 'utf8' },
+    )
+
+    expect(out).toMatch(/\d+ passed, 0 failed/)
   })
 })

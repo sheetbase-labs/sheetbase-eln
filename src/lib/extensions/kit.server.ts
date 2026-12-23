@@ -29,6 +29,11 @@ const docs = import.meta.glob<string>(
   { query: '?raw', import: 'default', eager: true },
 )
 
+const examples = import.meta.glob<string>(
+  '../../../sdks/plugin-python/examples/**/*.{json,py,md,html,js,ts,css,csv,fasta}',
+  { query: '?raw', import: 'default', eager: true },
+)
+
 export const KIT_FILENAME = 'sheetbase-plugin-kit.zip'
 
 const README = `# Sheetbase plugin kit
@@ -50,6 +55,7 @@ Upload the file under Settings > Workspace > Plugins.
 - \`plugin-ui/\`: the screen build tool and the TypeScript types for \`sheetbase\`. A screen starter's
   \`ui-src/\` points at it; run \`npm install && npm run build\` there.
 - \`docs/\`: the reference (points, permissions, tools), how plugins work, and a walk-through.
+- \`examples/\`: plugins that work, for most kinds. Copy one, or try one: \`./sheetbase-plugin test examples/lab-rules\`.
 `
 
 const LAUNCHER = `#!/bin/sh
@@ -62,6 +68,30 @@ const FIXED_TIME = new Date('2026-01-01T00:00:00Z').getTime()
 
 function name(path: string): string {
   return path.split('/').slice(-1)[0]
+}
+
+/**
+ * The docs say `sdks/...` and link to pages beside them in the repository. In
+ * the kit the same things sit at the top of the folder, and a link to a page
+ * that is not shipped is left as plain words instead of a broken link.
+ */
+export function forKit(text: string, shipped: Set<string>): string {
+  return text
+    .replaceAll('sdks/plugin-python/examples', 'examples')
+    .replaceAll('sdks/plugin-ui/bin/', 'plugin-ui/bin/')
+    .replace(/^!\[[^\]]*\]\(screenshots\/[^)]*\)\n?/gm, '')
+    .replace(
+      /\[([^\]]+)\]\(([^)#\s]+)(#[^)\s]*)?\)/g,
+      (whole, label: string, target: string, hash: string | undefined) => {
+        if (/^[a-z]+:/i.test(target)) return whole
+
+        const file = target.split('/').slice(-1)[0]
+
+        return shipped.has(`docs/${file}`)
+          ? `[${label}](${file}${hash ?? ''})`
+          : label
+      },
+    )
 }
 
 /** The files of the kit, by path inside the zip. */
@@ -82,8 +112,16 @@ export async function kitFiles(): Promise<Map<string, string>> {
       text,
     )
 
+  const shipped = new Set([
+    'docs/plugin-reference.md',
+    ...Object.keys(docs).map((path) => `docs/${name(path)}`),
+  ])
+
   for (const [path, text] of Object.entries(docs))
-    files.set(`docs/${name(path)}`, text)
+    files.set(`docs/${name(path)}`, forKit(text, shipped))
+
+  for (const [path, text] of Object.entries(examples))
+    files.set(path.replace(/^.*\/plugin-python\//, ''), text)
 
   // Written when the kit is downloaded, from this app's own tools, so the table
   // of which permission each tool needs is never older than the app (and is not

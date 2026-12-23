@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   RouterProvider,
@@ -10,6 +16,7 @@ import {
 import type { ReactNode } from 'react'
 
 import * as projectsData from '#/components/projects/project-data'
+import { notebookDataClient } from '#/lib/notebook-data'
 
 import { Route } from './new'
 
@@ -113,5 +120,54 @@ describe('/sheets/new search', () => {
         name: 'Create blank sheet',
       }),
     ).toBeTruthy()
+  })
+
+  it('does not offer Create until the experiment it opened from has been read', async () => {
+    // Creating earlier would leave the sheet out of that notebook, or make it
+    // in one that is locked.
+    let release: () => void = () => {}
+
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    vi.spyOn(notebookDataClient, 'list').mockImplementation(async () => {
+      await gate
+
+      // SAFETY: the page reads only these columns of the experiment.
+      return [
+        {
+          id: 'e-1',
+          identifier: 'EXP-1',
+          title: 'Run',
+          project_id: 'p-1',
+          locked_at: null,
+        },
+      ] as never
+    })
+
+    // SAFETY: the page reads only the workspace id from its route context;
+    vi.spyOn(Route, 'useRouteContext').mockReturnValue({
+      context: { workspace: { id: 'w1' } },
+    } as ReturnType<typeof Route.useRouteContext>)
+    vi.spyOn(Route, 'useSearch').mockReturnValue({
+      experiment: 'e-1',
+      project: 'p-1',
+    })
+    const NewSheet = Route.options.component!
+
+    const page = renderInRouter(
+      <QueryClientProvider client={new QueryClient()}>
+        <NewSheet />
+      </QueryClientProvider>,
+    )
+
+    const create = await within(page.container).findByRole('button', {
+      name: 'Create blank sheet',
+    })
+
+    expect(create).toHaveProperty('disabled', true)
+    release()
+    await waitFor(() => expect(create).toHaveProperty('disabled', false))
   })
 })

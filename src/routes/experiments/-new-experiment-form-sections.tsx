@@ -55,6 +55,11 @@ export function ProjectFieldSection({ form }: { form: Form }) {
           })}
         </Muted>
       ) : null}
+      {form.sources.sample.isError || form.sources.series.isError ? (
+        <Muted className="md:col-span-2">
+          {t('projects.newExperiment.sourceUnreadable')}
+        </Muted>
+      ) : null}
       {form.sources.sample.data ? (
         <Muted className="md:col-span-2">
           {t('projects.newExperiment.sampleLinked', {

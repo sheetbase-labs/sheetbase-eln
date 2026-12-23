@@ -285,6 +285,7 @@ function NewSheet() {
             formRef={formRef}
             nameRef={nameRef}
             experimentLocked={experimentLocked}
+            sourcePending={experiment.isLoading || dataset.isLoading}
             experimentIdentifier={experiment.data?.identifier}
             datasetOption={{
               required: Boolean(search.dataset),
@@ -490,6 +491,7 @@ function CreateSheetForm({
   formRef,
   nameRef,
   experimentLocked,
+  sourcePending,
   experimentIdentifier,
   datasetOption,
   projectId,
@@ -510,6 +512,7 @@ function CreateSheetForm({
   formRef: React.RefObject<HTMLDivElement | null>
   nameRef: React.RefObject<HTMLInputElement | null>
   experimentLocked: boolean
+  sourcePending: boolean
   experimentIdentifier: string | undefined
   datasetOption: {
     required: boolean
@@ -589,6 +592,7 @@ function CreateSheetForm({
         projectId={projectId}
         isPending={isPending}
         experimentLocked={experimentLocked}
+        sourcePending={sourcePending}
         label={actionLabel({ datasetOpen, pasteFirst })}
         onCreate={onCreate}
         cancelTo={cancelTo}
@@ -758,6 +762,7 @@ function CreateSheetActions({
   projectId,
   isPending,
   experimentLocked,
+  sourcePending,
   label,
   onCreate,
   cancelTo,
@@ -766,6 +771,7 @@ function CreateSheetActions({
   projectId: string
   isPending: boolean
   experimentLocked: boolean
+  sourcePending: boolean
   label: string
   onCreate: () => void
   cancelTo: string | undefined
@@ -776,7 +782,9 @@ function CreateSheetActions({
       <div className="flex gap-2">
         <Button
           variant="primary"
-          disabled={!projectId || isPending || experimentLocked}
+          disabled={
+            !projectId || isPending || experimentLocked || sourcePending
+          }
           onClick={() => onCreate()}
         >
           {label}

@@ -59,6 +59,7 @@ import {
 } from '#/components/projects/project-data'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 const accessLevels = [
   { value: 'editor' },
@@ -297,9 +298,10 @@ export function ProjectMembers({ projectId }: { projectId: string }) {
                     ?.name ?? t('projects.projectMembers.requests.viewer')
 
                 return (
-                  <div
+                  <Card
                     key={request.id}
-                    className="flex flex-wrap items-center gap-3 rounded-md border border-border px-3 py-2"
+                    padding="sm"
+                    className="flex flex-wrap items-center gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="font-medium">{name}</div>
@@ -326,7 +328,7 @@ export function ProjectMembers({ projectId }: { projectId: string }) {
                     >
                       {t('projects.projectMembers.requests.deny')}
                     </Button>
-                  </div>
+                  </Card>
                 )
               })}
             </div>

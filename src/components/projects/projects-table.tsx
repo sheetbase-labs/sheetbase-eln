@@ -124,7 +124,7 @@ export function ProjectsTable({
             >
               {p.name}
             </Link>
-            <span className="mono block text-[11px] leading-none text-fg-muted xl:hidden">
+            <span className="mono block text-caption leading-none text-fg-muted xl:hidden">
               {p.id}
             </span>
           </>

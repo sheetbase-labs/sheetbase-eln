@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
-import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
-import { DescriptionList } from '#/components/ui/layout'
+import { DescriptionList, InspectorHeader } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
 import { experimentStatus } from '#/components/experiments/experiments-data'
 import { t } from '#/copy'
@@ -19,13 +18,16 @@ import {
 import { projectActivityEntry } from './project-activity'
 import { useProjectExperimentsPage } from './project-lists'
 import type { ProjectRow } from './types'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const SHOWN_EXPERIMENTS = 4
 const SHOWN_MEMBERS = 3
 
 function Heading({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="m-0 text-label font-medium text-fg-muted">{children}</h3>
+    <SectionHeading as="h3" level="small" className="font-medium text-fg-muted">
+      {children}
+    </SectionHeading>
   )
 }
 
@@ -46,23 +48,16 @@ function PeekHeader({
   onClose: () => void
 }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-border-subtle px-4 py-3">
-      <div className="flex items-center">
+    <InspectorHeader
+      identifier={
         <ObjectLink
           kind="project"
           id={project.uuid}
           identifier={project.id}
           className="text-label"
         />
-        <Button
-          className="ml-auto"
-          variant="quiet"
-          icon="x"
-          aria-label={t('projects.projectsPage.peek.close')}
-          onClick={onClose}
-        />
-      </div>
-      <h2 className="m-0 text-[15px] leading-5 font-semibold">
+      }
+      title={
         <Link
           to="/projects/$projectId"
           params={{ projectId: project.uuid }}
@@ -70,11 +65,13 @@ function PeekHeader({
         >
           {project.name}
         </Link>
-      </h2>
-      <div className="flex items-center">
+      }
+      status={
         <Status tone={project.status.tone}>{project.status.label}</Status>
-      </div>
-    </div>
+      }
+      onClose={onClose}
+      closeLabel={t('projects.projectsPage.peek.close')}
+    />
   )
 }
 

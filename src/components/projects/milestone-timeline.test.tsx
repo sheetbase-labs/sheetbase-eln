@@ -95,13 +95,9 @@ describe('MilestoneTimeline', () => {
       />,
     )
 
+    expect(screen.getByRole('tablist', { name: 'Timeline scale' })).toBeTruthy()
     expect(
-      screen.getByRole('radiogroup', { name: 'Timeline scale' }),
-    ).toBeTruthy()
-    expect(
-      screen
-        .getByRole('radio', { name: 'Months' })
-        .getAttribute('aria-checked'),
+      screen.getByRole('tab', { name: 'Months' }).getAttribute('aria-selected'),
     ).toBe('true')
     expect(screen.getByText('Upstream')).toBeTruthy()
     expect(screen.getByText(/Today/)).toBeTruthy()
@@ -126,8 +122,10 @@ describe('MilestoneTimeline', () => {
         now={NOW}
       />,
     )
-    await user.click(screen.getByRole('radio', { name: 'Weeks' }))
-    expect(onScaleChange).toHaveBeenCalledWith('week')
+    await user.click(screen.getByRole('tab', { name: 'Months' }))
+    expect(onScaleChange).toHaveBeenCalledWith('month')
+    onScaleChange.mockClear()
+    await user.click(screen.getByRole('tab', { name: 'Weeks' }))
     await user.keyboard('{ArrowLeft}')
     expect(onScaleChange).toHaveBeenLastCalledWith('month')
   })

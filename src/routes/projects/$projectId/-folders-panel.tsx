@@ -48,6 +48,7 @@ import {
 } from '#/lib/notebook-data'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const UNFILED = '__unfiled__'
 
@@ -404,9 +405,9 @@ export function ProjectFolders({ projectId }: { projectId: string }) {
           ))}
         </SearchableSelect>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-section">
+          <SectionHeading>
             {currentFolder?.name ?? t('projects.projectFolders.unfiled')}
-          </h2>
+          </SectionHeading>
           <span className="text-label text-fg-muted">
             {t('common.counts.items', { count: shown.length })}
           </span>

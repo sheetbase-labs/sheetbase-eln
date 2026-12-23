@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { DateField } from '#/components/ui/date-field'
 import {
   Dialog,
@@ -15,6 +14,7 @@ import { Field, Input } from '#/components/ui/input'
 import { formatDate } from '#/lib/format-date'
 import type { StudyTask } from '#/lib/planner'
 import { t } from '#/copy'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export function MoveDateDialog({
   task,
@@ -78,15 +78,13 @@ export function MoveDateDialog({
             />
           </Field>
           {task.clientVisible ? (
-            <label className="flex items-center gap-2 text-body">
-              <Checkbox
-                checked={notifyClient}
-                onCheckedChange={(checked) => setNotifyClient(checked)}
-              />
-              {t('projects.projectMilestones.moveDate.tell', {
+            <ChoiceCheckbox
+              title={t('projects.projectMilestones.moveDate.tell', {
                 client: clientLabel ?? '',
               })}
-            </label>
+              checked={notifyClient}
+              onCheckedChange={(checked) => setNotifyClient(checked)}
+            />
           ) : null}
         </DialogBody>
         <DialogFooter>

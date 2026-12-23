@@ -17,6 +17,7 @@ import type {
   PlanMilestone,
   PlanPhase,
 } from './milestone-timeline-data'
+import { Tabs } from '#/components/ui/tabs'
 
 const RISK_FILL: Record<PlanMilestone['risk'], string> = {
   done: 'bg-success',
@@ -55,43 +56,21 @@ function TimelineHeader({
 
   return (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-      <div
-        role="radiogroup"
-        aria-label={t('projects.milestoneTimeline.scaleLabel')}
-        className="inline-flex rounded-md border border-border bg-surface p-0.5"
-        onKeyDown={(event) => {
-          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-          event.preventDefault()
-          const index = MILESTONE_SCALES.findIndex((s) => s.value === scale)
+      <Tabs
+        mode="state"
+        variant="segment"
+        label={t('projects.milestoneTimeline.scaleLabel')}
+        value={scale}
+        onValueChange={(next) => {
+          const option = MILESTONE_SCALES.find((s) => s.value === next)
 
-          const next =
-            MILESTONE_SCALES[
-              (index + (event.key === 'ArrowRight' ? 1 : -1) + 2) %
-                MILESTONE_SCALES.length
-            ]
-
-          onScaleChange(next.value)
+          if (option) onScaleChange(option.value)
         }}
-      >
-        {MILESTONE_SCALES.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={option.value === scale}
-            tabIndex={option.value === scale ? 0 : -1}
-            onClick={() => onScaleChange(option.value)}
-            className={cn(
-              'h-6 cursor-pointer rounded border-0 bg-transparent px-2.5 text-label font-medium',
-              option.value === scale
-                ? 'bg-surface-hover text-fg'
-                : 'text-fg-muted hover:text-fg',
-            )}
-          >
-            {t(`projects.milestoneTimeline.scales.${option.value}`)}
-          </button>
-        ))}
-      </div>
+        items={MILESTONE_SCALES.map((option) => ({
+          key: option.value,
+          label: t(`projects.milestoneTimeline.scales.${option.value}`),
+        }))}
+      />
       <p className="m-0 text-label text-fg-muted">
         {t('projects.milestoneTimeline.summary', {
           finished,
@@ -224,7 +203,7 @@ export function MilestoneTimeline({
             className="absolute top-0 bottom-0 border-l border-dashed border-fg-muted"
             style={{ left: `${at(now)}%` }}
           >
-            <span className="absolute top-1 ml-1 rounded-[3px] bg-inverse px-1 text-caption whitespace-nowrap text-inverse-foreground">
+            <span className="absolute top-1 ml-1 rounded-sm bg-inverse px-1 text-caption whitespace-nowrap text-inverse-foreground">
               {t('projects.milestoneTimeline.today', { date: todayLabel })}
             </span>
           </div>

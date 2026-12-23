@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -149,11 +149,13 @@ describe('the developer kit', () => {
       writeFileSync(target, bytes)
     }
 
-    const out = execFileSync(
+    const run = spawnSync(
       'python3',
       ['-m', 'sheetbase_plugin', 'test', path.join(kit, 'examples/cell-count')],
       { cwd: kit, env: { ...process.env, PYTHONPATH: kit }, encoding: 'utf8' },
     )
+
+    const out = `${run.stdout}${run.stderr}`
 
     expect(out).toMatch(/\d+ passed, 0 failed/)
   })

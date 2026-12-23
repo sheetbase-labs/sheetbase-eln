@@ -114,7 +114,13 @@ export function LabSetupDialog({
       }
     },
     onSuccess: async () => {
-      toast.success(t('settings.labSetup.done'))
+      toast.success(t('settings.labSetup.done'), {
+        action: {
+          label: t('settings.dataCheck.reviewAction'),
+          onClick: () =>
+            void router.navigate({ to: '/settings/lab/data-check' }),
+        },
+      })
       await queryClient.invalidateQueries({
         queryKey: workspaceGeneralQueryKey,
       })

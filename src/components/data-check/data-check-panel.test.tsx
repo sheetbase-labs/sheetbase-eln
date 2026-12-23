@@ -16,8 +16,10 @@ const report = (open: number) => ({
         {
           key: `unit_in_name:${FIELD}`,
           check: 'unit_in_name',
+          subject_kind: 'model_field',
           subject_id: FIELD,
           model_key: 'sample',
+          model_ref: 'sample',
           model_name: 'Sample',
           field_name: 'ic50_nm',
           field_label: 'IC50 (nM)',

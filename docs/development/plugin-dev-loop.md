@@ -89,6 +89,9 @@ sheetbase-plugin dev my-plugin --to https://<your sheetbase>
 Every save is checked, packed, installed and switched on. The terminal shows what
 the plugin adds, which web hosts and packages it asks for, and then each call the
 plugin gets in the app: ✓ or ✗, how long it took, the error, and what it printed.
+The app reads a workspace's save hooks (`record-hooks`) at most every 10 seconds, so
+allow that long after a save before trying one. If an example fails, the plugin still
+goes live and the terminal says which example failed.
 
 What the link will not do: work while the workspace has it switched off; work
 without the `plugins:dev` token (a browser session is refused); replace a plugin

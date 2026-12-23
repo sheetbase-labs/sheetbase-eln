@@ -363,20 +363,20 @@ failure in Settings → Notifications.
 what the app's own screens use for the data points. The body carries `kind` and
 `extensionKey`, and the other fields depend on the kind:
 
-| `kind`             | Also send                                   | Answers                                                 |
-| ------------------ | ------------------------------------------- | ------------------------------------------------------- |
-| `import`           | `importerId`, `filename`, `content`         | a table (`columns`, `rows`)                             |
-| `connector`        | `connectorId`, `parameters`, `settings`     | a table; only the declared hosts are reached            |
-| `export`           | `exporterId`, `name`, `rows`, `options`     | `{ filename, mime, content, encoding }`                 |
-| `preview`          | `previewId`, `filename`, `content`          | `{ kind: "table" \| "text", … }`                        |
-| `check`            | `checkId`, `rows`                           | `{ status, message }`                                   |
-| `publish`          | `publisherId`, `name`, `rows`, `parameters` | `{ message, link?, requests }`; declared hosts only     |
-| `sameness-key`     | `keyId`, `values`                           | `{ key }`                                               |
-| `gate-check`       | `checkId`, `recordId`, `blockId`, `columns` | `{ status, message }`, stored for the gate              |
-| `instrument-parse` | `parserId`, `filename`, `content`           | a table (`columns`, `rows`)                             |
-| `barcode`          | `formatId`, `value`                         | `{ kind: "bars", modules }` or `{ kind: "grid", rows }` |
-| `barcode-parse`    | `formatId`, `value`                         | `{ value }`, the code read, or `null`                   |
-| `label`            | `formatId`, `record`                        | `{ lines: [{ text, bold }] }`, up to 12                 |
+| `kind`             | Also send                                                              | Answers                                                 |
+| ------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------- |
+| `import`           | `importerId`, `filename`, `content`                                    | a table (`columns`, `rows`)                             |
+| `connector`        | `connectorId`, `parameters`, `settings`                                | a table; only the declared hosts are reached            |
+| `export`           | `exporterId`, `name`, `rows`, `options`                                | `{ filename, mime, content, encoding }`                 |
+| `preview`          | `previewId`, `filename`, `content`                                     | `{ kind: "table" \| "text", … }`                        |
+| `check`            | `checkId`, `rows`                                                      | `{ status, message }`                                   |
+| `publish`          | `publisherId`, `name`, `rows`, `parameters`                            | `{ message, link?, requests }`; declared hosts only     |
+| `sameness-key`     | `keyId`, `values`                                                      | `{ key }`                                               |
+| `gate-check`       | `checkId`, `recordId`, `blockId`, `columns`                            | `{ status, message }`, stored for the gate              |
+| `instrument-parse` | `parserId`, `filename`, `content`                                      | a table (`columns`, `rows`)                             |
+| `barcode`          | `formatId`, `value`                                                    | `{ kind: "bars", modules }` or `{ kind: "grid", rows }` |
+| `barcode-parse`    | `formatId`, `value`                                                    | `{ value }`, the code read, or `null`                   |
+| `label`            | `formatId`, `recordKind`, `record`, `template` (`widthMm`, `heightMm`) | `{ lines: [{ text, bold }] }`, up to 12                 |
 
 Importing, pulling and publishing need a role that can edit. `gate-check` reads the table
 with the caller's own access and stores the answer in `api.gate_check_results`

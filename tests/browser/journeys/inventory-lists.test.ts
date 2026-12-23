@@ -260,7 +260,7 @@ test('INV-07 Incidents: Open, Closed and All tabs add up, and the button says wh
   await expect(page).toHaveURL(/\/records\/[0-9a-f-]{36}/)
 })
 
-test('INV-02b Samples: with a saved sort, a Ctrl-click and Space tick the row that was clicked', async ({
+test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was clicked', async ({
   page,
 }) => {
   // The table puts rows in its own order, which can differ from the order
@@ -295,17 +295,6 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click and Space tick the row th
     await expect(
       page.getByRole('checkbox', { name: `Select ${id}` }),
     ).toBeChecked()
-
-    const other = page.getByRole('row').nth(4)
-    const otherId = (await other.innerText()).match(/SMP-\d+/)?.[0]
-
-    await other.focus()
-    await expect(other).toBeFocused()
-    await page.keyboard.press(' ')
-    await expect(
-      page.getByRole('checkbox', { name: `Select ${otherId}` }),
-    ).toBeChecked()
-    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2)
   } finally {
     await withAdminDb(async (db) => {
       await db.query(

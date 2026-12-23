@@ -22,6 +22,8 @@ import { notebookOutline } from '#/lib/notebook-outline'
 import { cn } from '#/lib/utils'
 import { partDayLine, partHref } from './part-presentation'
 import type { PartFilterValue } from './part-presentation'
+import { Card } from '#/components/ui/card'
+import { Field } from '#/components/ui/input'
 
 export type { PartFilterValue } from './part-presentation'
 
@@ -569,10 +571,12 @@ export function UpNextBanner({
   current: PartProgress
 }) {
   return (
-    <section
+    <Card
+      render={<section />}
+      padding="md"
       role="status"
       data-testid="part-up-next"
-      className="my-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+      className="my-3 flex flex-wrap items-center justify-between gap-3"
     >
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="m-0 text-body font-semibold text-fg">
@@ -597,7 +601,7 @@ export function UpNextBanner({
       >
         {t('notebook.parts.goToPart', { number: String(current.number) })}
       </Button>
-    </section>
+    </Card>
   )
 }
 
@@ -717,8 +721,10 @@ export function PartFilter({
   if (parts.length === 0) return null
 
   return (
-    <label className="flex items-center gap-1.5">
-      {t('notebook.parts.filterLabel')}
+    <Field
+      label={t('notebook.parts.filterLabel')}
+      className="flex-row items-center gap-1.5"
+    >
       <Select
         size="sm"
         value={value}
@@ -731,6 +737,6 @@ export function PartFilter({
           </option>
         ))}
       </Select>
-    </label>
+    </Field>
   )
 }

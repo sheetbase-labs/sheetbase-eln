@@ -20,6 +20,7 @@ import { DataClientError } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { fetchSignaturesForRecord, signatureQueryKeys } from '#/lib/signatures'
 import { requestProjectEditAccess } from '#/lib/workspace-access'
+import { Card } from '#/components/ui/card'
 
 function blockCommentButton(
   root: HTMLElement | null,
@@ -207,10 +208,11 @@ export function NotebookViewerActions({
   }
 
   return (
-    <div
+    <Card
+      padding="sm"
       role="status"
       data-print-hide
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border bg-surface-muted/40 px-3 py-2 text-xs"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-surface-muted/40 text-caption"
     >
       <span className="text-fg-muted">
         {reviewing
@@ -286,7 +288,7 @@ export function NotebookViewerActions({
           onRequested={() => setRequested(true)}
         />
       ) : null}
-    </div>
+    </Card>
   )
 }
 

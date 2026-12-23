@@ -4,6 +4,8 @@ import { Button } from '#/components/ui/button'
 import { t } from '#/copy'
 import type { PreviewSlide } from '#/lib/office-preview/slides'
 import { readOnlyEntries } from '../read-only-entries'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function keyedSlideImages(images: PreviewSlide['images']) {
   const seen = new Map<string, number>()
@@ -75,13 +77,16 @@ export function SlidesView({ slides }: { slides: PreviewSlide[] }) {
           />
         </div>
       </div>
-      <div className="max-h-96 space-y-3 overflow-auto rounded-md border border-border bg-surface-muted/40 p-4">
-        <h4 className="font-heading text-doc font-semibold">
+      <Card
+        padding="lg"
+        className="max-h-96 space-y-3 overflow-auto bg-surface-muted/40"
+      >
+        <SectionHeading as="h4">
           {slide.title ??
             t('notebook.officeFiles.slideTitleFallback', {
               number: slide.number,
             })}
-        </h4>
+        </SectionHeading>
         {slide.images.length > 0 ? (
           <div className="flex flex-wrap gap-3">
             {keyedSlideImages(slide.images).map(({ key, image }) => (
@@ -98,7 +103,7 @@ export function SlidesView({ slides }: { slides: PreviewSlide[] }) {
             )}
           </ul>
         ) : null}
-      </div>
+      </Card>
     </div>
   )
 }

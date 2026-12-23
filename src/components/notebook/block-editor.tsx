@@ -38,7 +38,7 @@ import { Button } from '#/components/ui/button'
 import { IconButton } from '#/components/ui/icon-button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { FileDrop } from '#/components/ui/file-drop'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
 import { Notice } from '#/components/ui/alert'
 import { Textarea } from '#/components/ui/textarea'
@@ -172,6 +172,9 @@ import type {
 } from '#/lib/plate-map'
 import type { ScientificRecordKind } from '#/lib/scientific-records'
 import { partTitle } from '#/lib/experiment-parts'
+import { ChoiceCheckbox } from '#/components/ui/choice'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export type { AutosaveStatus, SaveResult }
 
@@ -451,7 +454,7 @@ function AutosaveFooter({
   if (status === 'clean') return null
 
   return (
-    <div className="absolute right-0 bottom-0 z-10 max-w-full space-y-1 rounded-md bg-surface/90 p-1.5 text-xs shadow-sm backdrop-blur-sm">
+    <div className="absolute right-0 bottom-0 z-10 max-w-full space-y-1 rounded-md bg-surface/90 p-1.5 text-caption shadow-sm backdrop-blur-sm">
       <SaveStatus status={status} message={error} />
       {status === 'conflict' ? (
         <ConflictBanner
@@ -639,7 +642,7 @@ function SignatureRequestEditor(props: BlockEditorProps) {
 
   if (props.readOnly) {
     return (
-      <p className={cn('m-0 text-sm text-fg-muted', props.className)}>
+      <p className={cn('m-0 text-prose text-fg-muted', props.className)}>
         {a.draft.requestedUserName?.trim()
           ? `${a.draft.requestedUserName} — ${SIGNATURE_MEANING_LABEL[a.draft.meaning]}`
           : t('notebook.blockEditor.noSignerChosen')}
@@ -650,10 +653,10 @@ function SignatureRequestEditor(props: BlockEditorProps) {
   return (
     <div className={cn('max-w-[560px] space-y-2', props.className)}>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-label">
-          <span className="text-fg-muted">
-            {t('notebook.blockEditor.whoSigns')}
-          </span>
+        <Field
+          label={t('notebook.blockEditor.whoSigns')}
+          className="min-w-[200px] flex-1"
+        >
           <Input
             type="text"
             value={a.draft.requestedUserName ?? ''}
@@ -665,11 +668,8 @@ function SignatureRequestEditor(props: BlockEditorProps) {
             }}
             onBlur={() => a.flush()}
           />
-        </label>
-        <label className="flex flex-col gap-1 text-label">
-          <span className="text-fg-muted">
-            {t('notebook.blockEditor.meaning')}
-          </span>
+        </Field>
+        <Field label={t('notebook.blockEditor.meaning')}>
           <Select
             aria-label={t('notebook.blockEditor.ariaLabel')}
             value={a.draft.meaning}
@@ -687,12 +687,9 @@ function SignatureRequestEditor(props: BlockEditorProps) {
               </option>
             ))}
           </Select>
-        </label>
+        </Field>
       </div>
-      <label className="flex flex-col gap-1 text-label">
-        <span className="text-fg-muted">
-          {t('notebook.blockEditor.noteOptional')}
-        </span>
+      <Field label={t('notebook.blockEditor.noteOptional')}>
         <Textarea
           rows={2}
           value={a.draft.note}
@@ -703,7 +700,7 @@ function SignatureRequestEditor(props: BlockEditorProps) {
           }}
           onBlur={() => a.flush()}
         />
-      </label>
+      </Field>
       <p className="m-0 text-label text-fg-muted">
         {t('notebook.blockEditor.theRequestIsRaised')}
       </p>
@@ -759,7 +756,7 @@ function CorrectiveActionsEditor(props: BlockEditorProps) {
 
   if (props.readOnly) {
     return (
-      <p className={cn('m-0 text-sm text-fg-muted', props.className)}>
+      <p className={cn('m-0 text-prose text-fg-muted', props.className)}>
         {a.draft.items.length === 0
           ? t('notebook.blockEditor.noCorrectiveActions')
           : t('notebook.blockEditor.correctiveActionCount', {
@@ -772,7 +769,7 @@ function CorrectiveActionsEditor(props: BlockEditorProps) {
   return (
     <div className={cn('space-y-2', props.className)}>
       {a.draft.items.length === 0 ? (
-        <p className="m-0 text-sm text-fg-muted">
+        <p className="m-0 text-prose text-fg-muted">
           {t('notebook.blockEditor.noCorrectiveActionsYet')}
         </p>
       ) : null}
@@ -893,7 +890,7 @@ function CalloutEditor({
     <div className={className}>
       <div
         className={cn(
-          'flex items-start gap-3 rounded-md px-3.5 py-2 text-sm leading-6',
+          'flex items-start gap-3 rounded-md px-3.5 py-2 text-prose leading-6',
           styles.container,
         )}
       >
@@ -906,7 +903,7 @@ function CalloutEditor({
         <label className="sr-only" htmlFor={`callout-text-${block.id}`}>
           {t('notebook.blockEditor.calloutText')}
         </label>
-        <textarea
+        <Textarea
           id={`callout-text-${block.id}`}
           value={a.draft.text}
           autoFocus={autoFocus}
@@ -917,7 +914,7 @@ function CalloutEditor({
             a.setDraft({ ...a.draft, text: event.target.value })
           }}
           onBlur={() => a.flush()}
-          className="min-w-0 flex-1 resize-none border-0 bg-transparent p-0 text-sm leading-6 text-fg outline-none field-sizing-content placeholder:text-fg-faint focus:ring-0"
+          className="min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent p-0 text-prose leading-6 field-sizing-content"
         />
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -996,9 +993,9 @@ function ConclusionEditor({
 
   return (
     <div className={className}>
-      <div className="space-y-2 rounded-md border border-border px-3.5 py-2.5 text-sm leading-6">
+      <Card tone="plain" className="space-y-2 text-prose leading-6">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-fg-muted">
+          <span className="text-caption font-medium text-fg-muted">
             {t('notebook.blockEditor.conclusion')}
           </span>
           <Select
@@ -1023,7 +1020,7 @@ function ConclusionEditor({
         <label className="sr-only" htmlFor={`conclusion-text-${block.id}`}>
           {t('notebook.blockEditor.conclusionText')}
         </label>
-        <textarea
+        <Textarea
           id={`conclusion-text-${block.id}`}
           value={a.draft.text}
           autoFocus={autoFocus}
@@ -1036,12 +1033,12 @@ function ConclusionEditor({
             a.setDraft({ ...a.draft, text: event.target.value })
           }}
           onBlur={() => a.flush()}
-          className="block w-full resize-none border-0 bg-transparent p-0 text-sm leading-6 text-fg outline-none field-sizing-content placeholder:text-fg-faint focus:ring-0"
+          className="block resize-none rounded-none border-0 bg-transparent p-0 text-prose leading-6 field-sizing-content"
         />
         <label className="sr-only" htmlFor={`conclusion-basis-${block.id}`}>
           {t('notebook.blockEditor.basedOn')}
         </label>
-        <input
+        <Input
           id={`conclusion-basis-${block.id}`}
           value={a.draft.basis}
           placeholder={t('notebook.blockEditor.basedOnTheResultPlaceholder')}
@@ -1050,9 +1047,9 @@ function ConclusionEditor({
             a.setDraft({ ...a.draft, basis: event.target.value })
           }}
           onBlur={() => a.flush()}
-          className="block w-full border-0 bg-transparent p-0 text-xs text-fg-muted outline-none placeholder:text-fg-faint focus:ring-0"
+          className="h-auto rounded-none border-0 bg-transparent p-0 block text-caption text-fg-muted"
         />
-      </div>
+      </Card>
       <AutosaveFooter
         status={a.status}
         error={a.error}
@@ -1141,7 +1138,7 @@ function MetricEditor({
           <label className="sr-only" htmlFor={`metric-label-${block.id}`}>
             {t('notebook.blockEditor.metricLabel')}
           </label>
-          <input
+          <Input
             id={`metric-label-${block.id}`}
             value={a.draft.label}
             autoFocus={autoFocus}
@@ -1151,14 +1148,14 @@ function MetricEditor({
               a.setDraft({ ...a.draft, label: event.target.value })
             }}
             onBlur={() => a.flush()}
-            className="w-full border-0 bg-transparent p-0 text-xs font-medium text-fg-muted outline-none placeholder:text-fg-faint focus:ring-0"
+            className="h-auto rounded-none border-0 bg-transparent p-0 text-caption font-medium text-fg-muted"
           />
         </dt>
-        <dd className="flex items-baseline gap-1.5 font-display text-2xl font-semibold leading-tight tabular-nums text-fg">
+        <dd className="flex items-baseline gap-1.5 text-title leading-tight tabular-nums text-fg">
           <label className="sr-only" htmlFor={`metric-value-${block.id}`}>
             {t('notebook.blockEditor.metricValue')}
           </label>
-          <input
+          <Input
             id={`metric-value-${block.id}`}
             value={a.draft.value}
             inputMode="decimal"
@@ -1168,12 +1165,12 @@ function MetricEditor({
               a.setDraft({ ...a.draft, value: event.target.value })
             }}
             onBlur={() => a.flush()}
-            className="w-[7ch] border-0 bg-transparent p-0 font-display text-2xl font-semibold tabular-nums text-fg outline-none placeholder:text-fg-faint focus:ring-0"
+            className="h-auto rounded-none border-0 bg-transparent p-0 w-[7ch] text-title tabular-nums"
           />
           <label className="sr-only" htmlFor={`metric-unit-${block.id}`}>
             {t('notebook.blockEditor.metricUnit')}
           </label>
-          <input
+          <Input
             id={`metric-unit-${block.id}`}
             value={a.draft.unit}
             placeholder="unit"
@@ -1182,7 +1179,7 @@ function MetricEditor({
               a.setDraft({ ...a.draft, unit: event.target.value })
             }}
             onBlur={() => a.flush()}
-            className="w-[6ch] border-0 bg-transparent p-0 text-sm font-normal text-fg-muted outline-none placeholder:text-fg-faint focus:ring-0"
+            className="h-auto rounded-none border-0 bg-transparent p-0 w-[6ch] text-prose font-normal text-fg-muted"
           />
         </dd>
       </dl>
@@ -1190,7 +1187,7 @@ function MetricEditor({
         <label className="sr-only" htmlFor={`metric-provenance-${block.id}`}>
           {t('notebook.blockEditor.whereTheNumberComes')}
         </label>
-        <input
+        <Input
           id={`metric-provenance-${block.id}`}
           value={a.draft.provenance}
           placeholder={t(
@@ -1201,7 +1198,7 @@ function MetricEditor({
             a.setDraft({ ...a.draft, provenance: event.target.value })
           }}
           onBlur={() => a.flush()}
-          className="w-full border-0 bg-transparent p-0 text-xs text-fg-muted outline-none placeholder:text-fg-faint focus:ring-0"
+          className="h-auto rounded-none border-0 bg-transparent p-0 text-caption text-fg-muted"
         />
       </div>
       <AutosaveFooter
@@ -1285,10 +1282,7 @@ function ChecklistItemTimer({
             }
           />
           <PopoverContent className="w-60 space-y-2 p-3">
-            <Field
-              label={t('notebook.stepTimers.editor.itemTimerLength')}
-              htmlFor={`item-timer-${blockId}-${index}`}
-            >
+            <Field label={t('notebook.stepTimers.editor.itemTimerLength')}>
               <Input
                 id={`item-timer-${blockId}-${index}`}
                 type="text"
@@ -1394,12 +1388,12 @@ function ChecklistEditor({
     return (
       <ul className={cn('space-y-1.5', className)}>
         {a.draft.items.length === 0 ? (
-          <li className="text-sm text-fg-muted">
+          <li className="text-prose text-fg-muted">
             {t('notebook.blockEditor.noChecklistItems')}
           </li>
         ) : null}
         {editor.rows.map(({ key, item }) => (
-          <li key={key} className="flex items-center gap-2.5 text-sm">
+          <li key={key} className="flex items-center gap-2.5 text-prose">
             <Checkbox checked={item.checked} disabled aria-hidden="true" />
             <span className={cn(item.checked && 'text-fg-muted line-through')}>
               {item.text || t('notebook.blockEditor.untitledItem')}
@@ -1660,13 +1654,13 @@ function LinkedRecordSearch({
         placeholder={t('notebook.blockEditor.searchByNameOrPlaceholder')}
       />
       {results.isError ? (
-        <p className="text-xs text-danger-text" role="alert">
+        <p className="text-caption text-danger-text" role="alert">
           {kind === 'dataset'
             ? t('notebook.blockEditor.couldNotSearchDatasets')
             : t('notebook.blockEditor.couldNotSearchRecords')}
         </p>
       ) : null}
-      <ul className="max-h-40 space-y-0.5 overflow-y-auto text-sm">
+      <ul className="max-h-40 space-y-0.5 overflow-y-auto text-prose">
         {(results.data ?? []).map((row) => (
           <li key={row.identifier}>
             <button
@@ -1682,7 +1676,7 @@ function LinkedRecordSearch({
                 })
               }}
             >
-              <span className="font-mono text-xs">{row.identifier}</span>
+              <span className="font-mono text-caption">{row.identifier}</span>
               <span className="truncate text-fg-muted">{row.title}</span>
             </button>
             {partsOf(row.id).map((part, index) => (
@@ -1701,7 +1695,7 @@ function LinkedRecordSearch({
                   })
                 }}
               >
-                <span className="font-mono text-xs text-fg-muted">
+                <span className="font-mono text-caption text-fg-muted">
                   {row.identifier} ›
                 </span>
                 <span className="truncate">
@@ -1744,7 +1738,10 @@ function LinkedRecordEditor({
 
     return (
       <div
-        className={cn('flex flex-wrap items-center gap-2 text-sm', className)}
+        className={cn(
+          'flex flex-wrap items-center gap-2 text-prose',
+          className,
+        )}
       >
         <Badge variant="kind" className="">
           <Icon name="link" className="size-3" />
@@ -1774,10 +1771,7 @@ function LinkedRecordEditor({
   return (
     <div className={cn('space-y-3', className)}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Field
-          label={t('notebook.blockEditor.label')}
-          htmlFor={`lr-kind-${block.id}`}
-        >
+        <Field label={t('notebook.blockEditor.label')}>
           <Select
             id={`lr-kind-${block.id}`}
             value={a.draft.targetKind}
@@ -1800,10 +1794,7 @@ function LinkedRecordEditor({
             ))}
           </Select>
         </Field>
-        <Field
-          label={t('notebook.blockEditor.identifierLabel')}
-          htmlFor={`lr-id-${block.id}`}
-        >
+        <Field label={t('notebook.blockEditor.identifierLabel')}>
           <Input
             id={`lr-id-${block.id}`}
             type="text"
@@ -1825,10 +1816,7 @@ function LinkedRecordEditor({
             className="font-mono"
           />
         </Field>
-        <Field
-          label={t('notebook.blockEditor.linkTypeLabel')}
-          htmlFor={`lr-link-${block.id}`}
-        >
+        <Field label={t('notebook.blockEditor.linkTypeLabel')}>
           <Select
             id={`lr-link-${block.id}`}
             value={a.draft.linkType}
@@ -1844,10 +1832,7 @@ function LinkedRecordEditor({
             ))}
           </Select>
         </Field>
-        <Field
-          label={t('notebook.blockEditor.labelLabel')}
-          htmlFor={`lr-label-${block.id}`}
-        >
+        <Field label={t('notebook.blockEditor.labelLabel')}>
           <Input
             id={`lr-label-${block.id}`}
             type="text"
@@ -1895,28 +1880,6 @@ function LinkedRecordEditor({
   )
 }
 
-function Field({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string
-  htmlFor: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label
-        htmlFor={htmlFor}
-        className="block text-xs font-semibold text-fg-muted"
-      >
-        {label}
-      </label>
-      {children}
-    </div>
-  )
-}
-
 function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
   const pinned = Object.keys(block.payload).length > 0
   const [query, setQuery] = React.useState('')
@@ -1940,10 +1903,10 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
       <div className="space-y-2 py-1">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
-            <p className="text-sm font-medium">
+            <p className="text-prose font-medium">
               {payloadText.parse(block.payload.protocolTitle)}
             </p>
-            <p className="font-mono text-xs text-fg-muted">
+            <p className="font-mono text-caption text-fg-muted">
               {t('notebook.blockEditor.identifierVersion', {
                 identifier: payloadText.parse(block.payload.protocolIdentifier),
                 version: payloadText.parse(block.payload.version),
@@ -1952,7 +1915,7 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
           </div>
           <Badge variant={statusVariant}>{status}</Badge>
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-fg-muted">
+        <p className="flex items-center gap-1.5 text-caption text-fg-muted">
           <Icon name="pin" className="size-3" />
           {t('notebook.blockEditor.pinnedNotebookdatetime', {
             notebookDateTime: formatNotebookDateTime(
@@ -1969,7 +1932,7 @@ function ProtocolReferenceEditor({ block, pinProtocol }: BlockEditorProps) {
 
   return (
     <div className="space-y-3 py-1">
-      <p className="text-sm font-medium">
+      <p className="text-prose font-medium">
         {t('notebook.blockEditor.selectAProtocolVersion')}
       </p>
       <RecordPicker
@@ -2048,10 +2011,7 @@ function TemplateStepEditor(props: BlockEditorProps) {
 
   return (
     <div className="space-y-3">
-      <Field
-        label={t('notebook.stepTimers.editor.textLabel')}
-        htmlFor={`step-text-${block.id}`}
-      >
+      <Field label={t('notebook.stepTimers.editor.textLabel')}>
         <Textarea
           id={`step-text-${block.id}`}
           value={a.draft.text}
@@ -2064,10 +2024,7 @@ function TemplateStepEditor(props: BlockEditorProps) {
           rows={2}
         />
       </Field>
-      <Field
-        label={t('notebook.stepTimers.editor.durationLabel')}
-        htmlFor={`step-duration-${block.id}`}
-      >
+      <Field label={t('notebook.stepTimers.editor.durationLabel')}>
         <Input
           id={`step-duration-${block.id}`}
           type="number"
@@ -2092,7 +2049,7 @@ function TemplateStepEditor(props: BlockEditorProps) {
           }}
           onBlur={() => a.flush()}
         />
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.stepTimers.editor.durationHelp')}
         </p>
       </Field>
@@ -2131,33 +2088,19 @@ function ExecutionStepEditor(props: BlockEditorProps) {
 
   return (
     <div className="space-y-3">
-      <label className="flex cursor-pointer items-start gap-3">
-        <Checkbox
-          checked={a.draft.completed}
-          disabled={props.readOnly}
-          onCheckedChange={(checked) => {
-            a.setTouched(true)
-            a.setDraft({ ...a.draft, completed: checked === true })
-          }}
-          onBlur={() => a.flush()}
-          className="mt-1"
-        />
-        <span>
-          <span className="block text-xs font-medium text-fg-muted">
-            {t('notebook.blockEditor.step', {
-              number: String(stepNumber ?? ''),
-            })}
-          </span>
-          <span
-            className={cn(
-              'block text-sm',
-              a.draft.completed && 'text-fg-muted',
-            )}
-          >
-            {initial.text}
-          </span>
-        </span>
-      </label>
+      <ChoiceCheckbox
+        title={initial.text}
+        children={t('notebook.blockEditor.step', {
+          number: String(stepNumber ?? ''),
+        })}
+        checked={a.draft.completed}
+        disabled={props.readOnly}
+        onCheckedChange={(checked) => {
+          a.setTouched(true)
+          a.setDraft({ ...a.draft, completed: checked === true })
+        }}
+        onBlur={() => a.flush()}
+      />
       {durationSeconds !== null ? (
         <StepTimerControl
           blockId={block.id}
@@ -2165,10 +2108,7 @@ function ExecutionStepEditor(props: BlockEditorProps) {
           className="pl-7"
         />
       ) : null}
-      <Field
-        label={t('notebook.blockEditor.executionNoteLabel')}
-        htmlFor={`step-note-${block.id}`}
-      >
+      <Field label={t('notebook.blockEditor.executionNoteLabel')}>
         <Textarea
           id={`step-note-${block.id}`}
           value={a.draft.note}
@@ -2247,7 +2187,7 @@ function MaterialsEditor(props: BlockEditorProps) {
   return (
     <div className="space-y-4">
       {a.draft.items.length === 0 ? (
-        <p className="text-sm text-fg-muted">
+        <p className="text-prose text-fg-muted">
           {t('notebook.blockEditor.noMaterialsLinkedYet')}
         </p>
       ) : (
@@ -2259,7 +2199,9 @@ function MaterialsEditor(props: BlockEditorProps) {
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-medium">{item.title}</p>
+                  <p className="truncate text-prose font-medium">
+                    {item.title}
+                  </p>
                   <Badge variant="kind" className="shrink-0">
                     {item.kind === 'sample' ? (
                       <Icon name="flask" className="size-3" />
@@ -2269,7 +2211,7 @@ function MaterialsEditor(props: BlockEditorProps) {
                     {item.kind}
                   </Badge>
                 </div>
-                <p className="font-mono text-xs text-fg-muted">
+                <p className="font-mono text-caption text-fg-muted">
                   {item.identifier}
                 </p>
                 {props.readOnly && !isWithdrawn(item) ? null : (
@@ -2341,7 +2283,7 @@ function MaterialsEditor(props: BlockEditorProps) {
           ))}
         </div>
       )}
-      <div className="rounded-lg border border-border bg-surface space-y-3 p-3">
+      <Card className="space-y-3">
         <div className="flex gap-2">
           {(['sample', 'material'] as const).map((value) => (
             <Button
@@ -2440,7 +2382,7 @@ function MaterialsEditor(props: BlockEditorProps) {
             </Button>
           </div>
         ) : null}
-      </div>
+      </Card>
       <AutosaveFooter
         status={a.status}
         error={a.error}
@@ -2464,17 +2406,17 @@ function UnsupportedEditor({
 }) {
   return (
     <div className={cn('space-y-2', className)}>
-      <div className="rounded-md border border-dashed border-warning/50 bg-warning/5 p-3 text-xs">
+      <Notice tone="warn" icon={false} className="block text-caption">
         <p className="font-medium text-fg">
           {t('notebook.blockEditor.typeNotEditableHere', { type: block.type })}
         </p>
         <p className="mt-1 text-fg-muted">
           {t('notebook.blockEditor.thisKindOfBlock')}
         </p>
-        <pre className="mt-2 max-h-40 overflow-auto rounded bg-surface-muted/40 p-2 font-mono text-xs">
+        <pre className="mt-2 max-h-40 overflow-auto rounded bg-surface-muted/40 p-2 font-mono text-caption">
           {JSON.stringify(block.payload, null, 2)}
         </pre>
-      </div>
+      </Notice>
     </div>
   )
 }
@@ -2543,8 +2485,8 @@ function FileAttachmentEditor({
           {fileGlyph}
         </div>
         <div className="min-w-0 space-y-0.5">
-          <p className="truncate text-sm font-medium">{name}</p>
-          <p className="font-mono text-xs text-fg-muted tabular-nums">
+          <p className="truncate text-prose font-medium">{name}</p>
+          <p className="font-mono text-caption text-fg-muted tabular-nums">
             {mediaType || 'unknown'} · {formatFileSize(byteSize)}
           </p>
         </div>
@@ -2803,7 +2745,7 @@ function ChartSourceField({
           ),
         ]}
       />
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('notebook.blockEditor.chartsPlotDatasetData2')}
       </p>
     </ChartField>
@@ -2914,7 +2856,7 @@ function ChartBlockEditor(props: BlockEditorProps) {
         shown={showOptions}
         onToggle={toggleOptions}
       >
-        <div className="rounded-lg border border-border bg-surface space-y-4 p-3">
+        <Card className="space-y-4">
           <ChartField label={t('notebook.blockEditor.titleLabel')}>
             <Input
               aria-label={t('notebook.blockEditor.chartTitleAriaLabel')}
@@ -2967,7 +2909,7 @@ function ChartBlockEditor(props: BlockEditorProps) {
             />
             <ChartField label={t('notebook.blockEditor.xFieldLabel')}>
               {spec?.type === 'histogram' || spec?.type === 'box' ? (
-                <p className="text-xs text-fg-muted">
+                <p className="text-caption text-fg-muted">
                   {t('notebook.blockEditor.notUsedForType', {
                     type: spec.type,
                   })}
@@ -3044,7 +2986,7 @@ function ChartBlockEditor(props: BlockEditorProps) {
               'notebook.blockEditor.resolveChartStateBeforeTitle',
             )}
           />
-        </div>
+        </Card>
       </ChartOptions>
 
       <AutosaveFooter
@@ -3077,7 +3019,7 @@ function ChartSeriesField({
   return (
     <ChartField label={t('notebook.blockEditor.seriesFieldOptionalLabel')}>
       {spec?.type === 'heatmap' ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.blockEditor.notUsedForHeatmap')}
         </p>
       ) : (
@@ -3333,12 +3275,7 @@ function ChartField({
   label: string
   children: React.ReactNode
 }) {
-  return (
-    <label className="grid gap-1 text-xs">
-      <span className="font-medium text-fg-muted">{label}</span>
-      {children}
-    </label>
-  )
+  return <Field label={label}>{children}</Field>
 }
 
 function bindingValue(binding: { fieldId: string } | null | undefined): string {
@@ -3505,7 +3442,7 @@ function PlateMapBlockEditor({
             compact
           />
         ) : (
-          <p className="text-sm text-fg-muted">
+          <p className="text-prose text-fg-muted">
             {t('notebook.blockEditor.noPlateMapConfigured')}
           </p>
         )}
@@ -3516,10 +3453,7 @@ function PlateMapBlockEditor({
   return (
     <div className="space-y-3">
       {/* Title */}
-      <Field
-        label={t('notebook.blockEditor.titleLabel')}
-        htmlFor={`pm-title-${block.id}`}
-      >
+      <Field label={t('notebook.blockEditor.titleLabel')}>
         <Input
           id={`pm-title-${block.id}`}
           type="text"
@@ -3531,7 +3465,7 @@ function PlateMapBlockEditor({
 
       {/* Format info */}
       {spec ? (
-        <div className="flex items-center gap-2 text-xs text-fg-muted">
+        <div className="flex items-center gap-2 text-caption text-fg-muted">
           <Badge variant="chg">{t('notebook.blockEditor.96Well812')}</Badge>
           <span className="tabular-nums">
             {t('notebook.blockEditor.countWellsAssigned', {
@@ -3562,7 +3496,7 @@ function PlateMapBlockEditor({
           </div>
 
           {/* Inspector */}
-          <div className="rounded-lg border border-border bg-surface space-y-3 p-3">
+          <Card className="space-y-3">
             {selectedWellCode ? (
               <WellInspector
                 wellCode={selectedWellCode}
@@ -3609,7 +3543,7 @@ function PlateMapBlockEditor({
                 }}
               />
             ) : (
-              <p className="text-xs text-fg-muted">
+              <p className="text-caption text-fg-muted">
                 {t('notebook.blockEditor.clickAWellIn')}
               </p>
             )}
@@ -3619,7 +3553,7 @@ function PlateMapBlockEditor({
               spec={spec}
               onChange={(validation) => updateSpec({ validation })}
             />
-          </div>
+          </Card>
         </div>
       ) : null}
 
@@ -3674,9 +3608,9 @@ function WellInspector({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-medium">
+        <SectionHeading as="h4" level="group">
           {t('notebook.blockEditor.wellWellcode', { wellCode })}
-        </h4>
+        </SectionHeading>
         {well ? (
           <Button
             type="button"
@@ -3691,10 +3625,7 @@ function WellInspector({
       </div>
 
       {/* Role selector */}
-      <Field
-        label={t('notebook.blockEditor.roleLabel')}
-        htmlFor={`well-role-${wellCode}`}
-      >
+      <Field label={t('notebook.blockEditor.roleLabel')}>
         <Select
           id={`well-role-${wellCode}`}
           value={role}
@@ -3713,16 +3644,19 @@ function WellInspector({
       {/* Sample link (for sample and control roles) */}
       {role !== 'empty' && role !== 'blank' ? (
         <div className="space-y-1.5">
-          <p className="block text-xs font-semibold text-fg-muted">
+          <p className="block text-caption font-semibold text-fg-muted">
             {t('notebook.blockEditor.sample')}
           </p>
           {well?.sampleRef ? (
-            <div className="flex items-center justify-between gap-2 rounded-md border bg-surface-muted/20 px-2 py-1.5">
+            <Card
+              padding="sm"
+              className="flex items-center justify-between gap-2 bg-surface-muted/20"
+            >
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium">
+                <p className="truncate text-caption font-medium">
                   {well.sampleRef.identifier}
                 </p>
-                <p className="truncate text-xs text-fg-muted">
+                <p className="truncate text-caption text-fg-muted">
                   {well.sampleRef.title}
                   {well.sampleRef.archived
                     ? t('notebook.blockEditor.archived')
@@ -3736,7 +3670,7 @@ function WellInspector({
                 onClick={onClearSample}
                 className="shrink-0 text-danger-text"
               />
-            </div>
+            </Card>
           ) : (
             <RecordPicker
               kind={sampleKind}
@@ -3755,10 +3689,7 @@ function WellInspector({
 
       {/* Replicate */}
       {role !== 'empty' ? (
-        <Field
-          label={t('notebook.blockEditor.replicateLabel')}
-          htmlFor={`well-rep-${wellCode}`}
-        >
+        <Field label={t('notebook.blockEditor.replicateLabel')}>
           <Input
             id={`well-rep-${wellCode}`}
             type="number"
@@ -3786,10 +3717,7 @@ function WellInspector({
 
       {/* Notes */}
       {role !== 'empty' ? (
-        <Field
-          label={t('notebook.blockEditor.notesLabel')}
-          htmlFor={`well-notes-${wellCode}`}
-        >
+        <Field label={t('notebook.blockEditor.notesLabel')}>
           <Textarea
             id={`well-notes-${wellCode}`}
             value={well?.notes ?? ''}
@@ -3815,17 +3743,12 @@ function WellVolumeEditor({
   onClearVolume: () => void
 }) {
   return (
-    <div className="space-y-1.5">
-      <label
-        htmlFor={`well-volume-${wellCode}`}
-        className="block text-xs font-semibold text-fg-muted"
-      >
-        {t('notebook.blockEditor.volume')}
-      </label>
+    <Field label={t('notebook.blockEditor.volume')}>
       {volume ? (
         <div className="flex items-center gap-2">
           <Input
             id={`well-volume-${wellCode}`}
+            aria-label={t('notebook.blockEditor.volume')}
             type="number"
             min={0}
             step="any"
@@ -3854,6 +3777,7 @@ function WellVolumeEditor({
         <div className="flex items-center gap-2">
           <Input
             id={`well-volume-${wellCode}`}
+            aria-label={t('notebook.blockEditor.volume')}
             type="number"
             min={0}
             step="any"
@@ -3861,10 +3785,10 @@ function WellVolumeEditor({
             onChange={(e) => onSetVolume(parseFloat(e.target.value) || 0, 'µL')}
             className="w-20 font-mono tabular-nums"
           />
-          <span className="text-xs text-fg-muted">µL</span>
+          <span className="text-caption text-fg-muted">µL</span>
         </div>
       )}
-    </div>
+    </Field>
   )
 }
 
@@ -3879,8 +3803,8 @@ function ValidationConfigEditor({
   const requiredRoles = new Set(v.requiredRoles)
 
   return (
-    <details className="space-y-3 rounded-md border p-3">
-      <summary className="cursor-pointer text-xs font-medium text-fg-muted">
+    <Card render={<details />} tone="plain" className="space-y-3">
+      <summary className="cursor-pointer text-caption font-medium text-fg-muted">
         {t('notebook.blockEditor.validationConfig')}
       </summary>
       <div className="space-y-3">
@@ -3889,38 +3813,31 @@ function ValidationConfigEditor({
           aria-label={t('notebook.blockEditor.requiredRoles')}
           className="space-y-1.5"
         >
-          <p className="block text-xs font-semibold text-fg-muted">
+          <p className="block text-caption font-semibold text-fg-muted">
             {t('notebook.blockEditor.requiredRoles')}
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {ASSIGNMENT_ROLES.filter((r) => r !== 'empty').map((r) => (
-              <label
+              <ChoiceCheckbox
                 key={r}
-                className="flex items-center gap-1.5 text-xs text-fg"
-              >
-                <Checkbox
-                  checked={requiredRoles.has(r)}
-                  onCheckedChange={(checked) => {
-                    const current = v.requiredRoles ?? []
+                title={ROLE_STYLES[r].label}
+                checked={requiredRoles.has(r)}
+                onCheckedChange={(checked) => {
+                  const current = v.requiredRoles ?? []
 
-                    const next =
-                      checked === true
-                        ? [...current, r]
-                        : current.filter((x) => x !== r)
+                  const next =
+                    checked === true
+                      ? [...current, r]
+                      : current.filter((x) => x !== r)
 
-                    onChange({ ...v, requiredRoles: next })
-                  }}
-                />
-                {ROLE_STYLES[r].label}
-              </label>
+                  onChange({ ...v, requiredRoles: next })
+                }}
+              />
             ))}
           </div>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <Field
-            label={t('notebook.blockEditor.volMinLabel')}
-            htmlFor={`vc-volmin-${spec.rows}`}
-          >
+          <Field label={t('notebook.blockEditor.volMinLabel')}>
             <Input
               id={`vc-volmin-${spec.rows}`}
               type="number"
@@ -3936,10 +3853,7 @@ function ValidationConfigEditor({
               className="w-20 font-mono tabular-nums"
             />
           </Field>
-          <Field
-            label={t('notebook.blockEditor.volMaxLabel')}
-            htmlFor={`vc-volmax-${spec.rows}`}
-          >
+          <Field label={t('notebook.blockEditor.volMaxLabel')}>
             <Input
               id={`vc-volmax-${spec.rows}`}
               type="number"
@@ -3955,10 +3869,7 @@ function ValidationConfigEditor({
               className="w-20 font-mono tabular-nums"
             />
           </Field>
-          <Field
-            label={t('notebook.blockEditor.unitLabel')}
-            htmlFor={`vc-volunit-${spec.rows}`}
-          >
+          <Field label={t('notebook.blockEditor.unitLabel')}>
             <Input
               id={`vc-volunit-${spec.rows}`}
               type="text"
@@ -3972,7 +3883,7 @@ function ValidationConfigEditor({
           </Field>
         </div>
       </div>
-    </details>
+    </Card>
   )
 }
 
@@ -4068,7 +3979,7 @@ function AnalysisBlockEditor(props: BlockEditorProps) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-border bg-surface space-y-3 p-3">
+      <Card className="space-y-3">
         <ChartField label={t('notebook.blockEditor.savedAnalysisLabel')}>
           <PickerSelect
             noun="analysis"
@@ -4098,7 +4009,7 @@ function AnalysisBlockEditor(props: BlockEditorProps) {
             }))}
           />
           {!definitionsQuery.isLoading && definitions.length === 0 ? (
-            <p className="text-xs text-fg-muted">
+            <p className="text-caption text-fg-muted">
               {rich('notebook.blockEditor.createOneInThe', {
                 link: (text) => (
                   <OpenLink
@@ -4110,7 +4021,7 @@ function AnalysisBlockEditor(props: BlockEditorProps) {
               })}
             </p>
           ) : null}
-          <p className="text-xs text-fg-muted">
+          <p className="text-caption text-fg-muted">
             {t('notebook.blockEditor.analysesExecuteAgainstLive')}
           </p>
         </ChartField>
@@ -4128,7 +4039,7 @@ function AnalysisBlockEditor(props: BlockEditorProps) {
               })
             }}
           />
-          <p className="text-xs text-fg-muted">
+          <p className="text-caption text-fg-muted">
             {t('notebook.blockEditor.oneBlockHoldsA')}
           </p>
         </ChartField>
@@ -4155,7 +4066,7 @@ function AnalysisBlockEditor(props: BlockEditorProps) {
           readyTitle={t('notebook.blockEditor.freezeThisAnalysisAsTitle')}
           blockedTitle={t('notebook.blockEditor.chooseASavedAnalysisTitle')}
         />
-      </div>
+      </Card>
 
       <AutosaveFooter
         status={a.status}

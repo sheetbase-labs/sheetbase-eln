@@ -12,6 +12,9 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { Icon } from '#/components/icons'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Input } from '#/components/ui/input'
+import { Button } from '#/components/ui/button'
 
 export type NotebookBlockState =
   | 'default'
@@ -234,17 +237,19 @@ function BlockGrip({
       },
     })
   ) : (
-    <button
+    <Button
+      variant="quiet"
+      size="icon"
       type="button"
       aria-label={t('notebook.notebookBlock.ariaLabel')}
       draggable
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onClick}
-      className="cursor-grab rounded p-0.5 text-fg-muted opacity-0 outline-none transition-[opacity,background-color,color,scale] duration-150 ease-out hover:bg-surface-hover hover:text-fg focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 active:cursor-grabbing"
+      className="size-auto cursor-grab rounded-sm p-0.5 text-fg-muted opacity-0 transition-[opacity,background-color,color,scale] hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing max-md:size-auto"
     >
       <Icon name="move" size={14} />
-    </button>
+    </Button>
   )
 
   return (
@@ -330,11 +335,13 @@ function NotebookBlockTitle({
 
   if (!editing || !onTitleChange)
     return title ? (
-      <h3 className="mb-1 font-display text-sm font-semibold">{title}</h3>
+      <SectionHeading as="h3" level="group" className="mb-1">
+        {title}
+      </SectionHeading>
     ) : null
 
   return (
-    <input
+    <Input
       ref={titleInputRef}
       type="text"
       value={titleDraft}
@@ -351,7 +358,7 @@ function NotebookBlockTitle({
         }
       }}
       placeholder={t('common.states.untitled')}
-      className="mb-1 w-full border-0 bg-transparent p-0 font-display text-sm font-semibold text-fg outline-none placeholder:text-fg-muted/40 focus:ring-0"
+      className="mb-1 h-auto rounded-none border-0 bg-transparent p-0 font-display text-prose font-semibold placeholder:text-fg-muted/40"
     />
   )
 }

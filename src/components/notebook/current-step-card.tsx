@@ -45,6 +45,8 @@ import { platesLine } from '#/components/notebook/step-plates-line'
 import { stepTimerQueryKeys } from '#/lib/step-timers'
 import { ProgressRail } from '#/components/ui/progress-rail'
 import { useRecordSubmitVariant } from '#/components/notebook/record-actions'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function CurrentStepCard({
   recordId,
@@ -113,10 +115,12 @@ export function CurrentStepCard({
   const nowPart = currentPart(parts)
 
   return (
-    <section
+    <Card
+      render={<section />}
+      padding="lg"
       aria-label={t('notebook.currentStep.label')}
       data-testid="current-step-card"
-      className="my-3 flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 max-md:p-3.5"
+      className="my-3 flex flex-col gap-3"
     >
       <ProgressRail
         segments={steps.map((step) => ({
@@ -166,7 +170,7 @@ export function CurrentStepCard({
           returned={returned}
         />
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -248,9 +252,7 @@ function RunningPart({
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 font-heading text-doc font-semibold leading-snug text-fg">
-          {part.title}
-        </h2>
+        <SectionHeading className="leading-snug">{part.title}</SectionHeading>
         <p className="m-0 text-body text-fg-muted">
           {[
             t('notebook.parts.nowPartPosition', { part: String(part.number) }),
@@ -350,9 +352,7 @@ function RunningStep({
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 font-heading text-doc font-semibold leading-snug text-fg">
-          {step.text}
-        </h2>
+        <SectionHeading className="leading-snug">{step.text}</SectionHeading>
         <p className="m-0 text-body text-fg-muted">{evidence}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 max-md:[&>button]:flex-1">

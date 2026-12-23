@@ -70,6 +70,7 @@ import {
   structureSvg,
 } from '#/lib/chemistry-draw'
 import type { MoleculeFacts, Ocl } from '#/lib/chemistry-draw'
+import { Card } from '#/components/ui/card'
 
 const structurePayload = z.looseObject({
   molfile: z.string().catch(''),
@@ -228,14 +229,14 @@ export function StructurePreview({ payload }: { payload: unknown }) {
   const p = structurePayload.parse(payload)
 
   return (
-    <figure className="m-0 flex flex-col gap-2 rounded-md border border-border p-3">
+    <Card render={<figure />} tone="plain" className="m-0 flex flex-col gap-2">
       <StructurePicture payload={p} />
       <Facts payload={p} />
       {p.name ? (
         <span className="text-label text-fg-muted">{p.name}</span>
       ) : null}
       {p.caption ? <p className="m-0 text-body">{p.caption}</p> : null}
-    </figure>
+    </Card>
   )
 }
 
@@ -243,11 +244,11 @@ export function ReactionPreview({ payload }: { payload: unknown }) {
   const p = reactionPayload.parse(payload)
 
   return (
-    <figure className="m-0 flex flex-col gap-3 rounded-md border border-border p-3">
+    <Card render={<figure />} tone="plain" className="m-0 flex flex-col gap-3">
       <SchemePicture payload={p} />
       {p.rows.length ? <ReactionTable payload={p} /> : null}
       {p.caption ? <p className="m-0 text-body">{p.caption}</p> : null}
-    </figure>
+    </Card>
   )
 }
 
@@ -798,9 +799,11 @@ export function StructureEditor(props: BlockEditorProps) {
     autosave.setDraft((current) => ({ ...current, ...patch }))
 
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
       aria-label={t('notebook.chemistry.structureAria')}
-      className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-3"
+      className="flex flex-col gap-3"
     >
       <SaveNotices autosave={autosave} offline={offline} />
       <Input
@@ -861,7 +864,7 @@ export function StructureEditor(props: BlockEditorProps) {
           autosave.flush()
         }}
       />
-    </section>
+    </Card>
   )
 }
 
@@ -897,9 +900,11 @@ export function ReactionEditor(props: BlockEditorProps) {
     }))
 
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
       aria-label={t('notebook.chemistry.reactionAria')}
-      className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-3"
+      className="flex flex-col gap-3"
     >
       <SaveNotices autosave={autosave} offline={offline} />
       <Input
@@ -985,6 +990,6 @@ export function ReactionEditor(props: BlockEditorProps) {
           autosave.flush()
         }}
       />
-    </section>
+    </Card>
   )
 }

@@ -10,6 +10,7 @@ import {
 } from '#/lib/notebook-experience'
 import { formatDate, notebookDataClient } from '#/lib/notebook-data'
 import { sign002DataClient, sign002QueryKeys } from '#/lib/sign-002'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function NotebookHistoryPanel({
   recordId,
@@ -47,11 +48,11 @@ export function NotebookHistoryPanel({
         aria-label={t('notebook.notebookHistoryPanel.ariaLabel')}
         className="space-y-2"
       >
-        <h3 className="text-sm font-semibold">
+        <SectionHeading as="h3" level="group">
           {t('notebook.notebookHistoryPanel.ariaLabel')}
-        </h3>
+        </SectionHeading>
         {revisions.error ? (
-          <p className="text-sm text-danger-text" role="alert">
+          <p className="text-prose text-danger-text" role="alert">
             {t('notebook.notebookHistoryPanel.couldNotLoadSubmitted')}
           </p>
         ) : null}
@@ -77,23 +78,23 @@ export function NotebookHistoryPanel({
                   to="/records/$recordId"
                   params={{ recordId }}
                   search={{ revision: revision.id }}
-                  className="text-sm underline-offset-4 hover:underline"
+                  className="text-prose underline-offset-4 hover:underline"
                 >
                   {label}
-                  <span className="ml-2 font-mono text-xs text-fg-muted">
+                  <span className="ml-2 font-mono text-caption text-fg-muted">
                     {secondary}
                   </span>
                 </Link>
                 <a
                   href={`/api/export/revision/${revision.id}/package`}
-                  className="text-xs text-fg-muted underline-offset-4 hover:underline"
+                  className="text-caption text-fg-muted underline-offset-4 hover:underline"
                 >
                   {t('notebook.notebookHistoryPanel.evidenceZip')}
                 </a>
                 <a
                   href={`/api/export/revision/${revision.id}/bundle`}
                   title={t('notebook.notebookHistoryPanel.signedBundleHint')}
-                  className="text-xs text-fg-muted underline-offset-4 hover:underline"
+                  className="text-caption text-fg-muted underline-offset-4 hover:underline"
                 >
                   {t('notebook.notebookHistoryPanel.signedBundle')}
                 </a>

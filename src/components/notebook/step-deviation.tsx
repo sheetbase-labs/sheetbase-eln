@@ -20,6 +20,7 @@ import {
 import type { ProtocolDeviation } from '#/lib/protocol-deviations'
 import { useUserNames } from '#/lib/user-names'
 import type { SaveResult } from './use-autosave'
+import { Card } from '#/components/ui/card'
 
 const deviationsKey = (blockId: string) =>
   ['ui-port', 'step-deviations', blockId] as const
@@ -246,7 +247,7 @@ function DeviationDraftForm({
   const cleanReason = normaliseDeviationReason(reason)
 
   return (
-    <div className="space-y-2 rounded-md border border-border p-3">
+    <Card tone="plain" className="space-y-2">
       <Field label={t('notebook.stepDeviation.label')} required>
         <Textarea
           value={text}
@@ -289,6 +290,6 @@ function DeviationDraftForm({
           {t('common.actions.cancel')}
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }

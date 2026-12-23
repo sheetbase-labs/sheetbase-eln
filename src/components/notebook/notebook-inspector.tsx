@@ -15,6 +15,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { OverflowTabs } from '#/components/ui/overflow-tabs'
 import { TabsRoot, TabsPanel } from '#/components/ui/tabs'
 import { cn } from '#/lib/utils'
+import { DescriptionList } from '#/components/ui/layout'
 
 export type NotebookInspectorTab = 'properties' | 'comments' | 'history'
 
@@ -66,17 +67,6 @@ export interface NotebookInspectorCellFacts {
   column?: NotebookInspectorColumn | null
 }
 
-function FactRow({ label, value }: { label: string; value?: React.ReactNode }) {
-  if (value == null) return null
-
-  return (
-    <div className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-xs">
-      <dt className="text-fg-muted">{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  )
-}
-
 function ProvenanceSection({
   provenance,
 }: {
@@ -97,28 +87,32 @@ function ProvenanceSection({
 
   return (
     <InspectorSection title={t('notebook.notebookInspector.title')}>
-      <dl className="space-y-1.5">
-        <FactRow
-          label={t('notebook.notebookInspector.label')}
-          value={dataset ? <SourceFact dataset={dataset} /> : undefined}
-        />
-        <FactRow
-          label={t('notebook.notebookInspector.instrumentLabel')}
-          value={provenance.instrument ?? undefined}
-        />
-        <FactRow
-          label={t('notebook.notebookInspector.capturedLabel')}
-          value={provenance.capturedAt ?? undefined}
-        />
-        <FactRow
-          label={t('notebook.notebookInspector.enteredByLabel')}
-          value={provenance.enteredBy ?? undefined}
-        />
-        <FactRow
-          label={t('notebook.notebookInspector.editedLabel')}
-          value={provenance.editedAt ?? undefined}
-        />
-      </dl>
+      <DescriptionList
+        labelWidth={112}
+        hideEmpty
+        items={[
+          [
+            t('notebook.notebookInspector.label'),
+            dataset ? <SourceFact dataset={dataset} /> : undefined,
+          ],
+          [
+            t('notebook.notebookInspector.instrumentLabel'),
+            provenance.instrument ?? undefined,
+          ],
+          [
+            t('notebook.notebookInspector.capturedLabel'),
+            provenance.capturedAt ?? undefined,
+          ],
+          [
+            t('notebook.notebookInspector.enteredByLabel'),
+            provenance.enteredBy ?? undefined,
+          ],
+          [
+            t('notebook.notebookInspector.editedLabel'),
+            provenance.editedAt ?? undefined,
+          ],
+        ]}
+      />
     </InspectorSection>
   )
 }
@@ -134,38 +128,34 @@ function ColumnSection({ column }: { column: NotebookInspectorColumn | null }) {
 
   return (
     <InspectorSection title={t('notebook.notebookInspector.columnTitle')}>
-      <dl className="space-y-1.5">
-        <FactRow
-          label={t('notebook.notebookInspector.fieldLabel')}
-          value={column.field ?? undefined}
-        />
-        <FactRow
-          label={t('notebook.notebookInspector.typeLabel')}
-          value={column.type ?? undefined}
-        />
-        <FactRow
-          label={t('notebook.notebookInspector.unitLabel')}
-          value={column.unit ?? undefined}
-        />
-        <FactRow
-          label={t('notebook.notebookInspector.validationLabel')}
-          value={column.validation ?? undefined}
-        />
-        <FactRow
-          label={t('common.states.required')}
-          value={
+      <DescriptionList
+        labelWidth={112}
+        hideEmpty
+        items={[
+          [
+            t('notebook.notebookInspector.fieldLabel'),
+            column.field ?? undefined,
+          ],
+          [t('notebook.notebookInspector.typeLabel'), column.type ?? undefined],
+          [t('notebook.notebookInspector.unitLabel'), column.unit ?? undefined],
+          [
+            t('notebook.notebookInspector.validationLabel'),
+            column.validation ?? undefined,
+          ],
+          [
+            t('common.states.required'),
             column.required === null || column.required === undefined
               ? undefined
               : column.required
                 ? t('notebook.notebookInspector.yes')
-                : 'No'
-          }
-        />
-        <FactRow
-          label={t('notebook.notebookInspector.sourceLabel')}
-          value={column.source ?? undefined}
-        />
-      </dl>
+                : 'No',
+          ],
+          [
+            t('notebook.notebookInspector.sourceLabel'),
+            column.source ?? undefined,
+          ],
+        ]}
+      />
     </InspectorSection>
   )
 }
@@ -240,22 +230,22 @@ export function NotebookCellProperties({
         title={t('notebook.notebookInspector.selectedCellTitle')}
       >
         {cell.subject ? (
-          <p className="mb-1 text-xs text-fg-muted">{cell.subject}</p>
+          <p className="mb-1 text-caption text-fg-muted">{cell.subject}</p>
         ) : null}
-        <p className="text-lg font-medium">
+        <p className="text-section">
           {cell.value.display ?? (
             <span className="text-fg-muted">
               {t('notebook.notebookInspector.noValueRecorded')}
             </span>
           )}
           {cell.value.display && cell.value.unit ? (
-            <span className="ml-1 text-xs font-normal text-fg-muted">
+            <span className="ml-1 text-caption font-normal text-fg-muted">
               {cell.value.unit}
             </span>
           ) : null}
         </p>
         {cell.value.note ? (
-          <p className="mt-1 text-xs text-fg-muted">{cell.value.note}</p>
+          <p className="mt-1 text-caption text-fg-muted">{cell.value.note}</p>
         ) : null}
       </InspectorSection>
       <ValidationSection

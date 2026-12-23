@@ -37,6 +37,9 @@ import { useUserNames } from '#/lib/user-names'
 import { adminQueryKeys, fetchWorkspaceMembers } from '#/lib/workspace-admin'
 import { useDisplayTimeZone } from '#/lib/display-time-zone'
 import { dateTimeFormat } from '#/lib/intl-cache'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { DescriptionList } from '#/components/ui/layout'
 
 function useSignatureDateTime() {
   const timeZone = useDisplayTimeZone()
@@ -212,29 +215,27 @@ export function PartSignDialog({
           }}
         >
           <DialogBody>
-            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-label">
-              <dt className="text-fg-muted">
-                {t('notebook.eSignDialog.signingAs')}
-              </dt>
-              <dd className="m-0">{signingAs}</dd>
-              <dt className="text-fg-muted">
-                {t('notebook.partSignoff.covers')}
-              </dt>
-              <dd className="m-0" data-testid="part-signoff-covers">
-                {preview.data
-                  ? t('notebook.partSignoff.coversValue', {
-                      blocks: preview.data.blockCount,
-                      steps: preview.data.stepCount,
-                    })
-                  : t('common.states.loading')}
-              </dd>
-              <dt className="text-fg-muted">
-                {t('notebook.eSignDialog.time')}
-              </dt>
-              <dd className="m-0">
-                {t('notebook.eSignDialog.recordedAsTheTime')}
-              </dd>
-            </dl>
+            <DescriptionList
+              labelWidth={80}
+              items={[
+                [t('notebook.eSignDialog.signingAs'), signingAs],
+                [
+                  t('notebook.partSignoff.covers'),
+                  <span key="covers" data-testid="part-signoff-covers">
+                    {preview.data
+                      ? t('notebook.partSignoff.coversValue', {
+                          blocks: preview.data.blockCount,
+                          steps: preview.data.stepCount,
+                        })
+                      : t('common.states.loading')}
+                  </span>,
+                ],
+                [
+                  t('notebook.eSignDialog.time'),
+                  t('notebook.eSignDialog.recordedAsTheTime'),
+                ],
+              ]}
+            />
             {demo ? (
               <Notice tone="info" title={t('notebook.eSignDialog.demoTitle')}>
                 {t('notebook.eSignDialog.demoNotice')}
@@ -529,7 +530,7 @@ export function SignOffPartCard({
         <p className="m-0 text-label font-semibold text-fg-muted">
           {t('notebook.partSignoff.eyebrow', { number: String(part.number) })}
         </p>
-        <h2 className="m-0 font-heading text-doc font-semibold leading-snug text-fg">
+        <SectionHeading className="leading-snug">
           {next
             ? t('notebook.partSignoff.cardTitle', {
                 number: String(part.number),
@@ -538,7 +539,7 @@ export function SignOffPartCard({
             : t('notebook.partSignoff.cardTitleLast', {
                 number: String(part.number),
               })}
-        </h2>
+        </SectionHeading>
         <p className="m-0 text-body text-fg-muted">
           {reopened
             ? t('notebook.partSignoff.cardReopened', {
@@ -630,10 +631,12 @@ export function SignedPartBanner({
   const when = status.signedAt ? dateTime.format(new Date(status.signedAt)) : ''
 
   return (
-    <section
+    <Card
+      render={<section />}
+      padding="md"
       role="status"
       data-testid="part-signed-banner"
-      className="my-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+      className="my-3 flex flex-wrap items-center justify-between gap-3"
     >
       <div className="flex min-w-0 items-start gap-2.5">
         <Icon
@@ -719,7 +722,7 @@ export function SignedPartBanner({
           onClose={() => setDialog(null)}
         />
       ) : null}
-    </section>
+    </Card>
   )
 }
 
@@ -775,9 +778,9 @@ export function PartSignoffReviewSection({ recordId }: { recordId: string }) {
 
   return (
     <section data-testid="part-signoff-review">
-      <h2 className="mb-2 text-xs font-semibold text-muted-foreground">
+      <SectionHeading level="small" className="mb-2">
         {t('notebook.partSignoff.reviewTitle')}
-      </h2>
+      </SectionHeading>
       <TableBox>
         <RegistryGrid
           label={t('notebook.partSignoff.reviewTitle')}

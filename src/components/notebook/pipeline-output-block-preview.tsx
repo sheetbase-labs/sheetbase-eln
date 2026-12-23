@@ -10,6 +10,7 @@ import {
   PipelineProposalUnreadable,
   usePipelineProposalQuery,
 } from './pipeline-output-block-proposal'
+import { Card } from '#/components/ui/card'
 
 export function PipelineOutputBlockPreview({ payload }: { payload: unknown }) {
   const parsed = pipelineOutputPayload.safeParse(payload)
@@ -38,10 +39,13 @@ export function PipelineOutputBlockPreview({ payload }: { payload: unknown }) {
   if (!runId) {
     return (
       <div className="space-y-2">
-        <div className="text-fg-muted flex items-center gap-2 rounded-md border p-3 text-sm">
+        <Card
+          tone="plain"
+          className="flex items-center gap-2 text-prose text-fg-muted"
+        >
           <Icon name="pipeline" className="size-4" aria-hidden="true" />
           {t('notebook.pipelineOutputBlockPreview.attachAPipelineRun')}
-        </div>
+        </Card>
         {proposalSection}
       </div>
     )
@@ -49,7 +53,7 @@ export function PipelineOutputBlockPreview({ payload }: { payload: unknown }) {
 
   return (
     <div className="space-y-2">
-      <div className="border-border flex items-center justify-between gap-3 rounded-md border p-3">
+      <Card tone="plain" className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon
             name="pipeline"
@@ -57,11 +61,11 @@ export function PipelineOutputBlockPreview({ payload }: { payload: unknown }) {
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">
+            <p className="truncate text-prose font-medium">
               {label ??
                 t('notebook.pipelineOutputBlockPreview.pipelineRunOutput')}
             </p>
-            <p className="text-fg-muted font-mono text-xs">
+            <p className="text-fg-muted font-mono text-caption">
               run {runId.slice(0, 8)}
               {datasetVersionId
                 ? t(
@@ -79,7 +83,7 @@ export function PipelineOutputBlockPreview({ payload }: { payload: unknown }) {
           <Link
             to="/pipelines/runs/$runId"
             params={{ runId }}
-            className="text-primary-text text-xs underline-offset-2 hover:underline"
+            className="text-primary-text text-caption underline-offset-2 hover:underline"
           >
             {t('notebook.pipelineOutputBlockPreview.inspectRun')}
           </Link>
@@ -87,13 +91,13 @@ export function PipelineOutputBlockPreview({ payload }: { payload: unknown }) {
             <Link
               to="/datasets/$datasetId"
               params={{ datasetId }}
-              className="text-fg-muted text-xs underline-offset-2 hover:underline"
+              className="text-fg-muted text-caption underline-offset-2 hover:underline"
             >
               {t('notebook.pipelineOutputBlockPreview.outputDataset')}
             </Link>
           ) : null}
         </div>
-      </div>
+      </Card>
       {proposalSection}
     </div>
   )
@@ -125,7 +129,7 @@ function LinkedProposalPreview({
 
   if (proposalQuery.isPending)
     return (
-      <p className="text-fg-muted text-xs" role="status">
+      <p className="text-fg-muted text-caption" role="status">
         {t('notebook.pipelineOutputBlockPreview.loadingTheLinkedProposal')}
       </p>
     )

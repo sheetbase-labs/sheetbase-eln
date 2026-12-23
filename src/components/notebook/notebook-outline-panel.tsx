@@ -112,14 +112,14 @@ export function NotebookOutlinePanel({
                 >
                   <a
                     href={`#${entry.anchorId}`}
-                    className="block truncate rounded px-1.5 py-1 text-xs text-fg underline-offset-2 hover:bg-surface-hover hover:underline"
+                    className="block truncate rounded px-1.5 py-1 text-caption text-fg underline-offset-2 hover:bg-surface-hover hover:underline"
                     title={entry.text}
                   >
                     {entry.text}
                   </a>
                   {collapsed ? (
                     <p
-                      className="px-1.5 pb-1 text-[0.65rem] text-fg-muted"
+                      className="px-1.5 pb-1 text-micro text-fg-muted"
                       role="status"
                     >
                       {t('notebook.notebookOutlinePanel.sectionCollapsed')}

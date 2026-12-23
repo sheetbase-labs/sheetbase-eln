@@ -174,7 +174,7 @@ export function OfficeEditButton({
         </Button>
       </span>
       {error ? (
-        <span role="alert" className="text-xs text-danger-text">
+        <span role="alert" className="text-caption text-danger-text">
           {error}
         </span>
       ) : null}
@@ -209,7 +209,7 @@ function EditorFrame({
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-2.5">
-        <p className="min-w-0 flex-1 truncate text-sm font-medium">
+        <p className="min-w-0 flex-1 truncate text-prose font-medium">
           {session.fileName}
         </p>
         {reason ? <Badge variant="chg">{reason}</Badge> : null}
@@ -354,7 +354,7 @@ export function OfficeViewer({
       {!loaded && !failed ? (
         <div
           role="status"
-          className="absolute inset-0 flex items-start gap-2 bg-surface p-4 text-sm text-fg-muted"
+          className="absolute inset-0 flex items-start gap-2 bg-surface p-4 text-prose text-fg-muted"
         >
           <Spinner />
           {t('notebook.officeFiles.loading')}

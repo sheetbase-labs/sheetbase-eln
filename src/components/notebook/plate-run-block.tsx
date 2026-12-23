@@ -28,6 +28,7 @@ import type { PlateRunRow } from '#/lib/plate-runs'
 import type { BlockEditorProps } from './block-editor'
 import { plateRunBlockPayload } from './plate-run-block-data'
 import type { PlateRunBlockPayload } from './plate-run-block-data'
+import { Card } from '#/components/ui/card'
 
 const client = notebookDataClient
 
@@ -51,9 +52,7 @@ function PinnedResult({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="mono text-fg-muted">{pinned.reference}</span>
-        <span className="font-heading text-[15px] font-semibold">
-          {pinned.name}
-        </span>
+        <span className="text-heading">{pinned.name}</span>
         {pinned.analysedAt ? (
           <span className="text-label text-fg-muted">
             {t('plates.run.analysedOn', {
@@ -126,21 +125,25 @@ export function PlateRunBlockPreview({
 
   if (!frozen && run.data)
     return (
-      <div className="rounded-lg border border-border-subtle p-4">
+      <Card padding="lg" tone="plain" className="border-border-subtle">
         <PlateRunSummary run={run.data} view={view} onViewChange={setView} />
-      </div>
+      </Card>
     )
 
   if (data.pinned)
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-border-subtle p-4">
+      <Card
+        padding="lg"
+        tone="plain"
+        className="flex flex-col gap-3 border-border-subtle"
+      >
         <PinnedResult pinned={data.pinned} />
         <p className="m-0 text-label text-fg-muted">
           {frozen
             ? t('features.plateRuns.block.pinnedFrozen')
             : t('features.plateRuns.block.pinnedUnavailable')}
         </p>
-      </div>
+      </Card>
     )
 
   return (
@@ -240,7 +243,11 @@ export function PlateRunBlockEditor({
         <Notice tone="warn">{t('features.plateRuns.block.unavailable')}</Notice>
       ) : null}
       {!readOnly && (!hasRun || changing) ? (
-        <div className="grid gap-3 rounded-lg border border-dashed border-border p-4 md:grid-cols-2">
+        <Card
+          padding="lg"
+          tone="plain"
+          className="grid gap-3 border-dashed md:grid-cols-2"
+        >
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2 font-medium">
               <Icon name="upload" size={16} aria-hidden="true" />
@@ -281,7 +288,7 @@ export function PlateRunBlockEditor({
               }
             />
           </div>
-        </div>
+        </Card>
       ) : null}
       {error ? <Notice tone="warn">{error}</Notice> : null}
       {adding ? (
@@ -320,7 +327,11 @@ function RunWithControls({
   const shown = picked ?? view
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border-subtle p-4">
+    <Card
+      padding="lg"
+      tone="plain"
+      className="flex flex-col gap-3 border-border-subtle"
+    >
       <PlateRunSummary
         run={run}
         view={shown}
@@ -346,6 +357,6 @@ function RunWithControls({
         ) : null}
         <Status tone="none">{t('features.plateRuns.block.live')}</Status>
       </div>
-    </div>
+    </Card>
   )
 }

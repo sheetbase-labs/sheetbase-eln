@@ -254,7 +254,7 @@ describe('BlockPreview metric (number formatting)', () => {
     expect(screen.getByText('Volume')).toBeTruthy()
     const value = screen.getByText('100')
 
-    expect(value.closest('dd')?.className).toContain('font-display')
+    expect(value.closest('dd')?.className).toContain('text-title')
     expect(container.querySelector('dt')?.className).toContain('text-fg-muted')
   })
 

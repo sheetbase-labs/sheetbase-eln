@@ -14,6 +14,8 @@ import {
   slashCommandFilteredOptions,
 } from './slash-command-options'
 import type { SlashCommandOption } from './slash-command-options'
+import { Card } from '#/components/ui/card'
+import { Button } from '#/components/ui/button'
 
 const NO_PLUGIN_OPTIONS: readonly SlashCommandOption[] = []
 
@@ -48,29 +50,30 @@ export function SlashCommandMenu({
 
   if (filtered.length === 0) {
     return (
-      <div
+      <Card
         ref={ref}
-        className="z-50 w-72 max-w-[calc(100vw-16px)] rounded-lg border bg-popover p-3 text-sm text-fg-muted shadow-md"
+        className="z-50 w-72 max-w-[calc(100vw-16px)] bg-popover text-prose text-fg-muted shadow-md"
         style={style}
         role="listbox"
         aria-label={t('notebook.slashCommandMenu.ariaLabel')}
       >
         {t('notebook.slashCommandMenu.noMatchingBlockTypes')}
-      </div>
+      </Card>
     )
   }
 
   let optionIndex = -1
 
   return (
-    <div
+    <Card
+      padding="none"
       ref={ref}
-      className="z-50 max-h-[26rem] w-72 max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1 shadow-md"
+      className="z-50 max-h-[26rem] w-72 max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain bg-popover p-1 shadow-md"
       style={style}
       role="listbox"
       aria-label={t('notebook.slashCommandMenu.ariaLabel')}
     >
-      <p className="px-2 py-1 text-[11px] font-medium text-fg-muted">
+      <p className="px-2 py-1 text-caption font-medium text-fg-muted">
         {t('notebook.slashCommandMenu.ariaLabel')}
       </p>
       {[
@@ -98,7 +101,7 @@ export function SlashCommandMenu({
         return (
           <div key={group.id} className="mb-1">
             {group.label ? (
-              <p className="px-2 py-1 text-[10px] font-semibold text-fg-muted">
+              <p className="px-2 py-1 text-micro font-semibold text-fg-muted">
                 {group.label}
               </p>
             ) : null}
@@ -109,7 +112,8 @@ export function SlashCommandMenu({
               const active = index === selectedIndex
 
               return (
-                <button
+                <Button
+                  variant="quiet"
                   key={opt.type}
                   type="button"
                   role="option"
@@ -122,7 +126,7 @@ export function SlashCommandMenu({
                     onHoverIndex?.(index)
                   }}
                   className={cn(
-                    'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors',
+                    'h-auto w-full justify-start gap-2.5 whitespace-normal border-0 px-2.5 py-1.5 text-left text-prose font-normal max-md:h-auto',
                     active
                       ? 'bg-selection text-fg'
                       : 'text-fg hover:bg-surface-hover',
@@ -137,20 +141,20 @@ export function SlashCommandMenu({
                     {opt.label}
                   </span>
                   {active ? <Kbd className="shrink-0">↵</Kbd> : null}
-                </button>
+                </Button>
               )
             })}
           </div>
         )
       })}
       <div className="sticky bottom-0 -mx-1 -mb-1 border-t bg-popover px-3 py-2">
-        <p className="min-h-8 text-xs text-fg">
+        <p className="min-h-8 text-caption text-fg">
           {filtered.at(selectedIndex)?.description ?? ''}
         </p>
-        <p className="text-[10px] text-fg-muted">
+        <p className="text-micro text-fg-muted">
           {t('notebook.slashCommandMenu.toMoveEnterTo')}
         </p>
       </div>
-    </div>
+    </Card>
   )
 }

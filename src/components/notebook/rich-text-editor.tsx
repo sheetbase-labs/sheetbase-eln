@@ -48,6 +48,7 @@ import { usePageAi } from '#/lib/use-page-ai'
 import { useAnchoredPlacement } from '#/lib/use-anchored-placement'
 import { fingerprint, liveFieldName, useLiveRichText } from './live-rich-text'
 import { useCommittedRef } from './use-committed-ref'
+import { Card } from '#/components/ui/card'
 
 const SLASH_MENU_MAX_HEIGHT = 416
 
@@ -481,7 +482,7 @@ function useNotebookTextEditing({
           'aria-multiline': 'true',
           role: 'textbox',
           class:
-            'space-y-1.5 text-sm leading-6 text-fg outline-none [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:leading-7 [&_h2]:tracking-tight [&_h3]:font-display [&_h3]:text-base [&_h3]:font-semibold [&_h3]:leading-6 [&_h3]:tracking-tight [&>h2:not(:first-child)]:mt-6 [&>h3:not(:first-child)]:mt-4 [[data-block-type]_&>h2:first-child]:mt-6 [[data-block-type]_&>h3:first-child]:mt-4 [&_ol]:list-decimal [&_ol]:space-y-0.5 [&_ol]:pl-5 [&_p]:min-h-[1.25rem] [&_ul]:list-disc [&_ul]:space-y-0.5 [&_ul]:pl-5',
+            'space-y-1.5 text-prose leading-6 text-fg outline-none [&_h2]:text-section [&_h3]:text-doc [&>h2:not(:first-child)]:mt-6 [&>h3:not(:first-child)]:mt-4 [[data-block-type]_&>h2:first-child]:mt-6 [[data-block-type]_&>h3:first-child]:mt-4 [&_ol]:list-decimal [&_ol]:space-y-0.5 [&_ol]:pl-5 [&_p]:min-h-[1.25rem] [&_ul]:list-disc [&_ul]:space-y-0.5 [&_ul]:pl-5',
         },
         handleKeyDown: (view, event) => {
           const menu = slashMenuRef.current
@@ -1072,11 +1073,13 @@ export function RichTextEditor(props: RichTextEditorProps) {
         />
       ) : null}
       {hasSelection ? (
-        <div
+        <Card
+          render={<div ref={toolbarRef} />}
+          padding="none"
           aria-label={t('notebook.richTextEditor.ariaLabel')}
           role="toolbar"
-          ref={toolbarRef}
-          className="z-50 flex max-w-[calc(100vw-16px)] flex-wrap items-center gap-0.5 rounded-lg border bg-popover p-1 shadow-md"
+
+          className="z-50 flex max-w-[calc(100vw-16px)] flex-wrap items-center gap-0.5 bg-popover p-1 shadow-md"
           style={toolbarPlacement.style}
           onMouseDown={(event) => event.preventDefault()}
         >
@@ -1100,7 +1103,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
               {icon}
             </Button>
           ))}
-        </div>
+        </Card>
       ) : null}
       {slashMenu.open && portalTarget
         ? createPortal(

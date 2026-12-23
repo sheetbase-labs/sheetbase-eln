@@ -73,7 +73,7 @@ export function SaveStatus({ status, message, className }: SaveStatusProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 text-xs',
+        'inline-flex items-center gap-1 text-caption',
         meta.className,
         className,
       )}

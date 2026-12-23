@@ -11,6 +11,8 @@ import { contextFromPathname } from '#/lib/assistant-context'
 import { usePageAi } from '#/lib/use-page-ai'
 import type { PageAiTask } from '#/lib/page-ai'
 import { useNotebookAiContext } from './notebook-ai-context'
+import { Card } from '#/components/ui/card'
+import { Input } from '#/components/ui/input'
 
 type Phase =
   | { name: 'idle' }
@@ -139,10 +141,12 @@ export function AiComposer({
   ]
 
   return (
-    <section
+    <Card
+      render={<section />}
+      padding="sm"
       data-testid="ai-composer"
       aria-label={t('notebook.aiComposer.title')}
-      className="mt-2 flex flex-col gap-2 rounded-xl border border-border bg-surface p-2.5"
+      className="mt-2 flex flex-col gap-2"
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.stopPropagation()
@@ -154,7 +158,7 @@ export function AiComposer({
         <span className="text-fg-muted">
           <Icon name="spark" size={14} />
         </span>
-        <input
+        <Input
           ref={inputRef}
           value={instruction}
           disabled={busy}
@@ -167,7 +171,7 @@ export function AiComposer({
           }}
           placeholder={t('notebook.aiComposer.placeholder')}
           aria-label={t('notebook.aiComposer.placeholder')}
-          className="min-w-0 flex-1 border-0 bg-transparent text-body text-fg outline-none placeholder:text-fg-faint"
+          className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0"
         />
         <Button
           size="sm"
@@ -235,6 +239,6 @@ export function AiComposer({
           ))}
         </div>
       )}
-    </section>
+    </Card>
   )
 }

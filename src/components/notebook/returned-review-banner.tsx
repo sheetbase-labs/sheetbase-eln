@@ -2,7 +2,6 @@ import { t } from '#/copy'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
-import { Icon } from '#/components/icons'
 import { Button } from '#/components/ui/button'
 import {
   commentsQueryKeys,
@@ -18,6 +17,7 @@ import {
 import { reviewsDataClient } from '#/lib/reviews'
 import type { ReviewSubmissionWire } from '#/lib/reviews'
 import { useUserNames } from '#/lib/user-names'
+import { Notice } from '#/components/ui/alert'
 
 export function ReturnedReviewBanner({
   submission,
@@ -67,36 +67,38 @@ export function ReturnedReviewBanner({
     : null
 
   return (
-    <div
+    <Notice
+      tone="warn"
+      icon="arrowLeft"
       role="status"
       aria-label={bannerTitle(rejected)}
-      className="my-3 flex flex-wrap items-center gap-2 rounded-lg border border-warning-border bg-warning-wash px-3 py-2 text-xs text-warning-text"
+      className="my-3 text-warning-text"
+      action={
+        rejected ? undefined : (
+          <Button
+            size="sm"
+            variant="secondary"
+            nativeButton={false}
+            render={
+              <Link
+                to="/review/$revisionId"
+                params={{ revisionId: submission.revision_id }}
+                search={{ tab: 'comments' }}
+              />
+            }
+          >
+            {t('notebook.returnedReviewBanner.readTheComments')}
+          </Button>
+        )
+      }
     >
-      <Icon name="arrowLeft" size={14} aria-hidden />
       <BannerText
         rejected={rejected}
         byName={returnedByName}
         decision={latestReturn}
         open={open}
       />
-      <span className="flex-1" />
-      {rejected ? null : (
-        <Button
-          size="sm"
-          variant="secondary"
-          nativeButton={false}
-          render={
-            <Link
-              to="/review/$revisionId"
-              params={{ revisionId: submission.revision_id }}
-              search={{ tab: 'comments' }}
-            />
-          }
-        >
-          {t('notebook.returnedReviewBanner.readTheComments')}
-        </Button>
-      )}
-    </div>
+    </Notice>
   )
 }
 

@@ -156,6 +156,8 @@ import {
 import { GateBlockView, StepWaitNote } from '#/components/notebook/gates'
 import { sheetBlockInstanceId } from '#/lib/sheet-block'
 import { useDatasetNames } from '#/components/pipelines/pipelines-data'
+import { Card } from '#/components/ui/card'
+import { Notice } from '#/components/ui/alert'
 
 export interface BlockPreviewProps {
   block: NotebookBlock
@@ -192,7 +194,7 @@ const checklistItems = z
 export function OpenLink({
   to,
   children,
-  className = 'text-xs text-link underline underline-offset-2',
+  className = 'text-caption text-link underline underline-offset-2',
 }: {
   to: string
   children: React.ReactNode
@@ -237,7 +239,7 @@ export function BlockPreview({
   )
 
   return (
-    <div className={cn('text-sm leading-6', className)}>
+    <div className={cn('text-prose leading-6', className)}>
       {unsynced ? <UnsyncedMark className="mb-1" /> : null}
       {body}
     </div>
@@ -364,7 +366,7 @@ function renderChecklist(
               <span
                 aria-hidden="true"
                 className={cn(
-                  'mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors',
+                  'mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-sm border transition-colors',
                   checked
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-surface',
@@ -376,7 +378,7 @@ function renderChecklist(
               </span>
               <span
                 className={cn(
-                  'min-w-0 flex-1 text-sm leading-6',
+                  'min-w-0 flex-1 text-prose leading-6',
                   checked ? 'text-fg-muted line-through' : 'text-fg',
                 )}
               >
@@ -412,7 +414,7 @@ function renderCallout(payload: NotebookBlock['payload']): React.ReactNode {
   return (
     <div
       className={cn(
-        'flex gap-3 rounded-md px-3.5 py-2 text-sm leading-6',
+        'flex gap-3 rounded-md px-3.5 py-2 text-prose leading-6',
         styles.container,
       )}
     >
@@ -442,14 +444,14 @@ function renderConclusion(payload: NotebookBlock['payload']): React.ReactNode {
   const verdict = conclusionVerdictOf(obj.verdict)
 
   return (
-    <div className="space-y-1.5 rounded-md border border-border bg-surface px-3.5 py-2.5 text-sm leading-6">
+    <Card className="space-y-1.5 text-prose leading-6">
       <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-fg-muted">
+        <span className="text-caption font-medium text-fg-muted">
           {t('notebook.blockPreview.conclusion')}
         </span>
         <span
           className={cn(
-            'rounded-full px-2 py-0.5 text-xs font-medium',
+            'rounded-full px-2 py-0.5 text-caption font-medium',
             CONCLUSION_VERDICT_STYLES[verdict],
           )}
         >
@@ -464,14 +466,14 @@ function renderConclusion(payload: NotebookBlock['payload']): React.ReactNode {
         )}
       </p>
       {basis ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           <span className="font-medium">
             {t('notebook.blockPreview.basedOn')}
           </span>{' '}
           {basis}
         </p>
       ) : null}
-    </div>
+    </Card>
   )
 }
 
@@ -513,7 +515,7 @@ function LinkedRecordPreview({ payload }: { payload: unknown }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge variant="kind" className="gap-1.5 px-2.5 py-1 text-xs">
+      <Badge variant="kind" className="gap-1.5 px-2.5 py-1 text-caption">
         <Icon
           name={linkedIcon}
           size={14}
@@ -534,9 +536,11 @@ function LinkedRecordPreview({ payload }: { payload: unknown }) {
           ) : null}
         </span>
       </Badge>
-      {label ? <span className="text-xs text-fg-muted">{label}</span> : null}
+      {label ? (
+        <span className="text-caption text-fg-muted">{label}</span>
+      ) : null}
       {linkType && linkType !== 'general' ? (
-        <span className="text-xs text-fg-muted/70">{linkType}</span>
+        <span className="text-caption text-fg-muted/70">{linkType}</span>
       ) : null}
       {openTo ? (
         <OpenLink to={openTo}>
@@ -591,7 +595,7 @@ function ProcedureStepView({
             : t('notebook.blockPreview.notCompletedAriaLabel')
         }
         className={cn(
-          'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums',
+          'flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-semibold tabular-nums',
           completed
             ? 'border-success bg-success text-success-text-foreground'
             : 'border-border bg-surface-muted text-fg-muted',
@@ -602,13 +606,15 @@ function ProcedureStepView({
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            'whitespace-pre-wrap text-sm leading-6',
+            'whitespace-pre-wrap text-prose leading-6',
             completed ? 'text-fg-muted' : 'text-fg',
           )}
         >
           {text}
         </p>
-        {note ? <p className="mt-1 text-xs text-fg-muted">{note}</p> : null}
+        {note ? (
+          <p className="mt-1 text-caption text-fg-muted">{note}</p>
+        ) : null}
         {completed ? null : <StepWaitNote blockId={blockId} />}
         {durationSeconds !== null && isExecution && !completed && blockId ? (
           <StepTimerControl
@@ -617,7 +623,7 @@ function ProcedureStepView({
             className="mt-2"
           />
         ) : durationSeconds !== null ? (
-          <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-fg-muted">
+          <p className="mt-1 inline-flex items-center gap-1.5 text-caption text-fg-muted">
             <Icon name="clock" size={12} />
             {t('notebook.stepTimers.runsFor', {
               length: formatDuration(durationSeconds),
@@ -625,7 +631,7 @@ function ProcedureStepView({
           </p>
         ) : null}
         {completedAt ? (
-          <p className="mt-1 text-xs text-fg-muted">
+          <p className="mt-1 text-caption text-fg-muted">
             {t('notebook.blockPreview.completedNotebookdatetime', {
               notebookDateTime: formatNotebookDateTime(completedAt, {
                 zone: true,
@@ -652,7 +658,7 @@ function ProtocolReferencePreview({ payload }: { payload: unknown }) {
 
   if (!obj || Object.keys(obj).length === 0) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.noProtocolVersionPinned')}
       </p>
     )
@@ -674,7 +680,7 @@ function ProtocolReferencePreview({ payload }: { payload: unknown }) {
           <p className="font-medium text-fg">
             {asString(obj.protocolTitle) ?? t('notebook.blockPreview.protocol')}
           </p>
-          <p className="font-mono text-xs text-fg-muted">
+          <p className="font-mono text-caption text-fg-muted">
             {t('notebook.blockPreview.asstringRevisionAsstring2', {
               asString: asString(obj.protocolIdentifier) ?? '',
               asString2: (asString(obj.protocolRevisionId) ?? '').slice(0, 8),
@@ -710,14 +716,14 @@ function ProtocolAvailability({
 }) {
   if (current.isLoading)
     return (
-      <span className="text-xs text-fg-muted">
+      <span className="text-caption text-fg-muted">
         {t('notebook.blockPreview.checkingCurrentStatus')}
       </span>
     )
 
   if (current.error)
     return (
-      <span className="text-xs text-fg-muted">
+      <span className="text-caption text-fg-muted">
         {t('notebook.blockPreview.currentStatusUnavailable')}
       </span>
     )
@@ -771,7 +777,7 @@ function MaterialsPreview({ payload }: { payload: unknown }) {
 
   if (items.length === 0) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.noMaterialsLinked')}
       </p>
     )
@@ -780,7 +786,7 @@ function MaterialsPreview({ payload }: { payload: unknown }) {
   return (
     <div aria-busy={loading}>
       {error ? (
-        <p role="alert" className="pb-2 text-xs text-danger-text">
+        <p role="alert" className="pb-2 text-caption text-danger-text">
           {t('notebook.blockPreview.currentMaterialAvailabilityCould')}
         </p>
       ) : null}
@@ -799,7 +805,7 @@ function MaterialsPreview({ payload }: { payload: unknown }) {
               <div className="min-w-0 flex-1">
                 {/* The name is the link, as it is everywhere else; it stays
                     plain while the record cannot be resolved. */}
-                <p className="text-sm font-medium text-fg">
+                <p className="text-prose font-medium text-fg">
                   {currentRecord ? (
                     <OpenLink
                       to={recordDestination(item.kind, item.materialRecordId)}
@@ -811,7 +817,7 @@ function MaterialsPreview({ payload }: { payload: unknown }) {
                     item.title
                   )}
                 </p>
-                <p className="font-mono text-xs text-fg-muted">
+                <p className="font-mono text-caption text-fg-muted">
                   {item.identifier}
                 </p>
                 <MaterialHazards
@@ -819,11 +825,11 @@ function MaterialsPreview({ payload }: { payload: unknown }) {
                 />
               </div>
               <div className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
-                <span className="font-mono text-sm tabular-nums text-fg">
+                <span className="font-mono text-prose tabular-nums text-fg">
                   {item.quantity} {item.unit.symbol}
                 </span>
                 {loading ? (
-                  <span className="text-xs text-fg-muted">
+                  <span className="text-caption text-fg-muted">
                     {t('notebook.blockPreview.checkingAvailability')}
                   </span>
                 ) : null}
@@ -861,19 +867,19 @@ function renderMetric(payload: NotebookBlock['payload']): React.ReactNode {
 
   return (
     <dl className="flex flex-col gap-0.5">
-      <dt className="text-xs font-medium text-fg-muted">
+      <dt className="text-caption font-medium text-fg-muted">
         {label || t('notebook.blockPreview.metric')}
       </dt>
-      <dd className="font-display text-2xl font-semibold leading-tight tabular-nums text-fg">
+      <dd className="text-title leading-tight tabular-nums text-fg">
         {value}
         {unit ? (
-          <span className="ml-1.5 text-sm font-normal text-fg-muted">
+          <span className="ml-1.5 text-prose font-normal text-fg-muted">
             {unit}
           </span>
         ) : null}
       </dd>
       {provenance ? (
-        <dd className="text-xs text-fg-muted">{provenance}</dd>
+        <dd className="text-caption text-fg-muted">{provenance}</dd>
       ) : null}
     </dl>
   )
@@ -927,7 +933,7 @@ function renderFrozenTable(payload: NotebookBlock['payload']): React.ReactNode {
           selectable={false}
         />
       </TableBox>
-      <p className="mt-1.5 text-xs text-fg-muted">
+      <p className="mt-1.5 text-caption text-fg-muted">
         {rows.length} {rows.length === 1 ? 'row' : 'rows'}
       </p>
     </div>
@@ -943,7 +949,7 @@ function SheetBlockPreview({ payload }: { payload: unknown }) {
   }
 
   return (
-    <p className="p-3 text-sm text-fg-muted" role="status">
+    <p className="p-3 text-prose text-fg-muted" role="status">
       {t('notebook.blockPreview.thisBlockHasNo')}
     </p>
   )
@@ -957,18 +963,15 @@ function CanonicalSheetBlockPreview({ instanceId }: { instanceId: string }) {
 
   if (instanceQuery.isLoading) {
     return (
-      <div className="rounded-lg border p-3 text-sm text-fg-muted">
+      <Card tone="plain" className="text-prose text-fg-muted">
         {t('notebook.blockPreview.loadingSheet')}
-      </div>
+      </Card>
     )
   }
 
   if (instanceQuery.error || !instanceQuery.data) {
     return (
-      <div
-        className="rounded-lg border border-dashed border-destructive/30 bg-destructive/5 p-3 text-xs"
-        role="alert"
-      >
+      <Notice tone="bad" icon={false} className="text-caption" role="alert">
         <p className="font-medium text-fg">
           {t('notebook.blockPreview.sheetUnavailable')}
         </p>
@@ -978,23 +981,23 @@ function CanonicalSheetBlockPreview({ instanceId }: { instanceId: string }) {
             !instanceQuery.data,
           )}
         </p>
-      </div>
+      </Notice>
     )
   }
 
   const instance = instanceQuery.data
 
   return (
-    <div className="rounded-lg border p-3">
+    <Card tone="plain">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-fg">{instance.name}</p>
+        <p className="text-caption font-medium text-fg">{instance.name}</p>
         {/* NOTE-03: the read preview carries the same canonical Sheet link
         as the live embed, built from the instance's stable UUID. */}
         <OpenLink to={sheetPath(instanceId)}>
           {t('notebook.blockPreview.openFullSheet')}
         </OpenLink>
       </div>
-      <p className="mt-1 text-sm text-fg-muted">
+      <p className="mt-1 text-prose text-fg-muted">
         {instance.sourceDefinitionVersionId
           ? t('notebook.blockPreview.sheetFromADefinition')
           : t('notebook.blockPreview.adHocSheetOpen')}
@@ -1002,7 +1005,7 @@ function CanonicalSheetBlockPreview({ instanceId }: { instanceId: string }) {
           ? t('notebook.blockPreview.thisSheetIsArchived')
           : ''}
       </p>
-    </div>
+    </Card>
   )
 }
 
@@ -1013,7 +1016,7 @@ function renderUnsupported(
   const known = isBlockType(type)
 
   return (
-    <div className="rounded-lg border border-dashed border-warning/30 bg-warning/10 p-3 text-xs">
+    <Notice tone="warn" icon={false} className="text-caption">
       <p className="font-medium text-fg">
         {known
           ? t('notebook.blockPreview.unsupportedPayloadVersion')
@@ -1022,10 +1025,10 @@ function renderUnsupported(
       <p className="mt-1 text-fg-muted">
         {t('notebook.blockPreview.thisKindOfBlock')}
       </p>
-      <pre className="mt-2 max-h-40 overflow-auto rounded bg-surface-muted/40 p-2 font-mono text-xs">
+      <pre className="mt-2 max-h-40 overflow-auto rounded bg-surface-muted/40 p-2 font-mono text-caption">
         {JSON.stringify(payload, null, 2)}
       </pre>
-    </div>
+    </Notice>
   )
 }
 
@@ -1041,7 +1044,7 @@ function FileBlockPreview({
 
   if (!obj || Object.keys(obj).length === 0) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.noFileAttachedSelect')}
       </p>
     )
@@ -1049,7 +1052,7 @@ function FileBlockPreview({
 
   if (!fileRecordId) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.thisFileBlockIs')}
       </p>
     )
@@ -1120,7 +1123,7 @@ function StoredFileState({
 
   if (live.isLoading) {
     return (
-      <div className="flex items-center gap-2.5 text-sm text-fg-muted">
+      <div className="flex items-center gap-2.5 text-prose text-fg-muted">
         <FileIcon mediaType={mediaType} />
         <span>{name || t('notebook.blockPreview.loadingFile')}</span>
       </div>
@@ -1129,11 +1132,11 @@ function StoredFileState({
 
   if (live.error) {
     return (
-      <div className="text-sm">
+      <div className="text-prose">
         <p className="font-medium text-fg">
           {name || t('notebook.blockPreview.file')}
         </p>
-        <p role="alert" className="mt-1 text-xs text-danger-text">
+        <p role="alert" className="mt-1 text-caption text-danger-text">
           {t('notebook.blockPreview.fileStatusCouldNot')}
         </p>
       </div>
@@ -1142,11 +1145,11 @@ function StoredFileState({
 
   if (status === 'missing' || !live.data) {
     return (
-      <div className="text-sm">
+      <div className="text-prose">
         <p className="font-medium text-fg">
           {name || t('notebook.blockPreview.file')}
         </p>
-        <p className="mt-1 text-xs text-warning-text">
+        <p className="mt-1 text-caption text-warning-text">
           {t('notebook.blockPreview.theStorageObjectFor')}
         </p>
         <FileMetaLine mediaType={mediaType} byteSize={byteSize} />
@@ -1156,9 +1159,9 @@ function StoredFileState({
 
   if (status === 'quarantined') {
     return (
-      <div className="text-sm">
+      <div className="text-prose">
         <p className="font-medium text-fg">{name}</p>
-        <p className="mt-1 text-xs text-warning-text">
+        <p className="mt-1 text-caption text-warning-text">
           {live.data.statusReason
             ? t('notebook.blockPreview.quarantinedWithReason', {
                 reason: live.data.statusReason,
@@ -1172,9 +1175,9 @@ function StoredFileState({
 
   if (status === 'deleted') {
     return (
-      <div className="text-sm">
+      <div className="text-prose">
         <p className="font-medium text-fg-muted line-through">{name}</p>
-        <p className="mt-1 text-xs text-fg-muted">
+        <p className="mt-1 text-caption text-fg-muted">
           {t('notebook.blockPreview.thisFileIsDeleted')}
         </p>
         <FileMetaLine mediaType={mediaType} byteSize={byteSize} />
@@ -1352,7 +1355,7 @@ function FileMetaLine({
   byteSize: number
 }) {
   return (
-    <p className="font-mono text-xs text-fg-muted">
+    <p className="font-mono text-caption text-fg-muted">
       {mediaType || 'unknown'} · {formatFileSize(byteSize)}
     </p>
   )
@@ -1390,7 +1393,7 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
 
   if (!obj || Object.keys(obj).length === 0) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.noChartConfiguredSelect')}
       </p>
     )
@@ -1411,7 +1414,7 @@ function ChartBlockPreview({ payload }: { payload: unknown }) {
 
   if (!spec && !frozen) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.noChartConfiguredSelect')}
       </p>
     )
@@ -1589,7 +1592,7 @@ function ChartOpenDatasetActions({
                 ? datasetVersionPath(source.datasetId, source.versionId)
                 : datasetPath(source.datasetId)
           }
-          className="text-xs text-fg-muted underline underline-offset-2 hover:text-fg"
+          className="text-caption text-fg-muted underline underline-offset-2 hover:text-fg"
         >
           {multi
             ? source.versionId
@@ -1849,7 +1852,7 @@ function PlateMapBlockPreview({
 
   if (isEmpty) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.noPlateMapConfigured')}
       </p>
     )
@@ -1857,7 +1860,7 @@ function PlateMapBlockPreview({
 
   if (!spec) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.titlePlateMapSpec', { title })}
       </p>
     )
@@ -1942,23 +1945,23 @@ function ResolvedPlateMap({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         {spec.wells.length === 0 ? (
-          <span className="text-xs text-fg-muted">
+          <span className="text-caption text-fg-muted">
             {t('notebook.blockPreview.noWellsAssigned')}
           </span>
         ) : (
-          <span className="text-xs text-fg-muted">
+          <span className="text-caption text-fg-muted">
             {spec.wells.length} well{spec.wells.length !== 1 ? 's' : ''} ·{' '}
             {spec.rows}×{spec.cols}
           </span>
         )}
       </div>
       {referenceFailure ? (
-        <p role="alert" className="text-xs text-danger-text">
+        <p role="alert" className="text-caption text-danger-text">
           {t('notebook.blockPreview.someSampleReferencesCould')}
         </p>
       ) : null}
       {loading ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.blockPreview.loadingSampleDetails')}
         </p>
       ) : null}
@@ -1983,7 +1986,7 @@ function ResolvedPlateMap({
       {selection ? <PlateWellSelectionSummary selection={selection} /> : null}
       {linkedSamples.length > 0 ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-xs text-fg-muted">
+          <span className="text-caption text-fg-muted">
             {t('notebook.blockPreview.samples')}
           </span>
           {linkedSamples.map((ref) => (
@@ -2018,11 +2021,8 @@ function PlateWellSelectionSummary({
   const { well, sampleRef, resolution } = selection
 
   return (
-    <div
-      className="rounded-md border bg-surface-muted/20 px-2 py-1.5"
-      aria-live="polite"
-    >
-      <p className="text-xs font-medium">
+    <Card padding="sm" className="bg-surface-muted/20" aria-live="polite">
+      <p className="text-caption font-medium">
         {well
           ? t('notebook.blockPreview.wellWithRole', {
               wellCode: selection.wellCode,
@@ -2033,7 +2033,7 @@ function PlateWellSelectionSummary({
             })}
       </p>
       {well?.replicate ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {well.volume
             ? t('notebook.blockPreview.replicateWithVolume', {
                 replicate: well.replicate,
@@ -2045,12 +2045,12 @@ function PlateWellSelectionSummary({
               })}
         </p>
       ) : well?.volume ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {well.volume.value} {well.volume.unit}
         </p>
       ) : null}
       {sampleRef ? (
-        <p className="truncate text-xs text-fg-muted">
+        <p className="truncate text-caption text-fg-muted">
           {sampleRef.identifier.trim() || sampleRef.recordId}
           {sampleRef.title ? ` · ${sampleRef.title}` : ''}
           {resolution ? ` · ${describeWellSampleState(resolution)}` : ''}
@@ -2061,7 +2061,7 @@ function PlateWellSelectionSummary({
           {t('notebook.blockPreview.openSampleRecord')}
         </OpenLink>
       ) : null}
-    </div>
+    </Card>
   )
 }
 
@@ -2138,7 +2138,7 @@ export function AnalysisBlockPreview({
 
   if (!obj || Object.keys(obj).length === 0) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.noAnalysisConfiguredSelect')}
       </p>
     )
@@ -2170,7 +2170,7 @@ export function AnalysisBlockPreview({
 
   if (!definitionId) {
     return (
-      <p className="text-sm text-fg-muted">
+      <p className="text-prose text-fg-muted">
         {t('notebook.blockPreview.noAnalysisConfiguredSelect')}
       </p>
     )
@@ -2202,14 +2202,14 @@ function LiveAnalysisPreview({
 
   if (definitionQuery.isLoading)
     return (
-      <div role="status" className="text-xs text-fg-muted">
+      <div role="status" className="text-caption text-fg-muted">
         {t('notebook.blockPreview.loadingAnalysis')}
       </div>
     )
 
   if (definitionQuery.error || !definitionQuery.data)
     return (
-      <div role="alert" className="text-xs text-danger-text">
+      <div role="alert" className="text-caption text-danger-text">
         {t('notebook.blockPreview.theSavedAnalysisCould')}
       </div>
     )
@@ -2219,7 +2219,7 @@ function LiveAnalysisPreview({
 
   if (!definition)
     return (
-      <div role="alert" className="text-xs text-danger-text">
+      <div role="alert" className="text-caption text-danger-text">
         {t('notebook.blockPreview.theSavedAnalysisHas')}
       </div>
     )
@@ -2300,7 +2300,7 @@ function LiveAnalysisExecution({
           </OpenLink>
         ) : null}
         {resolvedQuery.isFetching ? (
-          <span className="text-xs text-fg-muted">
+          <span className="text-caption text-fg-muted">
             {t('notebook.blockPreview.loadingRows')}
           </span>
         ) : null}
@@ -2314,7 +2314,7 @@ function LiveAnalysisExecution({
         />
       ) : null}
       {definition.datasets[0]?.datasetVersionId ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.blockPreview.readingDatasetVersionDatasetversionid', {
             datasetVersionId: definition.datasets[0].datasetVersionId,
           })}
@@ -2329,7 +2329,7 @@ function LiveAnalysisExecution({
         executed={executed}
       />
       {provenance ? (
-        <p className="text-xs text-fg-muted">{provenance}</p>
+        <p className="text-caption text-fg-muted">{provenance}</p>
       ) : null}
       <span className="sr-only">{title}</span>
     </div>
@@ -2353,7 +2353,7 @@ function AnalysisExecutionResult({
 }) {
   if (error)
     return (
-      <div role="alert" className="text-xs text-danger-text">
+      <div role="alert" className="text-caption text-danger-text">
         {error.message}
       </div>
     )
@@ -2373,20 +2373,17 @@ function AnalysisExecutionResult({
 
   if (executed)
     return (
-      <div
-        role="alert"
-        className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-danger-text"
-      >
+      <Notice tone="bad" role="alert" className="text-caption text-danger-text">
         {executed.error.code === 'empty_dataset'
           ? t('notebook.blockPreview.theDatasetHasNo')
           : t('notebook.blockPreview.thisAnalysisCannotExecute', {
               code: executed.error.code,
             })}
-      </div>
+      </Notice>
     )
 
   return (
-    <div role="status" className="text-xs text-fg-muted">
+    <div role="status" className="text-caption text-fg-muted">
       {t('notebook.blockPreview.preparingAnalysis')}
     </div>
   )
@@ -2445,12 +2442,12 @@ function FrozenAnalysisPreview({
             frozenAt: frozen.frozenAt,
           })}
         </Badge>
-        <span className="text-xs text-fg-muted">
+        <span className="text-caption text-fg-muted">
           {t('notebook.blockPreview.provenanceProvenanceparts', {
             provenanceParts: provenanceParts.join(', '),
           })}
         </span>
-        <span className="text-xs text-fg-muted">
+        <span className="text-caption text-fg-muted">
           {frozen.exclusionPolicy === 'exclude_bound_fields'
             ? t('notebook.blockPreview.flagPolicyExcludeRows')
             : t('notebook.blockPreview.flagPolicyIncludeAll')}
@@ -2472,7 +2469,7 @@ function FrozenAnalysisPreview({
         hasError={Boolean(rowsQuery.error)}
       />
       {provenance ? (
-        <p className="text-xs text-fg-muted">{provenance}</p>
+        <p className="text-caption text-fg-muted">{provenance}</p>
       ) : null}
       <span className="sr-only">{title}</span>
     </div>
@@ -2506,7 +2503,7 @@ function FrozenAnalysisEvidence({
 
   if (isLoading)
     return (
-      <div role="status" className="text-xs text-fg-muted">
+      <div role="status" className="text-caption text-fg-muted">
         {t('notebook.blockPreview.rebuildingFromTheFrozen')}
       </div>
     )
@@ -2669,7 +2666,7 @@ function FrozenStatisticResult({
         columns={columns}
       />
       {legacyMethod ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.blockPreview.thisSnapshotWasTaken')}
         </p>
       ) : null}
@@ -2679,11 +2676,8 @@ function FrozenStatisticResult({
 
 function EvidenceAlert({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      role="alert"
-      className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-danger-text"
-    >
+    <Notice tone="bad" role="alert" className="text-caption text-danger-text">
       {children}
-    </div>
+    </Notice>
   )
 }

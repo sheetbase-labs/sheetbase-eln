@@ -7,8 +7,7 @@ import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import { Textarea } from '#/components/ui/textarea'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
-import { Choice } from '#/components/ui/choice'
+import { Choice, ChoiceCheckbox } from '#/components/ui/choice'
 import {
   Dialog,
   DialogBody,
@@ -52,6 +51,9 @@ import {
 import type { GateTargets } from './gate-description'
 import { formatDate } from '#/lib/format-date'
 import { partTitle } from '#/lib/experiment-parts'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Notice } from '#/components/ui/alert'
 
 export type { GateTargets } from './gate-description'
 
@@ -221,9 +223,11 @@ export function GateBlockView({
 
   if (gate && state?.describeOnly) {
     return (
-      <div
+      <Card
+        padding="sm"
+        tone="muted"
         data-gate="described"
-        className="flex items-start gap-2 rounded-md border border-dashed border-border bg-surface-muted px-3 py-2 text-label text-fg-muted"
+        className="flex items-start gap-2 border-dashed text-label text-fg-muted"
       >
         <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
         <span className="min-w-0 flex-1">
@@ -242,15 +246,17 @@ export function GateBlockView({
             onClick={() => state.edit(gate)}
           />
         ) : null}
-      </div>
+      </Card>
     )
   }
 
   if (!gate || !state) {
     return (
-      <div
+      <Card
+        padding="sm"
+        tone="muted"
         data-gate="static"
-        className="flex items-start gap-2 rounded-md border border-dashed border-border bg-surface-muted px-3 py-2 text-label text-fg-muted"
+        className="flex items-start gap-2 border-dashed text-label text-fg-muted"
       >
         <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
         <span>
@@ -259,7 +265,7 @@ export function GateBlockView({
             conditions: describeConditions(conditions, context),
           })}
         </span>
-      </div>
+      </Card>
     )
   }
 
@@ -326,9 +332,11 @@ function LiveGateView({
 
   if (gate.overridden) {
     return (
-      <div
+      <Card
+        padding="sm"
+        tone="muted"
         data-gate="gone-past"
-        className="flex items-start gap-2 rounded-md border border-dashed border-warning-border bg-surface-muted px-3 py-2 text-label"
+        className="flex items-start gap-2 border-dashed border-warning-border text-label"
       >
         <Icon
           name="warn"
@@ -344,36 +352,35 @@ function LiveGateView({
             })}
           </span>
         </div>
-      </div>
+      </Card>
     )
   }
 
   return (
-    <div
+    <Notice
+      tone="warn"
+      icon="lock"
       data-gate={gate.blocking ? 'blocking' : 'closed'}
       role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-dashed border-warning-border bg-warning-wash px-3 py-2.5 text-label leading-[18px]"
+      className="border border-dashed border-warning-border"
+      title={headline}
+      action={
+        <ClosedGateActions
+          gate={gate}
+          state={state}
+          conditions={conditions}
+          mode={mode}
+          fromTemplate={fromTemplate}
+        />
+      }
     >
-      <Icon name="lock" size={14} className="shrink-0 text-warning-text" />
-      <div className="min-w-0 flex-1 basis-[16rem]">
-        <span className="font-semibold text-warning-text">{headline}</span>{' '}
-        <span className="text-fg">
-          {gate.missing.map((text) => `${text}.`).join(' ')}
+      <span>{gate.missing.map((text) => `${text}.`).join(' ')}</span>
+      {mode === 'block' ? (
+        <span className="mt-0.5 block text-fg-muted">
+          {t('notebook.gates.blockedNote')}
         </span>
-        {mode === 'block' ? (
-          <span className="mt-0.5 block text-fg-muted">
-            {t('notebook.gates.blockedNote')}
-          </span>
-        ) : null}
-      </div>
-      <ClosedGateActions
-        gate={gate}
-        state={state}
-        conditions={conditions}
-        mode={mode}
-        fromTemplate={fromTemplate}
-      />
-    </div>
+      ) : null}
+    </Notice>
   )
 }
 
@@ -512,7 +519,7 @@ export function StepWaitNote({ blockId }: { blockId?: string }) {
 
   return (
     <p
-      className="mt-1 inline-flex items-center gap-1.5 text-xs text-fg-muted"
+      className="mt-1 inline-flex items-center gap-1.5 text-caption text-fg-muted"
       title={t('notebook.gates.stepsInOrderHint')}
     >
       <Icon name="lock" size={12} />
@@ -897,8 +904,11 @@ function PluginCheckPicker({
         ))}
       </Select>
       {active?.declaration.inputs.map((input) => (
-        <label key={input.name} className="flex items-center gap-1.5">
-          <span className="text-label text-fg-muted">{input.label}</span>
+        <Field
+          label={input.label}
+          key={input.name}
+          className="flex-row items-center gap-1.5"
+        >
           <SearchableSelect
             noun="column"
             aria-label={input.label}
@@ -921,7 +931,7 @@ function PluginCheckPicker({
               </option>
             ))}
           </SearchableSelect>
-        </label>
+        </Field>
       ))}
     </>
   )
@@ -1466,13 +1476,11 @@ export function GateDialog({
                 </Choice>
               </RadioGroup>
               {canStepsInOrder ? (
-                <label className="flex cursor-pointer items-center gap-2 text-label text-fg">
-                  <Checkbox
-                    checked={stepsInOrder}
-                    onCheckedChange={(value) => setStepsInOrder(value === true)}
-                  />
-                  {t('notebook.gates.dialog.stepsInOrder')}
-                </label>
+                <ChoiceCheckbox
+                  title={t('notebook.gates.dialog.stepsInOrder')}
+                  checked={stepsInOrder}
+                  onCheckedChange={(value) => setStepsInOrder(value === true)}
+                />
               ) : null}
             </fieldset>
           </DialogBody>
@@ -1519,46 +1527,46 @@ export function LockedPartBanner({
   } | null
 }) {
   return (
-    <div
+    <Notice
+      tone="warn"
+      icon="lock"
       data-gate={gate.blocking ? 'blocking' : 'closed'}
       data-testid="locked-part"
       role="status"
-      className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-dashed border-warning-border bg-warning-wash px-3 py-2.5 text-label leading-[18px]',
-        className,
-      )}
+      className={cn('border border-dashed border-warning-border', className)}
+      title={t('notebook.gates.locked.title', {
+        number: String(gate.partNumber ?? ''),
+      })}
+      action={
+        goToPart || onGoOn ? (
+          <>
+            {goToPart ? (
+              <Button onClick={goToPart.onClick}>
+                {t('notebook.gates.locked.goTo', {
+                  number: String(goToPart.number),
+                })}
+              </Button>
+            ) : null}
+            {onGoOn ? (
+              <Button onClick={onGoOn}>
+                {t('notebook.gates.locked.goOn')}
+              </Button>
+            ) : null}
+          </>
+        ) : undefined
+      }
     >
-      <Icon name="lock" size={14} className="shrink-0 text-warning-text" />
-      <div className="min-w-0 flex-1 basis-[16rem]">
-        <span className="font-semibold text-warning-text">
-          {t('notebook.gates.locked.title', {
-            number: String(gate.partNumber ?? ''),
-          })}
-        </span>{' '}
-        <span className="text-fg">
-          {t('notebook.gates.locked.body', {
-            missing: gate.missing.join('; '),
-          })}
-        </span>
-        <span className="mt-0.5 block text-fg-muted">
-          {gate.mode === 'block'
-            ? t('notebook.gates.locked.blockedBody')
-            : t('notebook.gates.locked.preview')}
-        </span>
-      </div>
-      <div className="flex shrink-0 flex-wrap gap-2">
-        {goToPart ? (
-          <Button onClick={goToPart.onClick}>
-            {t('notebook.gates.locked.goTo', {
-              number: String(goToPart.number),
-            })}
-          </Button>
-        ) : null}
-        {onGoOn ? (
-          <Button onClick={onGoOn}>{t('notebook.gates.locked.goOn')}</Button>
-        ) : null}
-      </div>
-    </div>
+      <span>
+        {t('notebook.gates.locked.body', {
+          missing: gate.missing.join('; '),
+        })}
+      </span>
+      <span className="mt-0.5 block text-fg-muted">
+        {gate.mode === 'block'
+          ? t('notebook.gates.locked.blockedBody')
+          : t('notebook.gates.locked.preview')}
+      </span>
+    </Notice>
   )
 }
 
@@ -1584,13 +1592,15 @@ export function GateOverridesPanel({ recordId }: { recordId: string }) {
   if (rows.length === 0) return null
 
   return (
-    <section
+    <Card
+      render={<section />}
+      padding="lg"
       data-testid="gate-overrides"
-      className="rounded-lg border border-warning-border bg-warning-wash/40 p-4"
+      className="border-warning-border bg-warning-wash/40"
     >
-      <h3 className="text-body font-semibold text-fg">
+      <SectionHeading as="h3" level="group">
         {t('notebook.gates.review.title')}
-      </h3>
+      </SectionHeading>
       <p className="mb-3 text-label text-fg-muted">
         {t('notebook.gates.review.description')}
       </p>
@@ -1618,7 +1628,7 @@ export function GateOverridesPanel({ recordId }: { recordId: string }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   )
 }
 

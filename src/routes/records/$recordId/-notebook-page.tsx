@@ -260,6 +260,10 @@ import { useNotebookOutline } from './-notebook-page-outline'
 import { useNotebookParts } from './-notebook-page-parts'
 import { Chip } from '#/components/ui/chip'
 import { isReturnedStatus, statusIsIn } from '#/lib/workflow-words'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Textarea } from '#/components/ui/textarea'
+import { Skeleton } from '#/components/ui/skeleton'
 
 function RouteShell({
   children,
@@ -1085,12 +1089,14 @@ function notebookReadyPage(
             {!historicalRevisionId &&
             !record.lockedAt &&
             statusIsIn(record.kind, record.status, 'done', ['approved']) ? (
-              <div
+              <Notice
+                tone="info"
+                icon={false}
                 role="status"
-                className="my-3 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+                className="my-3 text-caption text-fg-muted"
               >
                 {t('notebook.approvedBanner')}
-              </div>
+              </Notice>
             ) : null}
             {/* A review that came back says so here, where the changes are
               made. It lasts until the notebook is submitted again. */}
@@ -1320,14 +1326,11 @@ export function RecordTitleInput({
   }, [titleDraft])
 
   return (
-    <textarea
+    <Textarea
       ref={field}
       rows={1}
-      data-slot="input"
-      className={cn(
-        'w-full resize-none overflow-hidden rounded-md border border-border bg-surface px-2 text-body text-fg placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
-        className,
-      )}
+
+      className={cn('resize-none overflow-hidden px-2 py-0', className)}
       value={titleDraft}
       aria-label={t('notebook.notebookPage.notebookTitleAriaLabel')}
       onChange={(event) =>
@@ -1694,13 +1697,11 @@ function RecordHeaderIdentity({
             recordId={record.id}
             title={record.title}
             tags={record.tags}
-            className="h-auto w-auto min-w-0 flex-1 border-transparent bg-transparent px-0 font-display text-xl font-semibold leading-7 tracking-[-0.025em] shadow-none sm:text-2xl sm:leading-8"
+            className="h-auto w-auto min-w-0 flex-1 border-transparent bg-transparent px-0 text-title shadow-none"
           />
         </>
       ) : (
-        <h1 className="font-display text-xl font-semibold leading-7 tracking-[-0.025em] text-foreground sm:text-2xl sm:leading-8">
-          {record.title}
-        </h1>
+        <h1 className="text-title text-fg">{record.title}</h1>
       )}
       {/* The identifier belongs beside the title: it is how the record is
               named in a conversation, and it was previously buried in a line of
@@ -1710,7 +1711,7 @@ function RecordHeaderIdentity({
               neither is labelled. The lifecycle lives in the inspector, where
               it is labelled. */}
       {embedded ? null : (
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="font-mono text-caption tabular-nums text-fg-muted">
           {record.identifier}
         </span>
       )}
@@ -1722,8 +1723,8 @@ function RecordHeaderIdentity({
         <span
           className={
             lifecycle === 'Submitted' || lifecycle === 'In review'
-              ? 'inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning-text max-md:hidden'
-              : 'inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground'
+              ? 'inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning/10 px-2 py-0.5 text-caption font-medium text-warning-text max-md:hidden'
+              : 'inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted/40 px-2 py-0.5 text-caption font-medium text-fg-muted'
           }
         >
           {lifecycle === 'Submitted' || lifecycle === 'In review' ? (
@@ -1915,7 +1916,7 @@ export function StickyRecordHeader(
           labelled. Print hides the inspector, so the printed page carries the
           whole record itself. */}
       <p
-        className="mt-1 hidden text-xs text-muted-foreground print:block"
+        className="mt-1 hidden text-caption text-fg-muted print:block"
         data-testid="record-provenance"
       >
         {t('notebook.notebookPage.printMeta', {
@@ -1930,7 +1931,7 @@ export function StickyRecordHeader(
         })}
       </p>
       {extensionError ? (
-        <p role="alert" className="mt-2 text-xs text-destructive">
+        <p role="alert" className="mt-2 text-caption text-danger-text">
           {extensionError}
         </p>
       ) : null}
@@ -2322,21 +2323,22 @@ export function RevisionsTable({
 
 export function HistoricalEvidenceBanner({ recordId }: { recordId: string }) {
   return (
-    <div
+    <Card
+      padding="sm"
       role="status"
-      className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs"
+      className="mb-3 flex flex-wrap items-center gap-2 bg-surface-muted/40 text-caption"
     >
-      <span className="text-foreground">
+      <span className="text-fg">
         {t('notebook.notebookPage.viewingSubmittedEvidenceThe')}
       </span>
       <Link
         to="/records/$recordId"
         params={{ recordId }}
-        className="font-medium text-foreground underline-offset-4 hover:underline"
+        className="font-medium text-fg underline-offset-4 hover:underline"
       >
         {t('notebook.notebookPage.returnToWorkingNotebook')}
       </Link>
-    </div>
+    </Card>
   )
 }
 
@@ -2383,49 +2385,46 @@ export function ArchivedBanner({
   }
 
   return (
-    <div
+    <Notice
+      tone="warn"
+      icon="archive"
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs"
+      action={
+        projectArchived && projectId ? (
+          <Link
+            to="/projects/$projectId/settings"
+            params={{ projectId }}
+            className="underline"
+            data-print-hide
+          >
+            {t('notebook.notebookPage.openProjectSettings')}
+          </Link>
+        ) : onRestore ? (
+          <Button
+            type="button"
+            variant="secondary"
+            data-print-hide
+            disabled={restoring}
+            onClick={() => void restore()}
+          >
+            {restoring
+              ? t('notebook.notebookPage.restoring')
+              : t('notebook.notebookPage.restoreNotebook')}
+          </Button>
+        ) : undefined
+      }
     >
-      <Icon
-        name="archive"
-        className="size-3.5 text-warning"
-        aria-hidden="true"
-      />
-      <span className="text-foreground">
+      <span className="text-fg">
         {projectArchived
           ? t('notebook.notebookPage.thisNotebookIsRead')
           : t('notebook.notebookPage.thisNotebookIsArchived')}
       </span>
-      {projectArchived && projectId ? (
-        <Link
-          to="/projects/$projectId/settings"
-          params={{ projectId }}
-          className="ml-auto underline"
-          data-print-hide
-        >
-          {t('notebook.notebookPage.openProjectSettings')}
-        </Link>
-      ) : onRestore ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className="ml-auto"
-          data-print-hide
-          disabled={restoring}
-          onClick={() => void restore()}
-        >
-          {restoring
-            ? t('notebook.notebookPage.restoring')
-            : t('notebook.notebookPage.restoreNotebook')}
-        </Button>
-      ) : null}
       {error ? (
-        <span role="alert" className="basis-full text-danger-text">
+        <span role="alert" className="block text-danger-text">
           {error}
         </span>
       ) : null}
-    </div>
+    </Notice>
   )
 }
 
@@ -2528,9 +2527,9 @@ export function NotebookCanvas({
     return (
       <div className="space-y-3" aria-busy="true">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div
+          <Skeleton
             key={i}
-            className="h-24 animate-pulse rounded-lg border bg-card"
+            className="h-24 rounded-card border border-border bg-surface"
           />
         ))}
       </div>
@@ -2539,14 +2538,17 @@ export function NotebookCanvas({
 
   if (error) {
     return (
-      <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-4">
-        <p role="alert" className="text-sm text-destructive">
-          {t('notebook.notebookPage.couldNotLoadThe')}
-        </p>
-        <Button type="button" variant="secondary" onClick={onRetry}>
-          {t('common.actions.tryAgain')}
-        </Button>
-      </div>
+      <Notice
+        role={undefined}
+        tone="bad"
+        action={
+          <Button type="button" variant="secondary" onClick={onRetry}>
+            {t('common.actions.tryAgain')}
+          </Button>
+        }
+      >
+        <span role="alert">{t('notebook.notebookPage.couldNotLoadThe')}</span>
+      </Notice>
     )
   }
 
@@ -3471,9 +3473,9 @@ function HistoricalNotebookCanvas({
     return (
       <div className="space-y-3" aria-busy="true">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div
+          <Skeleton
             key={i}
-            className="h-24 animate-pulse rounded-lg border bg-card"
+            className="h-24 rounded-card border border-border bg-surface"
           />
         ))}
       </div>
@@ -3482,11 +3484,7 @@ function HistoricalNotebookCanvas({
 
   if (revision.error || !revision.data) {
     return (
-      <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
-        <p role="alert" className="text-sm text-destructive">
-          {t('notebook.notebookPage.couldNotLoadThe2')}
-        </p>
-      </div>
+      <Notice tone="bad">{t('notebook.notebookPage.couldNotLoadThe2')}</Notice>
     )
   }
 
@@ -3572,18 +3570,21 @@ function LockedNotebook({
 
 export function EmptyNotebook({ record }: { record: NotebookRecord }) {
   return (
-    <div className="rounded-lg border border-dashed bg-muted/20 p-8 text-center">
-      <h2 className="text-base font-semibold text-foreground">
+    <Card
+      padding="lg"
+      className="border-dashed bg-surface-muted/20 py-8 text-center"
+    >
+      <SectionHeading>
         {t('notebook.notebookPage.thisNotebookIsReady')}
-      </h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+      </SectionHeading>
+      <p className="mx-auto mt-2 max-w-md text-prose text-fg-muted">
         {rich('notebook.notebookPage.hasNoContentYet', {
           kind: recordKindLabel(record.kind),
           identifier: record.identifier,
           id: (text) => <span className="font-mono">{text}</span>,
         })}
       </p>
-    </div>
+    </Card>
   )
 }
 
@@ -3609,7 +3610,7 @@ export function NotebookErrorState({
 
   return (
     <div className="space-y-2">
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="text-prose text-danger-text">
         {message}
       </p>
       <Button type="button" variant="secondary" onClick={onRetry}>
@@ -3621,14 +3622,14 @@ export function NotebookErrorState({
 
 export function NotebookUnavailableState() {
   return (
-    <div className="max-w-md space-y-3 rounded-md border border-border bg-muted/30 p-6">
-      <div className="flex items-center gap-2 text-muted-foreground">
+    <Card padding="lg" tone="muted" className="max-w-md space-y-3">
+      <div className="flex items-center gap-2 text-fg-muted">
         <Icon name="fileWarning" className="size-4" aria-hidden="true" />
-        <h2 className="text-base font-semibold text-foreground">
+        <SectionHeading>
           {t('notebook.notebookPage.notebookUnavailableLabel')}
-        </h2>
+        </SectionHeading>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-prose text-fg-muted">
         {t('notebook.notebookPage.theNotebookMayHave')}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -3640,23 +3641,23 @@ export function NotebookUnavailableState() {
           {t('notebook.notebookPage.allProjects')}
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }
 
 export function PermissionRestrictedState() {
   return (
-    <div className="max-w-md space-y-3 rounded-md border border-border bg-muted/30 p-6">
-      <div className="flex items-center gap-2 text-muted-foreground">
+    <Card padding="lg" tone="muted" className="max-w-md space-y-3">
+      <div className="flex items-center gap-2 text-fg-muted">
         <Icon name="lock" className="size-4" aria-hidden="true" />
-        <h2 className="text-base font-semibold text-foreground">
+        <SectionHeading>
           {t('notebook.notebookPage.permissionRestricted')}
-        </h2>
+        </SectionHeading>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-prose text-fg-muted">
         {t('notebook.notebookPage.youDoNotHave')}
       </p>
-    </div>
+    </Card>
   )
 }
 
@@ -3817,7 +3818,7 @@ function NotebookTemplateVersionLabel({ versionId }: { versionId: string }) {
 
   if (version.isLoading || template.isLoading) {
     return (
-      <span className="text-xs text-muted-foreground" role="status">
+      <span className="text-caption text-fg-muted" role="status">
         {t('notebook.notebookPage.loadingTemplate')}
       </span>
     )
@@ -3825,7 +3826,7 @@ function NotebookTemplateVersionLabel({ versionId }: { versionId: string }) {
 
   if (!version.data) {
     return (
-      <span className="text-xs">
+      <span className="text-caption">
         {t('notebook.notebookPage.notebookTemplate')}
       </span>
     )
@@ -3835,7 +3836,7 @@ function NotebookTemplateVersionLabel({ versionId }: { versionId: string }) {
     template.data?.name ?? t('notebook.notebookPage.notebookTemplate')
 
   return (
-    <span className="inline-flex min-w-0 flex-col items-start gap-1 text-xs">
+    <span className="inline-flex min-w-0 flex-col items-start gap-1 text-caption">
       <span className="max-w-full">
         {t('notebook.notebookPage.nameVersionVersion', {
           name,
@@ -4114,7 +4115,7 @@ function notebookProperties({
         {headerSays ? null : (
           <>
             <Property label={t('notebook.notebookPage.typeLabel')}>
-              <Badge variant="kind" className="text-xs">
+              <Badge variant="kind" className="text-caption">
                 <ObjectTypeName
                   modelKey={record.kind}
                   objectId={record.id}
@@ -4162,11 +4163,11 @@ function notebookProperties({
         {record.kind === 'experiment' ? null : (
           <Property label={t('notebook.notebookPage.notebookState')}>
             {lifecycle === 'Submitted' ? (
-              <Badge variant="add" className="text-xs">
+              <Badge variant="add" className="text-caption">
                 {t('notebook.notebookPage.submittedEvidenceFrozen')}
               </Badge>
             ) : (
-              <Badge variant="kind" className="text-xs">
+              <Badge variant="kind" className="text-caption">
                 {lifecycle === 'In review'
                   ? t('notebook.notebookPage.inReview')
                   : lifecycle === 'Archived'
@@ -4192,7 +4193,7 @@ function notebookProperties({
         ) : record.tags.length > 0 ? (
           <TagPills tags={record.tags} />
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-fg-muted">
             {t('notebook.notebookPage.noTags')}
           </p>
         )}

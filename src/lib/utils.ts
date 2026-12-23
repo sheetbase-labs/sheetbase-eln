@@ -5,7 +5,19 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['caption', 'label', 'body', 'prose', 'section', 'doc', 'title'],
+      text: [
+        'micro',
+        'caption',
+        'label',
+        'body',
+        'prose',
+        'heading',
+        'section',
+        'doc',
+        'title',
+        'id',
+      ],
+      radius: ['card'],
     },
   },
 })

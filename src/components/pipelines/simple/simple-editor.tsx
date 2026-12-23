@@ -27,6 +27,7 @@ import { HowItRuns } from './how-it-runs'
 import { RecipeEditor } from './recipe-editor'
 import { useNotificationChannels } from './use-simple-data'
 import { LastRuns } from './last-runs'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const e = words('editor')
 
@@ -309,9 +310,9 @@ function SimpleEditorHeader({
         </Notice>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 text-label text-fg-muted">
-        <h2 className="m-0 font-heading text-[15px] font-semibold text-fg">
+        <SectionHeading level="group">
           {t('data.stepList.heading')}
-        </h2>
+        </SectionHeading>
         <span className="min-w-0 flex-1 text-right">
           {dirty ? e('unsaved') : ''}
         </span>

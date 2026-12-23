@@ -38,6 +38,7 @@ import type {
 import type { ResultPreview } from '#/lib/pipelines/result-preview'
 import { useLatestSnapshot } from './use-simple-data'
 import type { LatestSnapshot } from './use-simple-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const d = words('dry')
 
@@ -292,7 +293,7 @@ function MatchTable({
         </TableBody>
       </Table>
       {preview.truncated ? (
-        <p className="m-0 border-t border-border-subtle px-2 py-1 text-[11px] text-fg-muted">
+        <p className="m-0 border-t border-border-subtle px-2 py-1 text-caption text-fg-muted">
           {d('firstRows', {
             shown: preview.rows.length,
             total: preview.rowCount,
@@ -364,7 +365,7 @@ function Strip({
         className="stroke-border-strong"
         strokeDasharray="3 3"
       />
-      <text x="0" y="21" className="fill-fg-muted font-sans text-[10px]">
+      <text x="0" y="21" className="fill-fg-muted font-sans text-micro">
         {threshold.label}
       </text>
       <line x1="0" x2="278" y1="54" y2="54" className="stroke-border" />
@@ -377,14 +378,14 @@ function Strip({
           className={point.hit ? 'fill-warning' : 'fill-fg-faint'}
         />
       ))}
-      <text x="0" y="63" className="fill-fg-muted font-sans text-[10px]">
+      <text x="0" y="63" className="fill-fg-muted font-sans text-micro">
         {d('rowFirst')}
       </text>
       <text
         x="278"
         y="63"
         textAnchor="end"
-        className="fill-fg-muted font-sans text-[10px]"
+        className="fill-fg-muted font-sans text-micro"
       >
         {d('rowLast', { count: points.at(0)?.of ?? 0 })}
       </text>
@@ -510,12 +511,9 @@ function DryRunHeader({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <h2
-        id="simple-dry"
-        className="m-0 min-w-0 grow truncate font-sans text-[14px] font-semibold"
-      >
+      <SectionHeading id="simple-dry" level="group" className="grow truncate">
         {result ? d('title', { snapshot: result.snapshotLabel }) : d('start')}
-      </h2>
+      </SectionHeading>
       <Button
         size="sm"
         variant="quiet"
@@ -644,7 +642,7 @@ function DryRunReport({
     <>
       {stale ? <Muted className="text-warn-text">{d('stale')}</Muted> : null}
       <div>
-        <p className="mx-0 mb-0.5 mt-1 font-heading text-[20px] font-semibold leading-[26px] tabular-nums">
+        <p className="mx-0 mb-0.5 mt-1 text-title tabular-nums">
           {d('matchOf', {
             matched: result.matched.rowCount,
             total: result.total,
@@ -699,17 +697,14 @@ function WouldHappen({
 
   return (
     <section aria-labelledby="simple-would">
-      <h3
-        id="simple-would"
-        className="m-0 mb-2 font-sans text-[12px] font-semibold"
-      >
+      <SectionHeading id="simple-would" as="h3" level="small" className="mb-2">
         {d('would')}
-      </h3>
+      </SectionHeading>
       <ul className="m-0 flex list-none flex-col p-0">
         {items.map((item, index) => (
           <li
             key={keys[index]}
-            className="grid min-h-8 grid-cols-[22px_1fr_auto] items-center gap-2 border-b border-border-subtle text-[12px] last:border-b-0"
+            className="grid min-h-8 grid-cols-[22px_1fr_auto] items-center gap-2 border-b border-border-subtle text-caption last:border-b-0"
           >
             {item.person ? (
               <Avatar
@@ -726,7 +721,7 @@ function WouldHappen({
               />
             )}
             <span>{item.text}</span>
-            <span className="text-[11px] text-fg-muted">{item.policy}</span>
+            <span className="text-caption text-fg-muted">{item.policy}</span>
           </li>
         ))}
       </ul>
@@ -759,9 +754,9 @@ function EventPreview({
 
   return (
     <section aria-labelledby="simple-event" className="flex flex-col gap-2">
-      <h2 id="simple-event" className="m-0 font-sans text-[14px] font-semibold">
+      <SectionHeading id="simple-event" level="group">
         {d('eventTitle')}
-      </h2>
+      </SectionHeading>
       <Muted>{d('eventNote')}</Muted>
       <WouldHappen
         result={{ matched: 1, total: 1, snapshotLabel: '' }}

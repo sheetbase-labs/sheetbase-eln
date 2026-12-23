@@ -15,6 +15,7 @@ import { toast } from '#/components/ui/sonner'
 import { words } from '#/lib/pipelines/simple/words'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { convertPipelineToStandard } from '#/lib/pipelines/simple/data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const c = words('convert')
 
@@ -85,10 +86,10 @@ export function ConvertDialog({
         <DialogHeader title={c('title')} description={`${displayId} ${name}`} />
         <DialogBody className="flex flex-col gap-4">
           <section>
-            <h3 className="m-0 mb-1.5 font-sans text-[12px] font-semibold">
+            <SectionHeading as="h3" level="small" className="mb-1.5">
               {c('changes')}
-            </h3>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[13px] leading-[19px]">
+            </SectionHeading>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0 text-body">
               <Line icon="pipeline">{c('changesText')}</Line>
               <Line icon="edit">{c('sentence')}</Line>
               <Line icon="lock">
@@ -97,10 +98,10 @@ export function ConvertDialog({
             </ul>
           </section>
           <section>
-            <h3 className="m-0 mb-1.5 font-sans text-[12px] font-semibold">
+            <SectionHeading as="h3" level="small" className="mb-1.5">
               {c('versions')}
-            </h3>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[13px] leading-[19px]">
+            </SectionHeading>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0 text-body">
               <Line icon="plus">
                 {c('draftCreates', { version: draftVersion })}
               </Line>

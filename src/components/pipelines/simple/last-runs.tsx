@@ -8,6 +8,7 @@ import {
 } from '#/components/pipelines/pipelines-data'
 import { words } from '#/lib/pipelines/simple/words'
 import { formatDate, formatTime } from '#/lib/format-date'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const l = words('runs')
 
@@ -26,9 +27,9 @@ export function LastRuns({
 
   return (
     <section aria-labelledby="simple-runs" className="flex flex-col gap-2">
-      <h3 id="simple-runs" className="m-0 font-sans text-[12px] font-semibold">
+      <SectionHeading id="simple-runs" as="h3" level="small">
         {l('title')}
-      </h3>
+      </SectionHeading>
       {latest.length === 0 ? <Muted>{l('none')}</Muted> : null}
       <div className="flex flex-col gap-1.5 text-caption">
         {latest.map((run) => (

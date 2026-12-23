@@ -381,8 +381,9 @@ agents is there for plugins the moment it exists; there is no separate list.
 
 - A call without the scope is refused with a sentence that names it ("This plugin did
   not ask for projects:read, which sheetbase.search needs. Add it to "permissions"
-  in plugin.json."). [The plugin reference](../api/plugin-reference.md) lists the
-  scope for every tool and lab action, written from the code.
+  in plugin.json."). The plugin reference in the developer kit
+  (Settings > Workspace > Plugins) lists the scope for every tool and lab action,
+  written from your Sheetbase's own tools.
 - The manifest's `permissions` must include the scope the tool needs (for lab
   actions, `lab:read` or `lab:write`). The administrator sees them when the
   plugin is added.

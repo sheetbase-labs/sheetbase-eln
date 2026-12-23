@@ -11,6 +11,7 @@ import {
   renderPluginReference,
   renderPluginSchema,
 } from './plugin-reference'
+import { renderKitReference } from './plugin-reference-text'
 import { buildPluginJsonSchema, POINT_SUMMARIES } from './plugin-schema'
 import { EXTENSION_SWITCH_POINTS } from './points'
 
@@ -129,12 +130,19 @@ describe('docs/api/plugin-reference.md', () => {
     expect(readFileSync(PLUGIN_REFERENCE_PATH, 'utf8')).toBe(text)
   })
 
-  it('names every point, and the scope a search tool needs', async () => {
+  it('names every point and leaves the tool tables to the kit', async () => {
     const text = await renderPluginReference()
 
     for (const point of EXTENSION_SWITCH_POINTS)
       expect(text, point).toContain(`\`${point}\``)
 
+    expect(text).not.toContain('| Tool |')
+  })
+
+  it('has the table of tools and the scope each needs in the kit’s copy', async () => {
+    const text = await renderKitReference()
+
     expect(text).toMatch(/`sheetbase\.search`[^\n]*`projects:read`/)
+    expect(text).toContain('### Lab actions')
   })
 })

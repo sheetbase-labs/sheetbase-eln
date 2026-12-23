@@ -2,6 +2,7 @@ import { strToU8, zipSync } from 'fflate'
 
 import { getAppSession } from '#/lib/auth'
 import { requestErrorResponse } from '../request-auth'
+import { renderKitReference } from './plugin-reference-text'
 
 // The developer kit: everything a person needs to write, check, build and pack
 // a plugin on their own machine, taken from the app itself so it always matches
@@ -22,7 +23,6 @@ const screenTool = import.meta.glob<string>(
 
 const docs = import.meta.glob<string>(
   [
-    '../../../docs/api/plugin-reference.md',
     '../../../docs/api/plugins-api.md',
     '../../../docs/development/build-a-plugin.md',
   ],
@@ -65,7 +65,7 @@ function name(path: string): string {
 }
 
 /** The files of the kit, by path inside the zip. */
-export function kitFiles(): Map<string, string> {
+export async function kitFiles(): Promise<Map<string, string>> {
   const files = new Map([
     ['README.md', README],
     ['sheetbase-plugin', LAUNCHER],
@@ -85,13 +85,18 @@ export function kitFiles(): Map<string, string> {
   for (const [path, text] of Object.entries(docs))
     files.set(`docs/${name(path)}`, text)
 
+  // Written when the kit is downloaded, from this app's own tools, so the table
+  // of which permission each tool needs is never older than the app (and is not
+  // a committed file that every new tool would have to regenerate).
+  files.set('docs/plugin-reference.md', await renderKitReference())
+
   return files
 }
 
-export function buildKit(): Uint8Array {
+export async function buildKit(): Promise<Uint8Array> {
   return zipSync(
     Object.fromEntries(
-      [...kitFiles()].map(([path, text]) => [
+      [...(await kitFiles())].map(([path, text]) => [
         path,
         [
           strToU8(text),
@@ -120,7 +125,7 @@ export async function handlePluginKit(
   if (!(await deps.getSession(request.headers)))
     return requestErrorResponse(401, 'unauthenticated', 'Sign in first.')
 
-  return new Response(Buffer.from(buildKit()), {
+  return new Response(Buffer.from(await buildKit()), {
     headers: {
       'content-type': 'application/zip',
       'content-disposition': `attachment; filename="${KIT_FILENAME}"`,

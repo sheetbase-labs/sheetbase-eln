@@ -93,10 +93,17 @@ The app reads a workspace's save hooks (`record-hooks`) at most every 10 seconds
 allow that long after a save before trying one. If an example fails, the plugin still
 goes live and the terminal says which example failed.
 
-The link is not available on an install that signs every visitor in (the public
-demo, or `SHEETBASE_DEV_AUTH_FREE` on a laptop): anyone could switch it on, so the
-server answers `403 dev_link_unavailable` and the dialog says so. Run the app with
-real sign-in to use it.
+The link is refused on an install that signs every visitor in (the public demo, or
+`SHEETBASE_DEV_AUTH_FREE=true` on a laptop): anyone could switch it on, so the server
+answers `403 dev_link_unavailable` and the dialog says so. Two ways to run it:
+
+- **On your own machine**, in `.env.local`, add `SHEETBASE_LIVE_LINK_THIS_MACHINE=true`.
+  It only counts when the app's address is `localhost` or `127.0.0.1`, the request
+  names this machine, and nothing forwarded it, so it does nothing on a server.
+  Don't open the dev server to your network while it is on.
+- **With real sign-in** (recommended for a shared test install): set
+  `SHEETBASE_DEV_AUTH_FREE=false`, `EMAIL_LOGIN_ENABLED=true` and SMTP settings, and sign in
+  with the email link.
 
 What the link will not do: work while the workspace has it switched off; work
 without the `plugins:dev` token (a browser session is refused); replace a plugin

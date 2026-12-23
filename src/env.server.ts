@@ -94,6 +94,14 @@ export const env = createEnv({
       ])
       .default(false),
 
+    /** Lets the plugin live link run on a development machine that signs you in automatically. */
+    SHEETBASE_LIVE_LINK_THIS_MACHINE: z
+      .union([
+        z.boolean(),
+        z.enum(['true', 'false']).transform((v) => v === 'true'),
+      ])
+      .default(false),
+
     SHEETBASE_COLLABORATION: z.enum(['on', 'off']).default('on'),
 
     SHEETBASE_METRICS_TOKEN: z.string().min(32).optional(),

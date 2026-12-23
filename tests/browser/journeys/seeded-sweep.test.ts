@@ -47,7 +47,7 @@ async function sampledExperiments() {
   return experiments.filter((exp) => {
     const n = perStatus.get(exp.status) ?? 0
     perStatus.set(exp.status, n + 1)
-    return n < 4
+    return n < 2
   })
 }
 

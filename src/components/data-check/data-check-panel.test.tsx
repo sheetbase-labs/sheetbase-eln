@@ -28,6 +28,7 @@ const report = (open: number) => ({
           known_unit: true,
           draft_version: null,
           goes_to_draft: false,
+          field_type: 'decimal',
           dismissed: false,
         },
       ]

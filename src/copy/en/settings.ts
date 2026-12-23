@@ -2914,6 +2914,17 @@ export const settings = {
     namesARecordType:
       'The name points at a {target}. A link keeps the two connected.',
     fixedLink: 'Link added beside {field}',
+    shareText: 'Make a shared {topic} list',
+    shareChoices: 'Share these choices',
+    shareTextChange:
+      'A shared {topic} list, made from the values already typed, and a choice field using it beside the text; the text stays.',
+    shareChoicesChange:
+      'A shared {topic} list made from these choices; the field uses it and keeps every choice.',
+    typedByHand:
+      'The {topic} is typed in by hand. A shared list keeps it the same everywhere.',
+    choicesOnlyHere:
+      'Its choices live only on this field. A shared list can be reused.',
+    fixedShared: 'Shared list set up for {field}',
     leave: 'Leave as it is',
     show: 'Show again',
     reviewDraft: 'Review draft {version}',

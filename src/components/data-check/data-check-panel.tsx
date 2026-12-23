@@ -50,7 +50,14 @@ function changeText(finding: DataCheckFinding): string {
       ? t('settings.dataCheck.unitChange', { unit: target })
       : finding.check === 'text_should_link'
         ? t('settings.dataCheck.linkChange', { target })
-        : t('settings.dataCheck.descriptionChange')
+        : finding.check === 'share_choices'
+          ? t(
+              finding.field_type === 'text'
+                ? 'settings.dataCheck.shareTextChange'
+                : 'settings.dataCheck.shareChoicesChange',
+              { topic: target },
+            )
+          : t('settings.dataCheck.descriptionChange')
 
   return finding.goes_to_draft
     ? `${text} ${t('settings.dataCheck.toDraft')}`
@@ -65,6 +72,14 @@ function findingText(finding: DataCheckFinding): string {
     return t('settings.dataCheck.namesARecordType', {
       target: finding.suggestion ?? '',
     })
+
+  if (finding.check === 'share_choices')
+    return t(
+      finding.field_type === 'text'
+        ? 'settings.dataCheck.typedByHand'
+        : 'settings.dataCheck.choicesOnlyHere',
+      { topic: finding.suggestion ?? '' },
+    )
 
   const unit = finding.suggestion ?? ''
   const text = t('settings.dataCheck.unitOnlyInName', { unit })
@@ -126,9 +141,13 @@ export function DataCheckPanel({
               ? t('settings.dataCheck.fixedLink', {
                   field: finding.field_label,
                 })
-              : t('settings.dataCheck.fixedDescription', {
-                  field: finding.field_label,
-                })
+              : finding.check === 'share_choices'
+                ? t('settings.dataCheck.fixedShared', {
+                    field: finding.field_label,
+                  })
+                : t('settings.dataCheck.fixedDescription', {
+                    field: finding.field_label,
+                  })
 
       toast.success(message, {
         action: {
@@ -338,6 +357,14 @@ function actionLabel(finding: DataCheckFinding): string {
 
   if (finding.check === 'text_should_link')
     return t('settings.dataCheck.addLink', { target })
+
+  if (finding.check === 'share_choices')
+    return t(
+      finding.field_type === 'text'
+        ? 'settings.dataCheck.shareText'
+        : 'settings.dataCheck.shareChoices',
+      { topic: target },
+    )
 
   return t('settings.dataCheck.describe')
 }

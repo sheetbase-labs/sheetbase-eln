@@ -156,13 +156,21 @@ export interface ImportLimits {
   maxObjectBytes: number
 }
 
-/** The most rows one import commits: the database's own cap for one commit. */
-export const MAX_CONNECTOR_IMPORT_ROWS = 100_000
+/**
+ * The most rows one connector import commits. Measured: 10,000 rows take about
+ * 90 seconds in one request, so this is the largest size proven to finish
+ * before a proxy gives up; a bigger source is refused with a plain message,
+ * never cut short.
+ */
+export const MAX_CONNECTOR_IMPORT_ROWS = 10_000
+
+/** What a connector imports when its config sets no `import_rows`. */
+export const DEFAULT_CONNECTOR_IMPORT_ROWS = 5_000
 
 export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
   previewRows: 100,
 
-  importRows: MAX_CONNECTOR_IMPORT_ROWS,
+  importRows: DEFAULT_CONNECTOR_IMPORT_ROWS,
   maxObjectBytes: 100 * 1024 * 1024,
 }
 

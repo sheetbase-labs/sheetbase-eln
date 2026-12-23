@@ -186,8 +186,8 @@ etag, lastModified}`, retained file `fileRecordId` + `fileSha256`, parser
 
 ### Limits (conservative, per release)
 
-Preview ≤ 100 rows (config `preview_rows`), import ≤ 1000 rows (config
-`import_rows`, aligned with the DATA parse layer's sheet cap), object
+Preview ≤ 100 rows (config `preview_rows`), import ≤ 5,000 rows by default (config
+`import_rows`, at most 10,000: measured at about 90 s for 10,000 rows in one request; a larger source is refused, never cut short), object
 downloads ≤ 100 MiB (config `max_object_bytes`). Exceeding a row cap fails
 the run with `row_limit_exceeded` rather than silently truncating.
 

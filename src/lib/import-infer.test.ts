@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   columnKeyFromName,
   columnNameFromHeader,
+  inferColumnType,
   inferImportColumns,
 } from './import-infer'
 
@@ -43,6 +44,17 @@ describe('inferImportColumns', () => {
     expect(by('Replicate').type).toBe('integer')
     expect(by('Passed').type).toBe('boolean')
     expect(by('Day').type).toBe('date')
+  })
+
+  it('does not take a sample code such as S1 for a well position', () => {
+    const codes = ['S1', 'S2', 'S3'].map((value) => ({ Sample: value }))
+    const [column] = inferImportColumns(['Sample'], codes)
+
+    expect(column.type).toBe('text')
+    expect(inferColumnType(['S1', 'S2', 'S3'])).toBe('text')
+    expect(inferColumnType(['A1', 'B1', 'C1'], 'Sample')).toBe('text')
+    expect(inferColumnType(['S1', 'S2'], 'Well')).toBe('well')
+    expect(inferColumnType(['A1', 'B1', 'C1'])).toBe('well')
   })
 
   it('keeps identifiers with leading zeros as text', () => {

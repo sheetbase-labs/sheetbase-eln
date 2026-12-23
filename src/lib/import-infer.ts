@@ -38,7 +38,29 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 const BOOLEAN = new Set(['true', 'false', 'yes', 'no'])
 
-export function inferColumnType(values: string[]): InferredType {
+const WELL_HEADER = /\b(?:wells?|positions?|pos|plate)\b/i
+const NOT_A_WELL_HEADER = /\b(?:sample|id|name|label|batch|lot)\b/i
+const PLATE_ROWS = /^[A-P]/
+
+// "S1" parses as a well, but so does any short code. A column is a well
+// position only when its header says so, or its values fill rows of a real
+// plate (A to P) and the header does not name something else.
+function looksLikeWells(values: string[], header: string): boolean {
+  if (!values.every((value) => parseWellPosition(value) !== null)) return false
+
+  if (WELL_HEADER.test(header)) return true
+
+  if (NOT_A_WELL_HEADER.test(header)) return false
+
+  const wells = values.map((value) => parseWellPosition(value) ?? '')
+
+  return (
+    wells.every((well) => PLATE_ROWS.test(well)) &&
+    new Set(wells.map((well) => well.replace(/\d+$/, ''))).size >= 3
+  )
+}
+
+export function inferColumnType(values: string[], header = ''): InferredType {
   if (values.length === 0) return 'text'
 
   const leadingZero = (value: string) => /^-?0\d/.test(value)
@@ -75,7 +97,7 @@ export function inferColumnType(values: string[]): InferredType {
   )
     return 'duration'
 
-  if (values.every((value) => parseWellPosition(value) !== null)) return 'well'
+  if (looksLikeWells(values, header)) return 'well'
 
   return 'text'
 }
@@ -123,7 +145,7 @@ export function inferImportColumns(
       else present.push(value)
     }
 
-    const type = inferColumnType(present)
+    const type = inferColumnType(present, source)
     const name = columnNameFromHeader(source, position)
     const key = columnKeyFromName(name, taken)
     taken.add(key)

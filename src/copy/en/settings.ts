@@ -3059,6 +3059,7 @@ export const settings = {
     detailsAria: 'List details',
     pick: 'Pick a list to see its terms, or make a new one.',
     name: 'Name',
+    namePlaceholder: 'Species',
     key: 'Key',
     keyHint: 'What the list is called in the API. It can’t change later.',
     description: 'What it is for',

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { OntologyTermSearch } from '#/components/open-data/ontology-terms'
@@ -29,6 +30,83 @@ import { t } from '#/copy'
 const errorText = (error: Error | null, fallback: string) =>
   error?.message ? error.message : fallback
 
+function listFormProblem(
+  label: string,
+  key: string,
+  isNew: boolean,
+): 'label' | 'key' | null {
+  if (label.trim() === '') return 'label'
+
+  return isNew && !LIST_KEY_PATTERN.test(key) ? 'key' : null
+}
+
+function FlipButton({
+  pending,
+  on,
+  onLabel,
+  offLabel,
+  onClick,
+}: {
+  pending: boolean
+  on: boolean
+  onLabel: string
+  offLabel: string
+  onClick: () => void
+}) {
+  return (
+    <Button type="button" disabled={pending} onClick={onClick}>
+      {on ? onLabel : offLabel}
+    </Button>
+  )
+}
+
+function FormFooter({
+  error,
+  fallback,
+  canManage,
+  blocked,
+  saving,
+  saveLabel,
+  hint,
+  onCancel,
+  children,
+}: {
+  error: Error | null
+  fallback: string
+  canManage: boolean
+  blocked: boolean
+  saving: boolean
+  saveLabel: string
+  hint: string | null
+  onCancel: () => void
+  children: ReactNode
+}) {
+  return (
+    <>
+      {error ? (
+        <p role="alert" className="m-0 text-label text-danger-text">
+          {errorText(error, fallback)}
+        </p>
+      ) : null}
+      {canManage ? (
+        <div className="flex items-center gap-2">
+          <Button type="submit" variant="primary" disabled={blocked}>
+            {saving ? t('common.states.saving') : saveLabel}
+          </Button>
+          <Button type="button" onClick={onCancel}>
+            {t('settings.termListsPanel.cancel')}
+          </Button>
+          <span className="flex-1" />
+          {children}
+        </div>
+      ) : (
+        <Muted>{t('settings.termListsPanel.readOnly')}</Muted>
+      )}
+      {hint ? <Muted>{hint}</Muted> : null}
+    </>
+  )
+}
+
 export function ListForm({
   list,
   canManage,
@@ -44,15 +122,10 @@ export function ListForm({
 }) {
   const [label, setLabel] = useState(list?.label ?? '')
   const [key, setKey] = useState(list?.key ?? '')
-  const [keyTouched, setKeyTouched] = useState(false)
+  const keyTouched = useRef(false)
   const [description, setDescription] = useState(list?.description ?? '')
 
-  const problem =
-    label.trim() === ''
-      ? 'label'
-      : !list && !LIST_KEY_PATTERN.test(key)
-        ? 'key'
-        : null
+  const problem = listFormProblem(label, key, !list)
 
   const save = useMutation({
     mutationFn: () =>
@@ -91,11 +164,12 @@ export function ListForm({
         <Input
           value={label}
           disabled={!canManage}
-          placeholder="Species"
+          placeholder={t('settings.termListsPanel.namePlaceholder')}
           onChange={(e) => {
             setLabel(e.target.value)
 
-            if (!list && !keyTouched) setKey(keyFromLabel(e.target.value))
+            if (!list && !keyTouched.current)
+              setKey(keyFromLabel(e.target.value))
           }}
         />
       </Field>
@@ -108,7 +182,7 @@ export function ListForm({
           value={key}
           disabled={!canManage || Boolean(list)}
           onChange={(e) => {
-            setKeyTouched(true)
+            keyTouched.current = true
             setKey(e.target.value)
           }}
         />
@@ -126,42 +200,26 @@ export function ListForm({
           {t(`settings.termListsPanel.listProblem.${problem}`)}
         </Muted>
       ) : null}
-      {error ? (
-        <p role="alert" className="m-0 text-label text-danger-text">
-          {errorText(error, t('settings.termListsPanel.listFailed'))}
-        </p>
-      ) : null}
-      {canManage ? (
-        <div className="flex items-center gap-2">
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={Boolean(problem) || save.isPending}
-          >
-            {save.isPending
-              ? t('common.states.saving')
-              : t('settings.termListsPanel.saveList')}
-          </Button>
-          <Button type="button" onClick={onCancel}>
-            {t('settings.termListsPanel.cancel')}
-          </Button>
-          <span className="flex-1" />
-          {list ? (
-            <Button
-              type="button"
-              disabled={archive.isPending}
-              onClick={() => archive.mutate()}
-            >
-              {list.lifecycle === 'active'
-                ? t('settings.termListsPanel.archive')
-                : t('settings.termListsPanel.restore')}
-            </Button>
-          ) : null}
-        </div>
-      ) : (
-        <Muted>{t('settings.termListsPanel.readOnly')}</Muted>
-      )}
-      {list ? <Muted>{t('settings.termListsPanel.archiveHint')}</Muted> : null}
+      <FormFooter
+        error={error}
+        fallback={t('settings.termListsPanel.listFailed')}
+        canManage={canManage}
+        blocked={Boolean(problem) || save.isPending}
+        saving={save.isPending}
+        saveLabel={t('settings.termListsPanel.saveList')}
+        onCancel={onCancel}
+        hint={list ? t('settings.termListsPanel.archiveHint') : null}
+      >
+        {list ? (
+          <FlipButton
+            pending={archive.isPending}
+            on={list.lifecycle === 'active'}
+            onLabel={t('settings.termListsPanel.archive')}
+            offLabel={t('settings.termListsPanel.restore')}
+            onClick={() => archive.mutate()}
+          />
+        ) : null}
+      </FormFooter>
     </form>
   )
 }
@@ -304,7 +362,7 @@ export function TermForm({
     term ? inputFromTerm(term) : EMPTY_TERM_INPUT,
   )
 
-  const [keyTouched, setKeyTouched] = useState(false)
+  const keyTouched = useRef(false)
   const set = (patch: Partial<TermInput>) => setInput({ ...input, ...patch })
   const problem = termProblem(input, !term)
 
@@ -348,7 +406,8 @@ export function TermForm({
           onChange={(e) => {
             const label = e.target.value
 
-            if (!term && !keyTouched) set({ label, key: keyFromLabel(label) })
+            if (!term && !keyTouched.current)
+              set({ label, key: keyFromLabel(label) })
             else set({ label })
           }}
         />
@@ -362,7 +421,7 @@ export function TermForm({
           value={input.key}
           disabled={!canManage || Boolean(term)}
           onChange={(e) => {
-            setKeyTouched(true)
+            keyTouched.current = true
             set({ key: e.target.value })
           }}
         />
@@ -392,42 +451,26 @@ export function TermForm({
           {t(`settings.termListsPanel.problem.${problem}`)}
         </Muted>
       ) : null}
-      {error ? (
-        <p role="alert" className="m-0 text-label text-danger-text">
-          {errorText(error, t('settings.termListsPanel.termFailed'))}
-        </p>
-      ) : null}
-      {canManage ? (
-        <div className="flex items-center gap-2">
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={Boolean(problem) || save.isPending}
-          >
-            {save.isPending
-              ? t('common.states.saving')
-              : t('settings.termListsPanel.saveTerm')}
-          </Button>
-          <Button type="button" onClick={onCancel}>
-            {t('settings.termListsPanel.cancel')}
-          </Button>
-          <span className="flex-1" />
-          {term ? (
-            <Button
-              type="button"
-              disabled={retire.isPending}
-              onClick={() => retire.mutate()}
-            >
-              {term.lifecycle === 'active'
-                ? t('settings.termListsPanel.retire')
-                : t('settings.termListsPanel.unretire')}
-            </Button>
-          ) : null}
-        </div>
-      ) : (
-        <Muted>{t('settings.termListsPanel.readOnly')}</Muted>
-      )}
-      {term ? <Muted>{t('settings.termListsPanel.retireHint')}</Muted> : null}
+      <FormFooter
+        error={error}
+        fallback={t('settings.termListsPanel.termFailed')}
+        canManage={canManage}
+        blocked={Boolean(problem) || save.isPending}
+        saving={save.isPending}
+        saveLabel={t('settings.termListsPanel.saveTerm')}
+        onCancel={onCancel}
+        hint={term ? t('settings.termListsPanel.retireHint') : null}
+      >
+        {term ? (
+          <FlipButton
+            pending={retire.isPending}
+            on={term.lifecycle === 'active'}
+            onLabel={t('settings.termListsPanel.retire')}
+            offLabel={t('settings.termListsPanel.unretire')}
+            onClick={() => retire.mutate()}
+          />
+        ) : null}
+      </FormFooter>
     </form>
   )
 }

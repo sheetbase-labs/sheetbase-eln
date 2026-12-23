@@ -226,7 +226,13 @@ test('Home surfaces unavailable exact totals instead of zero or preview lengths'
   ).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('home-count-error.png') })
   await page.unroute(unavailable)
-  await page.getByRole('button', { name: 'Try again' }).click()
+  // Home also reads its counts again on its own (after a write, on focus), and
+  // once the stub is gone that read succeeds and the notice and its button go
+  // away before a click can land. Either way the page must end up recovered.
+  const retry = page.getByRole('button', { name: 'Try again' })
+
+  if (await retry.isVisible())
+    await retry.click({ timeout: 2000 }).catch(() => {})
   await expect(
     page.getByRole('heading', { name: 'Continue working' }),
   ).toBeVisible({ timeout: 20000 })

@@ -22,8 +22,19 @@ async function ask(page: Page, title: string): Promise<string> {
   await open(page, '/requests?tab=all')
 
   await waitForHydration(page)
-  await page.getByRole('button', { name: 'New request' }).first().click()
-  await page.getByRole('textbox', { name: /In a few words/ }).fill(title)
+  const what = page.getByRole('textbox', { name: /In a few words/ })
+
+  // The first click can land before the button's handler is attached, and
+  // then nothing opens: click again until the form is there.
+  await expect(async () => {
+    if (!(await what.isVisible()))
+      await page
+        .getByRole('button', { name: 'New request' })
+        .first()
+        .click({ timeout: 2000 })
+    await expect(what).toBeVisible({ timeout: 3000 })
+  }).toPass({ timeout: 30_000 })
+  await what.fill(title)
   await page.getByRole('button', { name: 'Send request' }).click()
   await expect(page.getByText(/^Request .+ sent$/)).toBeVisible({
     timeout: 30_000,

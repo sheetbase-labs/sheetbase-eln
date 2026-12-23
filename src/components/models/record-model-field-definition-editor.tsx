@@ -1,4 +1,6 @@
+import { UnitFromNameHint } from '#/components/data-check/unit-from-name-hint'
 import { Icon } from '#/components/icons'
+import { labelWithoutUnit, unitSymbol } from '#/lib/data-check'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
@@ -115,6 +117,19 @@ export function RecordModelFieldDefinitionEditor({
             </Select>
           </Field>
         </div>
+        {numeric ? (
+          <UnitFromNameHint
+            label={field.label}
+            type={field.logical_type}
+            unit={field.quantity?.storageUnit || unitSymbol(field.unit)}
+            onUse={(unit) =>
+              onChange({
+                unit: { symbol: unit },
+                label: labelWithoutUnit(field.label),
+              })
+            }
+          />
+        ) : null}
         {numeric ? (
           <RecordModelFieldQuantityEditor field={field} onChange={onChange} />
         ) : null}

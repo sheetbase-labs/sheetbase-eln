@@ -11,6 +11,8 @@
  * result below a detection limit, extends that one place and this one.
  */
 
+import { z } from 'zod'
+
 /** Plain decimal notation: optional minus, digits, an optional point and digits. */
 const PLAIN_DECIMAL = /^-?(?:\d+\.?\d*|\.\d+)$/
 
@@ -27,21 +29,26 @@ export function isNumberText(text: string): boolean {
  * plain number already says all of it. Only trailing zeros after the point are
  * worth keeping: `1.0`, `2.50`.
  */
-export function enteredNumberText(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null
-  const text = raw.trim()
+export function enteredNumberText<Raw>(raw: Raw): string | null {
+  const parsed = z.string().safeParse(raw)
+
+  if (!parsed.success) return null
+  const text = parsed.data.trim()
 
   return TRAILING_ZEROS.test(text) && isNumberText(text) ? text : null
 }
 
 /** The number a cell holds, whether stored as a number or as its typed text. */
-export function cellNumber(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+export function cellNumber<Value>(value: Value): number | null {
+  const number = z.number().finite().safeParse(value)
 
-  if (typeof value !== 'string') return null
-  const text = value.trim()
+  if (number.success) return number.data
+  const text = z.string().safeParse(value)
 
-  return isNumberText(text) ? Number(text) : null
+  if (!text.success) return null
+  const trimmed = text.data.trim()
+
+  return isNumberText(trimmed) ? Number(trimmed) : null
 }
 
 /**
@@ -53,8 +60,9 @@ export function numberForChecks<Value>(
   value: Value,
 ): Value | number {
   if (logicalType !== 'decimal' && logicalType !== 'integer') return value
+  const text = z.string().safeParse(value)
 
-  if (typeof value !== 'string' || !isNumberText(value.trim())) return value
+  if (!text.success || !isNumberText(text.data.trim())) return value
 
-  return Number(value)
+  return Number(text.data)
 }

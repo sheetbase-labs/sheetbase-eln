@@ -138,7 +138,7 @@ describe('composed Sheet calculation profile', () => {
       input(RECOVERED, undefined, field(RECOVERED), 'unmatched'),
       'UNMATCHED',
     ],
-    ['type', input(RECOVERED, '8', field(RECOVERED)), 'TYPE'],
+    ['type', input(RECOVERED, 'eight', field(RECOVERED)), 'TYPE'],
   ] as const)('returns a durable %s error', (_name, badInput, errorCode) => {
     expect(
       evaluateSheetCalculation({

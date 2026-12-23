@@ -377,6 +377,37 @@ describe('readable, live and Iceberg tables', () => {
     expect(comments.rows[0].value).toMatch(/LIVE working copy/)
   })
 
+  it('writes what a field means onto its lake column', async () => {
+    await migrator.query(
+      `ALTER TABLE api.dataset_schema_version_fields DISABLE TRIGGER USER`,
+    )
+    await migrator.query(
+      `UPDATE api.dataset_schema_version_fields
+          SET description = 'Titre read from the plate', quantity = '{"storageUnit":"mg/mL"}'::jsonb
+        WHERE field_id = $1`,
+      [fieldId],
+    )
+    await migrator.query(
+      `ALTER TABLE api.dataset_schema_version_fields ENABLE TRIGGER USER`,
+    )
+    await migrator.query(
+      `UPDATE api.datasets SET revision = revision + 1 WHERE id=$1`,
+      [datasetId],
+    )
+    await run()
+
+    const comments = await migrator.query<{ value: string }>(
+      `SELECT g.value FROM ${schema}.ducklake_column_tag g
+         JOIN ${schema}.ducklake_table t ON t.table_id = g.table_id
+        WHERE t.table_name = 'lake_dataset_live' AND t.end_snapshot IS NULL
+          AND g.end_snapshot IS NULL AND g.key = 'comment'`,
+    )
+
+    const text = comments.rows.map((r) => r.value).join('\n')
+    expect(text).toContain('Titre read from the plate')
+    expect(text).toContain('unit: mg/mL (UCUM mg/mL)')
+  })
+
   it('names the person who saved each version', async () => {
     const authors = await migrator.query<{ author: string; message: string }>(
       `SELECT c.author, c.commit_message AS message FROM ${schema}.ducklake_snapshot_changes c

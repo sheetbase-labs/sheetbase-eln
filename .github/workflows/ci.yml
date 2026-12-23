@@ -679,11 +679,35 @@ jobs:
             || pnpm exec playwright install-deps chromium
       - name: Let the cache read the packages
         run: sudo chown -R "$(id -u):$(id -g)" ~/apt-debs
+      # The plugin journeys run a plugin's Python through the app. The runner
+      # that production uses needs Docker; this one speaks the same protocol
+      # as a child process (docs/operations/pipeline-python.md, "Without
+      # Docker"), which is enough to prove a plugin runs and answers.
+      - name: Start the Python runner for plugin journeys
+        run: |
+          python3 -m venv "$RUNNER_TEMP/runner-py"
+          "$RUNNER_TEMP/runner-py/bin/pip" install --quiet pandas
+          mkdir -p "$RUNNER_TEMP/runner-envs"
+          PIPELINE_PYTHON_RUNNER_TOKEN=ci-runner-token-0123456789abcdef0123456789 \
+          PIPELINE_PYTHON_WORKER="$PWD/docker/pipeline-python/worker.py" \
+          PIPELINE_PYTHON_BIN="$RUNNER_TEMP/runner-py/bin/python" \
+          PIPELINE_PYTHON_ENV_DIR="$RUNNER_TEMP/runner-envs" \
+          PIPELINE_PYTHON_RUNNER_HOST=127.0.0.1 \
+          PIPELINE_PYTHON_RUNNER_PORT=8080 \
+          nohup node scripts/pipeline-python-direct.mjs > "$RUNNER_TEMP/runner.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -fs http://127.0.0.1:8080/api/health/ready && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/runner.log"
+          exit 1
       - name: Browser journeys
         if: ${{ !matrix.signing }}
         env:
           E2E_SERVER: ${{ !matrix.dev && 'build' || '' }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: journey-timings.json
+          PIPELINE_PYTHON_RUNNER_URL: http://127.0.0.1:8080
+          PIPELINE_PYTHON_RUNNER_TOKEN: ci-runner-token-0123456789abcdef0123456789
         run: >-
           pnpm exec playwright test ${{ matrix.files || env.BUILT_APP_TESTS }}
           --project=browser --workers=3

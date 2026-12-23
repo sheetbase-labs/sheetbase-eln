@@ -294,6 +294,36 @@ export const plugins = {
     removeTitle: 'Remove {name}?',
     removeBody:
       'Its operations and analyses stop working straight away, and its code is deleted. A pipeline that uses one of its actions will fail until another action takes its place.',
+    removeSetupKept:
+      'What its setup added (record types, templates, term lists, workflows and pipelines) stays in your lab with all its data.',
+    setup: {
+      title: '{name}: setup',
+      intro:
+        'Version {version} brings record types, templates and more. Nothing is added until you press the button, and nothing you have is overwritten.',
+      apply: 'Add to my lab',
+      applying: 'Adding…',
+      later: 'Not now',
+      failed: 'The setup couldn’t be added. Try again.',
+      loadFailed: 'This plugin’s setup couldn’t be read.',
+      staysNote:
+        'Removing the plugin later leaves everything added here in place.',
+      review: 'Review setup',
+      statusNew: 'Setup to review',
+      statusChanged: 'Setup changed',
+      installTitle: 'It brings its own setup',
+      installBody:
+        'After you add the plugin you choose what to take. Nothing here is added by installing, and removing the plugin never takes it away.',
+      installCounts: {
+        create: '{count} new',
+        same: '{count} already match',
+        conflict: '{count} differ from yours',
+        pending: '{count} waiting to be published',
+        blocked: '{count} can’t be added',
+      },
+      installUpdate:
+        'Updating compares this version’s setup with your lab, so you see what changed.',
+      reviewAfter: 'Review its setup',
+    },
     removeConfirm: 'Remove plugin',
     removed: '{name} removed',
     enabled: '{name} switched on',

@@ -32,6 +32,16 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
 import { PluginDevLinkDialog } from '#/components/settings/plugin-dev-link-dialog'
 import { PluginLogsDialog } from '#/components/settings/plugin-logs-dialog'
+import { PluginSetupDialog } from '#/components/settings/plugin-setup-dialog'
+import type { PluginSetupTarget } from '#/components/settings/plugin-setup-dialog'
+import { PluginInstallSetup } from '#/components/settings/plugin-install-setup'
+import {
+  listPluginSetups,
+  pluginSetupQueryKey,
+  setupStateNeedsReview,
+} from '#/lib/plugin-setup'
+import type { PluginSetupInfo } from '#/lib/plugin-setup'
+import { SETUP_SECTIONS, labSetupPreviewSchema } from '#/lib/setup-file'
 import {
   PluginRuntimeDialog,
   environmentTone,
@@ -109,6 +119,7 @@ function usePluginActions({
 
   const refresh = async (): Promise<void> => {
     void queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
+    void queryClient.invalidateQueries({ queryKey: pluginSetupQueryKey })
     await queryClient.invalidateQueries({
       queryKey: extensionQueryKeys.extensions,
     })
@@ -171,13 +182,30 @@ function usePluginActions({
   return { toggle, togglePoint, remove, refresh }
 }
 
+function usePluginSetups(workspaceId: string, canManage: boolean) {
+  const [setupFor, setSetupFor] = useState<PluginSetupTarget | null>(null)
+
+  const setups = useQuery({
+    queryKey: [...pluginSetupQueryKey, workspaceId],
+    queryFn: () => listPluginSetups(client),
+    enabled: Boolean(workspaceId) && canManage,
+  })
+
+  const setupOf = (install: ExtensionWire) =>
+    setups.data?.find((setup) => setup.extensionId === install.id)
+
+  return { setupOf, setupFor, setSetupFor }
+}
+
 function RemovePluginDialog({
   removing,
+  hasSetup,
   pending,
   onClose,
   onConfirm,
 }: {
   removing: ExtensionWire | null
+  hasSetup: boolean
   pending: boolean
   onClose: () => void
   onConfirm: (install: ExtensionWire) => void
@@ -198,6 +226,7 @@ function RemovePluginDialog({
           </ConfirmDialogTitle>
           <ConfirmDialogDescription>
             {t('plugins.admin.removeBody')}
+            {hasSetup ? ` ${t('plugins.admin.removeSetupKept')}` : ''}
           </ConfirmDialogDescription>
         </ConfirmDialogHeader>
         <ConfirmDialogFooter>
@@ -213,6 +242,59 @@ function RemovePluginDialog({
         </ConfirmDialogFooter>
       </ConfirmDialogContent>
     </ConfirmDialog>
+  )
+}
+
+function PluginsList({
+  loading,
+  failed,
+  rows,
+  columns,
+}: {
+  loading: boolean
+  failed: boolean
+  rows: ExtensionWire[]
+  columns: RegistryColumn<ExtensionWire>[]
+}) {
+  if (loading) return <Skeleton className="h-32 w-full" />
+
+  if (failed) return <Notice tone="bad">{t('plugins.admin.loadError')}</Notice>
+
+  if (rows.length === 0) {
+    return (
+      <EmptyState
+        icon="plug"
+        title={t('plugins.admin.emptyTitle')}
+        description={t('plugins.admin.emptyBody')}
+      />
+    )
+  }
+
+  return (
+    <TableBox>
+      <RegistryGrid
+        label={t('plugins.admin.title')}
+        rows={rows}
+        columns={columns}
+        getRowId={(install) => install.id}
+        selectable={false}
+      />
+    </TableBox>
+  )
+}
+
+function OnlyAdmins() {
+  return (
+    <>
+      <SettingsHeader title={t('plugins.admin.title')} />
+      <div className="px-4 md:px-6">
+        <EmptyState
+          icon="lock"
+          title={t('plugins.admin.onlyAdmins')}
+          description={t('plugins.admin.onlyAdminsBody')}
+        />
+      </div>
+    </>
   )
 }
 
@@ -234,6 +316,11 @@ function Plugins() {
 
   const [logsFor, setLogsFor] = useState<ExtensionWire | null>(null)
 
+  const { setupOf, setupFor, setSetupFor } = usePluginSetups(
+    workspaceId,
+    canManage,
+  )
+
   const installs = useQuery({
     queryKey: [...extensionQueryKeys.extensions, 'admin', workspaceId],
     queryFn: () => listExtensions(client),
@@ -250,20 +337,7 @@ function Plugins() {
     onRemoved: () => setRemoving(null),
   })
 
-  if (!canManage) {
-    return (
-      <>
-        <SettingsHeader title={t('plugins.admin.title')} />
-        <div className="px-4 md:px-6">
-          <EmptyState
-            icon="lock"
-            title={t('plugins.admin.onlyAdmins')}
-            description={t('plugins.admin.onlyAdminsBody')}
-          />
-        </div>
-      </>
-    )
-  }
+  if (!canManage) return <OnlyAdmins />
 
   const rows = installs.data ?? []
 
@@ -271,6 +345,8 @@ function Plugins() {
     runtimeOf,
     connectionsOf,
     busy: toggle.isPending || togglePoint.isPending,
+    setupOf,
+    onSetup: (setup: PluginSetupInfo) => setSetupFor(setup),
     onConnections: setConnectionsFor,
     onSettings: setSettingsFor,
     onLogs: setLogsFor,
@@ -316,27 +392,12 @@ function Plugins() {
         }
       />
       <SettingsBody>
-        {installs.isLoading ? (
-          <Skeleton className="h-32 w-full" />
-        ) : installs.isError ? (
-          <Notice tone="bad">{t('plugins.admin.loadError')}</Notice>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            icon="plug"
-            title={t('plugins.admin.emptyTitle')}
-            description={t('plugins.admin.emptyBody')}
-          />
-        ) : (
-          <TableBox>
-            <RegistryGrid
-              label={t('plugins.admin.title')}
-              rows={rows}
-              columns={columns}
-              getRowId={(install) => install.id}
-              selectable={false}
-            />
-          </TableBox>
-        )}
+        <PluginsList
+          loading={installs.isLoading}
+          failed={installs.isError}
+          rows={rows}
+          columns={columns}
+        />
       </SettingsBody>
 
       {connectionsFor ? (
@@ -363,15 +424,20 @@ function Plugins() {
       <InstallDialog
         open={installOpen}
         onOpenChange={setInstallOpen}
-        onInstalled={(message) => {
+        onInstalled={(message, setup) => {
           toast(message)
           setInstallOpen(false)
           void refresh()
+
+          if (setup) setSetupFor(setup)
         }}
       />
 
+      <PluginSetupDialog target={setupFor} onClose={() => setSetupFor(null)} />
+
       <RemovePluginDialog
         removing={removing}
+        hasSetup={Boolean(removing && setupOf(removing))}
         pending={remove.isPending}
         onClose={() => setRemoving(null)}
         onConfirm={(install) => remove.mutate(install)}
@@ -383,6 +449,8 @@ function Plugins() {
 function pluginColumns({
   runtimeOf,
   connectionsOf,
+  setupOf,
+  onSetup,
   busy,
   onConnections,
   onSettings,
@@ -393,6 +461,8 @@ function pluginColumns({
 }: {
   runtimeOf: (install: ExtensionWire) => PluginRuntimeInfo | undefined
   connectionsOf: (install: ExtensionWire) => ConnectionWire[]
+  setupOf: (install: ExtensionWire) => PluginSetupInfo | undefined
+  onSetup: (setup: PluginSetupInfo) => void
   busy: boolean
   onConnections: (install: ExtensionWire) => void
   onSettings: (install: ExtensionWire) => void
@@ -450,6 +520,7 @@ function pluginColumns({
                     ).toLowerCase()}`}
               </Status>
             ) : null}
+            <PluginSetupChip setup={setupOf(install)} onSetup={onSetup} />
             {connectionsOf(install).some(connectionNeedsSetup) ? (
               <button type="button" onClick={() => onConnections(install)}>
                 <Status tone="warn">
@@ -544,6 +615,11 @@ function pluginColumns({
                 <DropdownMenuItem onClick={() => onLogs(install)}>
                   {t('plugins.admin.logs.button')}
                 </DropdownMenuItem>
+                {setupOf(install) ? (
+                  <DropdownMenuItem onClick={() => onSetup(setupOf(install)!)}>
+                    {t('plugins.admin.setup.review')}
+                  </DropdownMenuItem>
+                ) : null}
                 {connectionsOf(install).length > 0 ? (
                   <DropdownMenuItem onClick={() => onConnections(install)}>
                     {t('plugins.admin.connections.button')}
@@ -562,6 +638,26 @@ function pluginColumns({
       },
     },
   ]
+}
+
+function PluginSetupChip({
+  setup,
+  onSetup,
+}: {
+  setup: PluginSetupInfo | undefined
+  onSetup: (setup: PluginSetupInfo) => void
+}) {
+  if (!setup || !setupStateNeedsReview(setup.state)) return null
+
+  return (
+    <button type="button" onClick={() => onSetup(setup)}>
+      <Status tone="warn">
+        {setup.state === 'new'
+          ? t('plugins.admin.setup.statusNew')
+          : t('plugins.admin.setup.statusChanged')}
+      </Status>
+    </button>
+  )
 }
 
 type InstallStep =
@@ -601,12 +697,26 @@ const pluginCheckSchema = z.object({
   }),
   examples: z.number(),
   hasUi: z.boolean(),
+  setup: z
+    .object({
+      items: z.array(
+        z.object({
+          section: z.enum(SETUP_SECTIONS),
+          key: z.string(),
+          label: z.string(),
+        }),
+      ),
+      preview: labSetupPreviewSchema.nullable(),
+    })
+    .nullable(),
 }) satisfies z.ZodType<PluginCheckResult>
 
 async function sendPlugin(
   file: File,
   mode: 'check' | 'install',
-): Promise<{ plugin: PluginCheckResult } | { problems: string[] }> {
+): Promise<
+  { plugin: PluginCheckResult; extensionId?: string } | { problems: string[] }
+> {
   const response = await fetch(
     `/api/plugins/install?mode=${mode}${mode === 'install' ? '&acknowledge=1' : ''}`,
     {
@@ -638,11 +748,14 @@ async function sendPlugin(
   }
 
   const body = z
-    .object({ plugin: pluginCheckSchema })
+    .object({
+      plugin: pluginCheckSchema,
+      extension: z.object({ id: z.string() }).optional(),
+    })
     .safeParse(await response.json().catch(() => null))
 
   return body.success
-    ? { plugin: body.data.plugin }
+    ? { plugin: body.data.plugin, extensionId: body.data.extension?.id }
     : { problems: [t('plugins.admin.install.readFailed')] }
 }
 
@@ -653,7 +766,7 @@ function InstallDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onInstalled: (message: string) => void
+  onInstalled: (message: string, setup?: PluginSetupTarget) => void
 }) {
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
@@ -689,14 +802,15 @@ function InstallDialog({
 
       if ('problems' in result) throw new Error(result.problems[0])
 
-      return result.plugin
+      return result
     },
-    onSuccess: async (plugin) => {
+    onSuccess: async ({ plugin, extensionId }) => {
       reset()
       await queryClient.invalidateQueries({
         queryKey: extensionQueryKeys.extensions,
       })
       await queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
+      await queryClient.invalidateQueries({ queryKey: pluginSetupQueryKey })
       onInstalled(
         plugin.existing
           ? t('plugins.admin.install.updated', {
@@ -704,6 +818,13 @@ function InstallDialog({
               version: plugin.version,
             })
           : t('plugins.admin.install.added', { name: plugin.name }),
+        plugin.setup && extensionId
+          ? {
+              extensionId,
+              name: plugin.name,
+              version: plugin.version,
+            }
+          : undefined,
       )
     },
     onError: () => toast.error(t('plugins.admin.install.failed')),
@@ -767,6 +888,7 @@ function InstallDialog({
               <PluginPackageSummary plugin={plugin} />
               <PluginPermissions plugin={plugin} />
               <PluginContributions adds={plugin.adds} />
+              <PluginInstallSetup plugin={plugin} />
               <p className="text-caption text-fg-faint">
                 {t('plugins.admin.install.files', {
                   count: plugin.fileCount,

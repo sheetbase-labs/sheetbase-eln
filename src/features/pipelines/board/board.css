@@ -1,7 +1,8 @@
 /*
  * The Pipelines board's own CSS, copied from `PipeFinalStandard.dc.html` (the `.pb-*` rules)
- * and `ds/sheetbase/components/bundle.css` (`.seg`, `.code`, `.kind`, `.dl`, `.tmp`, `.check`),
- * so the editor draws the same shapes as the board. Source of truth:
+ * and `ds/sheetbase/components/bundle.css` (`.code`, `.kind`, `.dl`, `.tmp`, `.check`),
+ * so the editor draws the same shapes as the board. Its buttons, fields, switches, status marks and
+ * cards are the app's shared components; only layout and board-only marks live here. Source of truth:
  * /mnt/project-files/pipelines-system/board-html/. Change a value here only when the board changes.
  * The board's tokens map onto the app's: --text* -> --foreground / --muted-foreground / --faint-foreground,
  * --accent -> --primary (the app's --accent is a hover wash).
@@ -13,160 +14,6 @@
   --danger: var(--destructive);
   --accent-strong: var(--primary);
   --accent-strong-hover: var(--primary-hover);
-}
-
-/* bundle.css: .btn, .input, .select, .status and the .dot tones */
-.pb-scope .btn {
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius-md);
-  font: 500 13px var(--font-sans);
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  text-decoration: none;
-}
-.pb-scope .btn:hover {
-  background: var(--surface-hover);
-  text-decoration: none;
-  color: var(--text);
-}
-.pb-scope .btn-p {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-  color: var(--on-accent);
-}
-.pb-scope .btn-p:hover {
-  background: var(--accent-strong-hover);
-  color: var(--on-accent);
-}
-.pb-scope .btn-q {
-  border-color: transparent;
-  background: transparent;
-}
-.pb-scope .btn-danger {
-  color: var(--danger-text);
-}
-.pb-scope .btn-s {
-  height: 24px;
-  font-size: 12px;
-  padding: 0 8px;
-}
-.pb-scope .btn[disabled],
-.pb-scope .btn[aria-disabled='true'] {
-  background: var(--surface-disabled);
-  border-color: var(--border);
-  color: var(--text-faint);
-  cursor: default;
-}
-.pb-scope .btn.ib {
-  width: 28px;
-  padding: 0;
-  justify-content: center;
-  border-color: transparent;
-  background: transparent;
-}
-.pb-scope .btn.ib:hover {
-  background: var(--surface-hover);
-}
-.pb-scope .btn[aria-expanded='true'],
-.pb-scope .btn.pressed {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
-}
-.pb-scope .btn-p[aria-expanded='true'] {
-  background: var(--accent-strong-hover);
-}
-.pb-scope .btn:focus-visible,
-.pb-scope input:focus-visible,
-.pb-scope textarea:focus-visible,
-.pb-scope select:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.pb-scope .input,
-.pb-scope .select {
-  height: 30px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 0 8px;
-  font: 13px var(--font-sans);
-  color: var(--text);
-  background: var(--surface);
-}
-/* In a layer so a width class from the page (w-[150px]) still wins. */
-@layer components {
-  .pb-scope .input,
-  .pb-scope .select {
-    width: 100%;
-  }
-}
-.pb-scope textarea.input {
-  display: block;
-  height: auto;
-  min-height: 30px;
-  padding: 5px 8px;
-  line-height: 18px;
-  resize: none;
-  field-sizing: content;
-}
-.pb-scope .input[aria-invalid='true'] {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 1px var(--danger);
-}
-.pb-scope select.select {
-  cursor: pointer;
-  appearance: none;
-  padding-right: 24px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238a8f98' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-}
-.pb-scope .status {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-}
-.pb-scope .dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-right: 6px;
-  vertical-align: 1px;
-}
-.pb-scope .st-progress {
-  background: var(--primary);
-}
-.pb-scope .st-review {
-  background: var(--review);
-}
-.pb-scope .st-ok {
-  background: var(--success);
-}
-.pb-scope .st-warn {
-  background: var(--warning);
-}
-.pb-scope .st-bad {
-  background: var(--danger);
-}
-.pb-scope .st-draft {
-  background: var(--neutral-dot);
-}
-.pb-scope .st-stored {
-  background: var(--text-muted);
-}
-.pb-scope .st-none {
-  background: transparent;
-  border: 1px solid var(--neutral-dot);
-}
-.pb-scope .st-analysis {
-  background: var(--analysis);
 }
 
 .pb-scope .muted {
@@ -198,9 +45,6 @@
 }
 .pb-list {
   flex-shrink: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
   overflow: hidden;
 }
 .pb-head,
@@ -332,11 +176,6 @@
   column-gap: 10px;
   font-size: 12px;
 }
-.pb-calc .input,
-.pb-calc .select {
-  height: 28px;
-  font-size: 12px;
-}
 .pb-calc .frow > label {
   color: var(--text-muted);
 }
@@ -411,9 +250,6 @@
   padding: 6px 10px 6px 40px;
   border-bottom: 1px solid var(--border-subtle);
 }
-.pb-add .btn {
-  gap: 6px;
-}
 .pb-foot {
   font-size: 12px;
   line-height: 18px;
@@ -431,34 +267,6 @@
   padding: 6px 8px 4px;
   border-top: 1px solid var(--border-subtle);
   margin-top: 4px;
-}
-
-/* bundle.css: .seg */
-.pb-scope .seg {
-  display: inline-flex;
-  padding: 2px;
-  gap: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-}
-.pb-scope .seg button {
-  height: 24px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  font: 500 12px var(--font-sans);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.pb-scope .seg button.on {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 0 0 1px var(--border);
 }
 
 /* bundle.css: .code, with the board's .pb-calc overrides */
@@ -515,15 +323,6 @@
   gap: 20px;
   overflow: auto;
 }
-.pb-scope section > h3,
-.pb-scope h3 {
-  font-weight: 600;
-}
-.pb-insp h3 {
-  font-size: 12px;
-  font-weight: 600;
-  margin: 0 0 6px;
-}
 .pb-scope .kind {
   font: 500 10px var(--font-mono);
   letter-spacing: 0.02em;
@@ -572,8 +371,6 @@
   flex-direction: column;
   gap: 0;
   font-size: 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
   overflow: hidden;
 }
 .pb-io > div {

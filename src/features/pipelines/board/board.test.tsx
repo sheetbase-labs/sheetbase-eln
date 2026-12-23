@@ -45,9 +45,10 @@ describe('board components', () => {
 
     expect(html).toContain('class="pb-blk pb-sel"')
     expect(html).toContain('class="pb-row"')
-    expect(html).toContain('class="dot st-ok"')
-    expect(html).toContain('class="seg"')
-    expect(html).toContain('btn btn-p btn-s')
+    expect(html).toContain('data-slot="status"')
+    expect(html).toContain('text-success')
+    expect(html).toContain('data-tabs="segment"')
+    expect(html).toMatch(/data-size="sm" data-variant="primary"/)
     expect(html).toContain('class="me"')
   })
 })

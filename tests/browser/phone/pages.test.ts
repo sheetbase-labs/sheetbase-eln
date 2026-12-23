@@ -1,7 +1,12 @@
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
-import { signIn, waitForHydration, withAdminDb } from '../journeys/helpers'
+import {
+  signIn,
+  waitForHydration,
+  waitForSettled,
+  withAdminDb,
+} from '../journeys/helpers'
 import {
   KEYBOARD_PX,
   PHONE,
@@ -83,7 +88,7 @@ async function openPage(page: Page, path: string) {
     .first()
     .waitFor({ state: 'detached', timeout: 10_000 })
     .catch(() => undefined)
-  await page.waitForTimeout(800)
+  await waitForSettled(page, { maxMs: 800 })
 }
 
 async function underSystemBars(page: Page): Promise<string[]> {

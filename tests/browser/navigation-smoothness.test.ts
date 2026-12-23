@@ -1,7 +1,7 @@
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
-import { open, signIn } from './journeys/helpers'
+import { open, signIn, waitForSettled } from './journeys/helpers'
 
 test.setTimeout(120_000)
 
@@ -91,7 +91,7 @@ for (const list of LISTS) {
 
     leave()
     await open(page, list)
-    await page.waitForTimeout(1500)
+    await waitForSettled(page, { maxMs: 1500 })
 
     const hrefs = await paneLinks(page).evaluateAll((anchors) => {
       const shown = anchors.filter(
@@ -119,7 +119,7 @@ for (const list of LISTS) {
       if (href === list) continue
       leave()
       await open(page, list)
-      await page.waitForTimeout(800)
+      await waitForSettled(page, { maxMs: 800 })
 
       await page.keyboard.press('Escape')
       await page.evaluate(() => {
@@ -129,7 +129,7 @@ for (const list of LISTS) {
 
       if (!(await link.isVisible())) continue
       await link.click({ timeout: 10_000 })
-      await page.waitForTimeout(1200)
+      await waitForSettled(page, { maxMs: 1200 })
 
       const stillHere = await page
         .evaluate(() => document.documentElement.dataset.stillHere === 'yes')

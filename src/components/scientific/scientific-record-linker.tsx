@@ -39,6 +39,7 @@ import {
   rulesForLinkType,
 } from '#/lib/model-relationships'
 import type { ModelRelationshipRule } from '#/lib/model-relationships'
+import { Card } from '#/components/ui/card'
 
 export interface ScientificRecordLinkerProps {
   sourceRecordId: string
@@ -84,7 +85,7 @@ function isLinkerKindAllowed(
 
 function LinkFailureNotice({ error }: { error: Error }) {
   return (
-    <p role="alert" className="px-2 py-1 text-xs text-danger">
+    <p role="alert" className="px-2 py-1 text-caption text-danger">
       {linkFailureMessage(error)}
     </p>
   )
@@ -163,7 +164,7 @@ function LinkerRestrictionNote({
   notAccepted: string
 }) {
   return (
-    <p className="px-2 text-[0.65rem] text-muted-foreground">
+    <p className="px-2 text-micro text-fg-muted">
       {t('notebook.scientificRecordLinker.accepts', {
         kinds: accepted || t('notebook.scientificRecordLinker.noKinds'),
       })}
@@ -187,7 +188,7 @@ function LinkerMaximumNote({
   kind: ScientificRecordKind
 }) {
   return (
-    <p className="px-2 text-[0.65rem] text-muted-foreground">
+    <p className="px-2 text-micro text-fg-muted">
       {t('notebook.scientificRecordLinker.maximumReached', {
         count,
         maxLinks,
@@ -292,7 +293,7 @@ export function ScientificRecordLinker({
           type="button"
           variant="quiet"
           size="sm"
-          className="text-muted-foreground"
+          className="text-fg-muted"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls={open ? pickerId : undefined}
@@ -303,10 +304,7 @@ export function ScientificRecordLinker({
       </div>
 
       {open && (
-        <div
-          id={pickerId}
-          className="space-y-2 rounded-md border bg-popover p-2"
-        >
+        <Card id={pickerId} padding="none" className="space-y-2 p-2">
           <Tabs
             mode="state"
             variant="segment"
@@ -365,7 +363,7 @@ export function ScientificRecordLinker({
           {linkMutation.isError ? (
             <LinkFailureNotice error={linkMutation.error} />
           ) : null}
-        </div>
+        </Card>
       )}
 
       {!hideSummaries && scientificLinks.length > 0 ? (
@@ -383,7 +381,7 @@ export function ScientificRecordLinker({
             ) : (
               <p
                 key={link.id}
-                className="text-xs text-muted-foreground"
+                className="text-caption text-fg-muted"
                 title={t('notebook.scientificRecordLinker.title')}
               >
                 {t(

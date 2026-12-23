@@ -10,7 +10,7 @@ import { Icon } from '#/components/icons'
 import { uploadProjectFile } from '#/lib/file-attach'
 import { FILE_MODEL_KEY } from '#/lib/file-field'
 import { Checkbox } from '#/components/ui/checkbox'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import {
   fieldEditorPresentation,
@@ -218,7 +218,7 @@ function CheckboxField({
 }) {
   return (
     <div
-      className={`flex items-center gap-2 text-xs ${showLabel ? '' : 'justify-end'}`}
+      className={`flex items-center gap-2 text-caption ${showLabel ? '' : 'justify-end'}`}
     >
       <Checkbox
         checked={value === true}
@@ -244,11 +244,13 @@ function CategorySelectField({
   showLabel: boolean
 }) {
   return (
-    <label className="text-xs text-fg-muted">
-      {showLabel ? definition.label : null}
-      {showLabel && !definition.nullable ? ' *' : ''}
+    <Field
+      label={showLabel ? definition.label : null}
+      required={showLabel && !definition.nullable}
+      className={showLabel ? undefined : 'gap-0'}
+    >
       <Select
-        className={`${showLabel ? 'mt-1' : ''} h-8 text-xs`}
+        className="h-8 text-caption"
         value={String(value)}
         onChange={(event) => onChange(event.target.value)}
         aria-label={definition.label}
@@ -262,7 +264,7 @@ function CategorySelectField({
           </option>
         ))}
       </Select>
-    </label>
+    </Field>
   )
 }
 
@@ -280,7 +282,7 @@ function PersonField({
   const people = usePeopleOptions(true)
 
   return (
-    <div className="text-xs text-fg-muted">
+    <div className="text-caption text-fg-muted">
       {showLabel ? definition.label : null}
       {showLabel && !definition.nullable ? ' *' : ''}
       <PickerSelect
@@ -318,11 +320,13 @@ function TextField({
   placeholder?: string
 }) {
   return (
-    <label className="text-xs text-fg-muted">
-      {showLabel ? definition.label : null}
-      {showLabel && !definition.nullable ? ' *' : ''}
+    <Field
+      label={showLabel ? definition.label : null}
+      required={showLabel && !definition.nullable}
+      className={showLabel ? undefined : 'gap-0'}
+    >
       <Input
-        className={`${showLabel ? 'mt-1' : ''} h-8 text-xs`}
+        className="h-8 text-caption"
         type={presentation.inputType ?? 'text'}
         step={presentation.step}
         value={String(value)}
@@ -332,11 +336,9 @@ function TextField({
         required={!definition.nullable}
       />
       {showLabel && definition.description ? (
-        <span className="mt-1 block text-[0.65rem]">
-          {definition.description}
-        </span>
+        <span className="block text-micro">{definition.description}</span>
       ) : null}
-    </label>
+    </Field>
   )
 }
 
@@ -495,9 +497,9 @@ function ModelReferencePicker({
 
   if (!targetModelKey) {
     return (
-      <div className="text-xs text-fg-muted">
+      <div className="text-caption text-fg-muted">
         {showLabel ? label : null}
-        <span className="mt-1 block text-[0.65rem] text-danger-text">
+        <span className="mt-1 block text-micro text-danger-text">
           {t('notebook.modelFieldInput.referenceTargetIsNot')}
         </span>
       </div>
@@ -511,9 +513,9 @@ function ModelReferencePicker({
 
   if (!targetAllowed) {
     return (
-      <div className="text-xs text-fg-muted">
+      <div className="text-caption text-fg-muted">
         {showLabel ? label : null}
-        <span className="mt-1 block text-[0.65rem] text-danger-text">
+        <span className="mt-1 block text-micro text-danger-text">
           {t('notebook.modelFieldInput.sourcemodelkeyDoesNotAccept', {
             sourceModelKey,
             targetModelKey,
@@ -646,7 +648,7 @@ function ReferenceRow({
   onSelect: (id: string, option: PickerOption | null) => void
 }) {
   return (
-    <div className="text-xs text-fg-muted">
+    <div className="text-caption text-fg-muted">
       {showLabel ? (
         <span className="font-medium">
           {label}
@@ -694,15 +696,15 @@ function ReferenceRow({
           }}
         />
         {upload?.error ? (
-          <span role="alert" className="block text-[0.65rem] text-danger-text">
+          <span role="alert" className="block text-micro text-danger-text">
             {upload.error}
           </span>
         ) : null}
-        <span className="block text-[0.65rem]">
+        <span className="block text-micro">
           {t('notebook.modelFieldInput.searchByIdOr')}
         </span>
         {showLabel && description ? (
-          <span className="block text-[0.65rem]">{description}</span>
+          <span className="block text-micro">{description}</span>
         ) : null}
       </div>
     </div>
@@ -762,7 +764,7 @@ function ReferenceStateLine({
   switch (state.kind) {
     case 'empty':
       return (
-        <span className="block text-[0.65rem]">
+        <span className="block text-micro">
           {targetModelKey === FILE_MODEL_KEY
             ? t('notebook.modelFieldInput.noFileYet')
             : nullable
@@ -772,25 +774,25 @@ function ReferenceStateLine({
       )
     case 'invalid':
       return (
-        <span role="alert" className="block text-[0.65rem] text-danger-text">
+        <span role="alert" className="block text-micro text-danger-text">
           {state.message}
         </span>
       )
     case 'resolving':
       return (
-        <span className="block text-[0.65rem]">
+        <span className="block text-micro">
           {t('notebook.modelFieldInput.resolvingRecord')}
         </span>
       )
     case 'present':
       return state.snapshot ? (
-        <span className="block truncate text-[0.65rem] font-medium text-fg">
+        <span className="block truncate text-micro font-medium text-fg">
           {formatRecordReferenceLabel(state.snapshot)}
         </span>
       ) : null
     case 'archived':
       return (
-        <span className="block text-[0.65rem]">
+        <span className="block text-micro">
           {t('notebook.modelFieldInput.recordreferencelabelArchivedTheLink', {
             recordReferenceLabel: formatRecordReferenceLabel(state.snapshot),
           })}
@@ -798,7 +800,7 @@ function ReferenceStateLine({
       )
     case 'invalid-model':
       return (
-        <span role="alert" className="block text-[0.65rem] text-danger-text">
+        <span role="alert" className="block text-micro text-danger-text">
           {t('notebook.modelFieldInput.wrongModel', {
             modelKey: state.snapshot.modelKey,
             targetModelKey,
@@ -807,7 +809,7 @@ function ReferenceStateLine({
       )
     case 'missing':
       return (
-        <span role="alert" className="block text-[0.65rem] text-danger-text">
+        <span role="alert" className="block text-micro text-danger-text">
           {t('notebook.modelFieldInput.missingRecord')}
         </span>
       )

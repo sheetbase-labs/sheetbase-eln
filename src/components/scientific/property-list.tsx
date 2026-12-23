@@ -50,13 +50,13 @@ function Property({
         !stacked && 'min-h-6 grid-cols-[6.5rem_minmax(0,1fr)] items-center',
       )}
     >
-      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dt className="text-caption text-fg-muted">{label}</dt>
       <dd
         className={cn(
-          'min-w-0 text-xs font-medium text-fg',
+          'min-w-0 text-caption font-medium text-fg',
           stacked || wrap ? 'break-words' : 'truncate',
           mono && 'font-mono tabular-nums',
-          stacked && mono && 'text-[0.6875rem] leading-4 tracking-[-0.015em]',
+          stacked && mono && 'leading-4 tracking-[-0.015em]',
         )}
       >
         {stacked && mono ? <CodeValue>{children}</CodeValue> : children}

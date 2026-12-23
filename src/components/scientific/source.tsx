@@ -30,13 +30,13 @@ export function Source({ kind, title, className }: SourceProps) {
       data-slot="source"
       title={title ?? SOURCE_LABEL[kind]}
       className={cn(
-        'inline-flex items-center gap-1 text-[10px] leading-[14px] whitespace-nowrap text-muted-foreground',
+        'inline-flex items-center gap-1 leading-[14px] whitespace-nowrap text-fg-muted',
         kind === 'local' && 'text-link',
         className,
       )}
     >
       <Icon name={SOURCE_ICON[kind]} size={10} />
-      {SOURCE_LABEL[kind]}
+      <span className="text-micro">{SOURCE_LABEL[kind]}</span>
     </span>
   )
 }

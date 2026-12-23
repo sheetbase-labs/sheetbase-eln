@@ -102,7 +102,7 @@ export function RecordPicker({
         {error ? (
           <div
             role="alert"
-            className="flex items-start gap-2 px-3 py-4 text-sm text-danger-text"
+            className="flex items-start gap-2 px-3 py-4 text-body text-danger-text"
           >
             <Icon
               name="warn"
@@ -159,7 +159,7 @@ export function RecordPicker({
         ) : null}
 
         {!error && !loading && results.length === 0 ? (
-          <p className="px-3 py-3 text-xs text-fg-muted">
+          <p className="px-3 py-3 text-caption text-fg-muted">
             {t('notebook.recordPicker.identifiersLookLike')}
             <code className="font-mono">
               {t('notebook.recordPicker.identifierExample', { prefix })}
@@ -206,16 +206,16 @@ function RecordPickerItem({
       <div className="flex w-full items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs text-fg-muted">
+            <span className="font-mono text-caption text-fg-muted">
               {record.identifier}
             </span>
             {archived ? (
-              <span className="text-xs text-fg-muted">
+              <span className="text-caption text-fg-muted">
                 {t('notebook.recordPicker.heading')}
               </span>
             ) : null}
           </div>
-          <p className="truncate text-sm font-medium">{record.title}</p>
+          <p className="truncate text-body font-medium">{record.title}</p>
         </div>
         <StatusBadge
           status={record.status}

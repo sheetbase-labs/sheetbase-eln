@@ -25,7 +25,7 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 import { filterPickerOptions } from './entity-picker-filter'
-import { Checkbox } from '#/components/ui/checkbox'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 import { Card } from '#/components/ui/card'
 
 function articleFor(noun: string): string {
@@ -117,17 +117,19 @@ function ValueList({
       ) : null}
       <div className="max-h-[260px] overflow-auto p-1">
         {shown.map(([v, n]) => (
-          <label
+          <ChoiceCheckbox
             key={v}
-            className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-body hover:bg-surface-hover max-md:min-h-11"
-          >
-            <Checkbox
-              checked={chosen.has(v)}
-              onCheckedChange={() => onToggle(v)}
-            />
-            <span className="min-w-0 flex-1 truncate">{v}</span>
-            <span className="num text-label text-fg-muted">{n}</span>
-          </label>
+            variant="plain"
+            className="min-h-8 items-center rounded-md px-2 hover:bg-surface-hover max-md:min-h-11 [&>span]:flex-1"
+            checked={chosen.has(v)}
+            onCheckedChange={() => onToggle(v)}
+            title={
+              <span className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate">{v}</span>
+                <span className="num text-label text-fg-muted">{n}</span>
+              </span>
+            }
+          />
         ))}
         {!shown.length ? (
           <p className="m-0 px-2 py-3 text-label text-fg-muted">

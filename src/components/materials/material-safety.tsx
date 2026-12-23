@@ -40,7 +40,6 @@ import { cn } from '#/lib/utils'
 import { GhsPictogram } from './ghs-pictogram'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { ChoiceCheckbox } from '#/components/ui/choice'
-import { Checkbox } from '#/components/ui/checkbox'
 import { InspectorSection } from '#/components/ui/layout'
 
 export function HazardPictograms({
@@ -363,25 +362,28 @@ function PictogramPicker({
         const checked = pictograms.includes(code)
 
         return (
-          <label
+          <ChoiceCheckbox
             key={code}
             className={cn(
-              'flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-label',
-              checked ? 'border-ring bg-surface-hover' : 'border-border',
+              'items-center px-2 py-1.5',
+              checked && 'bg-surface-hover',
             )}
-          >
-            <Checkbox
-              checked={checked}
-              onCheckedChange={(next) =>
-                onChange((current) =>
-                  next ? [...current, code] : current.filter((c) => c !== code),
-                )
-              }
-              aria-label={pictogramName(code)}
-            />
-            <GhsPictogram code={code} size={28} decorative />
-            <span className="min-w-0 leading-tight">{pictogramName(code)}</span>
-          </label>
+            checked={checked}
+            onCheckedChange={(next) =>
+              onChange((current) =>
+                next ? [...current, code] : current.filter((c) => c !== code),
+              )
+            }
+            aria-label={pictogramName(code)}
+            title={
+              <span className="flex items-center gap-2 font-normal">
+                <GhsPictogram code={code} size={28} decorative />
+                <span className="min-w-0 leading-tight">
+                  {pictogramName(code)}
+                </span>
+              </span>
+            }
+          />
         )
       })}
     </div>

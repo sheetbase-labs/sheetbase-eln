@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { Slider } from '#/components/ui/slider'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { Avatar } from '#/components/ui/avatar'
@@ -203,6 +204,7 @@ function PhotoCropDialog({
   } | null>(null)
 
   const [zoom, setZoom] = useState(1)
+  const zoomId = useId()
   const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 })
   const [saving, setSaving] = useState(false)
   const drag = useRef<{ pointer: number; x: number; y: number } | null>(null)
@@ -300,26 +302,27 @@ function PhotoCropDialog({
               className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] ring-1 ring-white/70"
             />
           </div>
-          <label className="flex w-full max-w-[280px] items-center gap-2.5 text-fg-muted">
+          <div className="flex w-full max-w-[280px] items-center gap-2.5 text-fg-muted">
             <Icon name="minus" size={14} />
-            <input
-              type="range"
-              aria-label={t('settings.profile.photo.zoom')}
-              className="min-w-0 flex-1 accent-[var(--primary)]"
+            <span id={zoomId} className="sr-only">
+              {t('settings.profile.photo.zoom')}
+            </span>
+            <Slider
+              aria-labelledby={zoomId}
+              className="min-w-0 flex-1"
               min={1}
               max={MAX_ZOOM}
               step={0.01}
               value={zoom}
               disabled={!natural}
-              onChange={(event) => {
-                const next = Number(event.target.value)
+              onValueChange={(next) => {
                 setZoom(next)
 
                 if (natural) setOffset(clampOffset(offset, natural, next))
               }}
             />
             <Icon name="plus" size={14} />
-          </label>
+          </div>
         </DialogBody>
         <DialogFooter>
           <Button onClick={onClose}>{t('common.actions.cancel')}</Button>

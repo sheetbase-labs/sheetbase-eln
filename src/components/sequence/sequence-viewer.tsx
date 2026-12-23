@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { Slider } from '#/components/ui/slider'
+import { useId, useMemo, useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { copyText } from '#/components/ui/copy-button'
@@ -490,6 +491,8 @@ function RangeControls({
   onMove: (start: number) => void
   onReset: () => void
 }) {
+  const scrollId = useId()
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
@@ -507,15 +510,17 @@ function RangeControls({
       <Button size="sm" onClick={onReset} disabled={span === length}>
         {t('sequences.viewer.zoomReset')}
       </Button>
-      <input
-        type="range"
-        aria-label={t('sequences.viewer.scroll')}
-        className="min-w-32 flex-1 accent-[var(--primary)]"
+      <span id={scrollId} className="sr-only">
+        {t('sequences.viewer.scroll')}
+      </span>
+      <Slider
+        aria-labelledby={scrollId}
+        className="min-w-32 flex-1"
         min={1}
-        max={Math.max(1, length - span + 1)}
+        max={Math.max(2, length - span + 1)}
         value={from}
         disabled={span >= length}
-        onChange={(e) => onMove(Number(e.target.value))}
+        onValueChange={onMove}
       />
       <span className="num text-label text-fg-muted">
         {t('sequences.viewer.range', {

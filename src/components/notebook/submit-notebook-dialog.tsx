@@ -15,7 +15,7 @@ import { z } from 'zod'
 
 import { Select } from '#/components/ui/select'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 import { Person } from '#/components/ui/person'
 import { Field, Input } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
@@ -868,54 +868,56 @@ export function SubmitNotebookDialog(
               {t('notebook.submitNotebookDialog.reviewers')}
             </legend>
             {shownReviewers.map((member) => (
-              <label
+              <ChoiceCheckbox
                 key={member.userId}
-                className="flex items-center gap-2 text-prose"
-              >
-                <Checkbox
-                  disabled={
-                    submit.isPending ||
-                    (!canReview(member.userId) &&
-                      !selectedReviewers.has(member.userId))
-                  }
-                  checked={selectedReviewers.has(member.userId)}
-                  onCheckedChange={() => toggleReviewer(member.userId)}
-                />
-                <Person
-                  userId={member.userId}
-                  name={reviewerOptionLabel(
-                    {
-                      ...member,
-                      role:
-                        new Map(Object.entries(WORKSPACE_ROLE_LABELS)).get(
-                          member.role,
-                        ) ?? member.role,
-                      name: reviewerNames[member.userId],
-                    },
-                    reviewerUserId,
-                  )}
-                />
-                {(() => {
-                  const away = absenceOf(absences.data ?? [], member.userId)
+                variant="plain"
+                className="items-center text-prose"
+                disabled={
+                  submit.isPending ||
+                  (!canReview(member.userId) &&
+                    !selectedReviewers.has(member.userId))
+                }
+                checked={selectedReviewers.has(member.userId)}
+                onCheckedChange={() => toggleReviewer(member.userId)}
+                title={
+                  <span className="flex items-center gap-2">
+                    <Person
+                      userId={member.userId}
+                      name={reviewerOptionLabel(
+                        {
+                          ...member,
+                          role:
+                            new Map(Object.entries(WORKSPACE_ROLE_LABELS)).get(
+                              member.role,
+                            ) ?? member.role,
+                          name: reviewerNames[member.userId],
+                        },
+                        reviewerUserId,
+                      )}
+                    />
+                    {(() => {
+                      const away = absenceOf(absences.data ?? [], member.userId)
 
-                  if (!away || absenceState(away) !== 'away') return null
-                  const date = formatDate(away.endsOn, { year: false })
+                      if (!away || absenceState(away) !== 'away') return null
+                      const date = formatDate(away.endsOn, { year: false })
 
-                  return (
-                    <span className="text-fg-muted">
-                      {' · '}
-                      {away.delegateUserId
-                        ? t('people.away.badgeCovered', {
-                            date,
-                            name:
-                              reviewerNames[away.delegateUserId] ??
-                              away.delegateUserId.slice(0, 8),
-                          })
-                        : t('people.away.badge', { date })}
-                    </span>
-                  )
-                })()}
-              </label>
+                      return (
+                        <span className="text-fg-muted">
+                          {' · '}
+                          {away.delegateUserId
+                            ? t('people.away.badgeCovered', {
+                                date,
+                                name:
+                                  reviewerNames[away.delegateUserId] ??
+                                  away.delegateUserId.slice(0, 8),
+                              })
+                            : t('people.away.badge', { date })}
+                        </span>
+                      )
+                    })()}
+                  </span>
+                }
+              />
             ))}
           </fieldset>
 

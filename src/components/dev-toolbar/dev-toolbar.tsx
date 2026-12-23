@@ -1,5 +1,6 @@
 'use client'
 
+import { ChoiceCheckbox } from '#/components/ui/choice'
 import * as React from 'react'
 import { useRouter } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
@@ -213,25 +214,16 @@ function FlagsPanel({
 
           return (
             <li key={flag.key}>
-              <label className="flex items-start gap-2 text-body">
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={(event) =>
-                    setDevFlag(
-                      flag.key,
-                      event.target.checked ? undefined : false,
-                    )
-                  }
-                  className="mt-0.5 size-3.5 accent-[var(--primary)]"
-                />
-                <span className="flex flex-col">
-                  {flag.label}
-                  <span className="text-caption text-fg-muted">
-                    {flag.hint}
-                  </span>
-                </span>
-              </label>
+              <ChoiceCheckbox
+                variant="plain"
+                checked={on}
+                onCheckedChange={(next) =>
+                  setDevFlag(flag.key, next ? undefined : false)
+                }
+                title={flag.label}
+              >
+                {flag.hint}
+              </ChoiceCheckbox>
             </li>
           )
         })}

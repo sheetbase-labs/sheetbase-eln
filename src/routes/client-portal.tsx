@@ -377,7 +377,7 @@ function PortalProjectPanel({ project }: { project: ClientPortalProject }) {
               description={t('projects.clientPortal.noRecords.body')}
             />
           )}
-          <Muted className="text-[12px]">
+          <Muted className="text-caption">
             {t('projects.clientPortal.pdfNote')}
           </Muted>
         </Section>
@@ -760,7 +760,7 @@ function PortalHeader({
 }) {
   return (
     <header className="flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
-      <div className="flex items-center gap-2 font-heading text-[15px] font-semibold md:w-[260px]">
+      <div className="flex items-center gap-2 font-heading text-heading md:w-[260px]">
         <PortalMark />
         {t('projects.clientPortal.brand')}{' '}
         {/* The portal is a standalone viewer route with no `PageHeader`, so
@@ -803,7 +803,7 @@ function PortalHeader({
         aria-label={t('projects.clientPortal.account', {
           name: userName,
         })}
-        className="flex size-7 items-center justify-center rounded-full bg-review-wash text-[11px] font-semibold"
+        className="flex size-7 items-center justify-center rounded-full bg-review-wash text-caption font-semibold"
       >
         {initials}
       </span>

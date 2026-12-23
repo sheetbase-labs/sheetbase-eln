@@ -234,7 +234,7 @@ export function SignInSurface({
         className="flex flex-1 flex-col items-center px-4 pb-8 pt-[12vh] max-md:pt-8"
       >
         <div className="flex w-full max-w-[400px] flex-col gap-5">
-          <div className="flex items-center gap-2 font-heading text-[16px] font-semibold">
+          <div className="flex items-center gap-2 text-doc">
             <LabLogo height={26} />
             {t('settings.signIn.sheetbase')}
           </div>
@@ -243,9 +243,7 @@ export function SignInSurface({
               <span className="text-label text-fg-muted">
                 {t('settings.signIn.sheetbase')}
               </span>
-              <h1 className="text-title max-md:text-[18px] max-md:leading-6">
-                {title}
-              </h1>
+              <h1 className="text-title max-md:text-section">{title}</h1>
             </div>
 
             {actions.ssoError || message ? (

@@ -31,6 +31,7 @@ import {
 } from '#/components/ui/dialog'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
+import { PluginDevLinkDialog } from '#/components/settings/plugin-dev-link-dialog'
 import { PluginLogsDialog } from '#/components/settings/plugin-logs-dialog'
 import {
   PluginRuntimeDialog,
@@ -221,6 +222,7 @@ function Plugins() {
     context.workspace?.role === 'owner' || context.workspace?.role === 'admin'
 
   const [installOpen, setInstallOpen] = useState(false)
+  const [devLinkOpen, setDevLinkOpen] = useState(false)
   const [removing, setRemoving] = useState<ExtensionWire | null>(null)
   const [settingsFor, setSettingsFor] = useState<ExtensionWire | null>(null)
 
@@ -281,9 +283,18 @@ function Plugins() {
         title={t('plugins.admin.title')}
         count={installs.data ? rows.length : undefined}
         actions={
-          <Button type="button" onClick={() => setInstallOpen(true)}>
-            {t('plugins.admin.add')}
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setDevLinkOpen(true)}
+            >
+              {t('plugins.admin.devLink.button')}
+            </Button>
+            <Button type="button" onClick={() => setInstallOpen(true)}>
+              {t('plugins.admin.add')}
+            </Button>
+          </>
         }
       />
       <SettingsBody>
@@ -317,6 +328,8 @@ function Plugins() {
           onClose={() => setConnectionsFor(null)}
         />
       ) : null}
+
+      <PluginDevLinkDialog open={devLinkOpen} onOpenChange={setDevLinkOpen} />
 
       <PluginLogsDialog target={logsFor} onClose={() => setLogsFor(null)} />
 

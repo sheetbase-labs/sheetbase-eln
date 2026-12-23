@@ -32,6 +32,7 @@ export const VALID_SCOPES = [
   'admin:write',
   'people:read',
   'people:write',
+  'plugins:dev',
 ] as const
 
 export type Scope = (typeof VALID_SCOPES)[number]
@@ -148,6 +149,13 @@ export const SCOPE_GROUPS: ReadonlyArray<{
     effective: true,
     personalOnly: true,
     scopes: ['people:read', 'people:write'],
+  },
+  {
+    title: t('settings.apiScopes.pluginsDev'),
+    description: t('settings.apiScopes.pluginsDevDescription'),
+    effective: true,
+    personalOnly: true,
+    scopes: ['plugins:dev'],
   },
 ]
 

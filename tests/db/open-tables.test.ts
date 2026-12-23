@@ -377,6 +377,35 @@ describe('readable, live and Iceberg tables', () => {
     expect(comments.rows[0].value).toMatch(/LIVE working copy/)
   })
 
+  it('keeps archived records and says which are archived', async () => {
+    const experiments = async () =>
+      (
+        await migrator.query<{
+          row_count: string
+          columns: Array<{ name: string }>
+        }>(
+          `SELECT row_count, columns FROM api.lake_tables WHERE workspace_id=$1 AND table_name='experiments'`,
+          [WS],
+        )
+      ).rows[0]
+
+    const before = await experiments()
+    expect(before.columns.map((c) => c.name)).toContain('archived_at')
+
+    await migrator.query(
+      `UPDATE api.records SET archived_at = now() WHERE workspace_id=$1 AND identifier='EXP-LK1'`,
+      [WS],
+    )
+    expect((await run()).written).toBe(1)
+    expect((await experiments()).row_count).toBe(before.row_count)
+
+    await migrator.query(
+      `UPDATE api.records SET archived_at = NULL WHERE workspace_id=$1 AND identifier='EXP-LK1'`,
+      [WS],
+    )
+    expect((await run()).written).toBe(1)
+  })
+
   it('writes what a field means onto its lake column', async () => {
     await migrator.query(
       `ALTER TABLE api.dataset_schema_version_fields DISABLE TRIGGER USER`,

@@ -28,6 +28,23 @@ the catalogue. Files are served by the app itself at `/api/lake/files/…`, so
 nothing is Railway-only: with S3 or MinIO configured as the file store the
 Parquet files live there, otherwise in Postgres like other files.
 
+## Archived records
+
+Archiving a record is not deleting it, so archived records stay in the model
+tables and older analyses that refer to them keep working. Every model table
+has an `archived_at` column: empty for a current record, the time it was
+archived otherwise. To read current records only, filter on it:
+
+```sql
+SELECT * FROM lab.main.samples WHERE archived_at IS NULL;
+```
+
+Archiving or restoring a record changes only that table, at the next pass
+(or at once with "Refresh now"). The column carries its description into
+Iceberg, DuckLake and Phlo as a column comment. Instruments cannot be
+archived, so theirs is always empty. When Sheetbase adds a column to a table
+(as `archived_at` was added), the Phlo loader adds it to Phlo's table too.
+
 ## What the tables are called
 
 A model view keeps its model's name (`samples`, `experiments`). A dataset is

@@ -85,3 +85,9 @@ reporting views (see [`../operations/data-access.md`](../operations/data-access.
 
 `lake.table.updated` and `lake.settings.updated`; see
 [`event-catalogue.md`](event-catalogue.md).
+
+## Archived records
+
+Model tables keep archived records. The `archived_at` column is empty for a
+current record and holds the archive time otherwise; filter
+`archived_at IS NULL` for current records only.

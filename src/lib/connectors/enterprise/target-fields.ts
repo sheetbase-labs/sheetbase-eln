@@ -1,16 +1,22 @@
+import { z } from 'zod'
+
 import type { DataClient } from '#/lib/data-client'
-import { listCanonicalDatasetSchemaVersionFields } from '#/lib/dataset-schema-definition-rpc'
+import {
+  datasetFieldCategoryOptionSchema,
+  listCanonicalDatasetSchemaVersionFields,
+} from '#/lib/dataset-schema-definition-rpc'
 import type { CanonicalDatasetSchemaField } from '#/lib/dataset-schema-definition-rpc'
 import type {
   ImportColumnMapping,
   ImportTargetField,
 } from '#/lib/import-mapping'
 
+const categoryOptions = z.object({
+  options: z.array(datasetFieldCategoryOptionSchema).optional(),
+})
+
 function targetField(field: CanonicalDatasetSchemaField): ImportTargetField {
-  const category =
-    field.category && typeof field.category === 'object'
-      ? field.category
-      : null
+  const category = categoryOptions.safeParse(field.category)
 
   return {
     id: field.field_id,
@@ -18,8 +24,8 @@ function targetField(field: CanonicalDatasetSchemaField): ImportTargetField {
     label: field.label,
     logicalType: field.logical_type,
     nullable: field.nullable,
-    unit: field.quantity?.storageUnit?.trim() || null,
-    options: (category?.options ?? [])
+    unit: field.quantity?.storageUnit.trim() || null,
+    options: (category.success ? (category.data.options ?? []) : [])
       .filter((option) => option.lifecycle === 'active')
       .map((option) => ({
         id: option.id,
@@ -61,6 +67,8 @@ export function withServerFields(
 
     const field = byId.get(mapping.field.id)
 
-    return field ? { ...mapping, field } : { source: mapping.source, kind: 'ignore' }
+    return field
+      ? { ...mapping, field }
+      : { source: mapping.source, kind: 'ignore' }
   })
 }

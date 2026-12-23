@@ -25,8 +25,9 @@ export async function lookUpRecordIdentifiers(
     (_, index) => identifiers.slice(index * CHUNK, (index + 1) * CHUNK),
   )
 
-  const lanes = Array.from({ length: Math.min(PARALLEL, chunks.length) }, (_, lane) =>
-    chunks.filter((_chunk, index) => index % PARALLEL === lane),
+  const lanes = Array.from(
+    { length: Math.min(PARALLEL, chunks.length) },
+    (_, lane) => chunks.filter((_chunk, index) => index % PARALLEL === lane),
   )
 
   await Promise.all(

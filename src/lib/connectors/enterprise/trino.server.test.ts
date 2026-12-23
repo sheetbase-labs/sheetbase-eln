@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { z } from 'zod'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { createDataClient } from '#/lib/data-client'
@@ -48,12 +48,12 @@ beforeAll(async () => {
         return
       }
 
-      const send = (body: unknown) => {
+      const send = (body: TestReply) => {
         response.setHeader('content-type', 'application/json')
         response.end(JSON.stringify(body))
       }
 
-      const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+      const origin = `http://127.0.0.1:${portOf(server)}`
 
       if (request.method === 'DELETE') {
         seen.cancelled += 1
@@ -69,7 +69,10 @@ beforeAll(async () => {
         seen.headers.push(request.headers)
 
         if (/information_schema.schemata/.test(sql)) {
-          send({ columns: [{ name: 'schema_name', type: 'varchar' }], data: [['information_schema'], ['lab']] })
+          send({
+            columns: [{ name: 'schema_name', type: 'varchar' }],
+            data: [['information_schema'], ['lab']],
+          })
         } else if (/SHOW COLUMNS/.test(sql)) {
           send({
             columns: [
@@ -89,9 +92,15 @@ beforeAll(async () => {
           // Page 1 now, the rest by following nextUri.
           send({
             id: 'q1',
-            nextUri: mode === 'elsewhere' ? 'http://example.org/v1/statement/q1/1' : `${origin}/v1/statement/q1/1/${limit}`,
+            nextUri:
+              mode === 'elsewhere'
+                ? 'http://example.org/v1/statement/q1/1'
+                : `${origin}/v1/statement/q1/1/${limit}`,
             columns: COLUMNS,
-            data: Array.from({ length: PAGE }, (_, i) => [`SMP-${i + 1}`, i + 0.5]),
+            data: Array.from({ length: PAGE }, (_, i) => [
+              `SMP-${i + 1}`,
+              i + 0.5,
+            ]),
           })
         } else {
           send({ columns: [], data: [] })
@@ -108,12 +117,18 @@ beforeAll(async () => {
         const from = page * PAGE
         const count = Math.min(PAGE, Math.min(limit, TOTAL) - from)
 
+        const nextUri =
+          from + count < Math.min(limit, TOTAL)
+            ? `${origin}/v1/statement/q1/${page + 1}/${limit}`
+            : undefined
+
         send({
           id: 'q1',
-          ...(from + count < Math.min(limit, TOTAL)
-            ? { nextUri: `${origin}/v1/statement/q1/${page + 1}/${limit}` }
-            : {}),
-          data: Array.from({ length: Math.max(count, 0) }, (_, i) => [`SMP-${from + i + 1}`, from + i + 0.5]),
+          nextUri,
+          data: Array.from({ length: Math.max(count, 0) }, (_, i) => [
+            `SMP-${from + i + 1}`,
+            from + i + 0.5,
+          ]),
         })
 
         return
@@ -128,7 +143,7 @@ beforeAll(async () => {
 
   source = {
     host: '127.0.0.1',
-    port: (server.address() as AddressInfo).port,
+    port: portOf(server),
     catalog: 'iceberg',
     tls: false,
   }
@@ -136,7 +151,23 @@ beforeAll(async () => {
 
 afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())))
 
-function context(limits = { previewRows: 100, importRows: 100_000 }, secrets: Record<string, string> = { username: 'reader' }): ConnectorAdapterContext {
+interface TestReply {
+  id?: string
+  nextUri?: string
+  columns?: Array<{ name: string; type: string }>
+  data?: Array<Array<string | number | null>>
+  error?: { message: string }
+  stats?: { state: string }
+}
+
+function portOf(listening: Server): number {
+  return z.object({ port: z.number() }).parse(listening.address()).port
+}
+
+function context(
+  limits = { previewRows: 100, importRows: 100_000 },
+  secrets: Record<string, string> = { username: 'reader' },
+): ConnectorAdapterContext {
   return {
     client: createDataClient(async () => {
       throw new Error('Unexpected application HTTP request.')
@@ -144,8 +175,17 @@ function context(limits = { previewRows: 100, importRows: 100_000 }, secrets: Re
     workspaceId: 'ws',
     token: '',
     connector: {
-      id: 'c', workspace_id: 'ws', key: 'trino', name: 'Trino', connector_type: 'database',
-      direction: 'inbound', status: 'active', parser_id: null, config: {}, created_at: '', updated_at: '',
+      id: 'c',
+      workspace_id: 'ws',
+      key: 'trino',
+      name: 'Trino',
+      connector_type: 'database',
+      direction: 'inbound',
+      status: 'active',
+      parser_id: null,
+      config: {},
+      created_at: '',
+      updated_at: '',
     },
     limits: { ...limits, maxObjectBytes: 1024 },
     secrets,
@@ -165,10 +205,14 @@ describe('Trino source', () => {
   it('reads every page of a table past 1,000 rows and carries the unit in the header', async () => {
     mode = 'ok'
 
-    const read = await trinoAdapter.preview(context({ previewRows: 3000, importRows: 100_000 }), source, {
-      schema: 'lab',
-      table: 'weights',
-    })
+    const read = await trinoAdapter.preview(
+      context({ previewRows: 3000, importRows: 100_000 }),
+      source,
+      {
+        schema: 'lab',
+        table: 'weights',
+      },
+    )
 
     expect(read.columns).toEqual(['sample', 'mass (mg)'])
     expect(read.rows).toHaveLength(3000)
@@ -181,10 +225,14 @@ describe('Trino source', () => {
     mode = 'ok'
     const before = seen.cancelled
 
-    const read = await trinoAdapter.preview(context({ previewRows: 100, importRows: 100_000 }), source, {
-      schema: 'lab',
-      table: 'weights',
-    })
+    const read = await trinoAdapter.preview(
+      context({ previewRows: 100, importRows: 100_000 }),
+      source,
+      {
+        schema: 'lab',
+        table: 'weights',
+      },
+    )
 
     expect(read.rows).toHaveLength(100)
     expect(read.truncated).toBe(true)
@@ -194,23 +242,36 @@ describe('Trino source', () => {
   it('reads an Iceberg table as of a snapshot', async () => {
     mode = 'ok'
 
-    await trinoAdapter.preview(context(), source, { schema: 'lab', table: 'weights', snapshotId: '8354' })
+    await trinoAdapter.preview(context(), source, {
+      schema: 'lab',
+      table: 'weights',
+      snapshotId: '8354',
+    })
 
     expect(seen.statements.at(-1)).toContain('FOR VERSION AS OF 8354')
   })
 
-  it.each(["lab'; DROP TABLE x", 'a b', '"lab"'])('refuses an unsafe name before asking Trino: %s', async (schema) => {
-    const count = seen.statements.length
+  it.each(["lab'; DROP TABLE x", 'a b', '"lab"'])(
+    'refuses an unsafe name before asking Trino: %s',
+    async (schema) => {
+      const count = seen.statements.length
 
-    await expect(trinoAdapter.preview(context(), source, { schema, table: 'weights' })).rejects.toThrow(/plain letters/)
-    expect(seen.statements).toHaveLength(count)
-  })
+      await expect(
+        trinoAdapter.preview(context(), source, { schema, table: 'weights' }),
+      ).rejects.toThrow(/plain letters/)
+      expect(seen.statements).toHaveLength(count)
+    },
+  )
 
   it('refuses a follow-up link to another server', async () => {
     mode = 'elsewhere'
 
     await expect(
-      trinoAdapter.preview(context({ previewRows: 700, importRows: 100_000 }), source, { schema: 'lab', table: 'weights' }),
+      trinoAdapter.preview(
+        context({ previewRows: 700, importRows: 100_000 }),
+        source,
+        { schema: 'lab', table: 'weights' },
+      ),
     ).rejects.toThrow(/different server/)
     mode = 'ok'
   })
@@ -218,7 +279,9 @@ describe('Trino source', () => {
   it('names a refused login in plain words', async () => {
     mode = 'auth'
 
-    await expect(trinoAdapter.testConnection(context(), source)).rejects.toMatchObject({ code: 'authentication_failed' })
+    await expect(
+      trinoAdapter.testConnection(context(), source),
+    ).rejects.toMatchObject({ code: 'authentication_failed' })
     mode = 'ok'
   })
 
@@ -226,7 +289,10 @@ describe('Trino source', () => {
     mode = 'ok'
 
     await expect(
-      trinoAdapter.testConnection(context(undefined, { username: 'reader', password: 'secret' }), source),
+      trinoAdapter.testConnection(
+        context(undefined, { username: 'reader', password: 'secret' }),
+        source,
+      ),
     ).rejects.toThrow(/only sent over TLS/)
   })
 

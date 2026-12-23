@@ -159,11 +159,6 @@ test.describe('Lakehouse data back in', () => {
     await signInAsDesignUser(page, DESIGN_USER)
   })
 
-  test.afterEach(async ({ page }, info) => {
-    if (info.status !== info.expectedStatus)
-      await page.screenshot({ path: `test-results/fail-${info.line}.png`, fullPage: true })
-  })
-
   test('a Postgres table of 2,500 rows lands whole, with its unit and links checked', async ({ page }) => {
     await admin.query('create schema lakesrc')
     await admin.query(
@@ -182,11 +177,6 @@ test.describe('Lakehouse data back in', () => {
       adapter: 'postgres', host: '127.0.0.1', port: 5432, database: 'sheetbase', sslMode: 'disable', allowedSchemas: ['lakesrc'],
     })
 
-    page.on('response', async (r) => {
-      if (r.url().includes('/api/connectors/source'))
-        console.log('RESP', r.status(), r.request().postData()?.slice(0, 80), (await r.text().catch((e) => String(e))).slice(0, 300), new Date().toISOString())
-    })
-    page.on('requestfailed', (r) => console.log('REQFAIL', r.url(), r.failure()?.errorText, new Date().toISOString()))
     await page.goto(`/settings/workspace/integrations/${id}`)
     await expect(page.getByText('Missing required: username, password.')).toBeVisible({ timeout: 60_000 })
     await setSecret(page, 'username', process.env.POSTGRES_USER ?? 'sheetbase')
@@ -202,8 +192,6 @@ test.describe('Lakehouse data back in', () => {
       `select status, result from api.connector_runs where connector_id = $1 order by started_at desc limit 1`, [id],
     )
     expect(run.rows[0]!.status).toBe('succeeded')
-    const took = await admin.query<{ s: string }>(`select extract(epoch from finished_at - started_at)::int s from api.connector_runs where connector_id = $1 order by started_at desc limit 1`, [id])
-    console.log(`IMPORT ${ROWS} rows took ${took.rows[0]!.s}s`)
   })
 
   test('a lakehouse table read through Trino lands whole, with the unit from its column comment', async ({ page }) => {

@@ -36,11 +36,32 @@ const REQUEST_TIMEOUT_MS = 60_000
 
 const MAX_POLLS = 100_000
 
+/** One cell of a Trino result page: the JSON the server sent. */
+type TrinoCell =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | TrinoCell[]
+  | { [key: string]: TrinoCell }
+
+const trinoCellSchema: z.ZodType<TrinoCell> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(trinoCellSchema),
+    z.record(z.string(), trinoCellSchema),
+  ]),
+)
+
 const statementSchema = z.object({
   id: z.string().optional(),
   nextUri: z.string().optional(),
   columns: z.array(z.object({ name: z.string(), type: z.string() })).optional(),
-  data: z.array(z.array(z.unknown())).optional(),
+  data: z.array(z.array(trinoCellSchema)).optional(),
   error: z
     .object({
       message: z.string().optional(),
@@ -51,7 +72,7 @@ const statementSchema = z.object({
 
 interface TrinoResult {
   columns: Array<{ name: string; type: string }>
-  rows: unknown[][]
+  rows: TrinoCell[][]
   /** True when the query had more rows than `rowCap`; the query was cancelled. */
   truncated: boolean
 }
@@ -72,7 +93,9 @@ function literal(value: string): string {
 }
 
 function baseUrl(source: TrinoConnectorConfig): URL {
-  return new URL(`${source.tls ? 'https' : 'http'}://${source.host}:${source.port}`)
+  return new URL(
+    `${source.tls ? 'https' : 'http'}://${source.host}:${source.port}`,
+  )
 }
 
 function headersFor(
@@ -135,7 +158,7 @@ export async function runTrino(
   const headers = headersFor(source, secrets)
 
   const columns: TrinoResult['columns'] = []
-  const rows: unknown[][] = []
+  const rows: TrinoCell[][] = []
 
   const call = async (url: string, init: { method: string; body?: string }) => {
     const response = await safeOutboundFetch(url, {
@@ -172,7 +195,9 @@ export async function runTrino(
     if (page.error) {
       throw new ConnectorExecutionError(
         'query_failed',
-        page.error.message ?? page.error.errorName ?? 'Trino rejected the query.',
+        page.error.message ??
+          page.error.errorName ??
+          'Trino rejected the query.',
       )
     }
 
@@ -207,21 +232,27 @@ export async function runTrino(
   )
 }
 
-function cellText(type: string, value: unknown): string | null {
+function cellString(value: TrinoCell): string {
+  const scalar = z.union([z.string(), z.number(), z.boolean()]).safeParse(value)
+
+  return scalar.success ? String(scalar.data) : ''
+}
+
+function cellText(type: string, value: TrinoCell): string | null {
   if (value === null || value === undefined) return null
 
-  if (typeof value === 'string') {
-    if (/^timestamp/i.test(type)) {
-      const iso = value.replace(' ', 'T').replace(/ UTC$/, 'Z')
+  const asString = z.string().safeParse(value)
 
-      return iso
-    }
+  if (asString.success) {
+    if (/^timestamp/i.test(type))
+      return asString.data.replace(' ', 'T').replace(/ UTC$/, 'Z')
 
-    return value
+    return asString.data
   }
 
-  if (typeof value === 'number' || typeof value === 'boolean')
-    return String(value)
+  const scalar = z.union([z.number(), z.boolean()]).safeParse(value)
+
+  if (scalar.success) return String(scalar.data)
 
   return JSON.stringify(value)
 }
@@ -269,7 +300,7 @@ async function listSchemas(
   const allowed = new Set(source.allowedSchemas ?? [])
 
   return result.rows
-    .map((row) => String(row[0]))
+    .map((row) => cellString(row[0]))
     .filter((name) => !SYSTEM_SCHEMAS.has(name))
     .filter((name) => allowed.size === 0 || allowed.has(name))
 }
@@ -289,10 +320,10 @@ async function describeColumns(
 
   // Column, Type, Extra, Comment
   return result.rows.map((row) => ({
-    name: String(row[0]),
-    dataType: String(row[1]),
+    name: cellString(row[0]),
+    dataType: cellString(row[1]),
     nullable: true,
-    comment: typeof row[3] === 'string' && row[3] ? row[3] : null,
+    comment: z.string().catch('').parse(row[3]) || null,
   }))
 }
 
@@ -401,7 +432,7 @@ export const trinoAdapter: EnterpriseConnectorAdapter<TrinoConnectorConfig> = {
       const allowedTables = new Set(source.allowedTables ?? [])
 
       const names = found.rows
-        .map((row) => ({ name: String(row[0]), view: row[1] === 'VIEW' }))
+        .map((row) => ({ name: cellString(row[0]), view: row[1] === 'VIEW' }))
         .filter(
           (entry) =>
             allowedTables.size === 0 ||

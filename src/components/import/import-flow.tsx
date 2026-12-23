@@ -127,7 +127,15 @@ export type { ImportSearch } from './import-search'
 
 const experimentSearch = recordSearch(['Experiment'])
 
-const BUILT_IN_EXTENSIONS = ['.csv', '.tsv', '.tab', '.txt', '.json', '.xlsx', '.parquet']
+const BUILT_IN_EXTENSIONS = [
+  '.csv',
+  '.tsv',
+  '.tab',
+  '.txt',
+  '.json',
+  '.xlsx',
+  '.parquet',
+]
 
 interface ImportCommitResponseSummary {
   committed: number

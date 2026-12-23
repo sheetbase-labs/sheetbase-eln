@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { DATA_CHECKS } from '#/lib/data-check'
+import type { DataCheckKey } from '#/lib/data-check'
 import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
 import { DATA_CHECK_OPERATIONS } from './operations'
@@ -26,7 +28,7 @@ const model = z
   .string()
   .min(1)
   .max(200)
-  .describe('The record type, by its name or key.')
+  .describe('The record type or dataset schema, by its name or key.')
 
 const field = z
   .string()
@@ -35,9 +37,9 @@ const field = z
   .describe('The field, by its label or name.')
 
 const check = z
-  .enum(['unit_in_name', 'no_description'])
+  .enum(DATA_CHECKS)
   .describe(
-    '`unit_in_name`: a unit written only in a number field’s name. `no_description`: a field that never says what it means.',
+    '`unit_in_name`: a unit written only in a number field’s name. `no_description`: a field that never says what it means. `text_should_link`: a text field named after a record type, which could link to it.',
   )
 
 export const proposeDataCheckFixSchema = z.strictObject({
@@ -51,7 +53,7 @@ export const proposeDataCheckFixSchema = z.strictObject({
     .max(400)
     .optional()
     .describe(
-      'For `no_description`: what the field means, in a sentence. For `unit_in_name`: the unit, if not the one in the name.',
+      'For `no_description`: what the field means, in a sentence. For `unit_in_name`: the unit, if not the one in the name. For `text_should_link`: the record type to link to, if not the one in the name.',
     ),
 })
 
@@ -75,19 +77,19 @@ export const proposeDataCheckRestoreSchema = proposeDataCheckDismissSchema
 export type DataCheckAction =
   | {
       kind: 'data_check.fix'
-      check: 'unit_in_name' | 'no_description'
+      check: DataCheckKey
       fieldId: string
       value: string | null
     }
   | { kind: 'data_check.undo'; fixId: string }
   | {
       kind: 'data_check.dismiss'
-      check: 'unit_in_name' | 'no_description'
+      check: DataCheckKey
       fieldId: string
     }
   | {
       kind: 'data_check.restore'
-      check: 'unit_in_name' | 'no_description'
+      check: DataCheckKey
       fieldId: string
     }
 

@@ -3,15 +3,21 @@ import { z } from 'zod'
 import type { DataClient } from './data-client'
 import type { JsonObject } from './workspace-admin'
 
-export const DATA_CHECKS = ['unit_in_name', 'no_description'] as const
+export const DATA_CHECKS = [
+  'unit_in_name',
+  'no_description',
+  'text_should_link',
+] as const
 
 export type DataCheckKey = (typeof DATA_CHECKS)[number]
 
 const findingSchema = z.object({
   key: z.string(),
   check: z.enum(DATA_CHECKS),
+  subject_kind: z.enum(['model_field', 'dataset_column']),
   subject_id: z.uuid(),
   model_key: z.string(),
+  model_ref: z.string(),
   model_name: z.string(),
   field_name: z.string(),
   field_label: z.string(),
@@ -23,8 +29,23 @@ const findingSchema = z.object({
   dismissed: z.boolean(),
 })
 
+const recentFixSchema = z.object({
+  id: z.uuid(),
+  check: z.enum(DATA_CHECKS),
+  subject_id: z.uuid(),
+  model_key: z.string(),
+  model_name: z.string(),
+  field_label: z.string(),
+  before: z.record(z.string(), z.json()),
+  after: z.record(z.string(), z.json()),
+  model_version: z.number().int().nullable(),
+})
+
+export type DataCheckRecentFix = z.infer<typeof recentFixSchema>
+
 export const dataCheckReportSchema = z.object({
   findings: z.array(findingSchema),
+  recent_fixes: z.array(recentFixSchema).default([]),
   open: z.number().int(),
   in_draft: z.number().int(),
   dismissed: z.number().int(),

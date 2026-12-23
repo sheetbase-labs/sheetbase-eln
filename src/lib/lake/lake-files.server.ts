@@ -27,7 +27,7 @@ export function realLakeFileDeps(): LakeFileDeps {
 const SEGMENT = /^[a-z0-9][a-z0-9_.-]{0,100}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-function bearer(request: Request): string | null {
+export function bearer(request: Request): string | null {
   const header = request.headers.get('authorization') ?? ''
   const bearerMatch = /^Bearer\s+(\S+)$/i.exec(header)
 
@@ -106,14 +106,25 @@ export async function handleLakeFile(
 
   const parts = splat.split('/')
 
-  if (
-    parts.length !== 3 ||
-    parts[0] !== 'main' ||
-    !parts.every((p) => SEGMENT.test(p)) ||
-    !parts[2].endsWith('.parquet')
-  ) {
+  // Parquet data files, and the Iceberg metadata that describes them.
+  const data =
+    parts.length === 3 &&
+    parts[0] === 'main' &&
+    parts.every((p) => SEGMENT.test(p)) &&
+    parts[2].endsWith('.parquet')
+
+  const metadata =
+    parts.length === 4 &&
+    parts[0] === 'iceberg' &&
+    parts[2] === 'metadata' &&
+    parts.every((p) => SEGMENT.test(p)) &&
+    /\.(avro|json)$/.test(parts[3])
+
+  if (!data && !metadata) {
     return json(404, 'No such file.')
   }
+
+  const name = parts[parts.length - 1]
 
   const key = `lake/${workspaceId}/${splat}`
   let body: Uint8Array
@@ -127,10 +138,12 @@ export async function handleLakeFile(
   }
 
   const common = {
-    'content-type': 'application/octet-stream',
+    'content-type': name.endsWith('.json')
+      ? 'application/json'
+      : 'application/octet-stream',
     'accept-ranges': 'bytes',
     'cache-control': 'private, max-age=3600',
-    etag: `"${parts[2]}"`,
+    etag: `"${name}"`,
   }
 
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '')

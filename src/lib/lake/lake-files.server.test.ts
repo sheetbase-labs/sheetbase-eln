@@ -110,3 +110,39 @@ describe('lake file endpoint', () => {
     ).toBe(200)
   })
 })
+
+describe('lake file endpoint, Iceberg metadata', () => {
+  const metadataStorage: ObjectStorage = {
+    ...storage,
+    getStream: async (key: string) => {
+      if (key !== `lake/${WS}/iceberg/samples/metadata/00001-abc.metadata.json`)
+        throw new MissingStorageObjectError('absent')
+
+      return {
+        byteSize: 2,
+        // SAFETY: a `Response` made from a string always has a body.
+        stream: new Response('{}').body as ReadableStream<Uint8Array>,
+      }
+    },
+  }
+
+  const read = (path: string) =>
+    handleLakeFile(
+      new Request(`http://x/${path}`, { headers: auth }),
+      WS,
+      path,
+      { ...deps, storage: metadataStorage },
+    )
+
+  it('serves a metadata file with its own content type', async () => {
+    const ok = await read('iceberg/samples/metadata/00001-abc.metadata.json')
+    expect(ok.status).toBe(200)
+    expect(ok.headers.get('content-type')).toBe('application/json')
+  })
+
+  it('serves nothing else from the Iceberg folder', async () => {
+    expect((await read('iceberg/samples/metadata/a.parquet')).status).toBe(404)
+    expect((await read('iceberg/samples/a.json')).status).toBe(404)
+    expect((await read('iceberg/../metadata/a.json')).status).toBe(404)
+  })
+})

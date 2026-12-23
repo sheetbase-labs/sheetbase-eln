@@ -214,6 +214,8 @@ function statsFor(column: LakeColumn, raw: LakeCell[]): LakeColumnStats {
   }
 }
 
+// Each column carries its position as a Parquet field id, so Iceberg readers
+// find the column by id as well as by name.
 function tableFromVectors(
   arrow: Arrow,
   vectors: ReadonlyMap<string, arrowTypes.Vector>,
@@ -221,9 +223,21 @@ function tableFromVectors(
   const asArrays = arrow.tableFromArrays
 
   // SAFETY: each value is an Arrow vector, whose `data` is what `tableFromArrays` builds a column from.
-  return (
+  const plain = (
     asArrays as (input: Record<string, arrowTypes.Vector>) => arrowTypes.Table
   )(Object.fromEntries(vectors))
+
+  const fields = plain.schema.fields.map(
+    (field, i) =>
+      new arrow.Field(
+        field.name,
+        field.type,
+        true,
+        new Map([['PARQUET:field_id', String(i + 1)]]),
+      ),
+  )
+
+  return new arrow.Table(new arrow.Schema(fields), plain.batches)
 }
 
 export async function writeLakeParquet(

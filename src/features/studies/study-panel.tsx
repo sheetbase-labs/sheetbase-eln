@@ -18,6 +18,7 @@ import { statusTone, statusWord } from '#/lib/status-words'
 
 import {
   editStudy,
+  editStudyDescription,
   fetchStudyExperiments,
   fetchStudyProjects,
   fetchStudySnapshots,
@@ -88,7 +89,7 @@ function StudyBasics({ study, editable }: { study: Study; editable: boolean }) {
       <RecordDescription
         value={study.description}
         editable={editable}
-        save={(next) => editStudy(study, { description: next })}
+        save={(next) => editStudyDescription(study, next)}
         invalidates={[studyKeys.all, ['records']]}
       />
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">

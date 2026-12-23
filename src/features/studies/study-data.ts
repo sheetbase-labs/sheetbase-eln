@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
+import { DataClientError } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { toStudyTask } from '#/lib/planner'
 import type { StudyTask, StudyTaskWire } from '#/lib/planner'
@@ -142,6 +143,39 @@ export async function editStudy(study: Study, edit: StudyEdit): Promise<void> {
     p_ends_on: edit.endsOn === undefined ? study.endsOn : edit.endsOn,
     p_custom_fields: null,
   })
+}
+
+/** The proxy reports the database's SB001 as a 409 conflict, whichever field it fills. */
+function isStaleVersion(error: DataClientError): boolean {
+  return error.status === 409 || error.code === 'SB001'
+}
+
+/**
+ * A description is saved from a closure over the study as last rendered, and
+ * Undo is offered the moment a save lands, before the page has fetched the
+ * study's new version. Undo then sent the old version and was refused
+ * ("metadata version mismatch"), so the edit stayed. The description is the
+ * person's own words, so on a version mismatch it is saved again over the
+ * study as it is now.
+ */
+export async function editStudyDescription(
+  study: Study,
+  description: string,
+  io: {
+    edit: (study: Study, edit: StudyEdit) => Promise<void>
+    fetch: (id: string) => Promise<Study | null>
+  } = { edit: editStudy, fetch: fetchStudy },
+): Promise<void> {
+  try {
+    await io.edit(study, { description })
+  } catch (error) {
+    if (!(error instanceof DataClientError) || !isStaleVersion(error))
+      throw error
+    const current = await io.fetch(study.id)
+
+    if (!current) throw error
+    await io.edit(current, { description })
+  }
 }
 
 export interface StudyProjectLink {

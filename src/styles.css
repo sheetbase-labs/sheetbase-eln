@@ -177,6 +177,7 @@
   --topbar-height: 44px;
   --nav-width: 232px;
   --inspector-width: 300px;
+  --inspector-width-wide: 360px;
   --row-height: 32px;
   --control-height: 28px;
 
@@ -517,6 +518,9 @@
   --radius-md: 6px;
   --radius-lg: 10px;
   --radius-xl: 10px;
+  /* Cards and other bounded surfaces (DESIGN.md card-default). Use the Card
+     component rather than this class directly. */
+  --radius-card: 8px;
 
   --shadow-overlay: var(--shadow-overlay);
   --shadow-dialog: var(--shadow-dialog);
@@ -524,6 +528,7 @@
   --spacing-topbar: var(--topbar-height);
   --spacing-nav: var(--nav-width);
   --spacing-inspector: var(--inspector-width);
+  --spacing-inspector-wide: var(--inspector-width-wide);
   --spacing-row: var(--row-height);
   --spacing-control: var(--control-height);
 }
@@ -550,6 +555,20 @@
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
+}
+
+/* Component title (DESIGN.md): cards, blocks, chart frames, panel groups. */
+@utility text-heading {
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+/* Micro label (DESIGN.md): block type markers and compact overlines only. */
+@utility text-micro {
+  font-size: 10px;
+  line-height: 14px;
 }
 
 @utility text-prose {

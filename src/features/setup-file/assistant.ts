@@ -12,5 +12,8 @@ export const assistant = defineAssistant<
 
     return runLabSetupAction(client, action)
   },
-  cardWords: { 'lab_setup.import': 'features.setupFile.cards.import' },
+  cardWords: {
+    'lab_setup.import': 'features.setupFile.cards.import',
+    'lab_setup.submit': 'features.setupFile.cards.submit',
+  },
 })

@@ -4,6 +4,7 @@ import type { OperationInput } from '#/lib/operations/descriptor'
 export const LAB_SETUP_EXPORT_TOOL = 'sheetbase.setup.export'
 export const LAB_SETUP_PREVIEW_TOOL = 'sheetbase.setup.preview'
 export const LAB_SETUP_IMPORT_TOOL = 'sheetbase.setup.import'
+export const LAB_SETUP_SUBMIT_TOOL = 'sheetbase.setup.submit'
 
 const note = (
   name: string,
@@ -99,5 +100,27 @@ export const LAB_SETUP_OPERATIONS = defineOperations([
           'Sent by `apply_lab_setup_import` when it created or changed something. Payload carries `counts` (`created`, `updated`, `same`, `skipped`, `pending`, `blocked`, `failed`), the exporting lab’s name as `source` and the file’s `formatVersion`. The items that changed also send their own events, such as `model.version.published`.',
       },
     ],
+  },
+  {
+    name: 'submit_lab_setup_drafts',
+    label: 'Send imported drafts for approval',
+    summary:
+      'Ask for approval of every record type draft a setup import left waiting',
+    description: `A record type from a setup file arrives as a draft version, because publishing one always needs approval. This asks the owners and reviewers to approve every such draft in one go (the person who asks cannot approve; owners and reviewers both must). Deciding and publishing stay with them in the app. When a version is published, the registry settings and rules that came with it apply at once. Returns \`{ submitted, items }\` with each record type's \`status\` (\`submitted\`, \`already waiting\` or \`failed\`). ${WHO}`,
+    kind: 'write',
+    scope: 'schema:write',
+    inputs: [
+      note(
+        'p_reason',
+        'text',
+        'Why, shown to the approvers. Defaults to "Imported from a setup file".',
+        false,
+        true,
+      ),
+    ],
+    result: 'json',
+    assistant: { tool: LAB_SETUP_SUBMIT_TOOL },
+    pipeline: {},
+    docsPage: 'setup-file-api.md',
   },
 ])

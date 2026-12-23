@@ -7,6 +7,8 @@ const SRC = '00000000-0000-4000-8000-0000007e0001'
 const DST = '00000000-0000-4000-8000-0000007e0002'
 const ADMIN = 'sf-admin'
 const SCI = 'sf-scientist'
+const REVIEWER = 'sf-reviewer'
+const OWNER2 = 'sf-owner2'
 
 let migrator: Client
 let asRole: (role: 'authenticator') => Promise<Client>
@@ -30,12 +32,14 @@ beforeAll(async () => {
   await migrator.query(`
     INSERT INTO internal."user"(id, name, email, "emailVerified") VALUES
       ('${ADMIN}', 'Admin', 'sf-admin@test.invalid', true),
-      ('${SCI}', 'Scientist', 'sf-sci@test.invalid', true);
+      ('${SCI}', 'Scientist', 'sf-sci@test.invalid', true),
+      ('${REVIEWER}', 'Reviewer', 'sf-reviewer@test.invalid', true),
+      ('${OWNER2}', 'Second owner', 'sf-owner2@test.invalid', true);
     INSERT INTO api.workspaces(id, slug, name) VALUES
       ('${SRC}', 'sf-src', 'Source lab'), ('${DST}', 'sf-dst', 'Target lab');
     INSERT INTO api.workspace_memberships(workspace_id, user_id, role) VALUES
       ('${SRC}', '${ADMIN}', 'owner'), ('${DST}', '${ADMIN}', 'owner'),
-      ('${SRC}', '${SCI}', 'scientist');
+      ('${SRC}', '${SCI}', 'scientist'), ('${DST}', '${REVIEWER}', 'reviewer'), ('${DST}', '${OWNER2}', 'owner');
   `)
 })
 
@@ -178,5 +182,89 @@ describe('lab setup file', () => {
       { key: 'mouse', label: 'Mus' },
       { key: 'rat', label: 'Rat' },
     ])
+  })
+
+  it('holds rules with a draft, sends drafts for approval together, and applies them once published', async () => {
+    const dst = await actor(ADMIN, DST)
+    const reviewer = await actor(REVIEWER, DST)
+    const owner2 = await actor(OWNER2, DST)
+
+    const file = {
+      format: 'sheetbase-setup',
+      formatVersion: 1,
+      contents: {
+        recordTypes: [
+          {
+            key: 'fu_stock',
+            name: 'Follow-up stock',
+            prefix: 'FUS',
+            fields: [
+              { name: 'vials', label: 'Vials', type: 'integer' },
+              { name: 'note', label: 'Note', type: 'text' },
+            ],
+            rules: [
+              {
+                name: 'Vials stay above zero',
+                effect: 'block',
+                fields: ['vials'],
+                message: 'Vials cannot go below 0',
+                condition: { op: 'lt', field: 'vials', value: 0 },
+              },
+            ],
+          },
+        ],
+      },
+    }
+
+    const applied = await dst.query<{
+      r: { items: Array<{ message: string }> }
+    }>('SELECT api.apply_lab_setup_import($1, $2) AS r', [file, {}])
+
+    expect(applied.rows[0].r.items[0].message).toMatch(
+      /held and apply when it is approved/,
+    )
+
+    const rules = () =>
+      dst.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM api.model_rules WHERE model_key = 'fu_stock'`,
+      )
+
+    expect((await rules()).rows[0].n).toBe(0)
+
+    const sent = await dst.query<{ r: { submitted: number } }>(
+      'SELECT api.submit_lab_setup_drafts() AS r',
+    )
+
+    expect(sent.rows[0].r.submitted).toBe(1)
+
+    const again = await dst.query<{
+      r: { submitted: number; items: Array<{ status: string }> }
+    }>('SELECT api.submit_lab_setup_drafts() AS r')
+
+    expect(again.rows[0].r.submitted).toBe(0)
+    expect(again.rows[0].r.items[0].status).toBe('already waiting')
+
+    const { rows: request } = await reviewer.query<{
+      id: string
+      object_id: string
+    }>(
+      `SELECT id, object_id FROM api.approval_requests WHERE object_kind = 'record_model_version' AND state = 'pending'`,
+    )
+
+    await reviewer.query('SELECT api.approve_approval_request($1)', [
+      request[0].id,
+    ])
+    await owner2.query('SELECT api.approve_approval_request($1)', [
+      request[0].id,
+    ])
+    await owner2.query('SELECT api.publish_record_model_version($1)', [
+      request[0].object_id,
+    ])
+
+    const held = await migrator.query(
+      `SELECT problem FROM internal.lab_setup_held`,
+    )
+    expect(held.rows).toEqual([])
+    expect((await rules()).rows[0].n).toBe(1)
   })
 })

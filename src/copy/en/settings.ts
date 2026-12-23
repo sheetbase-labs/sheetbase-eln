@@ -2938,7 +2938,7 @@ export const settings = {
   setupFile: {
     title: 'Setup file',
     intro:
-      'Take your lab’s record types, sheet layouts, workflows, templates and pipelines to another workspace, or keep a copy.',
+      'Take your lab’s term lists, record types, sheet layouts, workflows, templates and pipelines to another workspace, or keep a copy.',
     onlyAdmins: 'Only owners and admins can move a lab’s setup',
     onlyAdminsDescription:
       'Ask an owner or admin to export or import the setup file.',
@@ -2977,6 +2977,11 @@ export const settings = {
     nothingToImport:
       'Nothing here to import. Everything in the file is already in your lab or can’t be added.',
     resultTitle: 'What was imported',
+    sendDrafts: 'Send for approval',
+    sendingDrafts: 'Sending…',
+    sendDraftsHint:
+      '{count} record types are waiting as drafts. Owners and reviewers approve them; their rules and registry settings apply when each one is published.',
+    sendDraftsFailed: 'The drafts couldn’t be sent. Try again.',
     done: 'Done',
     kinds: {
       termLists: 'Term list',

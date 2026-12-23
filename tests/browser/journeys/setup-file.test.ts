@@ -189,6 +189,52 @@ test('a lab’s setup is exported, imported into an empty workspace, and importi
     ),
   ).toBe(0)
 
+  // One import is enough: the drafts go for approval together, and once
+  // approved and published the rules that came with the type are in force.
+  const rulesOf = (key: string) =>
+    countIn(
+      target,
+      `select count(*) n from api.model_rules where workspace_id = $1 and model_key = '${key}'`,
+    )
+
+  expect(await rulesOf('cell_bank')).toBe(0)
+  await page.getByRole('button', { name: 'Send for approval' }).click()
+  await expect(page.getByText(/\d+ sent for approval/)).toBeVisible({
+    timeout: 30_000,
+  })
+
+  const asked = await countIn(
+    target,
+    `select count(*) n from api.approval_requests where workspace_id = $1 and object_kind = 'record_model_version' and state = 'pending'`,
+  )
+
+  expect(asked).toBeGreaterThan(5)
+
+  // The approvers decide (here: marked approved), then the owner publishes.
+  await withAdminDb(async (db) => {
+    await db.query(
+      `update api.approval_requests set state = 'approved' where workspace_id = $1 and object_kind = 'record_model_version' and state = 'pending'`,
+      [target],
+    )
+    await db.query('begin')
+    await db.query('set local role authenticated')
+    await db.query(`select set_config('request.jwt.claims', $1, true)`, [
+      JSON.stringify({
+        role: 'authenticated',
+        sub: owner.id,
+        workspace_id: target,
+      }),
+    ])
+    await db.query(
+      `select api.publish_record_model_version(v.id)
+         from api.record_model_versions v join api.record_models m on m.id = v.model_id
+        where m.workspace_id = $1 and m.key = 'cell_bank' and v.lifecycle = 'draft'`,
+      [target],
+    )
+    await db.query('commit')
+  })
+  expect(await rulesOf('cell_bank')).toBeGreaterThan(0)
+
   // Importing the same file again creates nothing new.
   await open(page, '/settings/lab/setup-file')
   await chooseFile(page, path)

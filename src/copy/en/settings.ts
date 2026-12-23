@@ -2940,7 +2940,8 @@ export const settings = {
     intro:
       'Take your lab’s record types, sheet layouts, workflows, templates and pipelines to another workspace, or keep a copy.',
     onlyAdmins: 'Only owners and admins can move a lab’s setup',
-    onlyAdminsDescription: 'Ask an owner or admin to export or import the setup file.',
+    onlyAdminsDescription:
+      'Ask an owner or admin to export or import the setup file.',
     exportTitle: 'Export',
     exportDescription:
       'One file with what your lab built. It never holds your data, people, secrets or connections.',
@@ -2973,7 +2974,8 @@ export const settings = {
     importing: 'Importing…',
     imported: 'Setup imported',
     importFailed: 'The setup couldn’t be imported. Try again.',
-    nothingToImport: 'Nothing here to import. Everything in the file is already in your lab or can’t be added.',
+    nothingToImport:
+      'Nothing here to import. Everything in the file is already in your lab or can’t be added.',
     resultTitle: 'What was imported',
     done: 'Done',
     kinds: {

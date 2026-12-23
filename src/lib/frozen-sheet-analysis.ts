@@ -12,6 +12,11 @@ import {
 } from './chart-sheet-source'
 import { safeParseSheetInstanceState } from './sheet-instance'
 import type { FrozenSheetEvidence } from './sheet-evidence'
+import {
+  isPinnedAnalysisBlock,
+  pinnedResultToRecord,
+} from './pinned-dataset-analysis'
+import type { PinnedRead } from './pinned-dataset-analysis'
 
 /**
  * The columns, rows and limit notes of the sheet an analysis reads, exactly as
@@ -95,6 +100,7 @@ export function analysisResultsToRecord(
   blocks: readonly unknown[],
   evidence: readonly FrozenSheetEvidence[],
   recordedBlockIds: ReadonlySet<string>,
+  pinned: ReadonlyMap<string, PinnedRead> = new Map(),
 ): AnalysisResultToRecord[] {
   const engineVersion = analysisEngineVersion()
 
@@ -104,6 +110,13 @@ export function analysisResultsToRecord(
     if (!block.success || block.data.type !== 'analysis') return []
 
     if (recordedBlockIds.has(block.data.id)) return []
+
+    if (isPinnedAnalysisBlock(block.data)) {
+      const record = pinnedResultToRecord(block.data, pinned.get(block.data.id))
+
+      return record ? [record] : []
+    }
+
     const settings = block.data.payload.definitionSnapshot
 
     if (settings === undefined) return []
@@ -141,5 +154,28 @@ export function analysisResultsToRecord(
         engineVersion,
       },
     ]
+  })
+}
+
+/**
+ * Analysis blocks of a frozen revision that still need their numbers stored:
+ * those reading a frozen notebook sheet and those pinned to a dataset version.
+ * Cheap, so a reader can ask before it asks the server to work anything out.
+ */
+export function blocksNeedingNumbers(
+  blocks: readonly unknown[],
+  recordedBlockIds: ReadonlySet<string>,
+): string[] {
+  return blocks.flatMap((raw) => {
+    const block = snapshotBlock.safeParse(raw)
+
+    if (!block.success || block.data.type !== 'analysis') return []
+
+    if (recordedBlockIds.has(block.data.id)) return []
+
+    return block.data.payload.definitionSnapshot !== undefined ||
+      isPinnedAnalysisBlock(block.data)
+      ? [block.data.id]
+      : []
   })
 }

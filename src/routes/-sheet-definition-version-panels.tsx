@@ -2,7 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { Section } from '#/components/ui/layout'
+import { Section, DescriptionList } from '#/components/ui/layout'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
@@ -165,21 +165,19 @@ export function SheetDefinitionVersionPanels({
         count={version.configuration.calculations.length}
       >
         {version.configuration.calculations.length ? (
-          <dl className="m-0 divide-y divide-border-subtle text-body">
-            {version.configuration.calculations.map((calculation) => (
-              <div
+          <DescriptionList
+            labelWidth={160}
+            className="text-body"
+            items={version.configuration.calculations.map((calculation) => [
+              calculation.label,
+              <code
                 key={calculation.id}
-                className="flex flex-wrap gap-x-4 gap-y-1 py-2"
+                className="whitespace-pre-wrap break-words"
               >
-                <dt className="font-medium">{calculation.label}</dt>
-                <dd className="m-0 min-w-0 flex-1 basis-60">
-                  <code className="whitespace-pre-wrap break-words">
-                    {calculation.expression.source}
-                  </code>
-                </dd>
-              </div>
-            ))}
-          </dl>
+                {calculation.expression.source}
+              </code>,
+            ])}
+          />
         ) : (
           <p className="m-0 text-body text-fg-muted">
             {t('notebook.sheetDefinitionPage.noCalculations')}

@@ -42,6 +42,8 @@ import {
 } from '#/lib/review-workspace'
 import { createAmendment, sign002DataClient } from '#/lib/sign-002'
 import { fetchSignaturesForRecord, signatureQueryKeys } from '#/lib/signatures'
+import { Card } from '#/components/ui/card'
+import { Field } from '#/components/ui/input'
 
 const Route = getRouteApi('/evidence/$revisionId')
 
@@ -243,9 +245,12 @@ function FrozenRevisionContent({
               readable column, with the content wrapping in full rather than
               truncated to a narrow third of a wide table. */}
       {blocks.length ? (
-        <ul
+        <Card
+          render={<ul />}
+          tone="plain"
+          padding="none"
           aria-label={t('notebook.evidencePage.frozenRevisionContentLabel')}
-          className="m-0 list-none rounded-md border border-border px-4 md:hidden"
+          className="m-0 list-none px-4 md:hidden"
         >
           {blocks.map((b) => (
             <li
@@ -261,7 +266,7 @@ function FrozenRevisionContent({
               </span>
             </li>
           ))}
-        </ul>
+        </Card>
       ) : null}
       {blocks.length === 0 ? (
         <Muted>{t('notebook.evidencePage.thisRevisionHasNo')}</Muted>
@@ -291,10 +296,7 @@ function EvidenceInspectorPanel({
   metadataVersion: number
 }): React.ReactElement {
   return (
-    <Inspector
-      aria-label={t('notebook.evidencePage.ariaLabel')}
-      className="w-[360px]"
-    >
+    <Inspector aria-label={t('notebook.evidencePage.ariaLabel')} size="wide">
       {/* The phone column above states the hash, so the folded-away inspector
             does not repeat it (heading included) there. */}
       <div className="max-md:hidden">
@@ -360,17 +362,14 @@ function AmendmentDialog({
           )}
         />
         <DialogBody>
-          <label className="flex flex-col gap-1 text-label">
-            <span className="font-medium text-fg">
-              {t('notebook.evidencePage.reasonForAmendment')}
-            </span>
+          <Field label={t('notebook.evidencePage.reasonForAmendment')}>
             <Textarea
               aria-label={t('notebook.evidencePage.reasonForAmendment')}
               value={note}
               onChange={(event) => onNoteChange(event.target.value)}
               placeholder={t('notebook.evidencePage.placeholder')}
             />
-          </label>
+          </Field>
         </DialogBody>
         <DialogFooter>
           <DialogClose render={<Button />}>

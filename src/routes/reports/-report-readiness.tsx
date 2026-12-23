@@ -3,6 +3,7 @@ import {
   DescriptionList,
   Inspector,
   InspectorSection,
+  InspectorBody,
 } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { formatDate } from '#/lib/format-date'
@@ -35,9 +36,10 @@ export function ReportReadinessPanel({
   return (
     <Inspector
       aria-label={t('projects.reports.builder.readiness')}
-      className="w-[320px] gap-0 p-0 max-lg:hidden"
+      flush
+      className="max-lg:hidden"
     >
-      <div className="flex flex-col gap-4 px-4 py-3.5">
+      <InspectorBody>
         <InspectorSection title={t('projects.reports.builder.readiness')}>
           <Status tone={ready ? 'ok' : 'warn'}>
             {ready
@@ -93,7 +95,7 @@ export function ReportReadinessPanel({
             ]}
           />
         </InspectorSection>
-      </div>
+      </InspectorBody>
     </Inspector>
   )
 }

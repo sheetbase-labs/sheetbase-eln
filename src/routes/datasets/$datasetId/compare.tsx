@@ -24,6 +24,7 @@ import { useDatasetVersions } from '../$datasetId'
 import type { DatasetVersion } from '../$datasetId'
 import { formatDate } from '#/lib/format-date'
 import { z } from 'zod'
+import { Card } from '#/components/ui/card'
 
 interface FlagDelta {
   fieldId: string
@@ -218,13 +219,15 @@ function ComparisonMetrics({ data }: { data: ComparePayload | undefined }) {
   return (
     <div className="grid grid-cols-2 gap-2 md:flex md:gap-4">
       {metrics.map(([metric, count]) => (
-        <div
+        <Card
           key={metric}
-          className="rounded-md border border-border px-3.5 py-2.5 md:min-w-[150px]"
+          tone="plain"
+          padding="sm"
+          className="px-3.5 py-2.5 md:min-w-[150px]"
         >
           <div className="text-label text-fg-muted">{metric}</div>
-          <div className="num text-[20px] font-medium">{count ?? '—'}</div>
-        </div>
+          <div className="num text-title">{count ?? '—'}</div>
+        </Card>
       ))}
     </div>
   )

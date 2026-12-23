@@ -27,6 +27,8 @@ import {
 import type { ReportSection } from '#/lib/reports'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { t } from '#/copy'
+import { Toolbar } from '#/components/ui/toolbar'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const SOURCE_MARK = '\u0001'
 
@@ -197,12 +199,12 @@ function SectionHeader({
   onRemove: () => void
 }) {
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+    <Toolbar className="gap-2 border-border px-3 max-md:flex-wrap md:px-3">
       <span className="num w-5 text-label text-fg-muted">{index + 1}</span>
       {locked ? (
-        <h3 className="min-w-0 flex-1 font-heading text-doc font-semibold">
+        <SectionHeading as="h3" level="group" className="flex-1">
           {section.title}
-        </h3>
+        </SectionHeading>
       ) : (
         <Input
           aria-label={t('projects.reports.section.titleField')}
@@ -245,7 +247,7 @@ function SectionHeader({
           />
         </span>
       )}
-    </header>
+    </Toolbar>
   )
 }
 

@@ -188,7 +188,7 @@ export function SnapshotInspector({
   const canAct = canWrite && !tombstone
 
   return (
-    <Inspector className="w-[320px]">
+    <Inspector>
       <SnapshotFactsSection
         snapshot={snapshot}
         previous={previous}
@@ -390,9 +390,7 @@ function SnapshotContentHashSection({
       {tombstone ? (
         <Muted>{t('data.datasetSnapshots.shownAfterRemovalSnapshot')}</Muted>
       ) : (
-        <span className="mono break-all text-[11px] leading-[16px]">
-          {contentHash}
-        </span>
+        <span className="mono break-all text-caption">{contentHash}</span>
       )}
     </InspectorSection>
   )

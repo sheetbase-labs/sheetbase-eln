@@ -6,7 +6,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { rich, t } from '#/copy'
 import { LoadMore } from '#/components/ui/load-more'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Inspector, InspectorSection, Muted } from '#/components/ui/layout'
@@ -35,6 +34,8 @@ import {
   useRowSourceSample,
 } from './-dataset-rows-data'
 import type { FieldWire, RowGridRow, RowsSearch } from './-dataset-rows-data'
+import { Toolbar } from '#/components/ui/toolbar'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export const Route = createFileRoute('/datasets/$datasetId/rows')({
   validateSearch: (search): RowsSearch => rowsSearchSchema.parse(search),
@@ -473,26 +474,25 @@ function RowsToolbar(props: {
   snapshotLabel: string | undefined
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2 md:px-6">
-      <label className="block w-full sm:w-[220px]">
-        <span className="sr-only">{t('data.datasetRows.searchRows')}</span>
+    <Toolbar className="gap-2 max-md:flex-wrap">
+      <div className="w-full sm:w-[220px]">
         <Input
+          aria-label={t('data.datasetRows.searchRows')}
           type="search"
           placeholder={t('data.datasetRows.searchRows')}
           value={props.query}
           className="h-[26px] text-label max-md:h-10"
           onChange={(e) => props.onSearch(e.target.value)}
         />
-      </label>
-      <label className="flex items-center gap-2 text-label max-md:min-h-10 sm:ml-2">
-        <Checkbox
-          checked={props.flagged}
-          onCheckedChange={(v) => props.onFlagged(Boolean(v))}
-        />
-        {t('data.datasetRows.onlyFlaggedRows', {
+      </div>
+      <ChoiceCheckbox
+        title={t('data.datasetRows.onlyFlaggedRows', {
           loadedFlaggedCount: props.loadedFlaggedCount,
         })}
-      </label>
+        checked={props.flagged}
+        onCheckedChange={(v) => props.onFlagged(Boolean(v))}
+        className="items-center border-0 bg-transparent px-0 hover:bg-transparent has-data-checked:bg-transparent py-0 max-md:min-h-10 sm:ml-2"
+      />
       <span className="flex-1" />
       <Muted className="max-lg:hidden">
         {props.liveValue
@@ -510,7 +510,7 @@ function RowsToolbar(props: {
       >
         {t('data.datasetRows.correctReImport')}
       </Button>
-    </div>
+    </Toolbar>
   )
 }
 
@@ -587,10 +587,7 @@ function RowsInspector(props: {
 
   if (columnField)
     return (
-      <Inspector
-        aria-label={t('data.datasetRows.ariaColumnDetails')}
-        className="w-[320px]"
-      >
+      <Inspector aria-label={t('data.datasetRows.ariaColumnDetails')}>
         <ColumnInspector
           datasetId={props.datasetId}
           field={columnField}
@@ -606,10 +603,7 @@ function RowsInspector(props: {
   if (!selected) return null
 
   return (
-    <Inspector
-      aria-label={t('data.datasetRows.ariaRowDetails')}
-      className="w-[320px]"
-    >
+    <Inspector aria-label={t('data.datasetRows.ariaRowDetails')}>
       <InspectorSection
         title={t('data.datasetRows.row', {
           value: props.selectedPosition ?? 0,

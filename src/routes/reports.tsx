@@ -24,6 +24,8 @@ import {
   DescriptionList,
   Inspector,
   InspectorSection,
+  InspectorHeader,
+  InspectorBody,
 } from '#/components/ui/layout'
 import {
   ListFooter,
@@ -204,30 +206,25 @@ function ReportDetails({
   userLabel: (userId: string) => string
 }) {
   return (
-    <Inspector
-      aria-label={t('projects.reports.page.summary')}
-      className="w-[320px] gap-0 p-0"
-    >
-      <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
-        <ObjectLink
-          kind="report"
-          id={report.recordId}
-          identifier={report.identifier}
-          className="text-fg-muted"
-        />
-        <div className="font-heading text-doc font-semibold">
-          {report.title}
-        </div>
-        {report.subtitle ? (
-          <div className="text-label text-fg-muted">{report.subtitle}</div>
-        ) : null}
-        <div className="text-label">
+    <Inspector aria-label={t('projects.reports.page.summary')} flush>
+      <InspectorHeader
+        identifier={
+          <ObjectLink
+            kind="report"
+            id={report.recordId}
+            identifier={report.identifier}
+            className="text-fg-muted"
+          />
+        }
+        title={report.title}
+        description={report.subtitle}
+        status={
           <Status tone={reportStatus(report.status).tone}>
             {reportStatus(report.status).label}
           </Status>
-        </div>
-      </div>
-      <div className="flex flex-col gap-4 px-4 py-3.5">
+        }
+      />
+      <InspectorBody>
         <InspectorSection title={t('projects.reports.page.details')}>
           <DescriptionList
             hideEmpty
@@ -255,7 +252,7 @@ function ReportDetails({
             ]}
           />
         </InspectorSection>
-      </div>
+      </InspectorBody>
     </Inspector>
   )
 }

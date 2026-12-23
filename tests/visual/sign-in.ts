@@ -6,6 +6,31 @@ import type { Page } from 'playwright/test'
 
 config({ path: ['.env.local', '.env'] })
 
+/**
+ * Clears what an earlier journey saved for this person (list sorts and hidden
+ * columns, a collapsed or folded sidebar). The design users are shared by
+ * every journey in a shard, so a sort or a collapsed sidebar saved by one
+ * would change what the next one sees. A journey that wants a saved sort sets
+ * it itself, after signing in.
+ */
+async function clearSavedLayout(userId: string): Promise<void> {
+  const connectionString = process.env.MIGRATION_DATABASE_URL
+
+  if (!connectionString) return
+  const admin = new Client({ connectionString })
+
+  await admin.connect()
+  try {
+    await admin.query('delete from api.list_views where user_id = $1', [userId])
+    await admin.query(
+      "update api.user_preferences set nav_collapsed = false, nav_folded = '{}' where user_id = $1",
+      [userId],
+    )
+  } finally {
+    await admin.end()
+  }
+}
+
 export async function signInAsDesignUser(
   page: Page,
   userId: string,
@@ -24,6 +49,9 @@ export async function signInAsDesignUser(
       'BETTER_AUTH_SECRET and DATABASE_URL are required to sign in for parity',
     )
   }
+
+  // A journey that signs the same session in again keeps what it saved.
+  if (!options.sessionId) await clearSavedLayout(userId)
 
   const token = options.sessionId ?? `parity-${userId}-${randomUUID()}`
   const client = new Client({ connectionString: databaseUrl })

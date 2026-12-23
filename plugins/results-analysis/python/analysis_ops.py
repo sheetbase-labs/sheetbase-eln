@@ -9,7 +9,16 @@ def _summary(rows):
     for row in rows:
         kind = row.get("kind")
         if kind == "result":
-            if row["status"] == "fitted":
+            if row["status"] == "fitted" and "key" in row:
+                names = {"km": "Km", "half_life": "half-life", "doubling_time": "doubling time"}
+                parameters = ", ".join(
+                    f"{name} {row[name]}" for name in ("vmax", "km", "y0", "plateau", "k") if name in row
+                )
+                lines.append(
+                    f"{row['group']}: {row['model'].replace('_', ' ')}, {names[row['key']]} {row['value']} "
+                    f"(95% CI {row['low']} to {row['high']}), {parameters}, R² {row['r2']}."
+                )
+            elif row["status"] == "fitted":
                 lines.append(
                     f"{row['group']}: EC50 {row['ec50']} (95% CI {row['ec50_low']} to {row['ec50_high']}), "
                     f"slope {row['hill']}, bottom {row['bottom']}, top {row['top']}, R² {row['r2']}."

@@ -23,16 +23,16 @@ the Python runner. It has no packages to install and reaches no host.
 `analyse` reads rows you send; it does not read the lab's data by itself, so
 nothing leaves a dataset unless the caller sends it.
 
-| Input   | Type | For                                                                                                            |
-| ------- | ---- | -------------------------------------------------------------------------------------------------------------- |
-| `kind`  | text | `dose_response`, `standard_curve` or `compare_groups` (required)                                               |
-| `rows`  | json | a list of objects, one per row, keyed by column (required)                                                     |
-| `y`     | text | the response or signal column, or the values compared (required)                                               |
-| `x`     | text | `dose_response`: the dose column. `standard_curve`: each standard's known value; blank for the samples to read |
-| `group` | text | `dose_response`: one curve per value. `compare_groups`: the group column                                       |
-| `label` | text | `standard_curve`: names the samples                                                                            |
-| `model` | text | `standard_curve`: `linear` (default) or `4pl`                                                                  |
-| `unit`  | text | `dose_response`: the dose unit for the axis                                                                    |
+| Input   | Type | For                                                                                                                                                   |
+| ------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`  | text | `dose_response`, `fit_curve`, `standard_curve` or `compare_groups` (required)                                                                         |
+| `rows`  | json | a list of objects, one per row, keyed by column (required)                                                                                            |
+| `y`     | text | the response or signal column, or the values compared (required)                                                                                      |
+| `x`     | text | `dose_response` and `fit_curve`: the dose, concentration or time column. `standard_curve`: each standard's known value; blank for the samples to read |
+| `group` | text | `dose_response`: one curve per value. `compare_groups`: the group column                                                                              |
+| `label` | text | `standard_curve`: names the samples                                                                                                                   |
+| `model` | text | `standard_curve`: `linear` (default) or `4pl`. `fit_curve`: `michaelis_menten` (default), `exp_decay` or `exp_growth`                                 |
+| `unit`  | text | `dose_response`: the dose unit for the axis                                                                                                           |
 
 It answers `{ results, figures, summary }`: the table rows (`kind` is `result`,
 `curve`, `sample`, `group` or `test`), each plot as `{ title, image }` where
@@ -42,6 +42,14 @@ It answers `{ results, figures, summary }`: the table rows (`kind` is `result`,
   point (doses above zero): EC50 with a 95% interval, slope (negative for a
   falling curve), bottom, top and R². A group with fewer than four doses is
   reported as not fitted, with the reason, not dropped.
+- **`fit_curve`**: one of three models fitted per group to every point by
+  least squares: `michaelis_menten` (`y = Vmax·x / (Km + x)`, headline value
+  Km), `exp_decay` (`y = plateau + (y0 − plateau)·e^(−k·x)`, half-life
+  ln 2 / k) or `exp_growth` (`y = y0·e^(k·x)`, doubling time ln 2 / k). Each
+  group answers with the parameters, the headline `value` with a 95% interval
+  (`low`, `high`), R² and the number of points. A group that cannot be fitted
+  is reported as not fitted, with the reason. Zero is a valid x here, unlike
+  `dose_response`.
 - **`standard_curve`**: fits the rows that have a known value and reads the
   others off the curve. A sample whose signal falls outside the standards is
   marked `no: outside the standards` and should not be reported as a number.

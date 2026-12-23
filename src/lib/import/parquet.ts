@@ -1,6 +1,8 @@
 import type * as arrowTypes from 'apache-arrow'
 import { z } from 'zod'
 
+import { loadParquet } from '../lake/lake-parquet'
+
 import type { ImportPreview, ImportSheet } from '../import-parse'
 import { importHeaderUnit } from '../import-mapping'
 
@@ -154,7 +156,7 @@ export async function readParquetSheet(
 
   const [arrow, parquet] = await Promise.all([
     import('apache-arrow'),
-    import('parquet-wasm/node'),
+    loadParquet(),
   ])
 
   let table: arrowTypes.Table

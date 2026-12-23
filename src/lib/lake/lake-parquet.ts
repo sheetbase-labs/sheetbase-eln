@@ -246,7 +246,7 @@ function tableFromVectors(
 // beside the bundle (which is where `parquet-wasm/node` looks, and fails).
 let parquetReady: Promise<typeof parquetTypes> | undefined
 
-function loadParquet() {
+export function loadParquet() {
   parquetReady ??= (async () => {
     const [{ createRequire }, { readFile }, { join }, parquet] =
       await Promise.all([

@@ -312,6 +312,7 @@ export function useHomeFirstRunReads({
   projectOpensQuery,
   workspaceName,
   setupDone,
+  regulatedLab,
   timeZone,
 }: {
   workspaceId: string | undefined
@@ -321,6 +322,7 @@ export function useHomeFirstRunReads({
   projectOpensQuery: HomeProjectsReads['projectOpensQuery']
   workspaceName: string
   setupDone: boolean
+  regulatedLab: boolean | undefined
   timeZone: string
 }) {
   const onboardingQuery = useQuery({
@@ -384,7 +386,7 @@ export function useHomeFirstRunReads({
     role: onboarding?.workspace_role,
     memberCount: membersQuery.data?.length,
     setupDone,
-    regulatedLab: workspaceQuery.data?.regulatedLab,
+    regulatedLab,
   })
 
   return {
@@ -636,6 +638,10 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
     projectOpensQuery: projects.projectOpensQuery,
     workspaceName,
     setupDone: Boolean(base.workspaceQuery.data?.setupCompletedAt),
+    // A lab with no settings yet is not regulated.
+    regulatedLab: base.workspaceQuery.isSuccess
+      ? Boolean(base.workspaceQuery.data?.regulatedLab)
+      : undefined,
     timeZone: base.timeZone,
   })
 

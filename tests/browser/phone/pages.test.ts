@@ -175,6 +175,34 @@ async function pageTabProblems(page: Page): Promise<string[]> {
   })
 }
 
+async function squashedActionProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = []
+
+    for (const el of Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[data-page-actions] [data-slot=button]',
+      ),
+    )) {
+      const box = el.getBoundingClientRect()
+
+      if (box.width === 0 || box.height === 0) continue
+
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const text = range.getBoundingClientRect()
+
+      // A button with no room beside its label is squashed.
+      if (text.width > 0 && box.width < text.width + 12)
+        out.push(
+          `button "${(el.textContent ?? '').trim()}" is squashed to ${Math.round(box.width)}px`,
+        )
+    }
+
+    return out
+  })
+}
+
 async function oneRowProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = []
@@ -587,6 +615,7 @@ test.describe('phone sweep', () => {
         ...(await underSystemBars(page)),
         ...(await pageTabProblems(page)),
         ...(await oneRowProblems(page)),
+        ...(await squashedActionProblems(page)),
         ...(await clippedTabProblems(page)),
         ...(await deadStripProblems(page)),
         ...(await floatingButtonProblems(page)),

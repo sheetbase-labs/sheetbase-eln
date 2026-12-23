@@ -156,7 +156,7 @@ export async function buildDataCheckProposal(
             finding.field_name === wantedField),
       )
 
-      const finding = candidates[0]
+      const finding = candidates.at(0)
 
       if (!finding)
         return {
@@ -242,7 +242,7 @@ export async function buildDataCheckProposal(
         `?subject_id=eq.${field.id}&undone_at=is.null&select=id,check_key,before,after&order=applied_at.desc&limit=1`,
       )
 
-      const fix = fixes[0]
+      const fix = fixes.at(0)
 
       if (!fix)
         return {

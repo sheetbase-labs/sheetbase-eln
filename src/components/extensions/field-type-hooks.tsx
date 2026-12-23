@@ -10,6 +10,7 @@ import { t } from '#/copy'
 import { useFieldPluginTypes } from './table-hooks'
 import type { PluginFieldInputSource } from './plugin-field-input'
 import { operationAccess, usePluginPoints } from './use-plugin-points'
+import { Field } from '#/components/ui/input'
 
 export function usePluginFieldTypeErrors(
   modelKey: string,
@@ -146,8 +147,11 @@ export function FieldPluginTypePicker({
   const value = current ? `${current.plugin_key}/${current.type_id}` : ''
 
   return (
-    <label className="flex flex-col gap-1">
-      <span className="sr-only">{t('plugins.hooks.fieldTypeLabel')}</span>
+    <Field
+      label={
+        <span className="sr-only">{t('plugins.hooks.fieldTypeLabel')}</span>
+      }
+    >
       <Select
         size="sm"
         value={value}
@@ -174,6 +178,6 @@ export function FieldPluginTypePicker({
           >{`${current.type_id} · ${current.plugin_key}`}</option>
         ) : null}
       </Select>
-    </label>
+    </Field>
   )
 }

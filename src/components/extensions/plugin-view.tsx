@@ -2,7 +2,6 @@ import * as React from 'react'
 import { useRouter } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Progress } from '#/components/ui/progress'
 import { Select } from '#/components/ui/select'
@@ -14,6 +13,7 @@ import type { ScreenNode } from '#/lib/extensions/screens'
 import { cn } from '#/lib/utils'
 import { CellDisplayView } from './cell-display'
 import { TONE_CLASSES } from './tone'
+import { CheckRow } from '#/components/settings/settings-page'
 
 export interface PluginValues {
   [name: string]: string | number | boolean | undefined
@@ -308,7 +308,7 @@ function BadgeNode({ node }: { node: Extract<ScreenNode, { type: 'badge' }> }) {
   return (
     <span
       className={cn(
-        'inline-flex w-fit items-center rounded-sm px-1.5 py-px text-[11px] font-medium',
+        'inline-flex w-fit items-center rounded-sm px-1.5 py-px text-caption font-medium',
         TONE_CLASSES[node.tone ?? 'neutral'],
       )}
     >
@@ -419,13 +419,11 @@ function InputNode({
 
   if (node.kind === 'checkbox')
     return (
-      <label className="flex items-center gap-2 text-body text-fg">
-        <Checkbox
-          checked={value === true}
-          onCheckedChange={(next) => setValue(node.name, next === true)}
-        />
-        {node.label}
-      </label>
+      <CheckRow
+        checked={value === true}
+        onCheckedChange={(next) => setValue(node.name, next === true)}
+        title={node.label}
+      />
     )
 
   return (

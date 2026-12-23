@@ -111,7 +111,7 @@ export function PluginRecordPanel({
   if (query.isError)
     return (
       <InspectorSection title={t('plugins.recordPanel.title')}>
-        <p className="py-1 text-xs text-muted-foreground">
+        <p className="py-1 text-caption text-fg-muted">
           {t('plugins.recordPanel.loadFailed')}
         </p>
       </InspectorSection>

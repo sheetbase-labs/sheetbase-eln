@@ -65,7 +65,7 @@ export function CellDisplayView({
         <span
           data-slot="plugin-badge"
           className={cn(
-            'inline-flex items-center whitespace-nowrap rounded-sm px-1.5 py-px text-[11px] font-medium',
+            'inline-flex items-center whitespace-nowrap rounded-sm px-1.5 py-px text-caption font-medium',
             TONE_CLASSES[model.tone],
           )}
         >

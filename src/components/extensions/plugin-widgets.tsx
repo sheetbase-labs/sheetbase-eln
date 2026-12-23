@@ -2,6 +2,7 @@ import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 import { PluginFrame } from './plugin-frame'
 import { operationAccess, usePluginPoints } from './use-plugin-points'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function PluginWidgets({ className }: { className?: string }) {
   const points = usePluginPoints()
@@ -24,12 +25,12 @@ export function PluginWidgets({ className }: { className?: string }) {
             widget.declaration.size === 'wide' && 'md:col-span-2',
           )}
         >
-          <header className="flex items-baseline gap-2 border-b border-border-subtle px-3 py-2">
-            <h2 className="m-0 text-section">{widget.declaration.title}</h2>
+          <div className="flex items-baseline gap-2 border-b border-border-subtle px-3 py-2">
+            <SectionHeading>{widget.declaration.title}</SectionHeading>
             <span className="text-label text-fg-muted">
               {t('plugins.screen.from', { plugin: widget.extensionName })}
             </span>
-          </header>
+          </div>
           <PluginFrame
             extensionKey={widget.extensionKey}
             pluginName={widget.extensionName}

@@ -5,6 +5,7 @@ import type { NotebookBlock } from '#/lib/notebook-data'
 import { PluginScreen } from './plugin-screen'
 import type { PluginScreenProps } from './plugin-screen'
 import { operationAccess, usePluginPoints } from './use-plugin-points'
+import { Card } from '#/components/ui/card'
 
 const storedPayloadSchema = z.object({
   plugin: z.string().optional().catch(undefined),
@@ -41,11 +42,16 @@ export function PluginBlockView({
     const known = body.plugin ? points.installed.get(body.plugin) : undefined
 
     return (
-      <p className="m-0 rounded-md border border-dashed border-border px-3 py-2 text-label text-fg-muted">
+      <Card
+        render={<p />}
+        padding="sm"
+        tone="plain"
+        className="m-0 rounded-md border-dashed text-label text-fg-muted"
+      >
         {t('plugins.screen.pluginBlockGone', {
           plugin: known?.name ?? body.plugin ?? '',
         })}
-      </p>
+      </Card>
     )
   }
 

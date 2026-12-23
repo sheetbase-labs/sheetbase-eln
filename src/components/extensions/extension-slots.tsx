@@ -57,7 +57,7 @@ export function ExtensionCommandGroup({
         >
           <Icon name="puzzle" className="size-4" aria-hidden />
           {command.title}
-          <span className="ml-auto text-xs text-fg-muted">
+          <span className="ml-auto text-caption text-fg-muted">
             {command.extensionKey}
           </span>
         </CommandItem>

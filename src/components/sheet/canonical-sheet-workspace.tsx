@@ -61,6 +61,7 @@ import {
 } from '#/components/ui/confirm-dialog'
 import { listInstanceColumnPromotions } from '#/lib/schema-evolution'
 import { SheetPasteData } from '#/components/sheet/sheet-paste-data'
+import { SheetColumnType } from '#/components/sheet/sheet-column-type'
 import { SheetRenameColumn } from '#/components/sheet/sheet-rename-column'
 import { SheetPromote } from '#/components/sheet/sheet-promote'
 import type { SheetPromoteLocalField } from '#/components/sheet/sheet-promote'
@@ -160,7 +161,9 @@ import {
   createAndLinkSheetRecord,
   enrichSheetRecordWriteTarget,
 } from '#/lib/sheet-record-commit'
+import type { SheetLocalField } from '#/lib/sheet-column-type'
 import { buildSheetCalculationExpression } from '#/lib/sheet-calculation'
+import { typedFormulaSource } from '#/lib/sheet-typed-formula'
 import {
   searchSheetRecords,
   sheetRecordSearchHitsAsNotebookRecords,
@@ -462,6 +465,7 @@ function useCanonicalWorkspaceSession({
     useState<SheetPromoteLocalField | null>(null)
 
   const [renamingColumn, setRenamingColumn] = useState<string | null>(null)
+  const [typingColumn, setTypingColumn] = useState<string | null>(null)
   const renameInFlight = useRef(false)
 
   const [pendingDestructive, setPendingDestructive] = useState<{
@@ -1013,6 +1017,13 @@ function useCanonicalWorkspaceSession({
     setRenamingColumn(null)
   }
 
+  async function changeColumn(next: SheetLocalField) {
+    await persistLocalCells([], {
+      fieldChanges: [{ operation: 'edit', field: next }],
+    })
+    setTypingColumn(null)
+  }
+
   async function addRow() {
     const activeFields = instance.state.localFields.filter(
       (field) => field.lifecycle === 'active',
@@ -1209,10 +1220,12 @@ function useCanonicalWorkspaceSession({
 
   const addCalculation = useMutation({
     mutationKey: ['sheet-save', instance.id],
-    mutationFn: async () => {
+    mutationFn: async (typed?: { source: string; label: string }) => {
       const id = crypto.randomUUID()
+      const calculationSource = typed?.source ?? formula
+      const calculationLabel = typed?.label ?? formulaLabel
 
-      const keyBase = formulaLabel
+      const keyBase = calculationLabel
         .trim()
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '_')
@@ -1225,14 +1238,14 @@ function useCanonicalWorkspaceSession({
         (column) => column.id === formulaQuantityColumn,
       )
 
-      if (formulaQuantityColumn && !quantityColumn?.field?.quantity) {
+      if (!typed && formulaQuantityColumn && !quantityColumn?.field?.quantity) {
         throw new Error(
           t('notebook.canonicalSheetWorkspace.chooseAnAvailableCalculation'),
         )
       }
 
       const expression = buildSheetCalculationExpression({
-        source: formula,
+        source: calculationSource,
         columns: matrix.columns,
       })
 
@@ -1240,13 +1253,14 @@ function useCanonicalWorkspaceSession({
         fieldId: id,
         key,
         label:
-          formulaLabel.trim() || t('notebook.canonicalSheetWorkspace.label'),
+          calculationLabel.trim() ||
+          t('notebook.canonicalSheetWorkspace.label'),
         description: null,
         logicalType: 'decimal' as const,
         nullable: true,
         defaultValue: null,
         cardinality: 'one' as const,
-        quantity: quantityColumn?.field?.quantity ?? null,
+        quantity: typed ? null : (quantityColumn?.field?.quantity ?? null),
         validation: {},
         category: null,
         relationship: null,
@@ -1280,8 +1294,18 @@ function useCanonicalWorkspaceSession({
         client,
       )
     },
-    onSuccess: (next) => {
+    onSuccess: (next, typed) => {
       queryClient.setQueryData(['sheet-instance', instance.id], next)
+
+      if (typed) {
+        setWriteStatus(
+          t('notebook.canonicalSheetWorkspace.typedFormulaAdded', {
+            label: typed.label,
+          }),
+        )
+
+        return
+      }
 
       setFormula('')
       setFormulaLabel('')
@@ -1753,8 +1777,50 @@ function useCanonicalWorkspaceSession({
     [handlePasteOverflow],
   )
 
+  const addTypedCalculation = addCalculation.mutate
+
   const handleBeforeCellsChange = useCallback(
     (changes: SheetbaseGridCellChange[], source: SheetbaseGridWriteSource) => {
+      const typedFormula = changes.length === 1 ? changes[0] : undefined
+
+      if (
+        source === 'edit' &&
+        typedFormula &&
+        typeof typedFormula.next === 'string' &&
+        typedFormula.next.trimStart().startsWith('=')
+      ) {
+        // A value in a cell is a value. A formula typed into one becomes a
+        // calculated column that reads the same row, so it is never stored as
+        // text and never refused as a bad number.
+        const columns = matrixRef.current.columns
+
+        const typed = typedFormulaSource({
+          text: typedFormula.next,
+          rowNumber: typedFormula.rowIndex + 1,
+          columnIds: columns.map((column) => column.id),
+        })
+
+        if (!typed.ok) {
+          setWriteStatus(
+            t(
+              typed.reason === 'other_row'
+                ? 'notebook.canonicalSheetWorkspace.typedFormulaOtherRow'
+                : 'notebook.canonicalSheetWorkspace.typedFormulaUnknownColumn',
+            ),
+          )
+
+          return false
+        }
+
+        const taken = new Set(columns.map((column) => column.label))
+        let label = 'Calculated'
+
+        for (let n = 2; taken.has(label); n += 1) label = `Calculated ${n}`
+        addTypedCalculation({ source: typed.source, label })
+
+        return false
+      }
+
       const decision = prepareCanonicalWorkspaceWrite({
         columns: matrixRef.current.columns,
         changes,
@@ -1766,7 +1832,7 @@ function useCanonicalWorkspaceSession({
 
       return decision.result
     },
-    [],
+    [addTypedCalculation],
   )
 
   const handleCellsChange = useCallback(
@@ -2106,6 +2172,20 @@ function useCanonicalWorkspaceSession({
         },
       },
       {
+        id: 'column-type',
+        label: t('notebook.canonicalSheetWorkspace.columnTypeLabel'),
+        disabled: () => !canWrite,
+        onSelect: (context) => {
+          const anchor = context.ranges[0]?.columnIds[0]
+
+          const field = instanceRef.current.state.localFields.find(
+            (item) => item.fieldId === anchor,
+          )
+
+          if (field) setTypingColumn(field.fieldId)
+        },
+      },
+      {
         id: 'promote-column',
         label: t('notebook.canonicalSheetWorkspace.promoteColumnLabel'),
         disabled: () =>
@@ -2357,6 +2437,9 @@ function useCanonicalWorkspaceSession({
     renamingColumn,
     setRenamingColumn,
     renameColumn,
+    typingColumn,
+    setTypingColumn,
+    changeColumn,
     pendingDestructive,
     setPendingDestructive,
     keptLocalFields,
@@ -4138,6 +4221,9 @@ function CanonicalWorkspaceDialogs() {
     renamingColumn,
     setRenamingColumn,
     renameColumn,
+    typingColumn,
+    setTypingColumn,
+    changeColumn,
     localMutate,
     canWrite,
     reuse,
@@ -4226,6 +4312,27 @@ function CanonicalWorkspaceDialogs() {
           onRename={(label) => void renameColumn(renamingColumn, label)}
         />
       ) : null}
+      {typingColumn
+        ? (() => {
+            const field = instance.state.localFields.find(
+              (item) => item.fieldId === typingColumn,
+            )
+
+            return field ? (
+              <SheetColumnType
+                field={field}
+                values={Object.values(instance.state.localValues).map(
+                  (row) => row[field.fieldId],
+                )}
+                busy={localMutate.isPending}
+                onOpenChange={(next) => {
+                  if (!next) setTypingColumn(null)
+                }}
+                onApply={(next) => void changeColumn(next)}
+              />
+            ) : null
+          })()
+        : null}
       <SheetPasteData
         open={pasteOpen}
         onOpenChange={setPasteOpen}

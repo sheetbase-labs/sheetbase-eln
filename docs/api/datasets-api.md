@@ -585,7 +585,7 @@ Scope: `lab:write`. Also a pipeline action.
 
 #### `add_dataset_import_file`
 
-Add an uploaded file to be imported into a dataset. Takes a file you uploaded with the files API (`p_file_id`) as a file to import: `p_format` is `csv`, `tsv`, `xlsx` or `json`, and `p_dataset_id` the dataset it is for, if you know. Returns the import file. Sends `import.file.added`.
+Add an uploaded file to be imported into a dataset. Takes a file you uploaded with the files API (`p_file_id`) as a file to import: `p_format` is `csv`, `tsv`, `xlsx`, `json` or `parquet`, and `p_dataset_id` the dataset it is for, if you know. Returns the import file. Sends `import.file.added`.
 
 Scope: `datasets:write`. Also a pipeline action.
 

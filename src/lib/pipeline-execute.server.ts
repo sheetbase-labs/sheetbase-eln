@@ -213,6 +213,10 @@ type PythonFailureDetail = {
 
 type PipelineJsonObject = z.infer<typeof pipelineJsonObjectSchema>
 
+// The runner pin a setup file's Python pipeline carries until an admin pins
+// the real one (see lab_setup_pending_runtime).
+const PENDING_RUNTIME = /^sheetbase-pending\/runtime@sha256:0{64}$/
+
 const numericResultSchema = z.union([
   z.number(),
   z.nan(),
@@ -2970,6 +2974,15 @@ async function executeSteps(
       if (answerValues) inputs.answer = [answerValues]
 
       try {
+        if (
+          config.pythonRuntime &&
+          PENDING_RUNTIME.test(config.pythonRuntime)
+        ) {
+          throw new Error(
+            'This pipeline came from a setup file and has no Python runner yet. Open it and save it to pin the runner.',
+          )
+        }
+
         const result = await python({
           artefactKey: run.trial ? undefined : run.id,
           statement: step.statement,

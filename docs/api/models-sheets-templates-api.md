@@ -1109,7 +1109,7 @@ Scope: `sheets:read`. Returns `json`.
 | `p_instance_id` | uuid | yes      | The sheet (`sheet_instances.id`).                    |
 | `p_limit`       | int  | no       | At most this many changes. Default 200, at most 500. |
 
-Each change is `{ at, actorUserId, source, rowKey, fieldId, datasetId, datasetRowId, before, after, beforeKnown, reason }`. `source` is `sheet` for the sheet’s own columns (addressed by `rowKey`) or `dataset` for a dataset column (addressed by `datasetId`, `datasetRowId` and the dataset field). `beforeKnown` is false for the first change after a sheet was made with values in it.
+Each change is `{ at, actorUserId, source, rowKey, fieldId, datasetId, datasetRowId, before, after, beforeKnown, reason }`. `source` is `sheet` for the sheet’s own columns (addressed by `rowKey`) `dataset` for a dataset column (addressed by `datasetId`, `datasetRowId` and the dataset field), or `unit` when a column's unit was changed (`fieldId` is the column; `before` and `after` are the unit, or null for none). `beforeKnown` is false for the first change after a sheet was made with values in it.
 
 ### `create_notebook_template`
 

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { z } from 'zod'
 
 import { t } from '#/copy'
 import type { CanonicalSheetGridMatrix } from '#/lib/canonical-sheet-grid'
@@ -11,11 +12,13 @@ import {
   datasetCellKey,
   fetchSheetCellHistory,
   placeSheetCellChanges,
+  unitChanges,
   valuesBeforeToday,
 } from '#/lib/sheet-cell-history'
 import type {
   GridCellAddress,
   PlacedSheetCellChange,
+  SheetCellChange,
 } from '#/lib/sheet-cell-history'
 import { useUserNames } from '#/lib/user-names'
 import type { SheetChangeRow } from './sheet-changes-panel'
@@ -129,8 +132,11 @@ export function useSheetChanges({
 
   const names = useUserNames(
     useMemo(
-      () => placed.flatMap((change) => change.actorUserId ?? []),
-      [placed],
+      () =>
+        [...placed, ...unitChanges(history.data ?? [])].flatMap(
+          (change) => change.actorUserId ?? [],
+        ),
+      [placed, history.data],
     ),
   )
 
@@ -146,10 +152,47 @@ export function useSheetChanges({
     return { rows, columns }
   }, [matrix])
 
+  const unitRows = useMemo<Array<{ at: string; row: SheetChangeRow }>>(() => {
+    const now = new Date()
+
+    return unitChanges(history.data ?? []).flatMap((change, index) => {
+      const column = matrix.columns.find((item) => item.id === change.fieldId)
+
+      if (!column) return []
+
+      const unit = (value: SheetCellChange['before']) =>
+        z.string().catch('').parse(value)
+
+      return [
+        {
+          at: change.at,
+          row: {
+            id: `unit-${change.at}-${index}`,
+            cellKey: `unit|${change.fieldId}`,
+            who: change.actorUserId
+              ? (names.names[change.actorUserId] ??
+                t('notebook.sheetChanges.someone'))
+              : t('notebook.sheetChanges.someone'),
+            when: changedToday(change, now)
+              ? formatTime(change.at)
+              : formatDate(change.at, { year: false }),
+            cell: t('notebook.sheetChanges.unitLabel', {
+              column: column.label,
+            }),
+            before: unit(change.before),
+            after: unit(change.after),
+            beforeKnown: true,
+            reason: null,
+          },
+        },
+      ]
+    })
+  }, [history.data, matrix, names.names])
+
   const rows = useMemo<SheetChangeRow[]>(() => {
     const now = new Date()
 
-    return placed.map((change, index) => {
+    const cellRows = placed.map((change, index) => {
       const rowIndex = position.rows.get(change.cell.rowKey) ?? 0
       const columnIndex = position.columns.get(change.cell.columnId) ?? 0
       const column = gridColumns[columnIndex]
@@ -171,7 +214,14 @@ export function useSheetChanges({
         reason: change.reason,
       }
     })
-  }, [placed, position, gridColumns, matrix, nameById])
+
+    return [
+      ...cellRows.map((row, index) => ({ at: placed[index]?.at ?? '', row })),
+      ...unitRows,
+    ]
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+      .map((item) => item.row)
+  }, [placed, position, gridColumns, matrix, nameById, unitRows])
 
   const today = useMemo(() => {
     const now = new Date()

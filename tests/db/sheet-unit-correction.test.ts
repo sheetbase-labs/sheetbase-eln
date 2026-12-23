@@ -153,3 +153,37 @@ describe('correcting the unit of a column that has values', () => {
     })
   })
 })
+
+describe('the unit change in Show changes', () => {
+  it('is listed with the unit before and after, who and when', async () => {
+    const id = await sheet()
+
+    await edit(id, field('decimal', 'IU/mL'))
+    await edit(id, field('decimal', null))
+
+    const { rows } = await owner.query<{
+      history: Array<Record<string, unknown>>
+    }>(`select api.sheet_cell_history($1) as history`, [id])
+
+    const units = rows[0]!.history.filter((item) => item.source === 'unit')
+
+    // Newest first. The oldest write on record has nothing before it, so only
+    // the unit it left is listed.
+    expect(units).toMatchObject([
+      {
+        fieldId: FIELD,
+        actorUserId: OWNER,
+        before: 'IU/mL',
+        after: null,
+        beforeKnown: true,
+      },
+      {
+        fieldId: FIELD,
+        actorUserId: OWNER,
+        after: 'IU/mL',
+        beforeKnown: false,
+      },
+    ])
+    expect(typeof units[0]!.at).toBe('string')
+  })
+})

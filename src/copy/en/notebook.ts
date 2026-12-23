@@ -2285,6 +2285,7 @@ export const notebook = {
     cleared: 'cleared',
     to: 'changed to',
     cellLabel: 'Row {row} · {column}',
+    unitLabel: '{column} · unit',
     reasonQuoted: '“{reason}”',
     historyAriaLabel: 'Cell history',
     historyTitle: 'History of this cell',

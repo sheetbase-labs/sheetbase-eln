@@ -7,7 +7,7 @@ import { pipelineJsonValueSchema } from './pipelines/types'
 const changeSchema = z.object({
   at: z.string(),
   actorUserId: z.string().nullable(),
-  source: z.enum(['sheet', 'dataset']),
+  source: z.enum(['sheet', 'dataset', 'unit']),
   rowKey: z.string().nullable(),
   fieldId: z.string(),
   datasetId: z.string().nullable(),
@@ -57,6 +57,9 @@ export function placeSheetCellChanges(
   },
 ): PlacedSheetCellChange[] {
   return changes.flatMap((change) => {
+    // A unit belongs to a whole column, not to a cell.
+    if (change.source === 'unit') return []
+
     if (change.source === 'sheet') {
       return change.rowKey &&
         input.rowKeys.has(change.rowKey) &&
@@ -83,6 +86,12 @@ export function placeSheetCellChanges(
 
     return cell ? [{ ...change, cell }] : []
   })
+}
+
+export function unitChanges(
+  changes: readonly SheetCellChange[],
+): SheetCellChange[] {
+  return changes.filter((change) => change.source === 'unit')
 }
 
 function startOfDay(now: Date): number {

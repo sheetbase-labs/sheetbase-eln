@@ -212,6 +212,22 @@ test('SHT-FLOW a plain notebook sheet keeps typed numbers, takes a unit, calcula
         }),
       ).toBeVisible({ timeout: 30_000 })
 
+    // Show changes lists the unit change: old unit, new unit, who and when.
+    await page.getByText('Show changes', { exact: true }).first().click()
+
+    const changes = page.getByRole('region', { name: 'Changes to this sheet' })
+
+    // Newest first: IU/mL became mg/mL, and before that the unit was set.
+    const unitRows = changes.getByRole('row').filter({
+      hasText: 'Column 1 · unit',
+    })
+
+    await expect(unitRows).toHaveCount(2)
+    await expect(unitRows.first()).toContainText('IU/mL')
+    await expect(unitRows.first()).toContainText('mg/mL')
+    await expect(unitRows.first()).toContainText('Gareth P.')
+    await expect(unitRows.last()).toContainText('IU/mL')
+
     // 5. Chart the sheet in the notebook.
     await page.getByRole('button', { name: 'Chart', exact: true }).click()
     await expect(page.getByText('Live', { exact: true }).first()).toBeVisible()

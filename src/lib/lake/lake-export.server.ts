@@ -1431,6 +1431,23 @@ async function writeSource(
   return true
 }
 
+// What an outside loader (a Phlo or dlt source) needs to treat a table right:
+// whether it holds current rows or saved versions, and which column names a
+// row. Readers fall back to the table comment for tables written before this.
+export function icebergProperties(source: LakeSource) {
+  const columns = (source.versions?.at(-1)?.columns ?? source.columns).map(
+    (c) => c.name,
+  )
+
+  const properties = new Map<string, string>([['sheetbase.kind', source.kind]])
+
+  if (columns.includes('row_id'))
+    properties.set('sheetbase.primary-key', 'row_id')
+  else if (columns.includes('id')) properties.set('sheetbase.primary-key', 'id')
+
+  return Object.fromEntries(properties)
+}
+
 // Iceberg metadata is written after the DuckLake commit and never fails the
 // table: if it cannot be written the table stays readable as DuckLake and the
 // reason is kept for the settings page.
@@ -1466,6 +1483,7 @@ async function publishIceberg(
       dir: input.dir,
       comment: source.comment,
       columnDocs: columns,
+      properties: icebergProperties(source),
     })
 
     await conn.query(

@@ -78,6 +78,17 @@ runtime) cannot open the https file addresses; load the tables with PyIceberg
 or DuckDB (for example through a dlt source) and write them where those
 engines look.
 
+### Loading into Phlo or any dlt destination
+
+`sdks/phlo` is a dlt source and Phlo source connector (`phlo-sheetbase`) that
+reads the Iceberg catalogue and loads it where Trino and Spark can read it. It
+keeps the readable names, units, descriptions and the person who saved each
+version, loads only tables whose snapshot changed, and adds `sheetbase_columns`
+and `sheetbase_tables` so the meaning lands beside the data. Each Iceberg table
+carries `sheetbase.kind` (`model_view`, `dataset` or `dataset_live`) and
+`sheetbase.primary-key` so a loader knows how to treat it. The Settings > Open
+data connection snippets include it. See `sdks/phlo/README.md`.
+
 Iceberg history covers the table as it is now: when a dataset's columns change,
 the table starts a new history, as in DuckLake.
 

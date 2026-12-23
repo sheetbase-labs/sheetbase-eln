@@ -45,6 +45,7 @@ export async function writeIcebergMetadata(
     dir: string
     comment: string | null
     columnDocs: Array<string | null>
+    properties?: Record<string, string>
   },
 ): Promise<string> {
   const s = ident(input.schema)
@@ -144,6 +145,7 @@ export async function writeIcebergMetadata(
     columns,
     columnDocs: input.columnDocs,
     comment: input.comment,
+    properties: input.properties,
     files,
     snapshots,
   })

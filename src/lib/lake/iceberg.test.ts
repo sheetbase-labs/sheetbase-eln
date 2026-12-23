@@ -16,6 +16,10 @@ const input: IcebergInput = {
   ],
   columnDocs: ['Row', 'Titre | unit: cp/mL', null],
   comment: 'Saved versions of Titres.',
+  properties: {
+    'sheetbase.kind': 'dataset',
+    'sheetbase.primary-key': 'row_id',
+  },
   files: [
     {
       url: 'https://lab.test/api/lake/files/ws/main/titres/a.parquet',
@@ -95,6 +99,9 @@ describe('Iceberg metadata', () => {
       { id: 3, name: 'taken', required: false, type: 'timestamptz' },
     ])
     expect(metadata.properties.comment).toBe('Saved versions of Titres.')
+    // What a Phlo or dlt source reads to treat the table right.
+    expect(metadata.properties['sheetbase.kind']).toBe('dataset')
+    expect(metadata.properties['sheetbase.primary-key']).toBe('row_id')
   })
 
   it('names every file by what it describes, so a second pass can skip them', () => {

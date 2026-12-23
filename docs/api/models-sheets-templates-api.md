@@ -147,6 +147,12 @@ The sheets as they were when a notebook revision was submitted for review: the s
 
 Scope: `reviews:read`. Columns: `id`, `workspace_id`, `revision_id`, `block_id`, `instance_id`, `source_definition_version_id`, `instance_revision`, `instance_state`, `dataset_versions`, `created_at`, `composed_grid`.
 
+### `revision_analysis_results`
+
+The numbers of a notebook’s sheet analyses, such as curve fits, recorded once at submission: the result, the limits counted, the fitting version, and whether they were added after submission.
+
+Scope: `reviews:read`. Columns: `id`, `workspace_id`, `revision_id`, `block_id`, `status`, `result`, `limits`, `engine_version`, `error`, `added_after_submission`, `created_at`.
+
 ## Recipe: add a column to a sheet in a draft template
 
 "Add column" on a template's sheet section is these four actions in order, so a

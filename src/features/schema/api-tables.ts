@@ -262,4 +262,22 @@ export const SCHEMA_LAB_TABLES = {
       ['composed_grid', 'json', 1],
     ],
   },
+  revision_analysis_results: {
+    summary:
+      'The numbers of a notebook’s sheet analyses, such as curve fits, recorded once at submission: the result, the limits counted, the fitting version, and whether they were added after submission.',
+    scope: 'reviews:read',
+    columns: [
+      ['id', 'uuid', 1],
+      ['workspace_id', 'uuid', 1],
+      ['revision_id', 'uuid', 1],
+      ['block_id', 'uuid', 1],
+      ['status', 'text', 1],
+      ['result', 'json', 0],
+      ['limits', 'json', 1],
+      ['engine_version', 'text', 1],
+      ['error', 'text', 0],
+      ['added_after_submission', 'bool', 1],
+      ['created_at', 'ts', 1],
+    ],
+  },
 } as const satisfies Readonly<Record<string, LabTable>>

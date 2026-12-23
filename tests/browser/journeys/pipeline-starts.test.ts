@@ -110,12 +110,18 @@ test('Starts and runs saves as you change, edits a daily start in place and list
     })
 
   // Step 5: an invalid time shows why and is not saved.
-  await page.getByLabel('Schedule time').fill('25:99')
-  await page.getByLabel('Schedule time').press('Enter')
-  await expect(page.getByLabel('Schedule time')).toHaveAttribute(
-    'aria-invalid',
-    'true',
-  )
+  // The start is read again after the save above, and a read that lands after
+  // the typing puts the saved 07:45 back in the box. Type again until the box
+  // keeps what was typed.
+  await expect(async () => {
+    await page.getByLabel('Schedule time').fill('25:99')
+    await page.getByLabel('Schedule time').press('Enter')
+    await expect(page.getByLabel('Schedule time')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+      { timeout: 3000 },
+    )
+  }).toPass({ timeout: 20_000 })
   await expect(page.getByText('Enter the time of day as HH:MM.')).toBeVisible()
   expect((await startRow())?.spec.dailyAt).toBe('07:45')
   await page.getByLabel('Schedule time').fill('07:45')

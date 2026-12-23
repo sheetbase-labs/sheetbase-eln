@@ -133,7 +133,7 @@ def test_loads_describes_and_remembers_the_snapshot(monkeypatch):
     phlo.install(monkeypatch)
     lake = FakeLake()
 
-    report = load_into_phlo(lake)
+    report = load_into_phlo(lake, store="iceberg")
 
     assert ("overwrite", "sheetbase.samples", 2) in phlo.calls
     assert [c for c in phlo.calls if c[0] == "append" and c[1] == "sheetbase.ds"] == [
@@ -145,7 +145,7 @@ def test_loads_describes_and_remembers_the_snapshot(monkeypatch):
 
     # Nothing changed: no table rewritten, only the two small meaning tables.
     phlo.calls.clear()
-    again = load_into_phlo(lake)
+    again = load_into_phlo(lake, store="iceberg")
     assert sorted(c[1] for c in phlo.calls) == ["sheetbase.sheetbase_columns", "sheetbase.sheetbase_tables"]
     assert sorted(again.skipped) == ["ds", "samples"]
 
@@ -156,10 +156,10 @@ def test_deleted_rows_follow_because_current_tables_are_rewritten(monkeypatch):
     phlo = FakePhlo()
     phlo.install(monkeypatch)
     lake = FakeLake()
-    load_into_phlo(lake)
+    load_into_phlo(lake, store="iceberg")
 
     lake.snapshots["samples"] = 9
     lake.rows = [("a", 1.0)]
     phlo.calls.clear()
-    load_into_phlo(lake)
+    load_into_phlo(lake, store="iceberg")
     assert ("overwrite", "sheetbase.samples", 1) in phlo.calls

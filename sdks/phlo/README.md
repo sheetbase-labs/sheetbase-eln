@@ -95,6 +95,28 @@ load_into_phlo(SheetbaseLake(url, workspace_id, token), namespace="sheetbase")
 
 Needs `phlo-iceberg` and Phlo's usual `PHLO_ICEBERG_*` settings.
 
+### Phlo "puddle" (DuckLake, no Docker)
+
+`phlo init lab --stack puddle` is Phlo's one-person stack: DuckLake tables as
+files in the project folder, a SQLite catalogue, DuckDB for queries. The same
+call works there. Run it from the project folder; the table store is found from
+Phlo's own capabilities (`store="ducklake"` or `store="iceberg"` forces one):
+
+```python
+load_into_phlo(SheetbaseLake(url, workspace_id, token), namespace="sheetbase")
+```
+
+Units and descriptions become `COMMENT ON COLUMN`, the Sheetbase snapshot last
+loaded sits at the end of the table comment (`[sheetbase snapshot N]`), and the
+history of each table stays in DuckLake's own snapshots. Check with
+`phlo duckdb query "select * from sheetbase.sheetbase_columns"`.
+
+For Phlo's own ingestion asset, `SheetbaseSourcePlugin.table_schema(config)`
+returns the Arrow schema `@phlo.ingest.dlt(table_schema=...)` asks for.
+
+Puddle is not in the 0.20.0 release on PyPI yet; it was tested from Phlo's
+GitHub main branch. Install `phlo` and `phlo-ducklake` from there.
+
 ## Tested and not tested
 
 Tested against a running Sheetbase and a Phlo lakehouse run as plain processes
@@ -105,7 +127,13 @@ version; Trino then reading the rows, the units and descriptions as column
 comments, and each version's author. Phlo discovering the connector, and its own
 `phlo_dlt` staging step reading rows from it, were tested too.
 
-Not tested: Phlo's Dagster service and its asset graph, MinIO itself (a moto S3
+Puddle was run the same way against a real `--stack puddle` project: first
+load (35 tables), nothing changed (all skipped), an edited record, a deleted
+record, a new dataset version with its author, units and descriptions as
+column comments, and Phlo's own `phlo materialize` of an ingestion asset fed by
+the connector.
+
+Not tested: the pond stack (it needs Docker), Phlo's Dagster service and its asset graph, MinIO itself (a moto S3
 server stood in for it), and Phlo's Postgres-backed settings store (its
 in-memory backend was used). Phlo's Nessie also kept a single Iceberg snapshot
 per table in that setup, so time travel in Phlo's tables was not checked.

@@ -89,7 +89,8 @@ carries `sheetbase.kind` (`model_view`, `dataset` or `dataset_live`) and
 `sheetbase.primary-key` so a loader knows how to treat it. The Settings > Open
 data connection snippets include it. See `sdks/phlo/README.md`. `load_into_phlo` writes into Phlo's own Iceberg tables
 (deletions follow, column comments carry units and descriptions) so Trino reads
-them.
+them. It also works on Phlo's Docker-free puddle stack (DuckLake), where units and
+descriptions become column comments.
 
 Iceberg history covers the table as it is now: when a dataset's columns change,
 the table starts a new history, as in DuckLake.

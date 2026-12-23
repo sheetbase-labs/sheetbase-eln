@@ -12,12 +12,15 @@ functions Phlo's table store uses (``phlo_iceberg.tables``) and adds both:
 - The Sheetbase snapshot last loaded is kept as a table property
   (``sheetbase.source-snapshot``), so the loader needs no state of its own.
 
-Needs ``phlo-iceberg`` and a reachable Phlo catalogue (the usual
-``PHLO_ICEBERG_*`` settings).
+It writes to whichever table store the Phlo project uses: Iceberg on Nessie
+(the lake stack, with ``phlo-iceberg``) or DuckLake (the puddle and pond
+stacks, with ``phlo-ducklake``). Run it from the project folder so Phlo finds
+its configuration.
 """
 
 from __future__ import annotations
 
+import re
 import tempfile
 import uuid
 from dataclasses import dataclass, field
@@ -71,42 +74,136 @@ def _meaning_rows(infos: list[TableInfo]) -> tuple[pa.Table, pa.Table]:
     return columns, tables
 
 
+class _IcebergStore:
+    """Phlo's lake stack: Iceberg tables in Nessie."""
+
+    def __init__(self, ref: str) -> None:
+        from phlo_iceberg import tables
+
+        self.ref = ref
+        self._tables = tables
+
+    def ensure(self, name: str, schema: pa.Schema) -> None:
+        self._tables.ensure_table(name, schema, ref=self.ref)
+
+    def write(self, name: str, path: Path, *, append: bool) -> None:
+        (self._tables.append_to_table if append else self._tables.overwrite_table)(
+            name, path, ref=self.ref
+        )
+
+    def remembered(self, name: str) -> int | None:
+        from phlo_iceberg.catalog import get_catalog
+
+        try:
+            value = get_catalog().load_table(name).properties.get(SNAPSHOT_PROPERTY)
+        except Exception:
+            return None
+        return int(value) if value else None
+
+    def describe(self, name: str, docs: dict[str, str | None], comment: str | None, snapshot: int | None) -> None:
+        """Column comments, table comment and the loaded snapshot."""
+        from phlo_iceberg.catalog import get_catalog
+
+        table = get_catalog().load_table(name)
+        existing = {f.name: f.doc for f in table.schema().fields}
+        changed = {n: d for n, d in docs.items() if d and n in existing and existing[n] != d}
+
+        with table.transaction() as tx:
+            if changed:
+                with tx.update_schema() as schema:
+                    for column, doc in changed.items():
+                        schema.update_column(column, doc=doc)
+            props = {}
+            if comment:
+                props["comment"] = comment
+            if snapshot is not None:
+                props[SNAPSHOT_PROPERTY] = str(snapshot)
+            if props:
+                tx.set_properties(props)
+
+
+_LOADED = re.compile(r"\[sheetbase snapshot (\d+)\]\s*$")
+
+
+class _DuckLakeStore:
+    """Phlo's puddle and pond stacks: DuckLake tables.
+
+    DuckLake has no table properties, so the loaded snapshot ends the table
+    comment: ``... [sheetbase snapshot 59]``.
+    """
+
+    def __init__(self) -> None:
+        from phlo_ducklake.resource import DuckLakeResource
+
+        self.resource = DuckLakeResource()
+
+    def _qualified(self, name: str) -> tuple[str, str, str]:
+        namespace, table = name.split(".", 1)
+        return self.resource.catalog_name, namespace, table
+
+    def ensure(self, name: str, schema: pa.Schema) -> None:
+        self.resource.ensure_table(table_name=name, schema=schema)
+
+    def write(self, name: str, path: Path, *, append: bool) -> None:
+        (self.resource.append_parquet if append else self.resource.overwrite_parquet)(
+            table_name=name, data_path=path
+        )
+
+    def remembered(self, name: str) -> int | None:
+        catalog, namespace, table = self._qualified(name)
+        if not self.resource.table_exists(name):
+            return None
+        with self.resource.connect(read_only=True) as conn:
+            row = conn.execute(
+                "SELECT comment FROM duckdb_tables() "
+                "WHERE database_name = ? AND schema_name = ? AND table_name = ?",
+                [catalog, namespace, table],
+            ).fetchone()
+        found = _LOADED.search(row[0]) if row and row[0] else None
+        return int(found.group(1)) if found else None
+
+    def describe(self, name: str, docs: dict[str, str | None], comment: str | None, snapshot: int | None) -> None:
+        catalog, namespace, table = self._qualified(name)
+        path = ".".join(_ident(p) for p in (catalog, namespace, table))
+        text = " ".join(p for p in (comment, f"[sheetbase snapshot {snapshot}]" if snapshot is not None else None) if p)
+
+        with self.resource.connect() as conn:
+            if text:
+                conn.execute(f"COMMENT ON TABLE {path} IS {_literal(text)}")
+            for column, doc in docs.items():
+                if doc:
+                    conn.execute(f"COMMENT ON COLUMN {path}.{_ident(column)} IS {_literal(doc)}")
+
+
+def _ident(value: str) -> str:
+    return '"' + value.replace('"', '""') + '"'
+
+
+def _literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _store(kind: str | None, ref: str) -> _IcebergStore | _DuckLakeStore:
+    """The table store the Phlo project uses, unless one is named."""
+    if kind is None:
+        from phlo.application.discovery import discover_capabilities
+        from phlo.capabilities import resolve_capability
+
+        discover_capabilities()
+        found = resolve_capability("table_store")
+        kind = found.name if found else "iceberg"
+
+    if kind == "ducklake":
+        return _DuckLakeStore()
+    if kind == "iceberg":
+        return _IcebergStore(ref)
+    raise ValueError(f"No loader for the {kind!r} table store; use iceberg or ducklake")
+
+
 def _read(lake: SheetbaseLake, name: str, snapshot_id: int | None) -> pa.Table:
     # An empty table still has its columns.
     schema = pa.schema([pa.field(n, t) for n, t in lake.describe(name).arrow_types.items()])
     return pa.Table.from_batches(list(lake.batches(name, snapshot_id)), schema=schema)
-
-
-def _remembered(table_name: str) -> int | None:
-    from phlo_iceberg.catalog import get_catalog
-
-    try:
-        value = get_catalog().load_table(table_name).properties.get(SNAPSHOT_PROPERTY)
-    except Exception:
-        return None
-    return int(value) if value else None
-
-
-def _describe(table_name: str, docs: dict[str, str | None], comment: str | None, snapshot: int | None) -> None:
-    """Put the lab's words on the Iceberg table: column comments, table comment, loaded snapshot."""
-    from phlo_iceberg.catalog import get_catalog
-
-    table = get_catalog().load_table(table_name)
-    existing = {f.name: f.doc for f in table.schema().fields}
-    changed = {n: d for n, d in docs.items() if d and n in existing and existing[n] != d}
-
-    with table.transaction() as tx:
-        if changed:
-            with tx.update_schema() as schema:
-                for name, doc in changed.items():
-                    schema.update_column(name, doc=doc)
-        props = {}
-        if comment:
-            props["comment"] = comment
-        if snapshot is not None:
-            props[SNAPSHOT_PROPERTY] = str(snapshot)
-        if props:
-            tx.set_properties(props)
 
 
 def load_into_phlo(
@@ -116,11 +213,15 @@ def load_into_phlo(
     tables: Iterable[str] | None = None,
     exclude: Iterable[str] = (),
     versions: bool = True,
+    store: str | None = None,
     ref: str = "main",
 ) -> LoadReport:
-    """Bring changed Sheetbase tables into ``<namespace>.<table>`` in Phlo."""
-    from phlo_iceberg.tables import append_to_table, ensure_table, overwrite_table
+    """Bring changed Sheetbase tables into ``<namespace>.<table>`` in Phlo.
 
+    ``store`` is ``"iceberg"`` or ``"ducklake"``; by default the one the Phlo
+    project is set up with.
+    """
+    target = _store(store, ref)
     wanted = set(tables) if tables is not None else None
     skipped = set(exclude)
     report = LoadReport()
@@ -133,18 +234,18 @@ def load_into_phlo(
         def put(name: str, arrow: pa.Table, *, append: bool, info: TableInfo | None, snapshot: int | None) -> None:
             full = f"{namespace}.{name}"
             path = _write(_with_load_columns(arrow, load_id), directory, f"{name}-{uuid.uuid4().hex[:6]}")
-            ensure_table(full, pq.read_schema(path), ref=ref)
-            (append_to_table if append else overwrite_table)(full, path, ref=ref)
+            target.ensure(full, pq.read_schema(path))
+            target.write(full, path, append=append)
             report.loaded[name] = report.loaded.get(name, 0) + arrow.num_rows
             if info is not None:
-                _describe(full, info.docs, info.comment, snapshot)
+                target.describe(full, info.docs, info.comment, snapshot)
 
         for name in lake.table_names():
             if name in skipped or (wanted is not None and name not in wanted):
                 continue
             info = lake.describe(name)
             infos.append(info)
-            seen = _remembered(f"{namespace}.{name}")
+            seen = target.remembered(f"{namespace}.{name}")
 
             if info.kind == KIND_VERSIONS:
                 if not versions:
@@ -164,8 +265,7 @@ def load_into_phlo(
                         arrow = arrow.append_column(key, pa.array([value] * arrow.num_rows))
                     put(name, arrow, append=True, info=info, snapshot=version.snapshot_id)
             elif info.snapshot_id is not None and info.snapshot_id != seen:
-                arrow = _read(lake, name, info.snapshot_id)
-                put(name, arrow, append=False, info=info, snapshot=info.snapshot_id)
+                put(name, _read(lake, name, info.snapshot_id), append=False, info=info, snapshot=info.snapshot_id)
             else:
                 report.skipped.append(name)
 

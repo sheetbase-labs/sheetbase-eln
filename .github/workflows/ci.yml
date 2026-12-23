@@ -667,9 +667,11 @@ jobs:
         if: ${{ !matrix.signing }}
         env:
           E2E_SERVER: ${{ !matrix.dev && 'build' || '' }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: journey-timings.json
         run: >-
           pnpm exec playwright test ${{ matrix.files || env.BUILT_APP_TESTS }}
           --project=browser --workers=3
+          --reporter=dot --reporter=json
           ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }}
       - name: Native signing acceptance
         if: ${{ matrix.signing }}
@@ -682,6 +684,7 @@ jobs:
           path: |
             test-results/
             playwright-report/
+            journey-timings.json
           if-no-files-found: ignore
       - name: Service diagnostics
         if: failure()

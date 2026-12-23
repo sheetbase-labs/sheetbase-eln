@@ -35,6 +35,8 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { Card } from '#/components/ui/card'
+import { Notice } from '#/components/ui/alert'
 
 const MEASURED_FIELD_TYPES: readonly ChartType[] = [
   ...DISTRIBUTION_CHART_TYPES,
@@ -240,7 +242,7 @@ function ChartReadout({
   return (
     <>
       {materialised.transformInvalidCount ? (
-        <p role="status" className="mt-1 text-xs text-muted-foreground">
+        <p role="status" className="mt-1 text-caption text-fg-muted">
           {t('data.chartRenderer.couldTransformed', {
             count: materialised.transformInvalidCount,
             reasons: materialised.transformInvalidReasons?.length
@@ -250,23 +252,19 @@ function ChartReadout({
         </p>
       ) : null}
       {materialised.limitNotes?.map((note) => (
-        <p
-          key={note}
-          role="status"
-          className="mt-1 text-xs text-muted-foreground"
-        >
+        <p key={note} role="status" className="mt-1 text-caption text-fg-muted">
           {note}
         </p>
       ))}
       {materialised.droppedPoints > 0 ? (
-        <p role="status" className="mt-1 text-xs text-muted-foreground">
+        <p role="status" className="mt-1 text-caption text-fg-muted">
           {t('data.chartRenderer.omittedMissingNonNumeric', {
             count: materialised.droppedPoints,
           })}
         </p>
       ) : null}
       {materialised.sampling ? (
-        <p role="status" className="mt-1 text-xs text-muted-foreground">
+        <p role="status" className="mt-1 text-caption text-fg-muted">
           {t('data.chartRenderer.showingPointsStatisticsUse', {
             sampledCount: materialised.sampling.sampledCount,
             totalCount: materialised.sampling.totalCount,
@@ -275,14 +273,14 @@ function ChartReadout({
         </p>
       ) : null}
       {frozen || spec?.datasets[0]?.datasetVersionId ? (
-        <p role="status" className="mt-1 text-xs text-muted-foreground">
+        <p role="status" className="mt-1 text-caption text-fg-muted">
           {frozen?.exclusionPolicy === 'exclude_bound_fields'
             ? t('data.chartRenderer.flagPolicyExcludeRows')
             : t('data.chartRenderer.flagPolicyIncludeAll')}
         </p>
       ) : null}
       {materialised.fit ? (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-caption text-fg-muted">
           {materialised.fit.error
             ? t('data.chartRenderer.olsFitUnavailable', {
                 replaceAll: materialised.fit.error.replaceAll('_', ' '),
@@ -373,14 +371,16 @@ function ChartPlot({
       <div className="w-full">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {facets.map((facet) => (
-            <div
+            <Card
+              padding="sm"
+              tone="plain"
               key={facet.value}
-              className="rounded-md border p-2"
+
               aria-label={t('data.chartRenderer.ariaFacet', {
                 value: facet.value,
               })}
             >
-              <p className="mb-1 text-xs font-medium text-muted-foreground">
+              <p className="mb-1 text-caption font-medium text-fg-muted">
                 {facet.value}
               </p>
               <ChartPlot
@@ -389,11 +389,11 @@ function ChartPlot({
                 height={height * 0.7}
                 selectionProps={selectionProps}
               />
-            </div>
+            </Card>
           ))}
         </div>
         {facetTotal !== undefined && facetTotal > facets.length ? (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-caption text-fg-muted">
             {t('data.chartRenderer.showingGroupsNarrowData', {
               length: facets.length,
               facetTotal,
@@ -885,7 +885,7 @@ function handlePlotKeyDown(
 
 function ChartLegend({ series }: { series: MaterialisedSeries[] }) {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
       {series.map((s, i) => {
         const { marker, colour } = seriesStyle(i)
 
@@ -908,7 +908,7 @@ function ChartLegend({ series }: { series: MaterialisedSeries[] }) {
   )
 }
 
-const chartHeadClass = 'bg-transparent text-muted-foreground'
+const chartHeadClass = 'bg-transparent text-fg-muted'
 
 function ChartTableAlternative({
   materialised,
@@ -934,7 +934,7 @@ function ChartTableAlternative({
 
   return (
     <details className="group mt-3">
-      <summary className="cursor-pointer text-xs text-muted-foreground">
+      <summary className="cursor-pointer text-caption text-fg-muted">
         {t('data.chartRenderer.showDataTablePoints', { length: rows.length })}
       </summary>
       <TableBox className="mt-2">
@@ -990,7 +990,7 @@ function HeatmapTableAlternative({
 
   return (
     <details className="group mt-3">
-      <summary className="cursor-pointer text-xs text-muted-foreground">
+      <summary className="cursor-pointer text-caption text-fg-muted">
         {t('data.chartRenderer.showDataTableCells', { cellCount })}
       </summary>
       <TableBox className="mt-2">
@@ -1017,7 +1017,7 @@ function HeatmapTableAlternative({
               <TableRow key={yLabel}>
                 <TableHead
                   scope="row"
-                  className="h-[33px] border-b border-border-subtle bg-transparent text-muted-foreground"
+                  className="h-[33px] border-b border-border-subtle bg-transparent text-fg-muted"
                 >
                   {yLabel}
                 </TableHead>
@@ -1035,7 +1035,7 @@ function HeatmapTableAlternative({
                       <button
                         type="button"
                         className={cn(
-                          'm-0.5 min-w-14 rounded-[4px] px-2 py-1 font-mono tabular-nums transition-[outline]',
+                          'm-0.5 min-w-14 rounded-sm px-2 py-1 font-mono tabular-nums transition-[outline]',
                           selected && 'outline outline-2 outline-foreground',
                         )}
                         onClick={() =>
@@ -1067,7 +1067,7 @@ function HeatmapTableAlternative({
           </TableBody>
         </Table>
       </TableBox>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-caption text-fg-muted">
         {t('data.chartRenderer.colourScale', {
           value: formatScientific(heatmap.min),
           value2: formatScientific(heatmap.max),
@@ -1084,6 +1084,12 @@ function HeatmapTableAlternative({
   )
 }
 
+const NOTICE_TONE = {
+  warning: 'warn',
+  error: 'bad',
+  muted: 'info',
+} as const
+
 function ChartStateMessage({
   children,
   tone,
@@ -1092,19 +1098,14 @@ function ChartStateMessage({
   tone: 'warning' | 'error' | 'muted'
 }) {
   return (
-    <div
+    <Notice
+      tone={NOTICE_TONE[tone]}
+      icon={tone === 'muted' ? false : undefined}
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn(
-        'rounded-md border p-4 text-xs',
-        tone === 'error' &&
-          'border-destructive/40 bg-destructive/5 text-destructive',
-        tone === 'warning' && 'border-warning/40 bg-warning/10 text-foreground',
-        tone === 'muted' &&
-          'border-dashed border-input bg-muted/20 text-muted-foreground',
-      )}
+      className="text-caption"
     >
       {children}
-    </div>
+    </Notice>
   )
 }
 

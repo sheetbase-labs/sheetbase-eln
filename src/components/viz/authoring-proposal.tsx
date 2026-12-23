@@ -85,7 +85,7 @@ export function AuthoringProposal({
             ? t('data.chartConfigurator.proposingChart')
             : t('data.chartConfigurator.proposeChart')}
         </Button>
-        {status ? <p className="text-xs text-fg-muted">{status}</p> : null}
+        {status ? <p className="text-caption text-fg-muted">{status}</p> : null}
       </div>
       {proposal ? (
         <DraftProposalPanel

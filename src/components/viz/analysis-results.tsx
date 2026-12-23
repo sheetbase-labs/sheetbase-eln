@@ -22,6 +22,8 @@ import {
 } from './analysis-comparison'
 import { formatDose } from './analysis-charts'
 import { describeExecutionError } from './analysis-errors'
+import { Card } from '#/components/ui/card'
+import { Notice } from '#/components/ui/alert'
 
 export function AnalysisExecutionResult({
   error,
@@ -32,33 +34,28 @@ export function AnalysisExecutionResult({
 }) {
   if (error)
     return (
-      <div
-        role="alert"
-        className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-xs text-danger-text"
-      >
+      <Notice tone="bad" role="alert" className="text-caption text-danger-text">
         {error.message}
-      </div>
+      </Notice>
     )
 
   if (execution?.ok) return <AnalysisResultTable result={execution.result} />
 
   if (execution)
     return (
-      <div
-        role="alert"
-        className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-xs text-danger-text"
-      >
+      <Notice tone="bad" role="alert" className="text-caption text-danger-text">
         {describeExecutionError(execution.error)}
-      </div>
+      </Notice>
     )
 
   return (
-    <div
+    <Card
+      padding="lg"
       role="status"
-      className="rounded-md border border-dashed border-border bg-surface-muted/20 p-6 text-sm text-fg-muted"
+      className="border-dashed bg-surface-muted/20 text-prose text-fg-muted"
     >
       {t('data.analysisPanel.pickDatasetChooseAnalysis')}
-    </div>
+    </Card>
   )
 }
 
@@ -100,7 +97,7 @@ function AnalysisMethodSummary({ result }: { result: AnalysisResult }) {
   return (
     <div className="border-t pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium">{result.method.label}</span>
+        <span className="text-caption font-medium">{result.method.label}</span>
         <Badge variant="kind">
           {t('data.analysisPanel.methodVersion', {
             version: result.method.version,
@@ -116,7 +113,7 @@ function AnalysisMethodSummary({ result }: { result: AnalysisResult }) {
           {t('data.analysisPanel.copyMethodsText')}
         </Button>
       </div>
-      <p className="mt-1 text-xs leading-5 text-fg-muted">
+      <p className="mt-1 text-caption leading-5 text-fg-muted">
         {result.method.statement}
       </p>
     </div>
@@ -126,21 +123,21 @@ function AnalysisMethodSummary({ result }: { result: AnalysisResult }) {
 function AssumptionCheckList({ checks }: { checks: AssumptionCheck[] }) {
   if (checks.length === 0)
     return (
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('data.analysisPanel.assumptionsCheckedModelFitted')}
       </p>
     )
 
   return (
     <div className="border-t pt-3">
-      <p className="text-xs font-medium text-fg-muted">
+      <p className="text-caption font-medium text-fg-muted">
         {t('data.analysisPanel.assumptionChecks')}
       </p>
       <ul className="mt-1.5 space-y-1.5">
         {checks.map((check) => (
           <li
             key={`${check.group ?? ''}:${check.id}`}
-            className="text-xs leading-5"
+            className="text-caption leading-5"
           >
             <span className={CHECK_STATUS_CLASS[check.status]}>
               {CHECK_STATUS_LABEL[check.status]} ·{' '}
@@ -278,7 +275,7 @@ function DescriptiveResultTables({ result }: { result: DescriptiveResult }) {
               { id: 'p', header: 'p', value: (row) => row.p },
             ]}
           />
-          <p className="border-t px-2 py-1 text-xs text-fg-muted">
+          <p className="border-t px-2 py-1 text-caption text-fg-muted">
             {t('data.analysisPanel.observationsAcrossGroups', {
               value: formatScientific(anova.etaSquared),
               n: anova.n,
@@ -330,13 +327,13 @@ function RegressionResultTables({ result }: { result: RegressionResult }) {
       />
       {result.rows.map((row) => (
         <div key={row.group} className="space-y-1 border-t pt-3">
-          <p className="text-xs font-medium text-fg-muted">
+          <p className="text-caption font-medium text-fg-muted">
             {row.group === 'all'
               ? t('data.analysisPanel.terms')
               : t('data.analysisPanel.groupTerms', { group: row.group })}{' '}
             · {row.equation}
           </p>
-          <p className="text-xs text-fg-muted">
+          <p className="text-caption text-fg-muted">
             {[
               t('data.analysisPanel.adjustedRResidualDf', {
                 value: formatScientific(row.adjR2),
@@ -457,20 +454,20 @@ function CurveFitCard({
   return (
     <div className="space-y-2 border-t pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-sm font-medium">
+        <p className="text-prose font-medium">
           {grouped
             ? t('data.analysisPanel.curveFitGroup', { group: row.group })
             : t('data.analysisPanel.curveFit')}
         </p>
-        <p className="font-mono text-xs text-fg-muted">{row.equation}</p>
+        <p className="font-mono text-caption text-fg-muted">{row.equation}</p>
       </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-prose sm:grid-cols-4">
         <div>
           <dt className="text-label text-fg-muted">{row.ecLabel}</dt>
           <dd className="font-mono tabular-nums">
             {formatDose(row.ec50)}
             {row.ec50Ci95 ? (
-              <span className="block text-xs text-fg-muted">
+              <span className="block text-caption text-fg-muted">
                 {t('data.analysisPanel.curveCi', {
                   lo: formatDose(row.ec50Ci95.lo),
                   hi: formatDose(row.ec50Ci95.hi),

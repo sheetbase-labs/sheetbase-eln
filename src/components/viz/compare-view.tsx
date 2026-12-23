@@ -2,7 +2,6 @@ import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import * as React from 'react'
 
 import { t } from '#/copy'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import { StatGrid } from '#/components/viz/stat-grid'
 import type { StatColumn } from '#/components/viz/stat-grid'
@@ -42,6 +41,9 @@ import type {
 import { ChartRenderer } from './chart-renderer'
 import type { ChartSelection } from './chart-renderer'
 import { RepresentationFrame } from './representation-frame'
+import { Field } from '#/components/ui/input'
+import { ChoiceCheckbox } from '#/components/ui/choice'
+import { Card } from '#/components/ui/card'
 
 export interface CompareViewProps {
   source: CanonicalDatasetSource
@@ -76,7 +78,7 @@ function ComparePointSummary({
   if (!series || !point) return null
 
   return (
-    <p className="text-xs text-fg-muted" role="status">
+    <p className="text-caption text-fg-muted" role="status">
       {[
         t('data.compareView.selectedXY', {
           label: series.label,
@@ -350,13 +352,7 @@ function CompareFields({ model }: { model: CompareModel }) {
   return (
     <>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor="compare-view-type"
-          >
-            {t('data.compareView.viewType')}
-          </label>
+        <Field label={t('data.compareView.viewType')}>
           <Select
             id="compare-view-type"
             value={config.viewType}
@@ -376,15 +372,9 @@ function CompareFields({ model }: { model: CompareModel }) {
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         {config.viewType === 'time_series' ? (
-          <div className="space-y-1">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor="compare-time-field"
-            >
-              {t('data.compareView.timeField')}
-            </label>
+          <Field label={t('data.compareView.timeField')}>
             <SearchableSelect
               noun="column"
               id="compare-time-field"
@@ -403,15 +393,9 @@ function CompareFields({ model }: { model: CompareModel }) {
                 </option>
               ))}
             </SearchableSelect>
-          </div>
+          </Field>
         ) : null}
-        <div className="space-y-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor="compare-value-field"
-          >
-            {t('data.compareView.valueField')}
-          </label>
+        <Field label={t('data.compareView.valueField')}>
           <SearchableSelect
             noun="column"
             id="compare-value-field"
@@ -426,14 +410,8 @@ function CompareFields({ model }: { model: CompareModel }) {
               </option>
             ))}
           </SearchableSelect>
-        </div>
-        <div className="space-y-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor="compare-facet-field"
-          >
-            {t('data.compareView.facetField')}
-          </label>
+        </Field>
+        <Field label={t('data.compareView.facetField')}>
           <SearchableSelect
             noun="column"
             id="compare-facet-field"
@@ -454,32 +432,28 @@ function CompareFields({ model }: { model: CompareModel }) {
                 </option>
               ))}
           </SearchableSelect>
-        </div>
+        </Field>
       </div>
       <fieldset>
-        <legend className="text-xs font-medium text-fg-muted">
+        <legend className="text-caption font-medium text-fg-muted">
           {t('data.compareView.groupExplicitSourceFields')}
         </legend>
         <div className="mt-1 flex flex-wrap gap-2">
           {columns.map((column) => (
-            <label
+            <ChoiceCheckbox
               key={column.id}
-              className="flex items-center gap-1.5 text-xs"
-            >
-              <Checkbox
-                aria-label={t('data.compareView.ariaGroupBy', {
-                  label: column.label,
-                })}
-                checked={groupFields.has(column.id)}
-                onCheckedChange={() => toggleGroupField(column.id)}
-              />
-              {column.label}
-            </label>
+              title={column.label}
+              aria-label={t('data.compareView.ariaGroupBy', {
+                label: column.label,
+              })}
+              checked={groupFields.has(column.id)}
+              onCheckedChange={() => toggleGroupField(column.id)}
+            />
           ))}
         </div>
       </fieldset>
       {errors.length > 0 ? (
-        <p role="alert" className="text-xs text-danger-text">
+        <p role="alert" className="text-caption text-danger-text">
           {errors.join('; ')}
         </p>
       ) : null}
@@ -501,18 +475,17 @@ function CompareSides({ model }: { model: CompareModel }) {
   } = model
 
   return (
-    <fieldset
-      className="rounded-md border border-border p-3"
+    <Card
+      render={<fieldset />}
+      tone="plain"
+
       aria-labelledby="compare-ab-title"
     >
-      <legend id="compare-ab-title" className="px-1 text-xs font-medium">
+      <legend id="compare-ab-title" className="px-1 text-caption font-medium">
         {t('data.compareView.bCompare')}
       </legend>
       <div className="grid gap-3 md:grid-cols-3">
-        <div className="space-y-1">
-          <label className="text-label text-fg-muted" htmlFor="compare-side-a">
-            {t('data.compareView.sideA')}
-          </label>
+        <Field label={t('data.compareView.sideA')}>
           <Select
             id="compare-side-a"
             value={sides.a ?? ''}
@@ -530,11 +503,8 @@ function CompareSides({ model }: { model: CompareModel }) {
               </option>
             ))}
           </Select>
-        </div>
-        <div className="space-y-1">
-          <label className="text-label text-fg-muted" htmlFor="compare-side-b">
-            {t('data.compareView.sideB')}
-          </label>
+        </Field>
+        <Field label={t('data.compareView.sideB')}>
           <Select
             id="compare-side-b"
             value={sides.b ?? ''}
@@ -552,14 +522,8 @@ function CompareSides({ model }: { model: CompareModel }) {
               </option>
             ))}
           </Select>
-        </div>
-        <div className="space-y-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor="compare-match-by"
-          >
-            {t('data.compareView.matchRows')}
-          </label>
+        </Field>
+        <Field label={t('data.compareView.matchRows')}>
           <Select
             id="compare-match-by"
             aria-label={t('data.compareView.matchRows')}
@@ -578,16 +542,13 @@ function CompareSides({ model }: { model: CompareModel }) {
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
       </div>
       {matchBy === 'field' ? (
-        <div className="mt-2 max-w-xs space-y-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor="compare-match-field"
-          >
-            {t('data.compareView.matchField')}
-          </label>
+        <Field
+          label={t('data.compareView.matchField')}
+          className="mt-2 max-w-xs"
+        >
           <SearchableSelect
             noun="column"
             id="compare-match-field"
@@ -601,7 +562,7 @@ function CompareSides({ model }: { model: CompareModel }) {
               </option>
             ))}
           </SearchableSelect>
-        </div>
+        </Field>
       ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Button
@@ -612,11 +573,11 @@ function CompareSides({ model }: { model: CompareModel }) {
         >
           {t('data.compareView.swapB')}
         </Button>
-        <span className="text-xs text-fg-muted" data-compare-match-rule>
+        <span className="text-caption text-fg-muted" data-compare-match-rule>
           {describeComparativeMatchRule(matchBy, matchFieldLabel)}
         </span>
       </div>
-    </fieldset>
+    </Card>
   )
 }
 
@@ -679,7 +640,7 @@ function CompareGroupSummary({ model }: { model: CompareModel }) {
   return (
     <>
       {grouped.groups.length === 0 ? (
-        <p role="status" className="text-center text-xs text-fg-muted">
+        <p role="status" className="text-center text-caption text-fg-muted">
           {t('data.compareView.groupsSelectLeastOne')}
         </p>
       ) : (
@@ -741,7 +702,7 @@ function CompareGroupSummary({ model }: { model: CompareModel }) {
           ]}
         />
       )}
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('data.compareView.rowsGroupsNullValues', {
           totalRows: grouped.totalRows,
           length: grouped.groups.length,
@@ -759,7 +720,7 @@ function ComparePairSummary({ model }: { model: CompareModel }) {
   return (
     <>
       {pairing.rows.length === 0 ? (
-        <p role="status" className="text-center text-xs text-fg-muted">
+        <p role="status" className="text-center text-caption text-fg-muted">
           {grouped.groups.length < 2
             ? t('data.compareView.leastTwoGroupsNeeded')
             : t('data.compareView.selectSideSideB')}
@@ -821,7 +782,7 @@ function ComparePairSummary({ model }: { model: CompareModel }) {
           ]}
         />
       )}
-      <p className="text-xs text-fg-muted" data-compare-pairing-summary>
+      <p className="text-caption text-fg-muted" data-compare-pairing-summary>
         {t('data.compareView.rowsMatchedChanged', {
           matchedCount: pairing.matchedCount,
           changedCount: pairing.changedCount,

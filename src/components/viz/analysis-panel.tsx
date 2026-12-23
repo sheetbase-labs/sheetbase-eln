@@ -26,7 +26,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { RecordPicker } from '#/components/record-picker/record-picker'
 import type { PickerItem } from '#/components/record-picker/record-picker-data'
 import { toast } from '#/components/ui/sonner'
@@ -44,6 +44,7 @@ import {
   notebookQueryKeys,
 } from '#/lib/notebook-data'
 import { insertBlock } from '#/lib/notebook-mutations'
+import { Card } from '#/components/ui/card'
 
 export { AnalysisResultTable } from './analysis-results'
 
@@ -152,9 +153,12 @@ export function AnalysisPanel(props: AnalysisPanelProps) {
         execution.ok &&
         draft.definition?.kind === 'regression' &&
         draft.definition.group ? (
-        <p className="rounded-md border border-dashed border-border bg-surface-muted/20 p-3 text-xs text-fg-muted">
+        <Card
+          render={<p />}
+          className="border-dashed bg-surface-muted/20 text-caption text-fg-muted"
+        >
           {t('data.analysisPanel.groupedFitsProduceOne')}
-        </p>
+        </Card>
       ) : null}
 
       {citeOpen && draft.editingId ? (
@@ -248,14 +252,14 @@ function SavedDefinitionsList({
 }) {
   if (loading)
     return (
-      <div className="p-3 text-xs text-fg-muted" role="status">
+      <div className="p-3 text-caption text-fg-muted" role="status">
         {t('data.analysisPanel.loadingSavedAnalyses')}
       </div>
     )
 
   if (definitions.length === 0)
     return (
-      <div className="p-3 text-xs text-fg-muted" role="status">
+      <div className="p-3 text-caption text-fg-muted" role="status">
         {t('data.analysisPanel.savedAnalysesYet')}
       </div>
     )
@@ -266,9 +270,12 @@ function SavedDefinitionsList({
       aria-label={t('data.analysisPanel.ariaSavedAnalyses')}
     >
       {definitions.map((saved) => (
-        <li
+        <Card
+          render={<li />}
+          padding="sm"
+          tone="plain"
           key={saved.id}
-          className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs"
+          className="flex items-center justify-between gap-2 text-caption"
         >
           <Link
             to="/analysis/$analysisId"
@@ -302,7 +309,7 @@ function SavedDefinitionsList({
               <Icon name="trash" className="size-3.5" aria-hidden />
             </Button>
           </span>
-        </li>
+        </Card>
       ))}
     </ul>
   )
@@ -390,16 +397,13 @@ function CiteDefinitionDialog({
           description={t('data.analysisPanel.addsAnalysisExperimentS')}
         />
         <DialogBody>
-          <label className="flex flex-col gap-1 text-label">
-            <span className="font-medium text-fg">
-              {t('data.analysisPanel.title')}
-            </span>
+          <Field label={t('data.analysisPanel.title')}>
             <Input
               autoFocus
               value={title}
               onChange={(event) => setTitle(event.target.value)}
             />
-          </label>
+          </Field>
           <div className="min-h-[220px] rounded-md border border-border">
             <RecordPicker
               allowed={['Experiment']}

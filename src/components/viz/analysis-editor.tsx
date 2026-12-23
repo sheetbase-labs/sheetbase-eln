@@ -3,7 +3,7 @@ import { datasetOption } from '#/components/record-picker/entity-options'
 import { Icon } from '#/components/icons'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { t } from '#/copy'
 import { SaveAndAddButton } from './save-and-add-button'
 import { ANALYSIS_KINDS } from '#/lib/analysis-definition'
@@ -42,13 +42,10 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
   return (
     <div className="space-y-3 pb-1">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-44 flex-1 flex-col gap-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor="analysis-definition-dataset"
-          >
-            {t('data.analysisPanel.dataset')}
-          </label>
+        <Field
+          label={t('data.analysisPanel.dataset')}
+          className="min-w-44 flex-1"
+        >
           <PickerSelect
             noun="dataset"
             id="analysis-definition-dataset"
@@ -67,11 +64,11 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
             )}
             className="bg-surface"
           />
-        </div>
-        <div className="flex min-w-40 flex-1 flex-col gap-1">
-          <label className="text-label text-fg-muted" htmlFor="analysis-kind">
+        </Field>
+        <fieldset className="m-0 min-w-40 flex-1 border-0 p-0">
+          <legend className="mb-1 p-0 text-label text-fg-muted">
             {t('data.analysisPanel.analysis')}
-          </label>
+          </legend>
           <div className="flex flex-wrap items-center gap-1">
             {ANALYSIS_KINDS.map((kind) => (
               <Button
@@ -90,7 +87,7 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
               </Button>
             ))}
           </div>
-        </div>
+        </fieldset>
       </div>
       {draft.definition && selectedDataset ? (
         <AnalysisDefinitionControls
@@ -108,8 +105,10 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
         >
           <Icon name="play" /> {t('data.analysisPanel.run')}
         </Button>
-        <label className="flex items-center gap-2 text-label text-fg-muted">
-          {t('data.analysisPanel.nameLabel')}
+        <Field
+          label={t('data.analysisPanel.nameLabel')}
+          className="items-center gap-2"
+        >
           <Input
             aria-label={t('data.analysisPanel.ariaAnalysisName')}
             placeholder={t('data.analysisPanel.placeholderNameAnalysis')}
@@ -119,7 +118,7 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
             }
             className="h-[26px] w-48 bg-surface text-label max-md:h-8"
           />
-        </label>
+        </Field>
         {experiment ? (
           <SaveAndAddButton
             identifier={experiment.identifier}
@@ -167,12 +166,12 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
         ) : null}
       </div>
       {staleDetail ? (
-        <p role="status" className="text-xs text-fg-muted">
+        <p role="status" className="text-caption text-fg-muted">
           {staleDetail}
         </p>
       ) : null}
       {experiment ? (
-        <p className="m-0 text-xs text-fg-muted">
+        <p className="m-0 text-caption text-fg-muted">
           {t('features.resultsAnalysis.studio.hint', {
             identifier: experiment.identifier,
             title: experiment.title,

@@ -9,6 +9,7 @@ import type {
 } from '#/lib/analysis-definition'
 import type { CanonicalDatasetSource } from '#/lib/chart-data'
 import { ComparisonControls, SurvivalControls } from './analysis-comparison'
+import { Field } from '#/components/ui/input'
 
 export type DefinitionPatch<Definition = AnalysisDefinition> =
   Definition extends AnalysisDefinition
@@ -37,10 +38,7 @@ function BindingControl({
   onChange: (value: AnalysisFieldBinding | null | undefined) => void
 }) {
   return (
-    <div className="flex min-w-36 flex-1 flex-col gap-1">
-      <label className="text-label text-fg-muted" htmlFor={id}>
-        {label}
-      </label>
+    <Field label={label} className="min-w-36 flex-1">
       <SearchableSelect
         noun="column"
         id={id}
@@ -63,7 +61,7 @@ function BindingControl({
           </option>
         ))}
       </SearchableSelect>
-    </div>
+    </Field>
   )
 }
 
@@ -98,10 +96,7 @@ function RegressionControls({
           onChange({ predictor: predictor ?? undefined })
         }
       />
-      <div className="flex min-w-24 flex-col gap-1">
-        <label className="text-label text-fg-muted" htmlFor="analysis-degree">
-          {t('data.analysisPanel.degree')}
-        </label>
+      <Field label={t('data.analysisPanel.degree')} className="min-w-24">
         <Select
           id="analysis-degree"
           aria-label={t('data.analysisPanel.ariaPolynomialDegree')}
@@ -118,14 +113,8 @@ function RegressionControls({
             </option>
           ))}
         </Select>
-      </div>
-      <div className="flex min-w-32 flex-col gap-1">
-        <label
-          className="text-label text-fg-muted"
-          htmlFor="analysis-y-transform"
-        >
-          {t('data.analysisPanel.yTransform')}
-        </label>
+      </Field>
+      <Field label={t('data.analysisPanel.yTransform')} className="min-w-32">
         <Select
           id="analysis-y-transform"
           aria-label={t('data.analysisPanel.ariaOutcomeTransform')}
@@ -144,14 +133,8 @@ function RegressionControls({
           <option value="log10">{t('data.analysisPanel.log')}</option>
           <option value="ln">ln</option>
         </Select>
-      </div>
-      <div className="flex min-w-32 flex-col gap-1">
-        <label
-          className="text-label text-fg-muted"
-          htmlFor="analysis-x-transform"
-        >
-          {t('data.analysisPanel.xTransform')}
-        </label>
+      </Field>
+      <Field label={t('data.analysisPanel.xTransform')} className="min-w-32">
         <Select
           id="analysis-x-transform"
           aria-label={t('data.analysisPanel.ariaPredictorTransform')}
@@ -170,7 +153,7 @@ function RegressionControls({
           <option value="log10">{t('data.analysisPanel.log')}</option>
           <option value="ln">ln</option>
         </Select>
-      </div>
+      </Field>
       <BindingControl
         id="analysis-regression-group"
         label={t('data.analysisPanel.groupFitsOptional')}
@@ -213,10 +196,7 @@ function CurveControls({
         columns={numeric}
         onChange={(response) => onChange({ response: response ?? undefined })}
       />
-      <div className="flex min-w-32 flex-col gap-1">
-        <label className="text-label text-fg-muted" htmlFor="curve-model">
-          {t('data.analysisPanel.curveModel')}
-        </label>
+      <Field label={t('data.analysisPanel.curveModel')} className="min-w-32">
         <Select
           id="curve-model"
           aria-label={t('data.analysisPanel.ariaCurveModel')}
@@ -243,7 +223,7 @@ function CurveControls({
             {t('data.analysisPanel.curveExpGrowth')}
           </option>
         </Select>
-      </div>
+      </Field>
       <BindingControl
         id="curve-label"
         label={t('data.analysisPanel.curveLabel')}
@@ -262,7 +242,7 @@ function CurveControls({
         emptyLabel={t('data.analysisPanel.oneFit')}
         onChange={(group) => onChange({ group })}
       />
-      <p className="basis-full text-xs text-fg-muted">
+      <p className="basis-full text-caption text-fg-muted">
         {t('data.analysisPanel.curveHint')}
       </p>
     </>

@@ -6,6 +6,7 @@ import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Icon } from '#/components/icons'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export type ChartMode = 'live' | 'snapshot'
 
@@ -116,7 +117,9 @@ function ChartFootnotes({
   return (
     <>
       {provenance ? (
-        <p className="border-t px-4 py-2 text-xs text-fg-muted">{provenance}</p>
+        <p className="border-t px-4 py-2 text-caption text-fg-muted">
+          {provenance}
+        </p>
       ) : null}
 
       {caption ? (
@@ -169,18 +172,23 @@ function ChartHeading({
 > & { titleId: string }) {
   if (hideTitle)
     return (
-      <h3 id={titleId} className="sr-only">
+      <SectionHeading as="h3" id={titleId} className="sr-only">
         {title}
-      </h3>
+      </SectionHeading>
     )
 
   return (
     <figcaption className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b px-4 py-3">
       <div className="min-w-0 flex-1 basis-40">
         <div className="flex items-center gap-2">
-          <h3 id={titleId} className="truncate text-sm font-semibold">
+          <SectionHeading
+            as="h3"
+            level="group"
+            id={titleId}
+            className="truncate"
+          >
             {title}
-          </h3>
+          </SectionHeading>
           {mode === 'live' ? (
             <Badge variant="add" className="shrink-0">
               <Icon name="play" size={12} aria-hidden="true" />
@@ -194,7 +202,9 @@ function ChartHeading({
           )}
         </div>
         {subtitle ? (
-          <p className="mt-0.5 truncate text-xs text-fg-muted">{subtitle}</p>
+          <p className="mt-0.5 truncate text-caption text-fg-muted">
+            {subtitle}
+          </p>
         ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-0.5">

@@ -6,6 +6,7 @@ import { Badge } from '#/components/ui/badge'
 import { Icon } from '#/components/icons'
 import { describeProvenance } from '#/lib/representations'
 import type { RepresentationHandle } from '#/lib/representations'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface RepresentationFrameProps {
   title: string
@@ -57,9 +58,14 @@ export function RepresentationFrame({
       <figcaption className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b px-4 py-3">
         <div className="min-w-0 flex-1 basis-40">
           <div className="flex items-center gap-2">
-            <h3 id={titleId} className="truncate text-sm font-semibold">
+            <SectionHeading
+              as="h3"
+              level="group"
+              id={titleId}
+              className="truncate"
+            >
               {title}
-            </h3>
+            </SectionHeading>
             {frozen ? (
               <Badge variant="kind" className="shrink-0">
                 <Icon name="archive" size={12} aria-hidden="true" />
@@ -73,11 +79,11 @@ export function RepresentationFrame({
             )}
           </div>
           {versionLine ? (
-            <p className="mt-0.5 truncate text-xs text-fg-muted">
+            <p className="mt-0.5 truncate text-caption text-fg-muted">
               {versionLine}
             </p>
           ) : null}
-          <p className="mt-0.5 truncate text-xs text-fg-muted">
+          <p className="mt-0.5 truncate text-caption text-fg-muted">
             {[
               summary,
               handle.readOnly ? null : t('data.representationFrame.editable'),
@@ -93,13 +99,13 @@ export function RepresentationFrame({
 
       <div className="p-4">
         {loading ? (
-          <p className="text-sm text-fg-muted" aria-busy="true">
+          <p className="text-prose text-fg-muted" aria-busy="true">
             {t('data.representationFrame.loadingRepresentation')}
           </p>
         ) : error ? (
           <p
             role="alert"
-            className="flex items-start gap-2 text-sm text-danger-text"
+            className="flex items-start gap-2 text-prose text-danger-text"
           >
             <Icon
               name="warn"

@@ -64,7 +64,12 @@ export interface PlateMapProps {
 export const LARGE_PLATE_CELL_THRESHOLD = 384
 
 const DEFAULT_BANDS: PlateMapBand[] = [
-  { from: 0, to: 0, label: t('data.plateMap.empty'), className: 'bg-muted' },
+  {
+    from: 0,
+    to: 0,
+    label: t('data.plateMap.empty'),
+    className: 'bg-surface-muted',
+  },
   {
     from: 0.0001,
     to: 0.25,
@@ -95,7 +100,7 @@ function bandFor(
   value: number | null | undefined,
   bands: PlateMapBand[],
 ): string {
-  if (value === null || value === undefined) return 'bg-muted/60'
+  if (value === null || value === undefined) return 'bg-surface-muted/60'
   const band = bands.find((b) => value >= b.from && value <= b.to)
 
   return band ? band.className : 'bg-muted-foreground/10'
@@ -240,7 +245,7 @@ export function PlateMap({
   return (
     <div className={cn('space-y-2', className)}>
       {windowing ? (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-caption text-fg-muted">
           <Button
             type="button"
             size="sm"
@@ -288,7 +293,7 @@ export function PlateMap({
               key={c}
               role="columnheader"
               className={cn(
-                'flex-1 text-center text-xs font-medium text-muted-foreground',
+                'flex-1 text-center text-caption font-medium text-fg-muted',
                 wellSize,
               )}
             >
@@ -305,7 +310,7 @@ export function PlateMap({
             <span
               role="rowheader"
               className={cn(
-                'flex shrink-0 items-center justify-center text-xs font-medium text-muted-foreground',
+                'flex shrink-0 items-center justify-center text-caption font-medium text-fg-muted',
                 labelSize,
               )}
             >
@@ -347,7 +352,7 @@ export function PlateMap({
                     disabled={!interactive}
                     onClick={() => handleSelect(r, c)}
                     className={cn(
-                      'flex aspect-square w-full items-center justify-center overflow-hidden rounded-full border border-white/60 text-[8px] font-medium leading-none text-white/90 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 dark:border-black/20',
+                      'flex aspect-square w-full items-center justify-center overflow-hidden rounded-full border border-white/60 text-micro font-medium leading-none text-white/90 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 dark:border-black/20',
                       wellSize,
                       cellColour,
                       selected && 'ring-2 ring-ring ring-offset-1',
@@ -364,7 +369,7 @@ export function PlateMap({
       </div>
 
       {legendEntries.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-caption text-fg-muted">
           {legendEntries.map((b) => (
             <span key={b.label} className="inline-flex items-center gap-1">
               <span

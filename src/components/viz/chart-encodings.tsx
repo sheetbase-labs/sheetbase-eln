@@ -29,6 +29,9 @@ import type { ChartRole } from '#/lib/chart-encodings'
 import { chartShelfUnitLabel } from '#/lib/chart-spec'
 import type { ChartColumn, ChartSpec } from '#/lib/chart-spec'
 import { cn } from '#/lib/utils'
+import { Field } from '#/components/ui/input'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface ChartEncodingEditorProps {
   idPrefix: string
@@ -87,13 +90,15 @@ export function ChartEncodingEditor({
 
   return (
     <section aria-labelledby={`${idPrefix}-title`} className="space-y-2">
-      <h3
+      <SectionHeading
+        as="h3"
+        level="small"
         id={`${idPrefix}-title`}
-        className="text-xs font-medium text-fg-muted"
+        className="text-fg-muted"
       >
         {t('data.chartEncodings.fieldsRoles')}
-      </h3>
-      <p className="text-xs text-fg-muted">
+      </SectionHeading>
+      <p className="text-caption text-fg-muted">
         {t('data.chartEncodings.dragFieldOntoRole')}
       </p>
       {notice ? (
@@ -101,7 +106,7 @@ export function ChartEncodingEditor({
           role={notice.tone === 'refused' ? 'alert' : 'status'}
           aria-live={notice.tone === 'refused' ? 'assertive' : 'polite'}
           className={cn(
-            'text-xs',
+            'text-caption',
             notice.tone === 'refused' ? 'text-danger-text' : 'text-fg-muted',
           )}
         >
@@ -112,7 +117,7 @@ export function ChartEncodingEditor({
         <div className="flex flex-col gap-2">
           {groupedFields(columns).map(({ group, columns: groupColumns }) => (
             <div key={group}>
-              <p className="pb-1 text-[11px] font-medium text-fg-muted">
+              <p className="pb-1 text-caption font-medium text-fg-muted">
                 {group}
               </p>
               <ul aria-label={`${group} fields`} className="m-0 list-none p-0">
@@ -149,7 +154,7 @@ export function ChartEncodingEditor({
                         setOver(null)
                       }}
                       className={cn(
-                        'grid grid-cols-[10px_1fr_auto_auto] items-center gap-1 rounded-[5px] px-1 py-0.5 text-label',
+                        'grid grid-cols-[10px_1fr_auto_auto] items-center gap-1 rounded-sm px-1 py-0.5 text-label',
                         dragging === column.id
                           ? 'bg-selection'
                           : 'hover:bg-surface-hover',
@@ -159,14 +164,14 @@ export function ChartEncodingEditor({
                     >
                       <span
                         aria-hidden="true"
-                        className="select-none text-[10px] leading-none tracking-[-2px] text-fg-faint"
+                        className="select-none text-micro leading-none tracking-[-2px] text-fg-faint"
                       >
                         ⋮⋮
                       </span>
                       <span className="min-w-0 truncate" title={column.label}>
                         {column.label}
                       </span>
-                      <span className="whitespace-nowrap text-[11px] text-fg-muted">
+                      <span className="whitespace-nowrap text-caption text-fg-muted">
                         {isMeasuredColumn(column) && !unit ? (
                           <span className="text-warning-text">
                             {t('data.chartEncodings.noUnit')}
@@ -260,7 +265,9 @@ export function ChartEncodingEditor({
             const value = boundFieldId(spec, role) ?? ''
 
             return (
-              <div
+              <Card
+                padding="sm"
+                tone="plain"
                 key={role}
                 data-drop-role={role}
                 onDragOver={(event) => {
@@ -272,36 +279,32 @@ export function ChartEncodingEditor({
                 onDragLeave={() => setOver(null)}
                 onDrop={(event) => drop(role, event)}
                 className={cn(
-                  'min-w-32 flex-1 rounded-md border p-1.5',
+                  'min-w-32 flex-1',
                   over === role
                     ? 'border-link bg-selection-subtle'
                     : 'border-border',
                 )}
               >
-                <label
-                  htmlFor={`${idPrefix}-${role}`}
-                  className="text-label text-fg-muted"
-                >
-                  {ROLE_LABEL[role]}
-                </label>
-                <SearchableSelect
-                  noun="column"
-                  id={`${idPrefix}-${role}`}
-                  aria-label={`${ROLE_LABEL[role]} field`}
-                  value={value}
-                  onValueChange={(next) => onAssign(role, next || null)}
-                  className="bg-surface"
-                >
-                  {role !== 'y' ? (
-                    <option value="">{t('common.states.none')}</option>
-                  ) : null}
-                  {options.map((column) => (
-                    <option key={column.id} value={column.id}>
-                      {column.label}
-                    </option>
-                  ))}
-                </SearchableSelect>
-              </div>
+                <Field label={ROLE_LABEL[role]}>
+                  <SearchableSelect
+                    noun="column"
+                    id={`${idPrefix}-${role}`}
+                    aria-label={`${ROLE_LABEL[role]} field`}
+                    value={value}
+                    onValueChange={(next) => onAssign(role, next || null)}
+                    className="bg-surface"
+                  >
+                    {role !== 'y' ? (
+                      <option value="">{t('common.states.none')}</option>
+                    ) : null}
+                    {options.map((column) => (
+                      <option key={column.id} value={column.id}>
+                        {column.label}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                </Field>
+              </Card>
             )
           })}
         </div>

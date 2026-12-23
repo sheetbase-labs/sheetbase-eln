@@ -1324,6 +1324,7 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'notebook.template.version.retired',
     'Notebook template version retired',
   ],
+  ['lab_setup.imported', 'lab_setup.imported', 'A lab setup file is imported'],
   [
     'parser.version.retired',
     'parser.version.retired',
@@ -1668,6 +1669,7 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['sheet.definition.version.retired', 'Sheets'],
   ['notebook.template.version.published', 'Notebooks and reviews'],
   ['notebook.template.version.retired', 'Notebooks and reviews'],
+  ['lab_setup.imported', 'Projects'],
   ['parser.version.retired', 'Data imports'],
   ['parser.deleted', 'Data imports'],
   ['connector.deleted', 'Data imports'],

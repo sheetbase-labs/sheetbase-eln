@@ -557,7 +557,11 @@ async function passkeys(page: Page, existing = false) {
         return
       } catch (error) {
         if (String(error).includes('Test ended')) return
-        if (attempt === 3 || !String(error).includes('ECONNRESET')) throw error
+        // The dev server drops a request now and then under load: Node words
+        // that as ECONNRESET or as "socket hang up".
+        const dropped = /ECONNRESET|socket hang up/.test(String(error))
+
+        if (attempt === 3 || !dropped) throw error
       }
     }
   })

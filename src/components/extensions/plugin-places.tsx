@@ -114,6 +114,7 @@ export function usePluginBlockMenu(
     () => (source ? pluginBlockBag(source) : null),
     [source],
   )
+
   const host = usePluginActionHost()
   const points = usePluginPoints()
   const type = nameSchema.safeParse(block?.type).data ?? ''

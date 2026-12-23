@@ -388,6 +388,7 @@ function DraftSection() {
       <div className="mt-3">
         <Field label={t('data.pipelineSteps.description')}>
           <BoardTextarea
+            aria-label={t('data.pipelineSteps.description')}
             rows={1}
             placeholder={t('data.pipelineSteps.whatPipeline')}
             value={config.description ?? ''}

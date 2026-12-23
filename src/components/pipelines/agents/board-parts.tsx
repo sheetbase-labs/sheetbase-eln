@@ -34,7 +34,7 @@ export function RiskGlyph({
           <span
             key={n}
             className={cn(
-              'w-[3px] rounded-[1px]',
+              'w-[3px] rounded-sm',
               n === 1 ? 'h-[6px]' : n === 2 ? 'h-[9px]' : 'h-[12px]',
               n <= level.bars ? 'bg-fg-muted' : 'bg-border',
             )}

@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export { workflowOrder } from './board-data'
 
@@ -226,9 +227,9 @@ export function AgentWorkflowsBoard({
               ? t('data.workflowsBoard.aiAssistant')
               : t('data.workflowsBoard.rule')}
           </div>
-          <h2 className="m-0 break-words font-heading text-doc font-semibold">
+          <SectionHeading className="break-words">
             {selected.name}
-          </h2>
+          </SectionHeading>
           <p className="m-0 text-body text-fg-muted">{selected.description}</p>
           {error ? <Muted className="text-danger-text">{error}</Muted> : null}
           <div className="flex flex-wrap items-center gap-2">
@@ -252,9 +253,9 @@ export function AgentWorkflowsBoard({
         </div>
 
         <section className="border-b border-border px-4 py-3">
-          <h3 className="m-0 mb-1 text-body font-semibold">
+          <SectionHeading as="h3" level="small" className="mb-1">
             {t('data.workflowsBoard.reads')}
-          </h3>
+          </SectionHeading>
           <ul className="m-0 list-none p-0 text-body">
             {selected.reads.map((line) => (
               <li key={line}>{line}</li>
@@ -262,9 +263,9 @@ export function AgentWorkflowsBoard({
           </ul>
           {selected.proposes ? (
             <>
-              <h3 className="m-0 mb-1 mt-3 text-body font-semibold">
+              <SectionHeading as="h3" level="small" className="mb-1 mt-3">
                 {t('data.workflowsBoard.canPropose')}
-              </h3>
+              </SectionHeading>
               <p className="m-0 text-body">{selected.proposes}</p>
             </>
           ) : null}
@@ -274,9 +275,9 @@ export function AgentWorkflowsBoard({
         </section>
 
         <section className="border-b border-border px-4 py-3">
-          <h3 className="m-0 mb-1.5 text-body font-semibold">
+          <SectionHeading as="h3" level="small" className="mb-1.5">
             {t('data.workflowsBoard.recentRuns')}
-          </h3>
+          </SectionHeading>
           {selectedRuns.length ? (
             <ol className="m-0 flex list-none flex-col gap-2 p-0">
               {selectedRuns.slice(0, 4).map((run) => {
@@ -304,9 +305,9 @@ export function AgentWorkflowsBoard({
         </section>
 
         <section className="px-4 py-3">
-          <h3 className="m-0 mb-1.5 text-body font-semibold">
+          <SectionHeading as="h3" level="small" className="mb-1.5">
             {t('data.workflowsBoard.settings')}
-          </h3>
+          </SectionHeading>
           <DescriptionList
             labelWidth={84}
             items={[

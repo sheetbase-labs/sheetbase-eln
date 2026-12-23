@@ -55,6 +55,11 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Link } from '@tanstack/react-router'
+import { objectPath } from '#/lib/navigation'
+import { buttonVariants } from '#/components/ui/button-variants'
 
 export { proposalBoardGroups } from './board-data'
 
@@ -91,9 +96,11 @@ function RenderedBlock({ rendered }: { rendered: RenderedChange }) {
     <div className="flex flex-col gap-2">
       {sections.map(({ section, key }) =>
         section.kind === 'unchanged' ? (
-          <div
+          <Card
             key={key}
-            className="flex items-center justify-between gap-2 rounded-md border border-border bg-surface-muted px-2.5 py-1.5 text-label"
+            padding="sm"
+            tone="muted"
+            className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-label"
           >
             <span className="min-w-0 truncate">
               <span className="font-medium">{section.title}</span>
@@ -104,12 +111,9 @@ function RenderedBlock({ rendered }: { rendered: RenderedChange }) {
             <span className="text-fg-muted">
               {t('data.proposalsBoard.unchanged')}
             </span>
-          </div>
+          </Card>
         ) : (
-          <div
-            key={key}
-            className="rounded-md border border-border-strong bg-surface p-2.5"
-          >
+          <Card key={key} padding="sm" className="border-border-strong p-2.5">
             <div className="flex items-center gap-2 text-label">
               <Badge
                 variant={
@@ -170,7 +174,7 @@ function RenderedBlock({ rendered }: { rendered: RenderedChange }) {
                 {section.caption}
               </p>
             ) : null}
-          </div>
+          </Card>
         ),
       )}
       {rendered.footer ? (
@@ -283,12 +287,13 @@ export function AgentProposalsBoard({
       <div className="flex min-w-0 flex-1 flex-col overflow-auto">
         {groups.map((group) => (
           <section key={group.key} aria-label={group.label}>
-            <h2 className="m-0 border-y border-border bg-surface-muted px-4 py-1.5 text-label font-medium text-fg-muted md:px-6">
+            <SectionHeading
+              level="small"
+              count={group.items.length}
+              className="border-y border-border bg-surface-muted px-4 py-1.5 font-medium text-fg-muted md:px-6"
+            >
               {group.label}
-              <span className="num ml-1.5 font-normal">
-                {group.items.length}
-              </span>
-            </h2>
+            </SectionHeading>
             <ul className="m-0 list-none p-0">
               {group.items.map((p) => (
                 <ProposalRow
@@ -321,9 +326,9 @@ export function AgentProposalsBoard({
               .filter(Boolean)
               .join(' · ')}
           </div>
-          <h2 className="m-0 break-words font-heading text-doc font-semibold">
+          <SectionHeading className="break-words">
             {selected.title}
-          </h2>
+          </SectionHeading>
           <Status tone={statusTone(selected, stage)}>
             {proposalStatusLabel(selected, stage, nameOf)}
           </Status>
@@ -588,7 +593,9 @@ function Section({
 }) {
   return (
     <section className="border-b border-border px-4 py-3">
-      <h3 className="m-0 mb-2 text-body font-semibold">{title}</h3>
+      <SectionHeading as="h3" level="small" className="mb-2">
+        {title}
+      </SectionHeading>
       {children}
     </section>
   )
@@ -688,12 +695,17 @@ function ProposalDecision({
             : t('data.proposalsBoard.approveExecute')}
         </Button>
         {subject.identifier ? (
-          <a
-            href={`/${subject.identifier.startsWith('DS-') ? 'datasets' : 'experiments'}/${subject.identifier}`}
-            className="inline-flex h-7 items-center rounded-md border border-border bg-surface px-2.5 text-body text-fg hover:bg-surface-hover"
+          <Link
+            to={
+              objectPath(
+                subject.identifier.startsWith('DS-') ? 'dataset' : 'experiment',
+                subject.identifier,
+              ) ?? undefined
+            }
+            className={buttonVariants()}
           >
             {t('data.proposalsBoard.editBeforeApproving')}
-          </a>
+          </Link>
         ) : null}
         <Button variant="quiet" disabled={busy} onClick={onToggleReject}>
           {t('data.proposalsBoard.reject')}

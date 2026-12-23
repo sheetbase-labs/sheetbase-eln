@@ -144,7 +144,7 @@ export function AgentWorkflowsPanel({
         />
       </div>
 
-      <Inspector label={t('data.agentSurface.workflow')} className="w-[360px]">
+      <Inspector label={t('data.agentSurface.workflow')} size="wide">
         <InspectorSection>
           <Status tone={workflowTone(selected.status)}>
             {statusLabel(selected.status)}

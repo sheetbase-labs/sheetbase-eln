@@ -27,6 +27,7 @@ const LAB = [
   'Data check',
   'Units',
   'Setup file',
+  'Term lists',
   'Label templates',
   'Sample release',
   'Sample workflows',
@@ -203,6 +204,7 @@ describe('SHELL-01.2 settings navigation', () => {
     ).toEqual([
       'Models',
       'Data check',
+      'Term lists',
       'Sheet layouts',
       'Instruments and parsers',
     ])

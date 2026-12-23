@@ -1,0 +1,263 @@
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { RegistryGrid } from '#/components/inventory/registry-grid'
+import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { SettingsBody } from '#/components/settings/settings-page'
+import { ListForm, TermForm } from '#/components/settings/term-list-forms'
+import { Notice } from '#/components/ui/alert'
+import { Badge } from '#/components/ui/badge'
+import { Button } from '#/components/ui/button'
+import { EmptyState } from '#/components/ui/empty-state'
+import { Muted } from '#/components/ui/layout'
+import { TableBox } from '#/components/ui/table'
+import { createDataClient } from '#/lib/data-client'
+import type { DataClient } from '#/lib/data-client'
+import { fetchTermLists, termListKeys } from '#/lib/term-lists'
+import type { SharedTerm, SharedTermList } from '#/lib/term-lists'
+import { t } from '#/copy'
+
+const defaultClient = createDataClient()
+
+type Editing =
+  { kind: 'list'; id: string } | { kind: 'term'; key: string } | null
+
+const listColumns: RegistryColumn<SharedTermList>[] = [
+  {
+    id: 'label',
+    header: t('settings.termListsPanel.name'),
+    accessorFn: (list) => list.label,
+    cell: ({ row }) => (
+      <span className="font-medium text-fg">{row.original.label}</span>
+    ),
+  },
+  {
+    id: 'key',
+    header: t('settings.termListsPanel.key'),
+    accessorFn: (list) => list.key,
+    cell: ({ row }) => <span className="mono">{row.original.key}</span>,
+  },
+  {
+    id: 'terms',
+    header: t('settings.termListsPanel.terms'),
+    accessorFn: (list) => list.terms.length,
+    cell: ({ row }) => <span className="num">{row.original.terms.length}</span>,
+  },
+  {
+    id: 'status',
+    header: t('settings.termListsPanel.status'),
+    accessorFn: (list) => list.lifecycle,
+    cell: ({ row }) =>
+      row.original.lifecycle === 'archived' ? (
+        <Badge>{t('settings.termListsPanel.archived')}</Badge>
+      ) : (
+        <span>{t('settings.termListsPanel.active')}</span>
+      ),
+  },
+]
+
+const termColumns: RegistryColumn<SharedTerm>[] = [
+  {
+    id: 'label',
+    header: t('settings.termListsPanel.termName'),
+    accessorFn: (term) => term.label,
+    cell: ({ row }) => (
+      <span className="font-medium text-fg">{row.original.label}</span>
+    ),
+  },
+  {
+    id: 'key',
+    header: t('settings.termListsPanel.termKey'),
+    accessorFn: (term) => term.key,
+    cell: ({ row }) => <span className="mono">{row.original.key}</span>,
+  },
+  {
+    id: 'publicTerm',
+    header: t('settings.termListsPanel.publicTerm'),
+    accessorFn: (term) =>
+      term.ontologyLabel ?? term.shortForm ?? term.iri ?? '',
+    cell: ({ row }) =>
+      row.original.iri ? (
+        <span className="flex items-center gap-1.5">
+          {row.original.ontologyLabel ??
+            row.original.shortForm ??
+            row.original.iri}
+          <span className="text-label text-fg-muted">
+            {row.original.ontology}
+          </span>
+        </span>
+      ) : (
+        <span className="text-fg-muted">—</span>
+      ),
+  },
+  {
+    id: 'status',
+    header: t('settings.termListsPanel.status'),
+    accessorFn: (term) => term.lifecycle,
+    cell: ({ row }) =>
+      row.original.lifecycle === 'retired' ? (
+        <Badge>{t('settings.termListsPanel.retired')}</Badge>
+      ) : (
+        <span>{t('settings.termListsPanel.offered')}</span>
+      ),
+  },
+]
+
+export function TermListsPanel({
+  workspaceId,
+  canManage,
+  client = defaultClient,
+}: {
+  workspaceId: string
+  canManage: boolean
+  client?: DataClient
+}) {
+  const queryClient = useQueryClient()
+  const [selected, setSelected] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Editing>(null)
+
+  const lists = useQuery({
+    queryKey: termListKeys.all(workspaceId),
+    queryFn: () => fetchTermLists(client, workspaceId, true),
+    enabled: Boolean(workspaceId),
+  })
+
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: termListKeys.all(workspaceId) })
+
+  if (lists.isError) {
+    return (
+      <SettingsBody>
+        <Notice tone="bad">{t('settings.termListsPanel.loadFailed')}</Notice>
+      </SettingsBody>
+    )
+  }
+
+  if (!lists.data) {
+    return (
+      <SettingsBody>
+        <Muted>{t('settings.termListsPanel.loading')}</Muted>
+      </SettingsBody>
+    )
+  }
+
+  const all = lists.data
+  const list = all.find((item) => item.key === selected) ?? null
+
+  const term =
+    editing?.kind === 'term' && editing.key !== 'new'
+      ? (list?.terms.find((item) => item.key === editing.key) ?? null)
+      : null
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <SettingsBody className="min-w-0 flex-1">
+        {canManage ? (
+          <div>
+            <Button
+              icon="plus"
+              onClick={() => setEditing({ kind: 'list', id: 'new' })}
+            >
+              {t('settings.termListsPanel.newList')}
+            </Button>
+          </div>
+        ) : null}
+        {all.length === 0 ? (
+          <EmptyState
+            icon="list"
+            title={t('settings.termListsPanel.emptyTitle')}
+            description={t('settings.termListsPanel.emptyDescription')}
+          />
+        ) : (
+          <TableBox>
+            <RegistryGrid
+              label={t('settings.termListsPanel.listsLabel')}
+              rows={all}
+              columns={listColumns}
+              getRowId={(item) => item.key}
+              rowSelection={selected ? { [selected]: true } : {}}
+              onRowClick={(item) => {
+                setSelected(item.key)
+                setEditing({ kind: 'list', id: item.id })
+              }}
+            />
+          </TableBox>
+        )}
+        {list ? (
+          <>
+            <div className="flex items-center gap-3">
+              <h2 className="m-0 text-heading font-semibold text-fg">
+                {t('settings.termListsPanel.termsLabel', { list: list.label })}
+              </h2>
+              {canManage ? (
+                <Button
+                  icon="plus"
+                  onClick={() => setEditing({ kind: 'term', key: 'new' })}
+                >
+                  {t('settings.termListsPanel.newTerm')}
+                </Button>
+              ) : null}
+            </div>
+            {list.terms.length === 0 ? (
+              <Muted>{t('settings.termListsPanel.noTerms')}</Muted>
+            ) : (
+              <TableBox>
+                <RegistryGrid
+                  label={t('settings.termListsPanel.termsLabel', {
+                    list: list.label,
+                  })}
+                  rows={list.terms}
+                  columns={termColumns}
+                  getRowId={(item) => item.key}
+                  rowSelection={
+                    editing?.kind === 'term' && editing.key !== 'new'
+                      ? { [editing.key]: true }
+                      : {}
+                  }
+                  onRowClick={(item) =>
+                    setEditing({ kind: 'term', key: item.key })
+                  }
+                />
+              </TableBox>
+            )}
+          </>
+        ) : null}
+      </SettingsBody>
+      <aside
+        aria-label={t('settings.termListsPanel.detailsAria')}
+        className="shrink-0 border-t border-border bg-surface p-4 lg:w-[360px] lg:border-l lg:border-t-0"
+      >
+        {editing?.kind === 'list' ? (
+          <ListForm
+            key={editing.id}
+            list={all.find((item) => item.id === editing.id) ?? null}
+            canManage={canManage}
+            client={client}
+            onSaved={(key) => {
+              void refresh()
+              setSelected(key)
+              setEditing(null)
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        ) : editing?.kind === 'term' && list ? (
+          <TermForm
+            key={`${list.id}:${editing.key}`}
+            workspaceId={workspaceId}
+            list={list}
+            term={term}
+            canManage={canManage}
+            client={client}
+            onSaved={() => {
+              void refresh()
+              setEditing(null)
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        ) : (
+          <Muted>{t('settings.termListsPanel.pick')}</Muted>
+        )}
+      </aside>
+    </div>
+  )
+}

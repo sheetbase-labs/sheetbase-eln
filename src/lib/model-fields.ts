@@ -210,8 +210,13 @@ export async function fetchModelFields(
 
     if (!version) throw new Error('The record’s Model version is unavailable.')
 
-    return version.definition.fields
-      .filter((field) => includeRetired || field.lifecycle === 'active')
+    const visible = version.definition.fields.filter(
+      (field) => includeRetired || field.lifecycle === 'active',
+    )
+
+    const liveTerms = await fetchLiveTermOptions(client, visible)
+
+    return visible
       .map((field) => {
         const modelField: ModelFieldDefinition = {
           id: field.id,
@@ -234,7 +239,7 @@ export async function fetchModelFields(
           categorySource: field.category_source,
           relationship: field.relationship,
           lifecycle: field.lifecycle,
-          options: field.options ?? [],
+          options: liveTermOptionsFor(liveTerms, field) ?? field.options ?? [],
         }
 
         return {
@@ -310,6 +315,73 @@ export async function fetchModelFields(
       definition: fieldDefinitionFromModelField(modelField),
     }
   })
+}
+
+interface TermWire {
+  id: string
+  term_list_id: string
+  key: string
+  label: string
+  display_order: number
+  lifecycle: 'active' | 'retired'
+}
+
+function vocabularyListId(field: DefinitionWire): string | null {
+  const source = field.category_source
+
+  return source?.kind === 'vocabulary' ? source.vocabularyId : null
+}
+
+// A version's JSON keeps the options a field had when it was published. A
+// field that uses a shared list always shows the list's current terms.
+async function fetchLiveTermOptions(
+  client: DataClient,
+  fields: DefinitionWire[],
+): Promise<Map<string, ModelFieldOption[]>> {
+  const listIds = [
+    ...new Set(
+      fields.flatMap((field) => {
+        const id = vocabularyListId(field)
+
+        return id ? [id] : []
+      }),
+    ),
+  ]
+
+  const byList = new Map<string, ModelFieldOption[]>()
+
+  if (listIds.length === 0) return byList
+
+  const terms = await listByIds(listIds, (ids) =>
+    client.list<TermWire>(
+      'term_list_terms',
+      `?term_list_id=in.(${ids})&order=display_order.asc,key.asc`,
+    ),
+  )
+
+  for (const term of terms) {
+    byList.set(term.term_list_id, [
+      ...(byList.get(term.term_list_id) ?? []),
+      {
+        id: term.id,
+        key: term.key,
+        label: term.label,
+        displayOrder: term.display_order,
+        lifecycle: term.lifecycle,
+      },
+    ])
+  }
+
+  return byList
+}
+
+function liveTermOptionsFor(
+  terms: Map<string, ModelFieldOption[]>,
+  field: DefinitionWire,
+): ModelFieldOption[] | null {
+  const id = vocabularyListId(field)
+
+  return id ? (terms.get(id) ?? []) : null
 }
 
 export function fetchModelKinds(client: DataClient): Promise<ModelKind[]> {

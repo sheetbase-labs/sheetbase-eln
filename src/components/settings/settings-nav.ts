@@ -92,6 +92,14 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
+    label: 'Term lists',
+    icon: 'list',
+    link: { to: '/settings/lab/term-lists' },
+    match: (p) => p.startsWith('/settings/lab/term-lists'),
+    alwaysFor: MODEL_ROLES,
+  },
+  {
+    place: 'lab',
     label: 'Label templates',
     icon: 'tag',
     link: { to: '/settings/lab/labels' },

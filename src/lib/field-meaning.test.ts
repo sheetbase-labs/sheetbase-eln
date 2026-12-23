@@ -60,6 +60,7 @@ describe('field meaning', () => {
 
   it('offers only active terms', () => {
     const term = {
+      id: null,
       key: 'a',
       label: 'A',
       description: null,

@@ -197,6 +197,102 @@ test('a text field named after a record type gets a link beside it, and the link
   await expect(page.getByRole('row').filter({ hasText: label })).toBeVisible()
 })
 
+test('a typed species gets a shared list and a choice field beside it, filled in, and undo takes it back', async ({
+  page,
+}) => {
+  const stamp = Date.now().toString(36)
+  const label = `Species ${stamp}`
+  const name = `species_${stamp}`
+  const typed = `Zebrafish ${stamp}`
+
+  await addField(label, name, 'Where the cells come from.', 'text')
+  await withAdminDb(async (db) => {
+    for (const index of [1, 2])
+      await db.query(
+        `insert into api.records (workspace_id, kind, identifier, title, created_by_user_id, custom_fields)
+         values ($1, 'sample', $2, $3, $4, $5)`,
+        [
+          WORKSPACE,
+          `DC-${stamp}-${index}`,
+          `Species check ${index}`,
+          DESIGN_USER,
+          JSON.stringify({ [name]: typed }),
+        ],
+      )
+  })
+
+  // The lab's own species list, which already knows this animal.
+  await withAdminDb(async (db) => {
+    await db.query(
+      `insert into api.term_lists (workspace_id, key, label) values ($1, 'species', 'Species')
+       on conflict (workspace_id, key) do nothing`,
+      [WORKSPACE],
+    )
+    await db.query(
+      `insert into api.term_list_terms (term_list_id, workspace_id, key, label)
+       select id, workspace_id, $2, $3 from api.term_lists where workspace_id = $1 and key = 'species'`,
+      [WORKSPACE, `zebrafish_${stamp}`, typed],
+    )
+  })
+
+  const state = () =>
+    withAdminDb(async (db) => {
+      const field = (
+        await db.query<{ lifecycle: string; source: { kind: string } }>(
+          `select lifecycle, category_source as source from api.record_field_definitions
+            where workspace_id = $1 and field_name = $2`,
+          [WORKSPACE, `${name}_list`],
+        )
+      ).rows[0]
+
+      const picked = (
+        await db.query<{ picked: string | null }>(
+          `select custom_fields ->> $3 as picked from api.records
+            where workspace_id = $1 and kind = 'sample' and identifier like $2 order by identifier`,
+          [WORKSPACE, `DC-${stamp}-%`, `${name}_list`],
+        )
+      ).rows.map((r) => r.picked)
+
+      return {
+        lifecycle: field?.lifecycle,
+        source: field?.source?.kind,
+        picked,
+      }
+    })
+
+  await open(page, '/settings/lab/data-check')
+  const row = page.getByRole('row').filter({ hasText: label })
+  await row.getByRole('button', { name: 'Make a shared species list' }).click()
+  const slug = `zebrafish_${stamp}`
+
+  await expect.poll(state).toEqual({
+    lifecycle: 'active',
+    source: 'vocabulary',
+    picked: [slug, slug],
+  })
+  expect(
+    await withAdminDb(
+      async (db) =>
+        (
+          await db.query(
+            `select 1 from api.term_list_terms t join api.term_lists l on l.id = t.term_list_id
+              where l.workspace_id = $1 and l.key = 'species'`,
+            [WORKSPACE],
+          )
+        ).rowCount,
+    ),
+  ).toBeGreaterThan(0)
+  await expect(page.getByRole('row').filter({ hasText: label })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Undo' }).first().click()
+  await expect.poll(state).toEqual({
+    lifecycle: 'retired',
+    source: 'vocabulary',
+    picked: [null, null],
+  })
+  await expect(page.getByRole('row').filter({ hasText: label })).toBeVisible()
+})
+
 test('a dataset column is fixed in a draft of its schema and the published one stays', async ({
   page,
 }) => {

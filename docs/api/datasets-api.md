@@ -261,6 +261,16 @@ a link column and turns it into the record's id; an identifier that names no
 record you can see is reported on its row as `unknown_record` and the import is
 not committed. See [Data in](data-in-api.md).
 
+### Results at a limit
+
+A result such as `<LOD` or `<0.5` is not a number, so a number column cannot
+hold it. A file import (and saving a sheet as a dataset) splits it: the number
+goes in the column and the sign goes in a text column named `<column> limit`
+holding `<`, `>`, or `<LOD` when no number was given. Write the same pair
+through the rows API to record a result at a limit. Charts and analyses pair the
+two columns by name, count `<n` at half the limit and `>n` at the limit, and say so
+beside the result.
+
 ### Time and duration columns
 
 A column (or a record type's field, or a sheet column) can hold a time of day

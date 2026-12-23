@@ -98,6 +98,20 @@ export function numericTextFieldIds(instance: SheetInstance): Set<string> {
   return new Set([...candidates].flatMap(([id, seen]) => (seen ? [id] : [])))
 }
 
+/**
+ * Every column that holds numbers: those typed as a number, and text columns whose
+ * filled cells all read as numbers. Either may hold results at a limit.
+ */
+export function numberFieldIds(instance: SheetInstance): Set<string> {
+  const ids = numericTextFieldIds(instance)
+
+  for (const field of instance.state.localFields)
+    if (field.logicalType === 'decimal' || field.logicalType === 'integer')
+      ids.add(field.fieldId)
+
+  return ids
+}
+
 /** Columns a chart can use: the sheet's own columns, in display order. */
 export function sheetChartColumns(instance: SheetInstance): ChartColumn[] {
   const numeric = numericTextFieldIds(instance)
@@ -125,7 +139,7 @@ export function sheetChartRows(
   instance: SheetInstance,
   policy: CensoredPolicy = DEFAULT_CENSORED_POLICY,
 ): ChartRow[] {
-  const numeric = numericTextFieldIds(instance)
+  const numeric = numberFieldIds(instance)
 
   return Object.entries(instance.state.localValues).map(([rowKey, values]) => {
     const row: ChartRow = { [CHART_ROW_ID_KEY]: rowKey }
@@ -158,7 +172,7 @@ export function sheetLimitNotes(
   instance: SheetInstance,
   policy: CensoredPolicy = DEFAULT_CENSORED_POLICY,
 ): LimitNote[] {
-  const numeric = numericTextFieldIds(instance)
+  const numeric = numberFieldIds(instance)
   const notes: LimitNote[] = []
 
   for (const field of instance.state.localFields) {

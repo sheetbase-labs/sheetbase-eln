@@ -28,3 +28,16 @@ describe('entered numbers', () => {
     expect(isNumberText('1e3')).toBe(false)
   })
 })
+
+describe('results at a limit in a number column', () => {
+  it('skips the number checks for a limited result only', async () => {
+    const { isLimitedResult } = await import('./entered-number')
+
+    expect(isLimitedResult('decimal', '<0.5')).toBe(true)
+    expect(isLimitedResult('integer', '>100')).toBe(true)
+    expect(isLimitedResult('decimal', '<LOD')).toBe(true)
+    expect(isLimitedResult('decimal', '0.5')).toBe(false)
+    expect(isLimitedResult('decimal', 0.5)).toBe(false)
+    expect(isLimitedResult('text', '<0.5')).toBe(false)
+  })
+})

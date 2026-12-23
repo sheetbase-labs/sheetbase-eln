@@ -89,6 +89,43 @@ test('LOD-01 results below the detection limit are kept, charted with a note, an
     })
     .toEqual(['12.5', '3', '<0.50', '<LOD'])
 
+  // 1b. Setting the column to a number type keeps the limits as typed.
+  await page.getByRole('columnheader', { name: /Titre/ }).click({
+    button: 'right',
+  })
+  await page.getByText('Type and unit…').click()
+  const typing = page.getByRole('dialog')
+  await typing.getByLabel('Type').selectOption('decimal')
+  await typing.locator('input').last().fill('ng/mL')
+  await typing.getByRole('button', { name: 'Save' }).click()
+
+  await expect
+    .poll(async () => {
+      const stored = await withAdminDb((db) =>
+        db.query<{
+          state: { localFields: Array<{ label: string; logicalType: string }> }
+        }>(
+          `select state from api.sheet_instances where notebook_record_id = $1`,
+          [experimentId],
+        ),
+      )
+
+      return stored.rows[0]?.state.localFields.find(
+        (field) => field.label === 'Titre',
+      )?.logicalType
+    })
+    .toBe('decimal')
+
+  const kept = await withAdminDb((db) =>
+    db.query<{
+      state: { localValues: Record<string, Record<string, unknown>> }
+    }>(`select state from api.sheet_instances where notebook_record_id = $1`, [
+      experimentId,
+    ]),
+  )
+
+  expect(JSON.stringify(kept.rows[0]?.state.localValues)).toContain('"<LOD"')
+
   // 2. A chart of the sheet counts the limits and says how.
   await page.getByRole('button', { name: 'Add text below' }).click()
   await expect(

@@ -1,5 +1,5 @@
 import { validateCanonicalCell } from './canonical-sheet-grid'
-import { cellNumber } from './entered-number'
+import { cellNumber, isLimitedResult } from './entered-number'
 import type { SheetInstance } from './sheet-instance-data'
 
 /** A column that belongs to one sheet. */
@@ -58,7 +58,9 @@ export function planColumnChange(input: {
       value !== undefined &&
       value !== '' &&
       // Stored as it is, so with a unit too it has to be a number already.
-      ((input.type === 'decimal' && cellNumber(value) === null) ||
+      ((input.type === 'decimal' &&
+        cellNumber(value) === null &&
+        !isLimitedResult('decimal', value)) ||
         validateCanonicalCell(field, value) !== null),
   )
 

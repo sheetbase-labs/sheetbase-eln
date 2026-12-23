@@ -191,6 +191,10 @@ so `=A1*2` doubles column A of every row.
 A cell of a `decimal` or `integer` column is a JSON number. When the typed form
 ends in zeros after the point ("1.0", "2.50") it can be sent as that text, which
 is stored as it was typed and read as the number by calculations and charts.
+A result at a detection limit can be sent the same way: a sign then a number or a
+label, such as `"<0.5"`, `">100"` or `"<LOD"`. It is stored as typed, skips the
+column's range checks, and charts and analyses count it (below a limit at half the
+limit, above a limit at the limit) and say so. A calculation refuses it as an input.
 A column's unit is `quantity.storageUnit`. `mutate_sheet_instance_local_state`
 with an `edit` field change can give a populated column its first unit, or turn
 a text column whose values all fit into a number column. It cannot change a unit

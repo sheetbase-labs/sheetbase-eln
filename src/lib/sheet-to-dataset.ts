@@ -5,7 +5,11 @@ import { createStructureFromFile } from './import/data'
 import type { StructureFieldInput } from './import/data'
 import { columnKeyFromName, INFERRED_TYPES } from './import-infer'
 import type { InferredType } from './import-infer'
-import { numberFromText, numericTextFieldIds } from './chart-sheet-source'
+import {
+  numberFieldIds,
+  numberFromText,
+  numericTextFieldIds,
+} from './chart-sheet-source'
 import {
   limitColumnLabel,
   parseCensored,
@@ -76,7 +80,7 @@ function limitFieldId(fieldId: string): string {
 
 /** Number columns that hold at least one result at a limit. */
 function limitedFieldIds(instance: SheetInstance): Set<string> {
-  const numeric = numericTextFieldIds(instance)
+  const numeric = numberFieldIds(instance)
   const found = new Set<string>()
 
   for (const cells of Object.values(instance.state.localValues))

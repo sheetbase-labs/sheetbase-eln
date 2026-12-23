@@ -170,7 +170,7 @@ export const plugins = {
         'Lets a developer’s tool install their plugin here on every save and switch it on at once. Use it in a test workspace only.',
       off: 'Off',
       on: 'On until {time}',
-      loadError: 'The live link could not be read.',
+      loadError: 'The live link couldn’t be read.',
       hours: 'Switch on for',
       oneHour: '1 hour',
       fourHours: '4 hours',
@@ -180,7 +180,7 @@ export const plugins = {
       turnOff: 'Switch off',
       turnedOn: 'Live link switched on.',
       turnedOff: 'Live link switched off.',
-      failed: 'The live link could not be changed.',
+      failed: 'The live link couldn’t be changed.',
       risk: 'While it is on, anyone with a personal token that has the plugins:dev scope, and who can manage plugins, can install code here that runs with the permissions and web hosts it asks for, without a review. It never replaces a plugin you installed yourself. Switching it off, or letting it run out, switches off every plugin that came in through it.',
       tokenHint:
         'Make the token under your profile, with only the plugins:dev scope. Then, from the plugin’s folder:',

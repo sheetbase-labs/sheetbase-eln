@@ -69,41 +69,53 @@ export function toolScopeTable(): Promise<ToolNeeds[]> {
 async function buildTable(): Promise<ToolNeeds[]> {
   const all = [...VALID_SCOPES]
   const full = await toolNames(all)
+
+  const withoutEach = await Promise.all(
+    all.map(async (scope) => ({
+      scope,
+      visible: await toolNames(all.filter((other) => other !== scope)),
+    })),
+  )
+
   const needs = new Map<string, Scope[]>()
 
-  for (const scope of all) {
-    const without = await toolNames(all.filter((other) => other !== scope))
-
+  for (const { scope, visible } of withoutEach)
     for (const name of full)
-      if (!without.has(name))
+      if (!visible.has(name))
         needs.set(name, [...(needs.get(name) ?? []), scope])
-  }
 
-  const lone = [...full].filter((name) => !needs.has(name))
-  const steps: Array<Set<string>> = []
-
-  for (let count = 1; count <= all.length; count++)
-    steps.push(await toolNames(all.slice(count)))
+  // Tools no single scope hides need any one of a group: take scopes off one
+  // by one until the tool goes, then keep the ones whose return brings it back.
+  const steps = await Promise.all(
+    all.map((_, index) => toolNames(all.slice(index + 1))),
+  )
 
   const anyOf = new Map<string, Scope[]>()
 
-  for (const name of lone) {
-    const gone = steps.findIndex((visible) => !visible.has(name)) + 1
+  await Promise.all(
+    [...full]
+      .filter((name) => !needs.has(name))
+      .map(async (name) => {
+        const gone = steps.findIndex((visible) => !visible.has(name)) + 1
 
-    if (gone === 0) continue
-    const removed = all.slice(0, gone)
-    const essential: Scope[] = []
+        if (gone === 0) return
+        const removed = new Set(all.slice(0, gone))
 
-    for (const scope of removed) {
-      const rest = all.filter(
-        (other) => !removed.includes(other) || other === scope,
-      )
+        const back = await Promise.all(
+          [...removed].map(async (scope) => ({
+            scope,
+            visible: await toolNames(
+              all.filter((other) => !removed.has(other) || other === scope),
+            ),
+          })),
+        )
 
-      if ((await toolNames(rest)).has(name)) essential.push(scope)
-    }
-
-    anyOf.set(name, essential)
-  }
+        anyOf.set(
+          name,
+          back.filter((entry) => entry.visible.has(name)).map((e) => e.scope),
+        )
+      }),
+  )
 
   return [...full].sort().map((tool) => ({
     tool,
@@ -141,15 +153,13 @@ export async function missingPermissionMessage(
   const row = (await toolScopeTable()).find((entry) => entry.tool === tool)
 
   if (!row) return null
-  const missing = row.needs.filter((scope) => !granted.includes(scope))
+  const has = new Set(granted)
+  const missing = row.needs.filter((scope) => !has.has(scope))
 
   if (missing.length > 0)
     return `This plugin did not ask for ${missing.join(' and ')}, which ${tool} needs. Add ${missing.length === 1 ? 'it' : 'them'} to "permissions" in plugin.json.`
 
-  if (
-    row.anyOf.length > 0 &&
-    !row.anyOf.some((scope) => granted.includes(scope))
-  )
+  if (row.anyOf.length > 0 && !row.anyOf.some((scope) => has.has(scope)))
     return `This plugin has no read permission, which ${tool} needs. Add one, such as projects:read, to "permissions" in plugin.json.`
 
   return null

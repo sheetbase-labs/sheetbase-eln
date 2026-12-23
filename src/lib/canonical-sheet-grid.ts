@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { enteredNumberText, numberForChecks } from './entered-number'
 
 import { wellFromText } from './well-person'
 import { composedSheetGridMatrix } from './composed-sheet-grid'
@@ -191,6 +192,13 @@ export function parseSheetCellInput<Input>(
       return false
 
     return raw
+  }
+
+  if (field.logicalType === 'decimal') {
+    // A number is kept as it was typed when its plain form would lose zeros.
+    const kept = enteredNumberText(raw)
+
+    if (kept !== null) return kept
   }
 
   if (field.logicalType === 'integer' || field.logicalType === 'decimal') {
@@ -430,7 +438,10 @@ export function validateCanonicalCell<Input>(
   value: Input,
 ): string | null {
   if (field) {
-    const error = validateFieldValue(field, value)
+    const error = validateFieldValue(
+      field,
+      numberForChecks(field.logicalType, value),
+    )
 
     if (error) return error
   }

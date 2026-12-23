@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { FieldDefinition } from './field-definition'
 import type { DataClient } from './data-client'
 import { createDataClient, DataClientError } from './data-client'
+import { numberForChecks } from './entered-number'
 import { validateFieldValue } from './field-value-validation'
 import { composedRowKeySchema } from './sheet-instance'
 import type { SheetLocalValue } from './sheet-instance'
@@ -25,7 +26,10 @@ export function sheetLocalValueError(
   field: FieldDefinition,
   value: SheetLocalValue,
 ): string | null {
-  return validateFieldValue(field, value)
+  return validateFieldValue(
+    field,
+    numberForChecks(field.logicalType, value),
+  )
 }
 
 const addressedRow = z.discriminatedUnion('kind', [

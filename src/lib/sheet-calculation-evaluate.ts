@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { parseCensored } from './censored-value'
 import type { FieldDefinition } from './field-definition'
+import { numberForChecks } from './entered-number'
 import { parseFormula } from './formula-ir'
 import {
   CALCULATION_OUTPUT_TYPES,
@@ -18,12 +19,22 @@ import type {
 } from './sheet-calculation'
 import { buildScientificWorkbook } from './scientific-workbook'
 
-export function evaluateSheetCalculation(input: {
+export function evaluateSheetCalculation(request: {
   calculationId: string
   expression: string
   outputField: FieldDefinition
   inputs: SheetCalculationInput[]
 }): SheetCalculationResult {
+  // A number column may hold a number as it was typed ('1.0'); the
+  // calculation reads the number.
+  const input = {
+    ...request,
+    inputs: request.inputs.map((item) => ({
+      ...item,
+      value: numberForChecks(item.field.logicalType, item.value),
+    })),
+  }
+
   const dependencyProvenance = input.inputs.map((item) => item.provenance)
   const excluded = input.inputs.find((item) => item.state === 'excluded')
 

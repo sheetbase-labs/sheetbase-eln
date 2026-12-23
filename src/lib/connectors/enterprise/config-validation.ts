@@ -1,7 +1,11 @@
 import { z } from 'zod'
 
 import type { ConnectorWire } from '../types'
-import type { PostgresConnectorConfig, S3ConnectorConfig } from './types'
+import type {
+  PostgresConnectorConfig,
+  S3ConnectorConfig,
+  TrinoConnectorConfig,
+} from './types'
 import { ConnectorExecutionError } from './errors'
 import {
   validateConnectorEndpointUrl,
@@ -126,4 +130,59 @@ export function quoteIdentifier(identifier: string): string {
   }
 
   return `"${identifier}"`
+}
+
+export function parseTrinoConfig(
+  config: ConnectorWire['config'],
+): TrinoConnectorConfig {
+  const input = z
+    .object({
+      host: z.string().trim().catch(''),
+      port: z.coerce.number().catch(NaN),
+      catalog: z.string().trim().catch(''),
+      tls: z.coerce.boolean().default(true),
+      allowedSchemas: z
+        .array(z.string().regex(PG_IDENTIFIER).catch(''))
+        .optional()
+        .catch(undefined),
+      allowedTables: z
+        .array(z.string().regex(PG_QUALIFIED).catch(''))
+        .optional()
+        .catch(undefined),
+    })
+    .parse(config)
+
+  const { host, port, catalog } = input
+
+  if (!host) {
+    throw new ConnectorExecutionError(
+      'invalid_destination',
+      'Configure the Trino host on this connector.',
+    )
+  }
+
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new ConnectorExecutionError(
+      'invalid_destination',
+      'Configure a valid Trino port.',
+    )
+  }
+
+  validateConnectorHost(host, port)
+
+  if (!PG_IDENTIFIER.test(catalog)) {
+    throw new ConnectorExecutionError(
+      'invalid_destination',
+      'Configure the Trino catalog to read, for example iceberg.',
+    )
+  }
+
+  return {
+    host,
+    port,
+    catalog,
+    tls: input.tls,
+    allowedSchemas: input.allowedSchemas?.filter(Boolean),
+    allowedTables: input.allowedTables?.filter(Boolean),
+  }
 }

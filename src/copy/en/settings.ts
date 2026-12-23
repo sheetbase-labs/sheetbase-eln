@@ -527,6 +527,12 @@ export const settings = {
       retainRawObject: 'Retain raw object in project',
       selectProject: 'Select a project…',
       sourceExternalDatabase: 'Source — external database (read-only)',
+      sourceLakehouse: 'Source — lakehouse tables (read-only)',
+      browseLakehouse:
+        'Browse the catalog’s schemas and Iceberg tables, preview a table and import it. Units in column comments are read as the import’s source units. This connection is read-only: nothing is ever written back.',
+      snapshotLabel: 'Iceberg snapshot id (optional)',
+      snapshotHint:
+        'Leave empty for the table’s current data. A snapshot id reads the table as it was then.',
       browseTablesViews:
         'Browse the tables and views, preview a selection and import it. This connection is read-only: nothing is ever written back.',
       listSchemas: 'List schemas',
@@ -627,6 +633,7 @@ export const settings = {
         'Connection details (bucket, host, database) are set on the connector after registration.',
       s3CompatibleObject: 'S3-compatible object storage',
       externalPostgresqlRead: 'External PostgreSQL (read-only)',
+      trinoLakehouseRead: 'Trino / Iceberg lakehouse (read-only)',
       noneCustom: 'None (custom)',
     },
     runHistory: {

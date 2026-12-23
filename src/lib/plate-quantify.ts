@@ -1,5 +1,10 @@
-import { curveInverse, curveValue, fitCurve } from './curve-fit'
-import type { CurveModel, CurveParameters } from './curve-fit'
+import {
+  CURVE_MIN_POINTS,
+  curveInverse,
+  curveValue,
+  fitCurve,
+} from './curve-fit'
+import type { LogisticModel, CurveParameters } from './curve-fit'
 import { summaryStats } from './stats'
 
 export interface QuantifyWell {
@@ -22,7 +27,7 @@ export interface StandardPoint {
 }
 
 export interface StandardCurve {
-  model: CurveModel
+  model: LogisticModel
   params: CurveParameters
   points: StandardPoint[]
   unit: string | null
@@ -71,7 +76,7 @@ export interface QuantifyResult {
   samples: QuantifiedSample[]
 }
 
-const MIN_STANDARDS: Record<CurveModel, number> = { '4pl': 4, '5pl': 5 }
+const MIN_STANDARDS = CURVE_MIN_POINTS
 
 const finite = (value: number | null | undefined): value is number =>
   value !== null && value !== undefined && Number.isFinite(value)
@@ -84,7 +89,7 @@ interface CurveFitResult {
 export function fitStandardCurve(
   wells: readonly QuantifyWell[],
   response: (wellCode: string) => number | null,
-  model: CurveModel,
+  model: LogisticModel,
 ): CurveFitResult {
   const xs: number[] = []
   const ys: number[] = []
@@ -169,7 +174,7 @@ function readWell(curve: StandardCurve, y: number | null): WellOutcome {
 export function quantifyPlate(
   wells: readonly QuantifyWell[],
   response: (wellCode: string) => number | null,
-  options: { model: CurveModel; dilutionFactor: number },
+  options: { model: LogisticModel; dilutionFactor: number },
 ): QuantifyResult {
   const { curve, failure } = fitStandardCurve(wells, response, options.model)
   const groups = new Map<string, QuantifyWell[]>()

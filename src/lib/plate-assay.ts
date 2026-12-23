@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-import { fitCurve } from './curve-fit'
-import type { CurveFit, CurveModel } from './curve-fit'
+import { CURVE_MIN_POINTS, fitCurve } from './curve-fit'
+import type { CurveFit, LogisticModel } from './curve-fit'
 import {
   ASSIGNMENT_ROLES,
   FORMAT_DIMENSIONS,
@@ -73,7 +73,7 @@ export interface PlateAssayConfig {
   subtractBlank: boolean
   hit: HitRule
   qc: QcLimits
-  curveModel: CurveModel
+  curveModel: LogisticModel
 }
 
 export function defaultAssayConfig(): PlateAssayConfig {
@@ -297,7 +297,7 @@ export interface SampleCurve {
   concentrationUnit: string | null
 
   points: Array<{ x: number; y: number }>
-  model: CurveModel
+  model: LogisticModel
   ec50: number
   ec50Ci95: { lo: number; hi: number } | null
 
@@ -853,7 +853,7 @@ export function analysePlate<Config>(
   }
 }
 
-const MIN_DOSES: Record<CurveModel, number> = { '4pl': 4, '5pl': 5 }
+const MIN_DOSES = CURVE_MIN_POINTS
 
 function fitSampleCurves(
   wells: AssayWell[],
@@ -934,7 +934,7 @@ function curveFromFit(
     points: Array<{ x: number; y: number }>
   },
   fit: CurveFit,
-  model: CurveModel,
+  model: LogisticModel,
 ): SampleCurve {
   const xs = entry.points.map((p) => p.x)
   const lo = Math.min(...xs)

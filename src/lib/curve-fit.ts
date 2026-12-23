@@ -1,24 +1,28 @@
 import { tCritical95 } from './stats'
 
-export const CURVE_MODELS = ['4pl', '5pl'] as const
+export const LOGISTIC_MODELS = ['4pl', '5pl'] as const
+
+export type LogisticModel = (typeof LOGISTIC_MODELS)[number]
+
+export const CURVE_MODELS = [
+  '4pl',
+  '5pl',
+  'michaelis_menten',
+  'exp_decay',
+  'exp_growth',
+] as const
 
 export type CurveModel = (typeof CURVE_MODELS)[number]
 
-export const CURVE_PARAMETERS = ['A', 'B', 'C', 'D', 'G'] as const
+/**
+ * Fitted parameters by name. The logistic models use A (response at zero
+ * dose), B (slope), C (mid-point), D (response at infinite dose) and, for the
+ * 5PL, G (asymmetry). Michaelis–Menten uses Vmax and Km; the exponential
+ * models use y0, k and, for decay, plateau.
+ */
+export type CurveParameters = Record<string, number>
 
-export type CurveParameter = (typeof CURVE_PARAMETERS)[number]
-
-export interface CurveParameters {
-  A: number
-
-  B: number
-
-  C: number
-
-  D: number
-
-  G: number
-}
+export type CurveParameter = string
 
 export interface CurveParameterEstimate {
   name: CurveParameter
@@ -41,6 +45,10 @@ export interface CurveFit {
 
   sigma: number | null
 
+  /**
+   * The model's headline value: the EC50/IC50 of a logistic curve, Km for
+   * Michaelis–Menten, the half-life of a decay, the doubling time of growth.
+   */
   ec50: number
   ec50Ci95: { lo: number; hi: number } | null
 
@@ -50,18 +58,201 @@ export interface CurveFit {
   residuals: number[]
 }
 
-const PARAMETER_COUNT: Record<CurveModel, number> = { '4pl': 4, '5pl': 5 }
+type KeyLabel = 'ec50' | 'ic50' | 'km' | 'half_life' | 'doubling_time'
+
+interface ModelSpec {
+  names: string[]
+
+  logged: string[]
+
+  positiveX: boolean
+  value: (p: CurveParameters, x: number) => number
+  inverse: (p: CurveParameters, y: number) => number | null
+  key: (p: CurveParameters) => number
+  falling: (p: CurveParameters) => boolean
+  starts: (xs: number[], ys: number[]) => number[][]
+}
+
+const LN2 = Math.LN2
+
+function logistic(model: '4pl' | '5pl'): ModelSpec {
+  const five = model === '5pl'
+
+  return {
+    names: five ? ['A', 'B', 'C', 'D', 'G'] : ['A', 'B', 'C', 'D'],
+    logged: five ? ['B', 'C', 'G'] : ['B', 'C'],
+    positiveX: true,
+    value: ({ A, B, C, D, G }, x) => {
+      const ratio = (x / C) ** B
+
+      return D + (A - D) / (five ? (1 + ratio) ** G : 1 + ratio)
+    },
+    inverse: ({ A, B, C, D, G }, y) => {
+      if (!Number.isFinite(y) || y === D) return null
+      const span = (A - D) / (y - D)
+
+      if (!(span > 1)) return null
+      const inner = five ? span ** (1 / G) - 1 : span - 1
+
+      if (!(inner > 0)) return null
+      const x = C * inner ** (1 / B)
+
+      return Number.isFinite(x) ? x : null
+    },
+    key: ({ B, C, G }) => (five ? C * (2 ** (1 / G) - 1) ** (1 / B) : C),
+    falling: ({ A, D }) => A > D,
+    starts: (xs, ys) => logisticStarts(xs, ys, five),
+  }
+}
+
+function lowAndHigh(xs: number[], ys: number[]) {
+  const order = xs.map((_, i) => i).sort((a, b) => xs[a] - xs[b])
+  const count = Math.max(1, Math.floor(order.length / 4))
+
+  const mean = (idx: number[]) =>
+    idx.reduce((acc, i) => acc + ys[i], 0) / idx.length
+
+  return {
+    low: mean(order.slice(0, count)),
+    high: mean(order.slice(order.length - count)),
+  }
+}
+
+function quantile(values: number[], q: number): number {
+  const sorted = values.slice().sort((a, b) => a - b)
+
+  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]
+}
+
+const SPECS: Record<CurveModel, ModelSpec> = {
+  '4pl': logistic('4pl'),
+  '5pl': logistic('5pl'),
+
+  // y = Vmax·x / (Km + x)
+  michaelis_menten: {
+    names: ['Vmax', 'Km'],
+    logged: ['Km'],
+    positiveX: false,
+    value: ({ Vmax, Km }, x) => (Vmax * x) / (Km + x),
+    inverse: ({ Vmax, Km }, y) => {
+      const f = y / Vmax
+
+      if (!(f >= 0 && f < 1)) return null
+      const x = (Km * f) / (1 - f)
+
+      return Number.isFinite(x) ? x : null
+    },
+    key: ({ Km }) => Km,
+    falling: ({ Vmax }) => Vmax < 0,
+    starts: (xs, ys) => {
+      const peak = ys.reduce((a, y) => (Math.abs(y) > Math.abs(a) ? y : a), 0)
+      const positive = xs.filter((x) => x > 0)
+      const pool = positive.length > 0 ? positive : [1]
+
+      return [1.1, 2].flatMap((scale) =>
+        [0.5, 0.25, 0.75].map((q) => [
+          peak * scale,
+          Math.log(quantile(pool, q)),
+        ]),
+      )
+    },
+  },
+
+  // y = plateau + (y0 − plateau)·e^(−k·x)
+  exp_decay: {
+    names: ['y0', 'plateau', 'k'],
+    logged: ['k'],
+    positiveX: false,
+    value: ({ y0, plateau, k }, x) =>
+      plateau + (y0 - plateau) * Math.exp(-k * x),
+    inverse: ({ y0, plateau, k }, y) => {
+      const r = (y - plateau) / (y0 - plateau)
+
+      if (!(r > 0 && r <= 1)) return null
+      const x = -Math.log(r) / k
+
+      return Number.isFinite(x) ? x : null
+    },
+    key: ({ k }) => LN2 / k,
+    falling: ({ y0, plateau }) => y0 > plateau,
+    starts: (xs, ys) => {
+      const { low, high } = lowAndHigh(xs, ys)
+      const span = Math.max(Math.max(...xs) - Math.min(...xs), 1e-9)
+      const range = Math.max(Math.abs(high - low), 1e-9)
+
+      return [0.5, 2, 6, 15].flatMap((rate) =>
+        [0, 0.1].map((tail) => [
+          low,
+          high + (high >= low ? -1 : 1) * tail * range,
+          Math.log(rate / span),
+        ]),
+      )
+    },
+  },
+
+  // y = y0·e^(k·x)
+  exp_growth: {
+    names: ['y0', 'k'],
+    logged: ['k'],
+    positiveX: false,
+    value: ({ y0, k }, x) => y0 * Math.exp(k * x),
+    inverse: ({ y0, k }, y) => {
+      const r = y / y0
+
+      if (!(r > 0)) return null
+      const x = Math.log(r) / k
+
+      return Number.isFinite(x) ? x : null
+    },
+    key: ({ k }) => LN2 / k,
+    falling: () => false,
+    starts: (xs, ys) => {
+      const { low, high } = lowAndHigh(xs, ys)
+      const span = Math.max(Math.max(...xs) - Math.min(...xs), 1e-9)
+      const y0 = low > 0 ? low : Math.min(...ys.filter((y) => y > 0), 1)
+      const rate = high > y0 ? Math.log(high / y0) / span : 1 / span
+
+      return [0.5, 1, 2].map((m) => [y0, Math.log(rate * m)])
+    },
+  },
+}
+
+/** Fewest points a fit needs: one per parameter. */
+export const CURVE_MIN_POINTS: Record<CurveModel, number> = {
+  '4pl': 4,
+  '5pl': 5,
+  michaelis_menten: 2,
+  exp_decay: 3,
+  exp_growth: 2,
+}
+
+/** Models that describe a dose–response, where zero dose cannot be plotted. */
+export function curveIsLogistic(model: CurveModel): model is LogisticModel {
+  return model === '4pl' || model === '5pl'
+}
+
+/** What the model's headline value is called for the reader. */
+export function curveKeyLabel(model: CurveModel, falling: boolean): KeyLabel {
+  if (model === 'michaelis_menten') return 'km'
+
+  if (model === 'exp_decay') return 'half_life'
+
+  if (model === 'exp_growth') return 'doubling_time'
+
+  return falling ? 'ic50' : 'ec50'
+}
+
+/** Parameter names the model estimates, in order. */
+export function curveParameterNames(model: CurveModel): string[] {
+  return SPECS[model].names
+}
 
 export function curveValue(
   params: CurveParameters,
   x: number,
   model: CurveModel = '4pl',
 ): number {
-  const { A, B, C, D, G } = params
-  const ratio = (x / C) ** B
-  const denominator = model === '5pl' ? (1 + ratio) ** G : 1 + ratio
-
-  return D + (A - D) / denominator
+  return SPECS[model].value(params, x)
 }
 
 export function curveInverse(
@@ -69,37 +260,28 @@ export function curveInverse(
   y: number,
   model: CurveModel = '4pl',
 ): number | null {
-  const { A, B, C, D, G } = params
-
-  if (!Number.isFinite(y) || y === D) return null
-  const span = (A - D) / (y - D)
-
-  if (!(span > 1)) return null
-  const inner = model === '5pl' ? span ** (1 / G) - 1 : span - 1
-
-  if (!(inner > 0)) return null
-  const x = C * inner ** (1 / B)
-
-  return Number.isFinite(x) ? x : null
+  return SPECS[model].inverse(params, y)
 }
 
 export function curveEc50(
   params: CurveParameters,
   model: CurveModel = '4pl',
 ): number {
-  const { B, C, G } = params
-
-  return model === '5pl' ? C * (2 ** (1 / G) - 1) ** (1 / B) : C
+  return SPECS[model].key(params)
 }
 
-function paramsFromTheta(t: number[], model: CurveModel): CurveParameters {
-  return {
-    A: t[0],
-    B: Math.exp(t[1]),
-    C: Math.exp(t[2]),
-    D: t[3],
-    G: model === '5pl' ? Math.exp(t[4]) : 1,
-  }
+function paramsFromTheta(t: number[], model: CurveModel) {
+  const spec = SPECS[model]
+
+  const params = Object.fromEntries(
+    spec.names.map((name, i) => [
+      name,
+      spec.logged.includes(name) ? Math.exp(t[i]) : t[i],
+    ]),
+  )
+
+  // The 4PL is the 5PL with asymmetry 1, so older readers can rely on G.
+  return model === '4pl' ? { ...params, G: 1 } : params
 }
 
 function predict(t: number[], xs: number[], model: CurveModel): number[] {
@@ -277,11 +459,7 @@ function median(sorted: number[]): number {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
 
-function startingPoints(
-  xs: number[],
-  ys: number[],
-  model: CurveModel,
-): number[][] {
+function logisticStarts(xs: number[], ys: number[], five: boolean): number[][] {
   const order = xs.map((_, i) => i).sort((a, b) => xs[a] - xs[b])
   const lowCount = Math.max(1, Math.floor(order.length / 4))
 
@@ -309,7 +487,7 @@ function startingPoints(
     for (const B of [0.7, 1.5, 3]) {
       const t = [A, Math.log(B), centre, D]
 
-      if (model === '5pl') t.push(0)
+      if (five) t.push(0)
       starts.push(t)
     }
 
@@ -321,18 +499,22 @@ export function fitCurve(
   ys: number[],
   model: CurveModel,
 ): CurveFit | null {
-  const p = PARAMETER_COUNT[model]
+  const spec = SPECS[model]
+  const p = spec.names.length
   const n = xs.length
 
   if (n < p || ys.length !== n) return null
 
-  if (xs.some((x) => !(x > 0) || !Number.isFinite(x))) return null
+  if (
+    xs.some((x) => !Number.isFinite(x) || (spec.positiveX ? !(x > 0) : x < 0))
+  )
+    return null
 
   if (ys.some((y) => !Number.isFinite(y))) return null
 
   let best: Attempt | null = null
 
-  for (const start of startingPoints(xs, ys, model)) {
+  for (const start of spec.starts(xs, ys)) {
     const attempt = levenbergMarquardt(start, xs, ys, model)
 
     if (!Number.isFinite(attempt.sse)) continue
@@ -366,18 +548,13 @@ export function fitCurve(
   const tCrit = dfResidual > 0 ? tCritical95(dfResidual) : Number.NaN
   const se = (j: number) => (covariance ? Math.sqrt(covariance[j][j]) : null)
 
-  const fittedParameters = CURVE_PARAMETERS.filter(
-    (name) => model === '5pl' || name !== 'G',
-  )
-
-  const estimates: CurveParameterEstimate[] = fittedParameters.map((name) => {
-    const j = { A: 0, B: 1, C: 2, D: 3, G: 4 }[name]
+  const estimates: CurveParameterEstimate[] = spec.names.map((name, j) => {
     const estimate = params[name]
     const seTheta = se(j)
 
     if (seTheta === null) return { name, estimate, se: null, ci95: null }
 
-    if (name === 'A' || name === 'D')
+    if (!spec.logged.includes(name))
       return {
         name,
         estimate,
@@ -440,7 +617,7 @@ export function fitCurve(
     sigma,
     ec50,
     ec50Ci95,
-    falling: params.A > params.D,
+    falling: spec.falling(params),
     iterations: best.iterations,
     converged: best.converged,
     residuals,
@@ -453,14 +630,16 @@ export function curvePoints(
   range: { min: number; max: number },
   count = 80,
 ): Array<{ x: number; y: number }> {
-  const lo = Math.log(range.min)
-  const hi = Math.log(range.max)
+  const logScale = SPECS[model].positiveX
+  const lo = logScale ? Math.log(range.min) : range.min
+  const hi = logScale ? Math.log(range.max) : range.max
 
   if (!(hi > lo))
     return [{ x: range.min, y: curveValue(params, range.min, model) }]
 
   return Array.from({ length: count }, (_, i) => {
-    const x = Math.exp(lo + ((hi - lo) * i) / (count - 1))
+    const t = lo + ((hi - lo) * i) / (count - 1)
+    const x = logScale ? Math.exp(t) : t
 
     return { x, y: curveValue(params, x, model) }
   })

@@ -53,6 +53,10 @@ export const plugins = {
       'settings-pages': 'Settings pages',
       'dashboard-widgets': 'Home widgets',
       'report-sections': 'Report sections',
+      'record-actions': 'Record buttons',
+      'block-actions': 'Block actions',
+      'slash-commands': 'Slash commands',
+      'assistant-knowledge': 'Assistant notes',
     },
     pointHint: {
       operations:
@@ -101,6 +105,14 @@ export const plugins = {
       'settings-pages': 'Pages the plugin adds to Settings.',
       'dashboard-widgets': 'Cards the plugin adds to Home.',
       'report-sections': 'Sections a person can add to a report.',
+      'record-actions':
+        'Buttons in the ⋯ menu of a record page. They read the record and answer with a message, a view or a file.',
+      'block-actions':
+        'Actions in a notebook block’s menu. They read the block and answer with a message, a view or a file.',
+      'slash-commands':
+        'Commands in the notebook’s / menu. A command can put text into the page.',
+      'assistant-knowledge':
+        'Notes the assistant reads, such as how your lab names things. They are advice only and never give the assistant more it may do.',
     },
     pointSwitch: 'Switch {point} on or off for {name}',
     pointSwitchedOn: '{point} switched on',
@@ -137,6 +149,10 @@ export const plugins = {
       settings: 'settings page',
       widget: 'Home card',
       section: 'report section',
+      recordAction: 'record button',
+      blockAction: 'block action',
+      slashCommand: 'slash command',
+      note: 'note for the assistant',
     },
     by: 'by {author}',
     turnOn: 'Switch on',
@@ -434,6 +450,12 @@ export const plugins = {
     download: 'Download {file}',
     resultTitle: '{action}',
     close: 'Close',
+  },
+  places: {
+    menuHeading: 'Plugins',
+    from: 'From the {plugin} plugin. {description}',
+    commandRan: '{command} added text.',
+    commandRunning: 'Running {command}…',
   },
   import: {
     pullTitle: 'Pull data in from another tool',

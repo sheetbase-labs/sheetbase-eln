@@ -65,6 +65,13 @@ const bodySchema = z.discriminatedUnion('kind', [
     rows: rowsSchema,
   }),
   z.strictObject({
+    kind: z.literal('place-action'),
+    extensionKey: z.string().regex(idPattern),
+    point: z.enum(['record-actions', 'block-actions', 'slash-commands']),
+    itemId: z.string().regex(idPattern),
+    context: z.record(z.string(), z.unknown()),
+  }),
+  z.strictObject({
     kind: z.literal('operation'),
     extensionKey: z.string().regex(idPattern),
     operationId: z.string().regex(idPattern),
@@ -328,7 +335,8 @@ export async function handleExtensionRun(
       body.kind === 'screen' ||
       body.kind === 'column' ||
       body.kind === 'column-action' ||
-      body.kind === 'row-action'
+      body.kind === 'row-action' ||
+      body.kind === 'place-action'
     ) {
       const base = {
         workspaceId: member.workspaceId,
@@ -357,12 +365,20 @@ export async function handleExtensionRun(
                   actionId: body.actionId,
                   rows: body.rows,
                 }
-              : {
-                  ...base,
-                  kind: 'row-action',
-                  itemId: body.itemId,
-                  rows: body.rows,
-                },
+              : body.kind === 'place-action'
+                ? {
+                    ...base,
+                    kind: 'place-action',
+                    point: body.point,
+                    itemId: body.itemId,
+                    context: body.context,
+                  }
+                : {
+                    ...base,
+                    kind: 'row-action',
+                    itemId: body.itemId,
+                    rows: body.rows,
+                  },
         deps.runtime,
       )
 

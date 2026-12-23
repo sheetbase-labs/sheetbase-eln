@@ -49,6 +49,14 @@ ALIASES = {
     "dashboard-widget": "dashboard-widgets",
     "report": "report-sections",
     "report-section": "report-sections",
+    "record-action": "record-actions",
+    "record-button": "record-actions",
+    "block-action": "block-actions",
+    "slash-command": "slash-commands",
+    "command": "slash-commands",
+    "assistant-note": "assistant-knowledge",
+    "knowledge": "assistant-knowledge",
+    "note": "assistant-knowledge",
 }
 
 POINTS = (
@@ -81,6 +89,10 @@ POINTS = (
     "settings-pages",
     "dashboard-widgets",
     "report-sections",
+    "record-actions",
+    "block-actions",
+    "slash-commands",
+    "assistant-knowledge",
 )
 
 STARTER_NOTE = "This is a starter: change what it does, keep the shape."
@@ -741,6 +753,102 @@ def export_csv(payload):
     return entry, {"actions.py": code}, {}
 
 
+def _record_actions(title):
+    entry = {
+        "id": "summarise",
+        "title": "Summarise this record",
+        "description": "Shows the record's name, status and fields in a short summary.",
+        "icon": "report",
+        "run": "record_actions:summarise",
+    }
+    code = '''from sheetbase_plugin import ui
+
+
+def summarise(payload):
+    """A record action gets {record} (id, kind, identifier, title, status, tags, custom_fields...).
+
+    It answers with any of notice, view and download. It reads; it cannot change the record.
+    """
+    record = payload["record"]
+    fields = record.get("custom_fields") or {}
+    rows = [{"field": name, "value": str(value)} for name, value in sorted(fields.items())]
+    return {
+        "view": ui.stack(
+            ui.heading(f"{record['identifier']} · {record['title']}"),
+            ui.text(f"Status: {record['status']}"),
+            ui.table([{"key": "field", "label": "Field"}, {"key": "value", "label": "Value"}], rows)
+            if rows
+            else ui.text("No extra fields."),
+        )
+    }
+'''
+    return entry, {"record_actions.py": code}, {}
+
+
+def _block_actions(title):
+    entry = {
+        "id": "count-words",
+        "title": "Count words",
+        "description": "Counts the words in a text block.",
+        "blocks": ["rich_text"],
+        "run": "block_actions:count_words",
+    }
+    code = '''from sheetbase_plugin import ui
+
+
+def _words(node):
+    """Every word in a block's rich text, whatever the nesting."""
+    if isinstance(node, dict):
+        text = node.get("text", "")
+        return len(text.split()) + sum(_words(child) for child in node.get("content", []))
+    if isinstance(node, list):
+        return sum(_words(child) for child in node)
+    return 0
+
+
+def count_words(payload):
+    """A block action gets {record, block} (block has id, type, order, payload) and answers like a record action."""
+    count = _words(payload["block"]["payload"].get("doc", {}))
+    return {"notice": ui.notice(f"This block has {count} words.", tone="info")}
+'''
+    return entry, {"block_actions.py": code}, {}
+
+
+def _slash_commands(title):
+    entry = {
+        "id": "today",
+        "title": "Today's date",
+        "description": "Puts today's date in the page, written out in full.",
+        "keywords": ["date", "now"],
+        "run": "commands:today",
+    }
+    code = '''import datetime
+
+
+def today(payload):
+    """A slash command gets {record, query}. What it answers in `insert` goes into the page where the / was.
+
+    It can also answer with a notice, a view or a download, like any action.
+    """
+    return {"insert": datetime.date.today().strftime("%A %d %B %Y")}
+'''
+    return entry, {"commands.py": code}, {}
+
+
+def _assistant_knowledge(title):
+    entry = {
+        "id": "naming",
+        "title": "How we name things",
+        "description": "Our naming rules, so the assistant follows them.",
+        "text": (
+            "Experiments are named PROJECT-date-initials, such as ABC-2026-03-14-GP. "
+            "Samples are labelled with the project key and a running number. "
+            "Dates are written day, month, year."
+        ),
+    }
+    return entry, {}, {"python": False}
+
+
 def _field_types(title):
     entry = {
         "id": "batch-code",
@@ -975,6 +1083,10 @@ BUILDERS = {
     "table-cells": _table_cells,
     "columns": _columns,
     "row-actions": _row_actions,
+    "record-actions": _record_actions,
+    "block-actions": _block_actions,
+    "slash-commands": _slash_commands,
+    "assistant-knowledge": _assistant_knowledge,
     "field-types": _field_types,
     "pages": _pages,
     "settings-pages": _settings_pages,

@@ -18,6 +18,12 @@ import type {
   ExtensionUiDeclaration,
   ExtensionWidgetDeclaration,
 } from './ui-points'
+import type {
+  ExtensionBlockActionDeclaration,
+  ExtensionKnowledgeDeclaration,
+  ExtensionRecordActionDeclaration,
+  ExtensionSlashCommandDeclaration,
+} from './places'
 import { pluginOperationDescriptors } from './operation-descriptors'
 import { isRunnerPoint, parsePluginName, pluginOperationName } from './points'
 import type {
@@ -93,6 +99,11 @@ export interface ResolvedRunnerPoints {
   dashboardWidgets: Array<RunnerItem<ExtensionWidgetDeclaration>>
   reportSections: Array<RunnerItem<ExtensionUiDeclaration>>
 
+  recordActions: Array<RunnerItem<ExtensionRecordActionDeclaration>>
+  blockActions: Array<RunnerItem<ExtensionBlockActionDeclaration>>
+  slashCommands: Array<RunnerItem<ExtensionSlashCommandDeclaration>>
+  knowledge: Array<RunnerItem<ExtensionKnowledgeDeclaration>>
+
   descriptors: OperationDescriptor[]
 }
 
@@ -137,6 +148,10 @@ export function resolveRunnerPoints(
     settingsPages: [],
     dashboardWidgets: [],
     reportSections: [],
+    recordActions: [],
+    blockActions: [],
+    slashCommands: [],
+    knowledge: [],
     descriptors: [],
   }
 
@@ -232,6 +247,12 @@ export function resolveRunnerPoints(
       ...resolve('dashboard-widgets', c['dashboard-widgets']),
     )
     out.reportSections.push(...resolve('report-sections', c['report-sections']))
+    out.recordActions.push(...resolve('record-actions', c['record-actions']))
+    out.blockActions.push(...resolve('block-actions', c['block-actions']))
+    out.slashCommands.push(...resolve('slash-commands', c['slash-commands']))
+    out.knowledge.push(
+      ...resolve('assistant-knowledge', c['assistant-knowledge']),
+    )
 
     const appendData = <P extends DataItemPoint>(point: P) => {
       out.data[point].push(...resolve(point, c[point]))
@@ -254,6 +275,10 @@ export function resolveRunnerPoints(
     out.settingsPages,
     out.dashboardWidgets,
     out.reportSections,
+    out.recordActions,
+    out.blockActions,
+    out.slashCommands,
+    out.knowledge,
   ])
     group.sort(byName)
   out.descriptors.sort(byName)
@@ -281,10 +306,14 @@ export type ExtensionAddDetail =
   | 'hook'
   | 'before'
   | 'after'
+  | 'recordAction'
+  | 'blockAction'
+  | 'slashCommand'
+  | 'note'
 
 export interface ExtensionAdds {
   point: ExtensionRunnerPoint
-  items: Array<{ id: string; title: string; detail: string }>
+  items: Array<{ id: string; title: string; detail: string; text?: string }>
 }
 
 export function describeRunnerAdds<Manifest>(
@@ -386,6 +415,21 @@ export function describeRunnerAdds<Manifest>(
     parsed.contributions['report-sections'],
     'section',
   )
+
+  hookItems('record-actions', c['record-actions'], 'recordAction')
+  hookItems('block-actions', c['block-actions'], 'blockAction')
+  hookItems('slash-commands', c['slash-commands'], 'slashCommand')
+
+  if (c['assistant-knowledge']?.length)
+    adds.push({
+      point: 'assistant-knowledge',
+      items: c['assistant-knowledge'].map((item) => ({
+        id: item.id,
+        title: item.title,
+        detail: 'note',
+        text: item.text,
+      })),
+    })
 
   return adds
 }

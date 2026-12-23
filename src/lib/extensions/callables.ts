@@ -6,6 +6,7 @@ export const CALLABLE_POINTS = [
   'calculators',
   'pipeline-steps',
   'publishers',
+  'record-actions',
 ] as const
 
 export type CallablePoint = (typeof CALLABLE_POINTS)[number]
@@ -14,7 +15,7 @@ export function isCallablePoint(value: string): value is CallablePoint {
   return CALLABLE_POINTS.some((point) => point === value)
 }
 
-export type CallableRunKind = 'operation' | 'step' | 'publish'
+export type CallableRunKind = 'operation' | 'step' | 'publish' | 'place'
 
 export interface CallableItem {
   point: CallablePoint
@@ -131,9 +132,39 @@ export function callableItems(manifest: ExtensionManifest): CallableItem[] {
     })
   }
 
+  for (const action of manifest.contributions['record-actions'] ?? []) {
+    out.push({
+      point: 'record-actions',
+      id: action.id,
+      declaration: {
+        id: action.id,
+        title: action.title,
+        description: action.description,
+        access: 'read',
+        inputs: [
+          {
+            name: PLACE_RECORD_ID,
+            type: 'text',
+            required: true,
+            description: 'The id of the record to run this on.',
+          },
+        ],
+        outputs: [
+          { name: 'message', type: 'text', required: false },
+          { name: 'filename', type: 'text', required: false },
+          { name: 'file_text', type: 'text', required: false },
+        ],
+        runner: action.runner,
+      },
+      runKind: 'place',
+      tableNames: [],
+    })
+  }
+
   return out
 }
 
+export const PLACE_RECORD_ID = 'record_id'
 export const PUBLISHER_ROWS = 'rows'
 export const PUBLISHER_NAME = 'name'
 

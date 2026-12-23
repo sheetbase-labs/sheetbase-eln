@@ -27,6 +27,7 @@ import {
   MAX_OPERATION_SETTINGS,
 } from './points'
 import type { ExtensionRunnerPoint } from './points'
+import { EXTENSION_BLOCK_TYPE_RE, MAX_KNOWLEDGE_CHARS } from './places'
 import { EXTENSION_COLUMN_VALUE_TYPES, PLUGIN_UI_ENTRY_RE } from './hooks'
 import { EXTENSION_ID_PATTERN } from './manifest'
 
@@ -442,6 +443,35 @@ const ENTRIES: Record<ExtensionRunnerPoint, Schema> = {
     icon: { type: 'string' },
     ui: uiEntry,
   }),
+  'record-actions': entry(['description', 'run'], {
+    ...withDescription,
+    icon: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,39}$' },
+    kinds: strings({ pattern: '^[a-z][a-z0-9_-]{0,63}$' }),
+    run,
+  }),
+  'block-actions': entry(['description', 'run'], {
+    ...withDescription,
+    icon: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,39}$' },
+    blocks: strings({ pattern: source(EXTENSION_BLOCK_TYPE_RE) }),
+    run,
+  }),
+  'slash-commands': entry(['description', 'run'], {
+    ...withDescription,
+    icon: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,39}$' },
+    keywords: strings({ pattern: '^[a-z0-9][a-z0-9 -]{0,29}$' }),
+    run,
+  }),
+  'assistant-knowledge': entry(['description', 'text'], {
+    ...withDescription,
+    text: {
+      type: 'string',
+      minLength: 1,
+      maxLength: MAX_KNOWLEDGE_CHARS,
+      description:
+        'What the assistant is told: advice and facts about your lab. It never gives the assistant more it may do.',
+    },
+    kinds: strings({ pattern: '^[a-z][a-z0-9_-]{0,63}$' }),
+  }),
 }
 
 /** What each point is, in one line, for hover text and the generated reference. */
@@ -480,6 +510,13 @@ export const POINT_SUMMARIES: Record<ExtensionRunnerPoint, string> = {
   'settings-pages': 'A page in Settings for admins.',
   'dashboard-widgets': 'A card on Home.',
   'report-sections': 'A section a person adds to a report.',
+  'record-actions':
+    'A button in the ⋯ menu of a record page, for every kind of record or the kinds you name.',
+  'block-actions': 'An action in a notebook block’s menu.',
+  'slash-commands':
+    'A command in the notebook’s / menu, which can put text into the page.',
+  'assistant-knowledge':
+    'A note the assistant reads: how your lab names and does things. Advice only.',
 }
 
 /** The Python function each point calls, as the reference shows it. */
@@ -518,6 +555,10 @@ export const POINT_FUNCTIONS: Record<ExtensionRunnerPoint, string> = {
   'settings-pages': 'a ui/ page, TypeScript or JavaScript',
   'dashboard-widgets': 'a ui/ page, TypeScript or JavaScript',
   'report-sections': 'a ui/ page, TypeScript or JavaScript',
+  'record-actions': 'fn({record}) -> {notice, view, download}',
+  'block-actions': 'fn({record, block}) -> {notice, view, download}',
+  'slash-commands': 'fn({record, query}) -> {insert, notice, view, download}',
+  'assistant-knowledge': 'no function: text the assistant reads',
 }
 
 const example: Schema = {

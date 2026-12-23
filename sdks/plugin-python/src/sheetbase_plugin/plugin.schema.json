@@ -1677,6 +1677,138 @@
               }
             }
           }
+        },
+        "record-actions": {
+          "type": "array",
+          "description": "A button in the ⋯ menu of a record page, for every kind of record or the kinds you name.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "maxItems": 10
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "block-actions": {
+          "type": "array",
+          "description": "An action in a notebook block’s menu.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_:/-]{0,80}$"
+                },
+                "maxItems": 10
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "slash-commands": {
+          "type": "array",
+          "description": "A command in the notebook’s / menu, which can put text into the page.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9 -]{0,29}$"
+                },
+                "maxItems": 10
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "assistant-knowledge": {
+          "type": "array",
+          "description": "A note the assistant reads: how your lab names and does things. Advice only.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "text"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000,
+                "description": "What the assistant is told: advice and facts about your lab. It never gives the assistant more it may do."
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "maxItems": 10
+              }
+            }
+          }
         }
       }
     },
@@ -1730,7 +1862,11 @@
                   "pages",
                   "settings-pages",
                   "dashboard-widgets",
-                  "report-sections"
+                  "report-sections",
+                  "record-actions",
+                  "block-actions",
+                  "slash-commands",
+                  "assistant-knowledge"
                 ]
               },
               "id": { "type": "string" },

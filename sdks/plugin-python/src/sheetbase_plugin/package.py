@@ -46,8 +46,13 @@ PROVIDES = (
     "sameness-keys", "event-hooks", "record-hooks", "instrument-parsers",
     "label-formats", "barcode-formats", "storage-rules",
     *UI_POINTS,
+    "record-actions", "block-actions", "slash-commands", "assistant-knowledge",
 )
-PROVIDES_WITHOUT_PYTHON = ("table-cells", "field-types", "panels", *UI_POINTS)
+PROVIDES_WITHOUT_PYTHON = ("table-cells", "field-types", "panels", "assistant-knowledge", *UI_POINTS)
+BLOCK_TYPE_PATTERN = re.compile(r"^[a-z][a-z0-9_:/-]{0,80}$")
+KEYWORD_PATTERN = re.compile(r"^[a-z0-9][a-z0-9 -]{0,29}$")
+MAX_KNOWLEDGE_CHARS = 4000
+MAX_KNOWLEDGE_ITEMS = 12
 # Operations, calculators, pipeline steps and publishers share one name in Sheetbase.
 CALLED = ("operations", "calculators", "pipeline-steps", "publishers")
 NO_DESCRIPTION_NEEDED = ("analysis-kinds", "pipeline-steps")
@@ -909,6 +914,52 @@ def _storage_rules(value, files, errors):
     _each("storage-rules", value, files, errors, lambda _entry, _name: True)
 
 
+def _short_list(name, entry, key, pattern, high, message, errors):
+    value = entry.get(key)
+    if key in entry and not (
+        isinstance(value, list) and 1 <= len(value) <= high and all(isinstance(k, str) and pattern.match(k) for k in value)
+    ):
+        errors.append(f"{name} {message}")
+        return False
+    return True
+
+
+def _place(point):
+    """Record buttons, block actions, slash commands and assistant notes: more places in the app."""
+
+    def check(value, files, errors):
+        if not _list(point, value, errors):
+            return
+        notes = point == "assistant-knowledge"
+        if notes and len(value) > MAX_KNOWLEDGE_ITEMS:
+            errors.append(f"contributions.{point} has at most {MAX_KNOWLEDGE_ITEMS} entries")
+            return
+        scope = {
+            "record-actions": ("kinds", MODEL_KEY_PATTERN, "is a list of 1-25 record kinds or model keys"),
+            "assistant-knowledge": ("kinds", MODEL_KEY_PATTERN, "is a list of 1-25 record kinds or model keys"),
+            "block-actions": ("blocks", BLOCK_TYPE_PATTERN, "is a list of 1-25 block types, such as rich_text"),
+            "slash-commands": ("keywords", KEYWORD_PATTERN, "is a list of 1-8 short lowercase words"),
+        }[point]
+        allowed = ["id", "title", "description", scope[0]]
+        allowed += ["text"] if notes else ["icon", "run"]
+        seen = set()
+        for entry in value:
+            name = _hook_head(point, entry, seen, errors, files, tuple(allowed), True)
+            if name is None:
+                return
+            if not _short_list(name, entry, scope[0], scope[1], 8 if scope[0] == "keywords" else 25, f"{scope[0]} {scope[2]}", errors):
+                return
+            if notes:
+                if not _text(entry.get("text"), 1, MAX_KNOWLEDGE_CHARS):
+                    errors.append(f"{name} text must be 1-{MAX_KNOWLEDGE_CHARS} characters of advice or facts")
+                    return
+            elif "icon" in entry and not (isinstance(entry["icon"], str) and ICON_PATTERN.match(entry["icon"])):
+                errors.append(f"{name} icon must be an icon name such as flask")
+                return
+
+    return check
+
+
 POINT_CHECKS = {
     "pipeline-steps": _pipeline_steps,
     "calculators": _calculators,
@@ -927,6 +978,10 @@ POINT_CHECKS = {
     "label-formats": _label_formats,
     "barcode-formats": _barcode_formats,
     "storage-rules": _storage_rules,
+    "record-actions": _place("record-actions"),
+    "block-actions": _place("block-actions"),
+    "slash-commands": _place("slash-commands"),
+    "assistant-knowledge": _place("assistant-knowledge"),
 }
 
 
@@ -1091,7 +1146,7 @@ def validate_manifest(manifest, files):
             errors.append(
                 "a plugin has to provide at least one thing: an operation, calculator, analysis kind, "
                 "pipeline step, check, search, connector, importer, exporter, preview, same-thing rule, "
-                "event reaction, block, panel, table cell display, column, row action, field type, page, settings page, Home widget or report section"
+                "event reaction, block, panel, table cell display, column, row action, field type, page, settings page, Home widget, report section, record action, block action, slash command or assistant note"
             )
         if "operations" in provides:
             _operations(provides["operations"], files, errors)

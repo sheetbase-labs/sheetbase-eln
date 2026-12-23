@@ -10,8 +10,9 @@ import type {
   PythonInputRow,
   PythonTransformInput,
 } from '../pipeline-python.server'
+import type { RecordSnapshot } from './hook-answers'
 import { extensionAuditIdentity } from './contract'
-import { findCallable } from './callables'
+import { findCallable, PLACE_RECORD_ID } from './callables'
 import type { CallableItem } from './callables'
 import { parseExtensionManifest } from './manifest'
 import type { ExtensionManifest } from './manifest'
@@ -24,6 +25,7 @@ import type { PluginLimits } from './runtime-config'
 import type {
   ExtensionAnalysisKindDeclaration,
   ExtensionField,
+  ExtensionRunner,
   ExtensionRunnerPoint,
   ExtensionValue,
 } from './points'
@@ -80,6 +82,13 @@ export interface PluginRunRecord {
 }
 
 export interface ExtensionRuntimeDeps {
+  /** Reads a record as the acting person; the default asks the database. */
+  loadRecord?: (
+    workspaceId: string,
+    actorUserId: string,
+    recordId: string,
+  ) => Promise<RecordSnapshot | null>
+
   loadInstall: (
     workspaceId: string,
     key: string,
@@ -745,6 +754,58 @@ export async function invokeExtension(
       return { output: published, runner: 'python', durationMs }
     }
 
+    if (callable.runKind === 'place') {
+      const load =
+        deps.loadRecord ??
+        (await import('./event-hooks.server')).loadRecordForPlugin
+
+      const recordId = z.string().min(1).safeParse(input[PLACE_RECORD_ID])
+
+      if (!recordId.success)
+        throw new ExtensionRunError(
+          'bad_input',
+          'Say which record to run this on.',
+        )
+
+      const found = await load(
+        args.workspaceId,
+        args.actorUserId,
+        recordId.data,
+      )
+
+      if (!found)
+        throw new ExtensionRunError(
+          'bad_input',
+          'That record isn’t there, or you can’t see it.',
+        )
+
+      const outcome = await runExtensionHook(
+        {
+          kind: 'place-action',
+          workspaceId: args.workspaceId,
+          actorUserId: args.actorUserId,
+          extensionKey: args.extensionKey,
+          point: 'record-actions',
+          itemId: callable.id,
+          context: { record: { ...found, locked: false } },
+        },
+        deps,
+      )
+
+      const output: NamedValues = {}
+
+      if (outcome.kind === 'action') {
+        if (outcome.notice) output.message = outcome.notice.text
+
+        if (outcome.download) {
+          output.filename = outcome.download.filename
+          output.file_text = outcome.download.text
+        }
+      }
+
+      return { output, runner: 'python', durationMs: deps.now() - started }
+    }
+
     const step = callable.runKind === 'step'
     const tableNames = new Set(callable.tableNames)
     const tables: Record<string, TableRow[]> = {}
@@ -1060,6 +1121,12 @@ export type HookArgs = {
       itemId: string
       rows: TableRow[]
     }
+  | {
+      kind: 'place-action'
+      point: 'record-actions' | 'block-actions' | 'slash-commands'
+      itemId: string
+      context: NamedValues
+    }
 )
 
 export type HookOutcome =
@@ -1070,7 +1137,7 @@ export type HookOutcome =
       value: ExtensionColumnValueType
       durationMs: number
     }
-  | ({ kind: 'action'; durationMs: number } & ActionResult)
+  | ({ kind: 'action'; durationMs: number; insert?: string } & ActionResult)
 
 function columnValue(
   type: ExtensionColumnValueType,
@@ -1112,6 +1179,85 @@ function checkRows(rows: TableRow[], maxRows: number, inputs?: string[]) {
   )
 }
 
+function placeDeclaration(
+  contributions: ExtensionManifest['contributions'],
+  point: 'record-actions' | 'block-actions' | 'slash-commands',
+  itemId: string,
+) {
+  const list:
+    | Array<{
+        id: string
+        runner: ExtensionRunner
+        kinds?: string[]
+        blocks?: string[]
+      }>
+    | undefined = contributions[point]
+
+  return list?.find((item) => item.id === itemId)
+}
+
+/** A place only ever sees what it declared it is for. */
+function checkPlaceContext(
+  point: 'record-actions' | 'block-actions' | 'slash-commands',
+  declared: { kinds?: string[]; blocks?: string[] },
+  context: NamedValues,
+): void {
+  const refuse = (message: string) =>
+    new ExtensionRunError('bad_input', message)
+
+  if (point === 'record-actions') {
+    const record = placeRecord(context.record)
+
+    if (!record) throw refuse('Send the record this is for.')
+
+    if (declared.kinds && !declared.kinds.includes(record.kind))
+      throw refuse('This plugin doesn’t offer that for this kind of record.')
+  } else if (point === 'block-actions') {
+    const block = z.object({ type: z.string() }).safeParse(context.block)
+
+    if (!block.success || !placeRecord(context.record))
+      throw refuse('Send the block and the record it is on.')
+
+    if (declared.blocks && !declared.blocks.includes(block.data.type))
+      throw refuse('This plugin doesn’t offer that for this kind of block.')
+  } else if (context.record !== undefined && !placeRecord(context.record))
+    throw refuse('Send the record the page belongs to.')
+}
+
+const placeRecordSchema = z.looseObject({
+  id: z.string().min(1).max(100),
+  kind: z.string().min(1).max(100),
+})
+
+function placeRecord(value: ExtensionValue) {
+  const parsed = placeRecordSchema.safeParse(value)
+
+  return parsed.success ? parsed.data : null
+}
+
+const MAX_INSERT_CHARS = 20_000
+
+interface SplitAnswer {
+  rest: TableRow
+  insert?: string
+}
+
+/** A slash command may answer with `insert`, text for the page. */
+function splitInsert(answer: TableRow): SplitAnswer {
+  const { insert, ...rest } = answer
+  const text = z.string().max(MAX_INSERT_CHARS).nullish().safeParse(insert)
+
+  if (!text.success)
+    throw new ExtensionRunError(
+      'bad_answer',
+      `The plugin’s text for the page is more than ${MAX_INSERT_CHARS} characters or isn’t text.`,
+    )
+
+  if (text.data === undefined || text.data === null) return { rest }
+
+  return { rest, insert: text.data }
+}
+
 export async function runExtensionHook(
   args: HookArgs,
   deps: ExtensionRuntimeDeps = defaultDeps(),
@@ -1121,7 +1267,9 @@ export async function runExtensionHook(
       ? args.point
       : args.kind === 'row-action'
         ? 'row-actions'
-        : 'columns'
+        : args.kind === 'place-action'
+          ? args.point
+          : 'columns'
 
   const resolved = await openExtensionPoint(
     deps,
@@ -1172,6 +1320,16 @@ export async function runExtensionHook(
           event: args.event,
         },
       },
+    }
+  } else if (args.kind === 'place-action') {
+    const declared = placeDeclaration(contributions, args.point, args.itemId)
+
+    if (!declared) throw gone()
+    checkPlaceContext(args.point, declared, args.context)
+    entry = declared.runner.entry
+    job = {
+      inputs: {},
+      parameters: { kind: 'action', entry, input: args.context },
     }
   } else if (args.kind === 'row-action') {
     const declared = contributions['row-actions']?.find(
@@ -1267,14 +1425,28 @@ export async function runExtensionHook(
         durationMs,
       }
     } else {
-      const parsed = parseActionResult(first)
+      const placed = args.kind === 'place-action' ? splitInsert(first) : null
+      const parsed = parseActionResult(placed ? placed.rest : first)
 
       if (!parsed.ok)
         throw new ExtensionRunError(
           'bad_answer',
           `The plugin’s answer can’t be used: ${parsed.errors.slice(0, 3).join('; ')}`,
         )
-      outcome = { kind: 'action', durationMs, ...parsed.result }
+
+      if (placed?.insert !== undefined && args.kind === 'place-action') {
+        if (args.point !== 'slash-commands')
+          throw new ExtensionRunError(
+            'bad_answer',
+            'Only a slash command can put text into the page.',
+          )
+        outcome = {
+          kind: 'action',
+          durationMs,
+          insert: placed.insert,
+          ...parsed.result,
+        }
+      } else outcome = { kind: 'action', durationMs, ...parsed.result }
     }
 
     await record(true)

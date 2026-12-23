@@ -35,6 +35,13 @@ export type PluginHookBody =
       rows: PluginRowBag[]
     }
   | {
+      kind: 'place-action'
+      extensionKey: string
+      point: 'record-actions' | 'block-actions' | 'slash-commands'
+      itemId: string
+      context: PluginValueBag
+    }
+  | {
       kind: 'operation'
       extensionKey: string
       operationId: string
@@ -49,7 +56,7 @@ export type PluginHookAnswer =
       value: ExtensionColumnValueType
       durationMs: number
     }
-  | ({ kind: 'action'; durationMs: number } & ActionResult)
+  | ({ kind: 'action'; durationMs: number; insert?: string } & ActionResult)
 
 const failureBodySchema = z.object({ error: z.string().optional() })
 

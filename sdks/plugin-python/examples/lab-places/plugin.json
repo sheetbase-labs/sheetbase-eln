@@ -1,0 +1,178 @@
+{
+  "id": "acme.lab-places",
+  "name": "Lab places",
+  "version": "1.0.0",
+  "description": "A button on every record, an action on text blocks, two slash commands and a naming note for the assistant.",
+  "author": "Acme Bio",
+  "provides": {
+    "record-actions": [
+      {
+        "id": "summarise",
+        "title": "Summarise this record",
+        "description": "Shows the record's name, status and fields in a short summary.",
+        "icon": "report",
+        "run": "places:summarise"
+      },
+      {
+        "id": "export-json",
+        "title": "Download as JSON",
+        "description": "Downloads the record's fields as a JSON file.",
+        "run": "places:export_json"
+      }
+    ],
+    "block-actions": [
+      {
+        "id": "count-words",
+        "title": "Count words",
+        "description": "Counts the words in a text block.",
+        "blocks": [
+          "rich_text"
+        ],
+        "run": "places:count_words"
+      }
+    ],
+    "slash-commands": [
+      {
+        "id": "today",
+        "title": "Today's date",
+        "description": "Puts today's date in the page, written out in full.",
+        "keywords": [
+          "date",
+          "now"
+        ],
+        "run": "places:today"
+      },
+      {
+        "id": "record-line",
+        "title": "Record line",
+        "description": "Puts this record's ID and name in the page.",
+        "keywords": [
+          "id",
+          "reference"
+        ],
+        "run": "places:record_line"
+      }
+    ],
+    "assistant-knowledge": [
+      {
+        "id": "naming",
+        "title": "How we name things",
+        "description": "Our naming rules, so the assistant follows them.",
+        "text": "Experiments are named PROJECT-date-initials, such as ABC-2026-03-14-GP. Samples are labelled with the project key and a running number. Dates are written day, month, year."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "point": "record-actions",
+      "id": "summarise",
+      "input": {
+        "record": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "sample",
+          "identifier": "SMP-0001",
+          "title": "Lysate 1",
+          "status": "active",
+          "custom_fields": {
+            "species": "Mus musculus"
+          }
+        }
+      }
+    },
+    {
+      "point": "record-actions",
+      "id": "export-json",
+      "input": {
+        "record": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "sample",
+          "identifier": "SMP-0001",
+          "title": "Lysate 1",
+          "status": "active",
+          "custom_fields": {}
+        }
+      },
+      "expect": {
+        "download": {
+          "filename": "SMP-0001.json",
+          "mime": "application/json"
+        }
+      }
+    },
+    {
+      "point": "block-actions",
+      "id": "count-words",
+      "input": {
+        "record": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "experiment",
+          "identifier": "EXP-1",
+          "title": "Run 1",
+          "status": "draft"
+        },
+        "block": {
+          "id": "b1",
+          "type": "rich_text",
+          "order": 0,
+          "payload": {
+            "doc": {
+              "type": "doc",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Cells were counted twice"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "notice": {
+          "text": "This block has 4 words."
+        }
+      }
+    },
+    {
+      "point": "slash-commands",
+      "id": "today",
+      "input": {
+        "record": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "experiment",
+          "identifier": "EXP-1",
+          "title": "Run 1",
+          "status": "draft"
+        },
+        "query": "date"
+      }
+    },
+    {
+      "point": "slash-commands",
+      "id": "record-line",
+      "input": {
+        "record": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "experiment",
+          "identifier": "EXP-1",
+          "title": "Run 1",
+          "status": "draft"
+        },
+        "query": ""
+      },
+      "expect": {
+        "insert": "EXP-1 · Run 1"
+      }
+    },
+    {
+      "point": "assistant-knowledge",
+      "id": "naming",
+      "input": {}
+    }
+  ]
+}

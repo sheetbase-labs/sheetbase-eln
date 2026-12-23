@@ -89,7 +89,7 @@ const snapshotBlocksSchema = z.looseObject({
   blocks: z.array(z.unknown()).catch([]),
 })
 
-function snapshotBlocks(
+export function snapshotBlocks(
   snapshot: RevisionWire['canonical_snapshot'],
 ): unknown[] {
   const parsed = snapshotBlocksSchema.safeParse(snapshot)

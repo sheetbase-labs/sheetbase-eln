@@ -123,7 +123,10 @@ import {
 } from '#/lib/analysis-definitions-data'
 import { AnalysisBlockResult } from './analysis-block-result'
 import { RecordedStatistic } from './recorded-statistic'
-import { RecordedAnalysesContext } from '#/lib/recorded-analysis-context'
+import {
+  RecordedAnalysesContext,
+  storedNumbersFor,
+} from '#/lib/recorded-analysis-context'
 import type { ColumnLabel } from './analysis-block-result'
 import { ChartRenderer } from '#/components/viz/chart-renderer'
 import { RepresentationFrame } from '#/components/viz/representation-frame'
@@ -2185,6 +2188,7 @@ export function AnalysisBlockPreview({
 
   return (
     <LiveAnalysisPreview
+      blockId={blockId}
       title={title}
       provenance={provenance}
       definitionId={definitionId}
@@ -2193,10 +2197,12 @@ export function AnalysisBlockPreview({
 }
 
 function LiveAnalysisPreview({
+  blockId,
   title,
   provenance,
   definitionId,
 }: {
+  blockId?: string
   title: string
   provenance?: string
   definitionId: string
@@ -2234,6 +2240,7 @@ function LiveAnalysisPreview({
 
   return (
     <LiveAnalysisExecution
+      blockId={blockId}
       title={title}
       provenance={provenance}
       name={saved.name}
@@ -2244,7 +2251,48 @@ function LiveAnalysisPreview({
   )
 }
 
+function LiveAnalysisResult({
+  stored,
+  parts,
+  query,
+  executed,
+}: {
+  stored: ReturnType<typeof storedNumbersFor>
+  parts: ReturnType<typeof analysisBlockParts>
+  query: {
+    error: Error | null
+    data?: Awaited<ReturnType<typeof resolveDatasetRef>>
+  }
+  executed: ReturnType<typeof runAnalysis> | null
+}) {
+  const rows = query.data?.rows ?? []
+  const columns = query.data?.source.columns ?? []
+
+  if (stored && parts.statistic)
+    return (
+      <RecordedStatistic
+        statistic={parts.statistic}
+        rows={rows}
+        columns={columns}
+        recorded={stored.recorded}
+        recordingFailed={stored.failed}
+      />
+    )
+
+  return (
+    <AnalysisExecutionResult
+      error={query.error}
+      statistic={parts.statistic}
+      rows={rows}
+      columns={columns}
+      limits={query.data?.limits}
+      executed={executed}
+    />
+  )
+}
+
 function LiveAnalysisExecution({
+  blockId,
   title,
   provenance,
   name,
@@ -2252,6 +2300,7 @@ function LiveAnalysisExecution({
   definition,
   datasetId,
 }: {
+  blockId?: string
   title: string
   provenance?: string
   name: string
@@ -2260,6 +2309,12 @@ function LiveAnalysisExecution({
   datasetId: string
 }) {
   const parts = analysisBlockParts(definition)
+
+  // On a submitted notebook the numbers are the stored ones, the same as in the review.
+  const stored = storedNumbersFor(
+    React.useContext(RecordedAnalysesContext),
+    blockId,
+  )
 
   const resolvedQuery = useQuery({
     queryKey: [
@@ -2327,12 +2382,10 @@ function LiveAnalysisExecution({
           })}
         </p>
       ) : null}
-      <AnalysisExecutionResult
-        error={resolvedQuery.error}
-        statistic={parts.statistic}
-        rows={resolvedQuery.data?.rows ?? []}
-        columns={resolvedQuery.data?.source.columns ?? []}
-        limits={resolvedQuery.data?.limits}
+      <LiveAnalysisResult
+        stored={stored}
+        parts={parts}
+        query={resolvedQuery}
         executed={executed}
       />
       {provenance ? (
@@ -2532,7 +2585,7 @@ function FrozenAnalysisEvidence({
       </EvidenceAlert>
     )
 
-  const methodMismatch = recordedAnalyses
+  const methodMismatch = storedNumbersFor(recordedAnalyses, blockId)
     ? null
     : frozenAnalysisMethodMismatch(frozen)
 
@@ -2614,18 +2667,21 @@ function PinnedStatistic({
   blockId?: string
   legacyMethod: boolean
 }) {
-  const recordedAnalyses = React.useContext(RecordedAnalysesContext)
+  const stored = storedNumbersFor(
+    React.useContext(RecordedAnalysesContext),
+    blockId,
+  )
 
   if (!statistic) return null
 
-  if (recordedAnalyses)
+  if (stored)
     return (
       <RecordedStatistic
         statistic={statistic}
         rows={rows.rows}
         columns={columns}
-        recorded={blockId ? recordedAnalyses.results.get(blockId) : undefined}
-        recordingFailed={recordedAnalyses.failed}
+        recorded={stored.recorded}
+        recordingFailed={stored.failed}
       />
     )
 

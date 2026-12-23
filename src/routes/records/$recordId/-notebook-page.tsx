@@ -209,6 +209,8 @@ import {
   sheetEvidenceFromRevisionRows,
 } from '#/lib/sheet-evidence'
 import { toCanonicalEnvelope } from '#/lib/review-workspace'
+import { RecordedAnalysesContext } from '#/lib/recorded-analysis-context'
+import { useRecordedAnalyses } from '#/lib/use-recorded-analyses'
 import { useRecentViewTracking } from '#/lib/recents'
 import { PaneHeaderSlot } from '#/components/record-page/pane-header-slot'
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
@@ -3469,6 +3471,8 @@ function HistoricalNotebookCanvas({
     queryFn: () => fetchRevisionSheetEvidence(client, revisionId),
   })
 
+  const recorded = useRecordedAnalyses(revisionId)
+
   if (revision.isLoading) {
     return (
       <div className="space-y-3" aria-busy="true">
@@ -3493,21 +3497,23 @@ function HistoricalNotebookCanvas({
     : sheetEvidenceFromEnvelope(toCanonicalEnvelope(revision.data))
 
   return (
-    <RoutedNotebookDocument
-      record={record}
-      blocks={blocksFromRevision(revision.data)}
-      readOnly
-      frozenSheetEvidence={frozenSheetEvidence}
-
-      actionBlockContext={{
-        revisionId: revision.data.id,
-        supersededByRevisionId: revision.data.superseded_by_revision_id ?? null,
-      }}
-      onSaveBlock={async () => ({ ok: true })}
-      onInsertBlock={async () => undefined}
-      onDuplicateBlock={async () => undefined}
-      onDeleteBlock={async () => undefined}
-    />
+    <RecordedAnalysesContext.Provider value={recorded}>
+      <RoutedNotebookDocument
+        record={record}
+        blocks={blocksFromRevision(revision.data)}
+        readOnly
+        frozenSheetEvidence={frozenSheetEvidence}
+        actionBlockContext={{
+          revisionId: revision.data.id,
+          supersededByRevisionId:
+            revision.data.superseded_by_revision_id ?? null,
+        }}
+        onSaveBlock={async () => ({ ok: true })}
+        onInsertBlock={async () => undefined}
+        onDuplicateBlock={async () => undefined}
+        onDeleteBlock={async () => undefined}
+      />
+    </RecordedAnalysesContext.Provider>
   )
 }
 
@@ -3551,20 +3557,24 @@ function LockedNotebook({
         revision.data ? toCanonicalEnvelope(revision.data) : null,
       )
 
+  const recorded = useRecordedAnalyses(revisionId ?? undefined)
+
   return (
-    <RoutedNotebookDocument
-      record={record}
-      blocks={blocks}
-      readOnly
-      frozenSheetEvidence={frozenSheetEvidence}
-      onSaveBlock={async () => ({ ok: true })}
-      onInsertBlock={async () => undefined}
-      onDuplicateBlock={async () => undefined}
-      onDeleteBlock={async () => undefined}
-      collaborationWorkspaceId={collaborationWorkspaceId}
-      collaborationRole={collaborationRole}
-      onCellSelectionChange={onCellSelectionChange}
-    />
+    <RecordedAnalysesContext.Provider value={recorded}>
+      <RoutedNotebookDocument
+        record={record}
+        blocks={blocks}
+        readOnly
+        frozenSheetEvidence={frozenSheetEvidence}
+        onSaveBlock={async () => ({ ok: true })}
+        onInsertBlock={async () => undefined}
+        onDuplicateBlock={async () => undefined}
+        onDeleteBlock={async () => undefined}
+        collaborationWorkspaceId={collaborationWorkspaceId}
+        collaborationRole={collaborationRole}
+        onCellSelectionChange={onCellSelectionChange}
+      />
+    </RecordedAnalysesContext.Provider>
   )
 }
 

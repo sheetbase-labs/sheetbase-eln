@@ -227,7 +227,8 @@ export async function buildWorkspaceProposal(
       }>('workspace_settings', '?select=project_choices&limit=1')
 
       const current = rows[0]?.project_choices ?? {}
-      const show = (list: string[] | undefined) =>
+
+      const shown = (list: string[] | undefined) =>
         list && list.length > 0 ? list.join(', ') : 'Default choices'
 
       return card(name, input, {
@@ -238,8 +239,8 @@ export async function buildWorkspaceProposal(
             ? [
                 {
                   label: 'Modality',
-                  before: show(current.modalities),
-                  after: show(input.modalities),
+                  before: shown(current.modalities),
+                  after: shown(input.modalities),
                 },
               ]
             : []),
@@ -247,8 +248,8 @@ export async function buildWorkspaceProposal(
             ? [
                 {
                   label: 'Stage',
-                  before: show(current.stages),
-                  after: show(input.stages),
+                  before: shown(current.stages),
+                  after: shown(input.stages),
                 },
               ]
             : []),

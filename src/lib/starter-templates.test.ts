@@ -7,6 +7,7 @@ import {
   installStarterTemplates,
 } from './starter-templates'
 import { notebookTemplateConfigurationSchema } from './notebook-template'
+import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 
 const WS = '00000000-0000-4000-8000-000000000001'
@@ -63,12 +64,12 @@ describe('starter templates', () => {
       updated_by_user_id: null,
     })
 
-    const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+    const rpc = vi.fn(async (name: string, args: { p_key?: string }) => {
       if (name === 'create_notebook_template') {
-        created.push(String(args.p_key))
+        created.push(args.p_key ?? '')
 
         return {
-          template: wireTemplate(String(args.p_key), 1),
+          template: wireTemplate(args.p_key ?? '', 1),
           version: version(1),
         }
       }
@@ -76,12 +77,15 @@ describe('starter templates', () => {
       return { ...version(1), lifecycle: 'published' }
     })
 
-    const client = {
-      list: vi.fn(async () => [
-        wireTemplate(starterTemplateKey('general_experiment'), 2),
-      ]),
+    const client: DataClient = {
+      ...createDataClient(),
+      list: vi
+        .fn()
+        .mockResolvedValue([
+          wireTemplate(starterTemplateKey('general_experiment'), 2),
+        ]),
       rpc,
-    } as unknown as DataClient
+    }
 
     await installStarterTemplates(
       WS,

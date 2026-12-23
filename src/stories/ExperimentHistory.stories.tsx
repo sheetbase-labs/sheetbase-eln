@@ -85,6 +85,7 @@ const workspace: WorkspaceGeneral = {
   regulatedLab: false,
   specLimitsEnabled: false,
   retentionEnabled: false,
+  projectChoices: { modalities: [], stages: [] },
   idPrefixes: { experiment: 'EXP' },
 }
 

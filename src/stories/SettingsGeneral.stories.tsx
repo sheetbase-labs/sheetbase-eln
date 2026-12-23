@@ -24,6 +24,7 @@ const saved: WorkspaceGeneral = {
   regulatedLab: false,
   specLimitsEnabled: false,
   retentionEnabled: false,
+  projectChoices: { modalities: [], stages: [] },
   idPrefixes: {
     experiment: 'EXP',
     sample: 'SMP',

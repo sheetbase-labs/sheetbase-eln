@@ -43,10 +43,10 @@ export function SheetColumnType({
   const choices = columnTypeChoices(field)
 
   const [type, setType] = useState<SettableColumnType>(
-    choices.find((choice) => choice === field.logicalType) ?? 'text',
+    () => choices.find((choice) => choice === field.logicalType) ?? 'text',
   )
 
-  const [unit, setUnit] = useState(field.quantity?.storageUnit ?? '')
+  const [unit, setUnit] = useState(() => field.quantity?.storageUnit ?? '')
   const plan = planColumnChange({ field, type, unit, values })
 
   const unchanged =

@@ -12,9 +12,21 @@ import {
 const NAME = 'lab-places'
 const record = { id: 'r1', kind: 'experiment', identifier: 'EXP-1', title: 'T' }
 
-function setup() {
+function setup(onlyKinds?: string[]) {
   const files = readExample(NAME)
-  const { manifest } = buildPluginPackage(files)
+  const built = buildPluginPackage(files).manifest
+
+  const manifest = onlyKinds
+    ? {
+        ...built,
+        contributions: {
+          ...built.contributions,
+          'record-actions': (built.contributions['record-actions'] ?? []).map(
+            (item) => ({ ...item, kinds: onlyKinds }),
+          ),
+        },
+      }
+    : built
   const audit = vi.fn(async () => undefined)
 
   const deps: ExtensionRuntimeDeps = {
@@ -73,18 +85,7 @@ describe.skipIf(!pythonAvailable)('plugin place actions', () => {
   })
 
   it('refuses a record kind the action did not declare', async () => {
-    const { deps, base } = setup()
-    const install = await deps.loadInstall('w', NAME)
-
-    const manifest = {
-      ...install!.manifest,
-      contributions: {
-        ...install!.manifest.contributions,
-        'record-actions': (
-          install!.manifest.contributions['record-actions'] ?? []
-        ).map((item) => ({ ...item, kinds: ['project'] })),
-      },
-    }
+    const { deps, base } = setup(['project'])
 
     await expect(
       runExtensionHook(
@@ -95,7 +96,7 @@ describe.skipIf(!pythonAvailable)('plugin place actions', () => {
           itemId: 'summarise',
           context: { record },
         },
-        { ...deps, loadInstall: async () => ({ ...install!, manifest }) },
+        deps,
       ),
     ).rejects.toMatchObject({ code: 'bad_input' })
   })

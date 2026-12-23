@@ -15,6 +15,7 @@ import { t } from '#/copy'
 import { ChangeSetTable } from './-change-set-table'
 import type { ChangeGroup } from './-versions-data'
 import { changesTitleOf } from './-versions-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function ChangesSection({
   selected,
@@ -36,9 +37,9 @@ export function ChangesSection({
           changeGroups.map((group) => (
             <div key={group.version.id} className="flex flex-col gap-1">
               {changeGroups.length > 1 ? (
-                <h3 className="text-label font-medium">
+                <SectionHeading as="h3" level="small">
                   v{group.version.version}
-                </h3>
+                </SectionHeading>
               ) : null}
               {group.changes.length ? (
                 <FieldChangeList

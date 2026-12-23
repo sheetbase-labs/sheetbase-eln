@@ -35,6 +35,8 @@ import {
   Inspector,
   InspectorSection,
   Muted,
+  InspectorHeader,
+  InspectorBody,
 } from '#/components/ui/layout'
 import {
   ListFooter,
@@ -298,44 +300,46 @@ function TemplatesList() {
 
 function TemplateInspector({ template }: { template: TemplateRow }) {
   return (
-    <Inspector
-      aria-label={t('library.templates.list.templateDetails')}
-      className="w-[320px] gap-0 p-0"
-    >
-      <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
-        {template.displayId ? (
-          <span className="num text-fg-muted">{template.displayId}</span>
-        ) : null}
-        <Link
-          to="/templates/$templateId"
-          params={{ templateId: template.id }}
-          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
-        >
-          {template.name}
-        </Link>
-        <div className="text-label">
+    <Inspector aria-label={t('library.templates.list.templateDetails')} flush>
+      <InspectorHeader
+        identifier={
+          template.displayId ? (
+            <span className="num">{template.displayId}</span>
+          ) : undefined
+        }
+        title={template.name}
+        titleRender={
+          <Link
+            to="/templates/$templateId"
+            params={{ templateId: template.id }}
+          />
+        }
+        status={
           <Status tone={templateLifecycle(template.lifecycle).tone}>
             {templateLifecycle(template.lifecycle).label}
           </Status>
-        </div>
+        }
+        actions={
+          <>
+            <UseTemplateDialog
+              size="sm"
+              variant="secondary"
+              templateName={template.name}
+              version={template.published}
+            />
+            {template.published ? null : (
+              <Muted className="w-full">
+                {t('library.templates.list.noPublishedVersionYetPublish')}
+              </Muted>
+            )}
+          </>
+        }
+      >
         {template.description ? (
           <Muted className="mt-1">{template.description}</Muted>
         ) : null}
-        <div className="mt-1.5 flex gap-1.5">
-          <UseTemplateDialog
-            size="sm"
-            variant="secondary"
-            templateName={template.name}
-            version={template.published}
-          />
-        </div>
-        {template.published ? null : (
-          <Muted className="mt-1">
-            {t('library.templates.list.noPublishedVersionYetPublish')}
-          </Muted>
-        )}
-      </div>
-      <div className="flex flex-col gap-4 px-4 py-3.5">
+      </InspectorHeader>
+      <InspectorBody>
         <InspectorSection title={t('library.templates.list.details')}>
           <DescriptionList
             hideEmpty
@@ -379,7 +383,7 @@ function TemplateInspector({ template }: { template: TemplateRow }) {
             )}
           </div>
         </InspectorSection>
-      </div>
+      </InspectorBody>
     </Inspector>
   )
 }

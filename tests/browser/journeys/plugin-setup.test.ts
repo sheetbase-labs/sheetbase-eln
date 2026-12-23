@@ -119,7 +119,7 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
 
   await signInAs(page, owner)
   await open(page, '/settings/workspace/plugins')
-  await expect(page.getByRole('heading', { name: 'Plugins' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Plugins', exact: true })).toBeVisible()
   await expect(cellCount(page)).toHaveCount(0)
 
   // 1. Choosing the file shows what its setup would do. Nothing is added yet.

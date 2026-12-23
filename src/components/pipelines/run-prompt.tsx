@@ -235,6 +235,14 @@ function ProposalGrid({ schema }: { schema: PromptFormSchema }) {
   )
 }
 
+function inputTypeOf(type: PromptField['type']) {
+  if (type === 'integer' || type === 'decimal') return 'number'
+
+  if (type === 'date') return 'date'
+
+  return type === 'timestamp' ? 'datetime-local' : 'text'
+}
+
 function PromptFieldInput({
   field,
   value,
@@ -268,7 +276,7 @@ function PromptFieldInput({
 
   if (field.type === 'text' && field.options.length) {
     return (
-      <Field label={label} required={field.required}>
+      <Field label={label}>
         <Select
           aria-label={field.label}
           value={String(value ?? '')}
@@ -285,20 +293,11 @@ function PromptFieldInput({
     )
   }
 
-  const inputType =
-    field.type === 'integer' || field.type === 'decimal'
-      ? 'number'
-      : field.type === 'date'
-        ? 'date'
-        : field.type === 'timestamp'
-          ? 'datetime-local'
-          : 'text'
-
   return (
     <Field label={label} required={field.required}>
       <Input
         aria-label={field.label}
-        type={inputType}
+        type={inputTypeOf(field.type)}
         step={field.type === 'decimal' ? 'any' : undefined}
         value={String(value ?? '')}
         onChange={(e) => onChange(e.target.value)}

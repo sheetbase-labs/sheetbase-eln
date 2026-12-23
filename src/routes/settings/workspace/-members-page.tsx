@@ -1053,7 +1053,9 @@ function MemberDetailDialog({
             className="gap-y-1.5 text-body"
             items={facts.map(([label, value]) => [
               label,
-              <span className="break-words">{value || '—'}</span>,
+              <span key="value" className="break-words">
+                {value || '—'}
+              </span>,
             ])}
           />
           {canManage && !isYou ? (

@@ -831,13 +831,60 @@ function ArchiveDialog({
   )
 }
 
+function QcFigures({
+  results: a,
+}: {
+  results: NonNullable<PlateRunRow['results']>
+}) {
+  const qc = a.qc
+  const curve = a.quantify?.curve ?? null
+
+  return a.quantify ? (
+    <StatList className="gap-y-2">
+      <Stat
+        size="section"
+        label={t('features.plateRuns.quantify.r2')}
+        value={fmt(curve?.r2 ?? null, 3) || '—'}
+      />
+      <Stat
+        size="section"
+        label={t('features.plateRuns.quantify.standards')}
+        value={String(curve?.points.length ?? 0) || '—'}
+      />
+    </StatList>
+  ) : (
+    <StatList className="gap-y-2">
+      <Stat
+        size="section"
+        label={
+          <span title={t('plates.qc.zPrimeHint')}>{t('plates.qc.zPrime')}</span>
+        }
+        value={fmt(qc.zPrime, 3) || '—'}
+      />
+      <Stat
+        size="section"
+        label={t('plates.qc.ssmd')}
+        value={fmt(qc.ssmd === null ? null : Math.abs(qc.ssmd), 3) || '—'}
+      />
+      <Stat
+        size="section"
+        label={t('plates.qc.signalToBackground')}
+        value={fmt(qc.signalToBackground, 3) || '—'}
+      />
+      <Stat
+        size="section"
+        label={t('plates.qc.signalToNoise')}
+        value={fmt(qc.signalToNoise, 3) || '—'}
+      />
+    </StatList>
+  )
+}
+
 function QcCard({ run }: { run: PlateRunRow }) {
   const a = run.results
 
   if (!a) return null
   const qc = a.qc
-
-  const curve = a.quantify?.curve ?? null
 
   const rows: Array<[string, typeof qc.positive]> = a.quantify
     ? [[t('plates.qc.blank'), qc.blank]]
@@ -863,47 +910,7 @@ function QcCard({ run }: { run: PlateRunRow }) {
       >
         {t('plates.qc.title')}
       </SectionHeading>
-      {a.quantify ? (
-        <StatList className="gap-y-2">
-          <Stat
-            size="section"
-            label={t('features.plateRuns.quantify.r2')}
-            value={fmt(curve?.r2 ?? null, 3) || '—'}
-          />
-          <Stat
-            size="section"
-            label={t('features.plateRuns.quantify.standards')}
-            value={String(curve?.points.length ?? 0) || '—'}
-          />
-        </StatList>
-      ) : (
-        <StatList className="gap-y-2">
-          <Stat
-            size="section"
-            label={
-              <span title={t('plates.qc.zPrimeHint')}>
-                {t('plates.qc.zPrime')}
-              </span>
-            }
-            value={fmt(qc.zPrime, 3) || '—'}
-          />
-          <Stat
-            size="section"
-            label={t('plates.qc.ssmd')}
-            value={fmt(qc.ssmd === null ? null : Math.abs(qc.ssmd), 3) || '—'}
-          />
-          <Stat
-            size="section"
-            label={t('plates.qc.signalToBackground')}
-            value={fmt(qc.signalToBackground, 3) || '—'}
-          />
-          <Stat
-            size="section"
-            label={t('plates.qc.signalToNoise')}
-            value={fmt(qc.signalToNoise, 3) || '—'}
-          />
-        </StatList>
-      )}
+      <QcFigures results={a} />
       <TableBox>
         <Table>
           <TableHeader>

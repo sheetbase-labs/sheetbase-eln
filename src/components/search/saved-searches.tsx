@@ -97,6 +97,7 @@ export function SavedSearches({
           </Field>
           {canShare ? (
             <ChoiceCheckbox
+              variant="plain"
               title={t('projects.savedSearches.shareNew')}
               checked={shareNew}
               onCheckedChange={(v) => setShareNew(Boolean(v))}

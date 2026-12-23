@@ -212,6 +212,7 @@ export function TemplatePartsSection({
       {onSignOffChange ? (
         <span title={t('notebook.partSignoff.templateSwitchHint')}>
           <ChoiceCheckbox
+            variant="plain"
             checked={signOff ?? false}
             disabled={disabled || !editable}
             onCheckedChange={(checked) => onSignOffChange(checked)}

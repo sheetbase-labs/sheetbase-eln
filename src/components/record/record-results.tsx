@@ -292,6 +292,7 @@ export function RecordResults({
         ) : null}
         <span title={t('features.recordResults.snapshotsHint')}>
           <ChoiceCheckbox
+            variant="plain"
             checked={includeSnapshots}
             onCheckedChange={(checked) => setIncludeSnapshots(checked)}
             title={t('features.recordResults.snapshots')}

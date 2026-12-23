@@ -1477,6 +1477,7 @@ export function GateDialog({
               </RadioGroup>
               {canStepsInOrder ? (
                 <ChoiceCheckbox
+                  variant="plain"
                   title={t('notebook.gates.dialog.stepsInOrder')}
                   checked={stepsInOrder}
                   onCheckedChange={(value) => setStepsInOrder(value === true)}

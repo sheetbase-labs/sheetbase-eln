@@ -147,6 +147,7 @@ function SelectedStep({ step, index }: { step: PipelineStep; index: number }) {
         />
         {data ? (
           <ChoiceCheckbox
+            variant="plain"
             className="mt-3"
             title={t('data.stepList.onlyIfRows')}
             checked={Boolean(step.onlyIfRows)}

@@ -72,6 +72,7 @@ function TableArgumentField({
 function BoolArgumentField({ input, value, onChange }: ArgumentFieldProps) {
   return (
     <ChoiceCheckbox
+      variant="plain"
       title={fieldCaption(input)}
       checked={value === true}
       onCheckedChange={(next) => onChange(next === true)}

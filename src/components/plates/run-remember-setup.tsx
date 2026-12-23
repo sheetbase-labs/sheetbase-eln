@@ -79,6 +79,7 @@ export function useRememberFromRun({
 
   const field = design ? (
     <ChoiceCheckbox
+      variant="plain"
       title={t('features.plateRuns.setup.rememberFromRun', {
         design: design.name,
       })}

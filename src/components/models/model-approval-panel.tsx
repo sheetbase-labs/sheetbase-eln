@@ -752,6 +752,7 @@ function SubmitDialog({
             <div className="flex flex-wrap gap-x-4 gap-y-1.5">
               {APPROVER_ROLE_OPTIONS.map((role) => (
                 <ChoiceCheckbox
+                  variant="plain"
                   key={role}
                   checked={roles.includes(role)}
                   disabled={busy}
@@ -771,6 +772,7 @@ function SubmitDialog({
             ) : null}
           </fieldset>
           <ChoiceCheckbox
+            variant="plain"
             checked={independent}
             disabled={busy || requireIndependence}
             onCheckedChange={(checked) => setIndependent(checked)}

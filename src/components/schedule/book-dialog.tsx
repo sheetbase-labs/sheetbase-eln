@@ -411,6 +411,7 @@ function SampleChoices({
       </legend>
       {sampleOptions.map((sample) => (
         <ChoiceCheckbox
+          variant="plain"
           key={sample.id}
           title={sample.title}
           checked={!unticked.has(sample.id)}

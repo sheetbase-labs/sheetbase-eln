@@ -150,6 +150,7 @@ export function EditBookingDialog({
               </legend>
               {sampleOptions.map((sample) => (
                 <ChoiceCheckbox
+                  variant="plain"
                   key={sample.id}
                   title={sample.title}
                   checked={ticked.has(sample.id)}

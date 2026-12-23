@@ -324,6 +324,7 @@ function SafetyEditDialog({
             onChange={setSheet}
           />
           <ChoiceCheckbox
+            variant="plain"
             title={t('safety.edit.applyToLots', { name })}
             checked={allLots}
             onCheckedChange={(next) => setAllLots(Boolean(next))}

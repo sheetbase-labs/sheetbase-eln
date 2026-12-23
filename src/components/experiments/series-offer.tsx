@@ -25,6 +25,7 @@ export function SeriesOffer({
 
   return (
     <ChoiceCheckbox
+      variant="plain"
       checked={checked}
       onCheckedChange={(on) => onChange(Boolean(on))}
       title={t('projects.series.offer.label', {

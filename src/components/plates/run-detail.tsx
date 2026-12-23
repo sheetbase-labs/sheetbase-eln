@@ -720,6 +720,7 @@ function HitsTab({
           </Button>
         ) : null}
         <ChoiceCheckbox
+          variant="plain"
           title={t('plates.hits.onlyHits')}
           checked={onlyHits}
           onCheckedChange={(checked) => onOnlyHitsChange(checked === true)}
@@ -1099,6 +1100,7 @@ function SettingsDialog({
               </Select>
             </Field>
             <ChoiceCheckbox
+              variant="plain"
               title={t('plates.settings.subtractBlank')}
               className="md:col-span-2"
               checked={config.subtractBlank}

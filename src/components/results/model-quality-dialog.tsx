@@ -206,6 +206,7 @@ export function ModelQualityDialog({
         <DialogBody>
           <div className="flex flex-col gap-5">
             <ChoiceCheckbox
+              variant="plain"
               title={t('quality.limits.incidentTick')}
               checked={log}
               onCheckedChange={(checked) => setLog(checked === true)}

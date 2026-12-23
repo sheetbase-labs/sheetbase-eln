@@ -256,6 +256,7 @@ function PromptFieldInput({
   if (field.type === 'boolean') {
     return (
       <ChoiceCheckbox
+        variant="plain"
         title={field.label}
         checked={value === true}
         onCheckedChange={onChange}

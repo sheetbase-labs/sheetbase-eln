@@ -36,6 +36,7 @@ export function RecordModelFieldDefaultsEditor({
         {t('library.models.recordModelVersionEditor.validationAndDefaults')}
       </SectionHeading>
       <ChoiceCheckbox
+        variant="plain"
         checked={!field.nullable}
         onCheckedChange={(checked) => onChange({ nullable: !checked })}
         title={t(

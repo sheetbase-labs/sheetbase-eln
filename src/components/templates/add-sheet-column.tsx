@@ -220,6 +220,7 @@ export function AddSheetColumnButton({
               </>
             ) : null}
             <ChoiceCheckbox
+              variant="plain"
               checked={required}
               onCheckedChange={(next) => setRequired(next)}
               title={t('library.templates.addSheetColumn.required')}

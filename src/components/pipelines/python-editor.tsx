@@ -140,6 +140,7 @@ export function ColumnsEditor({
               ))}
             </Select>
             <ChoiceCheckbox
+              variant="plain"
               className="py-1.5"
               title={t('data.pythonEditor.neverEmpty')}
               aria-label={t('data.pythonEditor.ariaColumnCannotEmpty', {
@@ -420,6 +421,7 @@ export function PythonStepEditor({
             />
             {outputColumns.length ? (
               <ChoiceCheckbox
+                variant="plain"
                 title={t('data.pythonEditor.allowColumnsListed')}
                 aria-label={t('data.pythonEditor.ariaAllowExtraOutputColumns', {
                   label,

@@ -151,6 +151,7 @@ export function StartOptionsSection({ form }: { form: Form }) {
   return (
     <>
       <ChoiceCheckbox
+        variant="plain"
         checked={form.startNow}
         onCheckedChange={(on) => form.setStartNow(Boolean(on))}
         title={t('projects.newExperiment.startNow')}
@@ -165,6 +166,7 @@ export function StartOptionsSection({ form }: { form: Form }) {
           }
         >
           <ChoiceCheckbox
+            variant="plain"
             checked={form.acknowledged}
             onCheckedChange={(on) => form.setAcknowledged(Boolean(on))}
             title={t('projects.newExperiment.acknowledge')}

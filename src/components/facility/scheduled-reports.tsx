@@ -233,6 +233,7 @@ function RecipientPicker({
       <span className="flex max-h-44 flex-col gap-1.5 overflow-auto">
         {members.map((m) => (
           <ChoiceCheckbox
+            variant="plain"
             key={m.user_id}
             title={m.name}
             checked={chosen.has(m.user_id)}

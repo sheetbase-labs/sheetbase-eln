@@ -578,6 +578,7 @@ function CreateSheetForm({
       </Field>
       {!offerPaste ? null : (
         <ChoiceCheckbox
+          variant="plain"
           title={t('notebook.sheetsNew.pasteATableInto')}
           aria-label={t('notebook.sheetsNew.ariaLabel')}
           checked={pasteFirst}

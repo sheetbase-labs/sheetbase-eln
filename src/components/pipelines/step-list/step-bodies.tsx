@@ -310,6 +310,7 @@ export function ActionStepBody({
             </Select>
           </Field>
           <ChoiceCheckbox
+            variant="plain"
             title={t('data.stepList.forEachRow')}
             checked={Boolean(action.forEach)}
             onCheckedChange={(on) => {

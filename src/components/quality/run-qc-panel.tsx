@@ -1130,6 +1130,7 @@ function RulesDialog({
         <DialogBody>
           {QC_RULES.map((rule) => (
             <ChoiceCheckbox
+              variant="plain"
               key={rule}
               title={ruleLabel(rule)}
               checked={rules.includes(rule)}
@@ -1294,6 +1295,7 @@ function AcknowledgeDialog({
             />
           </Field>
           <ChoiceCheckbox
+            variant="plain"
             title={t('quality.runQc.acknowledgeDialog.exclude')}
             checked={exclude}
             onCheckedChange={(checked) => setExclude(Boolean(checked))}

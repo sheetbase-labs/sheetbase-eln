@@ -1602,6 +1602,7 @@ function FieldCategoryEditor({
             />
           </Field>
           <ChoiceCheckbox
+            variant="plain"
             disabled={locked}
             checked={option.lifecycle === 'retired'}
             onCheckedChange={(nextChecked) =>
@@ -1829,6 +1830,7 @@ function FieldCardinalityEditor({
       </Field>
 
       <ChoiceCheckbox
+        variant="plain"
         checked={!(field.nullable ?? true)}
         disabled={locked}
         onCheckedChange={(checked) => onPatch({ nullable: !checked })}
@@ -1852,6 +1854,7 @@ function FieldLifecycleEditor({
     <>
       <InspectorSection title={t('library.models.edit.fieldLifecycle')}>
         <ChoiceCheckbox
+          variant="plain"
           checked={field.lifecycle === 'retired'}
           disabled={locked}
           onCheckedChange={(checked) =>

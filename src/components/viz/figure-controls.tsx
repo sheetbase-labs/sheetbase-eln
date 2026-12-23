@@ -108,6 +108,7 @@ export function FigureControls({
             {t('data.figureControls.legend')}
           </legend>
           <ChoiceCheckbox
+            variant="plain"
             title={t('data.figureControls.showLegend')}
             checked={legendShown(spec)}
             onCheckedChange={(on) => onSpecChange(setLegendVisible(spec, on))}

@@ -431,6 +431,7 @@ function ResultDetails({
       </InspectorSection>
       <InspectorSection title={t('projects.resultsWorkspace.rules')}>
         <ChoiceCheckbox
+          variant="plain"
           checked={excludeFlagged}
           onCheckedChange={(checked) => onExcludeFlaggedChange(checked)}
           title={`${t('projects.resultsWorkspace.exclude')} (${flagged})`}

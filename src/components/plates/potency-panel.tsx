@@ -156,6 +156,7 @@ export function PotencyPanel({ runs }: { runs: PlateRunRow[] }) {
           {analysed.map((r) => (
             <li key={r.id}>
               <ChoiceCheckbox
+                variant="plain"
                 title={r.name}
                 checked={picked.has(r.id)}
                 onCheckedChange={(v) =>
@@ -181,11 +182,13 @@ export function PotencyPanel({ runs }: { runs: PlateRunRow[] }) {
         </ul>
         <div className="flex flex-wrap items-center gap-4 text-label">
           <ChoiceCheckbox
+            variant="plain"
             title={t('plates.potency.includeFailed')}
             checked={includeFailed}
             onCheckedChange={(v) => setIncludeFailed(v === true)}
           />
           <ChoiceCheckbox
+            variant="plain"
             title={t('plates.potency.onlyReliable')}
             checked={onlyReliable}
             onCheckedChange={(v) => setOnlyReliable(v === true)}

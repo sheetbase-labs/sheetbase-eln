@@ -1666,6 +1666,7 @@ function FieldInspector({
       />
       <div className="flex flex-col gap-1">
         <ChoiceCheckbox
+          variant="plain"
           checked={Boolean(field.show_in_header)}
           disabled={headerFull}
           onCheckedChange={(checked) =>

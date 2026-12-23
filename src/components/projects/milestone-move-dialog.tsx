@@ -79,6 +79,7 @@ export function MoveDateDialog({
           </Field>
           {task.clientVisible ? (
             <ChoiceCheckbox
+              variant="plain"
               title={t('projects.projectMilestones.moveDate.tell', {
                 client: clientLabel ?? '',
               })}

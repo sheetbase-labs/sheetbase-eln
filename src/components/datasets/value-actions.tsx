@@ -1,4 +1,4 @@
-import { Radio, RadioGroup } from '#/components/ui/radio-group'
+import { RadioGroup } from '#/components/ui/radio-group'
 import { useId, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -37,6 +37,7 @@ import {
   formatRuleThreshold,
   formatSelectedValue,
 } from './value-action-presentation'
+import { Choice } from '#/components/ui/choice'
 
 export type RepeatSourceSample = Pick<NotebookRecord, 'id' | 'identifier'>
 
@@ -374,13 +375,7 @@ export function MarkOutOfRangeDialog({
                 }}
               >
                 {FLAG_REASON_CATEGORIES.map((category) => (
-                  <label
-                    key={category}
-                    className="flex cursor-pointer items-center gap-2 text-label text-fg"
-                  >
-                    <Radio value={category} />
-                    {category}
-                  </label>
+                  <Choice key={category} value={category} title={category} />
                 ))}
               </RadioGroup>
             </fieldset>

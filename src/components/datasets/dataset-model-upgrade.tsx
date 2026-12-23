@@ -23,6 +23,7 @@ import {
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { DatasetModelUpgradePreview } from '#/lib/dataset-model-upgrade'
 import { datasetModelPositionKey } from './dataset-model-upgrade-data'
+import { Field } from '#/components/ui/input'
 
 function UpgradeEffects({ data }: { data: DatasetModelUpgradePreview }) {
   if (data.blocked) {
@@ -134,8 +135,7 @@ export function DatasetModelUpgrade({
           <DialogBody>
             <div className="flex flex-col gap-3">
               {newer.length > 1 ? (
-                <label className="flex flex-col gap-1 text-label">
-                  {t('data.datasetModelUpgrade.moveTo')}
+                <Field label={t('data.datasetModelUpgrade.moveTo')}>
                   <Select
                     value={target}
                     onChange={(event) => setChosen(event.target.value)}
@@ -146,7 +146,7 @@ export function DatasetModelUpgrade({
                       </option>
                     ))}
                   </Select>
-                </label>
+                </Field>
               ) : null}
               {preview.isLoading ? (
                 <p className="m-0 text-label text-fg-muted">

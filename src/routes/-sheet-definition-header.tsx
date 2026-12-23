@@ -6,6 +6,7 @@ import { LifecycleMenu } from '#/components/models/lifecycle-menu'
 import { Select } from '#/components/ui/select'
 import type { SheetDefinitionVersion } from '#/lib/sheet-definition-data'
 import { t } from '#/copy'
+import { Field } from '#/components/ui/input'
 
 export function SheetDefinitionHeader({
   name,
@@ -54,8 +55,10 @@ export function SheetDefinitionHeader({
       meta={
         version && !failed ? (
           <>
-            <label className="flex items-center gap-2">
-              {t('notebook.sheetDefinitionPage.version')}
+            <Field
+              label={t('notebook.sheetDefinitionPage.version')}
+              className="flex-row items-center gap-2"
+            >
               <Select
                 size="sm"
                 className="w-44"
@@ -68,7 +71,7 @@ export function SheetDefinitionHeader({
                   </option>
                 ))}
               </Select>
-            </label>
+            </Field>
             <span>
               {t('notebook.sheetDefinitionPage.definitionLifecycle', {
                 lifecycle:

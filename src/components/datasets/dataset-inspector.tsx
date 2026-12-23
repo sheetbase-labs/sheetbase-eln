@@ -2,11 +2,17 @@ import { Link } from '@tanstack/react-router'
 
 import { t } from '#/copy'
 import { Button } from '#/components/ui/button'
-import { DescriptionList, Inspector } from '#/components/ui/layout'
+import {
+  DescriptionList,
+  Inspector,
+  InspectorHeader,
+  InspectorBody,
+} from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { datasetIssueSummary, datasetValidation } from './datasets-data'
 import type { DatasetListRow } from './datasets-data'
 import { formatDate } from '#/lib/format-date'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function dayLabel(value: string): string {
   return formatDate(value)
@@ -62,29 +68,24 @@ export function DatasetInspector({ dataset }: { dataset: DatasetListRow }) {
   const hasIssues = dataset.issues > 0
 
   return (
-    <Inspector
-      aria-label={t('data.datasetInspector.ariaDataset')}
-      className="gap-0 p-0"
-    >
-      <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
-        <span className="mono text-fg-muted">{dataset.id}</span>
-        <Link
-          to="/datasets/$datasetId"
-          params={{ datasetId: dataset.uuid }}
-          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
-        >
-          {dataset.name}
-        </Link>
-        <div className="text-label">
-          <Status tone={validation.tone}>{validation.label}</Status>
-        </div>
-      </div>
-      <div className="flex flex-col gap-4 px-4 py-3.5">
+    <Inspector aria-label={t('data.datasetInspector.ariaDataset')} flush>
+      <InspectorHeader
+        identifier={dataset.id}
+        title={dataset.name}
+        titleRender={
+          <Link
+            to="/datasets/$datasetId"
+            params={{ datasetId: dataset.uuid }}
+          />
+        }
+        status={<Status tone={validation.tone}>{validation.label}</Status>}
+      />
+      <InspectorBody>
         {hasIssues ? (
           <section>
-            <h2 className="mb-1.5 font-sans text-label font-semibold">
+            <SectionHeading level="small" className="mb-1.5">
               {t('data.datasetInspector.issues')}
-            </h2>
+            </SectionHeading>
             <p className="text-label text-fg-muted">
               {datasetIssueSummary(dataset)}
             </p>
@@ -92,9 +93,9 @@ export function DatasetInspector({ dataset }: { dataset: DatasetListRow }) {
           </section>
         ) : null}
         <section>
-          <h2 className="mb-1.5 font-sans text-label font-semibold">
+          <SectionHeading level="small" className="mb-1.5">
             {t('data.datasetInspector.details')}
-          </h2>
+          </SectionHeading>
           <DescriptionList
             labelWidth={88}
             items={[
@@ -111,7 +112,7 @@ export function DatasetInspector({ dataset }: { dataset: DatasetListRow }) {
             ]}
           />
         </section>
-      </div>
+      </InspectorBody>
     </Inspector>
   )
 }

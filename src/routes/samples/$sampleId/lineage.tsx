@@ -32,6 +32,7 @@ import { downloadLineageCsv } from '#/routes/samples/-lineage-csv'
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
 import { useSampleRecord } from '../$sampleId'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 export const Route = createFileRoute('/samples/$sampleId/lineage')({
   component: SampleLineage,
@@ -229,11 +230,13 @@ function WhereThisLotWent({
   return (
     <div className="grid gap-4 md:grid-cols-3">
       {cards.map((card) => (
-        <div key={card.label} className="rounded-md border border-border p-3">
+        <Card key={card.label}>
           <div className="text-caption text-fg-muted">{card.label}</div>
-          <div className="num mt-0.5 text-[20px] font-medium">{card.value}</div>
+          <div className="num mt-0.5 text-section font-medium">
+            {card.value}
+          </div>
           <div className="text-caption text-fg-muted">{card.note}</div>
-        </div>
+        </Card>
       ))}
     </div>
   )

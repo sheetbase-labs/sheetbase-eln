@@ -1779,11 +1779,11 @@ export function sampleColumns<T extends SampleRecord & RowData>(
       accessorFn: (row) => row.sampleType,
       cell: ({ row }) =>
         row.original.sampleType ? (
-          <span className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[0.65rem] font-medium leading-tight text-primary-text">
+          <span className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-micro font-medium leading-tight text-primary-text">
             {row.original.sampleType}
           </span>
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-fg-muted">—</span>
         ),
     },
     {
@@ -1795,14 +1795,12 @@ export function sampleColumns<T extends SampleRecord & RowData>(
         const q = row.original.quantity
         const unit = row.original.quantityUnit
 
-        if (q == null) return <span className="text-muted-foreground">—</span>
+        if (q == null) return <span className="text-fg-muted">—</span>
 
         return (
           <span className="tabular-nums">
             {q}
-            {unit ? (
-              <span className="ml-0.5 text-muted-foreground">{unit}</span>
-            ) : null}
+            {unit ? <span className="ml-0.5 text-fg-muted">{unit}</span> : null}
           </span>
         )
       },
@@ -1813,7 +1811,7 @@ export function sampleColumns<T extends SampleRecord & RowData>(
       accessorFn: (row) => row.storageLocation,
       cell: ({ row }) => (
         <span
-          className="inline-block max-w-[14rem] truncate align-middle text-muted-foreground"
+          className="inline-block max-w-[14rem] truncate align-middle text-fg-muted"
           title={row.original.storageLocation ?? undefined}
         >
           {row.original.storageLocation ?? '—'}

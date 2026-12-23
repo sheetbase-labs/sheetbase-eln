@@ -26,6 +26,7 @@ import type {
   PositionCell,
 } from '#/lib/storage-positions'
 import { cn } from '#/lib/utils'
+import { Card } from '#/components/ui/card'
 
 const EMPTY_BOXES: BoxChoice[] = []
 
@@ -357,9 +358,13 @@ function BoxGrid({
 
   if (!box) {
     return (
-      <div className="flex min-h-24 items-center justify-center rounded-md border border-dashed border-border p-4 text-label text-fg-muted">
+      <Card
+        tone="plain"
+        padding="lg"
+        className="flex min-h-24 items-center justify-center border-dashed text-label text-fg-muted"
+      >
         {t('library.samples.positionPicker.pickABox')}
-      </div>
+      </Card>
     )
   }
 
@@ -383,7 +388,7 @@ function BoxGrid({
           {t('library.samples.positionPicker.couldNotLoadBox')}
         </Notice>
       ) : (
-        <div className="overflow-auto rounded-md border border-border p-2">
+        <Card padding="none" className="overflow-auto p-2">
           <div
             role="grid"
             aria-label={t('library.samples.positionPicker.gridAria', {
@@ -427,7 +432,7 @@ function BoxGrid({
               {t('library.samples.positionPicker.legendChosen')}
             </Legend>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   )
@@ -503,7 +508,7 @@ function PositionRow({
                 if (!blocked) onPick(cell)
               }}
               className={cn(
-                'num flex size-7 items-center justify-center rounded-sm border text-[10px] leading-none',
+                'num flex size-7 items-center justify-center rounded-sm border',
                 chosen
                   ? 'border-primary bg-primary text-primary-foreground'
                   : blocked
@@ -515,7 +520,9 @@ function PositionRow({
                   : null,
               )}
             >
-              {here ? '•' : cell.status === 'occupied' ? '●' : cell.label}
+              <span className="text-micro leading-none">
+                {here ? '•' : cell.status === 'occupied' ? '●' : cell.label}
+              </span>
             </button>
           </Tooltip>
         )

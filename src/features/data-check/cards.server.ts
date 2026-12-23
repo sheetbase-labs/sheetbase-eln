@@ -194,6 +194,39 @@ export async function buildDataCheckProposal(
         })
       }
 
+      if (input.check === 'share_choices') {
+        const topic = finding.suggestion ?? 'choices'
+        const isText = finding.field_type === 'text'
+
+        return done({
+          title: input.title,
+          summary: input.summary,
+          target,
+          deepLink: PAGE,
+          changes: [
+            {
+              label: 'Shared list',
+              before: 'None',
+              after: isText
+                ? `A ${topic} list from the values already typed, with a choice field using it beside ${finding.field_label}`
+                : `A ${topic} list made from the choices of ${finding.field_label}`,
+            },
+            {
+              label: 'Existing values',
+              before: 'Kept as they are',
+              after: 'Kept as they are',
+            },
+            ...where,
+          ],
+          action: {
+            kind: 'data_check.fix',
+            check: 'share_choices',
+            fieldId: finding.subject_id,
+            value: null,
+          },
+        })
+      }
+
       if (!input.value?.trim())
         return {
           ok: false,
@@ -334,6 +367,13 @@ function undoChange(
 ): AssistantProposal['changes'][number] {
   if (fix.check === 'text_should_link')
     return { label: 'Link field', before: 'Added', after: 'Taken out again' }
+
+  if (fix.check === 'share_choices')
+    return {
+      label: 'Shared list',
+      before: 'In use',
+      after: 'No longer used by the field',
+    }
 
   if (fix.check === 'unit_in_name')
     return {

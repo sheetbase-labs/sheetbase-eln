@@ -39,7 +39,7 @@ const field = z
 const check = z
   .enum(DATA_CHECKS)
   .describe(
-    '`unit_in_name`: a unit written only in a number field’s name. `no_description`: a field that never says what it means. `text_should_link`: a text field named after a record type, which could link to it.',
+    '`unit_in_name`: a unit written only in a number field’s name. `no_description`: a field that never says what it means. `text_should_link`: a text field named after a record type, which could link to it. `share_choices`: a species, tissue, cell type, cell line, strain or organism field that could use a shared list.',
   )
 
 export const proposeDataCheckFixSchema = z.strictObject({

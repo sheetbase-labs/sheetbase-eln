@@ -3,22 +3,11 @@ import { useState } from 'react'
 import { Field } from '#/components/ui/input'
 import { Section } from '#/components/ui/layout'
 import { Textarea } from '#/components/ui/textarea'
-import { resolveProjectChoices } from '#/lib/project-choices'
+import { parseChoiceLines, resolveProjectChoices } from '#/lib/project-choices'
 import type { WorkspaceGeneral } from '#/lib/workspace-general'
 import { t } from '#/copy'
 
 type Choices = WorkspaceGeneral['projectChoices']
-
-export function parseChoiceLines(text: string): string[] {
-  return [
-    ...new Set(
-      text
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean),
-    ),
-  ]
-}
 
 function ChoiceList({
   label,
@@ -33,7 +22,7 @@ function ChoiceList({
   disabled: boolean
   onChange: (list: string[]) => void
 }) {
-  const [text, setText] = useState(list.join('\n'))
+  const [text, setText] = useState(() => list.join('\n'))
 
   // Keep what is typed, trailing blank lines included, until the saved list
   // really differs from it (an Undo, or the first load).

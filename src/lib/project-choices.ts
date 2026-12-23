@@ -13,6 +13,17 @@ interface ChoicesWire {
   project_choices: { modalities?: string[]; stages?: string[] } | null
 }
 
+export function parseChoiceLines(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    ),
+  ]
+}
+
 export function resolveProjectChoices(
   stored: { modalities?: string[]; stages?: string[] } | null | undefined,
 ): ProjectChoices {

@@ -15,6 +15,7 @@ import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import { fetchTermLists, termListKeys } from '#/lib/term-lists'
 import type { SharedTerm, SharedTermList } from '#/lib/term-lists'
+import { SectionHeading } from '#/components/ui/section-heading'
 import { t } from '#/copy'
 
 const defaultClient = createDataClient()
@@ -120,7 +121,7 @@ function TermsSection({
   return (
     <>
       <div className="flex items-center gap-3">
-        <h2 className="m-0 text-heading font-semibold text-fg">{label}</h2>
+        <SectionHeading level="group">{label}</SectionHeading>
         {canManage ? (
           <Button
             icon="plus"

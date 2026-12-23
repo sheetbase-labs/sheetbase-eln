@@ -42,6 +42,7 @@ import { gridCellDisplays } from './grid-cell-displays'
 import { PluginView } from './plugin-view'
 import { pluginRow } from './plugin-row'
 import { usePluginPoints } from './use-plugin-points'
+import { Card } from '#/components/ui/card'
 
 const MAX_ROWS = 5000
 
@@ -464,10 +465,12 @@ export function PluginActionBar({
   if (actions.length === 0 || selected.length === 0) return null
 
   return (
-    <div
+    <Card
+      padding="none"
+      tone="muted"
       role="toolbar"
       aria-label={t('plugins.hooks.actionsMenu')}
-      className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-muted px-3 py-1.5"
+      className="flex flex-wrap items-center gap-2 rounded-md px-3 py-1.5"
     >
       <span className="text-label text-fg-muted">
         {t('plugins.hooks.selectionBar', { count: selected.length })}
@@ -506,6 +509,6 @@ export function PluginActionBar({
           </Button>
         )
       })}
-    </div>
+    </Card>
   )
 }

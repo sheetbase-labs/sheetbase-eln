@@ -90,7 +90,9 @@ export function PluginFilePreview({
           : t('plugins.preview.open', { name: preview.declaration.title })}
       </Button>
       {open && show.isPending ? (
-        <p className="text-xs text-fg-muted">{t('plugins.preview.reading')}</p>
+        <p className="text-caption text-fg-muted">
+          {t('plugins.preview.reading')}
+        </p>
       ) : null}
       {open && show.error ? (
         <Banner tone="bad">
@@ -125,7 +127,7 @@ export function PluginFilePreview({
           />
         </div>
       ) : null}
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('plugins.preview.from', { plugin: preview.extensionName })}
       </p>
     </div>

@@ -1,9 +1,9 @@
-import { Checkbox } from '#/components/ui/checkbox'
 import { DateField } from '#/components/ui/date-field'
 import { Field, Input } from '#/components/ui/input'
 import type { ExtensionField } from '#/lib/extensions/points'
 import { fieldLabel } from './field-values'
 import type { FieldValues } from './field-values'
+import { CheckRow } from '#/components/settings/settings-page'
 
 export { fieldLabel, formatFieldValue, readFieldValues } from './field-values'
 
@@ -35,19 +35,15 @@ export function FieldForm({
 
         if (field.type === 'boolean')
           return (
-            <label
+            <CheckRow
               key={field.name}
-              className="flex items-center gap-2 text-body text-fg"
-            >
-              <Checkbox
-                checked={values[field.name] === 'true'}
-                disabled={disabled}
-                onCheckedChange={(next) =>
-                  set(field.name, next === true ? 'true' : 'false')
-                }
-              />
-              <span>{label}</span>
-            </label>
+              checked={values[field.name] === 'true'}
+              disabled={disabled}
+              onCheckedChange={(next) =>
+                set(field.name, next === true ? 'true' : 'false')
+              }
+              title={label}
+            />
           )
 
         if (field.type === 'date')

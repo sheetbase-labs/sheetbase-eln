@@ -41,7 +41,7 @@ export function PluginFieldInput({
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs text-fg-muted">
+      <span className="text-caption text-fg-muted">
         {definition.label}
         {definition.nullable ? '' : ' *'}
       </span>

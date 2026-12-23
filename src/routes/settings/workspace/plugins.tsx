@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -252,6 +252,28 @@ function Plugins() {
     onRemoved: () => setRemoving(null),
   })
 
+  const busy = toggle.isPending || togglePoint.isPending
+  const toggleMutate = toggle.mutate
+  const pointMutate = togglePoint.mutate
+
+  // Memoised: a new column list makes the table rebuild every cell, which
+  // closes an open row menu whenever a query settles.
+  const columns = useMemo(
+    () =>
+      pluginColumns({
+        runtimeOf,
+        connectionsOf,
+        busy,
+        onConnections: setConnectionsFor,
+        onSettings: setSettingsFor,
+        onLogs: setLogsFor,
+        onToggle: (install, on) => toggleMutate({ install, on }),
+        onPoint: (install, point, on) => pointMutate({ install, point, on }),
+        onRemove: setRemoving,
+      }),
+    [runtimeOf, connectionsOf, busy, toggleMutate, pointMutate],
+  )
+
   if (!canManage) {
     return (
       <>
@@ -268,18 +290,6 @@ function Plugins() {
   }
 
   const rows = installs.data ?? []
-
-  const columns = pluginColumns({
-    runtimeOf,
-    connectionsOf,
-    busy: toggle.isPending || togglePoint.isPending,
-    onConnections: setConnectionsFor,
-    onSettings: setSettingsFor,
-    onLogs: setLogsFor,
-    onToggle: (install, on) => toggle.mutate({ install, on }),
-    onPoint: (install, point, on) => togglePoint.mutate({ install, point, on }),
-    onRemove: setRemoving,
-  })
 
   return (
     <>
@@ -902,14 +912,22 @@ function usePluginConfiguration({
     enabled: Boolean(workspaceId) && canManage,
   })
 
-  return {
-    runtime,
-    connectionsOf: (install: ExtensionWire): ConnectionWire[] =>
-      connections.data?.filter((entry) => entry.extensionId === install.id) ??
-      [],
-    runtimeOf: (install: ExtensionWire): PluginRuntimeInfo | undefined =>
-      runtime.data?.find((info) => info.extensionId === install.id),
-  }
+  const connectionList = connections.data
+  const runtimeList = runtime.data
+
+  const connectionsOf = useCallback(
+    (install: ExtensionWire): ConnectionWire[] =>
+      connectionList?.filter((entry) => entry.extensionId === install.id) ?? [],
+    [connectionList],
+  )
+
+  const runtimeOf = useCallback(
+    (install: ExtensionWire): PluginRuntimeInfo | undefined =>
+      runtimeList?.find((info) => info.extensionId === install.id),
+    [runtimeList],
+  )
+
+  return { runtime, connectionsOf, runtimeOf }
 }
 
 function PluginContributions({ adds }: Pick<PluginCheckResult, 'adds'>) {

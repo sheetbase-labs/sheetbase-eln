@@ -86,16 +86,12 @@ function signedCall(
   }
 }
 
-// The plugin table refreshes while it is open, which can detach the menu
-// mid-click, so open and choose again until it lands.
 async function chooseFromMenu(page: Page, item: string) {
-  await expect(async () => {
-    await page
-      .getByRole('row', { name: /Greeter/ })
-      .getByRole('button', { name: 'Actions' })
-      .click()
-    await page.getByRole('menuitem', { name: item }).click({ timeout: 5000 })
-  }).toPass({ timeout: 30_000 })
+  await page
+    .getByRole('row', { name: /Greeter/ })
+    .getByRole('button', { name: 'Actions' })
+    .click()
+  await page.getByRole('menuitem', { name: item }).click()
 }
 
 async function ask(page: Page, name: string) {

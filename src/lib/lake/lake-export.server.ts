@@ -2,6 +2,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { QueryResultRow } from 'pg'
 import { z } from 'zod'
 
+import { describeFieldMeaning, readFieldMeanings } from '../field-meaning'
+import type { FieldMeaning } from '../field-meaning'
 import { logger } from '../logger'
 import type { ObjectStorage } from '../file-storage/types'
 import {
@@ -224,6 +226,7 @@ async function asExporter<T>(
 
 interface ViewInfo {
   view_name: string
+  model_key: string
   model_name: string
   columns: Array<{
     name: string
@@ -238,8 +241,12 @@ async function discoverViews(
   workspaceId: string,
 ): Promise<ViewInfo[]> {
   const views = (
-    await conn.query<{ view_name: string; model_name: string }>(
-      `SELECT view_name, model_name FROM internal.reporting_views
+    await conn.query<{
+      view_name: string
+      model_key: string
+      model_name: string
+    }>(
+      `SELECT view_name, model_key, model_name FROM internal.reporting_views
         WHERE workspace_id = $1 ORDER BY view_name`,
       [workspaceId],
     )
@@ -290,6 +297,69 @@ async function discoverViews(
   return out
 }
 
+// What each field means, found by model field or by dataset field id.
+interface MeaningIndex {
+  model: Map<string, FieldMeaning>
+  schema: Map<string, FieldMeaning>
+}
+
+const NO_MEANING: MeaningIndex = { model: new Map(), schema: new Map() }
+
+async function loadMeanings(
+  conn: LakeConnection,
+  workspaceId: string,
+): Promise<MeaningIndex> {
+  const found = await readFieldMeanings(
+    {
+      rpc: async <T>() =>
+        (
+          await conn.query<{ m: T }>(
+            `SELECT api.list_field_meanings($1) AS m`,
+            [workspaceId],
+          )
+        ).rows[0].m,
+    },
+    workspaceId,
+  )
+
+  const index: MeaningIndex = { model: new Map(), schema: new Map() }
+
+  for (const m of found) {
+    if (m.source === 'model') index.model.set(`${m.sourceId}|${m.fieldKey}`, m)
+
+    if (m.source === 'schema' && m.fieldId) index.schema.set(m.fieldId, m)
+  }
+
+  return index
+}
+
+// The unit (with its UCUM code), shared list and public terms of a field join
+// the column's own label and note, so every reader of the lake sees them.
+function withMeaning(label: LakeLabel, meaning: FieldMeaning | undefined) {
+  if (!meaning) return label
+
+  const extra = describeFieldMeaning({
+    ...meaning,
+    description: null,
+    unit: null,
+  })
+
+  const unit = meaning.unit
+    ? meaning.unit.ucum
+      ? `${meaning.unit.text} (UCUM ${meaning.unit.ucum})`
+      : meaning.unit.text
+    : label.unit
+
+  return {
+    ...label,
+    unit,
+    description:
+      [label.description ?? meaning.description, extra]
+        .filter(Boolean)
+        .join(' ') || null,
+  }
+}
+
 const BUILT_IN_LABELS = new Map([
   ['id', 'Record id'],
   ['display_id', 'Record number'],
@@ -311,6 +381,7 @@ async function modelViewSources(
   conn: LakeConnection,
   workspaceId: string,
   views: ViewInfo[],
+  meanings: MeaningIndex,
 ): Promise<LakeSource[]> {
   const suffix = `_${workspaceId.replaceAll('-', '').slice(-6)}`
   const sources: LakeSource[] = []
@@ -331,6 +402,18 @@ async function modelViewSources(
       .map((c) => `"${c.name.replaceAll('"', '""')}"`)
       .join(', ')
 
+    const labels = columns.map((c) =>
+      withMeaning(
+        {
+          key: c.name,
+          label: c.label ?? BUILT_IN_LABELS.get(c.name) ?? c.name,
+          unit: c.unit,
+          description: BUILT_IN_NOTES.get(c.name) ?? null,
+        },
+        meanings.model.get(`${view.model_key}|${c.name}`),
+      ),
+    )
+
     const hasUpdated = columns.some((c) => c.name === 'updated_at')
 
     const fingerprintSql = hasUpdated
@@ -350,15 +433,10 @@ async function modelViewSources(
       message: `Refresh ${view.model_name}`,
       comment: `Current ${view.model_name} records, as the app shows them to the person who switched open tables on. Rewritten when the records change; it keeps no history.`,
       fingerprint: sha(
-        `${LAKE_FORMAT}|${stamp.n}|${stamp.m}|${columns.map((c) => `${c.name}:${c.type}:${c.label}:${c.unit}`).join(',')}`,
+        `${LAKE_FORMAT}|${stamp.n}|${stamp.m}|${columns.map((c) => `${c.name}:${c.type}`).join(',')}|${sha(JSON.stringify(labels))}`,
       ),
       columns: lakeColumns,
-      labels: columns.map((c) => ({
-        key: c.name,
-        label: c.label ?? BUILT_IN_LABELS.get(c.name) ?? c.name,
-        unit: c.unit,
-        description: BUILT_IN_NOTES.get(c.name) ?? null,
-      })),
+      labels,
       rows: async () => {
         const result = await conn.query<QueryResultRow>(
           `SELECT ${select} FROM data."${view.view_name}" LIMIT ${LAKE_MAX_ROWS + 1}`,
@@ -473,7 +551,7 @@ async function datasetFields(
 
 // A link to a record keeps its id and gets two readable columns beside it: the
 // number people use for the record, and its title.
-function datasetColumns(fields: DatasetField[]) {
+function datasetColumns(fields: DatasetField[], meanings: MeaningIndex) {
   const columns: LakeColumn[] = [
     { name: 'row_id', type: 'varchar' },
     { name: 'row_revision', type: 'int64' },
@@ -496,17 +574,22 @@ function datasetColumns(fields: DatasetField[]) {
 
   for (const f of fields) {
     columns.push({ name: f.name, type: datasetType(f.logical_type) })
-    labels.push({
-      key: f.name,
-      label: f.label,
-      unit: f.quantity?.storageUnit ?? null,
-      description:
-        f.logical_type === 'reference'
-          ? [f.description, 'Id of the linked record.']
-              .filter(Boolean)
-              .join(' ')
-          : f.description,
-    })
+    labels.push(
+      withMeaning(
+        {
+          key: f.name,
+          label: f.label,
+          unit: f.quantity?.storageUnit ?? null,
+          description:
+            f.logical_type === 'reference'
+              ? [f.description, 'Id of the linked record.']
+                  .filter(Boolean)
+                  .join(' ')
+              : f.description,
+        },
+        meanings.schema.get(f.field_id),
+      ),
+    )
 
     if (f.logical_type === 'reference') {
       columns.push(
@@ -630,7 +713,10 @@ async function datasetRows(
   return out
 }
 
-async function datasetSources(conn: LakeConnection): Promise<LakeSource[]> {
+async function datasetSources(
+  conn: LakeConnection,
+  meanings: MeaningIndex,
+): Promise<LakeSource[]> {
   const datasets = (
     await conn.query<DatasetWire>(
       `SELECT id, name, display_id, revision::text AS revision, schema_version_id, lifecycle
@@ -665,7 +751,7 @@ async function datasetSources(conn: LakeConnection): Promise<LakeSource[]> {
     const baseName = lakeName(dataset.name, 'ds', 40)
     const shown = dataset.display_id ?? 'dataset'
     const fields = await datasetFields(conn, dataset.schema_version_id)
-    const head = datasetColumns(fields)
+    const head = datasetColumns(fields, meanings)
 
     const common = {
       key: dataset.id,
@@ -677,13 +763,13 @@ async function datasetSources(conn: LakeConnection): Promise<LakeSource[]> {
     if (list.length > 0) {
       const latest = list[list.length - 1]
       const latestFields = await datasetFields(conn, latest.schema_version_id)
-      const latestHead = datasetColumns(latestFields)
+      const latestHead = datasetColumns(latestFields, meanings)
 
       const versionList: LakeVersion[] = []
 
       for (const v of list) {
         const vFields = await datasetFields(conn, v.schema_version_id)
-        const vHead = datasetColumns(vFields)
+        const vHead = datasetColumns(vFields, meanings)
 
         versionList.push({
           id: v.id,
@@ -729,7 +815,7 @@ async function datasetSources(conn: LakeConnection): Promise<LakeSource[]> {
       kind: 'dataset_live',
       suffix: '_live',
       fingerprint: sha(
-        `${LAKE_FORMAT}|${dataset.revision}|${dataset.schema_version_id}`,
+        `${LAKE_FORMAT}|${dataset.revision}|${dataset.schema_version_id}|${sha(JSON.stringify(head.labels))}`,
       ),
       columns: head.columns,
       labels: head.labels,
@@ -929,9 +1015,21 @@ export async function refreshWorkspaceLake(
           )
         }
 
+        // A lake without the shared meaning is still a lake: say so and go on.
+        let meanings = NO_MEANING
+
+        try {
+          meanings = await loadMeanings(conn, workspaceId)
+        } catch (error) {
+          logger.warn('lake field meanings unavailable', {
+            workspaceId,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        }
+
         return [
-          ...(await modelViewSources(conn, workspaceId, views)),
-          ...(await datasetSources(conn)),
+          ...(await modelViewSources(conn, workspaceId, views, meanings)),
+          ...(await datasetSources(conn, meanings)),
         ]
       },
     )

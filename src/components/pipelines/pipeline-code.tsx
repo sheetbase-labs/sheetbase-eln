@@ -5,6 +5,7 @@ import { Icon } from '#/components/icons'
 import { CodeBlock } from '#/components/ui/code-block'
 import { Muted } from '#/components/ui/layout'
 import { cn } from '#/lib/utils'
+import { Badge } from '#/components/ui/badge'
 
 export function TemporaryArtefact({
   children,
@@ -14,16 +15,17 @@ export function TemporaryArtefact({
   className?: string
 }) {
   return (
-    <span
+    <Badge
+      variant="kind"
       data-slot="temporary-artefact"
       className={cn(
-        'inline-flex items-center gap-1 rounded-sm border border-dashed border-border-strong px-[5px] text-[11px] leading-4 whitespace-nowrap text-fg-muted',
+        'gap-1 border-dashed border-border-strong bg-transparent py-0 font-sans text-caption font-normal leading-4 tracking-normal',
         className,
       )}
     >
       <Icon name="clock" size={11} />
       {children}
-    </span>
+    </Badge>
   )
 }
 

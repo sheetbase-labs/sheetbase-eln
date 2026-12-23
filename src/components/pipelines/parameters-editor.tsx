@@ -1,7 +1,7 @@
 import { t } from '#/copy'
 import { z } from 'zod'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 import { Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { MAX_PARAMETERS, PARAMETER_TYPES } from '#/lib/pipelines/config'
@@ -13,6 +13,7 @@ import {
   removeParameter,
   updateParameter,
 } from '#/lib/pipelines/authoring'
+import { Card } from '#/components/ui/card'
 
 export function ParametersEditor({
   parameters,
@@ -34,12 +35,13 @@ export function ParametersEditor({
         const n = index + 1
 
         return (
-          <div
+          <Card
             key={id}
-            className="flex flex-wrap items-center gap-2 rounded-md border border-border-subtle p-2"
+            tone="plain"
+            className="flex flex-wrap items-center gap-2 border-border-subtle p-2"
           >
             <Input
-              className="mono h-8 w-[160px] text-xs"
+              className="mono h-8 w-[160px] text-caption"
               aria-label={t('data.parametersEditor.ariaParameterName', { n })}
               value={parameter.name}
               onChange={(e) =>
@@ -66,24 +68,23 @@ export function ParametersEditor({
                 </option>
               ))}
             </Select>
-            <label className="flex items-center gap-1.5 text-body">
-              <Checkbox
-                aria-label={t('data.parametersEditor.ariaParameterRequired', {
-                  n,
-                })}
-                checked={parameter.required}
-                onCheckedChange={(on) =>
-                  change(
-                    updateParameter(parameters, index, {
-                      required: Boolean(on),
-                    }),
-                  )
-                }
-              />
-              {t('common.states.required')}
-            </label>
+            <ChoiceCheckbox
+              className="py-1.5"
+              title={t('common.states.required')}
+              aria-label={t('data.parametersEditor.ariaParameterRequired', {
+                n,
+              })}
+              checked={parameter.required}
+              onCheckedChange={(on) =>
+                change(
+                  updateParameter(parameters, index, {
+                    required: Boolean(on),
+                  }),
+                )
+              }
+            />
             <Input
-              className="h-8 w-[140px] text-xs"
+              className="h-8 w-[140px] text-caption"
               aria-label={t('data.parametersEditor.ariaParameterDefault', {
                 n,
               })}
@@ -117,7 +118,7 @@ export function ParametersEditor({
             >
               {t('common.actions.remove')}
             </Button>
-          </div>
+          </Card>
         )
       })}
       <div>

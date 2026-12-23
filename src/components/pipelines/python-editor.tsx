@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { rich, t } from '#/copy'
 import { CodeEditor } from '#/components/code-editor/code-editor'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
-import { Input } from '#/components/ui/input'
+import { ChoiceCheckbox } from '#/components/ui/choice'
+import { Input, Field } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { CodeBlock } from '#/components/ui/code-block'
 import { Muted } from '#/components/ui/layout'
@@ -47,6 +47,7 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { Textarea } from '#/components/ui/textarea'
 
 const COLUMN_TYPE_LABELS: Record<PythonColumnType, string> = {
   text: t('data.pythonEditor.text'),
@@ -117,7 +118,7 @@ export function ColumnsEditor({
         return (
           <div key={id} className="flex flex-wrap items-center gap-2">
             <Input
-              className="mono h-8 w-[170px] text-xs"
+              className="mono h-8 w-[170px] text-caption"
               aria-label={t('data.pythonEditor.ariaColumnName', { label, n })}
               value={column.name}
               onChange={(event) => patch(index, { name: event.target.value })}
@@ -138,19 +139,18 @@ export function ColumnsEditor({
                 </option>
               ))}
             </Select>
-            <label className="flex items-center gap-1.5 text-label">
-              <Checkbox
-                aria-label={t('data.pythonEditor.ariaColumnCannotEmpty', {
-                  label,
-                  n,
-                })}
-                checked={column.nullable === false}
-                onCheckedChange={(on) =>
-                  patch(index, on ? { nullable: false } : { nullable: true })
-                }
-              />
-              {t('data.pythonEditor.neverEmpty')}
-            </label>
+            <ChoiceCheckbox
+              className="py-1.5"
+              title={t('data.pythonEditor.neverEmpty')}
+              aria-label={t('data.pythonEditor.ariaColumnCannotEmpty', {
+                label,
+                n,
+              })}
+              checked={column.nullable === false}
+              onCheckedChange={(on) =>
+                patch(index, on ? { nullable: false } : { nullable: true })
+              }
+            />
             <Button
               size="sm"
               variant="quiet"
@@ -419,21 +419,18 @@ export function PythonStepEditor({
               }
             />
             {outputColumns.length ? (
-              <label className="flex items-center gap-2 text-label">
-                <Checkbox
-                  aria-label={t(
-                    'data.pythonEditor.ariaAllowExtraOutputColumns',
-                    { label },
-                  )}
-                  checked={Boolean(contract?.output?.additionalColumns)}
-                  onCheckedChange={(on) =>
-                    onContractChange(
-                      setContractOutput(contract, outputColumns, Boolean(on)),
-                    )
-                  }
-                />
-                {t('data.pythonEditor.allowColumnsListed')}
-              </label>
+              <ChoiceCheckbox
+                title={t('data.pythonEditor.allowColumnsListed')}
+                aria-label={t('data.pythonEditor.ariaAllowExtraOutputColumns', {
+                  label,
+                })}
+                checked={Boolean(contract?.output?.additionalColumns)}
+                onCheckedChange={(on) =>
+                  onContractChange(
+                    setContractOutput(contract, outputColumns, Boolean(on)),
+                  )
+                }
+              />
             ) : null}
           </div>
           {aliases.map((alias) => (
@@ -627,13 +624,13 @@ export function PythonTestRun({
         </Muted>
       ) : null}
       {aliases.map((alias) => (
-        <label key={alias} className="flex flex-col gap-1 text-label">
-          <span className="font-medium">
-            {rich('data.pythonEditor.sampleFor', {
-              alias: <span className="mono">{alias}</span>,
-            })}
-          </span>
-          <textarea
+        <Field
+          key={alias}
+          label={rich('data.pythonEditor.sampleFor', {
+            alias: <span className="mono">{alias}</span>,
+          })}
+        >
+          <Textarea
             aria-label={t('data.pythonEditor.ariaSampleFor', { label, alias })}
             value={samples[alias] ?? ''}
             rows={4}
@@ -645,18 +642,22 @@ export function PythonTestRun({
                 [alias]: event.target.value,
               }))
             }
-            className="mono w-full rounded-md border border-border bg-surface p-2 text-body text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="mono"
           />
-        </label>
+        </Field>
       ))}
       {parameters.map((parameter) => (
-        <label
+        <Field
           key={parameter.name}
-          className="flex flex-wrap items-center gap-2 text-label"
+          className="flex-row flex-wrap items-center gap-2"
+          label={
+            <span className="mono block w-[150px] truncate font-normal">
+              {parameter.name}
+            </span>
+          }
         >
-          <span className="mono w-[150px] truncate">{parameter.name}</span>
           <Input
-            className="h-8 w-[200px] text-xs"
+            className="h-8 w-[200px] text-caption"
             aria-label={t('data.pythonEditor.ariaTestValue', {
               label,
               name: parameter.name,
@@ -674,7 +675,7 @@ export function PythonTestRun({
               }))
             }
           />
-        </label>
+        </Field>
       ))}
       <div className="flex items-center gap-2">
         <Button

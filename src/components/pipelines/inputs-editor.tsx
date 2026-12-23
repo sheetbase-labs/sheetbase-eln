@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { t } from '#/copy'
 import { Button } from '#/components/ui/button'
 import { IconButton } from '#/components/ui/icon-button'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { INPUT_NAME_RE, MAX_INPUTS } from '#/lib/pipelines/config'
 import type { PipelineInput } from '#/lib/pipelines/config'
 import { useEditorRows } from './use-editor-rows'
@@ -13,6 +13,7 @@ import {
   useDatasetVersionChoices,
   useDatasetVersionFields,
 } from '#/components/pipelines/pipelines-data'
+import { Card } from '#/components/ui/card'
 
 export function InputsEditor({
   inputs,
@@ -89,10 +90,10 @@ function InputRow({
   const nameInvalid = input.name !== '' && !INPUT_NAME_RE.test(input.name)
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border-subtle p-3">
+    <Card tone="plain" className="flex flex-col gap-2 border-border-subtle">
       <div className="flex flex-wrap items-center gap-2">
         <Input
-          className="mono h-8 w-[200px] text-xs"
+          className="mono h-8 w-[200px] text-caption"
           aria-label={t('data.inputsEditor.ariaInputName', { n })}
           aria-invalid={nameInvalid || undefined}
           placeholder={t('data.inputsEditor.placeholderEGReadings')}
@@ -112,7 +113,7 @@ function InputRow({
         </span>
       ) : null}
       <Input
-        className="h-8 text-xs"
+        className="h-8 text-caption"
         aria-label={t('data.inputsEditor.ariaInputDescription', { n })}
         placeholder={t('data.inputsEditor.placeholderWhatDataGoesHere')}
         value={input.description ?? ''}
@@ -120,8 +121,7 @@ function InputRow({
           onPatch({ description: event.target.value || undefined })
         }
       />
-      <label className="flex flex-col gap-0.5 text-label text-fg-muted">
-        {t('data.inputsEditor.seeColumnsExampleDataset')}
+      <Field label={t('data.inputsEditor.seeColumnsExampleDataset')}>
         <SearchableSelect
           noun="dataset"
           size="sm"
@@ -146,9 +146,8 @@ function InputRow({
             </option>
           ))}
         </SearchableSelect>
-      </label>
-      <label className="flex flex-col gap-0.5 text-label text-fg-muted">
-        {t('data.inputsEditor.expectedDatasetSchema')}
+      </Field>
+      <Field label={t('data.inputsEditor.expectedDatasetSchema')}>
         <SearchableSelect
           noun="schema"
           size="sm"
@@ -164,14 +163,14 @@ function InputRow({
           ))}
         </SearchableSelect>
         <span>{t('data.inputsEditor.runDialogListsDataset')}</span>
-      </label>
+      </Field>
       <ExampleColumns
         example={example}
         input={input}
         n={n}
         onInsert={onInsert}
       />
-    </div>
+    </Card>
   )
 }
 
@@ -217,7 +216,7 @@ function ExampleColumns({
           key={field.key}
           size="sm"
           variant="quiet"
-          className="mono text-xs"
+          className="mono text-caption"
           title={t('data.inputsEditor.clickAddSql', {
             label: field.label,
             type: field.type,

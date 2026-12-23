@@ -255,7 +255,7 @@ function OutputMapping({
             {fieldList.map((field) => (
               <li key={field.key} className="flex flex-wrap items-center gap-2">
                 <span className="w-[200px] min-w-0">
-                  <span className="mono text-xs">{field.key}</span>
+                  <span className="mono text-caption">{field.key}</span>
                   {field.required ? <span aria-hidden="true"> *</span> : null}
                   <span className="block text-caption text-fg-muted">
                     {field.label} · {field.type}
@@ -265,7 +265,7 @@ function OutputMapping({
                   ←
                 </span>
                 <Input
-                  className="mono h-8 w-[200px] text-xs"
+                  className="mono h-8 w-[200px] text-caption"
                   list="pipeline-result-columns"
                   aria-label={t('data.outputEditor.ariaResultColumn', {
                     key: field.key,

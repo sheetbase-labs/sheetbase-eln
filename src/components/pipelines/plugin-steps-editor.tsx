@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { Checkbox } from '#/components/ui/checkbox'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { t } from '#/copy'
@@ -71,13 +71,11 @@ function TableArgumentField({
 
 function BoolArgumentField({ input, value, onChange }: ArgumentFieldProps) {
   return (
-    <label className="flex items-center gap-2 text-body text-fg">
-      <Checkbox
-        checked={value === true}
-        onCheckedChange={(next) => onChange(next === true)}
-      />
-      {fieldCaption(input)}
-    </label>
+    <ChoiceCheckbox
+      title={fieldCaption(input)}
+      checked={value === true}
+      onCheckedChange={(next) => onChange(next === true)}
+    />
   )
 }
 
@@ -122,7 +120,7 @@ function ScalarArgumentField({
         ) : null}
         {mode === 'row' ? (
           <Input
-            className="mono text-xs"
+            className="mono text-caption"
             aria-label={t('data.stepList.rowColumn', { name: caption })}
             value={ref?.slice('row.'.length) ?? ''}
             onChange={(event) =>

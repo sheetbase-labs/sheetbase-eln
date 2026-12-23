@@ -362,6 +362,16 @@ test('CURVE-02 a notebook with a fitted curve is submitted, read and approved', 
     await reviewer.getByLabel(/Type your name/).fill(signer.user.name)
     await signing.getByRole('button', { name: 'Sign', exact: true }).click()
     await expect.poll(() => submissionState(id)).toBe('approved')
+
+    // The notebook itself, now submitted and signed, shows the stored numbers
+    // the reviewer signed, not a fresh fit.
+    await open(page, `/experiments/${id}/notebook`)
+    await expect(page.getByText(/Numbers recorded at submission/)).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(
+      page.getByText('y = 212.684·x / (0.0641213 + x)').first(),
+    ).toBeVisible()
   } finally {
     await signer.close()
   }

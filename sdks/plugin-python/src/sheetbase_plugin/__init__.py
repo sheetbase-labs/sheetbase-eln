@@ -23,7 +23,7 @@ __version__ = "0.1.0"
 
 from typing import Any, Optional
 
-__all__ = ["HostError", "PluginError", "__version__", "host_call", "host_calls"]
+__all__ = ["HostError", "PluginError", "__version__", "host_call", "host_calls", "store"]
 
 
 class PluginError(Exception):

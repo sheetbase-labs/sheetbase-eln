@@ -496,12 +496,27 @@ def _event_hooks(title):
         "events": ["sample.released"],
         "run": "reactions:remind",
     }
-    code = '''def remind(input):
-    """An event reaction answers with notes for the Inbox, a summary, flags, sign-offs or changes."""
+    code = '''from sheetbase_plugin import store
+
+
+def remind(input):
+    """An event reaction answers with notes for the Inbox, a summary, flags, sign-offs or changes.
+
+    It can also keep data in the plugin's own store (answer ``store``) and ask
+    Sheetbase to make a change as the person who set it off (answer ``acts``).
+    A change goes through the workspace's agent permissions: it may run now,
+    wait in that person's Inbox, or be refused. For example:
+
+        return {"acts": [store.act("log-release", "create_record_link", p_from=..., p_to=...)]}
+
+    It can read, not change, with host_call: ``store.get("seen", 0)`` reads this
+    plugin's store. Give each act its own key so a retry never repeats it.
+    """
     return {
         "notes": [
             {"title": "A sample was released", "body": "Add it to the freezer log if it left cold storage."}
-        ]
+        ],
+        "store": [store.keep("last-event", {"event": input["event"]["name"]})],
     }
 '''
     return entry, {"reactions.py": code}, {}

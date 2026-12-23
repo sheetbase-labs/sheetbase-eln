@@ -1075,7 +1075,7 @@
         },
         "event-hooks": {
           "type": "array",
-          "description": "Reacts to an event with notes, summaries, flags or changes.",
+          "description": "Reacts to an event with notes, summaries, flags, changes, stored data or app actions.",
           "maxItems": 1000,
           "items": {
             "type": "object",

@@ -1,0 +1,44 @@
+{
+  "id": "acme.release-follow-up",
+  "name": "Release follow-up",
+  "version": "1.0.0",
+  "description": "When a sample is released, adds a task to the planner to log it, and counts releases in the plugin's own store.",
+  "author": "Acme Bio",
+  "permissions": ["lab:write"],
+  "provides": {
+    "event-hooks": [
+      {
+        "id": "follow-up",
+        "title": "Add a planner task when a sample is released",
+        "description": "Adds a task to log the release as the person who released the sample, under the agent permissions, and keeps a running count in the plugin's store.",
+        "events": ["sample.released"],
+        "run": "follow:on_release"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "point": "event-hooks",
+      "id": "follow-up",
+      "input": {
+        "event": {
+          "name": "sample.released",
+          "entityType": "sample",
+          "entityId": "00000000-0000-4000-8000-000000000001",
+          "data": {}
+        }
+      },
+      "host": { "sheetbase.store.get": { "value": 4, "version": 4 } },
+      "expect": {
+        "acts": [
+          {
+            "key": "log-release",
+            "action": "create_study_task",
+            "arguments": { "p_title": "Log release number 5 in the freezer log" }
+          }
+        ],
+        "store": [{ "key": "releases", "value": 5 }]
+      }
+    }
+  ]
+}

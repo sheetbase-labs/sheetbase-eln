@@ -9,6 +9,7 @@ import {
 } from '#/lib/pre-sign-review'
 import { isCanonicalSheetBlock, sheetBlockInstanceId } from '#/lib/sheet-block'
 import { fetchSheetInstance } from '#/lib/sheet-instance-data'
+import { readSheetInstanceCalculationResults } from '#/lib/sheet-local-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 
 export interface SheetWarningItem {
@@ -36,6 +37,61 @@ export function useSheetWarningItems(
       staleTime: 0,
       retry: false,
     })),
+  })
+
+  // A plain sheet calculates from its own rows. A calculated column with no
+  // value in some of them is worth a look before the reviewer sees it.
+  const calculationReads = useQueries({
+    queries: sheetIds.map((instanceId, index) => {
+      const instance = sheetStates[index]?.data
+
+      const calculations = (instance?.state.instanceCalculations ?? []).filter(
+        (calculation) => calculation.lifecycle === 'active',
+      )
+
+      const rowKeys = Object.keys(instance?.state.localValues ?? {})
+        .filter((key) => !key.startsWith('sb-row-v1:'))
+        .slice(0, 200)
+
+      return {
+        queryKey: [
+          'ui-port',
+          'submit-sheet-calculations',
+          instanceId,
+          instance?.revision,
+        ],
+        enabled:
+          !!instance &&
+          !instance.sourceDefinitionVersionId &&
+          calculations.length > 0 &&
+          rowKeys.length > 0,
+        queryFn: async () => {
+          const read = await readSheetInstanceCalculationResults(
+            instanceId,
+            rowKeys,
+          )
+
+          return calculations.flatMap((calculation) => ({
+            id: calculation.id,
+            label: calculation.label,
+            blank: rowKeys.filter((rowKey) => {
+              const result = read.results.find(
+                (item) =>
+                  item.rowKey === rowKey &&
+                  item.calculationId === calculation.id,
+              )
+
+              return (
+                result?.calculatedValue === undefined ||
+                result.calculatedValue === null
+              )
+            }).length,
+          }))
+        },
+        staleTime: 0,
+        retry: false,
+      }
+    }),
   })
 
   const sheetWarningItems: SheetWarningItem[] = sheetIds.flatMap(
@@ -71,8 +127,21 @@ export function useSheetWarningItems(
           blocking: false,
         }))
 
+      const blankCalculations = (calculationReads[index]?.data ?? [])
+        .filter((calculation) => calculation.blank > 0)
+        .map((calculation) => ({
+          id: `blank-calculation:${instanceId}:${calculation.id}`,
+          label: t('notebook.submitNotebookDialog.calculationBlank', {
+            sheet: where,
+            label: calculation.label,
+            count: calculation.blank,
+          }),
+          detail: t('notebook.submitNotebookDialog.calculationBlankDetail'),
+          blocking: false,
+        }))
+
       return noUnit.length === 0
-        ? others
+        ? [...blankCalculations, ...others]
         : [
             {
               id: `units:${instanceId}`,
@@ -85,6 +154,7 @@ export function useSheetWarningItems(
               }),
               blocking: false,
             },
+            ...blankCalculations,
             ...others,
           ]
     },

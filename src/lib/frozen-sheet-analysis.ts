@@ -1,6 +1,10 @@
 import { runAnalysis } from './analysis-definition'
 import type { AnalysisDefinition } from './analysis-definition'
-import { sheetChartColumns, sheetChartRows } from './chart-sheet-source'
+import {
+  sheetChartColumns,
+  sheetChartRows,
+  sheetLimitNotes,
+} from './chart-sheet-source'
 import { safeParseSheetInstanceState } from './sheet-instance'
 import type { FrozenSheetEvidence } from './sheet-evidence'
 
@@ -33,6 +37,7 @@ export function runFrozenSheetAnalysis(
   return {
     columns,
     rows,
+    limits: sheetLimitNotes(sheet),
     executed: runAnalysis(definition, columns, rows),
   }
 }

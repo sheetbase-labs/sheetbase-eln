@@ -98,6 +98,7 @@ import { CHART_SPEC_VERSION } from '#/lib/chart-spec'
 import type { ChartBlockPayload, ChartSpec } from '#/lib/chart-spec'
 import { PluginBlockView } from '#/components/extensions/plugin-block'
 import { analysisBlockParts, runAnalysis } from '#/lib/analysis-definition'
+import type { LimitNote } from '#/lib/censored-value'
 import type {
   AnalysisBlockDefinition,
   AnalysisDefinition,
@@ -2315,6 +2316,7 @@ function LiveAnalysisExecution({
         statistic={parts.statistic}
         rows={resolvedQuery.data?.rows ?? []}
         columns={resolvedQuery.data?.source.columns ?? []}
+        limits={resolvedQuery.data?.limits}
         executed={executed}
       />
       {provenance ? (
@@ -2330,12 +2332,14 @@ function AnalysisExecutionResult({
   statistic,
   rows,
   columns,
+  limits,
   executed,
 }: {
   error: Error | null
   statistic: AnalysisDefinition | null
   rows: readonly DatasetRowInput[]
   columns: readonly ColumnLabel[]
+  limits: readonly LimitNote[] | undefined
   executed: ReturnType<typeof runAnalysis> | null
 }) {
   if (error)
@@ -2354,6 +2358,7 @@ function AnalysisExecutionResult({
         result={executed.result}
         rows={rows}
         columns={columns}
+        limits={limits}
       />
     )
 

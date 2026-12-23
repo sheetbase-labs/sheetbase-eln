@@ -92,15 +92,17 @@ export function PromptBox({
     files.onAdd(pasted)
   }
 
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    if (canSend) onSubmit()
+  }
+
   return (
     <Card
       render={
         <form
-          onSubmit={(event) => {
-            event.preventDefault()
-
-            if (canSend) onSubmit()
-          }}
+          onSubmit={submit}
           onDragOver={onDragOver}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}

@@ -28,7 +28,7 @@ function handleRow(
 ): [React.ReactNode, React.ReactNode] {
   return [
     label,
-    <div className="flex items-center gap-2">
+    <div key="value" className="flex items-center gap-2">
       <code
         className="mono min-w-0 flex-1 truncate text-caption font-normal"
         title={value}

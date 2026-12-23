@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
+import { SharedListWorkspace } from '#/components/models/shared-list-workspace'
 import { SharedListSelect } from '#/components/models/shared-list-select'
 import { RecordModelChoices } from '#/components/models/record-model-choices'
 import { SettingsHeader } from '#/components/settings/settings-page'
@@ -211,18 +212,19 @@ function ColumnListDemo({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="flex w-96 flex-col gap-3">
-        <SharedListSelect
-          listId={listId}
-          options={
-            listId ? [{ id: 't1', label: 'Human', lifecycle: 'active' }] : []
-          }
-          allowOwn={allowOwn}
-          workspaceId="ws"
-          client={clientWith(LISTS)}
-          onPick={(list) => setListId(list?.id ?? null)}
-        />
-      </div>
+      <SharedListWorkspace value="ws">
+        <div className="flex w-96 flex-col gap-3">
+          <SharedListSelect
+            listId={listId}
+            options={
+              listId ? [{ id: 't1', label: 'Human', lifecycle: 'active' }] : []
+            }
+            allowOwn={allowOwn}
+            client={clientWith(LISTS)}
+            onPick={(list) => setListId(list?.id ?? null)}
+          />
+        </div>
+      </SharedListWorkspace>
     </QueryClientProvider>
   )
 }

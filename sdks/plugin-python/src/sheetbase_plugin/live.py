@@ -135,9 +135,25 @@ def _warnings(plugin):
         notes.append(f"may reach the network: {', '.join(python['network'])}")
     if python.get("requirements"):
         notes.append(f"installs packages: {', '.join(python['requirements'])}")
+    remote = plugin.get("remote")
+    if remote:
+        notes.append(f"runs at {remote['url']}; an administrator approves that address")
+        if remote.get("private"):
+            notes.append("that address is on a private network: an administrator has to allow it in Settings › Workspace › Plugins › Address settings, or use an https address that is reachable from Sheetbase")
     if plugin.get("permissions"):
         notes.append(f"asks for permissions: {', '.join(plugin['permissions'])}")
     return notes
+
+
+def key_lines(answer):
+    """What to tell the developer about a new signing key. It is shown once and is never kept in the clear."""
+    secret = answer.get("remoteSecret")
+    if not secret:
+        return []
+    return [
+        f"signing key (shown once): {secret}",
+        "Give it to your service as SHEETBASE_PLUGIN_SECRET so it can check requests came from Sheetbase.",
+    ]
 
 
 def send_dev(base, token, files):
@@ -220,6 +236,8 @@ def watch(folder, base, token, once=False, interval=0.5, poll=2.0, out=print, ro
                         out(f"    {line}")
                     for line in _warnings(plugin):
                         out(f"    note: {line}")
+                    for line in key_lines(answer):
+                        out(f"    {line}")
                     expires = (answer.get("link") or {}).get("expiresAt")
                     if expires:
                         out(f"    the live link switches itself off at {expires}")

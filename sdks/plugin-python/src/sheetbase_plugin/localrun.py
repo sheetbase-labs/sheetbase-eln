@@ -19,7 +19,8 @@ uses, and the answer is checked with the same rules Sheetbase applies
 import json
 import os
 
-from . import answers, host
+from . import answers
+from . import host as _python_host
 from .package import read_folder
 from .values import ValueProblem, check_values
 
@@ -47,6 +48,18 @@ ALIASES = {
 }
 
 MAX_ROUNDS = 20
+
+
+class _Host:
+    """``host.call_*`` runs the plugin's Python here, or posts to its address when it has one."""
+
+    target = _python_host
+
+    def __getattr__(self, name):
+        return getattr(self.target, name)
+
+
+host = _Host()
 
 
 class Fail(Exception):
@@ -479,12 +492,37 @@ def normalise(example):
     return point_name(example.get("point", "")), example.get("id")
 
 
-def run_example(files, example, folder=None):
+def _target(manifest, folder, remote):
+    """Where a plugin's functions run: its address (a plugin with ``remote``), or this process."""
+    if "remote" not in manifest:
+        return _python_host
+    if remote is not None:
+        return remote
+    from . import remote as wire
+
+    secret = wire.find_secret(folder)
+    if not secret:
+        raise Fail(
+            "This plugin runs at an address. Give the key the service was started with: "
+            f"set {wire.SECRET_VARIABLE} (or --secret), or put it in .env in the plugin folder."
+        )
+    url = os.environ.get(wire.URL_VARIABLE) or manifest["remote"]["url"]
+
+    return wire.RemoteHost(url, secret, manifest.get("id", "local"))
+
+
+def run_example(files, example, folder=None, remote=None):
     """Run one example. Returns ``{label, point, id, result, problems, calls, notes, ok}``."""
     point, ident = normalise(example)
     label = f"{point} {ident}"
     out = {"label": label, "point": point, "id": ident, "result": None, "problems": [], "calls": [], "notes": []}
     manifest = _manifest(files)
+    try:
+        host.target = _target(manifest, folder, remote)
+    except Fail as error:
+        out["problems"].append(str(error))
+        out["ok"] = False
+        return out
     ctx = {"example": example, "calls": out["calls"], "problems": out["problems"], "notes": out["notes"], "folder": folder}
     try:
         if not runs_locally(point):
@@ -525,6 +563,12 @@ def run_example(files, example, folder=None):
         out["problems"].append(str(error))
     except Exception as error:  # the plugin's own refusal or crash
         from . import HostError, PluginError
+        from .remote import RemoteError
+
+        if isinstance(error, RemoteError):
+            out["problems"].append(str(error))
+            out["ok"] = False
+            return out
 
         kind = "refused" if isinstance(error, PluginError) and not isinstance(error, HostError) else (
             "was refused by the app" if isinstance(error, HostError) else f"crashed ({type(error).__name__})"
@@ -548,8 +592,8 @@ def examples_of(manifest):
     return manifest.get("examples", []) or []
 
 
-def run_all(files, folder=None):
-    return [run_example(files, example, folder) for example in examples_of(_manifest(files))]
+def run_all(files, folder=None, remote=None):
+    return [run_example(files, example, folder, remote) for example in examples_of(_manifest(files))]
 
 
 def coverage(files):

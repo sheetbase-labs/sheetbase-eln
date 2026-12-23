@@ -35,7 +35,7 @@ export function StudyResults({ studyId }: { studyId: string }) {
             }),
           })}
         >
-          <ul className="m-0 flex max-w-3xl list-none flex-col divide-y divide-border p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
             {experiments.map((experiment) => (
               <li
                 key={experiment.experimentId}

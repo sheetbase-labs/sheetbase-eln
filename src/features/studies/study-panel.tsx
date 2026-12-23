@@ -144,7 +144,7 @@ function StudyProjects({
   const taken = new Set(rows.map((row) => row.projectId))
 
   return (
-    <section className="flex max-w-3xl flex-col gap-2">
+    <section className="flex flex-col gap-2">
       <h2 className="text-section">{t('studies.panel.projects')}</h2>
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
@@ -221,7 +221,7 @@ function StudyExperiments({
   const rows = linked.data ?? []
 
   return (
-    <section className="flex max-w-3xl flex-col gap-2">
+    <section className="flex flex-col gap-2">
       <h2 className="text-section">{t('studies.panel.experiments')}</h2>
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
@@ -289,7 +289,7 @@ function StudyPlan({ study, editable }: { study: Study; editable: boolean }) {
   const rows = snapshots.data ?? []
 
   return (
-    <section className="flex max-w-3xl flex-col gap-2">
+    <section className="flex flex-col gap-2">
       <h2 className="text-section">{t('studies.panel.plan')}</h2>
       <p className="text-body text-fg-muted">
         {t('studies.panel.planVersion', { version: study.planVersion })}

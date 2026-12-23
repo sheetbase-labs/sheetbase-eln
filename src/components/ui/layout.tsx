@@ -590,7 +590,7 @@ export function Section({
         ) : null}
       </div>
       {description ? (
-        <p className="-mt-1 max-w-[72ch] text-label text-fg-muted text-pretty">
+        <p className="-mt-1 text-label text-fg-muted text-pretty">
           <HelpText>{description}</HelpText>
         </p>
       ) : null}
@@ -645,7 +645,6 @@ function SettingsSection({
           <p
             className={cn(
               'text-label leading-[18px] text-fg-muted text-pretty',
-              wide && 'max-w-[72ch]',
             )}
           >
             <HelpText>{description}</HelpText>

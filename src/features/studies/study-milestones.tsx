@@ -305,7 +305,7 @@ function MilestoneDetails({
       aria-label={t('projects.projectMilestones.details', {
         title: selected.title,
       })}
-      className="flex max-w-xl flex-col gap-4 border-t border-border pt-4"
+      className="flex flex-col gap-4 border-t border-border pt-4"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Status tone={status.tone}>{status.label}</Status>

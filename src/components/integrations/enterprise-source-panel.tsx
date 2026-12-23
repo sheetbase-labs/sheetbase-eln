@@ -534,7 +534,7 @@ function S3SourcePanel({
         'settings.integrations.enterpriseSourcePanel.sourceObjectStorage',
       )}
     >
-      <p className="m-0 max-w-3xl text-body text-fg-muted">
+      <p className="m-0 text-body text-fg-muted">
         {t('settings.integrations.enterpriseSourcePanel.browseFilesConfigured')}
       </p>
 
@@ -714,7 +714,7 @@ function PostgresSourcePanel({
         'settings.integrations.enterpriseSourcePanel.sourceExternalDatabase',
       )}
     >
-      <p className="m-0 max-w-3xl text-body text-fg-muted">
+      <p className="m-0 text-body text-fg-muted">
         {t('settings.integrations.enterpriseSourcePanel.browseTablesViews')}
       </p>
 

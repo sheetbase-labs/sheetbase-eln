@@ -502,7 +502,7 @@ export function ExperimentOverview({
             submission after the report. */}
         <Section title={t('projects.overview.objective.title')}>
           {objective ? (
-            <p className="m-0 max-w-[68ch] whitespace-pre-line text-prose text-pretty">
+            <p className="m-0 whitespace-pre-line text-prose text-pretty">
               {objective}
             </p>
           ) : (
@@ -1027,9 +1027,7 @@ function renderConclusionSection({
       }
     >
       {decisionNotes ? (
-        <p className="m-0 max-w-[68ch] text-prose text-pretty">
-          {decisionNotes}
-        </p>
+        <p className="m-0 text-prose text-pretty">{decisionNotes}</p>
       ) : null}
       {conclusions.length ? (
         <div className="flex flex-col gap-4" data-key-results>

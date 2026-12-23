@@ -345,6 +345,15 @@ def _run_sameness(files, item, input_, ctx):
     return out, answers.sameness_answer(out)
 
 
+def _reads_only(ctx):
+    """A reaction reads with host_call; it changes things by answering with acts or store."""
+    for call in ctx["calls"]:
+        if call["call"] in ("sheetbase.store.set", "sheetbase.store.delete"):
+            ctx["problems"].append(
+                f"A reaction cannot call {call['call']}; keep data by answering with store (store.keep / store.forget)."
+            )
+
+
 def _run_event_hook(files, item, input_, ctx):
     event = input_.get("event")
     if not isinstance(event, dict) or "name" not in event:
@@ -352,6 +361,7 @@ def _run_event_hook(files, item, input_, ctx):
     if event["name"] not in item["events"]:
         raise Fail(f"This reaction is set up for {', '.join(item['events'])}, not {event['name']}.")
     out = _operation(item["run"], {"event": event, "record": input_.get("record")}, ctx["example"], ctx["calls"], ctx["problems"])
+    _reads_only(ctx)
     return out, answers.after_answer(out)
 
 
@@ -363,6 +373,7 @@ def _run_record_hook(files, item, input_, ctx):
         raise Fail("A record hook example needs input.record: {id, kind, title, status, tags, properties, custom_fields}.")
     sent = {"previous": None, "changed": [], "changes": {}, **input_, "timing": item["timing"]}
     out = _operation(item["run"], sent, ctx["example"], ctx["calls"], ctx["problems"])
+    _reads_only(ctx)
     check = answers.before_answer if item["timing"] == "before" else answers.after_answer
     return out, check(out)
 

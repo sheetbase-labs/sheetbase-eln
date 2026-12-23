@@ -127,7 +127,7 @@ def before_answer(answer):
 def after_answer(answer):
     """After a save or an event a hook can leave notes, flags, index entries, sign-offs and changes."""
     problems = []
-    allowed = ("notes", "summary", "index", "flags", "clear", "sign_off", "changes")
+    allowed = ("notes", "summary", "index", "flags", "clear", "sign_off", "changes", "acts", "store")
     if not _strict(answer, allowed, "The hook's answer", problems):
         return problems
     if "summary" in answer and not isinstance(answer["summary"], str):
@@ -176,6 +176,37 @@ def after_answer(answer):
             if "record" in change and not (isinstance(change["record"], str) and UUID.match(change["record"])):
                 problems.append(f"{where}.record must be a record id")
             _fill(change["set"], f"{where}.set", problems)
+    acts = answer.get("acts")
+    if acts is not None:
+        if not isinstance(acts, list) or len(acts) > 10:
+            problems.append("acts is a list of at most 10")
+        else:
+            seen = set()
+            for i, act in enumerate(acts):
+                where = f"acts[{i}]"
+                if _strict(act, ("key", "action", "arguments"), where, problems, ("key", "action")):
+                    if not (isinstance(act["key"], str) and FLAG_KEY.match(act["key"])):
+                        problems.append(f"{where}.key must look like create-sample")
+                    elif act["key"] in seen:
+                        problems.append(f"{where}.key is used twice; each act needs its own key")
+                    else:
+                        seen.add(act["key"])
+                    if not (isinstance(act["action"], str) and re.match(r"^[a-z][a-z0-9_]{1,80}$", act["action"])):
+                        problems.append(f"{where}.action must be an app action such as create_sample")
+                    if "arguments" in act and not isinstance(act["arguments"], dict):
+                        problems.append(f"{where}.arguments should be an object")
+    store = answer.get("store")
+    if store is not None:
+        if not isinstance(store, list) or len(store) > 10:
+            problems.append("store is a list of at most 10")
+        else:
+            for i, entry in enumerate(store):
+                where = f"store[{i}]"
+                if _strict(entry, ("key", "value", "remove"), where, problems, ("key",)):
+                    if not (isinstance(entry["key"], str) and re.match(r"^[A-Za-z0-9_.:/-]{1,200}$", entry["key"])):
+                        problems.append(f"{where}.key must be 1-200 letters, digits or _ . : / -")
+                    if ("value" in entry) == ("remove" in entry):
+                        problems.append(f"{where} needs a value or remove: true, not both")
     return problems
 
 

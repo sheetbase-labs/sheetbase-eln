@@ -265,6 +265,8 @@ export const CARD_ACTIONS = {
   'sheetbase.workspace.add_starter_tables': 'add the starter tables',
   'sheetbase.workspace.join_domains': 'set which email domains can join',
   'sheetbase.workspace.regulated_lab': 'switch regulated lab settings',
+  'sheetbase.workspace.project_choices':
+    'change the modality and stage choices for projects',
   'sheetbase.client.create': 'create a client',
   'sheetbase.client.share_record': 'share a record with a client',
   'sheetbase.client.unshare_record': 'stop sharing a record with a client',

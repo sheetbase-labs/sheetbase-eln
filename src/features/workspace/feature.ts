@@ -15,7 +15,7 @@ export const feature = defineFeature({
   agentArea: {
     area: 'Workspace set-up',
     match:
-      /workspace_setup|starter_structures|join_domains|regulated_lab|cell_conflict/,
+      /workspace_setup|starter_structures|join_domains|regulated_lab|project_choices|cell_conflict/,
     beforeCore: true,
   },
   assistantReadTools: WORKSPACE_READ_TOOL_NAMES,

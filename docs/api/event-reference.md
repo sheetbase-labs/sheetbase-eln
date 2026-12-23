@@ -6,7 +6,7 @@ name. Generated from the event catalogue
 [Event catalogue](event-catalogue.md) explains the envelope, ordering and
 versioning, and what each family means.
 
-407 events, 403 of them deliverable to a webhook.
+408 events, 404 of them deliverable to a webhook.
 
 **Delivered to.** `webhook` events can be subscribed to when you set up a
 webhook (by the name below, or by its wire alias). `stream` events come over
@@ -775,6 +775,7 @@ names are reserved or not surfaced outside the app yet.
 | `workspace.invitation.deleted`      |            | stable      | webhook, stream, pipeline | Workspace invitation deleted      |
 | `workspace.invitation.updated`      |            | stable      | webhook, stream, pipeline | Workspace invitation updated      |
 | `workspace.join_domains.changed`    |            | stable      | webhook, stream, pipeline | Join domains change               |
+| `workspace.project_choices.changed` |            | stable      | webhook, stream, pipeline | Project choices change            |
 | `workspace.regulated_lab.changed`   |            | stable      | webhook, stream, pipeline | Regulated-lab rules are switched  |
 | `workspace.renamed`                 |            | stable      | webhook, stream, pipeline | Workspace renamed                 |
 | `workspace.scim_group.created`      |            | stable      | webhook, stream           | Workspace scim group created      |

@@ -23,8 +23,8 @@ rest of the lab (see [lab-api.md](lab-api.md) for scopes and how tokens work).
   are `quarantine_file`, `restore_file`, `rename_file` and `delete_file`.
 - Accepting an invitation stays with the invited person, in the app.
 - Webhook events: `workspace.setup.completed`,
-  `workspace.join_domains.changed` and `workspace.regulated_lab.changed`.
-  All three can start a pipeline. See [event-catalogue.md](event-catalogue.md).
+  `workspace.join_domains.changed`, `workspace.regulated_lab.changed` and `workspace.project_choices.changed`.
+  All four can start a pipeline. See [event-catalogue.md](event-catalogue.md).
 
 ## Tables
 
@@ -84,6 +84,18 @@ Scope: `lab:write`.
 | ------------------ | ---- | ------------------ |
 | `p_workspace_id` * | uuid | Your workspace id. |
 | `p_regulated` *    | bool | On or off.         |
+
+### `update_project_choices`
+
+Change the modality and stage choices projects offer. The lists a project picks its modality and stage from, each up to 40 choices of 1 to 60 characters. Leave a list out to keep it; an empty list goes back to the default. Needs to manage General settings. Returns the settings. Sends `workspace.project_choices.changed`.
+
+Scope: `lab:write`.
+
+| Argument           | Type   |                       |
+| ------------------ | ------ | --------------------- |
+| `p_workspace_id` * | uuid   | Your workspace id.    |
+| `p_modalities`     | text[] | The modality choices. |
+| `p_stages`         | text[] | The stage choices.    |
 
 ### `list_capabilities`
 

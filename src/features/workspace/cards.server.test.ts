@@ -63,7 +63,7 @@ describe('workspace cards', () => {
     )
 
     expect([...defs].sort()).toEqual([...WORKSPACE_PROPOSE_TOOL_NAMES].sort())
-    expect(WORKSPACE_PROPOSE_TOOL_NAMES).toHaveLength(5)
+    expect(WORKSPACE_PROPOSE_TOOL_NAMES).toHaveLength(6)
 
     for (const name of WORKSPACE_PROPOSE_TOOL_NAMES)
       expect(isWorkspaceProposalTool(name)).toBe(true)
@@ -99,6 +99,56 @@ describe('workspace cards', () => {
       'sheetbase.workspace.regulated_lab',
       { ...base, regulated: true },
       context({ workspace_settings: [{ regulated_lab: true }] }),
+    )
+
+    expect(outcome.ok).toBe(false)
+  })
+
+  it('shows the project choices before and after, and runs the change through the ordinary call', async () => {
+    const outcome = await buildWorkspaceProposal(
+      'sheetbase.workspace.project_choices',
+      { ...base, stages: ['Plan', 'Run'] },
+      context({
+        workspace_settings: [
+          { project_choices: { modalities: [], stages: ['Old'] } },
+        ],
+      }),
+    )
+
+    expect(outcome).toMatchObject({
+      ok: true,
+      proposal: {
+        changes: [{ label: 'Stage', before: 'Old', after: 'Plan, Run' }],
+        action: {
+          kind: 'workspace.project_choices',
+          modalities: null,
+          stages: ['Plan', 'Run'],
+        },
+      },
+    })
+
+    const rpc = vi.fn().mockResolvedValue({})
+    const client: DataClient = { ...createDataClient(), rpc }
+
+    await runWorkspaceAction(client, {
+      kind: 'workspace.project_choices',
+      workspaceId: WS,
+      modalities: null,
+      stages: ['Plan', 'Run'],
+    })
+
+    expect(rpc).toHaveBeenCalledWith('update_project_choices', {
+      p_workspace_id: WS,
+      p_modalities: null,
+      p_stages: ['Plan', 'Run'],
+    })
+  })
+
+  it('wants modalities, stages or both for the project choices', async () => {
+    const outcome = await buildWorkspaceProposal(
+      'sheetbase.workspace.project_choices',
+      { ...base },
+      context({}),
     )
 
     expect(outcome.ok).toBe(false)

@@ -509,6 +509,7 @@ export const LAB_TABLES: LabTableIndex = {
       ['date_format', 'text', 0],
       ['number_format', 'text', 0],
       ['id_prefixes', 'json', 0],
+      ['project_choices', 'json', 0],
       ['publication_approval_required', 'bool', 0],
       ['require_change_reason', 'bool', 0],
       ['lock_on_sign', 'bool', 0],

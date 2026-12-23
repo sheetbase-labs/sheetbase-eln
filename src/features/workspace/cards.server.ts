@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import {
   JOIN_DOMAINS_TOOL,
+  PROJECT_CHOICES_TOOL,
   REGULATED_LAB_TOOL,
   RESOLVE_CONFLICT_TOOL,
   STARTER_TABLES_TOOL,
@@ -9,6 +10,7 @@ import {
   STUDY_ASSIGN_TOOL,
   WORKSPACE_PROPOSE_TOOL_NAMES,
   proposeJoinDomainsSchema,
+  proposeProjectChoicesSchema,
   proposeRegulatedLabSchema,
   proposeResolveConflictSchema,
   proposeStarterTablesSchema,
@@ -53,6 +55,11 @@ export function workspaceProposalDefs(): ProviderToolDef[] {
       REGULATED_LAB_TOOL,
       `Propose turning the regulated-lab rules on or off (such as approving parsers before regulated data uses them). For people who manage General settings. ${NOTE}`,
       proposeRegulatedLabSchema,
+    ),
+    toolDef(
+      PROJECT_CHOICES_TOOL,
+      `Propose new modality and stage choices for projects: the whole list for each one you change (leave a list out to keep it). Read the project_choices area first. For people who manage General settings. ${NOTE}`,
+      proposeProjectChoicesSchema,
     ),
     toolDef(
       RESOLVE_CONFLICT_TOOL,
@@ -205,6 +212,52 @@ export async function buildWorkspaceProposal(
           kind: 'workspace.regulated_lab',
           workspaceId,
           regulated: input.regulated,
+        },
+      })
+    }
+
+    case PROJECT_CHOICES_TOOL: {
+      const parsed = parse(proposeProjectChoicesSchema, args)
+
+      if (!parsed.ok) return fail(parsed.message)
+      const input = parsed.data
+
+      const rows = await client.list<{
+        project_choices: { modalities?: string[]; stages?: string[] } | null
+      }>('workspace_settings', '?select=project_choices&limit=1')
+
+      const current = rows[0]?.project_choices ?? {}
+      const show = (list: string[] | undefined) =>
+        list && list.length > 0 ? list.join(', ') : 'Default choices'
+
+      return card(name, input, {
+        target: 'Project choices',
+        deepLink: '/settings/workspace',
+        changes: [
+          ...(input.modalities
+            ? [
+                {
+                  label: 'Modality',
+                  before: show(current.modalities),
+                  after: show(input.modalities),
+                },
+              ]
+            : []),
+          ...(input.stages
+            ? [
+                {
+                  label: 'Stage',
+                  before: show(current.stages),
+                  after: show(input.stages),
+                },
+              ]
+            : []),
+        ],
+        action: {
+          kind: 'workspace.project_choices',
+          workspaceId,
+          modalities: input.modalities ?? null,
+          stages: input.stages ?? null,
         },
       })
     }

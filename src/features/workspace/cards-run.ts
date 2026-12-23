@@ -30,6 +30,14 @@ export async function runWorkspaceAction(
       })
 
       return { openHref: '/settings/workspace' }
+    case 'workspace.project_choices':
+      await client.rpc('update_project_choices', {
+        p_workspace_id: action.workspaceId,
+        p_modalities: action.modalities,
+        p_stages: action.stages,
+      })
+
+      return { openHref: '/settings/workspace' }
     case 'sheet.resolve_conflict':
       await client.rpc('resolve_cell_conflict', {
         p_conflict_id: action.conflictId,

@@ -46,6 +46,7 @@ function renderDialog(ui: ReactNode) {
     specLimitsEnabled: false,
     retentionEnabled: false,
     idPrefixes: {},
+    projectChoices: { modalities: [], stages: [] },
   } satisfies WorkspaceGeneral)
 
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)

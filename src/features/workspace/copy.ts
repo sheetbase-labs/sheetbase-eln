@@ -15,6 +15,11 @@ export const copy = {
       applying: 'Switching…',
       applied: 'Rules switched',
     },
+    saveProjectChoices: {
+      apply: 'Save choices',
+      applying: 'Saving…',
+      applied: 'Choices saved',
+    },
     resolveConflict: {
       apply: 'Keep this value',
       applying: 'Saving…',

@@ -22,7 +22,7 @@ import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { personOption } from '#/components/record-picker/entity-options'
 import { Select } from '#/components/ui/select'
 import { useCanManageProject } from '#/lib/project-permissions'
-import { modalities, stages } from '#/components/projects/options'
+import { useProjectChoices, withCurrent } from '#/lib/project-choices'
 import {
   projectDataClient,
   PROJECTS_KEY,
@@ -93,6 +93,7 @@ function sameProjectDraft(
 }
 
 function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
+  const { modalities, stages } = useProjectChoices()
   const { projectId } = Route.useParams()
   const { context } = Route.useRouteContext()
 
@@ -247,7 +248,7 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
                   onChange={(e) => setField('stage', e.target.value)}
                 >
                   <option value="">—</option>
-                  {stages.map((s) => (
+                  {withCurrent(stages, stage).map((s) => (
                     <option key={s} value={s}>
                       {s}
                     </option>
@@ -260,12 +261,7 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
                   onChange={(e) => setField('modality', e.target.value)}
                 >
                   <option value="">—</option>
-                  {[
-                    ...new Set([
-                      ...modalities,
-                      ...(modality ? [modality] : []),
-                    ]),
-                  ].map((value) => (
+                  {withCurrent(modalities, modality).map((value) => (
                     <option key={value} value={value}>
                       {value}
                     </option>

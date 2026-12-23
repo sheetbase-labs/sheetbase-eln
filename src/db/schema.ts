@@ -479,6 +479,10 @@ export const workspaceSettings = api.table(
       .notNull()
       .default(sql`'{}'::jsonb`),
 
+    projectChoices: jsonb('project_choices')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+
     requireChangeReason: boolean('require_change_reason')
       .notNull()
       .default(false),

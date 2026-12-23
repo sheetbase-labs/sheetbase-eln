@@ -9,6 +9,8 @@ import type { ToolArguments } from '../define.server'
 export const WORKSPACE_READ_AREAS = {
   join_domains:
     'The email domains whose people can join the workspace themselves, and the role they join as',
+  project_choices:
+    'The modality and stage choices a project offers (an empty list means the default choices)',
   capabilities:
     'What the person may do here, such as editing tables or managing pipelines',
   cell_conflicts:
@@ -82,6 +84,22 @@ export async function listWorkspaceArea(
       )
 
       return answer(rows, '/settings/workspace/members')
+    }
+
+    case 'project_choices': {
+      const rows = await client.list<{
+        project_choices: { modalities?: string[]; stages?: string[] }
+      }>('workspace_settings', '?select=project_choices&limit=1')
+
+      const current = rows[0]?.project_choices ?? {}
+
+      return answer(
+        [
+          { choice: 'modalities', values: current.modalities ?? [] },
+          { choice: 'stages', values: current.stages ?? [] },
+        ],
+        '/settings/workspace',
+      )
     }
 
     case 'capabilities': {

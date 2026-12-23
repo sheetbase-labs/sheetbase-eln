@@ -5,6 +5,11 @@ import { env } from '#/env.server'
 import { getAppSession } from '#/lib/auth'
 import { analysisResultsToRecord } from './frozen-sheet-analysis'
 import type { AnalysisResultToRecord } from './frozen-sheet-analysis'
+import { pinnedTargets } from './pinned-dataset-analysis'
+import type { PinnedRead, PinnedTarget } from './pinned-dataset-analysis'
+import { CHART_ROW_ID_KEY } from './visualisation-pipeline'
+import type { DatasetValueFlag } from './dataset-flags'
+import type { DatasetRowInput } from './dataset-product'
 import { sheetEvidenceFromRevisionRows } from './sheet-evidence'
 import type {
   FrozenSheetEvidence,
@@ -18,6 +23,8 @@ export interface FrozenRevisionForAnalysis {
   blocks: unknown[]
   evidence: FrozenSheetEvidence[]
   recordedBlockIds: string[]
+  /** Rows read for analyses pinned to a dataset version, by block id. */
+  pinned?: Map<string, PinnedRead>
 }
 
 export interface RevisionAnalysisResultsDeps {
@@ -35,11 +42,92 @@ export interface RevisionAnalysisResultsDeps {
 
 const blocksSchema = z.array(z.unknown()).catch([])
 
-async function load(
+const PAGE = 1000
+const ROW_CEILING = 100_000
+
+const rowPage = z.object({
+  totalCount: z.number(),
+  rows: z.array(
+    z.object({
+      rowId: z.string(),
+      values: z.record(z.string(), z.json()),
+    }),
+  ),
+})
+
+interface Reader {
+  query: (text: string, values: unknown[]) => Promise<{ rows: unknown[] }>
+}
+
+/** Reads the rows a dataset version pinned, as the person asking may see them. */
+async function readPinned(
+  client: Reader,
+  target: PinnedTarget,
+): Promise<PinnedRead> {
+  if (target.rowCount > ROW_CEILING)
+    return {
+      ok: false,
+      error: `The pinned dataset version holds more than ${ROW_CEILING} rows.`,
+    }
+
+  const rows: DatasetRowInput[] = []
+  let totalCount = 0
+
+  try {
+    do {
+      const page = rowPage.parse(
+        (
+          await client.query(
+            `SELECT api.query_dataset_version_rows($1,$2,$3) AS page`,
+            [target.datasetVersionId, PAGE, rows.length],
+          )
+        ).rows.map((row) => z.object({ page: z.unknown() }).parse(row).page)[0],
+      )
+
+      totalCount = page.totalCount
+
+      for (const row of page.rows)
+        rows.push({ ...row.values, [CHART_ROW_ID_KEY]: row.rowId })
+
+      if (page.rows.length === 0) break
+    } while (rows.length < totalCount)
+
+    const flags =
+      target.exclusionPolicy === 'exclude_bound_fields'
+        ? z
+            .array(z.custom<DatasetValueFlag>())
+            .parse(
+              (
+                await client.query(
+                  `SELECT api.analysis_dataset_version_flags($1) AS flags`,
+                  [target.datasetVersionId],
+                )
+              ).rows
+                .map((row) => z.object({ flags: z.unknown() }).parse(row).flags)
+                .at(0),
+            )
+        : []
+
+    return {
+      ok: true,
+      rows,
+      flags,
+      totalCount: rows.length === totalCount ? totalCount : -1,
+    }
+  } catch {
+    return {
+      ok: false,
+      error: 'The pinned dataset version could not be read.',
+    }
+  }
+}
+
+export async function loadFrozenRevision(
+  connectionString: string,
   actor: string,
   revisionId: string,
 ): Promise<FrozenRevisionForAnalysis | null> {
-  const client = new PooledClient({ connectionString: env.DATABASE_URL })
+  const client = new PooledClient({ connectionString })
   await client.connect()
 
   try {
@@ -96,12 +184,29 @@ async function load(
       [revisionId],
     )
 
+    const blocks = blocksSchema.parse(snapshot.canonical_snapshot.blocks)
+    const recordedBlockIds = recorded.rows.map((row) => row.block_id)
+    const pinned = new Map<string, PinnedRead>()
+
+    for (const target of pinnedTargets(blocks, new Set(recordedBlockIds))) {
+      await client.query('SAVEPOINT pinned_read')
+      const read = await readPinned(client, target)
+
+      await client.query(
+        read.ok
+          ? 'RELEASE SAVEPOINT pinned_read'
+          : 'ROLLBACK TO SAVEPOINT pinned_read',
+      )
+      pinned.set(target.blockId, read)
+    }
+
     await client.query('COMMIT')
 
     return {
-      blocks: blocksSchema.parse(snapshot.canonical_snapshot.blocks),
+      blocks,
       evidence: [...sheetEvidenceFromRevisionRows(evidence.rows).values()],
-      recordedBlockIds: recorded.rows.map((row) => row.block_id),
+      recordedBlockIds,
+      pinned,
     }
   } catch (error) {
     await client.query('ROLLBACK')
@@ -111,14 +216,13 @@ async function load(
   }
 }
 
-async function record(
+export async function recordAnalysisResults(
+  connectionString: string,
   actor: string,
   revisionId: string,
   results: AnalysisResultToRecord[],
 ): Promise<number> {
-  const client = new PooledClient({
-    connectionString: env.FORMULA_DATABASE_URL,
-  })
+  const client = new PooledClient({ connectionString })
 
   await client.connect()
 
@@ -151,8 +255,15 @@ export async function handleRevisionAnalysisResults(
   request: Request,
   deps: RevisionAnalysisResultsDeps = {
     getSession: getAppSession,
-    load,
-    record,
+    load: (actor, revisionId) =>
+      loadFrozenRevision(env.DATABASE_URL, actor, revisionId),
+    record: (actor, revisionId, results) =>
+      recordAnalysisResults(
+        env.FORMULA_DATABASE_URL,
+        actor,
+        revisionId,
+        results,
+      ),
   },
 ) {
   const session = await deps.getSession(request.headers)
@@ -183,6 +294,7 @@ export async function handleRevisionAnalysisResults(
       frozen.blocks,
       frozen.evidence,
       new Set(frozen.recordedBlockIds),
+      frozen.pinned,
     )
 
     const recorded =

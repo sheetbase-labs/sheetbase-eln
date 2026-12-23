@@ -9,7 +9,7 @@ import {
 } from './notebook-data'
 import { requestAnalysisRecording } from './analysis-results-record'
 import type { RecordedAnalysis } from './analysis-results-record'
-import { analysisResultsToRecord } from './frozen-sheet-analysis'
+import { blocksNeedingNumbers } from './frozen-sheet-analysis'
 import type { RevisionWire } from './notebook-data'
 import type { CanonicalRevisionEnvelope } from './revision-diff'
 import type { ReviewSubmissionWire } from './reviews'
@@ -123,9 +123,8 @@ export async function fetchRevisionRow(
 
   // The numbers are recorded at submission. A revision that has none yet, such
   // as one submitted before this existed, gets them the first time it is read.
-  const missing = analysisResultsToRecord(
+  const missing = blocksNeedingNumbers(
     snapshotBlocks(rows[0].canonical_snapshot),
-    frozenSheetEvidence,
     new Set(analysisResults.map((row) => row.block_id)),
   )
 

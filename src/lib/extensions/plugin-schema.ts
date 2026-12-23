@@ -503,6 +503,16 @@ const example: Schema = {
         id: { type: 'string' },
         input: {},
         expect: {},
+        expectProblems: {
+          type: 'boolean',
+          description:
+            'The example is meant to be refused: it passes when the plugin reports a problem.',
+        },
+        responses: {
+          type: 'array',
+          description:
+            'Fake answers from the outside service, for connectors, publishers and channels: { url, status, text or json }.',
+        },
         host: {
           type: 'object',
           description:

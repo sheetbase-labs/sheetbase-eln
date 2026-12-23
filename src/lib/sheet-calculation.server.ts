@@ -42,7 +42,8 @@ const requestSchema = z.strictObject({
 type Snapshot = {
   instanceId: string
   workspaceId: string
-  definitionVersionId: string
+  /** Null for a plain sheet made without a sheet layout. */
+  definitionVersionId: string | null
   revision: number
   state: z.infer<typeof sheetInstanceStateSchema>
   composition: Awaited<ReturnType<typeof fetchComposedSheetRows>>
@@ -119,17 +120,20 @@ function parameterField(
 
 function evaluateSheetSnapshot(snapshot: Snapshot): SnapshotEvaluation {
   const typedIn = snapshot.composition.identity.kind === 'local'
+  const pinned = snapshot.composition.definitionConfiguration
 
-  if (
-    !snapshot.composition.definitionConfiguration ||
-    (!typedIn && !snapshot.composition.boundProjection)
-  )
+  // A plain sheet has no layout to pin: its rows are the ones typed into it
+  // and its calculations are its own.
+  if (!typedIn && (!pinned || !snapshot.composition.boundProjection))
     throw new Error('Calculation requires a pinned composed Definition.')
   const flagIndex = snapshotFlagIndex(snapshot)
 
-  const configuration = parseSheetDefinitionConfiguration(
-    snapshot.composition.definitionConfiguration,
-  )
+  const configuration: Pick<
+    SheetDefinitionConfiguration,
+    'columns' | 'calculations' | 'parameters'
+  > = pinned
+    ? parseSheetDefinitionConfiguration(pinned)
+    : { columns: [], calculations: [], parameters: [] }
 
   const definitionColumns = new Map(
     configuration.columns.map((column) => [column.id, column]),
@@ -529,6 +533,28 @@ export interface SheetCalculationServerDeps {
   ) => Promise<SheetCalculationBatch>
 }
 
+function plainSheetComposition(input: {
+  instanceId: string
+  revision: number
+  offset: number
+  limit: number
+}): Snapshot['composition'] {
+  return {
+    instanceId: input.instanceId,
+    revision: input.revision,
+    offset: input.offset,
+    limit: input.limit,
+    hasMore: false,
+    localFieldIds: [],
+    identity: {
+      kind: 'local',
+      columnIds: [input.instanceId],
+      logicalTypes: ['text'],
+    },
+    rows: [],
+  }
+}
+
 async function loadSnapshot(
   actor: string,
   instanceId: string,
@@ -559,7 +585,7 @@ async function loadSnapshot(
       )
     ).rows.at(0)
 
-    if (!instance || !instance.source_definition_version_id)
+    if (!instance)
       throw Object.assign(
         new Error('Composed Sheet Instance is unavailable.'),
         {
@@ -574,6 +600,32 @@ async function loadSnapshot(
         role: 'authenticated',
       }),
     ])
+
+    if (!instance.source_definition_version_id) {
+      // A plain sheet is typed in: there are no source rows to compose, only
+      // the rows in its own state. The read below applies the same object
+      // access check the composed read does.
+      await client.query(
+        `SELECT api.read_sheet_instance_calculation_results($1,'[]'::jsonb)`,
+        [instanceId],
+      )
+      await client.query('COMMIT')
+
+      return {
+        instanceId,
+        workspaceId: instance.workspace_id,
+        definitionVersionId: null,
+        revision: Number(instance.revision),
+        state: sheetInstanceStateSchema.parse(instance.state),
+        composition: plainSheetComposition({
+          instanceId,
+          revision: Number(instance.revision),
+          offset,
+          limit,
+        }),
+        flags: [],
+      }
+    }
 
     const raw = (
       await client.query<{ result: unknown }>(

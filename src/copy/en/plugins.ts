@@ -210,6 +210,24 @@ export const plugins = {
     },
     runtime: {
       button: 'Python settings',
+      remoteButton: 'Address settings',
+      remoteTitle: 'Address settings for {name}',
+      remoteIntro:
+        'This plugin runs at an address you approved. You set how long a call may take and whether a private network address is allowed.',
+      address: 'Where it runs',
+      addressHint:
+        'Each call posts the data it is about to this address, signed. A slow or failing address stops that call only; after a few failures in a row Sheetbase skips it for half a minute.',
+      privateLabel: 'Allow an address on a private network',
+      privateHint:
+        'Off by default. Turn it on only for a service inside your own network that you trust: Sheetbase will then send it requests from where it runs.',
+      privateOn: 'Private network allowed for {name}',
+      privateOff: 'Private network refused for {name}',
+      signingKey: 'Signing key',
+      signingKeyHint:
+        'Sheetbase signs each request with it. Make a new one if it may have leaked; the service has to be given the new key.',
+      newKey: 'Make a new key',
+      newKeyShown: 'New key for {name}. It is shown once.',
+      newKeyFailed: 'The new key couldn’t be made.',
       title: 'Python settings for {name}',
       intro:
         'The packages this plugin installs, the hosts it may reach and how much one call may use. You set the limits; the plugin never changes them.',
@@ -312,6 +330,8 @@ export const plugins = {
       asks: 'What it asks for',
       asksCode:
         'Runs its own Python code in an isolated sandbox. It sees your data only as each call hands it over.',
+      asksCodeRemote:
+        'Its code runs outside Sheetbase, in a service you or its author host.',
       asksUi:
         'Draws its own screens in a sandboxed frame: no cookies, no network and no view of the rest of the page. It only sees what Sheetbase hands it.',
       asksPackages:
@@ -320,6 +340,16 @@ export const plugins = {
       asksNetwork:
         'Can reach these hosts, and nothing else outside Sheetbase: {hosts}.',
       asksNoNetwork: 'Cannot reach anything outside Sheetbase.',
+      asksRemote:
+        'Runs at {address}, not in Sheetbase. Each call sends that address the data the call is about (the rows, files or values a person gives the plugin, and the settings you give it, secrets included). Sheetbase signs every request with a key only you and that service hold.',
+      asksRemotePrivate:
+        'That address is on a private network. Sheetbase refuses it until you allow it in the plugin’s address settings.',
+      asksRemoteMoved:
+        'Updating to a different address makes a new signing key and refuses a private network again.',
+      keyTitle: 'Signing key for {name}',
+      keyIntro:
+        'Put this key in the service at {address} so it can check that a request came from Sheetbase. It is shown once: Sheetbase keeps only a sealed copy.',
+      keyDone: 'I have saved it',
       asksScopes: 'Declared access: {scopes}.',
       asksNothing: 'It reads nothing beyond what each call gives it.',
       adds: 'What it adds',

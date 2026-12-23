@@ -11,14 +11,18 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
+import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
+import { Secret } from '#/components/ui/secret'
 import { Status } from '#/components/ui/status'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
 import {
   pluginRuntimeQueryKey,
   reinstallPluginPackages,
+  rotateRemoteSecret,
   setPluginLimits,
+  setRemotePrivate,
 } from '#/lib/extensions/runtime-client'
 import {
   DEFAULT_PLUGIN_LIMITS,
@@ -106,8 +110,16 @@ export function PluginRuntimeDialog({
     >
       <DialogContent className="w-[min(720px,calc(100vw-32px))]">
         <DialogHeader
-          title={t('plugins.admin.runtime.title', { name })}
-          description={t('plugins.admin.runtime.intro')}
+          title={
+            info?.remote
+              ? t('plugins.admin.runtime.remoteTitle', { name })
+              : t('plugins.admin.runtime.title', { name })
+          }
+          description={
+            info?.remote
+              ? t('plugins.admin.runtime.remoteIntro')
+              : t('plugins.admin.runtime.intro')
+          }
         />
         {info ? (
           <RuntimeForm
@@ -153,134 +165,14 @@ function RuntimeForm({
     onError: () => toast.error(t('plugins.admin.couldNotChange')),
   })
 
-  const reinstall = useMutation({
-    mutationFn: () => reinstallPluginPackages(info.extensionId),
-    onSuccess: () => {
-      toast(t('plugins.admin.runtime.reinstalled', { name }))
-      void queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
-    },
-    onError: () => toast.error(t('plugins.admin.couldNotChange')),
-  })
-
-  const { environment } = info
-
-  const packageVersion = (requirement: string) => {
-    if (!environment.packages) return null
-    const base = /^[A-Za-z0-9._-]+/.exec(requirement)?.[0]
-
-    if (!base) return null
-    const key = base.toLowerCase().replace(/[-_.]+/g, '-')
-
-    return environment.packages[key] ?? null
-  }
-
   return (
     <>
       <DialogBody>
-        <section
-          aria-labelledby="runtime-packages"
-          className="flex flex-col gap-2"
-        >
-          <SectionHeading
-            as="h3"
-            level="small"
-            id="runtime-packages"
-            action={
-              info.requirements.length > 0 ? (
-                <Status tone={environmentTone[environment.state]}>
-                  {t(`plugins.admin.runtime.state.${environment.state}`)}
-                </Status>
-              ) : null
-            }
-          >
-            {t('plugins.admin.runtime.packages')}
-          </SectionHeading>
-          {info.requirements.length === 0 ? (
-            <p className="text-body text-fg-muted">
-              {t('plugins.admin.runtime.packagesNone')}
-            </p>
-          ) : (
-            <>
-              <ul className="flex flex-col gap-0.5 text-body text-fg">
-                {info.requirements.map((requirement) => {
-                  const version = packageVersion(requirement)
-
-                  return (
-                    <li key={requirement} className="flex flex-wrap gap-x-2">
-                      <span className="font-mono text-label">
-                        {requirement}
-                      </span>
-                      {version ? (
-                        <span className="text-caption text-fg-muted">
-                          {t('plugins.admin.runtime.installedAs', { version })}
-                        </span>
-                      ) : null}
-                    </li>
-                  )
-                })}
-              </ul>
-              {environment.state === 'failed' && environment.error ? (
-                <Notice tone="bad">
-                  <pre className="whitespace-pre-wrap font-mono text-label">
-                    {environment.error}
-                  </pre>
-                </Notice>
-              ) : (
-                <p className="text-caption text-fg-muted">
-                  {t('plugins.admin.runtime.packagesHint')}
-                </p>
-              )}
-              {environment.state === 'failed' ||
-              environment.state === 'unavailable' ? (
-                <div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={reinstall.isPending}
-                    onClick={() => reinstall.mutate()}
-                  >
-                    {reinstall.isPending
-                      ? t('plugins.admin.runtime.reinstalling')
-                      : t('plugins.admin.runtime.reinstall')}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          )}
-        </section>
-
-        <section
-          aria-labelledby="runtime-network"
-          className="flex flex-col gap-2"
-        >
-          <SectionHeading as="h3" level="small" id="runtime-network">
-            {t('plugins.admin.runtime.network')}
-          </SectionHeading>
-          {info.network.length === 0 ? (
-            <p className="text-body text-fg-muted">
-              {t('plugins.admin.runtime.networkNone')}
-            </p>
-          ) : (
-            <>
-              <ul className="flex flex-wrap gap-1.5">
-                {info.network.map((host) => (
-                  <Card
-                    key={host}
-                    render={<li />}
-                    padding="none"
-                    className="rounded-md border-border-subtle bg-surface-sunken px-1.5 py-0.5 font-mono text-label text-fg"
-                  >
-                    {host}
-                  </Card>
-                ))}
-              </ul>
-              <p className="text-caption text-fg-muted">
-                {t('plugins.admin.runtime.networkHint')}
-              </p>
-            </>
-          )}
-        </section>
+        {info.remote ? (
+          <RemoteSection name={name} info={info} remote={info.remote} />
+        ) : (
+          <SandboxSections name={name} info={info} />
+        )}
 
         <section
           aria-labelledby="runtime-limits"
@@ -354,6 +246,234 @@ function RuntimeForm({
             : t('plugins.admin.runtime.save')}
         </Button>
       </DialogFooter>
+    </>
+  )
+}
+
+function SandboxSections({
+  name,
+  info,
+}: {
+  name: string
+  info: PluginRuntimeInfo
+}) {
+  const queryClient = useQueryClient()
+
+  const reinstall = useMutation({
+    mutationFn: () => reinstallPluginPackages(info.extensionId),
+    onSuccess: () => {
+      toast(t('plugins.admin.runtime.reinstalled', { name }))
+      void queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
+    },
+    onError: () => toast.error(t('plugins.admin.couldNotChange')),
+  })
+
+  const { environment } = info
+
+  const packageVersion = (requirement: string) => {
+    if (!environment.packages) return null
+    const base = /^[A-Za-z0-9._-]+/.exec(requirement)?.[0]
+
+    if (!base) return null
+    const key = base.toLowerCase().replace(/[-_.]+/g, '-')
+
+    return environment.packages[key] ?? null
+  }
+
+  return (
+    <>
+      <section
+        aria-labelledby="runtime-packages"
+        className="flex flex-col gap-2"
+      >
+        <SectionHeading
+          as="h3"
+          level="small"
+          id="runtime-packages"
+          action={
+            info.requirements.length > 0 ? (
+              <Status tone={environmentTone[environment.state]}>
+                {t(`plugins.admin.runtime.state.${environment.state}`)}
+              </Status>
+            ) : null
+          }
+        >
+          {t('plugins.admin.runtime.packages')}
+        </SectionHeading>
+        {info.requirements.length === 0 ? (
+          <p className="text-body text-fg-muted">
+            {t('plugins.admin.runtime.packagesNone')}
+          </p>
+        ) : (
+          <>
+            <ul className="flex flex-col gap-0.5 text-body text-fg">
+              {info.requirements.map((requirement) => {
+                const version = packageVersion(requirement)
+
+                return (
+                  <li key={requirement} className="flex flex-wrap gap-x-2">
+                    <span className="font-mono text-label">{requirement}</span>
+                    {version ? (
+                      <span className="text-caption text-fg-muted">
+                        {t('plugins.admin.runtime.installedAs', { version })}
+                      </span>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+            {environment.state === 'failed' && environment.error ? (
+              <Notice tone="bad">
+                <pre className="whitespace-pre-wrap font-mono text-label">
+                  {environment.error}
+                </pre>
+              </Notice>
+            ) : (
+              <p className="text-caption text-fg-muted">
+                {t('plugins.admin.runtime.packagesHint')}
+              </p>
+            )}
+            {environment.state === 'failed' ||
+            environment.state === 'unavailable' ? (
+              <div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={reinstall.isPending}
+                  onClick={() => reinstall.mutate()}
+                >
+                  {reinstall.isPending
+                    ? t('plugins.admin.runtime.reinstalling')
+                    : t('plugins.admin.runtime.reinstall')}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="runtime-network"
+        className="flex flex-col gap-2"
+      >
+        <SectionHeading as="h3" level="small" id="runtime-network">
+          {t('plugins.admin.runtime.network')}
+        </SectionHeading>
+        {info.network.length === 0 ? (
+          <p className="text-body text-fg-muted">
+            {t('plugins.admin.runtime.networkNone')}
+          </p>
+        ) : (
+          <>
+            <ul className="flex flex-wrap gap-1.5">
+              {info.network.map((host) => (
+                <Card
+                  key={host}
+                  render={<li />}
+                  padding="none"
+                  className="rounded-md border-border-subtle bg-surface-sunken px-1.5 py-0.5 font-mono text-label text-fg"
+                >
+                  {host}
+                </Card>
+              ))}
+            </ul>
+            <p className="text-caption text-fg-muted">
+              {t('plugins.admin.runtime.networkHint')}
+            </p>
+          </>
+        )}
+      </section>
+    </>
+  )
+}
+
+function RemoteSection({
+  name,
+  info,
+  remote,
+}: {
+  name: string
+  info: PluginRuntimeInfo
+  remote: { url: string; allowPrivate: boolean }
+}) {
+  const queryClient = useQueryClient()
+  const [fresh, setFresh] = useState<string | null>(null)
+
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
+
+  const allow = useMutation({
+    mutationFn: (next: boolean) => setRemotePrivate(info.extensionId, next),
+    onSuccess: (updated) => {
+      toast(
+        updated.remote?.allowPrivate
+          ? t('plugins.admin.runtime.privateOn', { name })
+          : t('plugins.admin.runtime.privateOff', { name }),
+      )
+      void refresh()
+    },
+    onError: () => toast.error(t('plugins.admin.couldNotChange')),
+  })
+
+  const rotate = useMutation({
+    mutationFn: () => rotateRemoteSecret(info.extensionId),
+    onSuccess: ({ secret }) => {
+      setFresh(secret)
+      toast(t('plugins.admin.runtime.newKeyShown', { name }))
+      void refresh()
+    },
+    onError: () => toast.error(t('plugins.admin.runtime.newKeyFailed')),
+  })
+
+  return (
+    <>
+      <section
+        aria-labelledby="runtime-address"
+        className="flex flex-col gap-2"
+      >
+        <h3 id="runtime-address" className="text-body font-medium text-fg">
+          {t('plugins.admin.runtime.address')}
+        </h3>
+        <p className="break-all font-mono text-label text-fg">{remote.url}</p>
+        <p className="text-caption text-fg-muted">
+          {t('plugins.admin.runtime.addressHint')}
+        </p>
+        <label className="flex items-start gap-2 text-body text-fg">
+          <Checkbox
+            checked={remote.allowPrivate}
+            disabled={allow.isPending}
+            onCheckedChange={(next) => allow.mutate(next === true)}
+          />
+          <span className="flex flex-col">
+            <span>{t('plugins.admin.runtime.privateLabel')}</span>
+            <span className="text-caption text-fg-muted">
+              {t('plugins.admin.runtime.privateHint')}
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <section aria-labelledby="runtime-key" className="flex flex-col gap-2">
+        <h3 id="runtime-key" className="text-body font-medium text-fg">
+          {t('plugins.admin.runtime.signingKey')}
+        </h3>
+        <p className="text-caption text-fg-muted">
+          {t('plugins.admin.runtime.signingKeyHint')}
+        </p>
+        {fresh ? <Secret value={fresh} /> : null}
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={rotate.isPending}
+            onClick={() => rotate.mutate()}
+          >
+            {t('plugins.admin.runtime.newKey')}
+          </Button>
+        </div>
+      </section>
     </>
   )
 }

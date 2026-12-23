@@ -32,6 +32,8 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
 import { PluginDevLinkDialog } from '#/components/settings/plugin-dev-link-dialog'
 import { PluginLogsDialog } from '#/components/settings/plugin-logs-dialog'
+import { PluginRemoteKeyDialog } from '#/components/settings/plugin-remote-key-dialog'
+import type { RemoteKey } from '#/components/settings/plugin-remote-key-dialog'
 import {
   PluginRuntimeDialog,
   environmentTone,
@@ -539,7 +541,9 @@ function pluginColumns({
               />
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => onSettings(install)}>
-                  {t('plugins.admin.runtime.button')}
+                  {runtimeOf(install)?.remote
+                    ? t('plugins.admin.runtime.remoteButton')
+                    : t('plugins.admin.runtime.button')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onLogs(install)}>
                   {t('plugins.admin.logs.button')}
@@ -592,6 +596,9 @@ const pluginCheckSchema = z.object({
     requirements: z.array(z.string()),
     network: z.array(z.string()),
   }),
+  remote: z
+    .object({ url: z.string(), host: z.string(), private: z.boolean() })
+    .nullable(),
   existing: z
     .object({ key: z.string(), version: z.string(), status: z.string() })
     .nullable(),
@@ -603,10 +610,15 @@ const pluginCheckSchema = z.object({
   hasUi: z.boolean(),
 }) satisfies z.ZodType<PluginCheckResult>
 
+type PluginCheck = z.infer<typeof pluginCheckSchema>
+
 async function sendPlugin(
   file: File,
   mode: 'check' | 'install',
-): Promise<{ plugin: PluginCheckResult } | { problems: string[] }> {
+): Promise<
+  | { plugin: PluginCheckResult; remoteSecret: string | null }
+  | { problems: string[] }
+> {
   const response = await fetch(
     `/api/plugins/install?mode=${mode}${mode === 'install' ? '&acknowledge=1' : ''}`,
     {
@@ -638,12 +650,81 @@ async function sendPlugin(
   }
 
   const body = z
-    .object({ plugin: pluginCheckSchema })
+    .object({
+      plugin: pluginCheckSchema,
+      remoteSecret: z.string().nullable().optional(),
+    })
     .safeParse(await response.json().catch(() => null))
 
   return body.success
-    ? { plugin: body.data.plugin }
+    ? { plugin: body.data.plugin, remoteSecret: body.data.remoteSecret ?? null }
     : { problems: [t('plugins.admin.install.readFailed')] }
+}
+
+function InstallReview({
+  plugin,
+  trusted,
+  onTrustedChange,
+}: {
+  plugin: PluginCheck
+  trusted: boolean
+  onTrustedChange: (trusted: boolean) => void
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <PluginPackageSummary plugin={plugin} />
+      <PluginPermissions plugin={plugin} />
+      <PluginContributions adds={plugin.adds} />
+      <p className="text-caption text-fg-faint">
+        {t('plugins.admin.install.files', {
+          count: plugin.fileCount,
+          size: formatSize(plugin.size),
+        })}
+      </p>
+      <CheckRow
+        checked={trusted}
+        onCheckedChange={(next) => onTrustedChange(next === true)}
+        title={t('plugins.admin.install.trust')}
+      />
+    </div>
+  )
+}
+
+function InstallStepView({
+  step,
+  onChoose,
+}: {
+  step: InstallStep
+  onChoose: () => void
+}) {
+  return (
+    <>
+      {step.kind === 'choose' || step.kind === 'problems' ? (
+        <div className="flex flex-col items-start gap-2">
+          <Button type="button" variant="secondary" onClick={() => onChoose()}>
+            {t('plugins.admin.install.choose')}
+          </Button>
+          <p className="text-caption text-fg-muted">
+            {t('plugins.admin.install.chooseHint')}
+          </p>
+        </div>
+      ) : null}
+      {step.kind === 'reading' ? (
+        <p className="text-body text-fg-muted">
+          {t('plugins.admin.install.reading', { file: step.file })}
+        </p>
+      ) : null}
+      {step.kind === 'problems' ? (
+        <Notice tone="bad" title={t('plugins.admin.install.problems')}>
+          <ul className="list-disc pl-4">
+            {step.problems.slice(0, 6).map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+          </ul>
+        </Notice>
+      ) : null}
+    </>
+  )
 }
 
 function InstallDialog({
@@ -659,6 +740,7 @@ function InstallDialog({
   const input = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<InstallStep>({ kind: 'choose' })
   const [trusted, setTrusted] = useState(false)
+  const [shownKey, setShownKey] = useState<RemoteKey | null>(null)
 
   function reset() {
     setStep({ kind: 'choose' })
@@ -689,9 +771,9 @@ function InstallDialog({
 
       if ('problems' in result) throw new Error(result.problems[0])
 
-      return result.plugin
+      return result
     },
-    onSuccess: async (plugin) => {
+    onSuccess: async ({ plugin, remoteSecret }) => {
       reset()
       await queryClient.invalidateQueries({
         queryKey: extensionQueryKeys.extensions,
@@ -705,6 +787,13 @@ function InstallDialog({
             })
           : t('plugins.admin.install.added', { name: plugin.name }),
       )
+
+      if (remoteSecret && plugin.remote)
+        setShownKey({
+          name: plugin.name,
+          address: plugin.remote.url,
+          secret: remoteSecret,
+        })
     },
     onError: () => toast.error(t('plugins.admin.install.failed')),
   })
@@ -713,103 +802,76 @@ function InstallDialog({
   const plugin = review?.plugin
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) reset()
-        onOpenChange(next)
-      }}
-    >
-      <DialogContent className="w-[min(640px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('plugins.admin.install.title')}
-          description={t('plugins.admin.install.intro')}
-        />
-        <DialogBody>
-          <input
-            ref={input}
-            type="file"
-            accept=".sbplugin,.zip"
-            className="sr-only"
-            aria-label={t('plugins.admin.install.choose')}
-            onChange={(event) => void pick(event.target.files?.[0])}
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) reset()
+          onOpenChange(next)
+        }}
+      >
+        <DialogContent className="w-[min(640px,calc(100vw-32px))]">
+          <DialogHeader
+            title={t('plugins.admin.install.title')}
+            description={t('plugins.admin.install.intro')}
           />
-          {step.kind === 'choose' || step.kind === 'problems' ? (
-            <div className="flex flex-col items-start gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => input.current?.click()}
-              >
-                {t('plugins.admin.install.choose')}
-              </Button>
-              <p className="text-caption text-fg-muted">
-                {t('plugins.admin.install.chooseHint')}
-              </p>
-            </div>
-          ) : null}
-          {step.kind === 'reading' ? (
-            <p className="text-body text-fg-muted">
-              {t('plugins.admin.install.reading', { file: step.file })}
-            </p>
-          ) : null}
-          {step.kind === 'problems' ? (
-            <Notice tone="bad" title={t('plugins.admin.install.problems')}>
-              <ul className="list-disc pl-4">
-                {step.problems.slice(0, 6).map((problem) => (
-                  <li key={problem}>{problem}</li>
-                ))}
-              </ul>
-            </Notice>
-          ) : null}
-          {plugin ? (
-            <div className="flex flex-col gap-4">
-              <PluginPackageSummary plugin={plugin} />
-              <PluginPermissions plugin={plugin} />
-              <PluginContributions adds={plugin.adds} />
-              <p className="text-caption text-fg-faint">
-                {t('plugins.admin.install.files', {
-                  count: plugin.fileCount,
-                  size: formatSize(plugin.size),
-                })}
-              </p>
-              <CheckRow
-                checked={trusted}
-                onCheckedChange={(next) => setTrusted(next === true)}
-                title={t('plugins.admin.install.trust')}
+          <DialogBody>
+            <input
+              ref={input}
+              type="file"
+              accept=".sbplugin,.zip"
+              className="sr-only"
+              aria-label={t('plugins.admin.install.choose')}
+              onChange={(event) => void pick(event.target.files?.[0])}
+            />
+            <InstallStepView
+              step={step}
+              onChoose={() => input.current?.click()}
+            />
+            {plugin ? (
+              <InstallReview
+                plugin={plugin}
+                trusted={trusted}
+                onTrustedChange={setTrusted}
               />
-            </div>
-          ) : null}
-        </DialogBody>
-        <DialogFooter>
-          {step.kind === 'review' || step.kind === 'problems' ? (
-            <Button type="button" variant="secondary" onClick={reset}>
-              {t('plugins.admin.install.chooseAnother')}
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => onOpenChange(false)}
-          >
-            {t('plugins.admin.install.cancel')}
-          </Button>
-          {review ? (
+            ) : null}
+          </DialogBody>
+          <DialogFooter>
+            {step.kind === 'review' || step.kind === 'problems' ? (
+              <Button type="button" variant="secondary" onClick={reset}>
+                {t('plugins.admin.install.chooseAnother')}
+              </Button>
+            ) : null}
             <Button
               type="button"
-              disabled={!trusted || install.isPending}
-              onClick={() => install.mutate(review.file)}
+              variant="secondary"
+              onClick={() => onOpenChange(false)}
             >
-              {install.isPending
-                ? t('plugins.admin.install.adding')
-                : plugin?.existing
-                  ? t('plugins.admin.install.submitUpdate')
-                  : t('plugins.admin.install.submit')}
+              {t('plugins.admin.install.cancel')}
             </Button>
-          ) : null}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            {review ? (
+              <Button
+                type="button"
+                disabled={!trusted || install.isPending}
+                onClick={() => install.mutate(review.file)}
+              >
+                {install.isPending
+                  ? t('plugins.admin.install.adding')
+                  : plugin?.existing
+                    ? t('plugins.admin.install.submitUpdate')
+                    : t('plugins.admin.install.submit')}
+              </Button>
+            ) : null}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {shownKey ? (
+        <PluginRemoteKeyDialog
+          remoteKey={shownKey}
+          onClose={() => setShownKey(null)}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -940,22 +1002,40 @@ function PluginPermissions({ plugin }: { plugin: PluginCheckResult }) {
         {t('plugins.admin.install.asks')}
       </SectionHeading>
       <ul className="mt-1 list-disc pl-5 text-body text-fg-muted">
-        <li>{t('plugins.admin.install.asksCode')}</li>
+        <li>
+          {plugin.remote
+            ? t('plugins.admin.install.asksCodeRemote')
+            : t('plugins.admin.install.asksCode')}
+        </li>
         {plugin.hasUi ? <li>{t('plugins.admin.install.asksUi')}</li> : null}
-        <li>
-          {plugin.python.requirements.length > 0
-            ? t('plugins.admin.install.asksPackages', {
-                packages: plugin.python.requirements.join(', '),
-              })
-            : t('plugins.admin.install.asksNoPackages')}
-        </li>
-        <li>
-          {plugin.python.network.length > 0
-            ? t('plugins.admin.install.asksNetwork', {
-                hosts: plugin.python.network.join(', '),
-              })
-            : t('plugins.admin.install.asksNoNetwork')}
-        </li>
+        {plugin.remote ? (
+          <li>
+            {t('plugins.admin.install.asksRemote', {
+              address: plugin.remote.url,
+            })}{' '}
+            {plugin.remote.private
+              ? t('plugins.admin.install.asksRemotePrivate')
+              : ''}{' '}
+            {plugin.existing ? t('plugins.admin.install.asksRemoteMoved') : ''}
+          </li>
+        ) : (
+          <>
+            <li>
+              {plugin.python.requirements.length > 0
+                ? t('plugins.admin.install.asksPackages', {
+                    packages: plugin.python.requirements.join(', '),
+                  })
+                : t('plugins.admin.install.asksNoPackages')}
+            </li>
+            <li>
+              {plugin.python.network.length > 0
+                ? t('plugins.admin.install.asksNetwork', {
+                    hosts: plugin.python.network.join(', '),
+                  })
+                : t('plugins.admin.install.asksNoNetwork')}
+            </li>
+          </>
+        )}
         <li>
           {plugin.permissions.length > 0 &&
           !(

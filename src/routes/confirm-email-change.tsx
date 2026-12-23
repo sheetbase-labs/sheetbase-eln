@@ -1,3 +1,4 @@
+import { Card } from '#/components/ui/card'
 import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -75,16 +76,17 @@ export function ConfirmEmailChangeSurface({
 }) {
   return (
     <div className="flex min-h-dvh flex-col items-center bg-surface-muted px-4 pt-[12vh] max-md:pt-8">
-      <main
-        id="main"
-        className="flex w-full max-w-[420px] flex-col gap-4 rounded-lg border border-border bg-surface p-6"
+      <Card
+        render={<main id="main" />}
+        padding="lg"
+        className="flex w-full max-w-[420px] flex-col gap-4 p-6"
       >
         <div className="flex flex-col gap-1">
           <LabLogo height={26} className="mb-2 text-fg" />
           <h1 className="text-title">{surfaceTitle(result)}</h1>
         </div>
         <Outcome result={result} />
-      </main>
+      </Card>
     </div>
   )
 }

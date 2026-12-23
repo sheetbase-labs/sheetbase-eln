@@ -82,7 +82,12 @@ test('PLUG-01 an administrator adds a plugin that brings a screen and one that b
       await expect(row.getByText('Added, not on')).toBeVisible()
       await row.getByRole('button', { name: 'Switch on' }).click()
       await expect(row.getByText('On', { exact: true })).toBeVisible()
-      await expect(row.getByText(adds)).toBeVisible()
+
+      // It stays on after a reload: the switch was saved, not just shown.
+      await page.reload()
+      await expect(
+        page.getByRole('row', { name }).getByText('On', { exact: true }),
+      ).toBeVisible()
     }
   } finally {
     rmSync(work, { recursive: true, force: true })

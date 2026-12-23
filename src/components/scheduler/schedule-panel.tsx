@@ -43,6 +43,7 @@ import type {
 } from '#/lib/scheduler'
 import type { Conflict, PlanItem } from '#/lib/scheduler/plan'
 import { useUserNames } from '#/lib/user-names'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
 
@@ -478,9 +479,9 @@ function ProposalView({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="m-0 text-label font-medium text-fg">
+        <SectionHeading as="h3" level="small" className="font-medium">
           {t('automation.schedule.proposal.title')}
-        </h3>
+        </SectionHeading>
         <span className="text-label text-fg-muted">
           {summary}
           {proposal.reason === 'slip'

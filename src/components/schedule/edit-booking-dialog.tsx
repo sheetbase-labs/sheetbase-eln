@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -20,6 +19,7 @@ import { t } from '#/copy'
 import { instantInZone } from './booking-time'
 import { toScheduleBooking } from './schedule-data'
 import type { BookableSample, ScheduleBooking } from './schedule-data'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export function EditBookingDialog({
   booking,
@@ -149,28 +149,23 @@ export function EditBookingDialog({
                 {t('projects.bookDialog.samples')}
               </legend>
               {sampleOptions.map((sample) => (
-                <label
+                <ChoiceCheckbox
                   key={sample.id}
-                  className="flex items-center gap-2 text-body"
+                  title={sample.title}
+                  checked={ticked.has(sample.id)}
+                  onCheckedChange={(checked) =>
+                    setTicked((current) => {
+                      const next = new Set(current)
+
+                      if (checked) next.add(sample.id)
+                      else next.delete(sample.id)
+
+                      return next
+                    })
+                  }
                 >
-                  <Checkbox
-                    checked={ticked.has(sample.id)}
-                    onCheckedChange={(checked) =>
-                      setTicked((current) => {
-                        const next = new Set(current)
-
-                        if (checked) next.add(sample.id)
-                        else next.delete(sample.id)
-
-                        return next
-                      })
-                    }
-                  />
-                  <span className="mono text-fg-muted">
-                    {sample.identifier}
-                  </span>
-                  <span className="min-w-0 truncate">{sample.title}</span>
-                </label>
+                  <span className="mono">{sample.identifier}</span>
+                </ChoiceCheckbox>
               ))}
             </fieldset>
           ) : null}

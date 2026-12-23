@@ -93,6 +93,11 @@ The app reads a workspace's save hooks (`record-hooks`) at most every 10 seconds
 allow that long after a save before trying one. If an example fails, the plugin still
 goes live and the terminal says which example failed.
 
+The link is not available on an install that signs every visitor in (the public
+demo, or `SHEETBASE_DEV_AUTH_FREE` on a laptop): anyone could switch it on, so the
+server answers `403 dev_link_unavailable` and the dialog says so. Run the app with
+real sign-in to use it.
+
 What the link will not do: work while the workspace has it switched off; work
 without the `plugins:dev` token (a browser session is refused); replace a plugin
 an administrator installed the normal way (`409 reviewed_install`: remove it, or

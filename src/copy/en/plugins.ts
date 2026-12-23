@@ -164,6 +164,8 @@ export const plugins = {
     },
     devLink: {
       commandLabel: 'Run on your machine',
+      unavailable:
+        'Not available here: this install signs every visitor in, so anyone could switch it on and run code.',
       button: 'Live link',
       title: 'Live link for plugin developers',
       intro:

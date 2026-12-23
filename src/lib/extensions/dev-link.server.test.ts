@@ -386,4 +386,48 @@ describe('/api/plugins/dev-link (the administrator switch)', () => {
     await handlePluginDevLink(send('POST', '{"enabled":false}'), deps)
     expect(calls).not.toContain('disable_extension')
   })
+
+  it('refuses to switch the link on, says so when read, and still lets it be switched off', async () => {
+    const { deps } = setup({ link: true })
+    const here = { ...deps, signedInAutomatically: () => true }
+
+    const on = await handlePluginDevLink(
+      send('POST', '{"enabled":true,"hours":4}'),
+      here,
+    )
+
+    expect(on.status).toBe(403)
+    expect(await on.json()).toMatchObject({
+      error: { code: 'dev_link_unavailable' },
+    })
+
+    const read = await handlePluginDevLink(send('GET'), here)
+
+    expect(await read.json()).toMatchObject({ available: false })
+
+    const off = await handlePluginDevLink(
+      send('POST', '{"enabled":false}'),
+      here,
+    )
+
+    expect(off.status).toBe(200)
+  })
+})
+
+describe('an install that signs every visitor in', () => {
+  it('never takes a plugin, even with the link on and a good token', async () => {
+    const { deps, rpc, files } = setup({ link: true })
+
+    const response = await handlePluginDevInstall(post(zip(files)), {
+      ...deps,
+      signedInAutomatically: () => true,
+    })
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({
+      error: { code: 'dev_link_unavailable' },
+    })
+
+    expect(rpc).not.toHaveBeenCalled()
+  })
 })

@@ -142,6 +142,10 @@ export function PluginDevLinkDialog({
             <Skeleton className="h-16 w-full" />
           ) : link.isError ? (
             <Notice tone="bad">{t('plugins.admin.devLink.loadError')}</Notice>
+          ) : link.data?.available === false ? (
+            <Notice tone="warn">
+              {t('plugins.admin.devLink.unavailable')}
+            </Notice>
           ) : (
             <LinkState
               on={on}
@@ -155,7 +159,12 @@ export function PluginDevLinkDialog({
           <Button
             type="button"
             variant={on ? 'secondary' : 'primary'}
-            disabled={link.isLoading || link.isError || change.isPending}
+            disabled={
+              link.isLoading ||
+              link.isError ||
+              link.data?.available === false ||
+              change.isPending
+            }
             onClick={() => change.mutate(!on)}
           >
             {on

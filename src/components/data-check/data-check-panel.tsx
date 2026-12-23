@@ -32,20 +32,6 @@ const defaultClient = createDataClient()
 
 type Tab = 'todo' | 'waiting' | 'left'
 
-// Within each record type, the unit findings come before the descriptions.
-function unitsFirst(findings: DataCheckFinding[]): DataCheckFinding[] {
-  const order = new Map<string, number>()
-
-  for (const finding of findings)
-    if (!order.has(finding.model_key)) order.set(finding.model_key, order.size)
-
-  const rank = (finding: DataCheckFinding) =>
-    (order.get(finding.model_key) ?? 0) * 2 +
-    (finding.check === 'unit_in_name' ? 0 : 1)
-
-  return [...findings].sort((a, b) => rank(a) - rank(b))
-}
-
 function toTab(value: string): Tab {
   return value === 'waiting' || value === 'left' ? value : 'todo'
 }
@@ -57,10 +43,14 @@ function tabOf(finding: DataCheckFinding): Tab {
 }
 
 function changeText(finding: DataCheckFinding): string {
+  const target = finding.suggestion ?? ''
+
   const text =
     finding.check === 'unit_in_name'
-      ? t('settings.dataCheck.unitChange', { unit: finding.suggestion ?? '' })
-      : t('settings.dataCheck.descriptionChange')
+      ? t('settings.dataCheck.unitChange', { unit: target })
+      : finding.check === 'text_should_link'
+        ? t('settings.dataCheck.linkChange', { target })
+        : t('settings.dataCheck.descriptionChange')
 
   return finding.goes_to_draft
     ? `${text} ${t('settings.dataCheck.toDraft')}`
@@ -70,6 +60,11 @@ function changeText(finding: DataCheckFinding): string {
 function findingText(finding: DataCheckFinding): string {
   if (finding.check === 'no_description')
     return t('settings.dataCheck.noDescription')
+
+  if (finding.check === 'text_should_link')
+    return t('settings.dataCheck.namesARecordType', {
+      target: finding.suggestion ?? '',
+    })
 
   const unit = finding.suggestion ?? ''
   const text = t('settings.dataCheck.unitOnlyInName', { unit })
@@ -127,9 +122,13 @@ export function DataCheckPanel({
             })
           : finding.check === 'unit_in_name'
             ? t('settings.dataCheck.fixedUnit', { field: finding.field_label })
-            : t('settings.dataCheck.fixedDescription', {
-                field: finding.field_label,
-              })
+            : finding.check === 'text_should_link'
+              ? t('settings.dataCheck.fixedLink', {
+                  field: finding.field_label,
+                })
+              : t('settings.dataCheck.fixedDescription', {
+                  field: finding.field_label,
+                })
 
       toast.success(message, {
         action: {
@@ -166,8 +165,7 @@ export function DataCheckPanel({
   })
 
   const findings = useMemo(
-    () =>
-      unitsFirst((report.data?.findings ?? []).filter((f) => tabOf(f) === tab)),
+    () => (report.data?.findings ?? []).filter((f) => tabOf(f) === tab),
     [report.data, tab],
   )
 
@@ -176,12 +174,12 @@ export function DataCheckPanel({
     let model = ''
 
     for (const finding of findings) {
-      if (finding.model_key !== model) {
-        model = finding.model_key
+      if (finding.model_ref !== model) {
+        model = finding.model_ref
         out.push(
           bandRow(
             finding.model_name,
-            findings.filter((f) => f.model_key === model).length,
+            findings.filter((f) => f.model_ref === model).length,
           ),
         )
       }
@@ -332,6 +330,18 @@ export function DataCheckPanel({
   )
 }
 
+function actionLabel(finding: DataCheckFinding): string {
+  const target = finding.suggestion ?? ''
+
+  if (finding.check === 'unit_in_name')
+    return t('settings.dataCheck.setUnit', { unit: target })
+
+  if (finding.check === 'text_should_link')
+    return t('settings.dataCheck.addLink', { target })
+
+  return t('settings.dataCheck.describe')
+}
+
 function FindingActions({
   finding,
   canManage,
@@ -361,7 +371,7 @@ function FindingActions({
       <Button
         size="sm"
         render={
-          <Link to="/models/$modelId" params={{ modelId: finding.model_key }} />
+          <Link to="/models/$modelId" params={{ modelId: finding.model_ref }} />
         }
       >
         {t('settings.dataCheck.reviewDraft', {
@@ -377,9 +387,7 @@ function FindingActions({
         disabled={!canManage || busy}
         onClick={() => onFix(finding)}
       >
-        {finding.check === 'unit_in_name'
-          ? t('settings.dataCheck.setUnit', { unit: finding.suggestion ?? '' })
-          : t('settings.dataCheck.describe')}
+        {actionLabel(finding)}
       </Button>
       <Button
         size="sm"

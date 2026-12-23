@@ -2909,6 +2909,11 @@ export const settings = {
     setUnit: 'Set unit to {unit}',
     setUnitShort: 'Set unit',
     describe: 'Describe it',
+    addLink: 'Add a link to {target}',
+    linkChange: 'A link field to {target} beside it; the text stays.',
+    namesARecordType:
+      'The name points at a {target}. A link keeps the two connected.',
+    fixedLink: 'Link added beside {field}',
     leave: 'Leave as it is',
     show: 'Show again',
     reviewDraft: 'Review draft {version}',

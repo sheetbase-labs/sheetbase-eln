@@ -10,14 +10,16 @@ import { screenRoutes } from './screen-stories'
 
 const finding = (
   id: string,
-  check: 'unit_in_name' | 'no_description',
+  check: 'unit_in_name' | 'no_description' | 'text_should_link',
   label: string,
   suggestion: string,
 ) => ({
   key: `${check}:${id}`,
   check,
+  subject_kind: 'model_field' as const,
   subject_id: id,
   model_key: 'compound',
+  model_ref: 'compound',
   model_name: 'Compound',
   field_name: label.toLowerCase(),
   field_label: label,

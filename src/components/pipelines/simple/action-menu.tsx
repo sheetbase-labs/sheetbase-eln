@@ -8,6 +8,8 @@ import { catalogueItems } from '#/lib/pipelines/simple/catalogue'
 import type { CatalogueContext } from '#/lib/pipelines/simple/catalogue'
 import { KEEP_KINDS } from '#/lib/pipelines/simple/recipe'
 import type { RecipeAction } from '#/lib/pipelines/simple/recipe'
+import { Input } from '#/components/ui/input'
+import { Button } from '#/components/ui/button'
 
 const COLUMNS = [
   ['flag', 'ask', 'notify'],
@@ -47,21 +49,17 @@ export function ActionMenu({
   const groupLabel = (group: string) => words('catalogue.groups')(group)
 
   return (
-    <dialog
-      open
-      aria-label={t('features.pipelineSimple.catalogue.aria')}
-      className="static m-0 w-full max-w-none border-0 bg-transparent p-0 text-inherit"
-    >
+    <div>
       <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
         <Icon name="search" size={14} className="text-fg-muted" />
-        <input
+        <Input
           autoFocus
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t('features.pipelineSimple.catalogue.search')}
           aria-label={t('features.pipelineSimple.catalogue.search')}
-          className="grow border-0 bg-transparent text-label text-fg outline-none placeholder:text-fg-muted"
+          className="h-auto grow border-0 bg-transparent px-0 text-label placeholder:text-fg-muted focus-visible:outline-none"
         />
         <Kbd>{t('features.pipelineSimple.catalogue.escape')}</Kbd>
       </div>
@@ -84,10 +82,11 @@ export function ActionMenu({
                     {groupLabel(group)}
                   </div>
                   {inGroup.map((item) => (
-                    <button
+                    <Button
                       key={item.id}
-                      type="button"
-                      className="flex h-7 items-center gap-2 rounded-md px-2 text-left text-label text-fg hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
+                      size="sm"
+                      variant="quiet"
+                      className="h-7 justify-start gap-2 px-2 text-left font-normal active:scale-100 max-md:px-2"
                       onClick={() => onPick(item.make(context))}
                     >
                       <Icon
@@ -101,7 +100,7 @@ export function ActionMenu({
                           {item.hint}
                         </span>
                       ) : null}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )
@@ -114,7 +113,7 @@ export function ActionMenu({
         <Icon name="lock" size={12} />
         {t('features.pipelineSimple.catalogue.never')}
       </div>
-    </dialog>
+    </div>
   )
 }
 

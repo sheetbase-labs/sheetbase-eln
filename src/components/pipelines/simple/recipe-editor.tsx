@@ -38,6 +38,7 @@ import {
   useNotificationChannels,
 } from './use-simple-data'
 import type { DatasetColumn } from './use-simple-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const r = words('recipe')
 
@@ -768,6 +769,7 @@ function RecipeActions({
             />
             <PopoverContent
               align="start"
+              aria-label={t('features.pipelineSimple.catalogue.aria')}
               className="w-[484px] max-w-[calc(100vw-24px)] p-0"
             >
               <ActionMenu
@@ -895,18 +897,15 @@ export function RecipeEditor({
       className="rounded-lg border border-border bg-surface"
     >
       <div className="flex items-center gap-2 px-4 pt-3">
-        <h2
-          id="simple-recipe"
-          className="m-0 font-sans text-body font-semibold"
-        >
+        <SectionHeading id="simple-recipe" level="small">
           {r('title')}
-        </h2>
+        </SectionHeading>
         <span className="text-caption text-fg-muted">{r('hint')}</span>
       </div>
       <fieldset
         disabled={readOnly}
         aria-label={r('aria')}
-        className="m-0 flex flex-col gap-1.5 border-0 p-4 pt-3.5 font-heading text-[16px] leading-[26px] text-fg"
+        className="m-0 flex flex-col gap-1.5 border-0 p-4 pt-3.5 text-doc font-normal leading-[26px] text-fg"
       >
         <WhenRow
           recipe={recipe}

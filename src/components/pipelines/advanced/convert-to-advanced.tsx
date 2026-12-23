@@ -10,6 +10,7 @@ import {
 } from '#/components/ui/dialog'
 import { Button } from '#/components/ui/button'
 import { usePipelineEditor } from '#/components/pipelines/step-list/use-pipeline-editor'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function Item({
   icon,
@@ -48,9 +49,9 @@ export function ConvertToAdvancedDialog({ onClose }: { onClose: () => void }) {
         <DialogBody>
           <div className="flex flex-col gap-4">
             <div>
-              <h3 className="m-0 mb-2 font-sans text-label font-semibold">
+              <SectionHeading as="h3" level="small" className="mb-2">
                 {t('features.pipelineVersionFile.convert.changes')}
-              </h3>
+              </SectionHeading>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 <Item icon="code">
                   {t('features.pipelineVersionFile.convert.edit')}
@@ -69,9 +70,9 @@ export function ConvertToAdvancedDialog({ onClose }: { onClose: () => void }) {
               </ul>
             </div>
             <div>
-              <h3 className="m-0 mb-2 font-sans text-label font-semibold">
+              <SectionHeading as="h3" level="small" className="mb-2">
                 {t('features.pipelineVersionFile.convert.versions')}
-              </h3>
+              </SectionHeading>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 <Item icon="plus">
                   {t('features.pipelineVersionFile.convert.creates', {

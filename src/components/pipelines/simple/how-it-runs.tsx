@@ -13,6 +13,9 @@ import { createPipelineSchedule } from '#/lib/pipelines/data'
 import { startPlan, startsRecipe } from '#/lib/pipelines/simple/start'
 import type { PipelineRecipe } from '#/lib/pipelines/simple/recipe'
 import { TokenInput, TokenSelect } from './token'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { DescriptionList } from '#/components/ui/layout'
 
 const h = words('how')
 
@@ -31,7 +34,7 @@ function startsText(recipe: PipelineRecipe, datasetLabel: string): string {
 
 type AskAction = Extract<PipelineRecipe['actions'][number], { kind: 'ask' }>
 
-function StartsRow({
+function StartsValue({
   listening,
   recipe,
   datasetLabel,
@@ -46,24 +49,21 @@ function StartsRow({
   adding: boolean
   onAdd: () => void
 }) {
-  if (listening)
-    return <dd className="m-0">{startsText(recipe, datasetLabel)}</dd>
+  if (listening) return <>{startsText(recipe, datasetLabel)}</>
 
   return (
-    <dd className="m-0">
-      <span className="flex flex-wrap items-center gap-2">
-        {h('startsNone')}
-        {canAdd ? (
-          <Button size="sm" disabled={adding} onClick={onAdd}>
-            {adding ? h('addingStart') : h('addStart')}
-          </Button>
-        ) : null}
-      </span>
-    </dd>
+    <span className="flex flex-wrap items-center gap-2">
+      {h('startsNone')}
+      {canAdd ? (
+        <Button size="sm" disabled={adding} onClick={onAdd}>
+          {adding ? h('addingStart') : h('addStart')}
+        </Button>
+      ) : null}
+    </span>
   )
 }
 
-function AwayRow({
+function AwayValue({
   ask,
   recipe,
   readOnly,
@@ -75,65 +75,62 @@ function AwayRow({
   onChange?: (recipe: PipelineRecipe) => void
 }) {
   return (
-    <>
-      <dt className="text-fg-muted">{h('away')}</dt>
-      <dd className="m-0 flex flex-wrap items-center gap-1.5">
-        {readOnly || !onChange ? (
-          ask.noAnswer === 'reask' ? (
-            h('awayReask', { hours: ask.hours })
-          ) : (
-            h('awayFail', { hours: ask.hours })
-          )
+    <span className="flex flex-wrap items-center gap-1.5">
+      {readOnly || !onChange ? (
+        ask.noAnswer === 'reask' ? (
+          h('awayReask', { hours: ask.hours })
         ) : (
-          <>
-            <TokenSelect
-              label={h('awayChoice')}
-              value={ask.noAnswer}
-              placeholder=""
-              options={[
-                { value: 'reask', label: h('awayReaskShort') },
-                { value: 'fail', label: h('awayFailShort') },
-              ]}
-              onChange={(noAnswer) =>
-                onChange({
-                  ...recipe,
-                  actions: recipe.actions.map((action) =>
-                    action.kind === 'ask'
-                      ? // SAFETY: the select offers only these two choices.
-                        { ...action, noAnswer: noAnswer as 'reask' | 'fail' }
-                      : action,
-                  ),
-                })
-              }
-            />
-            <span>{h('awayAfter')}</span>
-            <TokenInput
-              label={h('awayHours')}
-              type="number"
-              value={String(ask.hours)}
-              suffix="h"
-              onChange={(value) =>
-                onChange({
-                  ...recipe,
-                  actions: recipe.actions.map((action) =>
-                    action.kind === 'ask'
-                      ? {
-                          ...action,
-                          hours: Math.min(
-                            168,
-                            Math.max(1, Math.round(Number(value) || 1)),
-                          ),
-                        }
-                      : action,
-                  ),
-                })
-              }
-            />
-            <span>{ask.noAnswer === 'reask' ? h('awayThenStop') : ''}</span>
-          </>
-        )}
-      </dd>
-    </>
+          h('awayFail', { hours: ask.hours })
+        )
+      ) : (
+        <>
+          <TokenSelect
+            label={h('awayChoice')}
+            value={ask.noAnswer}
+            placeholder=""
+            options={[
+              { value: 'reask', label: h('awayReaskShort') },
+              { value: 'fail', label: h('awayFailShort') },
+            ]}
+            onChange={(noAnswer) =>
+              onChange({
+                ...recipe,
+                actions: recipe.actions.map((action) =>
+                  action.kind === 'ask'
+                    ? // SAFETY: the select offers only these two choices.
+                      { ...action, noAnswer: noAnswer as 'reask' | 'fail' }
+                    : action,
+                ),
+              })
+            }
+          />
+          <span>{h('awayAfter')}</span>
+          <TokenInput
+            label={h('awayHours')}
+            type="number"
+            value={String(ask.hours)}
+            suffix="h"
+            onChange={(value) =>
+              onChange({
+                ...recipe,
+                actions: recipe.actions.map((action) =>
+                  action.kind === 'ask'
+                    ? {
+                        ...action,
+                        hours: Math.min(
+                          168,
+                          Math.max(1, Math.round(Number(value) || 1)),
+                        ),
+                      }
+                    : action,
+                ),
+              })
+            }
+          />
+          <span>{ask.noAnswer === 'reask' ? h('awayThenStop') : ''}</span>
+        </>
+      )}
+    </span>
   )
 }
 
@@ -186,44 +183,58 @@ export function HowItRuns({
   })
 
   return (
-    <section
+    <Card
+      render={<section />}
       aria-labelledby="simple-how"
-      className="rounded-lg border border-border bg-surface px-4 py-3.5"
+      className="px-4 py-3.5"
     >
-      <div className="mb-2 flex items-center">
-        <h3
-          id="simple-how"
-          className="m-0 grow font-sans text-label font-semibold"
-        >
-          {h('title')}
-        </h3>
-        <Link to={pipelineLink} className="text-caption">
-          {h('change')}
-        </Link>
-      </div>
-      <dl className="m-0 grid grid-cols-[132px_1fr] gap-y-2 text-label max-md:grid-cols-1">
-        <dt className="text-fg-muted">{h('starts')}</dt>
-        <StartsRow
-          listening={listening}
-          recipe={recipe}
-          datasetLabel={datasetLabel}
-          canAdd={Boolean(plan)}
-          adding={addStart.isPending}
-          onAdd={() => addStart.mutate()}
-        />
-        <dt className="text-fg-muted">{h('runGoing')}</dt>
-        <dd className="m-0">{h('runGoingText')}</dd>
-        {ask ? (
-          <AwayRow
-            ask={ask}
-            recipe={recipe}
-            readOnly={readOnly}
-            onChange={onChange}
-          />
-        ) : null}
-        <dt className="text-fg-muted">{h('every')}</dt>
-        <dd className="m-0">{h('everyText')}</dd>
-      </dl>
-    </section>
+      <SectionHeading
+        as="h3"
+        level="small"
+        id="simple-how"
+        className="mb-2"
+        action={
+          <Link to={pipelineLink} className="text-caption">
+            {h('change')}
+          </Link>
+        }
+      >
+        {h('title')}
+      </SectionHeading>
+      <DescriptionList
+        labelWidth={132}
+        className="gap-x-0 max-md:!grid-cols-1 [&_dd]:font-normal"
+        items={[
+          [
+            h('starts'),
+            <StartsValue
+              key="starts"
+              listening={listening}
+              recipe={recipe}
+              datasetLabel={datasetLabel}
+              canAdd={Boolean(plan)}
+              adding={addStart.isPending}
+              onAdd={() => addStart.mutate()}
+            />,
+          ],
+          [h('runGoing'), h('runGoingText')],
+          ...(ask
+            ? [
+                [
+                  h('away'),
+                  <AwayValue
+                    key="away"
+                    ask={ask}
+                    recipe={recipe}
+                    readOnly={readOnly}
+                    onChange={onChange}
+                  />,
+                ] satisfies [React.ReactNode, React.ReactNode],
+              ]
+            : []),
+          [h('every'), h('everyText')],
+        ]}
+      />
+    </Card>
   )
 }

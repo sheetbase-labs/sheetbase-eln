@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'playwright/test'
 
 import {
@@ -16,7 +17,9 @@ test.setTimeout(120_000)
 
 test.use({ viewport: { width: 1280, height: 900 } })
 
-const examples = path.resolve(__dirname, '../../../sdks/plugin-python')
+const examples = fileURLToPath(
+  new URL('../../../sdks/plugin-python', import.meta.url),
+)
 
 // Pack an example with the helper the way an author would.
 function pack(example: string, into: string): string {

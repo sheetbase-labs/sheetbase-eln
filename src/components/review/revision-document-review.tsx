@@ -2,6 +2,8 @@ import * as React from 'react'
 import { z } from 'zod'
 
 import { BlockPreview } from '#/components/notebook/block-preview'
+import { FrozenSheetAnalysis } from './frozen-sheet-analysis'
+import type { FrozenSheetEvidence } from '#/lib/sheet-evidence'
 import { FrozenSheetEvidencePanel } from '#/components/notebook/notebook-sheet-block'
 import { Button } from '#/components/ui/button'
 import { Icon } from '#/components/icons'
@@ -309,11 +311,13 @@ function FrozenFacts({ block }: { block: CanonicalRevisionEntity }) {
 
 function FrozenBlockContent({
   entry,
+  sheetEvidence,
   recordId,
   onSheetCommentTarget,
   compact,
 }: {
   entry: DocumentBlockEntry
+  sheetEvidence: readonly FrozenSheetEvidence[]
   recordId: string
   onSheetCommentTarget?: (
     anchor: SheetCommentAnchor,
@@ -342,6 +346,26 @@ function FrozenBlockContent({
     entry.type === 'analysis' &&
     isEntity(entry.block.payload) &&
     isEntity(entry.block.payload.frozen)
+
+  if (
+    entry.type === 'analysis' &&
+    !frozenAnalysis &&
+    isEntity(entry.block.payload)
+  ) {
+    const sheetFit = (
+      <FrozenSheetAnalysis
+        settings={entry.block.payload.definitionSnapshot}
+        evidence={sheetEvidence}
+      />
+    )
+
+    return (
+      <>
+        <FrozenFacts block={entry.block} />
+        {sheetFit}
+      </>
+    )
+  }
 
   if (LIVE_PREVIEW_BLOCK_TYPES.has(entry.type) && !frozenAnalysis) {
     return <FrozenFacts block={entry.block} />
@@ -962,6 +986,7 @@ function renderDocumentBlocks({
     const content = (
       <FrozenBlockContent
         entry={entry}
+        sheetEvidence={document.revision.sheetEvidence ?? []}
         recordId={recordId}
         onSheetCommentTarget={onSheetCommentTarget}
         compact={commentsInMargin}

@@ -1452,6 +1452,11 @@ export const projects = {
     },
     block: 'Block',
     frozenAtSubmission: '{type} — frozen at submission',
+    sheetAnalysisTitle: 'Analysis of the frozen sheet',
+    sheetAnalysisFailed:
+      'This analysis can’t run on the frozen sheet ({code}).',
+    sheetAnalysisNote:
+      'Worked out from the sheet as it was frozen at submission, with the analysis settings saved in the notebook.',
     frozenNote:
       'A frozen revision never loads live content. Open the record for the current state of this block.',
     noSheetEvidence:

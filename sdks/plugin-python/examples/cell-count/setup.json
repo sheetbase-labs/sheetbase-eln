@@ -1,0 +1,51 @@
+{
+  "format": "sheetbase-setup",
+  "formatVersion": 1,
+  "source": { "name": "Acme Bio" },
+  "contents": {
+    "termLists": [
+      {
+        "key": "culture_media",
+        "label": "Culture medium",
+        "description": "Growth media a culture can be kept in.",
+        "terms": [
+          { "key": "dmem", "label": "DMEM" },
+          { "key": "emem", "label": "EMEM" },
+          { "key": "rpmi_1640", "label": "RPMI 1640" }
+        ]
+      }
+    ],
+    "recordTypes": [
+      {
+        "key": "cell_culture_flask",
+        "name": "Cell culture flask",
+        "prefix": "FLK",
+        "description": "A flask or dish a culture is grown in.",
+        "fields": [
+          {
+            "name": "passage",
+            "label": "Passage",
+            "type": "integer",
+            "required": true,
+            "showInList": true,
+            "askOnCreate": true
+          },
+          {
+            "name": "medium",
+            "label": "Medium",
+            "type": "category",
+            "termList": "culture_media",
+            "showInList": true
+          },
+          {
+            "name": "seeded_on",
+            "label": "Seeded on",
+            "type": "date",
+            "askOnCreate": true
+          },
+          { "name": "cell_density", "label": "Cell density", "type": "decimal" }
+        ]
+      }
+    ]
+  }
+}

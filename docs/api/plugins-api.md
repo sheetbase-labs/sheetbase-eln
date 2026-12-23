@@ -88,7 +88,9 @@ built-in operations use):
 
 A plugin is a `.sbplugin` zip: `plugin.json`, a `python/` folder, optional
 `ui/` (a plugin's own screens: HTML, JavaScript, CSS, images and fonts, built from
-`ui-src/` with `sheetbase-plugin-ui build`), `README.md` and `LICENSE`. A package is bounded only
+`ui-src/` with `sheetbase-plugin-ui build`), `README.md` and `LICENSE`, and an
+optional `setup.json` with record types, templates and more that the plugin brings
+([plugin setup](plugin-setup-api.md)). A package is bounded only
 to keep a malformed zip from exhausting the server: by default 2,000 files, 16 MiB each,
 64 MiB in all, 32 MiB for the zip. Each is an environment setting (`SHEETBASE_PLUGIN_MAX_FILES`, `SHEETBASE_PLUGIN_MAX_FILE_MB`, `SHEETBASE_PLUGIN_MAX_TOTAL_MB`, `SHEETBASE_PLUGIN_MAX_ARCHIVE_MB`) and `0` removes the bound. The same goes for what a connector or importer may handle: `SHEETBASE_PLUGIN_IMPORT_MAX_MB`, `SHEETBASE_PLUGIN_CONNECTOR_MAX_RESPONSE_MB`, `SHEETBASE_PLUGIN_CONNECTOR_MAX_REQUESTS` and `SHEETBASE_PLUGIN_SEARCH_MAX_DOCUMENTS`. The same rules are checked on an author's
 machine by `sheetbase-plugin validate` (see

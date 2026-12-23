@@ -593,6 +593,22 @@ What to expect:
 - Binary file content is only handed over when the hook asks for `base64`.
 - A sign-off from a plugin is an approval step, not a password signature.
 
+## Bring your own setup
+
+A plugin can also set up the lab around it: record types with their fields and
+rules, shared term lists, sheet layouts, record workflows, notebook templates and
+pipelines. Put them in `setup.json` beside `plugin.json`, in the format Settings,
+Setup file exports (see the [setup file format](../api/setup-file-api.md)), and
+give every item a stable `key`.
+
+Adding the plugin shows the administrator what the setup would add or change in
+their lab before anything happens, then lets them choose per item. New items are
+created; items that differ from the lab's own are left alone unless they take
+yours. Nothing is deleted, record types that need approval arrive as drafts, and
+removing the plugin later leaves what it added. When you ship a new version, the
+administrator sees what changed against their lab. The details are in the
+[plugin setup API](../api/plugin-setup-api.md).
+
 ## Updating
 
 Pack a new version (change `version`) and add it the same way. Sheetbase

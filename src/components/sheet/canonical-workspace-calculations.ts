@@ -40,16 +40,18 @@ export function useCanonicalWorkspaceCalculations({
     ],
     enabled: rowKeys.length > 0,
     queryFn: async () => {
+      // A plain sheet has no composed snapshot: its own rows and its own
+      // calculations are all there is, and they are calculated the same way as
+      // a sheet whose rows are typed in.
       if (
         canWrite &&
-        composedSnapshot &&
         (instance.state.instanceCalculations?.some(
           (calculation) => calculation.lifecycle === 'active',
         ) ||
-          composedSnapshot.definitionConfiguration?.calculations.length)
+          composedSnapshot?.definitionConfiguration?.calculations.length)
       ) {
         const offsets = new Set(
-          composedSnapshot.identity.kind === 'local'
+          !composedSnapshot || composedSnapshot.identity.kind === 'local'
             ? Array.from(
                 {
                   length: Math.max(1, Math.ceil(rowKeys.length / 200)),

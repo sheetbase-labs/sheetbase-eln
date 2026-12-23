@@ -161,3 +161,29 @@ describe('rows read by key, as the assistant analysis does', () => {
     ])
   })
 })
+
+describe('how many results a column holds', () => {
+  it('counts a limit given by its label alone as a result', () => {
+    const dataset: ResolvedDataset = {
+      source: {
+        datasetId: 'd',
+        name: 'Titres',
+        workspaceId: 'w',
+        schemaVersionId: 's',
+        schemaVersionNumber: 1,
+        revision: 1,
+        columns: [
+          { id: 'a', label: 'Titre', logicalType: 'decimal' },
+          { id: 'b', label: 'Titre limit', logicalType: 'text' },
+        ],
+      },
+      rows: [{ a: 12.5 }, { b: '<LOD' }, { a: 0.5, b: '<' }, { a: 3 }],
+      truncated: false,
+      totalCount: 4,
+    }
+
+    expect(applyLimitColumns(dataset).limits).toEqual([
+      expect.objectContaining({ censored: 2, total: 4, mostly: false }),
+    ])
+  })
+})

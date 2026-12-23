@@ -262,6 +262,10 @@ export function applyLimitsToKeyedRows<Value>(
 
   const none: LimitNote[] = []
 
+  const partnerKey = new Map(
+    pairs.map((pair) => [pair.column.key, pair.partner.key]),
+  )
+
   if (pairs.length === 0) return { rows: [...rows], notes: none }
   const counts = new Map<string, number>()
 
@@ -286,8 +290,12 @@ export function applyLimitsToKeyedRows<Value>(
 
     if (censored === 0) return []
 
-    const total = next.filter(
-      (row) => row[column.key] !== null && row[column.key] !== undefined,
+    // Every result counts, including a limit given by its label alone.
+    const total = rows.filter(
+      (row) =>
+        (row[column.key] !== null && row[column.key] !== undefined) ||
+        parseCensored(String(row[partnerKey.get(column.key) ?? ''] ?? '')) !==
+          null,
     ).length
 
     return [

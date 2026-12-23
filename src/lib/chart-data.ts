@@ -179,8 +179,11 @@ export function applyLimitColumns(
 
     if (censored === 0) continue
 
-    const total = rows.filter(
-      (row) => row[pair.id] !== null && row[pair.id] !== undefined,
+    // Every result counts, including a limit given by its label alone.
+    const total = dataset.rows.filter(
+      (row) =>
+        (row[pair.id] !== null && row[pair.id] !== undefined) ||
+        parseCensored(`${String(row[pair.qualifierId] ?? '')}`) !== null,
     ).length
 
     limits.push(

@@ -61,24 +61,36 @@ describe('lab setup file', () => {
   it('refuses people who cannot edit the schema', async () => {
     const c = await actor(SCI, SRC)
 
-    await expect(c.query('SELECT api.export_lab_setup()')).rejects.toThrow(/schema.edit/)
+    await expect(c.query('SELECT api.export_lab_setup()')).rejects.toThrow(
+      /schema.edit/,
+    )
   })
 
   it('previews and applies twice without changing anything the second time', async () => {
     const src = await actor(ADMIN, SRC)
     const dst = await actor(ADMIN, DST)
 
-    const file = (
-      await src.query('SELECT api.export_lab_setup() AS f')
-    ).rows[0].f
+    const file = (await src.query('SELECT api.export_lab_setup() AS f')).rows[0]
+      .f
 
-    const first = await dst.query('SELECT api.preview_lab_setup_import($1) AS p', [file])
-    await dst.query('SELECT api.apply_lab_setup_import($1, $2) AS r', [file, {}])
-    const again = await dst.query('SELECT api.preview_lab_setup_import($1) AS p', [file])
+    const first = await dst.query(
+      'SELECT api.preview_lab_setup_import($1) AS p',
+      [file],
+    )
+    await dst.query('SELECT api.apply_lab_setup_import($1, $2) AS r', [
+      file,
+      {},
+    ])
+    const again = await dst.query(
+      'SELECT api.preview_lab_setup_import($1) AS p',
+      [file],
+    )
 
     expect(plan(first.rows[0] as never)).toBeDefined()
     expect(
-      plan(again.rows[0] as never).filter((i) => i.action === 'create' && i.section !== 'pipelines'),
+      plan(again.rows[0] as never).filter(
+        (i) => i.action === 'create' && i.section !== 'pipelines',
+      ),
     ).toEqual([])
   })
 
@@ -91,5 +103,80 @@ describe('lab setup file', () => {
     )
 
     expect(rows[0].p.ok).toBe(false)
+  })
+
+  it('carries a shared term list by key, adds only missing terms, and never overwrites', async () => {
+    const src = await actor(ADMIN, SRC)
+    const dst = await actor(ADMIN, DST)
+
+    const { rows: made } = await src.query<{ id: string }>(
+      `SELECT id FROM api.create_term_list('species', 'Species')`,
+    )
+
+    await src.query(
+      `SELECT api.add_term($1, 'mouse', 'Mouse', NULL, 'ncbitaxon', '10090', 'http://purl.obolibrary.org/obo/NCBITaxon_10090', 'Mus musculus')`,
+      [made[0].id],
+    )
+    await src.query(`SELECT api.add_term($1, 'rat', 'Rat')`, [made[0].id])
+
+    const file = (
+      await src.query<{ f: { contents: { termLists: unknown[] } } }>(
+        "SELECT api.export_lab_setup(ARRAY['termLists']) AS f",
+      )
+    ).rows[0].f
+
+    expect(file.contents.termLists).toMatchObject([
+      {
+        key: 'species',
+        terms: [
+          { key: 'mouse', ontology: { source: 'ncbitaxon', id: '10090' } },
+          { key: 'rat' },
+        ],
+      },
+    ])
+    expect(JSON.stringify(file)).not.toMatch(/"id":"[0-9a-f-]{36}"/)
+
+    await dst.query('SELECT api.apply_lab_setup_import($1, $2)', [file, {}])
+
+    const { rows: listed } = await dst.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM api.term_list_terms t JOIN api.term_lists l ON l.id = t.term_list_id WHERE l.key = 'species'`,
+    )
+
+    expect(listed[0].n).toBe(2)
+
+    // The target lab renames a term; the source gains one more. Importing adds
+    // the new term and keeps the target's name.
+    await dst.query(
+      `SELECT api.update_term(t.id, 'Mus') FROM api.term_list_terms t WHERE t.key = 'mouse'`,
+    )
+    await src.query(`SELECT api.add_term($1, 'human', 'Human')`, [made[0].id])
+
+    const next = (
+      await src.query("SELECT api.export_lab_setup(ARRAY['termLists']) AS f")
+    ).rows[0].f
+
+    const preview = await dst.query<{
+      p: { items: Array<{ choices: string[]; action: string }> }
+    }>('SELECT api.preview_lab_setup_import($1) AS p', [next])
+
+    expect(preview.rows[0].p.items[0]).toMatchObject({
+      action: 'conflict',
+      choices: ['add', 'skip'],
+    })
+
+    await dst.query('SELECT api.apply_lab_setup_import($1, $2)', [
+      next,
+      { 'termLists/species': 'add' },
+    ])
+
+    const { rows: after } = await dst.query<{ key: string; label: string }>(
+      `SELECT t.key, t.label FROM api.term_list_terms t ORDER BY t.key`,
+    )
+
+    expect(after).toEqual([
+      { key: 'human', label: 'Human' },
+      { key: 'mouse', label: 'Mus' },
+      { key: 'rat', label: 'Rat' },
+    ])
   })
 })

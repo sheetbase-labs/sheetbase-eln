@@ -25,6 +25,7 @@ import {
 } from '#/lib/plate-runs'
 import type { PlateRunRow } from '#/lib/plate-runs'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
 
@@ -149,12 +150,9 @@ export function ExperimentPlates({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-6 py-4 max-md:px-4">
-      <div className="flex items-center gap-3">
-        <h2 className="m-0 flex-1 font-heading text-doc font-semibold">
-          {t('features.plateRuns.tab.title')}
-        </h2>
-        {data.length > 0 ? add : null}
-      </div>
+      <SectionHeading action={data.length > 0 ? add : null}>
+        {t('features.plateRuns.tab.title')}
+      </SectionHeading>
       {canWrite && data.length > 0 ? (
         <FileDrop
           key={dropKey}

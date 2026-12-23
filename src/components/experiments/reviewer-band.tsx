@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
 
-import { Icon } from '#/components/icons'
 import { formatDate } from '#/lib/notebook-data'
 import { t } from '#/copy'
+import { Banner } from '#/components/ui/alert'
 
 export function ReviewerBand({
   ownerName,
@@ -17,13 +17,22 @@ export function ReviewerBand({
   waitingFor?: string
 }) {
   return (
-    <div
-      role="status"
+    <Banner
       data-reviewer-band
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface-muted px-4 py-2 text-label text-fg-muted md:px-6"
+      className="flex-wrap gap-x-3 gap-y-1 px-4 text-fg-muted md:px-6"
+      action={
+        revisionId ? (
+          <Link
+            to="/review/$revisionId"
+            params={{ revisionId }}
+            className="shrink-0 text-link"
+          >
+            {t('projects.experimentPage.reviewBand.open')}
+          </Link>
+        ) : null
+      }
     >
-      <Icon name="info" size={14} className="shrink-0" aria-hidden />
-      <p className="min-w-0 flex-1 basis-64 max-md:basis-0">
+      <p>
         <strong className="font-medium text-fg">
           {waitingFor
             ? t('projects.experimentPage.reviewBand.authorTitle', {
@@ -44,16 +53,7 @@ export function ReviewerBand({
               })}
         </span>
       </p>
-      {revisionId ? (
-        <Link
-          to="/review/$revisionId"
-          params={{ revisionId }}
-          className="shrink-0 text-link"
-        >
-          {t('projects.experimentPage.reviewBand.open')}
-        </Link>
-      ) : null}
-    </div>
+    </Banner>
   )
 }
 

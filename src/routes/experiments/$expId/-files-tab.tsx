@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -18,7 +18,7 @@ import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid, useRowFocus } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { buttonVariants } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import {
   previewLines,
   uploadFileToExperiment,
@@ -33,6 +33,7 @@ import {
 } from '../$expId'
 import { t } from '#/copy'
 import { useListView } from '#/lib/list-views'
+import { Field } from '#/components/ui/input'
 
 interface FileRecordWire {
   id: string
@@ -237,6 +238,7 @@ function FileInspector({
   onNewVersion: (file: File) => void
   uploading: boolean
 }) {
+  const fileInput = useRef<HTMLInputElement>(null)
   const lines = previewLines(file.text)
   const dataset = file.feeds.find((f) => f.kind === 'dataset')
 
@@ -279,7 +281,7 @@ function FileInspector({
   ])
 
   return (
-    <Inspector aria-label={t('projects.expFiles.file')} className="w-[300px]">
+    <Inspector aria-label={t('projects.expFiles.file')}>
       <div className="flex flex-col gap-1">
         <div className="font-heading text-doc font-semibold">{file.name}</div>
         <span className="text-label text-fg-muted">
@@ -293,26 +295,29 @@ function FileInspector({
         >
           {t('projects.expFiles.download')}
         </a>
-        <label
-          className={buttonVariants({ size: 'sm' })}
-          aria-disabled={uploading}
+        <Button
+          size="sm"
+          disabled={uploading}
+          onClick={() => fileInput.current?.click()}
         >
           {uploading
             ? t('projects.expFiles.uploading')
             : t('projects.expFiles.newVersion')}
-          <input
-            type="file"
-            className="sr-only"
-            disabled={uploading}
-            aria-label={t('projects.expFiles.newVersion')}
-            onChange={(event) => {
-              const next = event.target.files?.[0]
-              event.target.value = ''
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          className="sr-only"
+          tabIndex={-1}
+          disabled={uploading}
+          aria-label={t('projects.expFiles.newVersion')}
+          onChange={(event) => {
+            const next = event.target.files?.[0]
+            event.target.value = ''
 
-              if (next) onNewVersion(next)
-            }}
-          />
-        </label>
+            if (next) onNewVersion(next)
+          }}
+        />
       </div>
       {lines.length ? (
         <InspectorSection
@@ -509,8 +514,10 @@ export function ExperimentFiles({ expId }: { expId: string }) {
           }
         >
           <div className="mb-2 flex items-center gap-3 text-label text-fg-muted">
-            <label className="flex items-center gap-1.5">
-              {t('projects.expFiles.kind')}
+            <Field
+              label={t('projects.expFiles.kind')}
+              className="flex-row items-center gap-1.5"
+            >
               <Select
                 size="sm"
                 value={kind}
@@ -523,7 +530,7 @@ export function ExperimentFiles({ expId }: { expId: string }) {
                   </option>
                 ))}
               </Select>
-            </label>
+            </Field>
           </div>
           {all.length ? (
             <TableBox>

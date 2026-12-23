@@ -13,6 +13,8 @@ import type {
 } from './-new-experiment-form-data'
 import { templateOutline } from './-new-experiment-outline'
 import type { TemplateOutline } from './-new-experiment-outline'
+import { Button } from '#/components/ui/button'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 interface StartChoice {
   key: string
@@ -105,7 +107,7 @@ function StartList({
           return (
             <div key={choice.key}>
               {heading ? (
-                <p className="px-2 pb-1 pt-3 text-[11px] font-semibold text-fg-muted">
+                <p className="px-2 pb-1 pt-3 text-caption font-semibold text-fg-muted">
                   {heading}
                 </p>
               ) : null}
@@ -118,18 +120,18 @@ function StartList({
           )
         })}
         {templatesLoading ? (
-          <p className="px-2.5 py-2 text-xs text-fg-muted">
+          <p className="px-2.5 py-2 text-caption text-fg-muted">
             {t('projects.newExperiment.loadingTemplates')}
           </p>
         ) : null}
         {needle && shown.length === 1 ? (
-          <p className="px-2.5 py-2 text-xs text-fg-muted">
+          <p className="px-2.5 py-2 text-caption text-fg-muted">
             {t('projects.newExperiment.noStartMatches')}
           </p>
         ) : null}
       </div>
       {isTemplate && templateError ? (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-caption text-danger">
           {templateError}
         </p>
       ) : null}
@@ -153,14 +155,14 @@ function StartRow({
   onChoose: (kind: StartFrom, id: string) => void
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="quiet"
       role="radio"
       aria-checked={selected}
       onClick={() => onChoose(choice.kind, choice.id)}
       className={cn(
-        'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
-        selected ? 'bg-selection text-fg' : 'text-fg hover:bg-surface-hover',
+        'h-auto w-full justify-start gap-2.5 whitespace-normal px-2.5 py-2 text-left text-prose font-normal active:scale-100 max-md:h-auto max-md:px-2.5',
+        selected && 'bg-selection hover:bg-selection',
       )}
     >
       <Icon
@@ -171,13 +173,13 @@ function StartRow({
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{choice.label}</span>
         {choice.detail ? (
-          <span className="block truncate text-xs text-fg-muted">
+          <span className="block truncate text-caption text-fg-muted">
             {choice.detail}
           </span>
         ) : null}
       </span>
       {selected ? <Icon name="check" size={14} className="shrink-0" /> : null}
-    </button>
+    </Button>
   )
 }
 
@@ -199,17 +201,17 @@ function StartPreview({
       aria-live="polite"
       className="min-w-0 border-t pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0"
     >
-      <p className="text-[11px] font-semibold text-fg-muted">
+      <p className="text-caption font-semibold text-fg-muted">
         {t('projects.newExperiment.previewTitle')}
       </p>
-      <p className="mt-1 text-base font-semibold text-fg">{label}</p>
+      <p className="mt-1 text-doc text-fg">{label}</p>
       {startFrom === 'blank' ? (
-        <p className="mt-2 text-sm text-fg-muted">
+        <p className="mt-2 text-prose text-fg-muted">
           {t('projects.newExperiment.previewBlank')}
         </p>
       ) : null}
       {startFrom === 'protocol' ? (
-        <p className="mt-2 text-sm text-fg-muted">
+        <p className="mt-2 text-prose text-fg-muted">
           {t('projects.newExperiment.previewProtocol')}
         </p>
       ) : null}
@@ -240,14 +242,14 @@ function StartPreview({
 function OutlineList({ outline }: { outline: TemplateOutline }) {
   if (outline.lines.length === 0) {
     return (
-      <p className="mt-2 text-sm text-fg-muted">
+      <p className="mt-2 text-prose text-fg-muted">
         {t('projects.newExperiment.previewEmpty')}
       </p>
     )
   }
 
   return (
-    <ol className="mt-3 flex flex-col text-sm">
+    <ol className="mt-3 flex flex-col text-prose">
       {outline.lines.map((line) => (
         <li
           key={line.id}
@@ -260,12 +262,14 @@ function OutlineList({ outline }: { outline: TemplateOutline }) {
         >
           <span className="min-w-0 flex-1 truncate">{line.label}</span>
           {line.note ? (
-            <span className="shrink-0 text-xs text-fg-muted">{line.note}</span>
+            <span className="shrink-0 text-caption text-fg-muted">
+              {line.note}
+            </span>
           ) : null}
         </li>
       ))}
       {outline.more > 0 ? (
-        <li className="pl-3 pt-1 text-xs text-fg-muted">
+        <li className="pl-3 pt-1 text-caption text-fg-muted">
           {t('projects.newExperiment.previewMore', { count: outline.more })}
         </li>
       ) : null}
@@ -323,9 +327,9 @@ export function StartFromFields({
       className="flex flex-col gap-3 border-b pb-6"
     >
       <div>
-        <h2 id="start-from-title" className="text-base font-semibold text-fg">
+        <SectionHeading id="start-from-title">
           {t('projects.newExperiment.whatRunning')}
-        </h2>
+        </SectionHeading>
         <p className="text-label text-fg-muted">
           {t('projects.newExperiment.whatRunningHint')}
         </p>

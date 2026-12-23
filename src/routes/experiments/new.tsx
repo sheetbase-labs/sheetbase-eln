@@ -17,6 +17,7 @@ import {
   StartOptionsSection,
 } from './-new-experiment-form-sections'
 import { StartFromFields } from './-new-experiment-start-from'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export { FORM_READ_TIMEOUT_MS }
 
@@ -81,9 +82,9 @@ export function NewExperiment({ client }: { client?: DataClient } = {}) {
           parameters={form.start.parameterRows}
           onParameter={form.setParameter}
         />
-        <h2 className="text-base font-semibold text-fg">
+        <SectionHeading>
           {t('projects.newExperiment.detailsTitle')}
-        </h2>
+        </SectionHeading>
         <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
           <TitleFieldSection form={form} />
           <ProjectFieldSection form={form} />

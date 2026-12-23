@@ -13,7 +13,6 @@ import { ChartRenderer } from '#/components/viz/chart-renderer'
 import { Icon } from '#/components/icons'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   DescriptionList,
   Inspector,
@@ -48,6 +47,8 @@ import { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 import { formatTime } from '#/lib/format-date'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 type OutputKey = string
 
@@ -132,9 +133,9 @@ function DecisionPane({ decision }: { decision: Decision }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="m-0 font-heading text-doc font-semibold">
+        <SectionHeading>
           {t('projects.resultsWorkspace.decision')}
-        </h2>
+        </SectionHeading>
         {decision.action}
       </div>
       <p className="m-0 text-body">
@@ -200,7 +201,7 @@ function SummaryPane({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h2 className="m-0 font-heading text-doc font-semibold">{title}</h2>
+        <SectionHeading>{title}</SectionHeading>
         {summary ? (
           <Button
             size="sm"
@@ -270,7 +271,7 @@ function FigurePane({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h2 className="m-0 font-heading text-doc font-semibold">{title}</h2>
+        <SectionHeading>{title}</SectionHeading>
         <span className="text-label text-fg-muted">
           {inNotebook
             ? t('projects.resultsWorkspace.inNotebook')
@@ -429,16 +430,11 @@ function ResultDetails({
         />
       </InspectorSection>
       <InspectorSection title={t('projects.resultsWorkspace.rules')}>
-        <label className="flex cursor-pointer items-start gap-2 text-label">
-          <Checkbox
-            checked={excludeFlagged}
-            onCheckedChange={(checked) => onExcludeFlaggedChange(checked)}
-          />
-          <span>
-            {t('projects.resultsWorkspace.exclude')}{' '}
-            <span className="text-fg-muted">({flagged})</span>
-          </span>
-        </label>
+        <ChoiceCheckbox
+          checked={excludeFlagged}
+          onCheckedChange={(checked) => onExcludeFlaggedChange(checked)}
+          title={`${t('projects.resultsWorkspace.exclude')} (${flagged})`}
+        />
       </InspectorSection>
       <InspectorSection title={t('projects.resultsWorkspace.provenance')}>
         <Muted>

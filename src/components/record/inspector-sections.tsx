@@ -9,6 +9,7 @@ import { FileType } from '#/components/reui/file-type'
 import { getFileType } from '#/components/reui/file-type-data'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function InspectorSectionStack({
   children,
@@ -39,7 +40,9 @@ export function InspectorSection({
       )}
     >
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-xs font-semibold text-fg">{title}</h3>
+        <SectionHeading as="h3" level="small">
+          {title}
+        </SectionHeading>
         {action ? <div>{action}</div> : null}
       </div>
       {children}
@@ -89,7 +92,7 @@ export function FileList({ items }: { items: FileItem[] }) {
             title={f.name}
             trailing={
               f.size ? (
-                <span className="text-[0.65rem] tabular-nums text-fg-muted">
+                <span className="text-micro tabular-nums text-fg-muted">
                   {f.size}
                 </span>
               ) : null
@@ -142,13 +145,11 @@ export function CheckList({ items }: { items: CheckItem[] }) {
             trailing={
               <>
                 {c.detail ? (
-                  <span className="text-[0.65rem] text-fg-muted">
-                    {c.detail}
-                  </span>
+                  <span className="text-micro text-fg-muted">{c.detail}</span>
                 ) : null}
                 <Badge
                   variant={badge.variant}
-                  className="px-1.5 py-0 text-[0.65rem]"
+                  className="px-1.5 py-0 text-micro"
                 >
                   {badge.label}
                 </Badge>
@@ -186,10 +187,10 @@ export function ActivityFeed({ items }: { items: ActivityItem[] }) {
             initials={(
               a.actor.initials ?? a.actor.name.slice(0, 2)
             ).toUpperCase()}
-            className="mt-0.5 size-6 bg-primary/15 text-xs text-primary-text"
+            className="mt-0.5 size-6 bg-primary/15 text-caption text-primary-text"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-xs leading-5 text-fg">
+            <p className="text-caption leading-5 text-fg">
               <span className="font-medium">{a.actor.name}</span>{' '}
               <span className="text-fg-muted">{a.action}</span>
               {a.target ? (
@@ -199,7 +200,7 @@ export function ActivityFeed({ items }: { items: ActivityItem[] }) {
                 </>
               ) : null}
             </p>
-            <p className="text-xs text-fg-muted">{a.at}</p>
+            <p className="text-caption text-fg-muted">{a.at}</p>
           </div>
         </li>
       ))}
@@ -230,13 +231,13 @@ export function CommentList({ items }: { items: CommentItem[] }) {
                 initials={(
                   c.author.initials ?? c.author.name.slice(0, 2)
                 ).toUpperCase()}
-                className="size-5 bg-primary/15 text-xs text-primary-text"
+                className="size-5 bg-primary/15 text-caption text-primary-text"
               />
-              <span className="text-xs font-medium">{c.author.name}</span>
+              <span className="text-caption font-medium">{c.author.name}</span>
             </span>
-            <span className="text-xs text-fg-muted">{c.at}</span>
+            <span className="text-caption text-fg-muted">{c.at}</span>
           </div>
-          <p className="break-words text-xs leading-5 text-fg">{c.body}</p>
+          <p className="break-words text-caption leading-5 text-fg">{c.body}</p>
         </li>
       ))}
     </ul>
@@ -244,7 +245,7 @@ export function CommentList({ items }: { items: CommentItem[] }) {
 }
 
 export function EmptyHint({ children }: { children: React.ReactNode }) {
-  return <p className="py-1 text-xs text-fg-muted">{children}</p>
+  return <p className="py-1 text-caption text-fg-muted">{children}</p>
 }
 
 export function ContributorAvatars({
@@ -283,7 +284,7 @@ export function TagPills({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {tags.map((tag) => (
-        <Badge key={tag} variant="kind" className="px-2 py-0 text-[0.65rem]">
+        <Badge key={tag} variant="kind" className="px-2 py-0 text-micro">
           {tag}
         </Badge>
       ))}
@@ -351,7 +352,7 @@ export function AddPropertyLink({ onClick }: { onClick?: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 text-xs font-medium text-primary-text hover:underline"
+      className="inline-flex items-center gap-1 text-caption font-medium text-primary-text hover:underline"
     >
       <Icon name="plus" size={12} />
       {t('notebook.inspectorSections.addProperty')}

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import { Muted } from '#/components/ui/layout'
 import { rich, t } from '#/copy'
+import { Notice } from '#/components/ui/alert'
 
 export function FormNotes({
   createError,
@@ -36,23 +37,31 @@ export function FormNotes({
         <Muted>{t('projects.newExperiment.loadingNote')}</Muted>
       ) : null}
       {projectsFailed ? (
-        <span className="flex items-center gap-2">
-          <Muted>{t('projects.newExperiment.listFailed')}</Muted>
-          <Button size="sm" variant="quiet" onClick={onRetryProjects}>
-            {t('common.actions.tryAgain')}
-          </Button>
-        </span>
+        <Notice
+          tone="bad"
+          action={
+            <Button size="sm" variant="quiet" onClick={onRetryProjects}>
+              {t('common.actions.tryAgain')}
+            </Button>
+          }
+        >
+          {t('projects.newExperiment.listFailed')}
+        </Notice>
       ) : null}
       {accessPending ? (
         <Muted>{t('projects.newExperiment.checkingNote')}</Muted>
       ) : null}
       {accessFailed ? (
-        <span className="flex items-center gap-2">
-          <Muted>{t('projects.newExperiment.accessFailed')}</Muted>
-          <Button size="sm" variant="quiet" onClick={onRetryAccess}>
-            {t('common.actions.tryAgain')}
-          </Button>
-        </span>
+        <Notice
+          tone="bad"
+          action={
+            <Button size="sm" variant="quiet" onClick={onRetryAccess}>
+              {t('common.actions.tryAgain')}
+            </Button>
+          }
+        >
+          {t('projects.newExperiment.accessFailed')}
+        </Notice>
       ) : null}
       {noProjects ? (
         <Muted>

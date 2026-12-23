@@ -2,6 +2,7 @@ import type { Pool } from 'pg'
 
 import { logger } from '#/lib/logger'
 
+import { BACKUP_APPLICATION_NAME } from './archive.server'
 import { runBackup } from './backup.server'
 import type { BackupDeps } from './backup.server'
 
@@ -65,16 +66,24 @@ export async function backupBeforeUpgrade(
     workspaces: rows.length,
   })
 
-  // An upgrade runs with the old release stopped. A backup that release was
-  // in the middle of (a scheduled one, or one someone started) died with it
-  // but still reads as running, and would stop this upgrade for hours as
-  // "another backup is still running". Close those out first.
-  await deps.pool.query(
-    `UPDATE internal.workspace_backups
-        SET status = 'failed', finished_at = now(),
-            error = 'The release stopped for an upgrade before this finished.'
-      WHERE status = 'running'`,
+  // A backup the stopped release was in the middle of died with it but still
+  // reads as running, and would stop this upgrade for hours. Close those out,
+  // but only when no database connection of a backup is open: another running
+  // copy of the app may still be writing one, and that must be left alone.
+  const live = await deps.pool.query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM pg_stat_activity
+      WHERE application_name = $1 AND pid <> pg_backend_pid()`,
+    [BACKUP_APPLICATION_NAME],
   )
+
+  if ((live.rows[0]?.n ?? 0) === 0) {
+    await deps.pool.query(
+      `UPDATE internal.workspace_backups
+          SET status = 'failed', finished_at = now(),
+              error = 'The release stopped for an upgrade before this finished.'
+        WHERE status = 'running'`,
+    )
+  }
 
   for (const { id } of rows) {
     const outcome = await runBackup(deps, {

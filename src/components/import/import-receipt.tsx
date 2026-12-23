@@ -250,7 +250,7 @@ export function ImportReceipt({
             label={t('data.importReceipt.correctedFile')}
             inputLabel={t('data.importReceipt.correctedFile')}
             hint={t('data.importReceipt.startsNewImportInto')}
-            accept=".csv,.tsv,.tab,.txt,.json,.xlsx,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".csv,.tsv,.tab,.txt,.json,.xlsx,.parquet,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onFile={(file) => (file ? uploadCorrected(file) : undefined)}
           />
         </Section>

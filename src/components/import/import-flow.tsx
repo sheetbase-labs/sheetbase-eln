@@ -127,7 +127,7 @@ export type { ImportSearch } from './import-search'
 
 const experimentSearch = recordSearch(['Experiment'])
 
-const BUILT_IN_EXTENSIONS = ['.csv', '.tsv', '.tab', '.txt', '.json', '.xlsx']
+const BUILT_IN_EXTENSIONS = ['.csv', '.tsv', '.tab', '.txt', '.json', '.xlsx', '.parquet']
 
 interface ImportCommitResponseSummary {
   committed: number
@@ -694,7 +694,7 @@ function UploadFileStep({
             label={t('data.importFlow.laboratoryFile')}
             inputLabel={t('data.importFlow.laboratoryFile')}
             accept={[
-              '.csv,.tsv,.tab,.txt,.json,.xlsx,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              '.csv,.tsv,.tab,.txt,.json,.xlsx,.parquet,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
               ...pluginExtensions,
             ].join(',')}
             onFile={pick}
@@ -2518,7 +2518,7 @@ function ReviewTable({
               className="mt-2 max-w-[420px]"
               label={t('data.importFlow.uploadCorrectedFile')}
               inputLabel={t('data.importFlow.correctedFile')}
-              accept=".csv,.tsv,.tab,.txt,.json,.xlsx,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept=".csv,.tsv,.tab,.txt,.json,.xlsx,.parquet,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onFile={(corrected) =>
                 corrected ? onCorrectedFile(corrected) : undefined
               }

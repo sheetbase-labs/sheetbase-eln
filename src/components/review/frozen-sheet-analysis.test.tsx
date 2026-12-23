@@ -23,7 +23,7 @@ describe('the recorded analysis of a frozen sheet', () => {
       />,
     )
 
-    const text = region().textContent ?? ''
+    const text = region().textContent
 
     expect(text).toContain('Michaelis–Menten curve')
     expect(text).toContain('212.7')

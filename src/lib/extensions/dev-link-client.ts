@@ -7,6 +7,7 @@ export const devLinkSchema = z.object({
     enabledAt: z.string().nullable().optional(),
   }),
   switchedOff: z.number().optional(),
+  available: z.boolean().optional(),
 })
 
 export type DevLinkAnswer = z.infer<typeof devLinkSchema>

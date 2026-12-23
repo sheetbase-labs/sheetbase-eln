@@ -99,8 +99,8 @@
     "@ai-sdk/react": "^4.0.163",
     "@aws-sdk/client-s3": "^3.1119.0",
     "@base-ui/react": "^1.8.0",
-    "@better-auth/passkey": "1.7.14",
-    "@better-auth/sso": "1.7.14",
+    "@better-auth/passkey": "1.7.31",
+    "@better-auth/sso": "1.7.31",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.1",
     "@codemirror/language": "^6.13.1",
@@ -142,7 +142,7 @@
     "@tiptap/y-tiptap": "^3.2.0",
     "ai": "^7.0.159",
     "apache-arrow": "^21.2.0",
-    "better-auth": "^1.7.7",
+    "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "docx": "^9.7.1",
@@ -210,7 +210,7 @@
     "storybook": "10.6.3",
     "tsx": "^4.23.1",
     "typescript": "^6.0.2",
-    "vite": "^8.1.6",
+    "vite": "^8.3.8",
     "vitest": "^4.1.12"
   },
   "engines": {

@@ -267,4 +267,91 @@ describe('lab setup file', () => {
     expect(held.rows).toEqual([])
     expect((await rules()).rows[0].n).toBe(1)
   })
+
+  it('brings a Python pipeline across as a draft that cannot be approved, published or run until the runner is pinned', async () => {
+    const dst = await actor(ADMIN, DST)
+
+    const file = {
+      format: 'sheetbase-setup',
+      formatVersion: 1,
+      contents: {
+        pipelines: [
+          {
+            key: 'py_import',
+            name: 'Python import',
+            configuration: {
+              mode: 'standard',
+              configVersion: 2,
+              inputs: [{ name: 'traces', required: false }],
+              parameters: [],
+              output: { mode: 'none', datasetLabel: '' },
+              steps: [
+                { kind: 'sql', name: 'analysis', statement: 'select 1 as a' },
+                {
+                  kind: 'python',
+                  name: 'work',
+                  statement: 'result = previous',
+                },
+              ],
+            },
+          },
+        ],
+      },
+    }
+
+    const preview = await dst.query<{
+      p: {
+        items: Array<{
+          action: string
+          note: string
+          code: Array<{ source: string }>
+        }>
+      }
+    }>('SELECT api.preview_lab_setup_import($1) AS p', [file])
+
+    expect(preview.rows[0].p.items[0].action).toBe('create')
+    expect(preview.rows[0].p.items[0].note).toMatch(/Contains Python code/)
+    expect(preview.rows[0].p.items[0].code[0].source).toBe('result = previous')
+
+    await dst.query('SELECT api.apply_lab_setup_import($1, $2)', [file, {}])
+
+    const { rows } = await dst.query<{
+      id: string
+      revision: string
+      configuration: { pythonRuntime: string }
+    }>(
+      `SELECT v.id, v.revision, v.configuration FROM api.pipeline_definition_versions v
+         JOIN api.pipeline_definitions d ON d.id = v.definition_id WHERE d.key = 'py_import'`,
+    )
+
+    expect(rows[0].configuration.pythonRuntime).toMatch(
+      /^sheetbase-pending\/runtime@sha256:0{64}$/,
+    )
+
+    await expect(
+      dst.query('SELECT api.request_pipeline_publish($1, $2, $3)', [
+        DST,
+        rows[0].id,
+        'go',
+      ]),
+    ).rejects.toThrow(/no Python runner yet/)
+
+    // Saving it from the editor pins a real runner, after which it can go on.
+    const pinned = `registry.example/runner@sha256:${'a'.repeat(64)}`
+
+    await dst.query(
+      'SELECT api.update_pipeline_definition_version_draft($1, $2, $3, $4)',
+      [
+        DST,
+        rows[0].id,
+        rows[0].revision,
+        { ...rows[0].configuration, pythonRuntime: pinned },
+      ],
+    )
+    await dst.query('SELECT api.request_pipeline_publish($1, $2, $3)', [
+      DST,
+      rows[0].id,
+      'go',
+    ])
+  })
 })

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import { Avatar } from '#/components/ui/avatar'
+import { SectionHeading } from '#/components/ui/section-heading'
 import { BoardSegmented } from '#/features/pipelines/board/board'
 import { toast } from '#/components/ui/sonner'
 import {
@@ -100,7 +101,9 @@ export function StartsAside({
       aria-label={t('features.pipelineStarts.aside.label')}
     >
       <section>
-        <h3>{t('features.pipelineStarts.aside.runsAs')}</h3>
+        <SectionHeading as="h3" level="small" className="mb-1.5">
+          {t('features.pipelineStarts.aside.runsAs')}
+        </SectionHeading>
         <div className="who">
           <Avatar initials="PL" size="sm" />
           <div>
@@ -130,7 +133,9 @@ export function StartsAside({
       </section>
 
       <section>
-        <h3>{t('features.pipelineStarts.aside.policies')}</h3>
+        <SectionHeading as="h3" level="small" className="mb-1.5">
+          {t('features.pipelineStarts.aside.policies')}
+        </SectionHeading>
         {shown.length === 0 ? (
           <div className="muted" style={{ fontSize: 12 }}>
             {t('features.pipelineStarts.aside.noPolicies')}
@@ -168,7 +173,9 @@ export function StartsAside({
       </section>
 
       <section>
-        <h3>{t('features.pipelineStarts.aside.alwaysNever')}</h3>
+        <SectionHeading as="h3" level="small" className="mb-1.5">
+          {t('features.pipelineStarts.aside.alwaysNever')}
+        </SectionHeading>
         <div className="nv">
           {ALWAYS_NEVER.map((key) => (
             <span key={key}>

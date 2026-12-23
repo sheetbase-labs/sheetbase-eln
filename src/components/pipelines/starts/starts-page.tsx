@@ -1,6 +1,8 @@
 import { useState } from 'react'
 
 import { t } from '#/copy'
+import { Notice } from '#/components/ui/alert'
+import { SectionHeading } from '#/components/ui/section-heading'
 import { BoardButton, BoardScope } from '#/features/pipelines/board/board'
 import {
   currentVersion,
@@ -152,7 +154,9 @@ export function StartsPage({
       <div className="starts-main">
         <section>
           <div className="sec-h">
-            <h2 className="sh">{t('features.pipelineStarts.tab.heading')}</h2>
+            <SectionHeading level="group">
+              {t('features.pipelineStarts.tab.heading')}
+            </SectionHeading>
             <span className="muted" style={{ fontSize: 12 }}>
               {subtitle}
             </span>
@@ -179,17 +183,17 @@ export function StartsPage({
             />
             <div className="starts-side">
               <section>
-                <h3 className="h3plain">
+                <SectionHeading as="h3" level="small" className="mb-1.5">
                   {t('features.pipelineStarts.readback.title')}
-                </h3>
-                <div className="notice info rb">
+                </SectionHeading>
+                <Notice icon={false} className="rb">
                   {lines.map((line, index) => (
                     <span key={line}>
                       {index > 0 ? ' ' : null}
                       <RichLine text={line} />
                     </span>
                   ))}
-                </div>
+                </Notice>
               </section>
               <NextStarts
                 schedules={schedules}
@@ -211,7 +215,9 @@ export function StartsPage({
         <div className="starts-runs">
           <section style={{ minWidth: 0 }}>
             <div className="sec-h">
-              <h2 className="sh">{t('features.pipelineStarts.runs.title')}</h2>
+              <SectionHeading level="group">
+                {t('features.pipelineStarts.runs.title')}
+              </SectionHeading>
               <span className="muted" style={{ fontSize: 12 }}>
                 {t('features.pipelineStarts.runs.summary', {
                   runs: weekRuns.length,

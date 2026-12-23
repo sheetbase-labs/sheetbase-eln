@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#/copy'
+import { buttonVariants } from '#/components/ui/button'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function PublishingNote({
   pipelineId,
@@ -11,7 +13,9 @@ export function PublishingNote({
 }) {
   return (
     <section>
-      <h3>{t('features.pipelineStarts.aside.publishing')}</h3>
+      <SectionHeading as="h3" level="small" className="mb-1.5">
+        {t('features.pipelineStarts.aside.publishing')}
+      </SectionHeading>
       <div className="note" style={{ marginTop: 0 }}>
         {waiting
           ? t('features.pipelineStarts.aside.publishingWaiting')
@@ -19,7 +23,7 @@ export function PublishingNote({
       </div>
       <div style={{ marginTop: 8 }}>
         <Link
-          className="btn btn-s"
+          className={buttonVariants({ size: 'sm' })}
           to="/pipelines/$pipelineId/activity"
           params={{ pipelineId }}
         >

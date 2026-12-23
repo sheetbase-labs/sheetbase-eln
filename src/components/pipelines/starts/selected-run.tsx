@@ -4,6 +4,10 @@ import { z } from 'zod'
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import { BoardButton, BoardStatus } from '#/features/pipelines/board/board'
+import { buttonVariants } from '#/components/ui/button'
+import { Card } from '#/components/ui/card'
+import { DescriptionList } from '#/components/ui/layout'
+import { SectionHeading } from '#/components/ui/section-heading'
 import { toast } from '#/components/ui/sonner'
 import {
   runStatus,
@@ -35,22 +39,15 @@ function becauseOf(run: PipelineRunWire, heard: string | null): string {
 
 const formTitle = z.object({ title: z.string() })
 
-function Facts({ children }: { children: React.ReactNode }) {
-  return <dl className="mf num">{children}</dl>
+function Facts({ items }: { items: [string, React.ReactNode][] }) {
+  return (
+    <DescriptionList
+      items={items}
+      labelWidth={82}
+      className="num gap-x-2 gap-y-[5px] [&_dd]:font-normal"
+    />
+  )
 }
-
-const Fact = ({
-  label,
-  children,
-}: {
-  label: string
-  children: React.ReactNode
-}) => (
-  <>
-    <dt>{label}</dt>
-    <dd>{children}</dd>
-  </>
-)
 
 function RunFacts({
   run,
@@ -66,37 +63,38 @@ function RunFacts({
   const waiting = run.status === 'waiting'
   const title = prompt ? formTitle.safeParse(prompt.form_schema) : null
 
-  return (
-    <Facts>
-      <Fact label={t('features.pipelineStarts.selected.started')}>
-        <span className="num">
-          {formatNotebookDateTime(run.started_at, { zone: true })} · {version}
-        </span>
-      </Fact>
-      <Fact label={t('features.pipelineStarts.selected.because')}>
-        {becauseOf(run, heard)}
-      </Fact>
-      {waiting ? (
-        <>
-          <Fact label={t('features.pipelineStarts.selected.waitingAt')}>
-            {title?.success
-              ? title.data.title
-              : t('features.pipelineStarts.selected.stepUnknown')}
-          </Fact>
-          <Fact label={t('features.pipelineStarts.selected.expires')}>
-            {prompt?.expires_at ? (
-              <span className="num">
-                {formatNotebookDateTime(prompt.expires_at, { zone: true })},{' '}
-                {t('features.pipelineStarts.selected.afterwards')}
-              </span>
-            ) : (
-              t('features.pipelineStarts.selected.noExpiry')
-            )}
-          </Fact>
-        </>
-      ) : null}
-    </Facts>
-  )
+  const items: [string, React.ReactNode][] = [
+    [
+      t('features.pipelineStarts.selected.started'),
+      <span key="started" className="num">
+        {formatNotebookDateTime(run.started_at, { zone: true })} · {version}
+      </span>,
+    ],
+    [t('features.pipelineStarts.selected.because'), becauseOf(run, heard)],
+  ]
+
+  if (waiting)
+    items.push(
+      [
+        t('features.pipelineStarts.selected.waitingAt'),
+        title?.success
+          ? title.data.title
+          : t('features.pipelineStarts.selected.stepUnknown'),
+      ],
+      [
+        t('features.pipelineStarts.selected.expires'),
+        prompt?.expires_at ? (
+          <span key="expires" className="num">
+            {formatNotebookDateTime(prompt.expires_at, { zone: true })},{' '}
+            {t('features.pipelineStarts.selected.afterwards')}
+          </span>
+        ) : (
+          t('features.pipelineStarts.selected.noExpiry')
+        ),
+      ],
+    )
+
+  return <Facts items={items} />
 }
 
 function ManifestPanel({
@@ -110,7 +108,11 @@ function ManifestPanel({
 }) {
   return (
     <div>
-      <h3 className="mh">
+      <SectionHeading
+        as="h3"
+        level="group"
+        className="mb-2 flex h-6 items-center gap-1.5"
+      >
         {manifest ? (
           <>
             <Icon name="check" size={12} />
@@ -121,28 +123,33 @@ function ManifestPanel({
         ) : (
           t('features.pipelineStarts.selected.manifestNone')
         )}
-      </h3>
+      </SectionHeading>
       {manifest ? (
-        <Facts>
-          <Fact label={t('features.pipelineStarts.selected.inputs')}>
-            {t('features.pipelineStarts.selected.inputsPinned', {
-              count: pinned,
-            })}
-          </Fact>
-          <Fact label={t('features.pipelineStarts.selected.version')}>
-            <>
-              {version} ·{' '}
-              <span className="mono" style={{ fontSize: 11 }}>
-                {manifest.digest.slice(0, 4)}…{manifest.digest.slice(-3)}
-              </span>
-            </>
-          </Fact>
-          <Fact label={t('features.pipelineStarts.selected.chain')}>
-            {t('features.pipelineStarts.selected.chained', {
-              number: manifest.sequence,
-            })}
-          </Fact>
-        </Facts>
+        <Facts
+          items={[
+            [
+              t('features.pipelineStarts.selected.inputs'),
+              t('features.pipelineStarts.selected.inputsPinned', {
+                count: pinned,
+              }),
+            ],
+            [
+              t('features.pipelineStarts.selected.version'),
+              <span key="version">
+                {version} ·{' '}
+                <span className="mono text-caption">
+                  {manifest.digest.slice(0, 4)}…{manifest.digest.slice(-3)}
+                </span>
+              </span>,
+            ],
+            [
+              t('features.pipelineStarts.selected.chain'),
+              t('features.pipelineStarts.selected.chained', {
+                number: manifest.sequence,
+              }),
+            ],
+          ]}
+        />
       ) : (
         <span className="muted" style={{ fontSize: 12 }}>
           {t('features.pipelineStarts.selected.manifestNoneHint')}
@@ -241,11 +248,11 @@ export function SelectedRun({
   })
 
   return (
-    <section className="rp" aria-label={heading}>
+    <Card render={<section />} aria-label={heading}>
       <div className="rp-grid">
         <div>
           <div className="rp-head">
-            <h2 className="sh">{heading}</h2>
+            <SectionHeading level="group">{heading}</SectionHeading>
             <BoardStatus tone={status.tone}>
               {waiting && asked.length > 0
                 ? t('features.pipelineStarts.selected.waitingFor', {
@@ -267,7 +274,7 @@ export function SelectedRun({
           <Link
             to="/pipelines/$pipelineId/runs/$runId"
             params={{ pipelineId, runId: run.id }}
-            className="btn btn-s"
+            className={buttonVariants({ size: 'sm' })}
           >
             {t('features.pipelineStarts.selected.open')}
           </Link>
@@ -281,6 +288,6 @@ export function SelectedRun({
           {manifest.data ? <ReproduceButton runId={run.id} /> : null}
         </div>
       </div>
-    </section>
+    </Card>
   )
 }

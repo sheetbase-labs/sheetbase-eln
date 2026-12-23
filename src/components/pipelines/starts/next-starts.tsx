@@ -7,6 +7,7 @@ import {
   TableCell,
   TableRow,
 } from '#/components/ui/table'
+import { SectionHeading } from '#/components/ui/section-heading'
 import {
   dayAndTime,
   nextStarts,
@@ -32,7 +33,9 @@ export function NextStarts({
   return (
     <section>
       <div className="h3row">
-        <h3>{t('features.pipelineStarts.next.title')}</h3>
+        <SectionHeading as="h3" level="small">
+          {t('features.pipelineStarts.next.title')}
+        </SectionHeading>
         <span className="muted" style={{ fontSize: 11 }}>
           {timeZone}
         </span>

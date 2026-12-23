@@ -4,6 +4,7 @@ import { t } from '#/copy'
 import { CodeEditor } from '#/components/code-editor/code-editor'
 import type { CodeEditorHandle } from '#/components/code-editor/code-editor'
 import { toast } from '#/components/ui/sonner'
+import { TabsList, TabsRoot, TabsTab } from '#/components/ui/tabs'
 import { BoardButton } from '#/features/pipelines/board/board'
 import '#/features/pipelines/board/version-file.css'
 import { formatTime } from '#/lib/format-date'
@@ -53,31 +54,28 @@ function VersionFileToolbar({
 }) {
   return (
     <div className="ye-bar">
-      <span
-        className="pls-seg"
-        role="group"
-        aria-label={t('features.pipelineVersionFile.editor.view')}
+      <TabsRoot
+        value={view}
+        onValueChange={(next) =>
+          onViewChange(next === 'diff' ? 'diff' : 'edit')
+        }
       >
-        <button
-          type="button"
-          aria-pressed={view === 'edit'}
-          onClick={() => onViewChange('edit')}
+        <TabsList
+          variant="segment"
+          aria-label={t('features.pipelineVersionFile.editor.view')}
         >
-          {t('features.pipelineVersionFile.editor.edit')}
-        </button>
-        <button
-          type="button"
-          aria-pressed={view === 'diff'}
-          disabled={!published}
-          onClick={() => onViewChange('diff')}
-        >
-          {published
-            ? t('features.pipelineVersionFile.editor.diffWith', {
-                version: published.version,
-              })
-            : t('features.pipelineVersionFile.editor.diff')}
-        </button>
-      </span>
+          <TabsTab variant="segment" value="edit">
+            {t('features.pipelineVersionFile.editor.edit')}
+          </TabsTab>
+          <TabsTab variant="segment" value="diff" disabled={!published}>
+            {published
+              ? t('features.pipelineVersionFile.editor.diffWith', {
+                  version: published.version,
+                })
+              : t('features.pipelineVersionFile.editor.diff')}
+          </TabsTab>
+        </TabsList>
+      </TabsRoot>
       <BoardButton size="sm" icon="check" onClick={onValidate}>
         {t('features.pipelineVersionFile.editor.validate')}
       </BoardButton>

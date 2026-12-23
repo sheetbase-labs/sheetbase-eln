@@ -2,6 +2,9 @@ import { useMemo } from 'react'
 
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Status } from '#/components/ui/status'
 import { Inspector } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
 import { BoardButton } from '#/features/pipelines/board/board'
@@ -87,19 +90,24 @@ function ProblemsSection({
 }) {
   return (
     <div>
-      <div className="pls-hrow">
-        <b className="pls-h3">
-          {t('features.pipelineVersionFile.sidebar.problems')}
-        </b>
-        <span className="pls-st">
-          <i className={`pls-dot ${problems.length ? 'bad' : 'ok'}`} />
-          {problems.length
-            ? t('features.pipelineVersionFile.sidebar.errors', {
-                count: problems.length,
-              })
-            : t('features.pipelineVersionFile.sidebar.noProblems')}
-        </span>
-      </div>
+      <SectionHeading
+        as="h3"
+        level="group"
+        action={
+          <Status
+            tone={problems.length ? 'bad' : 'ok'}
+            className="text-label text-fg"
+          >
+            {problems.length
+              ? t('features.pipelineVersionFile.sidebar.errors', {
+                  count: problems.length,
+                })
+              : t('features.pipelineVersionFile.sidebar.noProblems')}
+          </Status>
+        }
+      >
+        {t('features.pipelineVersionFile.sidebar.problems')}
+      </SectionHeading>
       {problems.length ? (
         <>
           <ul className="pls-cn pls-first">
@@ -193,9 +201,9 @@ function OutlineSection({
 
   return (
     <div>
-      <h4 className="pls-h4">
+      <SectionHeading as="h4" level="small" className="mb-2">
         {t('features.pipelineVersionFile.sidebar.outline')}
-      </h4>
+      </SectionHeading>
       <ul className="pls-cn pls-outline">
         {facts.outline.map((item) => (
           <li key={item.key}>
@@ -245,9 +253,9 @@ function ConnectionsSection({
 
   return (
     <div>
-      <h4 className="pls-h4">
+      <SectionHeading as="h4" level="small" className="mb-2">
         {t('features.pipelineVersionFile.sidebar.connections')}
-      </h4>
+      </SectionHeading>
       <ul className="pls-cn">
         {facts.references.map((ref) => (
           <li key={`${ref.type}:${ref.name}:${ref.line}`}>
@@ -307,9 +315,9 @@ function OnlyInFile({ facts }: { facts: FileFacts }) {
 
   return (
     <div>
-      <h4 className="pls-h4">
+      <SectionHeading as="h4" level="small" className="mb-2 font-medium">
         {t('features.pipelineVersionFile.sidebar.onlyInFile')}
-      </h4>
+      </SectionHeading>
       {only.length ? (
         <ul className="pls-cn">{only}</ul>
       ) : (
@@ -339,9 +347,9 @@ function AboutSection({
       <OnlyInFile facts={facts} />
 
       <div>
-        <h4 className="pls-h4">
+        <SectionHeading as="h4" level="small" className="mb-2 font-medium">
           {t('features.pipelineVersionFile.sidebar.starts')}
-        </h4>
+        </SectionHeading>
         <p className="sd m-0">
           {facts.starts
             ? t('features.pipelineVersionFile.sidebar.startsHere', {
@@ -352,9 +360,9 @@ function AboutSection({
       </div>
 
       <div>
-        <h4 className="pls-h4">
+        <SectionHeading as="h4" level="small" className="mb-2 font-medium">
           {t('features.pipelineVersionFile.sidebar.secrets')}
-        </h4>
+        </SectionHeading>
         <p className="sd m-0">
           {facts.secrets.length
             ? t('features.pipelineVersionFile.sidebar.secretsNames', {
@@ -365,10 +373,10 @@ function AboutSection({
       </div>
 
       <div>
-        <h4 className="pls-h4">
+        <SectionHeading as="h4" level="small" className="mb-2 font-medium">
           {t('features.pipelineVersionFile.sidebar.push')}
-        </h4>
-        <div className="pls-code">
+        </SectionHeading>
+        <Card tone="muted" padding="none" className="pls-code">
           <span>{command}</span>
           <BoardButton
             variant="quiet"
@@ -378,7 +386,7 @@ function AboutSection({
             aria-label={t('features.pipelineVersionFile.sidebar.copyCommand')}
             onClick={() => void copy(command)}
           />
-        </div>
+        </Card>
         <p className="sd pls-first">
           {lastPush ? `${lastPush} ` : ''}
           {t('features.pipelineVersionFile.sidebar.pushNote')}

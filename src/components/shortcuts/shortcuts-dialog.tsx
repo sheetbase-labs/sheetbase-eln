@@ -26,6 +26,8 @@ import type {
   ShortcutScope,
 } from '#/lib/shortcuts'
 import { t } from '#/copy'
+import { DescriptionList } from '#/components/ui/layout'
+import { Link } from '@tanstack/react-router'
 
 const SCOPE_LABEL: Record<ShortcutScope, string> = {
   global: 'Anywhere',
@@ -110,26 +112,20 @@ export function ShortcutGroups({
         >
           <Heading
             id={`${id}-${scope}`}
-            className="m-0 mb-1 text-[12px] leading-[normal] font-semibold"
+            className="m-0 mb-1 text-caption font-semibold"
           >
             {SCOPE_LABEL[scope]}
           </Heading>
-          <dl className="m-0 flex flex-col gap-1.5">
-            {items.map((definition) => (
-              <div
-                key={definition.id}
-                className="flex justify-between gap-3 py-[3px] text-[13px] leading-[normal]"
-              >
-                <dt>{definition.description}</dt>
-                <dd className="m-0">
-                  <ShortcutKeys
-                    bindings={definition.keys}
-                    platform={platform}
-                  />
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <DescriptionList
+            labelWidth={240}
+            className="text-body"
+            items={items.map((definition) => [
+              definition.description,
+              <span key={definition.id} className="flex justify-end">
+                <ShortcutKeys bindings={definition.keys} platform={platform} />
+              </span>,
+            ])}
+          />
         </section>
       ))}
     </div>
@@ -151,7 +147,7 @@ export function ShortcutsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="top-[10vh] w-[min(840px,calc(100vw-32px))]">
         <div className="flex items-center border-b border-border-subtle px-5 pb-3 pt-4">
-          <DialogPrimitive.Title className="flex-1 font-display text-[16px] leading-[normal] font-semibold">
+          <DialogPrimitive.Title className="flex-1 text-doc">
             {t('settings.shortcutsShortcutsDialog.keyboardShortcuts')}
           </DialogPrimitive.Title>
           <DialogClose
@@ -175,14 +171,15 @@ export function ShortcutsDialog({
           />
         </DialogBody>
         <DialogFooter className="items-center justify-between">
-          <span className="text-[12px] leading-[normal] text-fg-muted">
+          <span className="text-caption text-fg-muted">
             {t('settings.shortcutsShortcutsDialog.windowsUseCtrl')}
-            <a
+            <Link
               className="text-link underline"
-              href="/help/shortcuts#focus-order"
+              to="/help/shortcuts"
+              hash="focus-order"
             >
               {t('settings.shortcutsShortcutsDialog.focusOrder')}
-            </a>
+            </Link>
           </span>
           <DialogClose render={<Button />}>
             {t('common.actions.close')}

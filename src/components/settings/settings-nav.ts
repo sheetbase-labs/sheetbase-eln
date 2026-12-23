@@ -68,6 +68,14 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
+    label: 'Data check',
+    icon: 'checkCircle',
+    link: { to: '/settings/lab/data-check' },
+    match: (p) => p.startsWith('/settings/lab/data-check'),
+    alwaysFor: MODEL_ROLES,
+  },
+  {
+    place: 'lab',
     label: 'Units',
     icon: 'calculator',
     link: { to: '/settings/lab/units' },

@@ -24,6 +24,7 @@ const GOVERNED_ONLY = ['Integrations']
 const LAB = [
   'Models',
   'Storage locations',
+  'Data check',
   'Units',
   'Label templates',
   'Sample release',
@@ -197,6 +198,11 @@ describe('SHELL-01.2 settings navigation', () => {
 
     expect(
       settingsNavForRole('steward', revoked).lab.map((i) => i.label),
-    ).toEqual(['Models', 'Sheet layouts', 'Instruments and parsers'])
+    ).toEqual([
+      'Models',
+      'Data check',
+      'Sheet layouts',
+      'Instruments and parsers',
+    ])
   })
 })

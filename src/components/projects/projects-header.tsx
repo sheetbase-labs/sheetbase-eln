@@ -60,7 +60,7 @@ export function ProjectsHeader({
       <div
         className={cn(
           'flex items-center gap-2 max-md:flex-wrap',
-          hasProjects ? 'md:hidden' : 'min-h-7',
+          hasProjects ? 'md:contents' : 'min-h-7',
         )}
       >
         {/* The pane header already prints the name on a desktop pane, as on

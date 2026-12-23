@@ -113,6 +113,29 @@ without the `plugins:dev` token (a browser session is refused); replace a plugin
 an administrator installed the normal way (`409 reviewed_install`: remove it, or
 give your copy another `id`); or leave anything running after it ends.
 
+### Python needs a runner
+
+Your plugin's Python runs in a separate runner, not in the app. Without one a call
+answers "Python runner is unavailable". On your own machine, from a clone, with Python 3:
+
+```sh
+export PIPELINE_PYTHON_RUNNER_TOKEN=$(openssl rand -hex 24)   # 32+ characters
+PIPELINE_PYTHON_RUNNER_HOST=127.0.0.1 PIPELINE_PYTHON_RUNNER_PORT=3003 \
+  node scripts/pipeline-python-direct.mjs
+```
+
+and in `.env.local`, with the same token, then restart the dev server:
+
+```sh
+PIPELINE_PYTHON_RUNNER_URL=http://127.0.0.1:3003
+PIPELINE_PYTHON_RUNNER_TOKEN=<the same token>
+```
+
+The runner needs nothing else: Sheetbase sends it the plugin SDK with each call, so
+`pip install sheetbase-plugin` is only for the command-line tool. It does not isolate
+plugins; use it only for your own code (see
+[Without Docker](../operations/pipeline-python.md#without-docker-disposable-demos-only)).
+
 ## 4. Install the normal way
 
 `sheetbase-plugin install my-plugin --to https://<your sheetbase>` with an

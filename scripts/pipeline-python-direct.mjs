@@ -2,9 +2,11 @@
 
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { access, mkdir, rm } from 'node:fs/promises'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { createEgressProxy } from './pipeline-python-egress.mjs'
 import {
@@ -20,9 +22,28 @@ import {
   validateResult,
 } from './pipeline-python-runner.mjs'
 
-const WORKER = process.env.PIPELINE_PYTHON_WORKER ?? '/opt/sheetbase/worker.py'
+// The image puts the worker at /opt/sheetbase and the environments under /data.
+// Run from a clone of the repository, neither exists, so the worker is the one
+// in this repository and the environments go in the temporary directory.
+const IMAGE_WORKER = '/opt/sheetbase/worker.py'
+
+const CLONE_WORKER = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '../docker/pipeline-python/worker.py',
+)
+
+const WORKER =
+  process.env.PIPELINE_PYTHON_WORKER ??
+  (existsSync(IMAGE_WORKER) ? IMAGE_WORKER : CLONE_WORKER)
+
 const PYTHON = process.env.PIPELINE_PYTHON_BIN ?? 'python3'
-const ENV_DIR = process.env.PIPELINE_PYTHON_ENV_DIR ?? '/data/environments'
+
+const ENV_DIR =
+  process.env.PIPELINE_PYTHON_ENV_DIR ??
+  (existsSync('/data')
+    ? '/data/environments'
+    : join(tmpdir(), 'sheetbase-python-envs'))
+
 const PROXY_PORT = Number(process.env.PIPELINE_PYTHON_EGRESS_PORT ?? 3128)
 
 export function directImage(

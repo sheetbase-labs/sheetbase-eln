@@ -17,6 +17,7 @@ export const assistant = defineAssistant<
   cardWords: {
     'term_list.create': words('createList'),
     'term_list.update': words('updateList'),
+    'term_list.from_field': words('listFromField'),
     'term_list.archive': words('archiveList'),
     'term.add': words('addTerm'),
     'term.update': words('updateTerm'),

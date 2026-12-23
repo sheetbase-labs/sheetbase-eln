@@ -9651,6 +9651,39 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'create_term_list_from_options',
+    rpc: 'create_term_list_from_options',
+    label: 'Make a shared list from a field’s choices',
+    description:
+      'Makes a shared list from the choices of a record field, keeping each choice’s key, name, order and whether it is retired, so no stored value changes. It does not change the field: to make the field use the list, set its choices source to `{ "kind": "vocabulary", "vocabularyId": <the list’s id> }` in a new version of its model. Once a field uses a list, its choices follow the list. Needs to edit the schema. Returns the list. Sends `term_list.created`.',
+    arguments: [
+      {
+        name: 'p_definition_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_key',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_label',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'add_term',
     rpc: 'add_term',
     label: 'Add a term to a shared list',

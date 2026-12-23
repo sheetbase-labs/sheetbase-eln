@@ -4,6 +4,7 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
 
 import type {
   TERM_ADD_TOOL,
+  TERM_LIST_FROM_FIELD_TOOL,
   TERM_LIST_ARCHIVE_TOOL,
   TERM_LIST_CREATE_TOOL,
   TERM_LIST_UPDATE_TOOL,
@@ -17,6 +18,7 @@ export const TERM_LIST_PROPOSE_TOOL_NAMES: readonly string[] =
 
 export type TermListProposeToolName =
   | typeof TERM_LIST_CREATE_TOOL
+  | typeof TERM_LIST_FROM_FIELD_TOOL
   | typeof TERM_LIST_UPDATE_TOOL
   | typeof TERM_LIST_ARCHIVE_TOOL
   | typeof TERM_ADD_TOOL
@@ -69,6 +71,27 @@ export const proposeTermListCreateSchema = z.strictObject({
     .string()
     .regex(/^[a-z][a-z0-9_-]{0,59}$/)
     .describe('A stable id: lower-case letters, digits, - and _.'),
+  label: z.string().min(1).max(120).describe('What people see.'),
+  description: z.string().max(1000).optional(),
+})
+
+export const proposeTermListFromFieldSchema = z.strictObject({
+  title,
+  summary,
+  model: z
+    .string()
+    .min(1)
+    .max(80)
+    .describe('The record type the field belongs to, by its key.'),
+  field: z
+    .string()
+    .min(1)
+    .max(80)
+    .describe('The field with choices, by its key or name.'),
+  key: z
+    .string()
+    .regex(/^[a-z][a-z0-9_-]{0,59}$/)
+    .describe('A stable id for the list: lower-case letters, digits, - and _.'),
   label: z.string().min(1).max(120).describe('What people see.'),
   description: z.string().max(1000).optional(),
 })
@@ -143,6 +166,13 @@ export type TermListAction =
       label: string | null
       description: string | null
     }
+  | {
+      kind: 'term_list.from_field'
+      definitionId: string
+      key: string
+      label: string
+      description: string | null
+    }
   | { kind: 'term_list.archive'; listId: string; archived: boolean }
   | {
       kind: 'term.add'
@@ -171,6 +201,7 @@ export type TermListAction =
 const KINDS: readonly string[] = [
   'term_list.create',
   'term_list.update',
+  'term_list.from_field',
   'term_list.archive',
   'term.add',
   'term.update',

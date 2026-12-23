@@ -4,6 +4,7 @@ import type { OperationInput } from '#/lib/operations/descriptor'
 export const TERM_LIST_CREATE_TOOL = 'sheetbase.term_list.create'
 export const TERM_LIST_UPDATE_TOOL = 'sheetbase.term_list.update'
 export const TERM_LIST_ARCHIVE_TOOL = 'sheetbase.term_list.archive'
+export const TERM_LIST_FROM_FIELD_TOOL = 'sheetbase.term_list.from_field'
 export const TERM_ADD_TOOL = 'sheetbase.term.add'
 export const TERM_UPDATE_TOOL = 'sheetbase.term.update'
 export const TERM_RETIRE_TOOL = 'sheetbase.term.retire'
@@ -91,6 +92,29 @@ export const TERM_LIST_OPERATIONS = defineOperations([
     ],
     result: 'row:term_lists',
     assistant: { tool: TERM_LIST_ARCHIVE_TOOL },
+    pipeline: {},
+    docsPage: DOCS,
+  },
+  {
+    name: 'create_term_list_from_options',
+    label: 'Make a shared list from a field’s choices',
+    summary: 'Copy a choice field’s own choices into a new shared list',
+    description:
+      'Makes a shared list from the choices of a record field, keeping each choice’s key, name, order and whether it is retired, so no stored value changes. It does not change the field: to make the field use the list, set its choices source to `{ "kind": "vocabulary", "vocabularyId": <the list’s id> }` in a new version of its model. Once a field uses a list, its choices follow the list. Needs to edit the schema. Returns the list. Sends `term_list.created`.',
+    kind: 'write',
+    scope: 'schema:write',
+    inputs: [
+      note(
+        'p_definition_id',
+        'uuid',
+        'The field, from `record_field_definitions`.',
+      ),
+      note('p_key', 'text', 'A stable id for the list, such as `species`.'),
+      note('p_label', 'text', 'What people see.'),
+      note('p_description', 'text', 'What the list is for.', false),
+    ],
+    result: 'row:term_lists',
+    assistant: { tool: TERM_LIST_FROM_FIELD_TOOL },
     pipeline: {},
     docsPage: DOCS,
   },

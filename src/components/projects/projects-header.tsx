@@ -53,7 +53,7 @@ export function ProjectsHeader({
   return (
     <header
       className={cn(
-        'flex flex-col gap-1 border-b border-border bg-surface px-4 pt-3 md:px-6 md:pt-4',
+        'flex flex-col gap-1 border-b border-border bg-surface px-4 pt-3 md:px-6 md:pt-2',
         !hasProjects && 'pb-3',
       )}
     >

@@ -1,6 +1,6 @@
 # Build a plugin
 
-A plugin adds work to Sheetbase in Python. This page takes one from nothing to
+A plugin adds work to Sheetbase in Python, or in any language at an address you run (see [A plugin in any language](plugins-any-language.md)). This page takes one from nothing to
 installed, once from the author's side and once from the scientist's. The
 reference is [the plugins API page](../api/plugins-api.md); the runnable example
 is `sdks/plugin-python/examples/cell-count`.

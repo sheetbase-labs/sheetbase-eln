@@ -109,6 +109,14 @@ bypass it.
   package pip can install is allowed and there is no cap on how many. The
   administrator sees both lists before adding the plugin and approves them by
   adding it; an update that asks for more has to be approved again.
+- `remote` (optional, instead of `python/`) is `{ "url": "https://…" }`: the plugin's
+  logic runs at that address, in any language, and the package carries only
+  `plugin.json`, `README.md` and `LICENSE`. It cannot be combined with `python`
+  requirements or hosts, and the URL has no user name, password, query or fragment.
+  The URL must be `https`; plain `http` is accepted only for a private-looking
+  host (`localhost`, `10.x`, `192.168.x`, `*.local`). Declarations are identical to
+  a Python plugin; `run` is still `module:function` and the address receives it as
+  `entry`. See [A plugin in any language](../development/plugins-any-language.md).
 - A field has a `name`, a `type` (`text`, `number`, `integer`, `boolean`, `date`
   or `json`), `required`, and an optional `description`.
 - `run` is `module:function`, a function in the package's `python/` folder.
@@ -183,11 +191,14 @@ personal API token with `admin:write`, so a script or CI job can ship a plugin:
   `{ "plugin": { id, name, version, description, author, permissions, python,
 adds, fileCount, size, sha256, existing, changes } }` without storing anything.
   `python` is `{ requirements, network }`: what the administrator approves.
+  `remote` is `{ url, host, private }` or `null`: where a remote plugin runs.
   Errors are `400` with `{ "error": { "code": "invalid_package", "problems": [...] } }`.
 - `?mode=install&acknowledge=1` does the same and installs it, or updates the
   install with the same plugin id (which comes back switched off until it is
   reviewed again). The code is stored by the server and never readable through
-  the API. It also starts installing the plugin's Python packages.
+  the API. It also starts installing the plugin's Python packages. For a plugin
+  that runs at an address the answer also holds `remoteSecret`, the signing key,
+  shown **once** (a reinstall of the same address keeps the key and omits it).
 
 `POST /api/plugins/dev` (the live link; a personal token with the `plugins:dev`
 scope only, never a browser session; the token's owner must be able to manage
@@ -223,6 +234,22 @@ what it runs with, and `environment.state` is `none`, `building`, `ready`,
 { "action": "set-limits", "extensionId": "…", "limits": { "memoryMb": 16384, "timeoutSeconds": 3600 } }
 { "action": "reinstall-packages", "extensionId": "…" }
 ```
+
+For a plugin that runs at an address, GET also carries `remote: { url, allowPrivate }`
+(`null` for a Python plugin) and POST takes
+
+```json
+{ "action": "set-remote-private", "extensionId": "…", "allow": true }
+{ "action": "rotate-remote-secret", "extensionId": "…" }
+```
+
+`set-remote-private` lets the plugin's address be on a private network;
+`rotate-remote-secret` makes a new signing key and answers `{ "remoteSecret": "sbsk_…" }`
+**once** (only a sealed copy is kept). Both are `409 not_remote` for a Python
+plugin and are audited as `extension.settings.changed` with `setting: "remote"`.
+Allowing a private network and making a new key both widen or change what a
+plugin can reach, so they are person-only: a session or personal token, never
+offered to the assistant, MCP or pipelines.
 
 `limits` holds only the settings to change from the defaults (an empty object
 restores them all). Values must be positive numbers (whole except `cpus`);

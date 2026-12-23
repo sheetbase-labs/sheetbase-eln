@@ -25,6 +25,7 @@ const docs = import.meta.glob<string>(
   [
     '../../../docs/api/plugins-api.md',
     '../../../docs/development/build-a-plugin.md',
+    '../../../docs/development/plugins-any-language.md',
   ],
   { query: '?raw', import: 'default', eager: true },
 )

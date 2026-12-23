@@ -644,3 +644,9 @@ export function curvePoints(
     return { x, y: curveValue(params, x, model) }
   })
 }
+
+/**
+ * Names the fitting code. Numbers recorded with a signed review say which
+ * version made them; raise it whenever a fit could give a different answer.
+ */
+export const CURVE_FIT_VERSION = 1

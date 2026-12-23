@@ -1,3 +1,7 @@
+import {
+  recordedAnalysisWire,
+  requestAnalysisRecording,
+} from './analysis-results-record'
 import { toJson } from '#/lib/json'
 import { z } from 'zod'
 
@@ -552,7 +556,7 @@ export function previewSubmissionDigest(
   return client.rpc('preview_submission_digest', { p_record_id: recordId })
 }
 
-export function submitRecordRevision(
+export async function submitRecordRevision(
   client: DataClient,
   input: SubmitRecordRevisionInput,
 ): Promise<SubmitRecordRevisionResult> {
@@ -567,7 +571,7 @@ export function submitRecordRevision(
     p_due_at: input.dueAt ?? null,
   }
 
-  return client.rpc(
+  const submitted = await client.rpc<SubmitRecordRevisionResult>(
     'submit_record_revision',
     z.record(z.string(), z.json()).parse(
       input.authorSigningToken
@@ -580,6 +584,13 @@ export function submitRecordRevision(
         : unsigned,
     ),
   )
+
+  // The server works out and records the numbers of the notebook's sheet
+  // analyses now, from the sheet frozen with this revision. If that fails the
+  // review tries again and says so.
+  await requestAnalysisRecording(submitted.revision.id).catch(() => false)
+
+  return submitted
 }
 
 export function fetchRevision(client: DataClient, revisionId: string) {
@@ -616,6 +627,18 @@ export type RevisionSheetEvidenceWire = {
   instance_state: JsonObject | null
   dataset_versions: unknown
   composed_grid: unknown
+}
+
+export function fetchRevisionAnalysisResults(
+  client: DataClient,
+  revisionId: string,
+) {
+  return client
+    .list<unknown>(
+      'revision_analysis_results',
+      `?revision_id=eq.${encodeURIComponent(revisionId)}&select=block_id,status,result,limits,engine_version,error,added_after_submission,created_at`,
+    )
+    .then((rows) => rows.map((row) => recordedAnalysisWire.parse(row)))
 }
 
 export function fetchRevisionSheetEvidence(

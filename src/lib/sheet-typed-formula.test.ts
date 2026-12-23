@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { typedFormulaSource } from './sheet-typed-formula'
-import { buildSheetCalculationExpression } from './sheet-calculation'
+import {
+  buildSheetCalculationExpression,
+  inferCalculationQuantity,
+} from './sheet-calculation'
 
 const A = '6304ebfe-aed7-4f43-b343-384c4c0ef88e'
 const B = '7304ebfe-aed7-4f43-b343-384c4c0ef88e'
@@ -41,12 +44,42 @@ describe('typedFormulaSource', () => {
     })
 
     expect(typed).toEqual({ ok: true, source: '=IF(B1>1,"A2","no")' })
+
     if (!typed.ok) return
+
     expect(() =>
       buildSheetCalculationExpression({
         source: typed.source,
         columns: columnIds.map((id) => ({ id, origin: 'local' as const })),
       }),
     ).not.toThrow()
+  })
+})
+
+describe('the unit a formula answer carries', () => {
+  const quantity = {
+    kind: 'quantity',
+    dimension: 'IU/mL',
+    storageUnit: 'IU/mL',
+  }
+
+  const columns = [
+    { id: 'c1', origin: 'local' as const, field: { quantity } },
+    { id: 'c2', origin: 'local' as const, field: { quantity } },
+    { id: 'c3', origin: 'local' as const, field: { quantity: null } },
+  ]
+
+  it('keeps the unit when a column is scaled', () => {
+    expect(inferCalculationQuantity({ source: '=A1*2', columns })).toEqual(
+      quantity,
+    )
+  })
+
+  it('has no unit for a ratio of two columns in the same unit', () => {
+    expect(inferCalculationQuantity({ source: '=A1/B1', columns })).toBeNull()
+  })
+
+  it('has no unit when the columns have none', () => {
+    expect(inferCalculationQuantity({ source: '=C1*2', columns })).toBeNull()
   })
 })

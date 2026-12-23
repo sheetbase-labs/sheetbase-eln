@@ -425,6 +425,7 @@ jobs:
         tests/browser/journeys/step-timer.test.ts
         tests/browser/journeys/review.test.ts
         tests/browser/journeys/submit-sheets.test.ts
+        tests/browser/journeys/notebook-sheet-flow.test.ts
         tests/browser/journeys/data-more.test.ts
         tests/browser/journeys/data.test.ts
         tests/browser/journeys/lab-more.test.ts

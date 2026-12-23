@@ -230,6 +230,7 @@ export function AppShell({
   const [navOpen, setNavOpen] = useState(false)
 
   const collapseTouched = useRef(false)
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
 
   const [readNotifications, setReadNotifications] = useState<
     ReadonlySet<string>
@@ -351,10 +352,17 @@ export function AppShell({
       /* ignore */
     }
 
-    void setUserPreference(client, {
-      appearance: theme.pref,
-      navCollapsed: next,
-    }).catch(() => undefined)
+    // One save at a time, in the order of the clicks: two quick toggles sent
+    // together can arrive the wrong way round and leave the sidebar saved in
+    // the state the person last moved it out of.
+    saving.current = saving.current
+      .then(() =>
+        setUserPreference(client, {
+          appearance: theme.pref,
+          navCollapsed: next,
+        }),
+      )
+      .catch(() => undefined)
   }, [client, collapsed, theme.pref])
 
   const switchWorkspace = useCallback(

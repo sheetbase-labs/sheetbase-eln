@@ -782,6 +782,40 @@ describe('SHELL-02 notification bell and SHELL-01 workspace switch', () => {
     })
     expect(screen.queryByText('Assay development')).toBeNull()
   })
+
+  it('saves two quick collapse toggles one after the other, in the order made', async () => {
+    const saved: boolean[] = []
+    const releases: Array<() => void> = []
+    const original = rpc.getMockImplementation()
+
+    rpc.mockImplementation(async (name: string, args: JsonObject) => {
+      if (name !== 'set_user_preference') return original?.(name, args) ?? null
+      const collapsed = args.p_nav_collapsed === true
+
+      saved.push(collapsed)
+      await new Promise<void>((resolve) => releases.push(resolve))
+
+      return null
+    })
+
+    try {
+      renderShell({ pinned: [PIN] })
+      fireEvent.keyDown(window, { key: 'b', metaKey: true })
+      await waitFor(() => expect(saved).toEqual([true]))
+      fireEvent.keyDown(window, { key: 'b', metaKey: true })
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+
+      // The second save waits for the first, so it cannot land before it.
+      expect(saved).toEqual([true])
+      releases[0]()
+      await waitFor(() => expect(saved).toEqual([true, false]))
+      releases[1]()
+    } finally {
+      if (original) rpc.mockImplementation(original)
+    }
+  })
 })
 
 describe('v3 AccountMenu native signout', () => {

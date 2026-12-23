@@ -113,7 +113,12 @@ test('a record in an answer opens in the app, not as an external link', async ({
 
   const link = answer.getByRole('link', { name: experiment.identifier })
   await expect(link).toBeVisible()
-  await link.click()
+  // A click that lands before the answer's link handler is attached does
+  // nothing, so click again until the pane has left the agent page.
+  await expect(async () => {
+    if (/\/agent/.test(page.url())) await link.click({ timeout: 2_000 })
+    await expect(page).toHaveURL(/\/experiments\//, { timeout: 4_000 })
+  }).toPass({ timeout: 40_000 })
 
   await expect(page.getByText('Open external link?')).toHaveCount(0)
   await expect(page.getByText(experiment.title).first()).toBeVisible({

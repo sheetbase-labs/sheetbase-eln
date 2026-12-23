@@ -10,12 +10,24 @@
         "id": "send-to-lims",
         "title": "Lab information system",
         "description": "Sends the rows of a dataset to the lab information system as a new batch of results.",
-        "hosts": ["lims.example.org"],
+        "hosts": [
+          "lims.example.org"
+        ],
         "settings": [
-          { "name": "token", "label": "API token", "secret": true, "required": true }
+          {
+            "name": "token",
+            "label": "API token",
+            "secret": true,
+            "required": true
+          }
         ],
         "parameters": [
-          { "name": "project", "type": "text", "required": true, "label": "LIMS project code" }
+          {
+            "name": "project",
+            "type": "text",
+            "required": true,
+            "label": "LIMS project code"
+          }
         ],
         "run": "outbound:plan_lims",
         "parse": "outbound:read_lims"
@@ -26,14 +38,90 @@
         "id": "slack",
         "title": "Slack",
         "description": "Sends your notifications as a Slack direct message.",
-        "hosts": ["slack.com"],
-        "settings": [
-          { "name": "bot_token", "label": "Slack bot token", "secret": true, "required": true }
+        "hosts": [
+          "slack.com"
         ],
-        "destination": { "label": "Slack member ID", "hint": "U01ABCDEF" },
+        "settings": [
+          {
+            "name": "bot_token",
+            "label": "Slack bot token",
+            "secret": true,
+            "required": true
+          }
+        ],
+        "destination": {
+          "label": "Slack member ID",
+          "hint": "U01ABCDEF"
+        },
         "run": "outbound:plan_slack",
         "parse": "outbound:check_slack"
       }
     ]
-  }
+  },
+  "examples": [
+    {
+      "point": "publishers",
+      "id": "send-to-lims",
+      "input": {
+        "rows": [
+          {
+            "sample": "S-1",
+            "od": 0.8
+          }
+        ],
+        "name": "Plate 4",
+        "parameters": {
+          "project": "P-12"
+        },
+        "settings": {
+          "token": "fake-token"
+        }
+      },
+      "responses": [
+        {
+          "url": "https://lims.example.org/api/batches",
+          "status": 200,
+          "json": {
+            "batch": {
+              "id": "B-9",
+              "count": 1,
+              "url": "https://lims.example.org/batches/B-9"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "answer": {
+          "message": "Sent 1 results as batch B-9.",
+          "link": "https://lims.example.org/batches/B-9"
+        }
+      }
+    },
+    {
+      "point": "notification-channels",
+      "id": "slack",
+      "input": {
+        "notification": {
+          "event": "review.requested",
+          "title": "Review wanted",
+          "body": "EXP-0007 is ready.",
+          "link": "https://sheetbase.example/e/7",
+          "at": "2026-12-23T09:00:00Z"
+        },
+        "destination": "U01ABCDEF",
+        "settings": {
+          "bot_token": "fake"
+        }
+      },
+      "responses": [
+        {
+          "url": "https://slack.com/api/chat.postMessage",
+          "status": 200,
+          "json": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ]
 }

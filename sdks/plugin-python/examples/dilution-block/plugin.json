@@ -21,5 +21,32 @@
         "screen": "summary:screen"
       }
     ]
-  }
+  },
+  "examples": [
+    {
+      "point": "blocks",
+      "id": "dilution",
+      "input": {
+        "context": {},
+        "state": {},
+        "event": {
+          "action": "work",
+          "values": {
+            "stock": 10,
+            "target": 1,
+            "volume": 50
+          }
+        }
+      }
+    },
+    {
+      "point": "panels",
+      "id": "summary",
+      "input": {
+        "context": {
+          "kind": "experiment"
+        }
+      }
+    }
+  ]
 }

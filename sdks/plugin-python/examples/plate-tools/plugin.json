@@ -11,10 +11,16 @@
         "title": "Grade",
         "description": "Pass at 90 or above, retest from 70, otherwise fail, worked out from viability.",
         "value": "text",
-        "inputs": ["viability"],
+        "inputs": [
+          "viability"
+        ],
         "display": {
           "kind": "badge",
-          "tones": { "Pass": "success", "Retest": "warning", "Fail": "danger" }
+          "tones": {
+            "Pass": "success",
+            "Retest": "warning",
+            "Fail": "danger"
+          }
         },
         "run": "grading:grade",
         "actions": [
@@ -42,5 +48,67 @@
         "run": "grading:inspect"
       }
     ]
-  }
+  },
+  "examples": [
+    {
+      "point": "columns",
+      "id": "grade",
+      "input": {
+        "rows": [
+          {
+            "viability": 95
+          },
+          {
+            "viability": 75
+          },
+          {
+            "viability": 40
+          }
+        ]
+      }
+    },
+    {
+      "point": "columns",
+      "id": "grade",
+      "input": {
+        "action": "summary",
+        "rows": [
+          {
+            "viability": 95
+          },
+          {
+            "viability": 40
+          }
+        ]
+      }
+    },
+    {
+      "point": "row-actions",
+      "id": "export",
+      "input": {
+        "rows": [
+          {
+            "title": "A",
+            "viability": 95
+          },
+          {
+            "title": "B",
+            "viability": 40
+          }
+        ]
+      }
+    },
+    {
+      "point": "row-actions",
+      "id": "inspect",
+      "input": {
+        "rows": [
+          {
+            "title": "A",
+            "viability": 95
+          }
+        ]
+      }
+    }
+  ]
 }

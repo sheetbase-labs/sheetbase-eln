@@ -9,23 +9,46 @@
       {
         "id": "result-pill",
         "title": "Result pill",
-        "appliesTo": { "fields": ["result"] },
+        "appliesTo": {
+          "fields": [
+            "result"
+          ]
+        },
         "display": {
           "kind": "badge",
-          "tones": { "pass": "success", "fail": "danger", "retest": "warning" },
-          "labels": { "pass": "Pass", "fail": "Fail", "retest": "Retest" }
+          "tones": {
+            "pass": "success",
+            "fail": "danger",
+            "retest": "warning"
+          },
+          "labels": {
+            "pass": "Pass",
+            "fail": "Fail",
+            "retest": "Retest"
+          }
         }
       },
       {
         "id": "percent-bar",
         "title": "Percent bar",
-        "appliesTo": { "fields": ["viability", "purity"] },
+        "appliesTo": {
+          "fields": [
+            "viability",
+            "purity"
+          ]
+        },
         "display": {
           "kind": "bar",
           "max": 100,
           "thresholds": [
-            { "below": 70, "tone": "danger" },
-            { "below": 90, "tone": "warning" }
+            {
+              "below": 70,
+              "tone": "danger"
+            },
+            {
+              "below": 90,
+              "tone": "warning"
+            }
           ],
           "tone": "success"
         }
@@ -40,8 +63,38 @@
         "pattern": "^[A-Z]{2}-[0-9]{4}$",
         "patternMessage": "Use two capital letters, a dash and four digits, like AB-0042.",
         "placeholder": "AB-0042",
-        "display": { "kind": "text", "mono": true }
+        "display": {
+          "kind": "text",
+          "mono": true
+        }
       }
     ]
-  }
+  },
+  "examples": [
+    {
+      "point": "field-types",
+      "id": "batch-code",
+      "input": {
+        "value": "AB-0042"
+      }
+    },
+    {
+      "point": "field-types",
+      "id": "batch-code",
+      "input": {
+        "value": "ab-42"
+      },
+      "expectProblems": true
+    },
+    {
+      "point": "table-cells",
+      "id": "result-pill",
+      "input": {}
+    },
+    {
+      "point": "table-cells",
+      "id": "percent-bar",
+      "input": {}
+    }
+  ]
 }

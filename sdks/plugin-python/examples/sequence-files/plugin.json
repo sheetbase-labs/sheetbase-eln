@@ -10,7 +10,10 @@
         "id": "fasta",
         "title": "FASTA",
         "description": "Reads a FASTA file into a table with a name, a length and the sequence for every record.",
-        "extensions": [".fasta", ".fa"],
+        "extensions": [
+          ".fasta",
+          ".fa"
+        ],
         "encoding": "text",
         "run": "fasta:read_rows"
       }
@@ -23,7 +26,14 @@
         "extension": ".fasta",
         "mime": "text/x-fasta",
         "encoding": "text",
-        "parameters": [{ "name": "width", "type": "integer", "required": false, "label": "Line width" }],
+        "parameters": [
+          {
+            "name": "width",
+            "type": "integer",
+            "required": false,
+            "label": "Line width"
+          }
+        ],
         "run": "fasta:write_file"
       }
     ],
@@ -32,7 +42,10 @@
         "id": "fasta-table",
         "title": "FASTA table",
         "description": "Shows the records of a FASTA file with their length and GC content.",
-        "extensions": [".fasta", ".fa"],
+        "extensions": [
+          ".fasta",
+          ".fa"
+        ],
         "encoding": "text",
         "run": "fasta:preview"
       }
@@ -42,9 +55,56 @@
         "id": "sequence",
         "title": "Same sequence on either strand",
         "description": "Two entries are the same thing when their sequence is the same, or the reverse complement of each other.",
-        "fields": [{ "name": "sequence", "type": "text", "required": true, "label": "Sequence" }],
+        "fields": [
+          {
+            "name": "sequence",
+            "type": "text",
+            "required": true,
+            "label": "Sequence"
+          }
+        ],
         "run": "fasta:sequence_key"
       }
     ]
-  }
+  },
+  "examples": [
+    {
+      "point": "importers",
+      "id": "fasta",
+      "input": {
+        "file": "tests/two.fasta"
+      }
+    },
+    {
+      "point": "previews",
+      "id": "fasta-table",
+      "input": {
+        "file": "tests/two.fasta"
+      }
+    },
+    {
+      "point": "exporters",
+      "id": "fasta",
+      "input": {
+        "rows": [
+          {
+            "name": "seq-one",
+            "sequence": "ACGTACGTGGCC"
+          }
+        ],
+        "parameters": {
+          "width": 6
+        }
+      }
+    },
+    {
+      "point": "sameness-keys",
+      "id": "sequence",
+      "input": {
+        "values": {
+          "sequence": "acgt acgt"
+        }
+      }
+    }
+  ]
 }

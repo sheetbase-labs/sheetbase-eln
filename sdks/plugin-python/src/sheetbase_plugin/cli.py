@@ -138,26 +138,31 @@ def cmd_run(args):
     return 0
 
 
-def run_examples(files):
+def run_examples(files, folder=None):
     """Run every example in ``plugin.json``. Returns (passed, failed, lines)."""
-    manifest = _manifest(files)
+    from .localrun import run_all
+
     passed = failed = 0
     lines = []
-    for index, example in enumerate(manifest.get("examples", []), start=1):
-        label = f"{example['operation']} #{index}"
-        try:
-            got = run_operation(files, example["operation"], example["input"])
-        except Exception as error:
-            failed += 1
-            lines.append(f"  ✗ {label}: {error}")
-            continue
-        if "output" in example and got != example["output"]:
-            failed += 1
-            lines.append(f"  ✗ {label}: expected {json.dumps(example['output'], sort_keys=True)}, got {json.dumps(got, sort_keys=True)}")
-        else:
+    for index, outcome in enumerate(run_all(files, folder), start=1):
+        label = f"{outcome['label']} #{index}"
+        if outcome["ok"]:
             passed += 1
-            lines.append(f"  ✓ {label} → {json.dumps(got, sort_keys=True)}")
+            lines.append(f"  ✓ {label} → {json.dumps(outcome['result'], sort_keys=True, default=str)}")
+        else:
+            failed += 1
+            lines.append(f"  ✗ {label}: " + "; ".join(outcome["problems"]))
+        for call in outcome["calls"]:
+            lines.append(f"      asked the app: {call['call']} {json.dumps(call['arguments'], sort_keys=True, default=str)}")
+        for note in outcome["notes"]:
+            lines.append(f"      note: {note}")
     return passed, failed, lines
+
+
+def _not_covered(files):
+    from .localrun import coverage
+
+    return coverage(files)
 
 
 def cmd_test(args):
@@ -166,31 +171,145 @@ def cmd_test(args):
         for problem in errors:
             print(f"  ✗ {problem}")
         return 1
-    passed, failed, lines = run_examples(files)
+    passed, failed, lines = run_examples(files, args.folder)
     print("\n".join(lines) or "  (no examples in plugin.json)")
     print(f"{passed} passed, {failed} failed")
+    for point, ident in _not_covered(files):
+        print(f"  · no example runs {point} {ident}. Add one: sheetbase-plugin try {point} {ident} --input '{{...}}' --save")
     return 1 if failed else 0
 
 
+def _json_arg(text, flag):
+    try:
+        return json.loads(text)
+    except ValueError as error:
+        raise SystemExit(f"{flag} is not valid JSON: {error}")
+
+
 def cmd_try(args):
-    """Run one screen, column or action on a payload and say whether Sheetbase would accept the answer."""
-    from .preview import run_hook
+    """Run one item of any kind on an input and say whether Sheetbase would accept the answer."""
+    from .localrun import normalise, point_name, run_example
 
     files, errors = _load(args.folder)
     if errors:
         for problem in errors:
             print(f"  ✗ {problem}")
         return 1
-    try:
-        payload = json.loads(args.payload)
-        answer = run_hook(files, args.kind, args.id, payload)
-    except Exception as error:
-        print(f"✗ {error.args[0] if isinstance(error, KeyError) and error.args else error}")
-        return 1
-    print(json.dumps(answer["result"], indent=2, sort_keys=True, default=str))
-    for problem in answer["problems"]:
+    manifest = _manifest(files)
+    point = point_name(args.kind)
+    items = [e["id"] for e in manifest.get("provides", {}).get(point, [])]
+    ident = args.id
+    if ident is None:
+        if len(items) != 1:
+            print(f"✗ Which one? {point} in this plugin: {', '.join(items) or '(none)'}")
+            return 1
+        ident = items[0]
+    given = args.input if args.input is not None else args.payload
+    if given is not None:
+        example = {"point": point, "id": ident, "input": _json_arg(given, "--input")}
+        if args.kind in ("column-action",):
+            example["input"].setdefault("action", ident)
+        if args.host:
+            example["host"] = _json_arg(args.host, "--host")
+        if args.responses:
+            example["responses"] = _json_arg(args.responses, "--responses")
+    else:
+        found = [
+            e for e in manifest.get("examples", [])
+            if normalise(e) == (point, ident) and "input" in e
+        ]
+        if not found:
+            print(f"✗ No example for {point} {ident}. Give one with --input '{{...}}' (what Sheetbase would send).")
+            return 1
+        example = found[0]
+    outcome = run_example(files, example, args.folder)
+    print(json.dumps(outcome["result"], indent=2, sort_keys=True, default=str))
+    for call in outcome["calls"]:
+        print(f"  asked the app: {call['call']} {json.dumps(call['arguments'], sort_keys=True, default=str)}")
+    for note in outcome["notes"]:
+        print(f"  note: {note}")
+    for problem in outcome["problems"]:
         print(f"  ✗ {problem}")
-    return 1 if answer["problems"] else 0
+    if outcome["ok"] and args.save:
+        saved = dict(example)
+        if args.expect:
+            saved["expect"] = outcome["result"]
+        manifest.setdefault("examples", []).append(saved)
+        with open(os.path.join(args.folder, "plugin.json"), "w", encoding="utf-8") as handle:
+            json.dump(manifest, handle, indent=2)
+            handle.write("\n")
+        print("  saved as an example in plugin.json")
+    return 0 if outcome["ok"] else 1
+
+
+def cmd_install(args):
+    """Send the plugin to a Sheetbase once. An administrator's token; the plugin stays off until it is reviewed there."""
+    from . import live
+
+    try:
+        base = live.base_address(args.to)
+        token = live.token_from(args.token, base, ["admin:write"])
+        files, errors = _load(args.folder)
+        if errors:
+            for problem in errors:
+                print(f"  ✗ {problem}")
+            return 1
+        mode = "check" if args.check else "install&acknowledge=1"
+        answer = live.request(base, token, "POST", f"/api/plugins/install?mode={mode}", pack(files))
+    except live.LinkError as error:
+        print(f"✗ {error}")
+        for problem in error.problems:
+            print(f"  - {problem}")
+        return 1
+    plugin = answer["plugin"]
+    for line in live._summary(plugin):
+        print(f"  {line}")
+    for line in live._warnings(plugin):
+        print(f"  note: {line}")
+    if args.check:
+        print(f"✓ {plugin['name']} {plugin['version']} would install (nothing was stored)")
+    else:
+        print(f"✓ {plugin['name']} {plugin['version']} installed; it stays switched off until an administrator reviews it in Settings › Workspace › Plugins")
+    return 0
+
+
+def cmd_link(args):
+    """Switch the live link on or off for the workspace of the token (administrators)."""
+    from . import live
+
+    try:
+        base = live.base_address(args.to)
+        token = live.token_from(args.token, base, ["admin:read"] if args.action == "status" else ["admin:write"])
+        if args.action == "status":
+            answer = live.request(base, token, "GET", "/api/plugins/dev-link")
+        else:
+            body = {"enabled": args.action == "on"}
+            if args.action == "on":
+                body["hours"] = args.hours
+            answer = live.request(base, token, "POST", "/api/plugins/dev-link", body)
+    except live.LinkError as error:
+        print(f"✗ {error}")
+        return 1
+    link = answer["link"]
+    if link["enabled"]:
+        print(f"✓ The live link is on until {link['expiresAt']}")
+    else:
+        print("✓ The live link is off" + (f"; switched off {answer['switchedOff']} linked plugin(s)" if answer.get("switchedOff") else ""))
+    return 0
+
+
+def cmd_points(args):
+    """List every kind of plugin point and how to try it here."""
+    from .localrun import UI_POINTS, all_points, runs_locally
+
+    manifest = {}
+    if os.path.exists(os.path.join(args.folder, "plugin.json")):
+        manifest = _manifest(read_folder(args.folder))
+    for point in all_points():
+        have = len(manifest.get("provides", {}).get(point, []))
+        how = "preview serves it" if point in UI_POINTS else "try runs it"
+        print(f"  {point:<22} {'✓' if runs_locally(point) else '✗'} {how}" + (f"   ({have} in this plugin)" if have else ""))
+    return 0
 
 
 def cmd_preview(args):
@@ -243,7 +362,16 @@ def _stamp(folder):
 
 
 def cmd_dev(args):
-    """Check the plugin and run its examples, again each time a file changes."""
+    """Check the plugin and run its examples, again each time a file changes; with --to, also send it live."""
+    if args.to:
+        from . import live
+
+        try:
+            base = live.base_address(args.to)
+            return live.watch(args.folder, base, live.token_from(args.token, base, ["plugins:dev"]), once=args.once)
+        except live.LinkError as error:
+            print(f"✗ {error}", file=sys.stderr)
+            return 2
     last = None
     while True:
         stamp = _stamp(args.folder)
@@ -255,7 +383,7 @@ def cmd_dev(args):
                 for problem in errors:
                     print(f"  ✗ {problem}")
             else:
-                _, failed, lines = run_examples(files)
+                _, failed, lines = run_examples(files, args.folder)
                 print("\n".join(lines) or "  (no examples in plugin.json)")
                 if failed == 0:
                     print("  Ready. Pack it with: sheetbase-plugin pack " + args.folder)
@@ -284,6 +412,8 @@ def main(argv=None):
         command.set_defaults(func=func)
         if name == "dev":
             command.add_argument("--once", action="store_true", help="check once and stop")
+            command.add_argument("--to", default=None, help="send it live to this Sheetbase (needs a plugins:dev token and the live link switched on)")
+            command.add_argument("--token", default=None, help="personal token; default: the SHEETBASE_TOKEN environment variable")
 
     run = sub.add_parser("run", help="run one operation on an input")
     run.add_argument("operation")
@@ -293,11 +423,34 @@ def main(argv=None):
     run.set_defaults(func=cmd_run)
 
     attempt = sub.add_parser("try", help="run one screen, column or action and check the answer")
-    attempt.add_argument("kind", choices=["block", "panel", "column", "column-action", "row-action"])
-    attempt.add_argument("id")
-    attempt.add_argument("--payload", default="{}", help="what Sheetbase would send, as JSON")
+    attempt.add_argument("kind", help="a point, such as checks, record-hooks or importers (sheetbase-plugin points lists them)")
+    attempt.add_argument("id", nargs="?", help="the item's id; optional when the plugin has one")
+    attempt.add_argument("--input", default=None, help="what Sheetbase would send, as JSON; default: the item's first example")
+    attempt.add_argument("--payload", default=None, help=argparse.SUPPRESS)
+    attempt.add_argument("--host", default=None, help="answers to host_call, as JSON: {\"sheetbase.search\": [...]}")
+    attempt.add_argument("--responses", default=None, help="what a web service would answer a connector, publisher or channel, as JSON")
+    attempt.add_argument("--save", action="store_true", help="keep this input as an example in plugin.json")
+    attempt.add_argument("--expect", action="store_true", help="with --save, also keep the answer as the expected one")
     attempt.add_argument("--folder", default=".")
     attempt.set_defaults(func=cmd_try)
+
+    install = sub.add_parser("install", help="send the plugin to a Sheetbase once (an administrator's token)")
+    install.add_argument("folder", nargs="?", default=".")
+    install.add_argument("--to", required=True, help="the address of your Sheetbase")
+    install.add_argument("--token", default=None, help="personal token with admin:write; default: SHEETBASE_TOKEN")
+    install.add_argument("--check", action="store_true", help="only check what it would add; store nothing")
+    install.set_defaults(func=cmd_install)
+
+    link = sub.add_parser("link", help="switch the live link of a test workspace on or off (administrators)")
+    link.add_argument("action", choices=["on", "off", "status"])
+    link.add_argument("--to", required=True, help="the address of your Sheetbase")
+    link.add_argument("--token", default=None, help="personal token with admin:write; default: SHEETBASE_TOKEN")
+    link.add_argument("--hours", type=int, default=24, help="how long it stays on, 1 to 720 (default 24)")
+    link.set_defaults(func=cmd_link)
+
+    points = sub.add_parser("points", help="list every kind of plugin point and how to try it")
+    points.add_argument("folder", nargs="?", default=".")
+    points.set_defaults(func=cmd_points)
 
     preview = sub.add_parser("preview", help="serve a local page to try screens, plugin pages and hooks")
     preview.add_argument("folder", nargs="?", default=".")

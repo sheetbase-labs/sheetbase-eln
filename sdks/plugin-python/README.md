@@ -3,8 +3,10 @@
 Write, try and pack Python plugins for Sheetbase.
 
 ```sh
-pip install sheetbase-plugin
-sheetbase-plugin init my-plugin      # a small plugin to start from
+# Not on PyPI. Get the helper from Settings → Workspace → Plugins → Developer kit
+# (a zip: unzip it and run ./sheetbase-plugin from there), or `pip install -e .` here.
+sheetbase-plugin init --list         # every kind of plugin you can start from
+sheetbase-plugin init my-plugin      # a small plugin to start from (add --kind block, parser, hook, page...)
 sheetbase-plugin dev my-plugin       # check it and run its examples on every change
 sheetbase-plugin try column grade --payload '{"rows":[{"viability":95}]}'   # run one screen, column or action
 sheetbase-plugin preview my-plugin   # a local page: plugin pages in the sandboxed frame, screens, hooks
@@ -12,7 +14,7 @@ sheetbase-plugin run viability --folder my-plugin --input '{"live": 92, "dead": 
 sheetbase-plugin pack my-plugin      # makes my-plugin-0.1.0.sbplugin
 ```
 
-Upload the `.sbplugin` file in Sheetbase under Settings › Plugins (owners and
+Upload the `.sbplugin` file in Sheetbase under Settings › Workspace › Plugins (owners and
 administrators only). The full guide, with a worked example, is in
 `docs/development/build-a-plugin.md` in the Sheetbase repository.
 

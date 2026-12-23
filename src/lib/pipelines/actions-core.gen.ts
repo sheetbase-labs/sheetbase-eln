@@ -6855,6 +6855,50 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'list_plugin_setups',
+    rpc: 'list_plugin_setups',
+    label: 'List plugin setups',
+    description:
+      'A plugin can carry its own lab setup in `setup.json`: term lists, sheet layouts, record types, workflows, notebook templates and pipelines, in the same format as the setup file. Installing or updating the plugin never applies it. Returns one entry for each installed plugin that has a setup, with `state`: `new` (not looked at yet), `reviewed` (the admin has seen this version of it) or `changed` (the plugin was updated and its setup differs from the one last reviewed). Also `items` (how many things it carries), `appliedVersion` and `appliedAt`. Needs the right to manage plugins and to edit record types and sheets (owners and admins). A token acts as the person it belongs to. Changes nothing.',
+    arguments: [],
+  },
+  {
+    operation: 'preview_plugin_setup',
+    rpc: 'preview_plugin_setup',
+    label: 'Preview a plugin setup',
+    description:
+      "A plugin can carry its own lab setup in `setup.json`: term lists, sheet layouts, record types, workflows, notebook templates and pipelines, in the same format as the setup file. Installing or updating the plugin never applies it. Compares it with this workspace, item by item: `create` (not here yet), `same`, `conflict` (here but different; `changes` lists how), `pending` (here as a draft waiting to be published) or `blocked` (`note` says why), with the `choices` that may be made. Returns the plugin's entry from `list_plugin_setups` and `preview` as `preview_lab_setup_import` gives it. Needs the right to manage plugins and to edit record types and sheets (owners and admins). A token acts as the person it belongs to. Changes nothing.",
+    arguments: [
+      {
+        name: 'p_extension_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'apply_plugin_setup',
+    rpc: 'apply_plugin_setup',
+    label: 'Apply a plugin setup',
+    description:
+      'A plugin can carry its own lab setup in `setup.json`: term lists, sheet layouts, record types, workflows, notebook templates and pipelines, in the same format as the setup file. Installing or updating the plugin never applies it. Applies it the way `apply_lab_setup_import` does: items the lab lacks are created, items that differ are left alone unless `p_decisions` chooses otherwise, nothing is deleted, a field never changes type, and a record type is saved as a draft version when its publication needs approval. Preview first with `preview_plugin_setup`. Remembers which version of the setup was reviewed. Returns `{ counts, items }`. Needs the right to manage plugins and to edit record types and sheets (owners and admins). A token acts as the person it belongs to. Sends `extension.setup.applied`.',
+    arguments: [
+      {
+        name: 'p_extension_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_decisions',
+        type: 'jsonb',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
     operation: 'update_study_workstream',
     rpc: 'update_study_workstream',
     label: 'Rename or recolour a phase',

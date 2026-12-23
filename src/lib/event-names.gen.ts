@@ -1250,6 +1250,11 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'Plate run measurements published',
   ],
   [
+    'extension.setup.applied',
+    'extension.setup.applied',
+    'A plugin’s setup is applied',
+  ],
+  [
     'milestone_template.created',
     'milestone_template.created',
     'A milestone template is made',
@@ -1650,6 +1655,7 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['plate_run.unlinked', 'Stock and shipping'],
   ['plate_design.assay_setup_saved', 'Stock and shipping'],
   ['plate_run.measurements_published', 'Stock and shipping'],
+  ['extension.setup.applied', 'Projects'],
   ['milestone_template.created', 'Projects'],
   ['milestone_template.updated', 'Projects'],
   ['milestone_template.deleted', 'Projects'],

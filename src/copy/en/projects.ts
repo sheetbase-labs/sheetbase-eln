@@ -1455,8 +1455,13 @@ export const projects = {
     sheetAnalysisTitle: 'Analysis of the frozen sheet',
     sheetAnalysisFailed:
       'This analysis can’t run on the frozen sheet ({code}).',
-    sheetAnalysisNote:
-      'Worked out from the sheet as it was frozen at submission, with the analysis settings saved in the notebook.',
+    sheetAnalysisRecorded:
+      'Numbers recorded at submission ({version}) from the frozen sheet.',
+    sheetAnalysisAddedLater:
+      'Numbers added after submission ({version}), worked out from the frozen sheet. The signed record is unchanged.',
+    sheetAnalysisPending: 'Recording the analysis numbers…',
+    sheetAnalysisNotRecorded:
+      'The analysis numbers couldn’t be recorded. This review isn’t complete until they are.',
     frozenNote:
       'A frozen revision never loads live content. Open the record for the current state of this block.',
     noSheetEvidence:

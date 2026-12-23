@@ -2,7 +2,14 @@ import { z } from 'zod'
 
 import { t } from '#/copy'
 import type { DataClient } from './data-client'
-import { fetchRevisionSheetEvidence, notebookDataClient } from './notebook-data'
+import {
+  fetchRevisionAnalysisResults,
+  fetchRevisionSheetEvidence,
+  notebookDataClient,
+} from './notebook-data'
+import { requestAnalysisRecording } from './analysis-results-record'
+import type { RecordedAnalysis } from './analysis-results-record'
+import { analysisResultsToRecord } from './frozen-sheet-analysis'
 import type { RevisionWire } from './notebook-data'
 import type { CanonicalRevisionEnvelope } from './revision-diff'
 import type { ReviewSubmissionWire } from './reviews'
@@ -78,12 +85,28 @@ export function fetchReviewSubmissionByRevision(
     .then((rows) => (rows.length > 0 ? rows[0] : null))
 }
 
+const snapshotBlocksSchema = z.looseObject({
+  blocks: z.array(z.unknown()).catch([]),
+})
+
+function snapshotBlocks(
+  snapshot: RevisionWire['canonical_snapshot'],
+): unknown[] {
+  const parsed = snapshotBlocksSchema.safeParse(snapshot)
+
+  return parsed.success ? parsed.data.blocks : []
+}
+
+type RevisionRow = RevisionWire & {
+  frozenSheetEvidence: FrozenSheetEvidence[]
+  analysisResults: RecordedAnalysis[]
+  analysisRecordingFailed: boolean
+}
+
 export async function fetchRevisionRow(
   client: DataClient,
   revisionId: string,
-): Promise<
-  (RevisionWire & { frozenSheetEvidence: FrozenSheetEvidence[] }) | null
-> {
+): Promise<RevisionRow | null> {
   const rows = await client.list<RevisionWire>(
     'revisions',
     `?id=eq.${revisionId}&limit=1`,
@@ -92,9 +115,34 @@ export async function fetchRevisionRow(
   if (rows.length === 0) return null
   const evidence = await fetchRevisionSheetEvidence(client, revisionId)
 
+  const frozenSheetEvidence = [
+    ...sheetEvidenceFromRevisionRows(evidence).values(),
+  ]
+
+  let analysisResults = await fetchRevisionAnalysisResults(client, revisionId)
+
+  // The numbers are recorded at submission. A revision that has none yet, such
+  // as one submitted before this existed, gets them the first time it is read.
+  const missing = analysisResultsToRecord(
+    snapshotBlocks(rows[0].canonical_snapshot),
+    frozenSheetEvidence,
+    new Set(analysisResults.map((row) => row.block_id)),
+  )
+
+  let analysisRecordingFailed = false
+
+  if (missing.length > 0) {
+    analysisRecordingFailed = !(await requestAnalysisRecording(
+      revisionId,
+    ).catch(() => false))
+    analysisResults = await fetchRevisionAnalysisResults(client, revisionId)
+  }
+
   return {
     ...rows[0],
-    frozenSheetEvidence: [...sheetEvidenceFromRevisionRows(evidence).values()],
+    frozenSheetEvidence,
+    analysisResults,
+    analysisRecordingFailed,
   }
 }
 
@@ -134,14 +182,27 @@ const canonicalEnvelopeSchema = z.looseObject({
 })
 
 export function toCanonicalEnvelope(
-  revision: RevisionWire & { frozenSheetEvidence?: FrozenSheetEvidence[] },
+  revision: RevisionWire & {
+    frozenSheetEvidence?: FrozenSheetEvidence[]
+    analysisResults?: RecordedAnalysis[]
+    analysisRecordingFailed?: boolean
+  },
 ): CanonicalRevisionEnvelope {
   const parsed = canonicalEnvelopeSchema.safeParse(revision.canonical_snapshot)
 
   if (parsed.success) {
-    return revision.frozenSheetEvidence?.length
-      ? { ...parsed.data, sheetEvidence: revision.frozenSheetEvidence }
-      : parsed.data
+    const envelope: CanonicalRevisionEnvelope = { ...parsed.data }
+
+    if (revision.frozenSheetEvidence?.length)
+      envelope.sheetEvidence = revision.frozenSheetEvidence
+
+    if (revision.analysisResults?.length)
+      envelope.analysisResults = revision.analysisResults
+
+    if (revision.analysisRecordingFailed)
+      envelope.analysisRecordingFailed = true
+
+    return envelope
   }
 
   return {

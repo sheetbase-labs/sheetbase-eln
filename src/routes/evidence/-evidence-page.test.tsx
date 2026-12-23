@@ -111,6 +111,7 @@ const fetchSeam = vi.fn((input: RequestInfo | URL) => {
   switch (read(input)) {
     case '/api/db/revisions':
       return Response.json([revision])
+    case '/api/db/revision_analysis_results':
     case '/api/db/revision_sheet_evidence':
       return Response.json([])
     case '/api/db/records':

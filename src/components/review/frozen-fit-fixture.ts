@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+import { recordedAnalysisWire } from '#/lib/analysis-results-record'
+import type { RecordedAnalysis } from '#/lib/analysis-results-record'
+import { analysisResultsToRecord } from '#/lib/frozen-sheet-analysis'
 import type { CurveDefinition } from '#/lib/analysis-definition'
 import type { FrozenSheetEvidence } from '#/lib/sheet-evidence'
 
@@ -87,4 +90,34 @@ export const frozenFitDefinition: CurveDefinition = {
   model: 'michaelis_menten',
   label: null,
   group: null,
+}
+
+/** The numbers the server records for that block at submission. */
+export function recordedFit(
+  overrides: Partial<RecordedAnalysis> = {},
+  evidence: FrozenSheetEvidence[] = frozenFitEvidence,
+): RecordedAnalysis {
+  const [item] = analysisResultsToRecord(
+    [
+      {
+        id: 'block-1',
+        type: 'analysis',
+        payload: { definitionSnapshot: frozenFitDefinition },
+      },
+    ],
+    evidence,
+    new Set(),
+  )
+
+  return recordedAnalysisWire.parse({
+    block_id: item.blockId,
+    status: item.status,
+    result: item.status === 'computed' ? item.result : null,
+    limits: item.limits,
+    engine_version: item.engineVersion,
+    error: item.status === 'failed' ? item.error : null,
+    added_after_submission: false,
+    created_at: '2026-12-23T10:00:00Z',
+    ...overrides,
+  })
 }

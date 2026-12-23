@@ -1,39 +1,75 @@
 import { render, screen } from '@testing-library/react'
-import { z } from 'zod'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
-import { frozenFitDefinition, frozenFitEvidence } from './frozen-fit-fixture'
+import {
+  frozenFitDefinition,
+  frozenFitEvidence,
+  recordedFit,
+} from './frozen-fit-fixture'
 import { FrozenSheetAnalysis } from './frozen-sheet-analysis'
 
-describe('the analysis of a frozen sheet', () => {
-  it('shows the model, fitted values and their errors from the frozen rows', () => {
+function region() {
+  return screen.getByRole('region', { name: 'Analysis of the frozen sheet' })
+}
+
+describe('the recorded analysis of a frozen sheet', () => {
+  it('shows the model, fitted values and errors the server recorded', () => {
     render(
       <FrozenSheetAnalysis
         settings={frozenFitDefinition}
         evidence={frozenFitEvidence}
+        recorded={recordedFit()}
       />,
     )
 
-    const region = screen.getByRole('region', {
-      name: 'Analysis of the frozen sheet',
-    })
+    const text = region().textContent ?? ''
 
-    expect(region.textContent).toContain('Michaelis–Menten curve')
-    expect(region.textContent).toContain('212.7')
-    expect(region.textContent).toContain('6.947')
-    expect(region.textContent).toContain('0.06412')
-    expect(region.textContent).toContain('0.008281')
+    expect(text).toContain('Michaelis–Menten curve')
+    expect(text).toContain('212.7')
+    expect(text).toContain('6.947')
+    expect(text).toContain('0.06412')
+    expect(text).toContain('0.008281')
+    expect(text).toContain('Numbers recorded at submission')
   })
 
-  it('shows nothing when the sheet was not frozen', () => {
-    const { container } = render(
-      <FrozenSheetAnalysis settings={frozenFitDefinition} evidence={[]} />,
+  it('keeps the recorded numbers when the code would now give others', () => {
+    // The sheet still computes Vmax 212.7. What was recorded at signing said
+    // 111; that is what the review must show, whatever the code does today.
+    const recorded = recordedFit()
+
+    const result = z
+      .record(z.string(), z.json())
+      .parse(structuredClone(recorded.result))
+
+    const text = JSON.stringify(result).replaceAll('212.68', '111.11')
+
+    render(
+      <FrozenSheetAnalysis
+        settings={frozenFitDefinition}
+        evidence={frozenFitEvidence}
+        recorded={{ ...recorded, result: JSON.parse(text) }}
+      />,
     )
 
-    expect(container.childElementCount).toBe(0)
+    expect(region().textContent).toContain('111.1')
+    expect(region().textContent).not.toContain('212.7')
   })
 
-  it('counts a result at a limit like the chart and says how many', () => {
+  it('says when the numbers were added after submission', () => {
+    render(
+      <FrozenSheetAnalysis
+        settings={frozenFitDefinition}
+        evidence={frozenFitEvidence}
+        recorded={recordedFit({ added_after_submission: true })}
+      />,
+    )
+
+    expect(region().textContent).toContain('Numbers added after submission')
+    expect(region().textContent).toContain('The signed record is unchanged')
+  })
+
+  it('shows the limit note recorded with the numbers', () => {
     const [sheet] = frozenFitEvidence
     const state = structuredClone(sheet.instanceState)
 
@@ -51,16 +87,54 @@ describe('the analysis of a frozen sheet', () => {
     render(
       <FrozenSheetAnalysis
         settings={frozenFitDefinition}
-        evidence={[{ ...sheet, instanceState: state }]}
+        evidence={frozenFitEvidence}
+        recorded={recordedFit({}, [{ ...sheet, instanceState: state }])}
       />,
     )
 
-    const region = screen.getByRole('region', {
-      name: 'Analysis of the frozen sheet',
-    })
-
-    expect(region.textContent).toContain(
+    expect(region().textContent).toContain(
       '1 of 12 Rate results is at a limit, counted at half the limit',
+    )
+  })
+
+  it('says plainly when the fit could not be worked out', () => {
+    render(
+      <FrozenSheetAnalysis
+        settings={frozenFitDefinition}
+        evidence={frozenFitEvidence}
+        recorded={recordedFit({
+          status: 'failed',
+          result: null,
+          error: 'The frozen sheet is not available for this fit.',
+        })}
+      />,
+    )
+
+    expect(screen.getByRole('alert').textContent).toContain('not available')
+  })
+
+  it('waits for the numbers, and says if they could not be recorded', () => {
+    const { rerender } = render(
+      <FrozenSheetAnalysis
+        settings={frozenFitDefinition}
+        evidence={frozenFitEvidence}
+        recorded={undefined}
+      />,
+    )
+
+    expect(region().textContent).toContain('Recording the analysis numbers')
+
+    rerender(
+      <FrozenSheetAnalysis
+        settings={frozenFitDefinition}
+        evidence={frozenFitEvidence}
+        recorded={undefined}
+        recordingFailed
+      />,
+    )
+
+    expect(screen.getByRole('alert').textContent).toContain(
+      'couldn’t be recorded',
     )
   })
 })

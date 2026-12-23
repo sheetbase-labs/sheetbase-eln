@@ -2,6 +2,7 @@ import * as React from 'react'
 import { z } from 'zod'
 
 import { BlockPreview } from '#/components/notebook/block-preview'
+import type { RecordedAnalysis } from '#/lib/analysis-results-record'
 import { FrozenSheetAnalysis } from './frozen-sheet-analysis'
 import type { FrozenSheetEvidence } from '#/lib/sheet-evidence'
 import { FrozenSheetEvidencePanel } from '#/components/notebook/notebook-sheet-block'
@@ -309,15 +310,22 @@ function FrozenFacts({ block }: { block: CanonicalRevisionEntity }) {
   )
 }
 
+interface RecordedAnalyses {
+  results: ReadonlyMap<string, RecordedAnalysis>
+  failed: boolean
+}
+
 function FrozenBlockContent({
   entry,
   sheetEvidence,
+  recorded,
   recordId,
   onSheetCommentTarget,
   compact,
 }: {
   entry: DocumentBlockEntry
   sheetEvidence: readonly FrozenSheetEvidence[]
+  recorded: RecordedAnalyses
   recordId: string
   onSheetCommentTarget?: (
     anchor: SheetCommentAnchor,
@@ -356,6 +364,8 @@ function FrozenBlockContent({
       <FrozenSheetAnalysis
         settings={entry.block.payload.definitionSnapshot}
         evidence={sheetEvidence}
+        recorded={recorded.results.get(entry.id)}
+        recordingFailed={recorded.failed}
       />
     )
 
@@ -986,6 +996,15 @@ function renderDocumentBlocks({
       <FrozenBlockContent
         entry={entry}
         sheetEvidence={document.revision.sheetEvidence ?? []}
+        recorded={{
+          results: new Map(
+            (document.revision.analysisResults ?? []).map((row) => [
+              row.block_id,
+              row,
+            ]),
+          ),
+          failed: document.revision.analysisRecordingFailed === true,
+        }}
         recordId={recordId}
         onSheetCommentTarget={onSheetCommentTarget}
         compact={commentsInMargin}

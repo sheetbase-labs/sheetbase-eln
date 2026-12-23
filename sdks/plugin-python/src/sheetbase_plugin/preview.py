@@ -53,6 +53,14 @@ def _entry(manifest, point, ident):
     raise KeyError(f"no {point} entry called {ident}")
 
 
+PLACE_KINDS = {"record-action": "record-actions", "block-action": "block-actions", "slash-command": "slash-commands"}
+
+SAMPLE_RECORD = {
+    "id": "00000000-0000-4000-8000-000000000001", "kind": "sample", "identifier": "SMP-0001",
+    "title": "Sample", "status": "active", "tags": [], "properties": {}, "custom_fields": {},
+}
+
+
 def run_hook(files, kind, ident, payload):
     """Run one hook the way Sheetbase does, in this process; the answer is what Sheetbase would draw or use."""
     manifest = _manifest(files)
@@ -78,6 +86,13 @@ def run_hook(files, kind, ident, payload):
         if item["selection"] == "one" and len(payload["rows"]) != 1:
             return {"result": None, "problems": ["this action is for exactly one row"]}
         return {"result": host.call_action(item["run"], payload), "problems": []}
+    if kind in PLACE_KINDS:
+        from . import answers
+
+        point = PLACE_KINDS[kind]
+        item = _entry(manifest, point, ident)
+        answer = host.call_action(item["run"], payload)
+        return {"result": answer, "problems": answers.place_answer(answer, point)}
     raise KeyError(f"unknown hook kind {kind}")
 
 
@@ -144,6 +159,14 @@ def _items(files):
                           "sample": {"action": action["id"], "rows": [{}]}})
     for entry in provides.get("row-actions", []):
         items.append({"kind": "row-action", "id": entry["id"], "title": entry["title"], "sample": {"rows": [{}]}})
+    for kind, point in PLACE_KINDS.items():
+        for entry in provides.get(point, []):
+            sample = {"record": SAMPLE_RECORD}
+            if kind == "block-action":
+                sample["block"] = {"id": "preview", "type": (entry.get("blocks") or ["rich_text"])[0], "order": 0, "payload": {}}
+            if kind == "slash-command":
+                sample["query"] = ""
+            items.append({"kind": kind, "id": entry["id"], "title": entry["title"], "sample": sample})
     return items
 
 

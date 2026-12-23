@@ -31,6 +31,8 @@ import type {
   ExtensionHookContributions,
   ExtensionPanelDeclaration,
 } from './hooks'
+import { EXTENSION_PLACE_POINTS, parsePlacePoint } from './places'
+import type { ExtensionPlaceContributions } from './places'
 import { EXTENSION_UI_POINTS, parseUiPoint } from './ui-points'
 import type { ExtensionUiContributions } from './ui-points'
 
@@ -42,6 +44,7 @@ export const EXTENSION_CONTRIBUTION_POINTS = [
   ...EXTENSION_RUNNER_POINTS,
   ...EXTENSION_HOOK_POINTS,
   ...EXTENSION_UI_POINTS,
+  ...EXTENSION_PLACE_POINTS,
 ] as const
 
 export type ExtensionContributionPoint =
@@ -75,7 +78,8 @@ export interface ExtensionContributions
   extends
     ExtensionRunnerContributions,
     ExtensionHookContributions,
-    ExtensionUiContributions {
+    ExtensionUiContributions,
+    ExtensionPlaceContributions {
   'object-actions'?: ExtensionNamedDeclaration[]
   panels?: ExtensionPanelDeclaration[]
   commands?: ExtensionNamedDeclaration[]
@@ -586,6 +590,18 @@ function readExtensionManifest(input: ExtensionValue) {
     for (const point of EXTENSION_UI_POINTS) {
       if (input.contributions[point] !== undefined) {
         const parsed = parseUiPoint(point, input.contributions[point], errors)
+
+        if (parsed !== null) Object.assign(contributions, { [point]: parsed })
+      }
+    }
+
+    for (const point of EXTENSION_PLACE_POINTS) {
+      if (input.contributions[point] !== undefined) {
+        const parsed = parsePlacePoint(
+          point,
+          input.contributions[point],
+          errors,
+        )
 
         if (parsed !== null) Object.assign(contributions, { [point]: parsed })
       }

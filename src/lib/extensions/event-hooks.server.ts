@@ -45,6 +45,36 @@ export interface EventHookDeps {
 const CACHE_MS = 10_000
 const cache = new Map<string, { at: number; hooks: Hook[] }>()
 
+/** Reads one record as the person acting, so a plugin sees only what they may. */
+export async function loadRecordForPlugin(
+  workspaceId: string,
+  actorUserId: string,
+  recordId: string,
+): Promise<RecordSnapshot | null> {
+  const [{ env }, { mintPostgrestToken }, { postgrestSelect }] =
+    await Promise.all([
+      import('#/env.server'),
+      import('#/lib/postgrest-token'),
+      import('#/lib/request-auth'),
+    ])
+
+  const token = await mintPostgrestToken(env.PGRST_JWT_SECRET, {
+    userId: actorUserId,
+    workspaceId,
+    sessionId: 'plugin-hook',
+    clientId: PLUGIN_CLIENT_ID,
+    ttlSeconds: 60,
+  })
+
+  const found = await postgrestSelect<RecordSnapshot[]>(
+    'records',
+    `id=eq.${encodeURIComponent(recordId)}&select=id,identifier,kind,title,status,tags,properties,custom_fields,project_id`,
+    token,
+  )
+
+  return Array.isArray(found.body) && found.body[0] ? found.body[0] : null
+}
+
 export function clearEventHookCache(): void {
   cache.clear()
 }
@@ -84,30 +114,7 @@ export function defaultEventHookDeps(): EventHookDeps {
       return hooks.filter((hook) => hook.declaration.events.includes(eventName))
     },
     store: defaultHookStore(),
-    loadRecord: async (workspaceId, actorUserId, recordId) => {
-      const [{ env }, { mintPostgrestToken }, { postgrestSelect }] =
-        await Promise.all([
-          import('#/env.server'),
-          import('#/lib/postgrest-token'),
-          import('#/lib/request-auth'),
-        ])
-
-      const token = await mintPostgrestToken(env.PGRST_JWT_SECRET, {
-        userId: actorUserId,
-        workspaceId,
-        sessionId: 'plugin-hook',
-        clientId: PLUGIN_CLIENT_ID,
-        ttlSeconds: 60,
-      })
-
-      const found = await postgrestSelect<RecordSnapshot[]>(
-        'records',
-        `id=eq.${recordId}&select=id,identifier,kind,title,status,tags,properties,custom_fields,project_id`,
-        token,
-      )
-
-      return Array.isArray(found.body) && found.body[0] ? found.body[0] : null
-    },
+    loadRecord: loadRecordForPlugin,
   }
 }
 

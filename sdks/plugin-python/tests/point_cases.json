@@ -553,7 +553,7 @@
                 "type": "number",
                 "required": true,
                 "label": "Volume",
-                "unit": "µL"
+                "unit": "\u00b5L"
               }
             ],
             "outputs": [
@@ -592,7 +592,7 @@
                 "type": "number",
                 "required": true,
                 "label": "Volume",
-                "unit": "µL"
+                "unit": "\u00b5L"
               }
             ],
             "outputs": [
@@ -664,7 +664,7 @@
                 "type": "number",
                 "required": true,
                 "label": "Volume",
-                "unit": "µL"
+                "unit": "\u00b5L"
               }
             ],
             "outputs": []
@@ -1009,10 +1009,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "types": [
-              "sample",
-              "registry_entry"
-            ]
+            "types": ["sample", "registry_entry"]
           }
         ]
       }
@@ -1062,9 +1059,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "types": [
-              "Sample"
-            ]
+            "types": ["Sample"]
           }
         ]
       }
@@ -1089,10 +1084,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "types": [
-              "sample",
-              "sample"
-            ]
+            "types": ["sample", "sample"]
           }
         ]
       }
@@ -1153,10 +1145,7 @@
             "id": "thing",
             "title": "Thing",
             "run": "m:f",
-            "types": [
-              "sample",
-              "registry_entry"
-            ]
+            "types": ["sample", "registry_entry"]
           }
         ]
       }
@@ -1182,9 +1171,7 @@
             "description": "Does a thing.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -1266,9 +1253,7 @@
             "description": "Does a thing.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "10.0.0.1"
-            ],
+            "hosts": ["10.0.0.1"],
             "settings": [
               {
                 "name": "token",
@@ -1309,9 +1294,7 @@
             "description": "Does a thing.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org/v1"
-            ],
+            "hosts": ["api.example.org/v1"],
             "settings": [
               {
                 "name": "token",
@@ -1352,9 +1335,7 @@
             "description": "Does a thing.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "localhost"
-            ],
+            "hosts": ["localhost"],
             "settings": [
               {
                 "name": "token",
@@ -1395,9 +1376,7 @@
             "description": "Does a thing.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "a",
@@ -1437,9 +1416,7 @@
             "description": "Does a thing.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "s0",
@@ -1527,9 +1504,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -1570,9 +1545,7 @@
             "description": "Does a thing.",
             "run": "m:f",
             "parse": "m:missing",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -1613,9 +1586,7 @@
             "description": "Does a thing.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [],
             "parameters": []
           }
@@ -1642,10 +1613,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".mzml",
-              ".mzxml"
-            ],
+            "extensions": [".mzml", ".mzxml"],
             "encoding": "base64"
           }
         ]
@@ -1697,9 +1665,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              "mzml"
-            ],
+            "extensions": ["mzml"],
             "encoding": "base64"
           }
         ]
@@ -1725,9 +1691,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".MZML"
-            ],
+            "extensions": [".MZML"],
             "encoding": "base64"
           }
         ]
@@ -1753,10 +1717,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".mzml",
-              ".mzxml"
-            ]
+            "extensions": [".mzml", ".mzxml"]
           }
         ]
       }
@@ -1781,10 +1742,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".mzml",
-              ".mzxml"
-            ],
+            "extensions": [".mzml", ".mzxml"],
             "encoding": "hex"
           }
         ]
@@ -2004,9 +1962,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".mzml"
-            ],
+            "extensions": [".mzml"],
             "encoding": "text"
           }
         ]
@@ -2058,9 +2014,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".mzml"
-            ],
+            "extensions": [".mzml"],
             "encoding": "utf8"
           }
         ]
@@ -2203,10 +2157,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "events": [
-              "qc.violation",
-              "sample.received"
-            ]
+            "events": ["qc.violation", "sample.received"]
           }
         ]
       }
@@ -2256,9 +2207,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "events": [
-              "Nope"
-            ]
+            "events": ["Nope"]
           }
         ]
       }
@@ -2283,10 +2232,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "events": [
-              "qc.violation",
-              "qc.violation"
-            ]
+            "events": ["qc.violation", "qc.violation"]
           }
         ]
       }
@@ -2310,10 +2256,7 @@
             "id": "thing",
             "title": "Thing",
             "run": "m:f",
-            "events": [
-              "qc.violation",
-              "sample.received"
-            ]
+            "events": ["qc.violation", "sample.received"]
           }
         ]
       }
@@ -2460,9 +2403,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "events": [
-              "qc.violation"
-            ]
+            "events": ["qc.violation"]
           }
         ]
       }
@@ -2487,15 +2428,9 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created",
-              "edited"
-            ],
+            "when": ["created", "edited"],
             "timing": "before",
-            "kinds": [
-              "experiment",
-              "sample"
-            ]
+            "kinds": ["experiment", "sample"]
           }
         ]
       }
@@ -2520,14 +2455,9 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "uploaded",
-              "status-changed"
-            ],
+            "when": ["uploaded", "status-changed"],
             "timing": "after",
-            "statuses": [
-              "in_review"
-            ],
+            "statuses": ["in_review"],
             "file": "text"
           }
         ]
@@ -2579,9 +2509,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "deleted"
-            ],
+            "when": ["deleted"],
             "timing": "before"
           }
         ]
@@ -2607,10 +2535,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created",
-              "created"
-            ],
+            "when": ["created", "created"],
             "timing": "before"
           }
         ]
@@ -2636,9 +2561,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created"
-            ]
+            "when": ["created"]
           }
         ]
       }
@@ -2663,9 +2586,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created"
-            ],
+            "when": ["created"],
             "timing": "during"
           }
         ]
@@ -2691,9 +2612,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created"
-            ],
+            "when": ["created"],
             "timing": "after",
             "kinds": []
           }
@@ -2720,9 +2639,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created"
-            ],
+            "when": ["created"],
             "timing": "after",
             "kinds": null
           }
@@ -2749,13 +2666,9 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created"
-            ],
+            "when": ["created"],
             "timing": "after",
-            "kinds": [
-              "Nope"
-            ]
+            "kinds": ["Nope"]
           }
         ]
       }
@@ -2780,14 +2693,9 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created"
-            ],
+            "when": ["created"],
             "timing": "after",
-            "kinds": [
-              "sample",
-              "sample"
-            ]
+            "kinds": ["sample", "sample"]
           }
         ]
       }
@@ -2812,13 +2720,9 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created"
-            ],
+            "when": ["created"],
             "timing": "after",
-            "statuses": [
-              "done"
-            ]
+            "statuses": ["done"]
           }
         ]
       }
@@ -2843,13 +2747,9 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "status-changed"
-            ],
+            "when": ["status-changed"],
             "timing": "after",
-            "statuses": [
-              "In Review"
-            ]
+            "statuses": ["In Review"]
           }
         ]
       }
@@ -2874,9 +2774,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "created"
-            ],
+            "when": ["created"],
             "timing": "after",
             "file": "text"
           }
@@ -2903,9 +2801,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "when": [
-              "uploaded"
-            ],
+            "when": ["uploaded"],
             "timing": "after",
             "file": "hex"
           }
@@ -2932,14 +2828,10 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".xlsx"
-            ],
+            "extensions": [".xlsx"],
             "encoding": "base64",
             "instrument": "Acme plate reader",
-            "contains": [
-              "Acme Reader"
-            ]
+            "contains": ["Acme Reader"]
           }
         ]
       }
@@ -2964,9 +2856,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".csv"
-            ],
+            "extensions": [".csv"],
             "encoding": "text"
           }
         ]
@@ -3017,9 +2907,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              "csv"
-            ],
+            "extensions": ["csv"],
             "encoding": "text"
           }
         ]
@@ -3045,9 +2933,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".csv"
-            ],
+            "extensions": [".csv"],
             "encoding": "hex"
           }
         ]
@@ -3073,9 +2959,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".csv"
-            ],
+            "extensions": [".csv"],
             "encoding": "text",
             "instrument": " "
           }
@@ -3102,14 +2986,9 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".csv"
-            ],
+            "extensions": [".csv"],
             "encoding": "text",
-            "contains": [
-              "A",
-              "A"
-            ]
+            "contains": ["A", "A"]
           }
         ]
       }
@@ -3134,9 +3013,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "extensions": [
-              ".csv"
-            ],
+            "extensions": [".csv"],
             "encoding": "text",
             "contains": []
           }
@@ -3163,10 +3040,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "kinds": [
-              "sample",
-              "material"
-            ]
+            "kinds": ["sample", "material"]
           }
         ]
       }
@@ -3215,9 +3089,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "kinds": [
-              "Sample"
-            ]
+            "kinds": ["Sample"]
           }
         ]
       }
@@ -3242,10 +3114,7 @@
             "title": "Thing",
             "description": "Does a thing.",
             "run": "m:f",
-            "kinds": [
-              "sample",
-              "sample"
-            ]
+            "kinds": ["sample", "sample"]
           }
         ]
       }
@@ -3469,9 +3338,7 @@
             "description": "Sends rows.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -3553,9 +3420,7 @@
             "description": "Sends rows.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "https://api.example.org"
-            ],
+            "hosts": ["https://api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -3596,9 +3461,7 @@
             "description": "Sends rows.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -3637,9 +3500,7 @@
             "title": "Send",
             "description": "Sends rows.",
             "run": "m:f",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -3680,9 +3541,7 @@
             "description": "Sends rows.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -3723,9 +3582,7 @@
             "description": "Sends rows.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -3765,9 +3622,7 @@
             "title": "Send",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -3808,9 +3663,7 @@
             "description": "Sends rows.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [],
             "parameters": [
               {
@@ -3843,9 +3696,7 @@
             "title": "Slack",
             "description": "Sends a Slack message.",
             "run": "m:f",
-            "hosts": [
-              "slack.com"
-            ],
+            "hosts": ["slack.com"],
             "settings": [
               {
                 "name": "token",
@@ -3882,9 +3733,7 @@
             "title": "Slack",
             "description": "Sends a Slack message.",
             "run": "m:f",
-            "hosts": [
-              "slack.com"
-            ],
+            "hosts": ["slack.com"],
             "settings": [
               {
                 "name": "token",
@@ -3922,9 +3771,7 @@
             "title": "Slack",
             "description": "Sends a Slack message.",
             "run": "m:f",
-            "hosts": [
-              "slack.com"
-            ],
+            "hosts": ["slack.com"],
             "settings": [
               {
                 "name": "token",
@@ -3957,9 +3804,7 @@
             "title": "Slack",
             "description": "Sends a Slack message.",
             "run": "m:f",
-            "hosts": [
-              "slack.com"
-            ],
+            "hosts": ["slack.com"],
             "settings": [
               {
                 "name": "token",
@@ -4032,9 +3877,7 @@
             "title": "Slack",
             "description": "Sends a Slack message.",
             "run": "m:f",
-            "hosts": [
-              "slack.com"
-            ],
+            "hosts": ["slack.com"],
             "settings": [
               {
                 "name": "token",
@@ -4071,9 +3914,7 @@
             "id": "slack",
             "title": "Slack",
             "run": "m:f",
-            "hosts": [
-              "slack.com"
-            ],
+            "hosts": ["slack.com"],
             "settings": [
               {
                 "name": "token",
@@ -4134,9 +3975,7 @@
             "description": "Sends rows.",
             "run": "m:f",
             "parse": "m:p",
-            "hosts": [
-              "api.example.org"
-            ],
+            "hosts": ["api.example.org"],
             "settings": [
               {
                 "name": "token",
@@ -4158,6 +3997,636 @@
     },
     "files": {
       "python/m.py": "def f(x):\n    return x\n\n\ndef p(x):\n    return x\n"
+    }
+  },
+  {
+    "name": "record-actions: minimal",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record.",
+            "run": "m:f"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "record-actions: kinds and icon",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record.",
+            "run": "m:f",
+            "kinds": ["sample", "experiment"],
+            "icon": "flask"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "record-actions: no description",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "run": "m:f"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "record-actions: unknown setting",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record.",
+            "run": "m:f",
+            "selection": "one"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "record-actions: bad kind",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record.",
+            "run": "m:f",
+            "kinds": ["Sample"]
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "record-actions: empty kinds",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record.",
+            "run": "m:f",
+            "kinds": []
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "record-actions: missing function",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record.",
+            "run": "m:nope"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "record-actions: no run",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record."
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "block-actions: minimal",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "block-actions": [
+          {
+            "id": "count-words",
+            "title": "Count words",
+            "description": "Counts the words in the block.",
+            "run": "m:f"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "block-actions: block types",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "block-actions": [
+          {
+            "id": "count-words",
+            "title": "Count words",
+            "description": "Counts the words in the block.",
+            "run": "m:f",
+            "blocks": ["rich_text", "plugin:chem/draw"]
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "block-actions: bad block type",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "block-actions": [
+          {
+            "id": "count-words",
+            "title": "Count words",
+            "description": "Counts the words in the block.",
+            "run": "m:f",
+            "blocks": ["Rich Text"]
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "block-actions: kinds is not a setting",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "block-actions": [
+          {
+            "id": "count-words",
+            "title": "Count words",
+            "description": "Counts the words in the block.",
+            "run": "m:f",
+            "kinds": ["sample"]
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "slash-commands: minimal",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "slash-commands": [
+          {
+            "id": "today",
+            "title": "Today's date",
+            "description": "Puts today's date in the page.",
+            "run": "m:f"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "slash-commands: keywords",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "slash-commands": [
+          {
+            "id": "today",
+            "title": "Today's date",
+            "description": "Puts today's date in the page.",
+            "run": "m:f",
+            "keywords": ["date", "now"]
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "slash-commands: bad keyword",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "slash-commands": [
+          {
+            "id": "today",
+            "title": "Today's date",
+            "description": "Puts today's date in the page.",
+            "run": "m:f",
+            "keywords": ["Date!"]
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "slash-commands: too many keywords",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "slash-commands": [
+          {
+            "id": "today",
+            "title": "Today's date",
+            "description": "Puts today's date in the page.",
+            "run": "m:f",
+            "keywords": ["w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8"]
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "assistant-knowledge: minimal",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "assistant-knowledge": [
+          {
+            "id": "naming",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          }
+        ]
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "assistant-knowledge: for some kinds",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "assistant-knowledge": [
+          {
+            "id": "naming",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials.",
+            "kinds": ["sample"]
+          }
+        ]
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "assistant-knowledge: no text",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "assistant-knowledge": [
+          {
+            "id": "naming",
+            "title": "How we name things",
+            "description": "Our naming rules."
+          }
+        ]
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "assistant-knowledge: too long",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "assistant-knowledge": [
+          {
+            "id": "naming",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "assistant-knowledge: cannot run code",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "assistant-knowledge": [
+          {
+            "id": "naming",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials.",
+            "run": "m:f"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
+    }
+  },
+  {
+    "name": "assistant-knowledge: too many",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "assistant-knowledge": [
+          {
+            "id": "note-0",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-1",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-2",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-3",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-4",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-5",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-6",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-7",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-8",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-9",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-10",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-11",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          },
+          {
+            "id": "note-12",
+            "title": "How we name things",
+            "description": "Our naming rules.",
+            "text": "Name experiments PROJECT-date-initials."
+          }
+        ]
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "record-actions: duplicate id",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "record-actions": [
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record.",
+            "run": "m:f"
+          },
+          {
+            "id": "summarise",
+            "title": "Summarise",
+            "description": "Summarises the record.",
+            "run": "m:f"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/m.py": "def f(x):\n    return {}\n"
     }
   }
 ]

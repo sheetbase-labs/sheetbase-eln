@@ -108,7 +108,7 @@ sheetbase-plugin init cell-count          # an operation; add --kind block, pars
 cd cell-count
 ```
 
-You get a manifest and one function. `--kind` starts from any of the 29
+You get a manifest and one function. `--kind` starts from any of the 33
 points with a small plugin that does one real thing and validates as it is;
 screen kinds also get `ui-src/` (TypeScript) and the files it builds into
 `ui/`. Editors check `plugin.json` against `plugin.schema.json` (the manifest

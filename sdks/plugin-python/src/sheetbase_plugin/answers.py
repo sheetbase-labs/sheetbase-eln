@@ -319,3 +319,41 @@ def columns_present(rows, declared, what):
     if missing:
         return [f"{what} is missing the declared column(s): {', '.join(missing)}"]
     return []
+
+
+ACTION_MIMES = ("text/csv", "text/plain", "application/json", "chemical/x-mdl-sdfile", "chemical/x-mdl-molfile")
+FILE_NAME = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
+MAX_INSERT_CHARS = 20000
+
+
+def place_answer(answer, point):
+    """A record action, block action or slash command: ``{notice, view, download}``, and ``insert`` for a slash command."""
+    from .ui import validate_screen
+
+    problems = []
+    allowed = ("notice", "view", "download") + (("insert",) if point == "slash-commands" else ())
+    if not _strict(answer, allowed, "The answer", problems):
+        return problems
+    notice = answer.get("notice")
+    if notice is not None and not (
+        isinstance(notice, dict) and isinstance(notice.get("text"), str) and 1 <= len(notice["text"]) <= 300
+    ):
+        problems.append("notice needs a tone and text of up to 300 characters")
+    if answer.get("view") is not None:
+        problems += validate_screen({"view": answer["view"]})
+    download = answer.get("download")
+    if download is not None:
+        if not (
+            isinstance(download, dict)
+            and set(download) == {"filename", "mime", "text"}
+            and isinstance(download["filename"], str) and FILE_NAME.match(download["filename"])
+            and download["mime"] in ACTION_MIMES
+            and isinstance(download["text"], str) and len(download["text"].encode("utf-8")) <= 2 * 1024 * 1024
+        ):
+            problems.append(
+                "download needs a plain file name, a mime type (" + ", ".join(ACTION_MIMES) + ") and text up to 2 MiB"
+            )
+    insert = answer.get("insert")
+    if insert is not None and not _text(insert, 0, MAX_INSERT_CHARS):
+        problems.append(f"insert must be text of up to {MAX_INSERT_CHARS} characters")
+    return problems

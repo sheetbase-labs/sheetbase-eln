@@ -34,6 +34,8 @@ The older `{ "operation": "...", "input": {...}, "output": {...} }` still works.
 | `blocks`, `panels`                                                | `{ "context": {}, "state": {}, "event": {...} }`                                                   |
 | `columns`                                                         | `{ "rows": [...] }`, or `{ "action": "<id>", "rows": [...] }` for one of its actions               |
 | `row-actions`                                                     | `{ "rows": [...] }`                                                                                |
+| `record-actions`, `block-actions`, `slash-commands`               | `{ "record": {...} }`, plus `"block"` or `"query"`; `try` uses a sample record                     |
+| `assistant-knowledge`                                             | nothing to run; `test` checks the note and prints it as the assistant sees it                      |
 | `search-providers`                                                | `{ "query": "...", "documents": [{ "id", "type", "title", "text" }], "stage"? }`                   |
 | `connectors`                                                      | `{ "parameters": {...}, "settings": {...} }` and `responses`                                       |
 | `publishers`                                                      | `{ "rows": [...], "name", "parameters": {...}, "settings": {...} }` and `responses`                |

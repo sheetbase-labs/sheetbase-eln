@@ -595,7 +595,12 @@ const pluginCheckSchema = z.object({
     z.object({
       point: z.enum(EXTENSION_SWITCH_POINTS),
       items: z.array(
-        z.object({ id: z.string(), title: z.string(), detail: z.string() }),
+        z.object({
+          id: z.string(),
+          title: z.string(),
+          detail: z.string(),
+          text: z.string().optional(),
+        }),
       ),
     }),
   ),
@@ -955,6 +960,11 @@ function PluginContributions({ adds }: Pick<PluginCheckResult, 'adds'>) {
                       {' '}
                       · {addDetailLabel(item.detail)}
                     </span>
+                    {item.text ? (
+                      <blockquote className="mt-1 whitespace-pre-wrap border-l-2 border-border pl-3 text-label text-fg-muted">
+                        {item.text}
+                      </blockquote>
+                    ) : null}
                   </li>
                 ))}
               </ul>

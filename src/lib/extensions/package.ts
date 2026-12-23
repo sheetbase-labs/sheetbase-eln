@@ -60,9 +60,14 @@ const HOOK_POINTS: readonly string[] = [
   'settings-pages',
   'dashboard-widgets',
   'report-sections',
+  'record-actions',
+  'block-actions',
+  'slash-commands',
+  'assistant-knowledge',
 ]
 
 const PROVIDES_WITHOUT_PYTHON = [
+  'assistant-knowledge',
   'table-cells',
   'field-types',
   'pages',
@@ -360,7 +365,7 @@ export function buildPluginPackage(
       )
     )
       errors.push(
-        'a plugin has to provide at least one thing: an operation, calculator, analysis kind, pipeline step, check, search, connector, publisher, notification channel, importer, exporter, preview, same-thing rule, event reaction, instrument parser, label format, barcode format, storage rule, block, panel, table cell display, column, row action, field type, page, settings page, Home widget or report section',
+        'a plugin has to provide at least one thing: an operation, calculator, analysis kind, pipeline step, check, search, connector, publisher, notification channel, importer, exporter, preview, same-thing rule, event reaction, instrument parser, label format, barcode format, storage rule, block, panel, table cell display, column, row action, field type, page, settings page, Home widget, report section, record action, block action, slash command or assistant note',
       )
     const usedUi = new Set<string>()
 

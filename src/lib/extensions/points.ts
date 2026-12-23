@@ -37,6 +37,10 @@ export const EXTENSION_SWITCH_POINTS = [
   'settings-pages',
   'dashboard-widgets',
   'report-sections',
+  'record-actions',
+  'block-actions',
+  'slash-commands',
+  'assistant-knowledge',
 ] as const
 
 export type ExtensionRunnerPoint = (typeof EXTENSION_SWITCH_POINTS)[number]

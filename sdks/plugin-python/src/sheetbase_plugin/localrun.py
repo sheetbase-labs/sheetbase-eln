@@ -45,6 +45,8 @@ ALIASES = {
     "barcode": "barcode-formats", "storage-rule": "storage-rules", "page": "pages",
     "settings-page": "settings-pages", "dashboard-widget": "dashboard-widgets",
     "widget": "dashboard-widgets", "report-section": "report-sections",
+    "record-action": "record-actions", "block-action": "block-actions", "slash-command": "slash-commands",
+    "command": "slash-commands", "knowledge": "assistant-knowledge", "note": "assistant-knowledge",
 }
 
 MAX_ROUNDS = 20
@@ -203,6 +205,29 @@ def _run_screen(files, item, input_, ctx, point):
     if item.get("selection") == "one" and len(rows) != 1:
         return None, ["this action is for exactly one row"]
     return host.call_action(item["run"], input_), []
+
+
+def _run_place(files, item, input_, ctx, point):
+    """A record button, block action or slash command: what the page hands it in, what it may answer."""
+    record = input_.get("record")
+    if not (isinstance(record, dict) and isinstance(record.get("id"), str) and isinstance(record.get("kind"), str)):
+        raise Fail(f"A {point} example needs input.record: {{id, kind, identifier, title, status, ...}}.")
+    if point == "record-actions" and item.get("kinds") and record["kind"] not in item["kinds"]:
+        return None, [f"this action is for {', '.join(item['kinds'])}, not {record['kind']}"]
+    if point == "block-actions":
+        block = input_.get("block")
+        if not (isinstance(block, dict) and isinstance(block.get("type"), str)):
+            raise Fail("A block action example needs input.block: {id, type, payload}.")
+        if item.get("blocks") and block["type"] not in item["blocks"]:
+            return None, [f"this action is for {', '.join(item['blocks'])}, not {block['type']}"]
+    out = host.call_action(item["run"], input_)
+    return out, answers.place_answer(out, point)
+
+
+def _run_knowledge(files, item, input_, ctx):
+    """A note for the assistant runs nothing: show what it will be told."""
+    ctx["notes"].append("The assistant reads this note; it never gives the assistant more it may do.")
+    return {"text": item["text"], "kinds": item.get("kinds")}, []
 
 
 def _run_step(files, item, input_, ctx):
@@ -471,7 +496,10 @@ RUNNERS = {
     "label-formats": _run_label,
     "barcode-formats": _run_barcode,
     "storage-rules": _run_storage,
+    "assistant-knowledge": _run_knowledge,
 }
+
+PLACE_POINTS = ("record-actions", "block-actions", "slash-commands")
 
 
 def all_points():
@@ -482,7 +510,7 @@ def all_points():
 
 
 def runs_locally(point):
-    return point in RUNNERS or point in SCREEN_POINTS or point in DECLARED_ONLY or point in UI_POINTS
+    return point in RUNNERS or point in PLACE_POINTS or point in SCREEN_POINTS or point in DECLARED_ONLY or point in UI_POINTS
 
 
 def normalise(example):
@@ -537,6 +565,9 @@ def run_example(files, example, folder=None, remote=None):
         if point in SCREEN_POINTS:
             host.install({k[len("python/"):]: v for k, v in files.items() if k.startswith("python/")})
             result, problems = _run_screen(files, item, input_, ctx, point)
+        elif point in PLACE_POINTS:
+            host.install({k[len("python/"):]: v for k, v in files.items() if k.startswith("python/")})
+            result, problems = _run_place(files, item, input_, ctx, point)
         elif point in DECLARED_ONLY:
             result, problems = _run_declared(files, item, input_, ctx, point)
         elif point in UI_POINTS:

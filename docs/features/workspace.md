@@ -6,6 +6,7 @@ search:
     - workspace
     - workspace-settings
     - backups
+    - setup-file
 ---
 
 # Workspace

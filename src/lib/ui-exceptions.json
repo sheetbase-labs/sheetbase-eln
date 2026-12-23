@@ -28,5 +28,14 @@
   },
   "tabs": {
     "src/components/workspace/workspace-tabs.tsx": "Draggable, closable pane tabs; Tabs can't be dragged or closed."
+  },
+  "page-header": {
+    "src/components/assist/agent-page.tsx": "The Agent page is a full-screen chat; on phones its own bar holds the chat title and the back control instead of a page header. Gareth chose to keep it (2026-12-23).",
+    "src/components/review/review-bar.tsx": "The review reading room has its own document bar with the verdict actions, approved in the review redesign. Gareth chose to keep it (2026-12-23).",
+    "src/components/review/revision-document-review.tsx": "The reading room document header is a comment anchor inside the document, not a page header. Gareth chose to keep it (2026-12-23).",
+    "src/routes/records/$recordId/-notebook-page.tsx": "The notebook keeps a compact sticky header where the title is edited in place; PageHeader would add a row above the document. Gareth chose to keep it (2026-12-23)."
+  },
+  "form-label": {
+    "src/components/pipelines/simple/token.tsx": "The sentence editor word chip uses a label only to move focus into its inline input; Field or Choice would add visible structure inside the sentence. Gareth chose to keep it (2026-12-23)."
   }
 }

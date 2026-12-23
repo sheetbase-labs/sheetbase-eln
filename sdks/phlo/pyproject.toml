@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-phlo = ["phlo>=0.20", "phlo-dlt>=0.19"]
+phlo = ["phlo>=0.20", "phlo-dlt>=0.19", "phlo-iceberg>=0.19"]
 dev = ["pytest>=8.0", "duckdb>=1.0"]
 
 # Phlo finds source connectors through this group.

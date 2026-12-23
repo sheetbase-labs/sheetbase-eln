@@ -50,6 +50,8 @@ class TableInfo:
     snapshot_id: int | None
     columns: dict[str, ColumnMeaning] = field(default_factory=dict)
     arrow_types: dict[str, pa.DataType] = field(default_factory=dict)
+    # The column comment as written, for destinations that keep one line per column.
+    docs: dict[str, str | None] = field(default_factory=dict)
 
 
 def _guess_kind(name: str, comment: str | None) -> str:
@@ -104,6 +106,7 @@ class SheetbaseLake:
             snapshot_id=snapshot.snapshot_id if snapshot else None,
             columns={f.name: parse_column_doc(f.doc) for f in fields},
             arrow_types={f.name: arrow.field(f.name).type for f in fields},
+            docs={f.name: f.doc for f in fields},
         )
 
     def versions(self, name: str, after: int | None = None) -> list[Version]:

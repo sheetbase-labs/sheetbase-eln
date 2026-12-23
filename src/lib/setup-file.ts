@@ -53,6 +53,15 @@ const planItemSchema = z.object({
   changes: z.array(changeSchema).default([]),
   choices: z.array(z.enum(SETUP_CHOICES)).default(['skip']),
   note: z.string().nullish(),
+  code: z
+    .array(
+      z.object({
+        step: z.string(),
+        language: z.string(),
+        source: z.string(),
+      }),
+    )
+    .nullish(),
 })
 
 export type SetupPlanItem = z.infer<typeof planItemSchema>

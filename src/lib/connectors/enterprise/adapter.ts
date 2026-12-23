@@ -5,6 +5,7 @@ import type {
   ImportLimits,
   PostgresConnectorConfig,
   S3ConnectorConfig,
+  TrinoConnectorConfig,
   PostgresDiscoveryResult,
   S3DiscoveryPage,
   PreviewResult,
@@ -108,7 +109,10 @@ export const connectorImportResultSchema = z.object({
 export type ConnectorImportResult = z.infer<typeof connectorImportResultSchema>
 
 export interface EnterpriseConnectorAdapter<
-  TSource = S3ConnectorConfig | PostgresConnectorConfig,
+  TSource =
+    | S3ConnectorConfig
+    | PostgresConnectorConfig
+    | TrinoConnectorConfig,
 > {
   readonly id: string
 
@@ -143,7 +147,7 @@ export interface AnyEnterpriseConnectorAdapter {
   optionalSecrets?: readonly string[]
   parseConfig: (
     config: ConnectorWire['config'],
-  ) => S3ConnectorConfig | PostgresConnectorConfig
+  ) => S3ConnectorConfig | PostgresConnectorConfig | TrinoConnectorConfig
   testConnection: (
     context: ConnectorAdapterContext,
     source: never,

@@ -31,6 +31,7 @@ import {
 } from '#/lib/parser-settings'
 import {
   POSTGRES_SECRET_NAMES,
+  TRINO_SECRET_NAMES,
   S3_SECRET_NAMES,
   enterpriseAdapterId,
 } from '#/lib/connectors/enterprise/types'
@@ -270,7 +271,7 @@ function ConnectorPanels({
   const adapter = enterpriseAdapterId(connector)
 
   return (
-    <div className="grid min-h-0 flex-1 gap-4 overflow-auto p-4 md:p-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4 md:p-6">
       <div className="flex flex-col gap-4">
         <Section title={t('settings.integrationsConnectorid.configuration')}>
           {parserName ? (
@@ -346,17 +347,18 @@ function ConnectorPanels({
             workspaceId={workspaceId}
             connectorId={connector.id}
             requiredSecrets={
-              adapter === 'postgres' ? POSTGRES_SECRET_NAMES : S3_SECRET_NAMES
+              adapter === 'postgres'
+                ? POSTGRES_SECRET_NAMES
+                : adapter === 'trino'
+                  ? TRINO_SECRET_NAMES
+                  : S3_SECRET_NAMES
             }
             canManage={canManage}
           />
         ) : null}
       </div>
 
-      <Section
-        title={t('settings.integrationsConnectorid.runHistory')}
-        className="self-start"
-      >
+      <Section title={t('settings.integrationsConnectorid.runHistory')}>
         <RunHistory connectorId={connector.id} />
       </Section>
     </div>

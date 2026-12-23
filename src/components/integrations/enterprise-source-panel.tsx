@@ -57,7 +57,11 @@ export function EnterpriseSourcePanel({
   return adapterId === 's3' ? (
     <S3SourcePanel workspaceId={workspaceId} connector={connector} />
   ) : (
-    <PostgresSourcePanel workspaceId={workspaceId} connector={connector} />
+    <PostgresSourcePanel
+      workspaceId={workspaceId}
+      connector={connector}
+      lakehouse={adapterId === 'trino'}
+    />
   )
 }
 
@@ -224,7 +228,8 @@ function MappingSummary({
   const mappings = suggestImportMappings(headers, fields)
   const mapped = mappings.filter((mapping) => mapping.kind === 'field')
 
-  if (headers.length === 0) return null
+  // Until a target is chosen there is nothing to match the columns to.
+  if (headers.length === 0 || fields.length === 0) return null
 
   return (
     <ul className="m-0 list-none space-y-0.5 p-0 text-label text-fg-muted">
@@ -645,11 +650,14 @@ function S3SourcePanel({
 function PostgresSourcePanel({
   workspaceId,
   connector,
+  lakehouse,
 }: {
   workspaceId: string
   connector: ConnectorWire
+  lakehouse: boolean
 }) {
   const queryClient = useQueryClient()
+  const [snapshotId, setSnapshotId] = useState('')
   const [schema, setSchema] = useState('')
   const [selectedTable, setSelectedTable] = useState('')
 
@@ -688,7 +696,7 @@ function PostgresSourcePanel({
       previewConnectorSource({
         workspaceId,
         connectorId: connector.id,
-        selector: { schema, table: selectedTable },
+        selector: { schema, table: selectedTable, ...snapshotPart(snapshotId) },
       }),
   })
 
@@ -697,7 +705,7 @@ function PostgresSourcePanel({
       importConnectorSource({
         workspaceId,
         connectorId: connector.id,
-        source: { schema, table: selectedTable },
+        source: { schema, table: selectedTable, ...snapshotPart(snapshotId) },
         target: buildTarget(target, fields, null),
       }),
     onSuccess: (result) => {
@@ -711,11 +719,17 @@ function PostgresSourcePanel({
   return (
     <Section
       title={t(
-        'settings.integrations.enterpriseSourcePanel.sourceExternalDatabase',
+        lakehouse
+          ? 'settings.integrations.enterpriseSourcePanel.sourceLakehouse'
+          : 'settings.integrations.enterpriseSourcePanel.sourceExternalDatabase',
       )}
     >
       <p className="m-0 text-body text-fg-muted">
-        {t('settings.integrations.enterpriseSourcePanel.browseTablesViews')}
+        {t(
+          lakehouse
+            ? 'settings.integrations.enterpriseSourcePanel.browseLakehouse'
+            : 'settings.integrations.enterpriseSourcePanel.browseTablesViews',
+        )}
       </p>
 
       <div className="flex flex-col gap-4">
@@ -828,6 +842,24 @@ function PostgresSourcePanel({
                 )}
               </div>
             )}
+            {lakehouse && (
+              <Field
+                label={t(
+                  'settings.integrations.enterpriseSourcePanel.snapshotLabel',
+                )}
+                hint={t(
+                  'settings.integrations.enterpriseSourcePanel.snapshotHint',
+                )}
+              >
+                <Input
+                  value={snapshotId}
+                  inputMode="numeric"
+                  onChange={(event) =>
+                    setSnapshotId(event.target.value.replace(/\D/g, ''))
+                  }
+                />
+              </Field>
+            )}
             <TargetControls state={target} onChange={setTarget} />
             <ImportButton
               disabled={
@@ -847,4 +879,8 @@ function PostgresSourcePanel({
       </div>
     </Section>
   )
+}
+
+function snapshotPart(snapshotId: string): { snapshotId?: string } {
+  return snapshotId ? { snapshotId } : {}
 }

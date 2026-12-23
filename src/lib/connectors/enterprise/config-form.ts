@@ -9,6 +9,7 @@ export type ConnectorConfigField = {
   hint?: string
   required?: boolean
   kind: 'text' | 'port' | 'select' | 'boolean'
+  defaultOn?: boolean
   options?: readonly string[]
 }
 
@@ -49,6 +50,24 @@ export const CONNECTOR_CONFIG_FIELDS: Record<
       options: ['disable', 'prefer', 'require'],
     },
   ],
+  trino: [
+    { name: 'host', label: 'Host', required: true, kind: 'text' },
+    { name: 'port', label: 'Port', required: true, kind: 'port' },
+    {
+      name: 'catalog',
+      label: 'Catalog',
+      hint: 'The Trino catalog to read, for example the Iceberg one.',
+      required: true,
+      kind: 'text',
+    },
+    {
+      name: 'tls',
+      label: 'Use TLS',
+      hint: 'Required before a password is sent.',
+      kind: 'boolean',
+      defaultOn: true,
+    },
+  ],
 }
 
 export type ConnectorConfigValues = Record<string, string | boolean>
@@ -62,7 +81,8 @@ export function configFormValues(
   for (const field of CONNECTOR_CONFIG_FIELDS[adapter]) {
     const raw = config[field.name]
 
-    if (field.kind === 'boolean') values[field.name] = Boolean(raw)
+    if (field.kind === 'boolean')
+      values[field.name] = raw === undefined ? Boolean(field.defaultOn) : Boolean(raw)
     else if (field.kind === 'select')
       values[field.name] = z.string().catch('disable').parse(raw)
     else

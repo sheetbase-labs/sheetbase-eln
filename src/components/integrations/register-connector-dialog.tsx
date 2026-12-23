@@ -229,6 +229,13 @@ export function RegisterConnectorDialog({
                     )}
                   </option>
                 )}
+                {connectorType === 'database' && (
+                  <option value="trino">
+                    {t(
+                      'settings.integrations.registerConnectorDialog.trinoLakehouseRead',
+                    )}
+                  </option>
+                )}
                 <option value="">
                   {t(
                     'settings.integrations.registerConnectorDialog.noneCustom',

@@ -119,10 +119,10 @@ export function describePlugin(
 }
 
 export function packageSetup(pkg: PluginPackage): JsonObject | null {
-  const text = pkg.files[PLUGIN_SETUP_FILE]
+  if (!(PLUGIN_SETUP_FILE in pkg.files)) return null
 
   // SAFETY: buildPluginPackage checked this is a sheetbase-setup document.
-  return text === undefined ? null : (JSON.parse(text) as JsonObject)
+  return JSON.parse(pkg.files[PLUGIN_SETUP_FILE]) as JsonObject
 }
 
 function describeSetup(pkg: PluginPackage): PluginSetupSummary | null {

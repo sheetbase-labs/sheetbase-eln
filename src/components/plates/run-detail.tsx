@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -863,36 +864,45 @@ function QcCard({ run }: { run: PlateRunRow }) {
         {t('plates.qc.title')}
       </SectionHeading>
       {a.quantify ? (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-label sm:grid-cols-4">
-          <Metric
+        <StatList className="gap-y-2">
+          <Stat
+            size="section"
             label={t('features.plateRuns.quantify.r2')}
-            value={fmt(curve?.r2 ?? null, 3)}
+            value={fmt(curve?.r2 ?? null, 3) || '—'}
           />
-          <Metric
+          <Stat
+            size="section"
             label={t('features.plateRuns.quantify.standards')}
-            value={String(curve?.points.length ?? 0)}
+            value={String(curve?.points.length ?? 0) || '—'}
           />
-        </dl>
+        </StatList>
       ) : (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-label sm:grid-cols-4">
-          <Metric
-            label={t('plates.qc.zPrime')}
-            value={fmt(qc.zPrime, 3)}
-            title={t('plates.qc.zPrimeHint')}
+        <StatList className="gap-y-2">
+          <Stat
+            size="section"
+            label={
+              <span title={t('plates.qc.zPrimeHint')}>
+                {t('plates.qc.zPrime')}
+              </span>
+            }
+            value={fmt(qc.zPrime, 3) || '—'}
           />
-          <Metric
+          <Stat
+            size="section"
             label={t('plates.qc.ssmd')}
-            value={fmt(qc.ssmd === null ? null : Math.abs(qc.ssmd), 3)}
+            value={fmt(qc.ssmd === null ? null : Math.abs(qc.ssmd), 3) || '—'}
           />
-          <Metric
+          <Stat
+            size="section"
             label={t('plates.qc.signalToBackground')}
-            value={fmt(qc.signalToBackground, 3)}
+            value={fmt(qc.signalToBackground, 3) || '—'}
           />
-          <Metric
+          <Stat
+            size="section"
             label={t('plates.qc.signalToNoise')}
-            value={fmt(qc.signalToNoise, 3)}
+            value={fmt(qc.signalToNoise, 3) || '—'}
           />
-        </dl>
+        </StatList>
       )}
       <TableBox>
         <Table>
@@ -955,23 +965,6 @@ function QcCard({ run }: { run: PlateRunRow }) {
         </span>
       </div>
     </Card>
-  )
-}
-
-function Metric({
-  label,
-  value,
-  title,
-}: {
-  label: string
-  value: string
-  title?: string
-}) {
-  return (
-    <div className="flex flex-col" title={title}>
-      <dt className="text-fg-muted">{label}</dt>
-      <dd className="num text-section">{value || '—'}</dd>
-    </div>
   )
 }
 

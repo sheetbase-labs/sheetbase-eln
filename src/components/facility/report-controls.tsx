@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
@@ -132,11 +133,14 @@ export interface Figure {
 
 export function ReportFigures({ figures }: { figures: Figure[] }) {
   return (
-    <dl className="m-0 flex flex-wrap gap-x-8 gap-y-2 border-b border-border px-6 py-3 max-md:px-4">
+    <StatList className="flex flex-wrap gap-x-8 gap-y-2 border-b border-border px-6 py-3 max-md:px-4">
       {figures.map((figure) => (
-        <div key={figure.label} className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-label text-fg-muted">
-            {figure.tip ? (
+        <Stat
+          key={figure.label}
+          className="flex flex-col gap-0.5"
+          size="section"
+          label={
+            figure.tip ? (
               <Tooltip content={figure.tip}>
                 <span
                   tabIndex={0}
@@ -147,11 +151,11 @@ export function ReportFigures({ figures }: { figures: Figure[] }) {
               </Tooltip>
             ) : (
               figure.label
-            )}
-          </dt>
-          <dd className="num m-0 text-section">{figure.value}</dd>
-        </div>
+            )
+          }
+          value={figure.value}
+        />
       ))}
-    </dl>
+    </StatList>
   )
 }

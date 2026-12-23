@@ -1,10 +1,14 @@
+import { StatList } from '#/components/ui/stat-list'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { Icon } from '#/components/icons'
 import { NewRunDialog } from '#/components/plates/new-run-dialog'
-import { PlateRunSummary, Stat } from '#/components/plates/plate-run-summary'
+import {
+  PlateRunSummary,
+  PlateStat,
+} from '#/components/plates/plate-run-summary'
 import { fmt } from '#/components/plates/plates-shared'
 import type { MapView } from '#/components/plates/plates-shared'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
@@ -61,8 +65,8 @@ function PinnedResult({
           </span>
         ) : null}
       </div>
-      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-        <Stat
+      <StatList>
+        <PlateStat
           label={t('plates.qc.zPrime')}
           value={fmt(zPrime ?? null, 2)}
           tone={
@@ -75,11 +79,11 @@ function PinnedResult({
                   : 'bad'
           }
         />
-        <Stat
+        <PlateStat
           label={t('plates.qc.signalToBackground')}
           value={fmt(pinned.signalToBackground ?? null, 3)}
         />
-        <Stat
+        <PlateStat
           label={t('features.plateRuns.summary.hits')}
           value={
             pinned.hitSamples === undefined
@@ -90,11 +94,11 @@ function PinnedResult({
                 })
           }
         />
-        <Stat
+        <PlateStat
           label={t('features.plateRuns.summary.readWells')}
           value={pinned.readWells === undefined ? '' : String(pinned.readWells)}
         />
-      </dl>
+      </StatList>
     </div>
   )
 }

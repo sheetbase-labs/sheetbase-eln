@@ -84,7 +84,19 @@ class _IcebergStore:
         self._tables = tables
 
     def ensure(self, name: str, schema: pa.Schema) -> None:
-        self._tables.ensure_table(name, schema, ref=self.ref)
+        """Create the table, or add the columns Sheetbase has gained since."""
+        from phlo_iceberg.catalog import get_catalog
+
+        try:
+            table = get_catalog().load_table(name)
+        except Exception:
+            self._tables.ensure_table(name, schema, ref=self.ref)
+            return
+
+        have = {f.name for f in table.schema().fields}
+        if any(f.name not in have for f in schema):
+            with table.update_schema() as update:
+                update.union_by_name(schema)
 
     def write(self, name: str, path: Path, *, append: bool) -> None:
         (self._tables.append_to_table if append else self._tables.overwrite_table)(
@@ -142,7 +154,32 @@ class _DuckLakeStore:
         return self.resource.catalog_name, namespace, table
 
     def ensure(self, name: str, schema: pa.Schema) -> None:
-        self.resource.ensure_table(table_name=name, schema=schema)
+        """Create the table, or add the columns Sheetbase has gained since."""
+        if not self.resource.table_exists(name):
+            self.resource.ensure_table(table_name=name, schema=schema)
+            return
+
+        catalog, namespace, table = self._qualified(name)
+        path = ".".join(_ident(p) for p in (catalog, namespace, table))
+
+        with self.resource.connect() as conn:
+            have = {
+                row[0]
+                for row in conn.execute(
+                    "SELECT column_name FROM duckdb_columns() "
+                    "WHERE database_name = ? AND schema_name = ? AND table_name = ?",
+                    [catalog, namespace, table],
+                ).fetchall()
+            }
+            missing = [f.name for f in schema if f.name not in have]
+            if not missing:
+                return
+
+            # DuckDB names the types of an empty Arrow table for us.
+            empty = schema.empty_table()  # noqa: F841 - read by DuckDB below
+            types = {row[0]: row[1] for row in conn.execute("DESCRIBE SELECT * FROM empty").fetchall()}
+            for column in missing:
+                conn.execute(f"ALTER TABLE {path} ADD COLUMN {_ident(column)} {types[column]}")
 
     def write(self, name: str, path: Path, *, append: bool) -> None:
         (self.resource.append_parquet if append else self.resource.overwrite_parquet)(

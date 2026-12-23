@@ -54,6 +54,8 @@ class FakePhlo:
         self.calls: list[tuple[str, str, int]] = []
         self.props: dict[str, dict[str, str]] = {}
         self.docs: dict[str, dict[str, str]] = {}
+        self.added: list[list[str]] = []
+        self.old_columns: set[str] = set()
 
     def install(self, monkeypatch):
         fake = self
@@ -107,8 +109,22 @@ class FakePhlo:
             def properties(self):
                 return fake.props.get(self.name, {})
 
+            def update_schema(self):
+                class S:
+                    def __enter__(s):
+                        return s
+
+                    def __exit__(s, *a):
+                        return False
+
+                    def union_by_name(s, schema):
+                        fake.added.append([f.name for f in schema if f.name not in fake.old_columns])
+                        fake.old_columns.update(f.name for f in schema)
+                return S()
+
             def schema(self):
                 cols = {"samples": ["id", "conc"], "ds": ["row_id", "reading"]}.get(self.name.split(".")[1], [])
+                cols = [c for c in cols if not fake.old_columns or c in fake.old_columns]
                 return types.SimpleNamespace(fields=[Field(c) for c in cols])
 
             def transaction(self):
@@ -163,3 +179,16 @@ def test_deleted_rows_follow_because_current_tables_are_rewritten(monkeypatch):
     phlo.calls.clear()
     load_into_phlo(lake, store="iceberg")
     assert ("overwrite", "sheetbase.samples", 1) in phlo.calls
+
+
+def test_a_column_sheetbase_gained_is_added_to_the_existing_table(monkeypatch):
+    from phlo_sheetbase.phlo_load import load_into_phlo
+
+    lake = FakeLake()
+    phlo = FakePhlo()
+    phlo.install(monkeypatch)
+    phlo.old_columns = {"id"}
+
+    load_into_phlo(lake, store="iceberg", versions=False)
+
+    assert "conc" in phlo.added[0]

@@ -14,8 +14,13 @@ import type {
   EnterpriseConnectorAdapter,
 } from './adapter'
 import { serverConnectorRunObservability } from '../observability.server'
-import { ConnectorExecutionError, boundedErrorMessage } from './errors'
+import {
+  ConnectorExecutionError,
+  boundedErrorMessage,
+  rowLimitMessage,
+} from './errors'
 import { ingestExternalPayload } from '../tabular-ingestion'
+import { headerWithUnit } from '#/lib/import/parquet'
 import { sha256Hex } from '../digest'
 import type {
   PostgresColumnDescriptor,
@@ -251,6 +256,23 @@ const sourceSelectorSchema = z.object({
     .catch(undefined),
 })
 
+async function columnComments(
+  client: Client,
+  schema: string,
+  table: string,
+): Promise<Map<string, string>> {
+  const result = await client.query<{ name: string; comment: string }>(
+    `SELECT a.attname AS name, d.description AS comment
+       FROM pg_catalog.pg_attribute a
+       JOIN pg_catalog.pg_description d
+         ON d.objoid = a.attrelid AND d.objsubid = a.attnum
+      WHERE a.attrelid = to_regclass($1) AND a.attnum > 0 AND NOT a.attisdropped`,
+    [`${quoteIdentifier(schema)}.${quoteIdentifier(table)}`],
+  )
+
+  return new Map(result.rows.map((row) => [row.name, row.comment]))
+}
+
 async function readRows(
   source: PostgresConnectorConfig,
   secrets: Record<string, string>,
@@ -295,17 +317,26 @@ async function readRows(
       `SELECT ${columnSql} FROM ${tableSql} LIMIT ${limit}`,
     )
 
+    // A unit written in a column's comment ("unit: mg") travels with the column, so the
+    // import checks it the way it checks a unit in a file's header.
+    const comments = await columnComments(client, schema, table)
+
+    const headerOf = (name: string) =>
+      headerWithUnit(name, new Map([['comment', comments.get(name) ?? '']]))
+
     const rows = result.rows.slice(0, rowCap).map((row) =>
       Object.fromEntries(
         Object.entries(row).map(([key, value]) => {
-          if (value === null || value === undefined) return [key, null]
+          const header = headerOf(key)
 
-          if (value instanceof Date) return [key, value.toISOString()]
+          if (value === null || value === undefined) return [header, null]
+
+          if (value instanceof Date) return [header, value.toISOString()]
 
           const primitive = postgresPrimitiveSchema.safeParse(value)
 
           return [
-            key,
+            header,
             primitive.success ? String(primitive.data) : JSON.stringify(value),
           ]
         }),
@@ -313,7 +344,7 @@ async function readRows(
     )
 
     return {
-      columns: usable.map((column) => column.name),
+      columns: usable.map((column) => headerOf(column.name)),
       rows,
       truncated: hardCap && result.rows.length > rowCap,
     }
@@ -468,7 +499,7 @@ export const postgresAdapter: EnterpriseConnectorAdapter<PostgresConnectorConfig
           if (read.truncated) {
             throw new ConnectorExecutionError(
               'row_limit_exceeded',
-              `The source has more than ${context.limits.importRows} rows; raise the connector's import_rows limit deliberately or narrow the selection.`,
+              rowLimitMessage(context.limits.importRows),
             )
           }
 

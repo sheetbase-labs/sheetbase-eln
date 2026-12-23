@@ -13,6 +13,8 @@ import type { EnterpriseAdapterId } from './types'
 import { loadConnectorSecrets } from './secrets.server'
 import { s3Adapter } from './s3.server'
 import { postgresAdapter } from './postgres.server'
+import { trinoAdapter } from './trino.server'
+import { targetFieldsFor, withServerFields } from './target-fields'
 import type { ConnectorWire } from '../types'
 
 interface ConnectorOperationInput {
@@ -58,6 +60,7 @@ async function resolveSession(input: { workspaceId: string }) {
 const ADAPTERS: Record<EnterpriseAdapterId, AnyEnterpriseConnectorAdapter> = {
   s3: s3Adapter,
   postgres: postgresAdapter,
+  trino: trinoAdapter,
 }
 
 async function resolveConnector(input: ConnectorOperationInput): Promise<{
@@ -168,11 +171,16 @@ export interface ConnectorImportInput extends ConnectorOperationInput {
 export async function importConnectorSource(input: ConnectorImportInput) {
   const resolved = await resolveConnector(input)
 
+  const fields = await targetFieldsFor(
+    resolved.context.client,
+    input.target.schemaVersionId,
+  )
+
   const request: ConnectorImportRequest<ConnectorWire['config']> = {
     source: input.source,
     projectId: input.projectId ?? null,
-    target: input.target,
-    mappings: input.mappings ?? undefined,
+    target: { ...input.target, fields },
+    mappings: withServerFields(input.mappings ?? undefined, fields),
   }
 
   return resolved.adapter.ingest(resolved.context, resolved.source, request)

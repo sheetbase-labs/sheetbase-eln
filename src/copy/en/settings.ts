@@ -2977,6 +2977,7 @@ export const settings = {
     resultTitle: 'What was imported',
     done: 'Done',
     kinds: {
+      termLists: 'Term list',
       sheetLayouts: 'Sheet layout',
       recordTypes: 'Record type',
       workflows: 'Workflow',

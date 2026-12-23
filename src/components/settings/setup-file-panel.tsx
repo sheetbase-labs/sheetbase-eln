@@ -56,6 +56,7 @@ const RESULT_TONE: Record<SetupResultItem['status'], Tone> = {
 }
 
 const KIND_WORDS: Record<SetupPlanItem['section'], () => string> = {
+  termLists: () => t('settings.setupFile.kinds.termLists'),
   sheetLayouts: () => t('settings.setupFile.kinds.sheetLayouts'),
   recordTypes: () => t('settings.setupFile.kinds.recordTypes'),
   workflows: () => t('settings.setupFile.kinds.workflows'),

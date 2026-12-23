@@ -12,6 +12,7 @@ export const SETUP_FORMAT = 'sheetbase-setup'
 export const SETUP_FORMAT_VERSION = 1
 
 export const SETUP_SECTIONS = [
+  'termLists',
   'sheetLayouts',
   'recordTypes',
   'workflows',

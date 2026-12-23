@@ -35,6 +35,8 @@ export interface IcebergInput {
   columns: LakeColumn[]
   columnDocs: Array<string | null>
   comment: string | null
+  // Extra table properties readers can rely on (the kind of table, its key).
+  properties?: Record<string, string>
   files: IcebergFile[]
   snapshots: Map<number, IcebergSnapshotInfo>
 }
@@ -355,6 +357,9 @@ export function buildIceberg(input: IcebergInput): IcebergOutput {
   ])
 
   if (input.comment) properties.set('comment', input.comment)
+
+  for (const [k, v] of Object.entries(input.properties ?? {}))
+    properties.set(k, v)
 
   const snapshots = built.map((b) => {
     const snapshot: IcebergSnapshotEntry = {

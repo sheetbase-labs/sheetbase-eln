@@ -66,6 +66,11 @@ same login password as a bearer token. Metadata files are served from
 call answers `405`. See [`../operations/open-tables.md`](../operations/open-tables.md)
 for the reader snippets and what Trino-style engines need.
 
+Each Iceberg table also has properties `sheetbase.kind` (`model_view`, `dataset`
+for saved versions, `dataset_live`) and `sheetbase.primary-key` (`id` or
+`row_id`). The `phlo-sheetbase` source in `sdks/phlo` uses them to load the
+tables into Phlo or any dlt destination.
+
 ## Who sees what
 
 Row-level security does not follow a Parquet file. Instead the tables are

@@ -5,6 +5,9 @@ export const plugins = {
     onlyAdminsBody:
       'Ask an owner or administrator of this workspace to add or change plugins.',
     add: 'Add a plugin',
+    kit: 'Developer kit',
+    kitHint:
+      'Starters for every kind of plugin, the helper, the screen build tool and the reference, as one zip. Nothing is installed.',
     loadError: 'The plugins could not be loaded.',
     emptyTitle: 'No plugins yet',
     emptyBody:

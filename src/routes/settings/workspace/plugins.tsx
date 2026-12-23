@@ -44,6 +44,7 @@ import {
   connectionNeedsSetup,
 } from '#/components/settings/plugin-connections-dialog'
 import { Skeleton } from '#/components/ui/skeleton'
+import { Tooltip } from '#/components/ui/tooltip'
 import { Status } from '#/components/ui/status'
 import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
@@ -291,6 +292,16 @@ function Plugins() {
             >
               {t('plugins.admin.devLink.button')}
             </Button>
+            <Tooltip content={t('plugins.admin.kitHint')}>
+              <Button
+                variant="secondary"
+                icon="download"
+                nativeButton={false}
+                render={<a href="/api/plugins/kit" download />}
+              >
+                {t('plugins.admin.kit')}
+              </Button>
+            </Tooltip>
             <Button type="button" onClick={() => setInstallOpen(true)}>
               {t('plugins.admin.add')}
             </Button>

@@ -69,7 +69,7 @@ export function SheetPasteData({
               rows={8}
               disabled={busy}
               spellCheck={false}
-              className="font-mono text-xs"
+              className="font-mono text-caption"
               onChange={(event) => {
                 setText(event.target.value)
                 setReadFailed(false)

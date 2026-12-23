@@ -20,7 +20,7 @@ import {
   ConfirmDialogHeader,
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { fetchDatasetSummaries } from '#/lib/dataset-explorer-data'
 import {
   extractSheetDefinitionDraft,
@@ -56,6 +56,8 @@ import {
   lifecycleErrorText,
 } from './sheet-lifecycle-helpers'
 import type { DataClient } from '#/lib/data-client'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function errorText(error: Error | null) {
   if (error instanceof Error) return lifecycleErrorText(error.message)
@@ -660,9 +662,9 @@ export function CanonicalSheetLifecyclePanel({
 
   return (
     <div className="border-t px-3 py-3" data-sheet-use-panel>
-      <h4 className="text-body font-semibold text-fg">
+      <SectionHeading as="h4" level="group">
         {t('notebook.canonicalSheetLifecyclePanel.useTitle')}
-      </h4>
+      </SectionHeading>
       <ul className="m-0 mt-2 grid list-none gap-2 p-0 @2xl:grid-cols-3">
         {chart.available ? (
           <UseAction
@@ -707,7 +709,7 @@ export function CanonicalSheetLifecyclePanel({
         </Button>
         {upgradeAvailability.status === 'upgrade-available' &&
         upgradeAvailability.latestVersion ? (
-          <Badge variant="kind" className="text-xs">
+          <Badge variant="kind" className="text-caption">
             {t(
               'notebook.canonicalSheetLifecyclePanel.upgradeAvailableVVersion',
               { version: upgradeAvailability.latestVersion.version },
@@ -767,7 +769,7 @@ function UseAction({
   onClick: () => void
 }) {
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-border p-3">
+    <Card render={<li />} tone="plain" className="flex flex-col gap-2">
       <div className="min-w-0">
         <p className="m-0 text-body font-medium text-fg">{title}</p>
         <p className="m-0 mt-0.5 text-label text-fg-muted">{hint}</p>
@@ -783,7 +785,7 @@ function UseAction({
       >
         {action}
       </Button>
-    </li>
+    </Card>
   )
 }
 
@@ -827,17 +829,21 @@ function LifecycleContent({
 
   return (
     <div className="mt-2 grid gap-3 md:grid-cols-2">
-      <fieldset className="space-y-2 rounded-md border p-2">
-        <legend className="px-1 text-xs font-medium">
+      <Card
+        render={<fieldset />}
+        padding="sm"
+        tone="plain"
+        className="space-y-2"
+      >
+        <legend className="px-1 text-caption font-medium">
           {t('notebook.canonicalSheetLifecyclePanel.bindADatasetTo')}
         </legend>
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.canonicalSheetLifecyclePanel.bindingShowsADataset')}
         </p>
-        <label className="space-y-1 text-xs">
-          <span>
-            {t('notebook.canonicalSheetLifecyclePanel.sheetDefinition')}
-          </span>
+        <Field
+          label={t('notebook.canonicalSheetLifecyclePanel.sheetDefinition')}
+        >
           <PickerSelect
             noun="sheet layout"
             aria-label={t(
@@ -856,11 +862,10 @@ function LifecycleContent({
               label: definition.name,
             }))}
           />
-        </label>
-        <label className="space-y-1 text-xs">
-          <span>
-            {t('notebook.canonicalSheetLifecyclePanel.publishedVersion')}
-          </span>
+        </Field>
+        <Field
+          label={t('notebook.canonicalSheetLifecyclePanel.publishedVersion')}
+        >
           <Select
             value={selectedVersion?.id ?? ''}
             onChange={(event) => setDefinitionVersionId(event.target.value)}
@@ -875,14 +880,13 @@ function LifecycleContent({
               </option>
             ))}
           </Select>
-        </label>
+        </Field>
         {datasetParameter ? (
-          <label className="space-y-1 text-xs">
-            <span>
-              {t('notebook.canonicalSheetLifecyclePanel.datasetForLabel', {
-                label: datasetParameter.label,
-              })}
-            </span>
+          <Field
+            label={t('notebook.canonicalSheetLifecyclePanel.datasetForLabel', {
+              label: datasetParameter.label,
+            })}
+          >
             <PickerSelect
               noun="dataset"
               aria-label={t(
@@ -911,7 +915,7 @@ function LifecycleContent({
                 {t('notebook.canonicalSheetLifecyclePanel.runPipelinesOnThis')}
               </Button>
             ) : null}
-          </label>
+          </Field>
         ) : null}
         <div className="flex flex-wrap gap-2">
           <Button
@@ -932,33 +936,34 @@ function LifecycleContent({
             {t('notebook.canonicalSheetLifecyclePanel.applyAdoption')}
           </Button>
         </div>
-      </fieldset>
-      <fieldset className="space-y-2 rounded-md border p-2">
-        <legend className="px-1 text-xs font-medium">
+      </Card>
+      <Card
+        render={<fieldset />}
+        padding="sm"
+        tone="plain"
+        className="space-y-2"
+      >
+        <legend className="px-1 text-caption font-medium">
           {t('notebook.canonicalSheetLifecyclePanel.extractUpgradeMaterialise')}
         </legend>
-        <label className="space-y-1 text-xs">
-          <span>
-            {t('notebook.canonicalSheetLifecyclePanel.definitionKey')}
-          </span>
+        <Field label={t('notebook.canonicalSheetLifecyclePanel.definitionKey')}>
           <Input
             className="h-8"
             value={extractKey}
             onChange={(event) => setExtractKey(event.target.value)}
             placeholder="assay_results"
           />
-        </label>
-        <label className="space-y-1 text-xs">
-          <span>
-            {t('notebook.canonicalSheetLifecyclePanel.definitionName')}
-          </span>
+        </Field>
+        <Field
+          label={t('notebook.canonicalSheetLifecyclePanel.definitionName')}
+        >
           <Input
             className="h-8"
             value={extractName}
             onChange={(event) => setExtractName(event.target.value)}
             placeholder={instance.name}
           />
-        </label>
+        </Field>
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
@@ -988,10 +993,11 @@ function LifecycleContent({
             {t('notebook.canonicalSheetLifecyclePanel.applyUpgrade')}
           </Button>
         </div>
-        <label className="space-y-1 text-xs">
-          <span>
-            {t('notebook.canonicalSheetLifecyclePanel.materialisedDatasetName')}
-          </span>
+        <Field
+          label={t(
+            'notebook.canonicalSheetLifecyclePanel.materialisedDatasetName',
+          )}
+        >
           <Input
             className="h-8"
             value={materializeName}
@@ -1000,7 +1006,7 @@ function LifecycleContent({
               name: instance.name,
             })}
           />
-        </label>
+        </Field>
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
@@ -1021,14 +1027,14 @@ function LifecycleContent({
             {t('notebook.canonicalSheetLifecyclePanel.applyMaterialise')}
           </Button>
         </div>
-      </fieldset>
+      </Card>
       {preview ? (
-        <p className="text-xs md:col-span-2" role="status">
+        <p className="text-caption md:col-span-2" role="status">
           {preview}
         </p>
       ) : null}
       {status ? (
-        <div className="flex flex-wrap items-center gap-2 text-xs md:col-span-2">
+        <div className="flex flex-wrap items-center gap-2 text-caption md:col-span-2">
           <p role="status">{status}</p>
           {materialisedDatasetId ? (
             <ObjectLink
@@ -1055,7 +1061,7 @@ function LifecycleContent({
         </div>
       ) : null}
       {combinedError ? (
-        <p className="text-xs text-danger-text md:col-span-2" role="alert">
+        <p className="text-caption text-danger-text md:col-span-2" role="alert">
           {combinedError}
         </p>
       ) : null}

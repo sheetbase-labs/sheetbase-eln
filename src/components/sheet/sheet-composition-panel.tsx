@@ -3,6 +3,8 @@ import { recordKindName } from '#/lib/record-kind-names'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import type { CanonicalSheetGridColumn } from '#/lib/canonical-sheet-grid'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { DescriptionList } from '#/components/ui/layout'
 
 interface CompositionPart {
   key: string
@@ -115,7 +117,9 @@ export function SheetCompositionPanel({
       className="tx-side max-md:w-full max-md:flex-none max-md:border-t max-md:border-l-0 @max-3xl/sheet:w-full @max-3xl/sheet:flex-none @max-3xl/sheet:border-t @max-3xl/sheet:border-l-0"
     >
       <div>
-        <h4>{t('notebook.sheetComposition.title')}</h4>
+        <SectionHeading as="h4" level="small">
+          {t('notebook.sheetComposition.title')}
+        </SectionHeading>
         <ul className="tx-made">
           {parts.map((part) => (
             <li key={part.key} className={part.kind === 'own' ? 'loc' : ''}>
@@ -144,18 +148,20 @@ export function SheetCompositionPanel({
           ))}
         </ul>
       </div>
-      <dl className="tx-dl">
-        <dt>{t('notebook.sheetComposition.rows')}</dt>
-        <dd>
-          {rowsMatchedOn.length > 0
-            ? t('notebook.sheetComposition.matchedOn', {
-                columns: rowsMatchedOn.join(', '),
-              })
-            : t('notebook.sheetComposition.ownRows')}
-        </dd>
-        <dt>{t('notebook.sheetComposition.from')}</dt>
-        <dd>{from}</dd>
-      </dl>
+      <DescriptionList
+        labelWidth={72}
+        items={[
+          [
+            t('notebook.sheetComposition.rows'),
+            rowsMatchedOn.length > 0
+              ? t('notebook.sheetComposition.matchedOn', {
+                  columns: rowsMatchedOn.join(', '),
+                })
+              : t('notebook.sheetComposition.ownRows'),
+          ],
+          [t('notebook.sheetComposition.from'), from],
+        ]}
+      />
     </aside>
   )
 }

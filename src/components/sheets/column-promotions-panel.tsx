@@ -39,6 +39,7 @@ import {
   promotionNextStep,
 } from './column-promotions'
 import type { PromotionNextStep } from './column-promotions'
+import { Card } from '#/components/ui/card'
 
 export {
   COLUMN_PROMOTION_KIND,
@@ -121,7 +122,7 @@ function PromotionRow({
   const decision = decisionLine(request)
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-md border p-3">
+    <Card tone="plain" className="flex flex-wrap items-center gap-3">
       <div className="grid min-w-0 flex-1 gap-0.5">
         <span className="text-body">
           {rich(
@@ -210,7 +211,7 @@ function PromotionRow({
           </Button>
         ) : null}
       </span>
-    </div>
+    </Card>
   )
 }
 

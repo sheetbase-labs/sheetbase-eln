@@ -90,7 +90,6 @@ import {
   SheetToolbarSwitch,
   usePhoneToolbar,
 } from '#/components/sheet/sheet-toolbar-parts'
-import { cn } from '#/lib/utils'
 import { SheetBenchEntry } from '#/components/sheet/sheet-bench-entry'
 import {
   benchInputText,
@@ -111,7 +110,7 @@ import type {
   SheetMoreItem,
   SheetSaveState,
 } from '#/components/sheet/sheet-toolbar-parts'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { explainSheetWriteBack } from '#/lib/assist-explain'
 import { AiExplainPanel } from '#/components/assist/ai-explain-panel'
@@ -211,6 +210,7 @@ import { useCanonicalWorkspaceConflicts } from './canonical-workspace-conflicts'
 import { useCanonicalWorkspaceComposition } from './canonical-workspace-composition'
 import { useCanonicalWorkspaceComments } from './canonical-workspace-comments'
 import { prepareCanonicalWorkspaceWrite } from './canonical-workspace-write-policy'
+import { Tabs } from '#/components/ui/tabs'
 
 const client = createDataClient()
 
@@ -289,7 +289,7 @@ export function CanonicalSheetWorkspace({
 
   if (instanceQuery.isPending) {
     return (
-      <p className="p-3 text-sm text-fg-muted" role="status">
+      <p className="p-3 text-prose text-fg-muted" role="status">
         {t('notebook.canonicalSheetWorkspace.loadingSheet')}
       </p>
     )
@@ -297,7 +297,7 @@ export function CanonicalSheetWorkspace({
 
   if (instanceQuery.error || !instanceQuery.data) {
     return (
-      <p className="p-3 text-sm text-danger-text" role="alert">
+      <p className="p-3 text-prose text-danger-text" role="alert">
         {t('notebook.canonicalSheetWorkspace.thisSheetCouldNot')}
       </p>
     )
@@ -2775,28 +2775,17 @@ function SheetEntryModeSwitch() {
 
   return (
     <>
-      <div
-        className="seg"
-        role="group"
-        aria-label={t('notebook.sheetBench.entryModeAriaLabel')}
-      >
-        <button
-          type="button"
-          className={cn(!benchEntry && 'on', 'max-md:h-7')}
-          aria-pressed={!benchEntry}
-          onClick={() => setBenchEntry(false)}
-        >
-          {t('notebook.sheetBench.document')}
-        </button>
-        <button
-          type="button"
-          className={cn(benchEntry && 'on', 'max-md:h-7')}
-          aria-pressed={benchEntry}
-          onClick={() => setBenchEntry(true)}
-        >
-          {t('notebook.sheetBench.benchEntry')}
-        </button>
-      </div>
+      <Tabs
+        mode="state"
+        variant="segment"
+        label={t('notebook.sheetBench.entryModeAriaLabel')}
+        value={benchEntry ? 'bench' : 'document'}
+        onValueChange={(key) => setBenchEntry(key === 'bench')}
+        items={[
+          { key: 'document', label: t('notebook.sheetBench.document') },
+          { key: 'bench', label: t('notebook.sheetBench.benchEntry') },
+        ]}
+      />
     </>
   )
 }
@@ -3209,10 +3198,7 @@ function CanonicalWorkspaceAuthoring() {
           )}
           className="flex flex-wrap items-end gap-2 border-b px-2 py-2"
         >
-          <label className="space-y-1 text-xs">
-            <span className="text-fg-muted">
-              {t('notebook.canonicalSheetWorkspace.newColumn2')}
-            </span>
+          <Field label={t('notebook.canonicalSheetWorkspace.newColumn2')}>
             <Input
               autoFocus
               value={columnLabel}
@@ -3225,7 +3211,7 @@ function CanonicalWorkspaceAuthoring() {
               placeholder={t('notebook.canonicalSheetWorkspace.placeholder')}
               className="h-8 w-40"
             />
-          </label>
+          </Field>
           <Select
             aria-label={t(
               'notebook.canonicalSheetWorkspace.newColumnTypeAriaLabel',
@@ -3281,10 +3267,7 @@ function CanonicalWorkspaceAuthoring() {
           )}
           className="flex flex-wrap items-end gap-2 border-b px-2 py-2"
         >
-          <label className="space-y-1 text-xs">
-            <span className="text-fg-muted">
-              {t('notebook.canonicalSheetWorkspace.formula')}
-            </span>
+          <Field label={t('notebook.canonicalSheetWorkspace.formula')}>
             <Input
               value={formula}
               onChange={(event) => setFormula(event.target.value)}
@@ -3300,7 +3283,7 @@ function CanonicalWorkspaceAuthoring() {
                 'notebook.canonicalSheetWorkspace.calculationFormulaAriaLabel',
               )}
             />
-          </label>
+          </Field>
           <Input
             value={formulaLabel}
             onChange={(event) => setFormulaLabel(event.target.value)}
@@ -3355,7 +3338,7 @@ function CanonicalWorkspaceAuthoring() {
       ) : null}
       {canWrite && sheetTool === 'view' && matrix.columns.length > 0 ? (
         <div
-          className="flex flex-wrap items-center gap-2 border-b px-2 py-1 text-xs"
+          className="flex flex-wrap items-center gap-2 border-b px-2 py-1 text-caption"
           role="group"
           aria-label={t(
             'notebook.canonicalSheetWorkspace.workingViewControlsAriaLabel',
@@ -3530,7 +3513,7 @@ function CanonicalWorkspacePageStatus() {
   return (
     <>
       <div
-        className="flex flex-wrap items-center gap-2 border-b px-2 py-1 text-xs text-fg-muted"
+        className="flex flex-wrap items-center gap-2 border-b px-2 py-1 text-caption text-fg-muted"
         role="status"
         aria-live="polite"
       >
@@ -3831,7 +3814,7 @@ function CanonicalWorkspaceGrid() {
     <>
       {matrix.columns.length === 0 ? (
         <div
-          className="flex flex-wrap items-center gap-3 p-3 text-sm text-fg-muted"
+          className="flex flex-wrap items-center gap-3 p-3 text-prose text-fg-muted"
           role="status"
         >
           <p>{t('notebook.canonicalSheetWorkspace.thisSheetHasNo')}</p>
@@ -3842,7 +3825,7 @@ function CanonicalWorkspaceGrid() {
           ) : null}
         </div>
       ) : composition.isLoading ? (
-        <p className="p-3 text-sm text-fg-muted" role="status">
+        <p className="p-3 text-prose text-fg-muted" role="status">
           {t('notebook.canonicalSheetWorkspace.loadingComposedSheet')}
         </p>
       ) : (
@@ -4102,7 +4085,7 @@ function CanonicalWorkspaceStatus() {
     calculations.error?.message
 
   return (
-    <div className="space-y-1 border-t border-border-subtle bg-surface-muted px-3.5 py-2 text-xs text-fg-muted empty:hidden max-md:px-2">
+    <div className="space-y-1 border-t border-border-subtle bg-surface-muted px-3.5 py-2 text-caption text-fg-muted empty:hidden max-md:px-2">
       {details ? null : <SelectedCellFoot />}
       <CanonicalWorkspacePromotionStatus />
       {staleCalc ? (
@@ -4164,7 +4147,7 @@ function CanonicalWorkspaceComments() {
           )}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium">
+            <span className="text-prose font-medium">
               {t('notebook.canonicalSheetWorkspace.sheetComments')}
             </span>
             <Button
@@ -4200,7 +4183,7 @@ function CanonicalWorkspaceComments() {
               {t('notebook.canonicalSheetWorkspace.closeComments')}
             </Button>
           </div>
-          <p className="text-xs text-fg-muted">
+          <p className="text-caption text-fg-muted">
             {t('notebook.canonicalSheetWorkspace.newCommentTarget', {
               kind: commentDraft.anchor.targetKind.replace('sheet_', ''),
               rows: t('common.counts.rows', {

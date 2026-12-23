@@ -32,10 +32,10 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
-import { Textarea } from '#/components/ui/textarea'
 import { toast } from '#/components/ui/sonner'
 import { hasCapability } from '#/lib/capability'
 import { DataClientError } from '#/lib/data-client'
+import { RecordModelChoices } from './record-model-choices'
 import { notebookDataClient, formatNotebookDateTime } from '#/lib/notebook-data'
 import {
   RECORD_MODEL_VERSION_KIND,
@@ -1362,6 +1362,7 @@ function DraftInspector({ state }: { state: DraftEditorState }) {
     patchValidation,
     removeField,
     fields,
+    workspaceId,
   } = state
 
   return (
@@ -1371,6 +1372,7 @@ function DraftInspector({ state }: { state: DraftEditorState }) {
     >
       {selected ? (
         <FieldInspector
+          workspaceId={workspaceId}
           field={selected}
           issue={issues.get(selected.id)}
           sections={sections}
@@ -1477,7 +1479,9 @@ function FieldInspector({
   onChoices,
   onBound,
   onRemove,
+  workspaceId,
 }: {
+  workspaceId: string | null
   field: ModelVersionField
   issue: string | undefined
   sections: string[]
@@ -1623,19 +1627,13 @@ function FieldInspector({
         </>
       ) : null}
       {kind === 'choice' ? (
-        <Field
-          label={t('library.models.recordModelEdit.choices')}
-          hint={t('library.models.recordModelEdit.oneChoicePerLine')}
-        >
-          <Textarea
-            rows={5}
-            value={(field.options ?? [])
-              .filter((o) => o.lifecycle !== 'retired')
-              .map((o) => o.label)
-              .join('\n')}
-            onChange={(event) => onChoices(event.target.value)}
-          />
-        </Field>
+        <RecordModelChoices
+          field={field}
+          workspaceId={workspaceId}
+          published={!added}
+          onPatch={onPatch}
+          onChoices={onChoices}
+        />
       ) : null}
       {kind === 'link' ? (
         <Field

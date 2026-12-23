@@ -1,3 +1,4 @@
+import type { JSONType } from 'zod'
 import { z } from 'zod'
 import {
   ANALYSIS_METHOD_VERSION,
@@ -65,6 +66,20 @@ export interface AnalysisBlockPayload {
   definitionId?: string
   provenance?: string
   frozen?: FrozenAnalysis | null
+  /**
+   * The settings of an analysis that reads a notebook sheet, kept with the
+   * block so a review can work the numbers out from the frozen sheet.
+   */
+  definitionSnapshot?: JSONType
+}
+
+/** The settings to keep with a block, only when it reads a notebook sheet. */
+export function sheetDefinitionSnapshot(
+  definition: AnalysisBlockDefinition | undefined,
+): JSONType | undefined {
+  return definition?.datasets.at(0)?.sourceKind === 'sheet'
+    ? z.json().parse(definition)
+    : undefined
 }
 
 const UUID_RE =

@@ -95,6 +95,7 @@ export async function runEventHookPass(
                 name,
                 data: buildEventPayload(event, name),
                 clientId: row.client_id,
+                occurredAt: isoTime(event.createdAt),
               })
             await runRecordHooks({
               id: event.id,
@@ -124,4 +125,10 @@ export async function runEventHookPass(
   }
 
   return seen
+}
+
+function isoTime(value: string): string | null {
+  const time = new Date(value)
+
+  return Number.isNaN(time.getTime()) ? null : time.toISOString()
 }

@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from sheetbase_plugin import store
 
 
@@ -10,7 +12,18 @@ def on_release(input):
     that person's Inbox, or be refused), and `store` keeps the new count.
     Each act has a key, so a retry never adds the task twice.
     """
-    count = (store.get("releases", default=0) or 0) + 1
+    # Keep the ids of the samples released so far, not a bare counter: the same
+    # event run twice gives the same list, so a retry changes nothing.
+    sample = input["event"]["entityId"]
+    released = store.get("releases", default=[]) or []
+    if sample not in released:
+        released = released + [sample]
+    count = len(released)
+
+    # Build on the time of the release, not the clock: a retry must ask for
+    # exactly the same task, so Sheetbase can see it has already done it.
+    starts = datetime.fromisoformat(input["event"]["occurredAt"].replace("Z", "+00:00"))
+    ends = starts + timedelta(hours=1)
 
     return {
         "acts": [
@@ -18,7 +31,9 @@ def on_release(input):
                 "log-release",
                 "create_study_task",
                 p_title=f"Log release number {count} in the freezer log",
+                p_starts_at=starts.astimezone(timezone.utc).isoformat(),
+                p_ends_at=ends.astimezone(timezone.utc).isoformat(),
             )
         ],
-        "store": [store.keep("releases", count)],
+        "store": [store.keep("releases", released)],
     }

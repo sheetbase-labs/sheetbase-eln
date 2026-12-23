@@ -8,6 +8,7 @@ import { ASSISTANT_MAX_QUESTION_CHARS } from '#/lib/assistant-chat'
 import { attachmentRef } from '#/lib/assistant-attachments'
 import type { ChatAttachment } from '#/lib/assistant-attachments'
 import { AttachmentChips } from './attachment-chips'
+import { Card } from '#/components/ui/card'
 
 export interface PromptBoxFiles {
   waiting: ChatAttachment[]
@@ -92,21 +93,26 @@ export function PromptBox({
   }
 
   return (
-    <form
+    <Card
+      render={
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+
+            if (canSend) onSubmit()
+          }}
+          onDragOver={onDragOver}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+        />
+      }
+      padding="none"
       className={cn(
-        'relative flex flex-col gap-1.5 rounded-2xl border border-border bg-surface p-2 shadow-sm transition-colors',
+        'relative flex flex-col gap-1.5 p-2 shadow-sm transition-colors',
         dragging && 'border-ring bg-surface-muted',
         'focus-within:border-border-strong focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-focus',
         disabled && 'bg-surface-disabled',
       )}
-      onSubmit={(event) => {
-        event.preventDefault()
-
-        if (canSend) onSubmit()
-      }}
-      onDragOver={onDragOver}
-      onDragLeave={() => setDragging(false)}
-      onDrop={onDrop}
     >
       {files ? (
         <AttachmentChips
@@ -187,10 +193,10 @@ export function PromptBox({
         </p>
       ) : null}
       {dragging ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-surface-muted/90 text-body font-medium text-fg">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-card bg-surface-muted/90 text-body font-medium text-fg">
           {t('features.labFiles.attach.dropHere')}
         </div>
       ) : null}
-    </form>
+    </Card>
   )
 }

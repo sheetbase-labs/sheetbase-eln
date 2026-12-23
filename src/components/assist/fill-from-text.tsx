@@ -13,6 +13,7 @@ import {
 } from '#/lib/assist-fill'
 import type { FillField } from '#/lib/assist-fill'
 import { usePageAi } from '#/lib/use-page-ai'
+import { Card } from '#/components/ui/card'
 
 function toBase64(buffer: ArrayBuffer): string {
   let binary = ''
@@ -137,7 +138,7 @@ export function FillFromText({
           </Button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+        <Card className="flex flex-col gap-2">
           <Field label={t('library.fill.pasteLabel')}>
             <Textarea
               value={text}
@@ -177,7 +178,7 @@ export function FillFromText({
               {busy ? t('library.fill.reading') : t('library.fill.read')}
             </Button>
           </div>
-        </div>
+        </Card>
       )}
       {message ? (
         <Notice tone={message.tone} icon="spark">

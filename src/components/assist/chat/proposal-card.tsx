@@ -29,6 +29,8 @@ import type { PlanStepResult } from '#/features/plans/plan'
 import { PlanCard } from './plan-card'
 import { UndoPanel } from './undo-panel'
 import { invalidateAssistantChanges } from '#/lib/query-invalidation'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 type CardState =
   | { phase: 'idle' }
@@ -401,13 +403,18 @@ function SingleProposalCard({
   const href = opened ?? proposal.deepLink
 
   return (
-    <section
+    <Card
+      render={<section />}
       data-testid="assistant-proposal"
       data-state={state.phase}
       aria-label={words.label}
-      className="relative flex flex-col gap-2 rounded-xl border border-border bg-surface p-3"
+      className="relative flex flex-col gap-2"
     >
-      <header className="flex items-start gap-2 pr-16">
+      <SectionHeading
+        as="h3"
+        level="small"
+        className="flex items-start gap-2 pr-16"
+      >
         <span className="mt-0.5 text-fg-muted">
           <Icon name="spark" size={14} />
         </span>
@@ -419,7 +426,7 @@ function SingleProposalCard({
             {proposal.title}
           </span>
         </div>
-      </header>
+      </SectionHeading>
       <p className="m-0 text-body text-fg-muted">{proposal.summary}</p>
       <ProposalChanges changes={proposal.changes} />
       <ProposalStatus state={state} note={note} />
@@ -434,7 +441,7 @@ function SingleProposalCard({
       {undoSetId && (state.phase === 'applied' || state.phase === 'failed') ? (
         <UndoPanel key={undoSetId} setId={undoSetId} corner />
       ) : null}
-    </section>
+    </Card>
   )
 }
 

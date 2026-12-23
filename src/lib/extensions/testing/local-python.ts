@@ -10,13 +10,16 @@ import type {
 } from '../../pipeline-python.server'
 import { pythonResultRowsSchema } from '../../pipelines/python'
 
+// CI's API job keeps pandas in its own environment and names it here.
+const python = process.env.PIPELINE_ACCEPTANCE_PYTHON ?? 'python3'
+
 const root = path.resolve(__dirname, '../../../..')
 const worker = path.join(root, 'docker/pipeline-python/worker.py')
 
 export const pluginExamplesDir = path.join(root, 'sdks/plugin-python/examples')
 
 export const pythonAvailable = (() => {
-  const probe = spawnSync('python3', ['-c', 'import pandas, numpy'])
+  const probe = spawnSync(python, ['-c', 'import pandas, numpy'])
 
   return probe.status === 0
 })()
@@ -24,7 +27,7 @@ export const pythonAvailable = (() => {
 export async function localPython(
   input: PythonTransformInput,
 ): Promise<PythonTransformResult> {
-  const run = spawnSync('python3', ['-I', worker], {
+  const run = spawnSync(python, ['-I', worker], {
     input: JSON.stringify({
       statement: input.statement,
       inputs: input.inputs,

@@ -27,6 +27,7 @@ import type {
 import { formatDate } from '#/lib/format-date'
 import { requestShellRefresh } from '#/lib/shell-refresh'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
 
@@ -230,9 +231,9 @@ export function ActionRequestsBoard({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-4 py-4 md:px-6">
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-body font-semibold">
+        <SectionHeading level="small">
           {t('agentRequests.title')}
-        </h2>
+        </SectionHeading>
         <Muted>{t('agentRequests.intro')}</Muted>
       </div>
       {requests.error ? (

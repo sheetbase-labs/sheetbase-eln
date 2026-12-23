@@ -12,7 +12,7 @@ import {
 } from '#/components/ui/dialog'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
-import { Muted } from '#/components/ui/layout'
+import { Muted, DescriptionList } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
 import { Select } from '#/components/ui/select'
 import { Icon } from '#/components/icons'
@@ -40,6 +40,8 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Toolbar } from '#/components/ui/toolbar'
 
 const MODE_ICON: Record<PolicyMode, IconName> = {
   never: 'x',
@@ -127,7 +129,7 @@ export function AgentPoliciesBoard({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
       <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted px-4 py-2 text-label md:px-6">
+        <Toolbar className="justify-between gap-2 bg-surface-muted text-label max-md:flex-wrap">
           <span className="min-w-0">
             {latest ? (
               <>
@@ -168,7 +170,7 @@ export function AgentPoliciesBoard({
           >
             {t('data.policiesBoard.changePolicy')}
           </Button>
-        </div>
+        </Toolbar>
 
         <Table>
           <TableHeader>
@@ -214,16 +216,14 @@ export function AgentPoliciesBoard({
           </TableBody>
         </Table>
 
-        <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 text-label md:grid-cols-4 md:px-6">
-          {POLICY_MODES.map((m) => (
-            <div key={m.mode} className="flex flex-col gap-0.5">
-              <dt>
-                <ModeCell mode={m.mode} />
-              </dt>
-              <dd className="m-0 text-fg-muted">{m.help}</dd>
-            </div>
-          ))}
-        </dl>
+        <DescriptionList
+          labelWidth={120}
+          className="px-4 py-4 md:px-6 [&_dd]:font-normal [&_dd]:text-fg-muted"
+          items={POLICY_MODES.map((m) => [
+            <ModeCell key={m.mode} mode={m.mode} />,
+            m.help,
+          ])}
+        />
       </div>
 
       <aside
@@ -231,17 +231,17 @@ export function AgentPoliciesBoard({
         className="flex w-[300px] shrink-0 flex-col gap-4 overflow-auto border-l border-border bg-surface px-4 py-3 max-lg:hidden"
       >
         <section>
-          <h2 className="m-0 mb-1 text-body font-semibold">
+          <SectionHeading level="small" className="mb-1">
             {t('data.policiesBoard.ariaAboutThesePolicies')}
-          </h2>
+          </SectionHeading>
           <p className="m-0 text-label text-fg-muted">
             {t('data.policiesBoard.eachCellSaysWhat')}
           </p>
         </section>
         <section>
-          <h2 className="m-0 mb-1.5 text-body font-semibold">
+          <SectionHeading level="small" className="mb-1.5">
             {t('data.policiesBoard.changes')}
-          </h2>
+          </SectionHeading>
           {revisions.length ? (
             <ol className="m-0 flex list-none flex-col gap-2.5 p-0 text-label">
               {revisions.slice(0, 5).map((r) => (
@@ -269,9 +269,9 @@ export function AgentPoliciesBoard({
           </p>
         </section>
         <section>
-          <h2 className="m-0 mb-1 text-body font-semibold">
+          <SectionHeading level="small" className="mb-1">
             {t('data.policiesBoard.whoChangeThem')}
-          </h2>
+          </SectionHeading>
           <p className="m-0 text-label text-fg-muted">
             {t('data.policiesBoard.workspaceAdminsQaOwners')}
           </p>

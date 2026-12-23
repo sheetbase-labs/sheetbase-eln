@@ -330,4 +330,109 @@ describe('shared term lists', () => {
       ),
     ).rejects.toThrow(/unknown shared list/)
   })
+
+  it('lets a lab give the UCUM code of a unit it defines', async () => {
+    const owner = await actor(OWNER)
+
+    await owner.query(
+      `select api.create_workspace_unit('vial','count',1,'{}',1,'{vial}')`,
+    )
+    const ucum = (
+      await migrator.query(`select internal.lab_unit_ucum($1,'vial') as u`, [
+        WS,
+      ])
+    ).rows[0].u
+    const builtIn = (
+      await migrator.query(`select internal.lab_unit_ucum($1,'µg/mL') as u`, [
+        WS,
+      ])
+    ).rows[0].u
+
+    expect(ucum).toBe('{vial}')
+    expect(builtIn).toBe('ug/mL')
+    await expect(
+      owner.query(
+        `select api.create_workspace_unit('bad','count',1,'{}',1,'has space')`,
+      ),
+    ).rejects.toThrow()
+  })
+
+  it('keeps a shared list on dataset and sheet columns', async () => {
+    const owner = await actor(OWNER)
+    const list = (
+      await migrator.query(
+        `select id from api.term_lists where workspace_id=$1 and key='species'`,
+        [WS],
+      )
+    ).rows[0]
+    const term = (
+      await migrator.query(
+        `select id from api.term_list_terms where term_list_id=$1 and key='mouse'`,
+        [list.id],
+      )
+    ).rows[0]
+    const category = {
+      kind: 'embedded',
+      vocabularyId: list.id,
+      options: [
+        {
+          id: term.id,
+          key: 'mouse',
+          label: 'Mouse',
+          lifecycle: 'active',
+          displayOrder: 1,
+        },
+      ],
+    }
+
+    await migrator.query(
+      `select internal.validate_sheet_field_definition($1::jsonb,'$')`,
+      [
+        JSON.stringify({
+          fieldId: crypto.randomUUID(),
+          key: 'species',
+          label: 'Species',
+          description: null,
+          logicalType: 'category',
+          nullable: true,
+          defaultValue: null,
+          cardinality: 'one',
+          quantity: null,
+          validation: {},
+          category,
+          relationship: null,
+          computation: { mode: 'stored' },
+          lifecycle: 'active',
+        }),
+      ],
+    )
+
+    const schema = (
+      await owner.query(
+        `select api.create_dataset_schema_definition($1,'species_ds','Species dataset',null,$2::jsonb) as r`,
+        [
+          WS,
+          JSON.stringify([
+            {
+              field_id: crypto.randomUUID(),
+              key: 'species',
+              label: 'Species',
+              logical_type: 'category',
+              nullable: true,
+              category,
+            },
+          ]),
+        ],
+      )
+    ).rows[0].r as { schema_version_id: string }
+    const stored = (
+      await migrator.query(
+        `select category from api.dataset_schema_version_fields where schema_version_id=$1`,
+        [schema.schema_version_id],
+      )
+    ).rows[0].category
+
+    expect(stored.vocabularyId).toBe(list.id)
+    expect(stored.options[0].id).toBe(term.id)
+  })
 })

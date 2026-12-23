@@ -81,8 +81,17 @@ One item per field of every record model, dataset schema and sheet definition:
 }
 ```
 
-`unit.ucum` is the UCUM code when the app knows one for the unit (null for a
-unit of the lab's own). `termList` is the shared list the field uses, and
+`unit.ucum` is the UCUM code the lab gave the unit, else the built-in one (null
+when neither is known). `termList` is the shared list the field uses, and
 `terms` its choices, each with any public term. `ontology` holds the public
 terms linked to the field itself. The lake, SQL comments, exports and the SDK
 read this, so a field means the same everywhere.
+
+## Dataset and sheet columns
+
+A choice column in a dataset schema or sheet definition can use a shared list:
+its `category` is `{"kind":"embedded","vocabularyId":"<list id>","options":[…]}`.
+Each option's `id` is the term's id, so a stored value means the same term in
+every version. The options are pinned when the column is set up, so a published
+version keeps the choices it was published with; a draft can refresh them from
+the list. Field meanings report the list and its terms for these columns too.

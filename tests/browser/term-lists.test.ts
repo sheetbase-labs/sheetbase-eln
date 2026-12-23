@@ -114,3 +114,157 @@ test('a shared list is made, given terms with a public term, and read back as fi
   ).toBeVisible()
   await expect(page.getByRole('row', { name: /Rat.*Retired/ })).toBeVisible()
 })
+
+const WORKSPACE = '00000000-0000-4000-8000-000000000300'
+const SHEET_TEMPLATE = '00000000-0000-4000-8000-000000000382'
+const SHEET_DEFINITION = '00000000-0000-4000-8000-000000000800'
+
+test('one list serves a sheet column and a dataset column, and a lab unit carries its UCUM code', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+
+  const code = randomUUID().slice(0, 6).replace(/\d/g, 'x')
+  const label = `Strain ${code}`
+
+  // The list the columns will share, set up as a steward would.
+  const list = (
+    await rows<{ id: string }>(
+      `insert into api.term_lists(workspace_id, key, label)
+       values ($1, $2, $3) returning id`,
+      [WORKSPACE, `strain-${code}`, label],
+    )
+  )[0]
+
+  await rows(
+    `insert into api.term_list_terms(term_list_id, workspace_id, key, label, display_order)
+     values ($1, $2, 'c57bl6', 'C57BL/6', 1), ($1, $2, 'balbc', 'BALB/c', 2)`,
+    [list.id, WORKSPACE],
+  )
+
+  const termIds = async () =>
+    (
+      await rows<{ id: string }>(
+        'select id from api.term_list_terms where term_list_id = $1 order by display_order',
+        [list.id],
+      )
+    ).map((term) => term.id)
+
+  // 1. A lab unit with its own UCUM code.
+  const unit = `vial${code}`
+
+  await page.goto('/settings/lab/units')
+  await waitForHydration(page)
+  await page.getByRole('button', { name: 'New unit' }).click()
+  await page.getByRole('textbox', { name: 'Symbol' }).fill(unit)
+  await page.getByRole('combobox', { name: 'Kind' }).fill('count')
+  await page.getByRole('textbox', { name: 'UCUM code' }).fill(`{${unit}}`)
+  await page.getByRole('button', { name: 'Save unit' }).click()
+
+  await expect
+    .poll(async () => {
+      const found = await rows<{
+        ucum: string | null
+        resolved: string | null
+      }>(
+        `select ucum, internal.lab_unit_ucum(workspace_id, symbol) as resolved
+           from api.workspace_units where symbol = $1`,
+        [unit],
+      )
+
+      return found[0]?.resolved ?? null
+    })
+    .toBe(`{${unit}}`)
+
+  // 2. A sheet column that takes its choices from the list.
+  await page.goto(`/templates/${SHEET_TEMPLATE}`)
+  await waitForHydration(page)
+  await page.getByRole('button', { name: 'Add column' }).first().click()
+
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(`Strain ${code}`)
+  await dialog.getByRole('combobox', { name: 'Type' }).selectOption('category')
+  await expect(
+    dialog.getByRole('button', { name: 'Add column' }),
+  ).toBeDisabled()
+  await dialog
+    .getByRole('combobox', { name: 'Choices come from' })
+    .selectOption(list.id)
+  await dialog.getByRole('button', { name: 'Add column' }).click()
+
+  const sheetColumn = async () => {
+    const latest = await rows<{
+      configuration: {
+        columns: {
+          field: {
+            label: string
+            category: {
+              vocabularyId?: string
+              options: { id: string }[]
+            } | null
+          }
+        }[]
+      }
+    }>(
+      `select configuration from api.sheet_definition_versions
+        where definition_id = $1 order by version desc limit 1`,
+      [SHEET_DEFINITION],
+    )
+
+    return latest[0]?.configuration.columns.find(
+      (column) => column.field.label === `Strain ${code}`,
+    )?.field.category
+  }
+
+  await expect
+    .poll(async () => (await sheetColumn())?.vocabularyId)
+    .toBe(list.id)
+  expect((await sheetColumn())?.options.map((o) => o.id)).toEqual(
+    await termIds(),
+  )
+
+  // 3. A dataset column on the same list.
+  const schema = (
+    await rows<{ id: string; version_id: string }>(
+      `with s as (
+         insert into api.dataset_schema_definitions(workspace_id, key, name)
+         values ($1, $2, $3) returning id
+       ), v as (
+         insert into api.dataset_schema_versions(schema_id, version)
+         select id, 1 from s returning id, schema_id
+       ), f as (
+         insert into api.dataset_schema_version_fields(schema_version_id, field_id, key, label, logical_type, category, display_order)
+         select id, gen_random_uuid(), 'strain', 'Strain', 'category',
+                '{"kind":"embedded","options":[]}'::jsonb, 1 from v
+       )
+       select schema_id as id, id as version_id from v`,
+      [WORKSPACE, `strains_${code}`, `Strains ${code}`],
+    )
+  )[0]
+
+  await page.goto(`/models/${schema.id}/edit`)
+  await waitForHydration(page)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page
+    .getByRole('combobox', { name: 'Choices come from' })
+    .selectOption(list.id)
+
+  const datasetCategory = async () =>
+    (
+      await rows<{
+        category: { vocabularyId?: string; options: { id: string }[] }
+      }>(
+        `select category from api.dataset_schema_version_fields
+          where schema_version_id = $1 and key = 'strain'`,
+        [schema.version_id],
+      )
+    )[0]?.category
+
+  await expect
+    .poll(async () => (await datasetCategory())?.vocabularyId)
+    .toBe(list.id)
+  expect((await datasetCategory())?.options.map((o) => o.id)).toEqual(
+    await termIds(),
+  )
+})

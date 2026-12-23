@@ -15,6 +15,9 @@ import {
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
+import { SharedListSelect } from '#/components/models/shared-list-select'
+import { columnCategoryFromList } from '#/lib/term-lists'
+import type { SharedTermList } from '#/lib/term-lists'
 import { toast } from '#/components/ui/sonner'
 import type { NotebookTemplateVersion } from '#/lib/notebook-template-data'
 import { addColumnToTemplateSheet } from '#/lib/template-sheet-column'
@@ -41,6 +44,7 @@ const TYPE_LABELS: Record<AddableColumnType, () => string> = {
   duration: () => t('library.templates.addSheetColumn.types.duration'),
   well: () => t('library.templates.addSheetColumn.types.well'),
   person: () => t('library.templates.addSheetColumn.types.person'),
+  category: () => t('library.templates.addSheetColumn.types.category'),
 }
 
 function numberOrUndefined(text: string): number | undefined {
@@ -51,6 +55,102 @@ function numberOrUndefined(text: string): number | undefined {
   const value = Number(trimmed)
 
   return Number.isFinite(value) ? value : undefined
+}
+
+function NumberColumnFields({
+  unit,
+  min,
+  max,
+  backwards,
+  onUnit,
+  onMin,
+  onMax,
+}: {
+  unit: string
+  min: string
+  max: string
+  backwards: boolean
+  onUnit: (value: string) => void
+  onMin: (value: string) => void
+  onMax: (value: string) => void
+}) {
+  return (
+    <>
+      <Field
+        label={t('library.templates.addSheetColumn.unit')}
+        hint={t('library.templates.addSheetColumn.unitHint')}
+      >
+        <Input
+          maxLength={40}
+          value={unit}
+          onChange={(event) => onUnit(event.target.value)}
+        />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t('library.templates.addSheetColumn.min')}>
+          <Input
+            inputMode="decimal"
+            value={min}
+            onChange={(event) => onMin(event.target.value)}
+          />
+        </Field>
+        <Field
+          label={t('library.templates.addSheetColumn.max')}
+          error={
+            backwards
+              ? t('library.templates.addSheetColumn.rangeBackwards')
+              : undefined
+          }
+        >
+          <Input
+            inputMode="decimal"
+            value={max}
+            onChange={(event) => onMax(event.target.value)}
+          />
+        </Field>
+      </div>
+    </>
+  )
+}
+
+function rangeOf(numeric: boolean, min: string, max: string) {
+  const low = numeric ? numberOrUndefined(min) : undefined
+  const high = numeric ? numberOrUndefined(max) : undefined
+
+  return {
+    low,
+    high,
+    backwards: low !== undefined && high !== undefined && low > high,
+  }
+}
+
+function SubmitColumn({
+  pending,
+  disabled,
+}: {
+  pending: boolean
+  disabled: boolean
+}) {
+  return (
+    <DialogFooter>
+      <DialogClose render={<Button type="button" />}>
+        {t('common.actions.cancel')}
+      </DialogClose>
+      <Button type="submit" variant="primary" disabled={disabled || pending}>
+        {pending
+          ? t('library.templates.addSheetColumn.adding')
+          : t('library.templates.addSheetColumn.add')}
+      </Button>
+    </DialogFooter>
+  )
+}
+
+function ColumnError({ error }: { error: Error | null }) {
+  return error ? (
+    <Notice tone="bad">
+      {error.message || t('library.templates.addSheetColumn.failed')}
+    </Notice>
+  ) : null
 }
 
 export function AddSheetColumnButton({
@@ -74,10 +174,12 @@ export function AddSheetColumnButton({
   const [required, setRequired] = useState(false)
   const [min, setMin] = useState('')
   const [max, setMax] = useState('')
+  const [list, setList] = useState<SharedTermList | null>(null)
   const numeric = type === 'integer' || type === 'decimal'
-  const low = numeric ? numberOrUndefined(min) : undefined
-  const high = numeric ? numberOrUndefined(max) : undefined
-  const backwards = low !== undefined && high !== undefined && low > high
+  const { low, high, backwards } = rangeOf(numeric, min, max)
+
+  const canAdd =
+    Boolean(name.trim()) && !backwards && (type !== 'category' || Boolean(list))
 
   const add = useMutation({
     mutationFn: async () => {
@@ -88,6 +190,7 @@ export function AddSheetColumnButton({
         required,
         min: low,
         max: high,
+        category: list ? columnCategoryFromList(list) : undefined,
       })
 
       await addColumnToTemplateSheet(
@@ -118,6 +221,7 @@ export function AddSheetColumnButton({
       setMax('')
       setRequired(false)
       setType('text')
+      setList(null)
       add.reset()
     },
   })
@@ -151,7 +255,7 @@ export function AddSheetColumnButton({
           onSubmit={(event) => {
             event.preventDefault()
 
-            if (name.trim() && !backwards) add.mutate()
+            if (canAdd) add.mutate()
           }}
         >
           <DialogBody>
@@ -182,42 +286,24 @@ export function AddSheetColumnButton({
                 ))}
               </Select>
             </Field>
+            {type === 'category' ? (
+              <SharedListSelect
+                allowOwn={false}
+                listId={list?.id ?? null}
+                options={[]}
+                onPick={setList}
+              />
+            ) : null}
             {numeric ? (
-              <>
-                <Field
-                  label={t('library.templates.addSheetColumn.unit')}
-                  hint={t('library.templates.addSheetColumn.unitHint')}
-                >
-                  <Input
-                    maxLength={40}
-                    value={unit}
-                    onChange={(event) => setUnit(event.target.value)}
-                  />
-                </Field>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label={t('library.templates.addSheetColumn.min')}>
-                    <Input
-                      inputMode="decimal"
-                      value={min}
-                      onChange={(event) => setMin(event.target.value)}
-                    />
-                  </Field>
-                  <Field
-                    label={t('library.templates.addSheetColumn.max')}
-                    error={
-                      backwards
-                        ? t('library.templates.addSheetColumn.rangeBackwards')
-                        : undefined
-                    }
-                  >
-                    <Input
-                      inputMode="decimal"
-                      value={max}
-                      onChange={(event) => setMax(event.target.value)}
-                    />
-                  </Field>
-                </div>
-              </>
+              <NumberColumnFields
+                unit={unit}
+                min={min}
+                max={max}
+                backwards={backwards}
+                onUnit={setUnit}
+                onMin={setMin}
+                onMax={setMax}
+              />
             ) : null}
             <ChoiceCheckbox
               variant="plain"
@@ -225,27 +311,9 @@ export function AddSheetColumnButton({
               onCheckedChange={(next) => setRequired(next)}
               title={t('library.templates.addSheetColumn.required')}
             />
-            {add.error ? (
-              <Notice tone="bad">
-                {add.error.message ||
-                  t('library.templates.addSheetColumn.failed')}
-              </Notice>
-            ) : null}
+            <ColumnError error={add.error} />
           </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button type="button" />}>
-              {t('common.actions.cancel')}
-            </DialogClose>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!name.trim() || backwards || add.isPending}
-            >
-              {add.isPending
-                ? t('library.templates.addSheetColumn.adding')
-                : t('library.templates.addSheetColumn.add')}
-            </Button>
-          </DialogFooter>
+          <SubmitColumn pending={add.isPending} disabled={!canAdd} />
         </form>
       </DialogContent>
     </Dialog>

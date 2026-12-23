@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
+import { SharedListSelect } from '#/components/models/shared-list-select'
 import { RecordModelChoices } from '#/components/models/record-model-choices'
 import { SettingsHeader } from '#/components/settings/settings-page'
 import { ListForm, TermForm } from '#/components/settings/term-list-forms'
@@ -197,4 +198,43 @@ export const TermWithPublicTerm: StoryObj = {
       </div>
     </QueryClientProvider>
   ),
+}
+
+function ColumnListDemo({
+  initial,
+  allowOwn,
+}: {
+  initial: string | null
+  allowOwn: boolean
+}) {
+  const [listId, setListId] = useState(initial)
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <div className="flex w-96 flex-col gap-3">
+        <SharedListSelect
+          listId={listId}
+          options={
+            listId ? [{ id: 't1', label: 'Human', lifecycle: 'active' }] : []
+          }
+          allowOwn={allowOwn}
+          workspaceId="ws"
+          client={clientWith(LISTS)}
+          onPick={(list) => setListId(list?.id ?? null)}
+        />
+      </div>
+    </QueryClientProvider>
+  )
+}
+
+export const ColumnWithOwnChoices: StoryObj = {
+  render: () => <ColumnListDemo initial={null} allowOwn />,
+}
+
+export const ColumnOnSharedList: StoryObj = {
+  render: () => <ColumnListDemo initial="l1" allowOwn />,
+}
+
+export const NewSheetChoiceColumn: StoryObj = {
+  render: () => <ColumnListDemo initial={null} allowOwn={false} />,
 }

@@ -56,9 +56,8 @@ async function pasteFromSpreadsheet(page: Page, rows: string[][]) {
   }, text)
 }
 
-test('CURVE-01 a notebook sheet chart becomes a Michaelis–Menten fit in one click', async ({
-  page,
-}) => {
+/** Pastes the rows into a notebook sheet, charts it and fits Michaelis–Menten. */
+async function fitFromSheet(page: Page, rows: string[][]) {
   const user = await createUser('Curve Carla')
   await createWorkspace(user, 'Carla Labs', { setUp: true })
   await signInAs(page, user)
@@ -79,8 +78,8 @@ test('CURVE-01 a notebook sheet chart becomes a Michaelis–Menten fit in one cl
     .getByText(/New run/)
     .first()
     .click()
-  await pasteFromSpreadsheet(page, PUROMYCIN)
-  await expect(page.getByText(/Pasted 12 rows/)).toBeVisible()
+  await pasteFromSpreadsheet(page, rows)
+  await expect(page.getByText(/Pasted \d+ rows/)).toBeVisible()
 
   await expect
     .poll(async () => {
@@ -94,7 +93,7 @@ test('CURVE-01 a notebook sheet chart becomes a Michaelis–Menten fit in one cl
 
       return stored.rows[0]?.rows
     })
-    .toBe(12)
+    .toBe(rows.length - 1)
 
   // Chart the sheet.
   await page.getByRole('button', { name: 'Add text below' }).click()
@@ -178,6 +177,12 @@ test('CURVE-01 a notebook sheet chart becomes a Michaelis–Menten fit in one cl
 
   // Leaving the new block shows what it computes from the sheet's rows.
   await page.getByRole('heading', { name: 'Sheet 1' }).click()
+}
+
+test('CURVE-01 a notebook sheet chart becomes a Michaelis–Menten fit in one click', async ({
+  page,
+}) => {
+  await fitFromSheet(page, PUROMYCIN)
 
   // The fit the person sees matches R: Vmax 212.7 and Km 0.06412.
   const result = page
@@ -188,6 +193,27 @@ test('CURVE-01 a notebook sheet chart becomes a Michaelis–Menten fit in one cl
   await expect(result).toContainText(/212\.7/, { timeout: 60_000 })
   await expect(result).toContainText(/0\.0641/)
   await expect(page.getByRole('link', { name: 'Open dataset' })).toHaveCount(0)
+})
+
+test('CURVE-03 a result at a limit is counted like the chart and the fit says so', async ({
+  page,
+}) => {
+  const withLimit = PUROMYCIN.map((row, index) =>
+    index === 12 ? [row[0], '<250'] : row,
+  )
+
+  await fitFromSheet(page, withLimit)
+
+  // "<250" counts at half the limit, as in the chart, and the block says so.
+  const result = page
+    .locator('[id^="block-"]')
+    .filter({ hasText: 'Half-saturation' })
+    .last()
+
+  await expect(result).toContainText(
+    '1 of 12 Rate results is at a limit, counted at half the limit',
+    { timeout: 60_000 },
+  )
 })
 
 const AAV9_PROJECT = '/projects/00000000-0000-4000-8000-000000000320'

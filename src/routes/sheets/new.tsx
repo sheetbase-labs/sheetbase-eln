@@ -13,7 +13,6 @@ import { PageHeader, Muted } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Select } from '#/components/ui/select'
 import { EmptyState } from '#/components/ui/empty-state'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -36,6 +35,8 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { cancelTarget, parseCreateContext } from '#/lib/create-context-search'
 import type { CreateContextSearch } from '#/lib/create-context-search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
+import { Card } from '#/components/ui/card'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export const Route = createFileRoute('/sheets/new')({
   validateSearch: (search): CreateContextSearch => parseCreateContext(search),
@@ -388,11 +389,11 @@ function SheetStarts({ onStart }: { onStart: (start: SheetStart) => void }) {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {starts.map((o) =>
           'blank' in o && o.blank ? (
-            <button
+            <Button
               key={o.title}
               type="button"
               onClick={() => onStart(o)}
-              className="flex min-h-14 cursor-pointer gap-2.5 rounded-md border border-border bg-surface p-3 text-left text-fg hover:bg-surface-hover"
+              className="h-auto min-h-14 items-start justify-start gap-2.5 whitespace-normal p-3 text-left font-normal max-md:h-auto"
             >
               <span className="mt-px shrink-0 text-fg-muted">
                 <Icon name={o.icon} size={16} />
@@ -401,7 +402,7 @@ function SheetStarts({ onStart }: { onStart: (start: SheetStart) => void }) {
                 <b className="block font-medium">{o.title}</b>
                 <span className="text-caption text-fg-muted">{o.body}</span>
               </span>
-            </button>
+            </Button>
           ) : (
             <Link
               key={o.title}
@@ -533,9 +534,11 @@ function CreateSheetForm({
   cancelTo: string | undefined
 }) {
   return (
-    <div
-      ref={formRef}
-      className="mt-2 flex flex-col gap-3 rounded-md border border-border p-3"
+    <Card
+      render={<div ref={formRef} />}
+      tone="plain"
+
+      className="mt-2 flex flex-col gap-3"
     >
       {experimentLocked ? (
         <Notice
@@ -574,14 +577,12 @@ function CreateSheetForm({
         />
       </Field>
       {!offerPaste ? null : (
-        <label className="flex items-center gap-2 text-label">
-          <Checkbox
-            aria-label={t('notebook.sheetsNew.ariaLabel')}
-            checked={pasteFirst}
-            onCheckedChange={(on) => onPasteFirst(Boolean(on))}
-          />
-          {t('notebook.sheetsNew.pasteATableInto')}
-        </label>
+        <ChoiceCheckbox
+          title={t('notebook.sheetsNew.pasteATableInto')}
+          aria-label={t('notebook.sheetsNew.ariaLabel')}
+          checked={pasteFirst}
+          onCheckedChange={(on) => onPasteFirst(Boolean(on))}
+        />
       )}
       <CreateSheetActions
         projectId={projectId}
@@ -592,7 +593,7 @@ function CreateSheetForm({
         cancelTo={cancelTo}
         error={isError ? error : null}
       />
-    </div>
+    </Card>
   )
 }
 

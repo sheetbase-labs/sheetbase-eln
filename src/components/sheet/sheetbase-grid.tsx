@@ -4,6 +4,8 @@ import type { ErrorInfo, ReactNode } from 'react'
 import { Component, useContext, useEffect, useId, useState } from 'react'
 import { SheetGridRendererContext } from './sheet-grid-renderer-context'
 import type { TableClientGrid } from './sheet-grid-renderer-context'
+import { Card } from '#/components/ui/card'
+import { Notice } from '#/components/ui/alert'
 
 export type SheetbaseGridJsonValue =
   | string
@@ -351,17 +353,19 @@ class GridBoundary extends Component<GridBoundaryProps, GridBoundaryState> {
 
 function GridFailure({ message }: { message: string }) {
   return (
-    <div
-      className="rounded-md border border-destructive/35 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+    <Notice
+      tone="bad"
+      icon={false}
+      className="block text-prose text-danger-text"
       role="alert"
     >
       <p className="font-medium">
         {t('notebook.sheetbaseGrid.sheetUnavailable')}
       </p>
-      <p className="mt-1 text-xs">
+      <p className="mt-1 text-caption">
         {t('notebook.sheetbaseGrid.messageReloadThePage', { message })}
       </p>
-    </div>
+    </Notice>
   )
 }
 
@@ -421,8 +425,10 @@ function SheetbaseGridShell({
       <p className="sr-only" id={descriptionId}>
         {description}
       </p>
-      <p
-        className="pointer-events-none absolute bottom-2 left-2 z-50 max-w-[calc(100%_-_1rem)] rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md empty:hidden"
+      <Card
+        render={<p />}
+        padding="sm"
+        className="pointer-events-none absolute bottom-2 left-2 z-50 max-w-[calc(100%_-_1rem)] bg-popover text-caption text-popover-foreground shadow-md empty:hidden"
         id={cutStatusId}
         aria-live="polite"
       />
@@ -436,12 +442,13 @@ function SheetbaseGridShell({
           />
         </GridBoundary>
       ) : (
-        <div
-          className="rounded-md border border-border bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground"
+        <Card
+          padding="lg"
+          className="bg-surface-muted/40 py-8 text-center text-prose text-fg-muted"
           role="status"
         >
           {t('notebook.sheetbaseGrid.preparingScientificSheet')}
-        </div>
+        </Card>
       )}
     </section>
   )

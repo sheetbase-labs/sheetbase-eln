@@ -4,6 +4,7 @@ import {
   getFunctionSuggestions,
 } from '#/lib/function-descriptions'
 import type { FunctionSuggestion } from '#/lib/function-descriptions'
+import { Card } from '#/components/ui/card'
 
 export interface FunctionInsertResult {
   text: string
@@ -192,10 +193,12 @@ export function FunctionAutocompleteDropdown({
   if (suggestions.length === 0) return null
 
   return (
-    <div
-      ref={listRef}
+    <Card
+      render={<div ref={listRef} />}
+      padding="none"
+
       role="listbox"
-      className="absolute z-50 mt-1 max-h-64 w-72 overflow-auto origin-top-left animate-dialog-in rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay"
+      className="absolute z-50 mt-1 max-h-64 w-72 animate-dialog-in overflow-auto origin-top-left bg-popover p-1 text-popover-foreground shadow-overlay"
     >
       {suggestions.map((s, i) => (
         <button
@@ -207,16 +210,16 @@ export function FunctionAutocompleteDropdown({
             e.preventDefault()
             onSelect(i)
           }}
-          className={`flex w-full flex-col items-start rounded-sm px-2 py-1.5 text-left text-xs transition-colors ${
+          className={`flex w-full flex-col items-start rounded-sm px-2 py-1.5 text-left text-caption transition-colors ${
             i === activeIndex
               ? 'bg-accent text-accent-foreground'
               : 'hover:bg-accent/50'
           }`}
         >
           <span className="font-mono font-medium">{s.id}</span>
-          <span className="text-muted-foreground">{s.description}</span>
+          <span className="text-fg-muted">{s.description}</span>
         </button>
       ))}
-    </div>
+    </Card>
   )
 }

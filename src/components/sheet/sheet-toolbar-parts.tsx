@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { cn } from '#/lib/utils'
+import { Skeleton } from '#/components/ui/skeleton'
 
 const PHONE_TOOLBAR_QUERY = '(max-width: 640px)'
 
@@ -81,10 +82,7 @@ export function SheetSaveStatus({
       ) : state === 'read-only' ? (
         <Icon name="lock" size={13} aria-hidden="true" />
       ) : (
-        <span
-          aria-hidden="true"
-          className="size-1.5 animate-pulse rounded-full bg-fg-muted"
-        />
+        <Skeleton className="size-1.5 rounded-full bg-fg-muted" />
       )}
       {/* A narrow toolbar keeps the mark; the words stay for screen readers. */}
       <span className="@max-[56rem]:sr-only">{label}</span>

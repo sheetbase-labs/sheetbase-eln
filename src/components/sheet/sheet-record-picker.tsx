@@ -75,7 +75,7 @@ export function SheetRecordPicker({
         {error ? (
           <div
             role="alert"
-            className="flex items-start gap-2 px-3 py-4 text-sm text-danger-text"
+            className="flex items-start gap-2 px-3 py-4 text-prose text-danger-text"
           >
             <Icon
               name="warn"
@@ -112,10 +112,12 @@ export function SheetRecordPicker({
                 aria-selected={record.id === selectedId}
               >
                 <div className="min-w-0">
-                  <span className="font-mono text-xs text-fg-muted">
+                  <span className="font-mono text-caption text-fg-muted">
                     {record.identifier}
                   </span>
-                  <p className="truncate text-sm font-medium">{record.title}</p>
+                  <p className="truncate text-prose font-medium">
+                    {record.title}
+                  </p>
                 </div>
               </CommandItem>
             ))}

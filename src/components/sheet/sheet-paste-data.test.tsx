@@ -30,7 +30,7 @@ describe('SheetPasteData', () => {
     })
 
     expect(textarea.textContent).toBe('')
-    expect(textarea.className).toContain('font-mono text-xs')
+    expect(textarea.className).toContain('font-mono text-caption')
     expect(apply.hasAttribute('disabled')).toBe(true)
     fireEvent.change(textarea, {
       target: { value: 'Name\tAmount\nSample A\t1.5' },

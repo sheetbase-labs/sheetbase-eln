@@ -19,6 +19,7 @@ import {
   resolveCellConflict,
 } from './cell-conflict-data'
 import type { CellConflictRow } from './cell-conflict-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export type { CellConflictRow, CellConflictState } from './cell-conflict-data'
 
@@ -187,11 +188,11 @@ function OpenConflict({
       )}
     >
       <section>
-        <h3 className="mb-1.5 font-sans text-label font-semibold">
+        <SectionHeading as="h3" level="small" className="mb-1.5">
           {cellLabel
             ? t('notebook.cellConflictPanel.headingCell', { cell: cellLabel })
             : t('notebook.cellConflictPanel.heading')}
-        </h3>
+        </SectionHeading>
         <Muted>
           {previousValue !== undefined
             ? rich('notebook.cellConflictPanel.bothOfYouChanged2', {
@@ -343,11 +344,11 @@ function ResolvedConflict({
       )}
     >
       <section>
-        <h3 className="mb-1.5 font-sans text-label font-semibold">
+        <SectionHeading as="h3" level="small" className="mb-1.5">
           {cellLabel
             ? t('notebook.cellConflictPanel.headingCell', { cell: cellLabel })
             : t('notebook.cellConflictPanel.heading')}
-        </h3>
+        </SectionHeading>
         <Notice tone="info" icon="check">
           {t('notebook.cellConflictPanel.resolved')}
         </Notice>

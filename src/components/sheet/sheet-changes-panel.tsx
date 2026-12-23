@@ -3,6 +3,7 @@ import { cn } from '#/lib/utils'
 import './sheet-board.css'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface SheetChangeRow {
   id: string
@@ -208,7 +209,9 @@ export function SheetCellHistory({
             <div className="tx-big">{cell.value || '—'}</div>
           </div>
           <div>
-            <h4>{t('notebook.sheetChanges.historyTitle')}</h4>
+            <SectionHeading as="h4" level="small">
+              {t('notebook.sheetChanges.historyTitle')}
+            </SectionHeading>
             {cell.rows.length === 0 ? (
               <p className="tx-sk">
                 {t('notebook.sheetChanges.noCellChanges')}

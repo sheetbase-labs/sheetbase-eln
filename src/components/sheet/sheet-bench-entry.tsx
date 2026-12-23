@@ -17,6 +17,7 @@ import type {
   SheetbaseGridCellValue,
   SheetbaseGridColumn,
 } from './sheetbase-grid'
+import { Input } from '#/components/ui/input'
 
 export interface SheetBenchChange {
   columnId: string
@@ -51,9 +52,7 @@ function BenchRunTitle({
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <span className="tx-esr">{number}</span>
-      {name ? (
-        <b className="truncate text-[14px] font-semibold text-fg">{name}</b>
-      ) : null}
+      {name ? <b className="truncate text-heading text-fg">{name}</b> : null}
       <span className="shrink-0 text-label text-fg-muted">
         {t('notebook.sheetBench.rowOf', { row: number, count })}
       </span>
@@ -160,7 +159,7 @@ export function SheetBenchEntry({
     >
       <div className="tx-est flex-wrap">
         {isNew ? (
-          <b className="text-[14px] font-semibold text-fg">
+          <b className="text-heading text-fg">
             {t('notebook.sheetBench.newRun')}
           </b>
         ) : (
@@ -236,7 +235,7 @@ export function SheetBenchEntry({
               </label>
               {reason === null ? (
                 <div className="tx-efi">
-                  <input
+                  <Input
                     id={id}
                     ref={takesFocus ? firstInput : undefined}
                     value={draft[index] ?? ''}

@@ -204,45 +204,44 @@ function ImportSection({ client }: { client: DataClient }) {
   const [result, setResult] = useState<SetupResult | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
-  // Reading only previews; nothing is cached, so nothing to refresh.
-  // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation
-  const read = useMutation({
-    mutationFn: async (file: File) => {
+  const [reading, setReading] = useState(false)
+
+  // Reading only previews: nothing is saved, so there is no mutation to track.
+  const readFile = async (file: File) => {
+    setProblem(null)
+    setResult(null)
+    setReading(true)
+
+    try {
       const parsed = parseSetupText(await file.text())
 
       if (!parsed.ok) throw new Error(parsed.message)
 
-      return {
-        setup: parsed.setup,
-        preview: await previewLabSetup(client, parsed.setup),
-      }
-    },
-    onMutate: () => {
-      setProblem(null)
-      setResult(null)
-    },
-    onSuccess: (next) => {
-      if (!next.preview.ok) {
+      const preview = await previewLabSetup(client, parsed.setup)
+
+      if (!preview.ok) {
         setLoaded(null)
-        setProblem(next.preview.problem ?? t('settings.setupFile.notSetupFile'))
+        setProblem(preview.problem ?? t('settings.setupFile.notSetupFile'))
 
         return
       }
 
-      setLoaded(next)
-      setDecisions(defaultDecisions(next.preview))
-    },
-    onError: (error) => {
+      setLoaded({ setup: parsed.setup, preview })
+      setDecisions(defaultDecisions(preview))
+    } catch (error) {
       setLoaded(null)
 
       setProblem(
-        error.message === 'This is not a Sheetbase setup file.' ||
-          error.message === 'This file is not valid JSON.'
+        error instanceof Error &&
+          (error.message === 'This is not a Sheetbase setup file.' ||
+            error.message === 'This file is not valid JSON.')
           ? t('settings.setupFile.notSetupFile')
           : t('settings.setupFile.previewFailed'),
       )
-    },
-  })
+    } finally {
+      setReading(false)
+    }
+  }
 
   const apply = useMutation({
     mutationFn: (current: Loaded) =>
@@ -273,13 +272,13 @@ function ImportSection({ client }: { client: DataClient }) {
 
           event.target.value = ''
 
-          if (file) read.mutate(file)
+          if (file) void readFile(file)
         }}
       />
       <div>
         <Button
           icon="upload"
-          disabled={read.isPending || apply.isPending}
+          disabled={reading || apply.isPending}
           onClick={() => input.current?.click()}
         >
           {loaded || result
@@ -287,7 +286,7 @@ function ImportSection({ client }: { client: DataClient }) {
             : t('settings.setupFile.chooseFile')}
         </Button>
       </div>
-      {read.isPending ? <Muted>{t('settings.setupFile.reading')}</Muted> : null}
+      {reading ? <Muted>{t('settings.setupFile.reading')}</Muted> : null}
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       {loaded ? (
         <PreviewTable

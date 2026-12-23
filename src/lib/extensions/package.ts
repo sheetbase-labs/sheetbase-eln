@@ -41,6 +41,7 @@ const TOP_LEVEL = [
   'permissions',
   'provides',
   'examples',
+  '$schema',
   'python',
 ]
 

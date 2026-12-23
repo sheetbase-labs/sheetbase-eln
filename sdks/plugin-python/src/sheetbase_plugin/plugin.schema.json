@@ -1,0 +1,1764 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheetbase.dev/plugin.schema.json",
+  "title": "Sheetbase plugin.json",
+  "description": "The manifest at the root of a plugin package. Generated from the app’s own checks; do not edit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "version", "description", "provides"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+$",
+      "description": "A namespaced identity such as acme.cell-count."
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "description": "Semantic version, such as 1.2.3."
+    },
+    "description": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "author": { "type": "string" },
+    "compatibleWith": {
+      "type": "string",
+      "description": "A Sheetbase version range, such as >=1.0.0."
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "projects:read",
+          "projects:write",
+          "datasets:read",
+          "datasets:write",
+          "schema:read",
+          "schema:write",
+          "schema:publish",
+          "sheets:read",
+          "sheets:write",
+          "models:read",
+          "models:write",
+          "templates:read",
+          "templates:write",
+          "reviews:read",
+          "reviews:write",
+          "files:read",
+          "files:write",
+          "webhooks:read",
+          "webhooks:write",
+          "agent_operations:read",
+          "agent_operations:write",
+          "pipelines:read",
+          "pipelines:write",
+          "lab:read",
+          "lab:write",
+          "facility:read",
+          "facility:write",
+          "admin:read",
+          "admin:write",
+          "people:read",
+          "people:write"
+        ]
+      },
+      "description": "Scopes the plugin may use when it calls app tools. See the reference for the scope each tool needs."
+    },
+    "provides": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "operations": {
+          "type": "array",
+          "description": "Something the plugin can do: named inputs in, named outputs back.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "access",
+              "inputs",
+              "outputs",
+              "run"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "access": { "enum": ["read", "write"] },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "outputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "settings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "label", "secret", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "label": { "type": "string", "minLength": 1 },
+                    "secret": { "type": "boolean" },
+                    "required": { "type": "boolean" }
+                  }
+                },
+                "maxItems": 8
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "analysis-kinds": {
+          "type": "array",
+          "description": "A Python analysis with a declared result shape.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "inputs", "run", "result"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "label", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "label": { "type": "string" },
+                    "type": { "enum": ["number", "category"] },
+                    "required": { "type": "boolean" }
+                  }
+                }
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "result": {
+                "type": "object",
+                "required": ["columns"],
+                "properties": {
+                  "columns": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["name", "type"],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                        },
+                        "type": { "enum": ["number", "text"] }
+                      }
+                    }
+                  },
+                  "chart": {
+                    "type": "object",
+                    "required": ["type", "x", "y"],
+                    "properties": {
+                      "type": { "enum": ["line", "scatter", "bar"] },
+                      "x": { "type": "string" },
+                      "y": { "type": "string" },
+                      "group": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pipeline-steps": {
+          "type": "array",
+          "description": "Combines or reshapes tables in a pipeline.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "tables",
+              "parameters",
+              "result",
+              "run"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "tables": {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "required": ["name", "label", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "label": { "type": "string" },
+                    "required": { "type": "boolean" }
+                  }
+                }
+              },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "result": {
+                "type": "object",
+                "required": ["columns"],
+                "properties": {
+                  "columns": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["name", "type"],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                        },
+                        "type": { "enum": ["number", "text"] }
+                      }
+                    }
+                  }
+                }
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "calculators": {
+          "type": "array",
+          "description": "A read-only operation shown as a form on the bench calculator.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "inputs",
+              "outputs",
+              "run"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "outputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "description": "Reads a table and answers pass, warn or fail.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "inputs", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["name", "label", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "label": { "type": "string" },
+                    "type": { "enum": ["number", "category"] },
+                    "required": { "type": "boolean" }
+                  }
+                }
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "search-providers": {
+          "type": "array",
+          "description": "Finds records the built-in search cannot.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "types", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,40}$"
+                },
+                "maxItems": 10
+              },
+              "indexed": { "type": "boolean" },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "connectors": {
+          "type": "array",
+          "description": "Pulls data in from a host the plugin declared.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "hosts",
+              "settings",
+              "parameters",
+              "run",
+              "parse"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?!\\d+(?:\\.\\d+){3}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
+                },
+                "description": "Hosts this part may reach, written as plain host names."
+              },
+              "settings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "label", "secret", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "label": { "type": "string", "minLength": 1 },
+                    "secret": { "type": "boolean" },
+                    "required": { "type": "boolean" }
+                  }
+                },
+                "maxItems": 8
+              },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "parse": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "publishers": {
+          "type": "array",
+          "description": "Sends a table to another system.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "hosts",
+              "settings",
+              "parameters",
+              "run",
+              "parse"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?!\\d+(?:\\.\\d+){3}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
+                },
+                "description": "Hosts this part may reach, written as plain host names."
+              },
+              "settings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "label", "secret", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "label": { "type": "string", "minLength": 1 },
+                    "secret": { "type": "boolean" },
+                    "required": { "type": "boolean" }
+                  }
+                },
+                "maxItems": 8
+              },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "parse": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "notification-channels": {
+          "type": "array",
+          "description": "Another way for a notification to reach a person.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "hosts",
+              "settings",
+              "destination",
+              "run"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?!\\d+(?:\\.\\d+){3}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
+                },
+                "description": "Hosts this part may reach, written as plain host names."
+              },
+              "settings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "label", "secret", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "label": { "type": "string", "minLength": 1 },
+                    "secret": { "type": "boolean" },
+                    "required": { "type": "boolean" }
+                  }
+                },
+                "maxItems": 8
+              },
+              "destination": {
+                "type": "object",
+                "required": ["label"],
+                "properties": {
+                  "label": { "type": "string" },
+                  "hint": { "type": "string" }
+                }
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "parse": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "importers": {
+          "type": "array",
+          "description": "Reads a file type Sheetbase does not, into a table.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "extensions",
+              "encoding",
+              "run"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "extensions": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^\\.[a-z0-9]{1,12}$" },
+                "maxItems": 10
+              },
+              "encoding": { "enum": ["text", "base64"] },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "exporters": {
+          "type": "array",
+          "description": "Writes a dataset as a file type Sheetbase does not.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "extension",
+              "mime",
+              "encoding",
+              "parameters",
+              "run"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "extension": {
+                "type": "string",
+                "pattern": "^\\.[a-z0-9]{1,12}$"
+              },
+              "mime": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,60}\\/[a-z0-9][a-z0-9!#$&^_.+-]{0,100}$"
+              },
+              "encoding": { "enum": ["text", "base64"] },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "previews": {
+          "type": "array",
+          "description": "Shows what is inside a file.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "extensions",
+              "encoding",
+              "run"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "extensions": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^\\.[a-z0-9]{1,12}$" },
+                "maxItems": 10
+              },
+              "encoding": { "enum": ["text", "base64"] },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "sameness-keys": {
+          "type": "array",
+          "description": "Turns an entry into a key; the same key means the same thing.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "fields", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "type", "required"],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                    },
+                    "type": {
+                      "enum": [
+                        "text",
+                        "number",
+                        "integer",
+                        "boolean",
+                        "date",
+                        "json"
+                      ]
+                    },
+                    "required": { "type": "boolean" },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  }
+                },
+                "maxItems": 500
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "event-hooks": {
+          "type": "array",
+          "description": "Reacts to an event with notes, summaries, flags or changes.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "events", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "events": {
+                "type": "array",
+                "items": { "type": "string" },
+                "maxItems": 10
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "record-hooks": {
+          "type": "array",
+          "description": "Checks, fills in or follows up a save, edit, status change or upload.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "when", "timing", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "when": {
+                "type": "array",
+                "items": {
+                  "enum": ["created", "edited", "uploaded", "status-changed"]
+                }
+              },
+              "timing": { "enum": ["before", "after"] },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,40}$"
+                },
+                "maxItems": 10
+              },
+              "statuses": {
+                "type": "array",
+                "items": { "type": "string" },
+                "maxItems": 10
+              },
+              "file": { "enum": ["text", "base64"] },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "instrument-parsers": {
+          "type": "array",
+          "description": "Reads an instrument's own file into a table.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "description",
+              "extensions",
+              "encoding",
+              "run"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "extensions": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^\\.[a-z0-9]{1,12}$" },
+                "maxItems": 10
+              },
+              "encoding": { "enum": ["text", "base64"] },
+              "instrument": { "type": "string" },
+              "contains": {
+                "type": "array",
+                "items": { "type": "string" },
+                "maxItems": 10
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "label-formats": {
+          "type": "array",
+          "description": "Lays out a label's text lines.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "kinds", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,40}$"
+                },
+                "maxItems": 10
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "barcode-formats": {
+          "type": "array",
+          "description": "Draws a code as bars or a grid.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "shape", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "shape": { "enum": ["1d", "2d"] },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "parse": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "storage-rules": {
+          "type": "array",
+          "description": "Allows, warns about or refuses moving a sample somewhere.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              }
+            }
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "description": "A notebook block drawn by a Python screen or the plugin’s own page.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": { "type": "string" },
+              "screen": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "ui": {
+                "type": "string",
+                "pattern": "^ui\\/[A-Za-z0-9._/-]{1,100}\\.html$",
+                "description": "An HTML entry file inside ui/, such as ui/map.html."
+              }
+            }
+          }
+        },
+        "panels": {
+          "type": "array",
+          "description": "A tab on record pages.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "maxItems": 10
+              },
+              "screen": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "ui": {
+                "type": "string",
+                "pattern": "^ui\\/[A-Za-z0-9._/-]{1,100}\\.html$",
+                "description": "An HTML entry file inside ui/, such as ui/map.html."
+              }
+            }
+          }
+        },
+        "table-cells": {
+          "type": "array",
+          "description": "How a value is drawn in a table.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "appliesTo"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "appliesTo": {
+                "type": "object",
+                "properties": {
+                  "fieldTypes": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "maxItems": 10
+                  },
+                  "models": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                    },
+                    "maxItems": 10
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "maxItems": 10
+                  },
+                  "pluginTypes": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "maxItems": 10
+                  }
+                }
+              },
+              "display": {
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "text",
+                      "number",
+                      "badge",
+                      "bar",
+                      "sparkline",
+                      "svg"
+                    ]
+                  },
+                  "tone": {
+                    "enum": ["neutral", "success", "warning", "danger", "info"]
+                  }
+                },
+                "description": "How a value looks: text, number, badge, bar, sparkline or svg. Data only; no code runs in a cell."
+              },
+              "render": {
+                "type": "string",
+                "pattern": "^ui\\/[A-Za-z0-9._/-]{1,100}\\.html$",
+                "description": "An HTML entry file inside ui/, such as ui/map.html."
+              }
+            }
+          }
+        },
+        "columns": {
+          "type": "array",
+          "description": "A computed column with entries in its header menu.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "value", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "maxItems": 10
+              },
+              "value": { "enum": ["number", "text", "boolean", "svg"] },
+              "display": {
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "text",
+                      "number",
+                      "badge",
+                      "bar",
+                      "sparkline",
+                      "svg"
+                    ]
+                  },
+                  "tone": {
+                    "enum": ["neutral", "success", "warning", "danger", "info"]
+                  }
+                },
+                "description": "How a value looks: text, number, badge, bar, sparkline or svg. Data only; no code runs in a cell."
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "inputs": {
+                "type": "array",
+                "items": { "type": "string" },
+                "maxItems": 10
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "title", "run"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,48}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "run": {
+                      "type": "string",
+                      "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                      "description": "A Python function in python/, written module:function, such as ops:viability."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "row-actions": {
+          "type": "array",
+          "description": "An action for the chosen rows.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "description", "selection", "run"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "maxItems": 10
+              },
+              "selection": { "enum": ["one", "many"] },
+              "run": {
+                "type": "string",
+                "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
+                "description": "A Python function in python/, written module:function, such as ops:viability."
+              },
+              "inputs": {
+                "type": "array",
+                "items": { "type": "string" },
+                "maxItems": 10
+              }
+            }
+          }
+        },
+        "field-types": {
+          "type": "array",
+          "description": "A type for a model field, with rules enforced on every write.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "base"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "base": { "enum": ["text", "integer", "decimal"] },
+              "pattern": { "type": "string" },
+              "patternMessage": { "type": "string" },
+              "minLength": { "type": "integer", "minimum": 0 },
+              "maxLength": { "type": "integer", "minimum": 0 },
+              "min": { "type": "number" },
+              "max": { "type": "number" },
+              "placeholder": { "type": "string" },
+              "display": {
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "text",
+                      "number",
+                      "badge",
+                      "bar",
+                      "sparkline",
+                      "svg"
+                    ]
+                  },
+                  "tone": {
+                    "enum": ["neutral", "success", "warning", "danger", "info"]
+                  }
+                },
+                "description": "How a value looks: text, number, badge, bar, sparkline or svg. Data only; no code runs in a cell."
+              },
+              "input": {
+                "type": "string",
+                "pattern": "^ui\\/[A-Za-z0-9._/-]{1,100}\\.html$",
+                "description": "An HTML entry file inside ui/, such as ui/map.html."
+              }
+            }
+          }
+        },
+        "pages": {
+          "type": "array",
+          "description": "A page under Plugins in the sidebar, written in TypeScript or JavaScript.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "ui"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": { "type": "string" },
+              "ui": {
+                "type": "string",
+                "pattern": "^ui\\/[A-Za-z0-9._/-]{1,100}\\.html$",
+                "description": "An HTML entry file inside ui/, such as ui/map.html."
+              }
+            }
+          }
+        },
+        "settings-pages": {
+          "type": "array",
+          "description": "A page in Settings for admins.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "ui"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": { "type": "string" },
+              "ui": {
+                "type": "string",
+                "pattern": "^ui\\/[A-Za-z0-9._/-]{1,100}\\.html$",
+                "description": "An HTML entry file inside ui/, such as ui/map.html."
+              }
+            }
+          }
+        },
+        "dashboard-widgets": {
+          "type": "array",
+          "description": "A card on Home.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "ui"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": { "type": "string" },
+              "ui": {
+                "type": "string",
+                "pattern": "^ui\\/[A-Za-z0-9._/-]{1,100}\\.html$",
+                "description": "An HTML entry file inside ui/, such as ui/map.html."
+              },
+              "size": { "enum": ["normal", "wide"] }
+            }
+          }
+        },
+        "report-sections": {
+          "type": "array",
+          "description": "A section a person adds to a report.",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "ui"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,48}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              },
+              "icon": { "type": "string" },
+              "ui": {
+                "type": "string",
+                "pattern": "^ui\\/[A-Za-z0-9._/-]{1,100}\\.html$",
+                "description": "An HTML entry file inside ui/, such as ui/map.html."
+              }
+            }
+          }
+        }
+      }
+    },
+    "examples": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation", "input"],
+            "properties": {
+              "operation": { "type": "string" },
+              "input": { "type": "object" },
+              "output": {}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["point", "id", "input"],
+            "properties": {
+              "point": {
+                "enum": [
+                  "operations",
+                  "analysis-kinds",
+                  "pipeline-steps",
+                  "calculators",
+                  "checks",
+                  "search-providers",
+                  "connectors",
+                  "publishers",
+                  "notification-channels",
+                  "importers",
+                  "exporters",
+                  "previews",
+                  "sameness-keys",
+                  "event-hooks",
+                  "record-hooks",
+                  "instrument-parsers",
+                  "label-formats",
+                  "barcode-formats",
+                  "storage-rules",
+                  "blocks",
+                  "panels",
+                  "table-cells",
+                  "columns",
+                  "row-actions",
+                  "field-types",
+                  "pages",
+                  "settings-pages",
+                  "dashboard-widgets",
+                  "report-sections"
+                ]
+              },
+              "id": { "type": "string" },
+              "input": {},
+              "expect": {},
+              "host": {
+                "type": "object",
+                "description": "Fake answers for host_call, by tool name, used when the example runs on your machine."
+              }
+            }
+          }
+        ]
+      }
+    },
+    "python": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "pip requirement lines."
+        },
+        "network": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Hosts the Python may reach, exact or *.example.org."
+        }
+      }
+    }
+  }
+}

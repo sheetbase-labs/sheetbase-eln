@@ -86,6 +86,18 @@ function signedCall(
   }
 }
 
+// The plugin table refreshes while it is open, which can detach the menu
+// mid-click, so open and choose again until it lands.
+async function chooseFromMenu(page: Page, item: string) {
+  await expect(async () => {
+    await page
+      .getByRole('row', { name: /Greeter/ })
+      .getByRole('button', { name: 'Actions' })
+      .click()
+    await page.getByRole('menuitem', { name: item }).click({ timeout: 5000 })
+  }).toPass({ timeout: 30_000 })
+}
+
 async function ask(page: Page, name: string) {
   const started = Date.now()
 
@@ -189,8 +201,7 @@ test('PLUG-REMOTE an administrator approves a plugin that runs at an address, an
     expect(refused.status).toBe(502)
     expect(refused.body.error).toMatch(/private network/)
 
-    await row.getByRole('button', { name: 'Actions' }).click()
-    await page.getByRole('menuitem', { name: 'Address settings' }).click()
+    await chooseFromMenu(page, 'Address settings')
     const settings = page.getByRole('dialog', { name: /Address settings for/ })
     await expect(
       settings.getByText(`http://127.0.0.1:${port}/sheetbase`),
@@ -237,8 +248,7 @@ test('PLUG-REMOTE an administrator approves a plugin that runs at an address, an
     )
 
     // 6. A new key: the old one stops working at once, the new one works.
-    await row.getByRole('button', { name: 'Actions' }).click()
-    await page.getByRole('menuitem', { name: 'Address settings' }).click()
+    await chooseFromMenu(page, 'Address settings')
     await page.getByRole('button', { name: 'Make a new key' }).click()
     const fresher = (
       await page.getByRole('dialog').locator('code').innerText()
@@ -274,15 +284,7 @@ test('PLUG-REMOTE an administrator approves a plugin that runs at an address, an
 
     // 8. The logs show how each call went, without what went in.
     await open(page, '/settings/workspace/plugins')
-    await expect(async () => {
-      await page
-        .getByRole('row', { name: /Greeter/ })
-        .getByRole('button', { name: 'Actions' })
-        .click()
-      await page
-        .getByRole('menuitem', { name: 'Logs' })
-        .click({ timeout: 5000 })
-    }).toPass({ timeout: 30_000 })
+    await chooseFromMenu(page, 'Logs')
     await expect(
       page.getByRole('dialog').getByText('ops:greet').first(),
     ).toBeVisible()

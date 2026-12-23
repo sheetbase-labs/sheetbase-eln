@@ -228,7 +228,7 @@ function LimitNotes({
   return (
     <div className="space-y-1">
       {notes.map((note) => (
-        <p key={note.column} className="text-xs text-fg-muted">
+        <p key={note.column} className="text-caption text-fg-muted">
           {limitNoteText(note)}
         </p>
       ))}

@@ -359,7 +359,7 @@ function ColumnsEditor({
   }
 
   return (
-    <div className="flex max-w-[1040px] flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="grid items-end gap-3 sm:grid-cols-[320px_1fr]">
         <Field label={t('data.importFlow.fileColumns.datasetName')}>
           <Input
@@ -469,7 +469,7 @@ function ColumnsEditor({
           </TableBody>
         </Table>
       </TableBox>
-      <p className="m-0 max-w-[720px] text-body text-fg-muted">
+      <p className="m-0 text-body text-fg-muted">
         {t('data.importFlow.fileColumns.noteMadeFromFile')}
       </p>
       {error ? (

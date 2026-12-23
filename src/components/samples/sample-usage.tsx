@@ -22,7 +22,7 @@ export function UsageBalanceBar({
       title={t('library.samples.sampleUsage.volume')}
       className={className}
     >
-      <div className="max-w-[640px]">
+      <div>
         <Progress
           label={label}
           size="md"

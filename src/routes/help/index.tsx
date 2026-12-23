@@ -303,7 +303,7 @@ function SupportSection() {
         <span id="support">{t('settings.help.index.contactSupport')}</span>
       }
     >
-      <p className="m-0 max-w-[640px] text-body text-fg-muted">
+      <p className="m-0 text-body text-fg-muted">
         {t('settings.help.index.contactServiceDesk')}
       </p>
     </Section>

@@ -223,7 +223,7 @@ function displayText<Value>(value: Value): string {
 
 function InlineMark({ change }: { change: RevisionChange }) {
   return (
-    <p className="mt-1.5 max-w-[680px] text-sm leading-6 text-fg-muted">
+    <p className="mt-1.5 text-sm leading-6 text-fg-muted">
       <span className="mr-1.5 text-xs">
         {t('projects.documentReview.text')}
       </span>
@@ -616,7 +616,6 @@ function SelectionCommentBar({
       <Button
         size="sm"
         variant="quiet"
-
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => {
           onCommentTarget({

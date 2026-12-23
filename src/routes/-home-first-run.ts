@@ -21,6 +21,8 @@ export interface FirstRunInput {
   memberCount?: number
 
   setupDone?: boolean
+
+  regulatedLab?: boolean
 }
 
 export interface FirstRunStep {
@@ -70,9 +72,12 @@ export function firstRunSteps(input: FirstRunInput): FirstRunStep[] {
       : []),
     {
       label: t('projects.home.firstRun.signature'),
-      hint: administers
-        ? t('projects.home.firstRun.signatureHintAdmin')
-        : t('projects.home.firstRun.signatureHintMember'),
+      hint:
+        input.regulatedLab === false
+          ? t('projects.home.firstRun.signatureHintSelf')
+          : administers
+            ? t('projects.home.firstRun.signatureHintAdmin')
+            : t('projects.home.firstRun.signatureHintMember'),
       done: input.signatureCertified,
       actionLabel: 'Set up signature',
       actionTo: '/settings/account/signature',
@@ -103,8 +108,8 @@ export function firstRunSteps(input: FirstRunInput): FirstRunStep[] {
       label: t('projects.home.firstRun.experiment'),
       hint: t('projects.home.firstRun.experimentHint'),
       done: input.hasExperiment,
-      actionLabel: t('projects.home.firstRun.browseProtocols'),
-      actionTo: '/protocols',
+      actionLabel: t('projects.home.firstRun.browseTemplates'),
+      actionTo: '/templates',
     },
   ]
 
@@ -112,13 +117,13 @@ export function firstRunSteps(input: FirstRunInput): FirstRunStep[] {
     return steps.filter(
       (step) =>
         step.actionTo !== '/settings/account/signature' &&
-        step.actionTo !== '/protocols',
+        step.actionTo !== '/templates',
     )
   }
 
   if (reviewOnly) {
     return steps.flatMap((step) => {
-      if (step.actionTo === '/protocols') return []
+      if (step.actionTo === '/templates') return []
 
       return [
         step.actionTo?.startsWith('/projects')

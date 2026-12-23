@@ -65,6 +65,7 @@ import {
 import { formatRelativeTime } from '#/lib/notebook-data'
 import { t } from '#/copy'
 import { formatTime } from '#/lib/format-date'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const NOW_TICK_MS = 1000
 
@@ -803,7 +804,9 @@ export function ReadingsSection({
           {feed ? (
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-body font-semibold">{feed.name}</h3>
+                <SectionHeading as="h3" level="small" className="text-body">
+                  {feed.name}
+                </SectionHeading>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                   <Select
                     aria-label={t('library.instruments.live.windowLabel')}

@@ -36,6 +36,7 @@ import {
   movementChange,
 } from './-lot-page-model'
 import type { LotTab } from './-lot-page-model'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const madeFromColumns: RegistryColumn<MadeFromIngredient>[] = [
   {
@@ -170,9 +171,9 @@ export function LotDetailsTab({
         aria-label={t('library.materials.lot.release')}
         className="max-w-xl"
       >
-        <h2 className="mb-1.5 font-sans text-label font-semibold">
+        <SectionHeading level="small" className="mb-1.5">
           {t('library.materials.lot.release')}
-        </h2>
+        </SectionHeading>
         <DescriptionList
           labelWidth={96}
           items={[
@@ -183,9 +184,9 @@ export function LotDetailsTab({
       </section>
       {madeFrom && madeFrom.length > 0 ? (
         <section aria-label={t('library.materials.solution.madeFrom')}>
-          <h2 className="mb-1.5 font-sans text-label font-semibold">
+          <SectionHeading level="small" className="mb-1.5">
             {t('library.materials.solution.madeFrom')}
-          </h2>
+          </SectionHeading>
           <TableBox className="shrink-0">
             <RegistryGrid
               label={t('library.materials.solution.madeFrom')}
@@ -201,9 +202,9 @@ export function LotDetailsTab({
         aria-label={t('library.materials.lot.certificate')}
         className="max-w-xl"
       >
-        <h2 className="mb-1.5 font-sans text-label font-semibold">
+        <SectionHeading level="small" className="mb-1.5">
           {t('library.materials.lot.certificateOfAnalysis')}
-        </h2>
+        </SectionHeading>
         {certificate ? (
           <span className="text-label">
             <LotCertificateLabel certificate={certificate} fallback={null} />
@@ -297,9 +298,9 @@ export function LotUsedTab({
     <>
       {preparedWith && preparedWith.length > 0 ? (
         <section aria-label={t('library.materials.solution.preparedWith')}>
-          <h2 className="mb-1.5 font-sans text-label font-semibold">
+          <SectionHeading level="small" className="mb-1.5">
             {t('library.materials.solution.preparedWith')}
-          </h2>
+          </SectionHeading>
           <TableBox className="shrink-0">
             <RegistryGrid
               label={t('library.materials.solution.preparedWith')}

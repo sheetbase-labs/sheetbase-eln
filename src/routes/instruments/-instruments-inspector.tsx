@@ -4,7 +4,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { t } from '#/copy'
 import { Dot } from '#/components/ui/status'
 import { Notice } from '#/components/ui/alert'
-import { DescriptionList, Inspector } from '#/components/ui/layout'
+import {
+  DescriptionList,
+  Inspector,
+  InspectorHeader,
+  InspectorSection,
+} from '#/components/ui/layout'
 import { Button } from '#/components/ui/button'
 import { IconButton } from '#/components/ui/icon-button'
 import {
@@ -152,12 +157,7 @@ function RegistrySection({
   title: string
   children: React.ReactNode
 }) {
-  return (
-    <section>
-      <h2 className="mb-1.5 font-sans text-label font-semibold">{title}</h2>
-      {children}
-    </section>
-  )
+  return <InspectorSection title={title}>{children}</InspectorSection>
 }
 
 export function InstrumentInspector({
@@ -184,7 +184,8 @@ export function InstrumentInspector({
   return (
     <Inspector
       aria-label={t('library.instruments.list.instrumentDetails')}
-      className="w-[340px] gap-0 p-0"
+      size="wide"
+      flush
     >
       <InstrumentInspectorHeader
         instrument={instrument}
@@ -232,69 +233,70 @@ function InstrumentInspectorHeader({
   retire: { isPending: boolean; mutate: (retired: boolean) => void }
 }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
-      <span className="mono text-fg-muted">
-        {[
-          instrument.displayId ?? instrument.id.slice(0, 8),
-          instrumentTypeOrNothing(instrument.instrumentType),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </span>
-      <Link
-        to="/instruments/$instrumentId"
-        params={{ instrumentId: instrument.id }}
-        className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
-      >
-        {instrument.name}
-      </Link>
+    <InspectorHeader
+      identifier={[
+        instrument.displayId ?? instrument.id.slice(0, 8),
+        instrumentTypeOrNothing(instrument.instrumentType),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      title={instrument.name}
+      titleRender={
+        <Link
+          to="/instruments/$instrumentId"
+          params={{ instrumentId: instrument.id }}
+        />
+      }
+      actions={
+        <>
+          {canRecordCalibration ? (
+            <Button
+              size="sm"
+              nativeButton={false}
+              render={
+                <Link to="/import" search={{ instrument: instrument.id }} />
+              }
+            >
+              {t('common.actions.upload')}
+            </Button>
+          ) : null}
+          {!instrument.retiredAt && !isOutOfService(instrument) ? (
+            <Button
+              size="sm"
+              nativeButton={false}
+
+              render={<Link to="/schedule" search={{ book: instrument.id }} />}
+            >
+              {t('library.instruments.list.book')}
+            </Button>
+          ) : null}
+          {canManage ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <IconButton icon="more" label={t('common.actions.more')} />
+                }
+              />
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  disabled={retire.isPending}
+                  onClick={() => retire.mutate(!instrument.retiredAt)}
+                >
+                  {instrument.retiredAt
+                    ? t('library.instruments.list.reinstateInstrument')
+                    : t('library.instruments.list.retireInstrument')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </>
+      }
+    >
       <div className="text-label text-fg-muted">
         {instrument.vendor ?? '—'} {instrument.model ?? ''}{' '}
         {t('library.instruments.list.serial')} {instrument.serialNumber ?? '—'}
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
-        {canRecordCalibration ? (
-          <Button
-            size="sm"
-            nativeButton={false}
-            render={
-              <Link to="/import" search={{ instrument: instrument.id }} />
-            }
-          >
-            {t('common.actions.upload')}
-          </Button>
-        ) : null}
-        {!instrument.retiredAt && !isOutOfService(instrument) ? (
-          <Button
-            size="sm"
-            nativeButton={false}
-
-            render={<Link to="/schedule" search={{ book: instrument.id }} />}
-          >
-            {t('library.instruments.list.book')}
-          </Button>
-        ) : null}
-        {canManage ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <IconButton icon="more" label={t('common.actions.more')} />
-              }
-            />
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                disabled={retire.isPending}
-                onClick={() => retire.mutate(!instrument.retiredAt)}
-              >
-                {instrument.retiredAt
-                  ? t('library.instruments.list.reinstateInstrument')
-                  : t('library.instruments.list.retireInstrument')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-      </div>
-    </div>
+    </InspectorHeader>
   )
 }
 

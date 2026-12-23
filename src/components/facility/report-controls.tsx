@@ -9,6 +9,7 @@ import { now as appNow } from '#/lib/clock'
 import { useDisplayTimeZone } from '#/lib/display-time-zone'
 import { dayEnd, dayStart, isoDay, resolvePeriod } from '#/lib/report-period'
 import type { DateRange, ReportPeriod } from '#/lib/report-period'
+import { Field } from '#/components/ui/input'
 
 const UI_PERIODS = [
   'this_month',
@@ -69,8 +70,10 @@ export function useReportRange(
 export function PeriodPicker({ state }: { state: ReportRangeState }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="flex items-center gap-1 text-label text-fg-muted">
-        {t('spend.controls.period')}
+      <Field
+        label={t('spend.controls.period')}
+        className="flex-row items-center"
+      >
         <Select
           size="sm"
           aria-label={t('spend.controls.period')}
@@ -86,7 +89,7 @@ export function PeriodPicker({ state }: { state: ReportRangeState }) {
             </option>
           ))}
         </Select>
-      </label>
+      </Field>
       {state.period === 'custom' ? (
         <>
           <span className="flex items-center gap-1 text-label text-fg-muted">

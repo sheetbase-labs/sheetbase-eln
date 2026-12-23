@@ -16,6 +16,7 @@ import {
 import { t } from '#/copy'
 import { countConditions, withoutNode } from '#/lib/search-filter'
 import { activeFilter } from '#/lib/list-filter'
+import { Toolbar } from '#/components/ui/toolbar'
 
 const FilterBuilder = lazy(() =>
   import('@sheetbase-labs/sheetbase-advanced-search').then((module) => ({
@@ -130,22 +131,20 @@ export function ListFilterChips({
   if (!tree || countConditions(tree) === 0) return null
 
   return (
-    <div
-      role="group"
-      aria-label={t('library.listFilter.chipsLabel')}
-      className="sheetbase-scope flex flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2 md:px-6"
-    >
-      <Suspense fallback={null}>
-        <FilterChips
-          node={tree}
-          fields={filter.fields}
-          onRemove={(id) =>
-            filter.onChange(activeFilter(withoutNode(tree, id)))
-          }
-          onEdit={popover.edit}
-          onAdd={() => popover.setOpen(true)}
-        />
-      </Suspense>
+    <div role="group" aria-label={t('library.listFilter.chipsLabel')}>
+      <Toolbar className="sheetbase-scope gap-2 max-md:flex-wrap">
+        <Suspense fallback={null}>
+          <FilterChips
+            node={tree}
+            fields={filter.fields}
+            onRemove={(id) =>
+              filter.onChange(activeFilter(withoutNode(tree, id)))
+            }
+            onEdit={popover.edit}
+            onAdd={() => popover.setOpen(true)}
+          />
+        </Suspense>
+      </Toolbar>
     </div>
   )
 }

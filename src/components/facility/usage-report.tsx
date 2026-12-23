@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Progress } from '#/components/ui/progress'
 import { toast } from '#/components/ui/sonner'
 import { Tabs } from '#/components/ui/tabs'
@@ -328,8 +328,10 @@ function UsageToolbar({
         }))}
       />
       <PeriodPicker state={state} />
-      <label className="flex items-center gap-1 text-label text-fg-muted">
-        {t('spend.usage.openHours')}
+      <Field
+        label={t('spend.usage.openHours')}
+        className="flex-row items-center"
+      >
         <Input
           type="number"
           inputMode="decimal"
@@ -343,7 +345,7 @@ function UsageToolbar({
           value={openHours}
           onChange={(e) => onOpenHours(e.target.value)}
         />
-      </label>
+      </Field>
       <span id="usage-open-hours-tip" className="sr-only">
         {t('spend.usage.openHoursTip')}
       </span>

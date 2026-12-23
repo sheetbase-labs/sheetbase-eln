@@ -63,6 +63,8 @@ import { useWorkflowWordsVersion } from '#/lib/use-workflow-words'
 import { cn } from '#/lib/utils'
 import { invalidateRecordChange } from '#/lib/query-invalidation'
 import { requestKeys } from '#/lib/requests'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface BoardCard {
   id: string
@@ -501,9 +503,9 @@ function BoardColumnView({
     >
       <div className="flex h-[26px] items-center gap-1.5 px-1 text-label">
         <Dot tone={CATEGORY_TONES[status.category]} />
-        <h3 className="m-0 min-w-0 truncate text-label font-medium text-fg">
+        <SectionHeading as="h3" level="small" className="truncate font-medium">
           {status.label}
-        </h3>
+        </SectionHeading>
         <span className="text-fg-muted">{cards.length}</span>
       </div>
       {guard && guarded ? (
@@ -583,10 +585,11 @@ function GuardNotice({
   const opens = block.reason === 'signature'
 
   return (
-    <div
+    <Card
+      padding="sm"
       role="status"
       data-testid="board-guard"
-      className="flex flex-col gap-2 rounded-md border border-warning-border bg-surface p-2.5 text-label"
+      className="flex flex-col gap-2 border-warning-border text-label"
     >
       <b className="font-semibold text-warning-text">{t(`${base}.title`)}</b>
       <span className="text-fg">{t(`${base}.body`, values)}</span>
@@ -614,7 +617,7 @@ function GuardNotice({
           {t('features.recordBoard.guard.dismiss')}
         </Button>
       </span>
-    </div>
+    </Card>
   )
 }
 
@@ -629,13 +632,14 @@ function CardFace({
   pending?: boolean
 }) {
   return (
-    <div
+    <Card
+      padding="sm"
       className={cn(
-        'flex flex-col gap-1.5 rounded-md border border-border bg-surface px-2.5 py-2 text-label',
+        'flex flex-col gap-1.5 text-label',
         pending && 'opacity-60',
       )}
     >
-      <span className="flex items-center gap-1.5 font-mono text-[11px] text-fg-muted">
+      <span className="flex items-center gap-1.5 font-mono text-caption text-fg-muted">
         {linkKind ? (
           <ObjectLink
             kind={linkKind}
@@ -670,7 +674,7 @@ function CardFace({
           ) : null}
         </span>
       ) : null}
-    </div>
+    </Card>
   )
 }
 

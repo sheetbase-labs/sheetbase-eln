@@ -20,8 +20,8 @@ import type { ContractGateReport } from '#/lib/data-contracts/types'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { FileDrop } from '#/components/ui/file-drop'
-import { Input } from '#/components/ui/input'
-import { PageHeader, Section } from '#/components/ui/layout'
+import { Input, Field } from '#/components/ui/input'
+import { PageHeader, Section, DescriptionList } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { Stepper } from '#/components/ui/stepper'
 import {
@@ -110,6 +110,7 @@ import {
   suggestParserFromFilename,
   uploadTargetState,
 } from './import-flow-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = createDataClient()
 
@@ -851,8 +852,7 @@ function UploadDatasetFields({
   return (
     <>
       {effectiveMode === 'file' ? null : effectiveMode === 'append' ? (
-        <label className="grid max-w-[420px] gap-1 text-label text-fg-muted">
-          {t('data.importFlow.dataset')}
+        <Field label={t('data.importFlow.dataset')} className="max-w-[420px]">
           <PickerSelect
             noun="dataset"
             aria-label={t('data.importFlow.ariaImportIntoDataset')}
@@ -873,11 +873,10 @@ function UploadDatasetFields({
           {suggested && suggested === datasetId ? (
             <span>{t('data.importFlow.suggestedFromFileName')}</span>
           ) : null}
-        </label>
+        </Field>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-label text-fg-muted">
-            {t('data.importFlow.datasetSchema2')}
+          <Field label={t('data.importFlow.datasetSchema2')}>
             <PickerSelect
               noun="dataset schema"
               aria-label={t('data.importFlow.ariaLabel')}
@@ -892,16 +891,15 @@ function UploadDatasetFields({
                 }),
               }))}
             />
-          </label>
-          <label className="grid gap-1 text-label text-fg-muted">
-            {t('data.importFlow.datasetName')}
+          </Field>
+          <Field label={t('data.importFlow.datasetName')}>
             <Input
               aria-label={t('data.importFlow.ariaNewDatasetName')}
               value={newName}
               placeholder={t('data.importFlow.placeholderEGElisaCapsid')}
               onChange={(event) => setNewName(event.target.value)}
             />
-          </label>
+          </Field>
         </div>
       )}
     </>
@@ -933,8 +931,7 @@ function UploadContextFields({
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-label text-fg-muted">
-          {t('data.importFlow.linkExperiment')}
+        <Field label={t('data.importFlow.linkExperiment')}>
           <PickerSelect
             noun="experiment"
             aria-label={t('data.importFlow.linkExperiment')}
@@ -949,9 +946,8 @@ function UploadContextFields({
             clearLabel={t('data.importFlow.noExperiment')}
             search={experimentSearch}
           />
-        </label>
-        <label className="grid gap-1 text-label text-fg-muted">
-          {t('data.importFlow.instrument')}
+        </Field>
+        <Field label={t('data.importFlow.instrument')}>
           <SearchableSelect
             noun="instrument"
             aria-label={t('data.importFlow.instrument')}
@@ -968,7 +964,7 @@ function UploadContextFields({
           {instrumentId ? (
             <Status tone={calibration.tone}>{calibration.label}</Status>
           ) : null}
-        </label>
+        </Field>
       </div>
 
       {onUploaded ? (
@@ -2365,7 +2361,7 @@ function MapTable({
                   <TableCell className="text-fg-muted">
                     {field?.unit ?? '—'}
                   </TableCell>
-                  <TableCell className="font-mono text-xs text-fg-muted">
+                  <TableCell className="font-mono text-caption text-fg-muted">
                     {examples.length > 0 ? examples.join(', ') : '—'}
                   </TableCell>
                   <TableCell>
@@ -2532,9 +2528,7 @@ function ReviewTable({
       ) : null}
       {part === 'rows' ? (
         <div className="flex items-baseline gap-2">
-          <h2 className="m-0 text-section">
-            {t('data.importFlow.rowsImport')}
-          </h2>
+          <SectionHeading>{t('data.importFlow.rowsImport')}</SectionHeading>
           <span className="text-label text-fg-muted">
             {t('data.importFlow.rowsShowingFlagsFirst', {
               total: review.summary.total,
@@ -2550,24 +2544,27 @@ function ReviewTable({
   const aside = (
     <>
       <Section title={t('data.importFlow.summary')}>
-        <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
-          <dt className="text-fg-muted">{t('data.importFlow.willAdd')}</dt>
-          <dd className="m-0 font-medium">
-            {t('common.counts.rows', { count: review.summary.added })}
-          </dd>
-          <dt className="text-fg-muted">{t('data.importFlow.fillsPlanned')}</dt>
-          <dd className="m-0 font-medium">
-            {t('common.counts.rows', { count: review.summary.planned })}
-          </dd>
-          <dt className="text-fg-muted">{t('data.importFlow.flagged')}</dt>
-          <dd className="m-0 font-medium">
-            {t('common.counts.rows', { count: review.summary.flagged })}
-          </dd>
-          <dt className="text-fg-muted">{t('data.importFlow.skipped')}</dt>
-          <dd className="m-0 font-medium">
-            {t('data.importFlow.controls', { count: review.summary.skipped })}
-          </dd>
-        </dl>
+        <DescriptionList
+          className="gap-y-1 text-body"
+          items={[
+            [
+              t('data.importFlow.willAdd'),
+              t('common.counts.rows', { count: review.summary.added }),
+            ],
+            [
+              t('data.importFlow.fillsPlanned'),
+              t('common.counts.rows', { count: review.summary.planned }),
+            ],
+            [
+              t('data.importFlow.flagged'),
+              t('common.counts.rows', { count: review.summary.flagged }),
+            ],
+            [
+              t('data.importFlow.skipped'),
+              t('data.importFlow.controls', { count: review.summary.skipped }),
+            ],
+          ]}
+        />
       </Section>
       <Section title={t('data.importFlow.flaggedRows')}>
         <p className="m-0 text-body text-fg-muted">

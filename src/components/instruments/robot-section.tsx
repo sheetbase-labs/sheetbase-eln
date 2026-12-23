@@ -58,6 +58,7 @@ import type {
 import type { WorklistFormat } from '#/lib/plate-worklist'
 import type { InstrumentRow } from './instruments-data'
 import { JOB_TONES } from './instruments-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
 
@@ -440,9 +441,9 @@ function RobotJobsTable({
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="m-0 text-label font-medium text-fg">
+      <SectionHeading as="h3" level="small" className="font-medium">
         {t('automation.robot.jobs.title')}
-      </h3>
+      </SectionHeading>
       {!loading && jobs.length === 0 ? (
         <p className="m-0 text-body text-fg-muted">
           {t('automation.robot.jobs.empty')}

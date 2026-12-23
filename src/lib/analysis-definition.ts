@@ -1,5 +1,13 @@
 import { z } from 'zod'
-import { CURVE_MODELS, curveEc50, curveInverse, fitCurve } from './curve-fit'
+import {
+  CURVE_MIN_POINTS,
+  CURVE_MODELS,
+  curveEc50,
+  curveInverse,
+  curveIsLogistic,
+  curveKeyLabel,
+  fitCurve,
+} from './curve-fit'
 import type { CurveFit, CurveModel, CurveParameterEstimate } from './curve-fit'
 import {
   kaplanMeier,
@@ -64,6 +72,9 @@ export const ANALYSIS_METHOD_IDS = [
   'linear_model',
   'one_way_anova',
   'logistic_curve',
+  'michaelis_menten',
+  'exp_decay',
+  'exp_growth',
   'two_group_t_test',
   'paired_t_test',
   'rank_sum_test',
@@ -174,6 +185,14 @@ export function analysisMethodFor(
 
   if (definition.kind === 'curve') {
     const model = definition.model ?? '4pl'
+
+    if (!curveIsLogistic(model))
+      return {
+        ...base,
+        id: model,
+        label: t(`data.analysisDefinition.curveFit.${model}`),
+        statement: t(`data.analysisDefinition.curveStatement.${model}`),
+      }
 
     return {
       ...base,
@@ -407,7 +426,7 @@ export interface CurveFitRow {
   ec50: number
   ec50Ci95: { lo: number; hi: number } | null
 
-  ecLabel: 'EC50' | 'IC50'
+  ecLabel: string
   falling: boolean
 
   range: { min: number; max: number }
@@ -1603,7 +1622,22 @@ function runSurvival(
 
 const RECOVERY_BAND = { lo: 80, hi: 120 } as const
 
+/** The model's headline value as the reader names it: EC50, Km, half-life... */
+function curveKeyText(fit: Pick<CurveFit, 'model' | 'falling'>): string {
+  return t(
+    `data.analysisDefinition.curveKey.${curveKeyLabel(fit.model, fit.falling)}`,
+  )
+}
+
 function curveEquation(fit: CurveFit): string {
+  if (fit.model === 'michaelis_menten')
+    return `y = ${formatCoef(fit.params.Vmax)}·x / (${formatCoef(fit.params.Km)} + x)`
+
+  if (fit.model === 'exp_decay')
+    return `y = ${formatCoef(fit.params.plateau)} + (${formatCoef(fit.params.y0)} − ${formatCoef(fit.params.plateau)})·e^(−${formatCoef(fit.params.k)}·x)`
+
+  if (fit.model === 'exp_growth')
+    return `y = ${formatCoef(fit.params.y0)}·e^(${formatCoef(fit.params.k)}·x)`
   const { A, B, C, D, G } = fit.params
   const base = `1 + (x / ${formatCoef(C)})^${formatCoef(B)}`
 
@@ -1663,23 +1697,25 @@ function curveChecks(input: {
     })
 
   const inside = fit.ec50 >= range.min && fit.ec50 <= range.max
-  checks.push(
-    withRemedy(
-      {
-        id: 'curve_midpoint_inside',
-        label: t('data.analysisDefinition.curveMidpointInside', {
-          ecLabel: fit.falling ? 'IC50' : 'EC50',
-        }),
-        status: inside ? 'pass' : 'warn',
-        detail: t('data.analysisDefinition.curveMidpointDetail', {
-          ec50: formatQuantity(fit.ec50),
-          min: formatQuantity(range.min),
-          max: formatQuantity(range.max),
-        }),
-      },
-      inside ? undefined : t('data.analysisDefinition.curveMidpointRemedy'),
-    ),
-  )
+
+  if (fit.model !== 'exp_growth')
+    checks.push(
+      withRemedy(
+        {
+          id: 'curve_midpoint_inside',
+          label: t('data.analysisDefinition.curveMidpointInside', {
+            ecLabel: curveKeyText(fit),
+          }),
+          status: inside ? 'pass' : 'warn',
+          detail: t('data.analysisDefinition.curveMidpointDetail', {
+            ec50: formatQuantity(fit.ec50),
+            min: formatQuantity(range.min),
+            max: formatQuantity(range.max),
+          }),
+        },
+        inside ? undefined : t('data.analysisDefinition.curveMidpointRemedy'),
+      ),
+    )
 
   const low = Math.min(...responses)
   const high = Math.max(...responses)
@@ -1689,24 +1725,25 @@ function curveChecks(input: {
     (value) => value < low - 0.25 * span || value > high + 0.25 * span,
   ).length
 
-  checks.push(
-    withRemedy(
-      {
-        id: 'curve_plateaus',
-        label: t('data.analysisDefinition.curvePlateaus'),
-        status: unsupported === 0 ? 'pass' : 'warn',
-        detail:
-          unsupported === 0
-            ? t('data.analysisDefinition.curvePlateausDetail')
-            : t('data.analysisDefinition.curvePlateausMissing', {
-                count: unsupported,
-              }),
-      },
-      unsupported === 0
-        ? undefined
-        : t('data.analysisDefinition.curvePlateausRemedy'),
-    ),
-  )
+  if (curveIsLogistic(fit.model))
+    checks.push(
+      withRemedy(
+        {
+          id: 'curve_plateaus',
+          label: t('data.analysisDefinition.curvePlateaus'),
+          status: unsupported === 0 ? 'pass' : 'warn',
+          detail:
+            unsupported === 0
+              ? t('data.analysisDefinition.curvePlateausDetail')
+              : t('data.analysisDefinition.curvePlateausMissing', {
+                  count: unsupported,
+                }),
+        },
+        unsupported === 0
+          ? undefined
+          : t('data.analysisDefinition.curvePlateausRemedy'),
+      ),
+    )
 
   const standards = readBack.filter(
     (r) => r.role === 'standard' && r.recovery !== null,
@@ -1798,7 +1835,8 @@ function runCurve(
     return { ok: false, error: { code: 'missing_field', fields: missingCols } }
 
   const model = definition.model ?? '4pl'
-  const needed = model === '5pl' ? 5 : 4
+  const needed = CURVE_MIN_POINTS[model]
+  const logistic = curveIsLogistic(model)
   const outRows: CurveFitRow[] = []
   const checks: AssumptionCheck[] = []
 
@@ -1825,7 +1863,7 @@ function runCurve(
 
       const dose = toNumeric([row[doseCol!.id]]).values
 
-      if (dose.length === 1 && dose[0] > 0)
+      if (dose.length === 1 && (dose[0] > 0 || (!logistic && dose[0] >= 0)))
         standards.push({ label, dose: dose[0], response: response[0] })
       else if (dose.length === 1) zeroDose += 1
       else unknowns.push({ label, response: response[0] })
@@ -1897,7 +1935,7 @@ function runCurve(
       sigma: fit.sigma,
       ec50: curveEc50(fit.params, model),
       ec50Ci95: fit.ec50Ci95,
-      ecLabel: fit.falling ? 'IC50' : 'EC50',
+      ecLabel: curveKeyText(fit),
       falling: fit.falling,
       range,
       equation: curveEquation(fit),
@@ -2415,7 +2453,7 @@ export function analysisMethodsText(result: AnalysisResult): string {
         t('data.analysisDefinition.curveMethodsFit', {
           scope,
           n: row.n,
-          model: row.model === '5pl' ? '5PL' : '4PL',
+          model: t(`data.analysisDefinition.curveName.${row.model}`),
           r2: formatQuantity(row.r2),
           ecLabel: row.ecLabel,
           ec50: formatQuantity(row.ec50),

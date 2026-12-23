@@ -2,6 +2,7 @@ import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { Select } from '#/components/ui/select'
 import { t } from '#/copy'
 import { COLUMN_TRANSFORMS, MAX_DEGREE } from '#/lib/analysis-definition'
+import { CURVE_MODELS } from '#/lib/curve-fit'
 import type {
   AnalysisDefinition,
   AnalysisFieldBinding,
@@ -222,12 +223,25 @@ function CurveControls({
           size="sm"
           value={definition.model ?? '4pl'}
           onChange={(event) =>
-            onChange({ model: event.target.value === '5pl' ? '5pl' : '4pl' })
+            onChange({
+              model:
+                CURVE_MODELS.find((model) => model === event.target.value) ??
+                '4pl',
+            })
           }
           className="bg-surface"
         >
           <option value="4pl">{t('data.analysisPanel.curve4pl')}</option>
           <option value="5pl">{t('data.analysisPanel.curve5pl')}</option>
+          <option value="michaelis_menten">
+            {t('data.analysisPanel.curveMichaelisMenten')}
+          </option>
+          <option value="exp_decay">
+            {t('data.analysisPanel.curveExpDecay')}
+          </option>
+          <option value="exp_growth">
+            {t('data.analysisPanel.curveExpGrowth')}
+          </option>
         </Select>
       </div>
       <BindingControl

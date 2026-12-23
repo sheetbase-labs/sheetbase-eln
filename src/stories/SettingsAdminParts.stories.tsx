@@ -27,6 +27,8 @@ import {
   SettingsTwoFactor,
   twoFactorQueryKey,
 } from '#/components/settings/settings-two-factor'
+import { PluginInstallSetup } from '#/components/settings/plugin-install-setup'
+import { PluginSetupDialog } from '#/components/settings/plugin-setup-dialog'
 import { SetupFilePanel } from '#/components/settings/setup-file-panel'
 import { SqlLogins } from '#/components/settings/sql-logins'
 import { WorkspaceAdminsLine } from '#/components/settings/workspace-admins-line'
@@ -36,6 +38,7 @@ import { groupRoleKeys } from '#/lib/group-roles'
 import { handoverKeys } from '#/lib/handover'
 import { joinDomainKeys } from '#/lib/join-domains'
 import type { ParserSettingsRow } from '#/lib/parser-settings'
+import { pluginSetupPreviewSchema } from '#/lib/plugin-setup'
 import { pushQueryKeys } from '#/lib/push-client'
 import { sampleDataQueryKey } from '#/lib/sample-data'
 import { sqlConnectionQueryKey } from '#/lib/sql-access'
@@ -47,7 +50,7 @@ import {
   screenRoutes,
   stubDataClient,
 } from './screen-stories'
-import type { ReadSeed } from './screen-stories'
+import type { ClientRead, ReadSeed } from './screen-stories'
 
 const meta = {
   title: 'Settings/Sections and dialogs',
@@ -92,6 +95,106 @@ export const SetupFile: Story = {
   decorators: [provider([])],
   render: () => (
     <SetupFilePanel labName="Process Development" client={stubDataClient()} />
+  ),
+}
+
+const pluginSetupRead: ClientRead = {
+  extensionId: 'ext-1',
+  key: 'cell-count',
+  name: 'Cell count',
+  version: '1.1.0',
+  hasSetup: true,
+  state: 'changed',
+  items: 2,
+  appliedVersion: '1.0.0',
+  preview: {
+    ok: true,
+    counts: { create: 1, same: 0, conflict: 1, pending: 0, blocked: 0 },
+    items: [
+      {
+        section: 'termLists',
+        key: 'culture_media',
+        label: 'Culture medium',
+        action: 'conflict',
+        choices: ['add', 'skip'],
+        changes: [
+          {
+            path: 'terms.dmem_f12',
+            mine: null,
+            theirs: 'DMEM/F-12',
+            effect: 'add',
+          },
+          {
+            path: 'terms.dmem.label',
+            mine: 'Our DMEM',
+            theirs: 'DMEM',
+            effect: 'keep',
+          },
+        ],
+      },
+      {
+        section: 'recordTypes',
+        key: 'cell_culture_flask',
+        label: 'Cell culture flask',
+        action: 'create',
+        choices: ['create', 'skip'],
+        changes: [],
+      },
+    ],
+  },
+}
+
+const pluginSetupPreview = pluginSetupPreviewSchema.parse(pluginSetupRead)
+
+export const PluginSetupReview: Story = {
+  decorators: [provider([])],
+  render: () => (
+    <PluginSetupDialog
+      target={{ extensionId: 'ext-1', name: 'Cell count', version: '1.1.0' }}
+      onClose={() => undefined}
+      client={stubDataClient({
+        preview_plugin_setup: pluginSetupRead,
+      })}
+    />
+  ),
+}
+
+export const PluginInstallBringsSetup: Story = {
+  render: () => (
+    <PluginInstallSetup
+      plugin={{
+        id: 'acme.cell-count',
+        name: 'Cell count',
+        version: '1.1.0',
+        description: '',
+        author: null,
+        permissions: [],
+        adds: [],
+        fileCount: 3,
+        size: 3000,
+        sha256: 'x',
+        python: { requirements: [], network: [] },
+        existing: { key: 'cell-count', version: '1.0.0', status: 'enabled' },
+        changes: { added: [], removed: [] },
+        examples: 0,
+        hasUi: false,
+        setup: {
+          items: [
+            {
+              section: 'termLists',
+              key: 'culture_media',
+              label: 'Culture medium',
+            },
+            {
+              section: 'recordTypes',
+              key: 'cell_culture_flask',
+              label: 'Cell culture flask',
+            },
+          ],
+          preview: pluginSetupPreview.preview ?? null,
+        },
+      }}
+    />
   ),
 }
 

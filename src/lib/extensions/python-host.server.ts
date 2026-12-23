@@ -1,5 +1,6 @@
 import hostSource from '../../../sdks/plugin-python/src/sheetbase_plugin/host.py?raw'
 import uiSource from '../../../sdks/plugin-python/src/sheetbase_plugin/ui.py?raw'
+import typesSource from '../../../sdks/plugin-python/src/sheetbase_plugin/types.py?raw'
 import initSource from '../../../sdks/plugin-python/src/sheetbase_plugin/__init__.py?raw'
 
 export function pluginStatement(files: Record<string, string>): string {
@@ -7,6 +8,7 @@ export function pluginStatement(files: Record<string, string>): string {
     ['sheetbase_plugin/__init__.py', initSource],
     ['sheetbase_plugin/host.py', hostSource],
     ['sheetbase_plugin/ui.py', uiSource],
+    ['sheetbase_plugin/types.py', typesSource],
   ])
 
   for (const [path, source] of Object.entries(files)) {

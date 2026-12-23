@@ -918,6 +918,14 @@ export const notebook = {
     optionalHint: 'Optional. Your workspace doesn’t require a reason.',
     confirmAmendment: 'Confirm amendment',
   },
+  fitCurve: {
+    button: 'Fit a curve',
+    ariaLabel: 'Fit a curve to this chart',
+    fitting: 'Fitting…',
+    name: '{chart} {model} fit',
+    fallbackName: 'Chart',
+    couldNot: 'Couldn’t add the curve fit.',
+  },
   analysisChartPicker: {
     ariaLabel: 'Saved chart',
     loadingSavedCharts: 'Loading saved charts…',

@@ -2275,7 +2275,7 @@ function LiveAnalysisExecution({
           {name} · v{version}
         </Badge>
         {/* NOTE-03: open the canonical Dataset the analysis executes over. */}
-        {datasetId ? (
+        {datasetId && definition.datasets[0]?.sourceKind !== 'sheet' ? (
           <OpenLink
             to={
               definition.datasets[0]?.datasetVersionId

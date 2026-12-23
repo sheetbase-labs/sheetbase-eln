@@ -120,6 +120,7 @@ import { CodeCellBlockEditor } from './code-cell-block'
 import { DatasetImportBlockEditor } from './dataset-import-block'
 import { ReactionEditor, StructureEditor } from './chemistry-block'
 import { AnalysisChartPicker } from './analysis-chart-picker'
+import { FitCurveMenu } from './fit-curve-menu'
 import {
   analysisDefinition,
   analysisPayload,
@@ -2896,6 +2897,15 @@ function ChartBlockEditor(props: BlockEditorProps) {
         facets={frozenFacets?.panels}
         facetTotal={frozenFacets?.total}
       />
+
+      {readOnly ? null : (
+        <FitCurveMenu
+          spec={spec}
+          title={draft.title ?? ''}
+          sources={availableDatasets}
+          onInsertBelow={props.onInsertBelow}
+        />
+      )}
 
       <ChartOptions
         readOnly={readOnly}

@@ -138,3 +138,26 @@ describe('a dataset with a limit column beside a number column', () => {
     expect(applyLimitColumns(plain)).toBe(plain)
   })
 })
+
+describe('rows read by key, as the assistant analysis does', () => {
+  it('counts limits the same way and says so', async () => {
+    const { applyLimitsToKeyedRows } = await import('./censored-value')
+
+    const result = applyLimitsToKeyedRows(
+      [
+        { key: 'titre', label: 'Titre', type: 'decimal' },
+        { key: 'titre_limit', label: 'Titre limit', type: 'text' },
+      ],
+      [
+        { titre: 12.5 },
+        { titre_limit: '<LOD' },
+        { titre: 0.5, titre_limit: '<' },
+      ],
+    )
+
+    expect(result.rows.map((row) => row['titre'])).toEqual([12.5, null, 0.25])
+    expect(result.notes).toEqual([
+      expect.objectContaining({ column: 'Titre', censored: 2 }),
+    ])
+  })
+})

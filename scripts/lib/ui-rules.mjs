@@ -108,6 +108,11 @@ export const INDEX = [
     'src/components/ui/stat-list.tsx',
   ],
   ['A slider for one value', 'Slider', 'src/components/ui/slider.tsx'],
+  [
+    'A text box (size="sm" only on dense boards, beside sm buttons and selects)',
+    'Input',
+    'src/components/ui/input.tsx',
+  ],
   ['Nothing to show yet', 'EmptyState', 'src/components/ui/empty-state.tsx'],
   [
     'A list that failed to load',

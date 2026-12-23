@@ -19,27 +19,25 @@ import {
 import { useReportingNames } from '#/lib/data-access-names'
 import type { DataAccessHandle } from '#/lib/data-access-handles'
 import { t } from '#/copy'
+import { DescriptionList } from '#/components/ui/layout'
 
-function HandleRow({
-  label,
-  value,
-  copyLabel,
-}: {
-  label: string
-  value: string
-  copyLabel: string
-}) {
-  return (
+function handleRow(
+  label: string,
+  value: string,
+  copyLabel: string,
+): [React.ReactNode, React.ReactNode] {
+  return [
+    label,
     <div className="flex items-center gap-2">
-      <dt className="w-24 shrink-0 text-label text-fg-muted">{label}</dt>
-      <dd className="m-0 min-w-0 flex-1 truncate">
-        <code className="mono text-caption" title={value}>
-          {value}
-        </code>
-      </dd>
+      <code
+        className="mono min-w-0 flex-1 truncate text-caption font-normal"
+        title={value}
+      >
+        {value}
+      </code>
       <CopyButton value={value} aria-label={copyLabel} />
-    </div>
-  )
+    </div>,
+  ]
 }
 
 export function DataAccessPanel({ handle }: { handle: DataAccessHandle }) {
@@ -57,34 +55,40 @@ export function DataAccessPanel({ handle }: { handle: DataAccessHandle }) {
           label: handle.label,
         })}
       </PopoverTitle>
-      <dl className="m-0 flex flex-col gap-1.5">
-        {handle.modelKey ? (
-          <HandleRow
-            label={t('settings.dataAccessDataAccessPanel.modelKey')}
-            value={handle.modelKey}
-            copyLabel={t('settings.dataAccessDataAccessPanel.copyModelKey')}
-          />
-        ) : null}
-        {handle.recordRef ? (
-          <HandleRow
-            label={t('settings.dataAccessDataAccessPanel.record')}
-            value={handle.recordRef}
-            copyLabel={t(
-              'settings.dataAccessDataAccessPanel.copyRecordReference',
-            )}
-          />
-        ) : null}
-        <HandleRow
-          label={t('settings.dataAccessDataAccessPanel.apiRoute')}
-          value={route}
-          copyLabel={t('settings.dataAccessDataAccessPanel.copyApiRoute')}
-        />
-        <HandleRow
-          label={t('settings.dataAccessDataAccessPanel.postgres')}
-          value={handle.relation}
-          copyLabel={t('settings.dataAccessDataAccessPanel.copyPostgresName')}
-        />
-      </dl>
+      <DescriptionList
+        labelWidth={96}
+        className="items-center gap-x-2 gap-y-1.5"
+        items={[
+          ...(handle.modelKey
+            ? [
+                handleRow(
+                  t('settings.dataAccessDataAccessPanel.modelKey'),
+                  handle.modelKey,
+                  t('settings.dataAccessDataAccessPanel.copyModelKey'),
+                ),
+              ]
+            : []),
+          ...(handle.recordRef
+            ? [
+                handleRow(
+                  t('settings.dataAccessDataAccessPanel.record'),
+                  handle.recordRef,
+                  t('settings.dataAccessDataAccessPanel.copyRecordReference'),
+                ),
+              ]
+            : []),
+          handleRow(
+            t('settings.dataAccessDataAccessPanel.apiRoute'),
+            route,
+            t('settings.dataAccessDataAccessPanel.copyApiRoute'),
+          ),
+          handleRow(
+            t('settings.dataAccessDataAccessPanel.postgres'),
+            handle.relation,
+            t('settings.dataAccessDataAccessPanel.copyPostgresName'),
+          ),
+        ]}
+      />
       <Tabs
         mode="state"
         label={t('settings.dataAccessDataAccessPanel.snippetLanguage')}

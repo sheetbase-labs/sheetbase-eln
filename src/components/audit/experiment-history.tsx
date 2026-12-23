@@ -1,7 +1,7 @@
 import { Select } from '#/components/ui/select'
 import { Person } from '#/components/ui/person'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { z } from 'zod'
 import { clockOption } from '#/lib/display-clock'
 import { useQuery } from '@tanstack/react-query'
@@ -38,6 +38,11 @@ import {
 } from '#/lib/workspace-general'
 import { t } from '#/copy'
 import { dateTimeFormat } from '#/lib/intl-cache'
+import { Field } from '#/components/ui/input'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { DescriptionList } from '#/components/ui/layout'
+import { Toolbar } from '#/components/ui/toolbar'
+import { Notice } from '#/components/ui/alert'
 
 function actor(event: AuditEventWire) {
   return (
@@ -90,15 +95,21 @@ export function ExperimentHistory({
   if (history.error || workspace.error || !workspace.data)
     return (
       <div className="p-6">
-        <p role="alert">{t('projects.experimentHistory.loadFailed')}</p>
-        <Button
-          onClick={() => {
-            void history.refetch()
-            void workspace.refetch()
-          }}
+        <Notice
+          tone="bad"
+          action={
+            <Button
+              onClick={() => {
+                void history.refetch()
+                void workspace.refetch()
+              }}
+            >
+              {t('common.actions.tryAgain')}
+            </Button>
+          }
         >
-          {t('common.actions.tryAgain')}
-        </Button>
+          {t('projects.experimentHistory.loadFailed')}
+        </Notice>
       </div>
     )
 
@@ -285,7 +296,7 @@ export function ExperimentHistoryView({
       className="flex min-h-0 min-w-0 flex-1 flex-col"
       data-history-ready="true"
     >
-      <div className="flex flex-wrap items-center gap-1 border-b border-border px-4 md:px-6 py-2">
+      <Toolbar className="border-border max-md:flex-wrap">
         <Tabs
           mode="state"
           variant="segment"
@@ -310,8 +321,10 @@ export function ExperimentHistoryView({
             ).length,
           }))}
         />
-        <label className="ml-auto flex items-center gap-1 text-label">
-          {t('projects.experimentHistory.actorColon')}
+        <Field
+          label={t('projects.experimentHistory.actorColon')}
+          className="ml-auto flex-row items-center"
+        >
           <Select
             aria-label={t('projects.experimentHistory.actorFilter')}
             value={actorId}
@@ -336,14 +349,14 @@ export function ExperimentHistoryView({
                 ),
             )}
           </Select>
-        </label>
+        </Field>
         <a
           className={buttonVariants({ size: 'sm' })}
           href={`/api/export/record/${recordId}/audit?${exportQuery}`}
         >
           {t('projects.experimentHistory.export')}
         </a>
-      </div>
+      </Toolbar>
       {extra}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto lg:flex-row lg:overflow-hidden">
         <div className="min-w-0 shrink-0 overflow-auto lg:flex-1">
@@ -415,96 +428,94 @@ function EntryDetails({
       aria-label={t('projects.experimentHistory.details.label')}
       className="w-full min-w-0 shrink-0 space-y-[18px] overflow-y-auto border-t border-border p-4 text-body lg:w-[300px] lg:border-l lg:border-t-0"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="font-medium">
-          {t('projects.experimentHistory.details.entry')}
-        </h3>
-        <IconButton
-          icon="x"
-          label={t('projects.experimentHistory.details.close')}
-          onClick={onClose}
-        />
-      </div>
-      <dl className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-2 gap-y-1.5 [overflow-wrap:anywhere]">
-        <dt className="text-fg-muted">
-          {t('projects.experimentHistory.details.when')}
-        </dt>
-        <dd>
-          {dateTimeFormat('en-GB', {
-            timeZone,
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            timeZoneName: 'short',
-            ...clockOption(),
-          }).format(new Date(event.createdAt))}
-        </dd>
-        <dt className="text-fg-muted">
-          {t('projects.experimentHistory.fields.actor')}
-        </dt>
-        <dd>{actor(event)}</dd>
-        <dt className="text-fg-muted">
-          {t('projects.experimentHistory.fields.action')}
-        </dt>
-        <dd>{described.action}</dd>
-        <dt className="text-fg-muted">
-          {t('projects.experimentHistory.fields.object')}
-        </dt>
-        <dd>
-          {link ? (
-            <a className="text-primary-text" href={link.href}>
-              {described.subject}
-            </a>
-          ) : (
-            described.subject
-          )}
-        </dd>
-        {described.changes.map((change) => (
-          <Fragment key={change.label}>
-            <dt className="text-fg-muted">
-              {t('projects.experimentHistory.fields.field')}
-            </dt>
-            <dd>{change.label}</dd>
-            <dt className="text-fg-muted">
-              {t('projects.experimentHistory.details.oldValue')}
-            </dt>
-            <dd className="whitespace-pre-wrap">{change.from ?? '—'}</dd>
-            <dt className="text-fg-muted">
-              {t('projects.experimentHistory.details.newValue')}
-            </dt>
-            <dd className="whitespace-pre-wrap">{change.to ?? '—'}</dd>
-          </Fragment>
-        ))}
-        {!described.changes.length && (
-          <>
-            <dt className="text-fg-muted">
-              {t('projects.experimentHistory.details.values')}
-            </dt>
-            <dd>{t('projects.experimentHistory.notCaptured')}</dd>
-          </>
-        )}
-        <dt className="text-fg-muted">
-          {t('projects.experimentHistory.fields.reason')}
-        </dt>
-        <dd>{captured(event, 'reason')}</dd>
-        <dt className="text-fg-muted">
-          {t('projects.experimentHistory.details.session')}
-        </dt>
-        <dd className="mono text-label">{captured(event, 'sessionId')}</dd>
-        <dt className="text-fg-muted">
-          {t('projects.experimentHistory.details.client')}
-        </dt>
-        <dd className="mono text-label">
-          {event.clientId ?? t('projects.experimentHistory.notCaptured')}
-        </dd>
-      </dl>
+      <SectionHeading
+        as="h3"
+        level="group"
+        action={
+          <IconButton
+            icon="x"
+            label={t('projects.experimentHistory.details.close')}
+            onClick={onClose}
+          />
+        }
+      >
+        {t('projects.experimentHistory.details.entry')}
+      </SectionHeading>
+      <DescriptionList
+        labelWidth={72}
+        className="gap-x-2 gap-y-1.5 text-body [overflow-wrap:anywhere]"
+        items={[
+          [
+            t('projects.experimentHistory.details.when'),
+            dateTimeFormat('en-GB', {
+              timeZone,
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              timeZoneName: 'short',
+              ...clockOption(),
+            }).format(new Date(event.createdAt)),
+          ],
+          [t('projects.experimentHistory.fields.actor'), actor(event)],
+          [t('projects.experimentHistory.fields.action'), described.action],
+          [
+            t('projects.experimentHistory.fields.object'),
+            link ? (
+              <a className="text-primary-text" href={link.href}>
+                {described.subject}
+              </a>
+            ) : (
+              described.subject
+            ),
+          ],
+          ...described.changes.flatMap(
+            (change): [React.ReactNode, React.ReactNode][] => [
+              [t('projects.experimentHistory.fields.field'), change.label],
+              [
+                t('projects.experimentHistory.details.oldValue'),
+                <span className="whitespace-pre-wrap">
+                  {change.from ?? '—'}
+                </span>,
+              ],
+              [
+                t('projects.experimentHistory.details.newValue'),
+                <span className="whitespace-pre-wrap">{change.to ?? '—'}</span>,
+              ],
+            ],
+          ),
+          ...(described.changes.length
+            ? []
+            : [
+                [
+                  t('projects.experimentHistory.details.values'),
+                  t('projects.experimentHistory.notCaptured'),
+                ] satisfies [React.ReactNode, React.ReactNode],
+              ]),
+          [
+            t('projects.experimentHistory.fields.reason'),
+            captured(event, 'reason'),
+          ],
+          [
+            t('projects.experimentHistory.details.session'),
+            <span className="mono text-label">
+              {captured(event, 'sessionId')}
+            </span>,
+          ],
+          [
+            t('projects.experimentHistory.details.client'),
+            <span className="mono text-label">
+              {event.clientId ?? t('projects.experimentHistory.notCaptured')}
+            </span>,
+          ],
+        ]}
+      />
       <section aria-label={t('projects.experimentHistory.knockOn.title')}>
-        <h3 className="mb-2 font-medium">
+        <SectionHeading as="h3" level="group" className="mb-2">
           {t('projects.experimentHistory.knockOn.title')}
-        </h3>
+        </SectionHeading>
         {effects.length ? (
           <ul className="space-y-2">
             {effects.map((effect) => {

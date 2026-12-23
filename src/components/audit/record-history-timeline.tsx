@@ -6,6 +6,7 @@ import { mapTimelineEvents } from './record-history-events'
 import { Button } from '#/components/ui/button'
 import type { TimelineEventWire } from '#/lib/sign-002'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface RecordHistoryTimelineProps {
   events: TimelineEventWire[]
@@ -58,14 +59,13 @@ export function RecordHistoryTimeline({
       className="space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold">
-            {t('projects.recordHistory.title')}
-          </h2>
-          <p className="text-xs text-fg-muted">
-            {t('projects.recordHistory.description')}
-          </p>
-        </div>
+        <SectionHeading
+          level="group"
+          className="min-w-0"
+          description={t('projects.recordHistory.description')}
+        >
+          {t('projects.recordHistory.title')}
+        </SectionHeading>
         {onRefresh ? (
           <Button
             variant="secondary"
@@ -87,7 +87,7 @@ export function RecordHistoryTimeline({
         retry={onRefresh ? { onClick: onRefresh, busy: refreshing } : undefined}
       />
       {revisionId ? (
-        <p className="font-mono text-xs text-fg-muted">
+        <p className="font-mono text-caption text-fg-muted">
           {t('projects.recordHistory.revision', {
             id: revisionId.slice(0, 12),
           })}

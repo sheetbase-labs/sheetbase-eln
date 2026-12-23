@@ -9,6 +9,8 @@ import { validateCompatRange } from './compat'
 import { DATA_POINT_PARSERS, isDataPoint } from './data-points'
 import { parsePythonDeclaration } from './runtime-config'
 import type { PluginPythonDeclaration } from './runtime-config'
+import { parseRemoteDeclaration } from './remote-config'
+import type { PluginRemoteDeclaration } from './remote-config'
 import {
   EXTENSION_RUNNER_POINTS,
   isRecord,
@@ -95,6 +97,8 @@ export interface ExtensionManifest {
   contributions: ExtensionContributions
 
   python?: PluginPythonDeclaration
+
+  remote?: PluginRemoteDeclaration
 }
 
 export class ExtensionManifestError extends Error {
@@ -423,6 +427,22 @@ function readExtensionManifest(input: ExtensionValue) {
       : parsePythonDeclaration(input.python)
 
   if (python) errors.push(...python.errors)
+
+  const remote =
+    input.remote === undefined
+      ? undefined
+      : parseRemoteDeclaration(input.remote)
+
+  if (remote) errors.push(...remote.errors)
+
+  if (
+    remote &&
+    python &&
+    (python.value.requirements.length > 0 || python.value.network.length > 0)
+  )
+    errors.push(
+      'a plugin runs at its own address or in the sandbox: remote cannot go with python packages or hosts',
+    )
   const capabilities = checkCapabilities(input.capabilities, errors)
   const scopes = checkScopes(input.scopes, errors)
   const contributions: ExtensionContributions = {}
@@ -602,6 +622,8 @@ function readExtensionManifest(input: ExtensionValue) {
   if (author.data !== undefined) value.author = author.data
 
   if (python?.value !== undefined) value.python = python.value
+
+  if (remote?.value !== undefined) value.remote = remote.value
 
   return { value, errors }
 }

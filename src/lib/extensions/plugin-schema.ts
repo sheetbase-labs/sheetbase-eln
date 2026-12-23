@@ -42,7 +42,7 @@ const run: Schema = {
   type: 'string',
   pattern: source(EXTENSION_ENTRY_RE),
   description:
-    'A Python function in python/, written module:function, such as ops:viability.',
+    'A function written module:function, such as ops:viability: a Python function in python/, or, when the plugin has a remote address, the name your address is asked to run.',
 }
 
 const uiEntry: Schema = {
@@ -627,6 +627,21 @@ export function buildPluginJsonSchema(): Schema {
             type: 'array',
             items: { type: 'string' },
             description: 'Hosts the Python may reach, exact or *.example.org.',
+          },
+        },
+      },
+      remote: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['url'],
+        description:
+          'Run the plugin at an address you host, in any language, instead of in the Python sandbox. An administrator approves the address when the plugin is installed. Sheetbase signs every request. A plugin has python/ or remote, not both.',
+        properties: {
+          url: {
+            type: 'string',
+            maxLength: 500,
+            description:
+              'Where your service answers, such as https://tools.example.org/sheetbase. https:// on the internet; http:// only on a private network (an administrator has to allow a private address).',
           },
         },
       },

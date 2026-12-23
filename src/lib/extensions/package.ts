@@ -9,6 +9,7 @@ import { EXTENSION_ENTRY_RE, EXTENSION_SWITCH_POINTS, isRecord } from './points'
 import { PLUGIN_UI_ENTRY_RE } from './hooks'
 import { pluginLimit } from './limits'
 import { parsePythonDeclaration } from './runtime-config'
+import { parseRemoteDeclaration } from './remote-config'
 
 const MIB = 1024 * 1024
 
@@ -43,6 +44,7 @@ const TOP_LEVEL = [
   'examples',
   '$schema',
   'python',
+  'remote',
 ]
 
 const PROVIDES: readonly string[] = EXTENSION_SWITCH_POINTS
@@ -187,8 +189,19 @@ function entryExists(
   files: Record<string, string | undefined>,
   where: string,
   errors: string[],
+  remote = false,
 ) {
   const parsed = z.string().safeParse(run)
+
+  if (remote) {
+    if (!parsed.success || !EXTENSION_ENTRY_RE.test(parsed.data))
+      errors.push(
+        `${where} run must look like module:function, such as ops:viability (your address receives it as the name to run)`,
+      )
+
+    return
+  }
+
   const match = parsed.success ? EXTENSION_ENTRY_RE.exec(parsed.data) : null
 
   if (!match) {
@@ -322,6 +335,15 @@ export function buildPluginPackage(
       else scopes.push(p)
     }
 
+  const remoteDeclaration = parseRemoteDeclaration(raw.remote)
+  errors.push(...remoteDeclaration.errors)
+  const remote = raw.remote !== undefined
+
+  if (remote && Object.keys(files).some((path) => path.startsWith('python/')))
+    errors.push(
+      'a plugin with a remote address keeps its code at that address: remove the python/ folder',
+    )
+
   const provides = raw.provides
 
   const contributions: Record<string, PackageInputValue> = {}
@@ -357,16 +379,16 @@ export function buildPluginPackage(
           }`
 
           if (!HOOK_POINTS.includes(point)) {
-            entryExists(entry.run, files, where, errors)
+            entryExists(entry.run, files, where, errors, remote)
 
             if (
               point === 'connectors' ||
               point === 'publishers' ||
               (point === 'notification-channels' && entry.parse !== undefined)
             )
-              entryExists(entry.parse, files, `${where} parse`, errors)
+              entryExists(entry.parse, files, `${where} parse`, errors, remote)
             else if (point === 'barcode-formats' && entry.parse !== undefined)
-              entryExists(entry.parse, files, `${where} parse`, errors)
+              entryExists(entry.parse, files, `${where} parse`, errors, remote)
           } else {
             const { python, ui: bundles } = pointers(entry)
 
@@ -378,7 +400,8 @@ export function buildPluginPackage(
             )
               errors.push(`${where} needs a Python function to run`)
 
-            for (const run of python) entryExists(run, files, where, errors)
+            for (const run of python)
+              entryExists(run, files, where, errors, remote)
 
             for (const bundle of bundles) {
               const parsedBundle = z
@@ -464,6 +487,7 @@ export function buildPluginPackage(
     Pick<PackageInputObject, 'compatibleWith' | 'author'>
   > & {
     python?: typeof python.value
+    remote?: typeof remoteDeclaration.value
   } = {}
 
   if (raw.compatibleWith !== undefined)
@@ -472,6 +496,9 @@ export function buildPluginPackage(
   if (raw.author !== undefined) optional.author = raw.author
 
   if (raw.python !== undefined) optional.python = python.value
+
+  if (remoteDeclaration.value !== undefined)
+    optional.remote = remoteDeclaration.value
 
   Object.assign(manifest, optional)
 

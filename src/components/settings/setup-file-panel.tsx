@@ -36,6 +36,7 @@ import type {
   SetupResultItem,
 } from '#/lib/setup-file'
 import type { JsonObject } from '#/lib/workspace-admin'
+import { SectionHeading } from '#/components/ui/section-heading'
 import { t } from '#/copy'
 
 const defaultClient = createDataClient()
@@ -517,9 +518,9 @@ function ResultTable({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-body font-medium text-fg">
+      <SectionHeading as="h3" level="small">
         {t('settings.setupFile.resultTitle')}
-      </h3>
+      </SectionHeading>
       <TableBox>
         <RegistryGrid
           label={t('settings.setupFile.resultTitle')}

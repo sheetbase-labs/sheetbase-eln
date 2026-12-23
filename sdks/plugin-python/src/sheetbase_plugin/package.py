@@ -62,7 +62,7 @@ RECORD_HOOK_WHEN = ("created", "edited", "uploaded", "status-changed")
 MAX_LIST_ITEMS = 10
 TOP_LEVEL = (
     "id", "name", "version", "description", "author", "compatibleWith",
-    "permissions", "provides", "examples", "python",
+    "permissions", "provides", "examples", "python", "$schema",
 )
 
 _NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"

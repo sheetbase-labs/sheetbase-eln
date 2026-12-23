@@ -13,6 +13,7 @@ import { t } from '#/copy'
 
 import { ANALYSIS_MODES, kindLabel } from './-analysis-list-model'
 import type { AnalysisEmptyCopy, AnalysisRow } from './-analysis-list-model'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 type GridSelection = React.ComponentProps<
   typeof RegistryGrid<AnalysisRow>
@@ -183,9 +184,9 @@ export function AnalysisInspector({
         </Button>
       </div>
       <div className="flex flex-col gap-2">
-        <h3 className="text-label font-medium text-fg-muted">
+        <SectionHeading as="h3" level="small" className="text-fg-muted">
           {t('data.analysisList.source')}
-        </h3>
+        </SectionHeading>
         <span className="text-body">{datasetName(selected.datasetId)}</span>
       </div>
       <Muted>{t('data.analysisList.eachSaveAddsVersion')}</Muted>

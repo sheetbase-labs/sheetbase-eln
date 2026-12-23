@@ -398,10 +398,7 @@ function AnalysisInspector({
   onRemove: (() => void) | null
 }) {
   return (
-    <Inspector
-      aria-label={t('data.analysisPage.ariaAnalysisDetails')}
-      className="w-[320px]"
-    >
+    <Inspector aria-label={t('data.analysisPage.ariaAnalysisDetails')}>
       <ChartSettings
         charts={charts}
         selected={Math.min(selected, charts.length - 1)}

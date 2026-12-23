@@ -38,6 +38,10 @@ import {
   studioModeSchema,
 } from './-analysis-studio-modes'
 import type { StudioMode } from './-analysis-studio-modes'
+import { Card } from '#/components/ui/card'
+import { Notice } from '#/components/ui/alert'
+import { Toolbar } from '#/components/ui/toolbar'
+import { PageHeader } from '#/components/ui/layout'
 
 interface AnalysisStudioHeaderProps {
   datasets: CanonicalDatasetWire[]
@@ -60,57 +64,52 @@ export function AnalysisStudioHeader({
   const id = useId()
 
   return (
-    <header
-      className="flex flex-wrap items-center justify-between gap-3"
-      aria-labelledby={`${id}-title`}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <h1 id={`${id}-title`} className="text-title">
-          {t('data.analysisStudio.analysisStudio')}
-        </h1>
-        {returnTo ? (
-          <Link
-            to={returnTo}
-            className={buttonVariants({ size: 'sm', variant: 'quiet' })}
-          >
-            {returnLabel(returnTo)}
-          </Link>
-        ) : null}
-      </div>
-      <div className="flex items-center gap-2">
-        {error ? (
-          <Badge variant="del">
-            {t('data.analysisStudio.couldLoadDatasets')}
-          </Badge>
-        ) : loading ? (
-          <Skeleton className="h-7 w-48" />
-        ) : datasets.length === 0 ? (
-          <Badge variant="kind">{t('data.analysisStudio.noDatasets')}</Badge>
-        ) : (
-          <div className="flex items-center gap-2">
-            <label className="sr-only" htmlFor={`${id}-source`}>
-              {t('data.analysisStudio.dataSource')}
-            </label>
-            <PickerSelect
-              noun="dataset"
-              id={`${id}-source`}
-              aria-label={t('data.analysisStudio.ariaSelectDataSource')}
-              value={selectedDatasetId ?? ''}
-              onChange={(next) => onSelect(next)}
-              size="sm"
-              className="w-64 bg-surface"
-              options={datasets.map((d) =>
-                datasetOption({
-                  id: d.id,
-                  name: d.name,
-                  model: d.dataset_schema?.slug,
-                }),
-              )}
-            />
-          </div>
-        )}
-      </div>
-    </header>
+    <PageHeader
+      title={t('data.analysisStudio.analysisStudio')}
+      actions={
+        <>
+          {returnTo ? (
+            <Link
+              to={returnTo}
+              className={buttonVariants({ size: 'sm', variant: 'quiet' })}
+            >
+              {returnLabel(returnTo)}
+            </Link>
+          ) : null}
+          {error ? (
+            <Badge variant="del">
+              {t('data.analysisStudio.couldLoadDatasets')}
+            </Badge>
+          ) : loading ? (
+            <Skeleton className="h-7 w-48" />
+          ) : datasets.length === 0 ? (
+            <Badge variant="kind">{t('data.analysisStudio.noDatasets')}</Badge>
+          ) : (
+            <>
+              <label className="sr-only" htmlFor={`${id}-source`}>
+                {t('data.analysisStudio.dataSource')}
+              </label>
+              <PickerSelect
+                noun="dataset"
+                id={`${id}-source`}
+                aria-label={t('data.analysisStudio.ariaSelectDataSource')}
+                value={selectedDatasetId ?? ''}
+                onChange={(next) => onSelect(next)}
+                size="sm"
+                className="w-64 bg-surface max-md:w-48"
+                options={datasets.map((d) =>
+                  datasetOption({
+                    id: d.id,
+                    name: d.name,
+                    model: d.dataset_schema?.slug,
+                  }),
+                )}
+              />
+            </>
+          )}
+        </>
+      }
+    />
   )
 }
 
@@ -123,17 +122,17 @@ export function EmptyAnalysisState({
 }) {
   if (error) {
     return (
-      <div
-        role="alert"
-        className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-danger-border bg-danger-wash p-8 text-center text-sm text-danger-text"
-      >
+      <Notice tone="bad">
         {t('data.analysisStudio.couldLoadDatasetsCheck')}
-      </div>
+      </Notice>
     )
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg border bg-surface p-10 text-center">
+    <Card
+      padding="none"
+      className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center"
+    >
       {loading ? (
         <Skeleton className="h-8 w-48" />
       ) : (
@@ -144,7 +143,7 @@ export function EmptyAnalysisState({
             className="text-fg-muted"
             aria-hidden="true"
           />
-          <p className="max-w-md text-sm text-fg-muted">
+          <p className="max-w-md text-prose text-fg-muted">
             {t('data.analysisStudio.createDatasetFirstThen')}
           </p>
           <Button
@@ -157,7 +156,7 @@ export function EmptyAnalysisState({
           </Button>
         </>
       )}
-    </div>
+    </Card>
   )
 }
 
@@ -176,7 +175,7 @@ export function AnalysisStudioDirtyActions({
       role="group"
       aria-label={t('data.analysisStudio.unsavedChanges')}
     >
-      <span className="text-xs text-fg-muted">
+      <span className="text-caption text-fg-muted">
         {t('data.analysisStudio.unsavedChanges')}
       </span>
       <Button
@@ -276,7 +275,7 @@ export function AnalysisStudioToolbar({
   onToggleConfig: () => void
 }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5">
+    <div className="shrink-0">
       <AnalysisStudioHeader
         datasets={datasets}
         loading={loading}
@@ -285,49 +284,51 @@ export function AnalysisStudioToolbar({
         onSelect={onSelectDataset}
         returnTo={returnTo}
       />
-      <Tabs
-        mode="state"
-        variant="segment"
-        label={t('data.analysisStudio.studioMode')}
-        value={mode}
-        onValueChange={(next) => {
-          const decoded = studioModeSchema.safeParse(next)
+      <Toolbar className="gap-2 max-md:flex-wrap">
+        <Tabs
+          mode="state"
+          variant="segment"
+          label={t('data.analysisStudio.studioMode')}
+          value={mode}
+          onValueChange={(next) => {
+            const decoded = studioModeSchema.safeParse(next)
 
-          if (decoded.success) onModeChange(decoded.data)
-        }}
-        items={STUDIO_MODES.map((value) => ({
-          key: value,
-          label: STUDIO_MODE_LABEL[value],
-        }))}
-      />
-      {hasInspector ? (
-        <Button
-          data-local-inspector-trigger
-          type="button"
-          size="sm"
-          icon="info"
-          className="xl:hidden"
-          aria-haspopup="dialog"
-          aria-expanded={inspectorOpen}
-          onClick={onOpenInspector}
-        >
-          {t('data.analysisStudio.chartSettings')}
-        </Button>
-      ) : null}
-      {chartDirty ? (
-        <AnalysisStudioDirtyActions
-          saving={saving}
-          onDiscard={onDiscard}
-          onSave={onSave}
+            if (decoded.success) onModeChange(decoded.data)
+          }}
+          items={STUDIO_MODES.map((value) => ({
+            key: value,
+            label: STUDIO_MODE_LABEL[value],
+          }))}
         />
-      ) : null}
-      {mode === 'chart' && selectedSource && spec ? (
-        <AnalysisStudioEncodingToggle
-          open={configOpen}
-          chartConfigId={chartConfigId}
-          onToggle={onToggleConfig}
-        />
-      ) : null}
+        {hasInspector ? (
+          <Button
+            data-local-inspector-trigger
+            type="button"
+            size="sm"
+            icon="info"
+            className="xl:hidden"
+            aria-haspopup="dialog"
+            aria-expanded={inspectorOpen}
+            onClick={onOpenInspector}
+          >
+            {t('data.analysisStudio.chartSettings')}
+          </Button>
+        ) : null}
+        {chartDirty ? (
+          <AnalysisStudioDirtyActions
+            saving={saving}
+            onDiscard={onDiscard}
+            onSave={onSave}
+          />
+        ) : null}
+        {mode === 'chart' && selectedSource && spec ? (
+          <AnalysisStudioEncodingToggle
+            open={configOpen}
+            chartConfigId={chartConfigId}
+            onToggle={onToggleConfig}
+          />
+        ) : null}
+      </Toolbar>
     </div>
   )
 }

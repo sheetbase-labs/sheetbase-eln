@@ -636,7 +636,8 @@ describe('AnalysisStudioHeader reflows at 400 % zoom (QA4-zoom-studio)', () => {
 
     const header = screen.getByText('Analysis Studio').closest('header')
     expect(header).not.toBeNull()
-    expect(header!.className).toContain('flex-wrap')
+    const actions = header!.querySelector('[data-page-actions]')
+    expect(actions!.className).toContain('flex-wrap')
     expect(header!.className).not.toContain('shrink-0')
     expect(screen.getByLabelText('Select data source')).toBeTruthy()
   })

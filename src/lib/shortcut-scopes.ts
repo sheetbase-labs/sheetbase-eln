@@ -61,6 +61,12 @@ export const PANE_SHORTCUTS: ShortcutDefinition[] = [
     keys: ['space'],
     description: 'Peek a record',
   },
+  {
+    id: 'list-tick-row',
+    scope: 'panes',
+    keys: ['shift+space'],
+    description: 'Tick the focused row in a list',
+  },
   { id: 'pane-pin', scope: 'panes', keys: ['p'], description: 'Keep on shelf' },
   {
     id: 'pane-open-beside',

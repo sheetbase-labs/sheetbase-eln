@@ -197,7 +197,13 @@ export function useRegistryTickKeys<T extends RowData>(
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== ' ' || !(event.target instanceof HTMLTableRowElement))
+      // Plain Space peeks the focused record (a workspace shortcut), so
+      // ticking from the keyboard is Shift+Space.
+      if (
+        event.key !== ' ' ||
+        !event.shiftKey ||
+        !(event.target instanceof HTMLTableRowElement)
+      )
         return
 
       const id = idOf(event.target)

@@ -1062,7 +1062,10 @@ export function useWorkspaceSession({
             stepTrail(activeTab(current.current).activeId, 'forward'),
         },
         'pane-peek': {
-          when: () => !!links.hoveredAnchor() || !!focusedRecordAnchor(),
+          // Shift+Space ticks the focused row of a list instead.
+          when: (event) =>
+            !event.shiftKey &&
+            (!!links.hoveredAnchor() || !!focusedRecordAnchor()),
           handler: () => links.peekHovered(paneLabel),
         },
         'pane-pin': {

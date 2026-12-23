@@ -1831,6 +1831,9 @@ export interface MaterialisedChart {
   transformInvalidCount?: number
   transformInvalidReasons?: string[]
 
+  /** Sentences saying how results at a limit (such as <LOD) were counted. */
+  limitNotes?: string[]
+
   bins?: { edges: number[] }
 
   heatmap?: HeatmapMatrix

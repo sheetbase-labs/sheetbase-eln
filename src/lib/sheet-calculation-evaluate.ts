@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { parseCensored } from './censored-value'
 import type { FieldDefinition } from './field-definition'
 import { parseFormula } from './formula-ir'
 import {
@@ -43,6 +44,18 @@ export function evaluateSheetCalculation(input: {
         absent.state === 'unmatched'
           ? 'A governed dependency source was unmatched.'
           : 'A calculation dependency is missing.',
+      dependencyProvenance,
+    }
+
+  const limited = input.inputs.find(({ value }) =>
+    parseCensored(z.string().safeParse(value).data),
+  )
+
+  if (limited)
+    return {
+      status: 'error',
+      errorCode: 'TYPE',
+      diagnostic: `${String(limited.value)} is a result at a limit, not a number. Enter the number to calculate with, or leave this row out.`,
       dependencyProvenance,
     }
 

@@ -3,6 +3,15 @@ import { z } from 'zod'
 
 import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
+import {
+  censoredSubstitute,
+  DEFAULT_CENSORED_POLICY,
+  limitColumnLabel,
+  limitNote,
+  limitNoteText,
+  parseCensored,
+} from './censored-value'
+import type { CensoredPolicy, LimitNote } from './censored-value'
 import { queryDatasetVersionRows } from './dataset-product'
 import type { DatasetRowInput, DatasetVersionWire } from './dataset-product'
 import { toBlock } from './notebook-data'
@@ -110,6 +119,82 @@ export interface ResolvedDataset {
   totalCount: number
 
   flags?: DatasetValueFlag[]
+
+  /** How results at a limit (such as <LOD) were counted, per column. */
+  limits?: LimitNote[]
+}
+
+/**
+ * A number column with a text column named "<label> limit" beside it holds
+ * results at a limit: the number is the limit and the text its sign. Charts and
+ * statistics count those rows under the policy and say so.
+ */
+export function applyLimitColumns(
+  dataset: ResolvedDataset,
+  policy: CensoredPolicy = DEFAULT_CENSORED_POLICY,
+): ResolvedDataset {
+  const { columns } = dataset.source
+  const pairs: Array<{ id: string; label: string; qualifierId: string }> = []
+
+  for (const column of columns) {
+    if (column.logicalType !== 'decimal' && column.logicalType !== 'integer')
+      continue
+
+    const partner = columns.find(
+      (other) =>
+        other.logicalType === 'text' &&
+        other.label === limitColumnLabel(column.label),
+    )
+
+    if (partner)
+      pairs.push({
+        id: column.id,
+        label: column.label,
+        qualifierId: partner.id,
+      })
+  }
+
+  if (pairs.length === 0) return dataset
+  const limits: LimitNote[] = []
+  const counted = new Map<string, number>()
+
+  const rows = dataset.rows.map((row) => {
+    const next = { ...row }
+
+    for (const pair of pairs) {
+      const sign = parseCensored(
+        `${String(row[pair.qualifierId] ?? '')}${String(row[pair.id] ?? '')}`,
+      )
+
+      if (sign === null) continue
+      next[pair.id] = censoredSubstitute(sign, policy)
+      counted.set(pair.id, (counted.get(pair.id) ?? 0) + 1)
+    }
+
+    return next
+  })
+
+  for (const pair of pairs) {
+    const censored = counted.get(pair.id) ?? 0
+
+    if (censored === 0) continue
+
+    const total = rows.filter(
+      (row) => row[pair.id] !== null && row[pair.id] !== undefined,
+    ).length
+
+    limits.push(
+      limitNote(
+        pair.label,
+        censored,
+        Math.max(total, censored),
+        policy,
+        pair.id,
+      ),
+    )
+  }
+
+  return { ...dataset, rows, limits: [...(dataset.limits ?? []), ...limits] }
 }
 
 export async function fetchCanonicalDataset(
@@ -296,10 +381,20 @@ async function resolveSheetRef(
     truncated: sheet.rows.length > SCI_ANALYSIS_ROW_LIMIT,
     totalCount: sheet.rows.length,
     flags: [],
+    limits: sheet.limits,
   }
 }
 
 export async function resolveDatasetRef(
+  client: DataClient,
+  ref: DatasetRef,
+): Promise<ResolvedDataset | null> {
+  const resolved = await resolveDatasetRefRaw(client, ref)
+
+  return resolved ? applyLimitColumns(resolved) : null
+}
+
+async function resolveDatasetRefRaw(
   client: DataClient,
   ref: DatasetRef,
 ): Promise<ResolvedDataset | null> {
@@ -415,7 +510,14 @@ export function materialiseLiveChart(
     chartUsedFieldIds(spec),
   )
 
-  return materialiseChart(spec, dataset.source.columns, rows)
+  const chart = materialiseChart(spec, dataset.source.columns, rows)
+  const used = new Set(chartUsedFieldIds(spec))
+
+  const limitNotes = (dataset.limits ?? [])
+    .filter((note) => note.fieldId !== undefined && used.has(note.fieldId))
+    .map(limitNoteText)
+
+  return limitNotes.length > 0 ? { ...chart, limitNotes } : chart
 }
 
 export function materialiseFrozenChart(frozen: FrozenChart): MaterialisedChart {

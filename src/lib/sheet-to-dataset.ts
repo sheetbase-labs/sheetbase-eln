@@ -6,6 +6,11 @@ import type { StructureFieldInput } from './import/data'
 import { columnKeyFromName, INFERRED_TYPES } from './import-infer'
 import type { InferredType } from './import-infer'
 import { numberFromText, numericTextFieldIds } from './chart-sheet-source'
+import {
+  limitColumnLabel,
+  parseCensored,
+  splitForColumns,
+} from './censored-value'
 import type { SheetInstance } from './sheet-instance-data'
 
 const UUID =
@@ -24,11 +29,13 @@ export function sheetDatasetFields(
   const taken = new Set<string>()
   const numeric = numericTextFieldIds(instance)
 
-  return instance.state.localFields.map((field) => {
+  const limited = limitedFieldIds(instance)
+
+  return instance.state.localFields.flatMap((field) => {
     const key = columnKeyFromName(field.label, taken)
     taken.add(key)
 
-    return {
+    const own: StructureFieldInput = {
       fieldId: field.fieldId,
       key,
       label: field.label,
@@ -37,7 +44,50 @@ export function sheetDatasetFields(
         : inferredType(field.logicalType),
       unit: null,
     }
+
+    if (!limited.has(field.fieldId)) return [own]
+    const label = limitColumnLabel(field.label)
+    const companionKey = columnKeyFromName(label, taken)
+    taken.add(companionKey)
+
+    return [
+      own,
+      {
+        fieldId: limitFieldId(field.fieldId),
+        key: companionKey,
+        label,
+        logicalType: 'text',
+        unit: null,
+      },
+    ]
   })
+}
+
+/** The id of the text column that carries the sign for a number column. */
+function limitFieldId(fieldId: string): string {
+  const tail = fieldId.slice(-4)
+
+  const bump = ((Number.parseInt(tail, 16) + 1) % 0x10000)
+    .toString(16)
+    .padStart(4, '0')
+
+  return `${fieldId.slice(0, -4)}${bump}`
+}
+
+/** Number columns that hold at least one result at a limit. */
+function limitedFieldIds(instance: SheetInstance): Set<string> {
+  const numeric = numericTextFieldIds(instance)
+  const found = new Set<string>()
+
+  for (const cells of Object.values(instance.state.localValues))
+    for (const [fieldId, value] of Object.entries(cells)) {
+      const cell = Array.isArray(value) ? (value.at(0) ?? null) : value
+
+      if (numeric.has(fieldId) && parseCensored(cell) !== null)
+        found.add(fieldId)
+    }
+
+  return found
 }
 
 /** One dataset row per sheet row; cells of a column the type can't hold stay as text. */
@@ -46,6 +96,7 @@ export function sheetDatasetRows(
   fields: readonly StructureFieldInput[],
 ): DatasetCommitRow[] {
   const types = new Map(fields.map((f) => [f.fieldId, f.logicalType]))
+  const limited = limitedFieldIds(instance)
 
   return Object.entries(instance.state.localValues).map(([rowKey, cells]) => {
     const values: DatasetRowValues = {}
@@ -54,6 +105,19 @@ export function sheetDatasetRows(
       const type = types.get(fieldId)
 
       if (type === undefined || value === null) continue
+
+      if (limited.has(fieldId)) {
+        const { value: number, qualifier } = splitForColumns(
+          String(Array.isArray(value) ? value.at(0) : value),
+        )
+
+        const parsed = Number(number)
+
+        if (number !== '' && Number.isFinite(parsed)) values[fieldId] = parsed
+
+        if (qualifier !== '') values[limitFieldId(fieldId)] = qualifier
+        continue
+      }
 
       values[fieldId] =
         type === 'text'

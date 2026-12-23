@@ -58,12 +58,10 @@ const promptFieldSchema = z
     required: z.boolean().catch(false),
     options: stringListSchema,
   })
-  .transform(
-    (field): PromptField => ({
-      ...field,
-      label: field.label ?? field.key,
-    }),
-  )
+  .transform((field): PromptField => ({
+    ...field,
+    label: field.label ?? field.key,
+  }))
 
 const proposalSchema = z
   .object({
@@ -393,7 +391,9 @@ export function RunPromptPanel({
     >
       <h2 className="font-sans text-label font-semibold">{title}</h2>
       {schema.description ? (
-        <p className="m-0 text-body text-fg-muted">{schema.description}</p>
+        <p className="m-0 text-body text-fg-muted">
+          {schema.description}
+        </p>
       ) : null}
 
       <ProposalTable schema={schema} />

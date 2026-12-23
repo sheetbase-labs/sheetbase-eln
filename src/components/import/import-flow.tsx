@@ -2442,18 +2442,16 @@ function ReviewRowsGrid({ review }: { review: ImportReviewResponse }) {
       },
       ...review.columns
         .filter((column) => column.fieldId)
-        .map(
-          (column): RegistryColumn<ReviewRow> => ({
-            id: `source:${column.source}`,
-            header: column.source,
-            accessorFn: (row) => row.values[column.source] ?? '',
-            cell: ({ row }) => (
-              <span className="mono">
-                {row.original.values[column.source] ?? '—'}
-              </span>
-            ),
-          }),
-        ),
+        .map((column): RegistryColumn<ReviewRow> => ({
+          id: `source:${column.source}`,
+          header: column.source,
+          accessorFn: (row) => row.values[column.source] ?? '',
+          cell: ({ row }) => (
+            <span className="mono">
+              {row.original.values[column.source] ?? '—'}
+            </span>
+          ),
+        })),
       {
         id: 'outcome',
         header: t('data.importFlow.outcome'),

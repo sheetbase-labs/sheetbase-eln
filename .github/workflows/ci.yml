@@ -277,6 +277,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/install
       - uses: ./.github/actions/services
+        with:
+          python: 'true'
       # tests/api/python-sdk.test.ts runs the Python SDK against the local API.
       - uses: astral-sh/setup-uv@v6
       # Files run four at a time: each copies one migrated template into a

@@ -1046,6 +1046,8 @@ def starter_files(kind, folder, plugin_ui=None, schema=None):
     if more_files:
         tool = _relative(plugin_ui, os.path.join(folder, "ui-src")) or "../../plugin-ui"
         files["ui-src/tsconfig.json"] = json.dumps(_TSCONFIG, indent=2) + "\n"
+        # Copy the build tool instead of linking it, so its own packages (esbuild) install too.
+        files["ui-src/.npmrc"] = "install-links=true\n"
         files["ui-src/package.json"] = (
             json.dumps(
                 {

@@ -384,6 +384,12 @@ agents is there for plugins the moment it exists; there is no separate list.
   in plugin.json."). The plugin reference in the developer kit
   (Settings > Workspace > Plugins) lists the scope for every tool and lab action,
   written from your Sheetbase's own tools.
+- A tool answers with its JSON. A tool that lists things answers `{"result": [...]}`:
+  `sheetbase.search` gives one row per match, with `record_id`, `kind`, `identifier`,
+  `title`, `status`, `project_id`, `rank` and `deep_link`. It takes `query` and an
+  optional `limit` and has no filter for the kind, so keep the rows you want yourself
+  (`row.kind == "experiment"`). In Python, `host_call("sheetbase.search", {"query": "…"})`
+  returns the same object.
 - The manifest's `permissions` must include the scope the tool needs (for lab
   actions, `lab:read` or `lab:write`). The administrator sees them when the
   plugin is added.
@@ -536,6 +542,15 @@ A function is handed `{when, timing, record, previous, changed, changes, file}`:
 the record as it will be (before) or is (after), the record as it was, the names
 of the fields that changed and, for an upload, the file's name, type, size and
 (if asked for) content.
+
+`record` is `{id, identifier, kind, title, status, tags, properties, custom_fields,
+project_id}`. `kind` is the key of the record type (such as `experiment`; `kinds`
+filters on it), `identifier` is its ID as people see it, `properties` holds the
+built-in fields and `custom_fields` the fields a lab added to that type, each under
+its own key. `id` is `null` on a first save. Only things stored as records run these
+hooks: a physical sample or a storage place is not one. To check where a sample goes,
+use a `storage-rules` item; to react to a release, an `event-hooks` item for
+`sample.released`.
 
 **Before a save**, a hook answers with any of:
 

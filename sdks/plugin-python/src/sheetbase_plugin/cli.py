@@ -321,6 +321,11 @@ def cmd_pack(args):
     with open(out, "wb") as handle:
         handle.write(data)
     print(f"✓ {out} ({len(data)} bytes). Upload it in Settings › Plugins.")
+    _, failed, lines = run_examples(files, args.folder)
+    if failed:
+        print(f"! {failed} example(s) in plugin.json fail, so this plugin may not do what you expect:")
+        print("\n".join(line for line in lines if "✗" in line))
+        print("  Run: sheetbase-plugin test " + args.folder)
     return 0
 
 

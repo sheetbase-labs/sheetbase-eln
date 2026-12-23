@@ -51,3 +51,21 @@ def test_each_starter_runs_its_example_and_covers_itself(point, tmp_path, capsys
     out = capsys.readouterr().out
     assert "1 passed, 0 failed" in out
     assert "no example runs" not in out
+
+
+def test_pack_warns_when_an_example_fails(tmp_path, capsys):
+    target = tmp_path / "calc"
+    assert cli.main(["init", str(target), "--kind", "calculator"]) == 0
+    manifest = target / "plugin.json"
+    manifest.write_text(manifest.read_text().replace("5.0", "6.0"))
+    capsys.readouterr()
+    assert cli.main(["pack", str(target), "-o", str(tmp_path / "out.sbplugin")]) == 0
+    out = capsys.readouterr().out
+    assert "1 example(s) in plugin.json fail" in out
+    assert (tmp_path / "out.sbplugin").exists()
+
+
+def test_a_screen_starter_copies_the_build_tool_so_its_packages_install(tmp_path):
+    target = tmp_path / "w"
+    assert cli.main(["init", str(target), "--kind", "widget"]) == 0
+    assert (target / "ui-src" / ".npmrc").read_text().strip() == "install-links=true"

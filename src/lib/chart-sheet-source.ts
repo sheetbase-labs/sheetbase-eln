@@ -19,6 +19,9 @@ import {
 import type { SheetInstance } from './sheet-instance-data'
 import type { SheetLocalValue } from './sheet-instance'
 
+/** The part of a sheet a chart reads: its state, live or frozen. */
+export type SheetState = Pick<SheetInstance, 'state'>
+
 /** A notebook sheet offered to the chart block beside datasets. */
 export interface ChartSheetSource {
   sheetInstanceId: string
@@ -81,7 +84,7 @@ function isBlankCell(value: SheetLocalValue) {
  * Pasted columns are stored as text. A text column whose every filled cell reads as a
  * number is plotted, and saved to a dataset, as a number.
  */
-export function numericTextFieldIds(instance: SheetInstance): Set<string> {
+export function numericTextFieldIds(instance: SheetState): Set<string> {
   const candidates = new Map<string, boolean>()
 
   for (const field of instance.state.localFields)
@@ -102,7 +105,7 @@ export function numericTextFieldIds(instance: SheetInstance): Set<string> {
  * Every column that holds numbers: those typed as a number, and text columns whose
  * filled cells all read as numbers. Either may hold results at a limit.
  */
-export function numberFieldIds(instance: SheetInstance): Set<string> {
+export function numberFieldIds(instance: SheetState): Set<string> {
   const ids = numericTextFieldIds(instance)
 
   for (const field of instance.state.localFields)
@@ -113,7 +116,7 @@ export function numberFieldIds(instance: SheetInstance): Set<string> {
 }
 
 /** Columns a chart can use: the sheet's own columns, in display order. */
-export function sheetChartColumns(instance: SheetInstance): ChartColumn[] {
+export function sheetChartColumns(instance: SheetState): ChartColumn[] {
   const numeric = numericTextFieldIds(instance)
 
   const order = new Map(
@@ -136,7 +139,7 @@ export function sheetChartColumns(instance: SheetInstance): ChartColumn[] {
 
 /** One chart row per sheet row; first value wins for multi-value cells. */
 export function sheetChartRows(
-  instance: SheetInstance,
+  instance: SheetState,
   policy: CensoredPolicy = DEFAULT_CENSORED_POLICY,
 ): ChartRow[] {
   const numeric = numberFieldIds(instance)
@@ -169,7 +172,7 @@ function numberWithLimit(
 
 /** Per column, how many results sit at a limit. */
 export function sheetLimitNotes(
-  instance: SheetInstance,
+  instance: SheetState,
   policy: CensoredPolicy = DEFAULT_CENSORED_POLICY,
 ): LimitNote[] {
   const numeric = numberFieldIds(instance)

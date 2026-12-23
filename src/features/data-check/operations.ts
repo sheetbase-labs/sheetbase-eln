@@ -20,14 +20,14 @@ const CHECK = () =>
   note(
     'p_check',
     'text',
-    'Which check: `unit_in_name` (a unit written only in a number field’s name) or `no_description` (a field that never says what it means).',
+    'Which check: `unit_in_name` (a unit written only in a number field’s name) `no_description` (a field that never says what it means) or `text_should_link` (a text field named after a record type, such as `Sample`).',
   )
 
 const FIELD = () =>
   note(
     'p_subject_id',
     'uuid',
-    'The record field the finding is about: its `subject_id` in the report, or its id in `record_field_definitions`.',
+    'The field or dataset column the finding is about: its `subject_id` in the report.',
   )
 
 export const DATA_CHECK_OPERATIONS = defineOperations([
@@ -36,7 +36,7 @@ export const DATA_CHECK_OPERATIONS = defineOperations([
     label: 'Check the lab’s setup for good data',
     summary: 'What a lab could set up better in its record fields',
     description:
-      'Looks at every record field in use and lists what could be better for the data: a unit that sits only in a number field’s name (`IC50 (nM)`), and a field that never says what it means. Each finding names its field and record type, says what is wrong in a line, and carries a `suggestion` (the unit, or a starting description) that the matching fix would write. A finding whose fix already waits in a draft version of its record type has `draft_version` set; one someone dismissed has `dismissed: true`. `open` counts the findings still to look at, `in_draft` those waiting for a draft to be published, `dismissed` the dismissed ones, and `summary` the fields checked, how many numbers have a unit and how many fields have a description. Changes nothing.',
+      'Looks at every record field and dataset column in use and lists what could be better for the data: a unit that sits only in a number field’s name (`IC50 (nM)`), a field that never says what it means, and a text field named after a record type that could be a link. Each finding names its field and record type, says what is wrong in a line, and carries a `suggestion` (the unit, a starting description, or the record type to link to) that the matching fix would write. `subject_kind` says whether it is a `model_field` or a `dataset_column`. A finding whose fix already waits in a draft version of its record type has `draft_version` set; one someone dismissed has `dismissed: true`. `open` counts the findings still to look at, `in_draft` those waiting for a draft to be published, `dismissed` the dismissed ones, and `summary` the fields checked, how many numbers have a unit and how many fields have a description. Changes nothing.',
     kind: 'read',
     scope: 'lab:read',
     inputs: [],
@@ -54,7 +54,7 @@ export const DATA_CHECK_OPERATIONS = defineOperations([
     label: 'Fix a finding of the data check',
     summary: 'Fix one finding: set a unit or a description',
     description:
-      'Fixes one finding. `unit_in_name` sets the field’s unit (`p_value` or, if left out, the unit written in its name); `no_description` sets its description to `p_value`. It only fills in what is empty: a unit or description someone wrote is never replaced, and no stored value changes. A built-in kind such as a sample changes at once. A record type the lab made changes only in a draft version (`model_version` says which), because publishing a version is a review step that is never skipped; publish it from the record type’s page. Returns the fix with the `before` and `after`; give its `id` to `undo_data_check_fix` to put it back. Needs to edit the schema. Sends `data_check.fixed`.',
+      'Fixes one finding. `unit_in_name` sets the field’s unit (`p_value` or, if left out, the unit written in its name); `no_description` sets its description to `p_value`; `text_should_link` adds a link field beside the text field, to the record type in `p_value` or the one in its name, and leaves the text and its values alone. It only fills in what is empty: a unit or description someone wrote is never replaced, and no stored value changes. A built-in kind such as a sample changes at once. A record type the lab made, or a dataset schema, changes only in a draft version (`model_version` says which), because publishing a version is a review step that is never skipped; publish it from the record type’s page. Returns the fix with the `before` and `after`; give its `id` to `undo_data_check_fix` to put it back. Needs to edit the schema. Sends `data_check.fixed`.',
     kind: 'write',
     scope: 'schema:write',
     inputs: [
@@ -63,7 +63,7 @@ export const DATA_CHECK_OPERATIONS = defineOperations([
       note(
         'p_value',
         'text',
-        'The unit to set, or the description to write. Optional for `unit_in_name`, required for `no_description`.',
+        'The unit to set, or the description to write. Optional for `unit_in_name` and `text_should_link`, required for `no_description`.',
         false,
       ),
     ],

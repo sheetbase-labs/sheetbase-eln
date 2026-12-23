@@ -1,11 +1,14 @@
+import { z } from 'zod'
+
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
-import { likeValue, toolDef } from '#/lib/assistant-lab-tools.server'
+import { toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { AssistantProposal } from '#/lib/assistant-proposals'
-import { parse, pick } from '#/lib/assistant-upkeep.server'
-import type { Lookup } from '#/lib/assistant-upkeep.server'
+import { parse } from '#/lib/assistant-upkeep.server'
 import type { DataClient } from '#/lib/data-client'
-import { dataCheckReportSchema, unitSymbol } from '#/lib/data-check'
+import type { JsonValue } from '#/lib/workspace-admin'
+import { dataCheckReportSchema } from '#/lib/data-check'
+import type { DataCheckRecentFix } from '#/lib/data-check'
 
 import {
   DATA_CHECK_PROPOSE_TOOL_NAMES,
@@ -30,19 +33,6 @@ const NOTE =
   'The person sees a card and presses a button to do it; nothing changes until they do.'
 
 const PAGE = '/settings/lab/data-check'
-
-interface FieldRow {
-  id: string
-  kind: string
-  label: string
-  description: string | null
-  unit: { symbol?: string } | null
-}
-
-interface ModelRow {
-  key: string
-  name: string
-}
 
 export function isDataCheckProposalTool(
   name: string,
@@ -75,50 +65,28 @@ export function dataCheckProposalDefs(): ProviderToolDef[] {
   ]
 }
 
-async function findField(
-  client: DataClient,
+function matches(
+  row: {
+    model_key: string
+    model_name: string
+    field_label: string
+    field_name?: string
+  },
   modelText: string,
   fieldText: string,
-): Promise<Lookup<{ model: ModelRow; field: FieldRow }>> {
-  const modelLike = likeValue(modelText)
+): boolean {
+  const model = modelText.trim().toLowerCase()
+  const field = fieldText.trim().toLowerCase()
 
-  const models = await client.list<ModelRow>(
-    'record_models',
-    `?or=(name.ilike.${modelLike},key.ilike.${modelLike})&select=key,name&order=name.asc&limit=6`,
+  return (
+    (row.model_key.toLowerCase() === model ||
+      row.model_name.toLowerCase() === model) &&
+    (row.field_label.toLowerCase() === field || row.field_name === field)
   )
+}
 
-  const lowerModel = modelText.trim().toLowerCase()
-
-  const model = pick(
-    models,
-    modelText,
-    'record type',
-    (row) => `${row.name} (${row.key})`,
-    (row) => row.key === lowerModel || row.name.toLowerCase() === lowerModel,
-  )
-
-  if (!model.ok) return model
-
-  const fieldLike = likeValue(fieldText)
-
-  const fields = await client.list<FieldRow>(
-    'record_field_definitions',
-    `?kind=eq.${encodeURIComponent(model.value.key)}&lifecycle=eq.active&or=(label.ilike.${fieldLike},field_name.ilike.${fieldLike})&select=id,kind,label,description,unit&order=display_order.asc&limit=6`,
-  )
-
-  const lowerField = fieldText.trim().toLowerCase()
-
-  const field = pick(
-    fields,
-    fieldText,
-    'field',
-    (row) => row.label,
-    (row) => row.label.toLowerCase() === lowerField,
-  )
-
-  return field.ok
-    ? { ok: true, value: { model: model.value, field: field.value } }
-    : field
+async function readReport(client: DataClient) {
+  return dataCheckReportSchema.parse(await client.rpc('data_check_report', {}))
 }
 
 export async function buildDataCheckProposal(
@@ -140,20 +108,12 @@ export async function buildDataCheckProposal(
       if (!parsed.ok) return { ok: false, message: parsed.message }
       const input = parsed.data
 
-      const report = dataCheckReportSchema.parse(
-        await client.rpc('data_check_report', {}),
-      )
-
-      const wantedModel = input.model.trim().toLowerCase()
-      const wantedField = input.field.trim().toLowerCase()
+      const report = await readReport(client)
 
       const candidates = report.findings.filter(
         (finding) =>
           finding.check === input.check &&
-          (finding.model_key === wantedModel ||
-            finding.model_name.toLowerCase() === wantedModel) &&
-          (finding.field_label.toLowerCase() === wantedField ||
-            finding.field_name === wantedField),
+          matches(finding, input.model, input.field),
       )
 
       const finding = candidates.at(0)
@@ -172,7 +132,7 @@ export async function buildDataCheckProposal(
 
       const target = `${finding.field_label} · ${finding.model_name}`
 
-      const where = await draftNote(client, finding.model_key)
+      const where = draftNote(finding)
 
       if (input.check === 'unit_in_name') {
         const unit = input.value?.trim() || finding.suggestion
@@ -194,6 +154,42 @@ export async function buildDataCheckProposal(
             check: 'unit_in_name',
             fieldId: finding.subject_id,
             value: unit,
+          },
+        })
+      }
+
+      if (input.check === 'text_should_link') {
+        const link = input.value?.trim() || finding.suggestion
+
+        if (!link)
+          return {
+            ok: false,
+            message: `${target} does not name a record type. Ask the person which one to link to.`,
+          }
+
+        return done({
+          title: input.title,
+          summary: input.summary,
+          target,
+          deepLink: PAGE,
+          changes: [
+            {
+              label: 'New link field',
+              before: 'None',
+              after: `${finding.field_label} link, to ${link}`,
+            },
+            {
+              label: 'Existing text',
+              before: 'Kept as it is',
+              after: 'Kept as it is',
+            },
+            ...where,
+          ],
+          action: {
+            kind: 'data_check.fix',
+            check: 'text_should_link',
+            fieldId: finding.subject_id,
+            value: link,
           },
         })
       }
@@ -227,43 +223,24 @@ export async function buildDataCheckProposal(
 
       if (!parsed.ok) return { ok: false, message: parsed.message }
 
-      const found = await findField(
-        client,
-        parsed.data.model,
-        parsed.data.field,
+      const report = await readReport(client)
+
+      const fix = report.recent_fixes.find((row) =>
+        matches(row, parsed.data.model, parsed.data.field),
       )
-
-      if (!found.ok) return { ok: false, message: found.message }
-
-      const { model, field } = found.value
-
-      const fixes = await client.list<StoredFix>(
-        'data_check_fixes',
-        `?subject_id=eq.${field.id}&undone_at=is.null&select=id,check_key,before,after&order=applied_at.desc&limit=1`,
-      )
-
-      const fix = fixes.at(0)
 
       if (!fix)
         return {
           ok: false,
-          message: `No fix from the data check is waiting to be undone on ${field.label}.`,
+          message: `No fix from the data check is waiting to be undone on ${parsed.data.field}.`,
         }
 
       return done({
         title: parsed.data.title,
         summary: parsed.data.summary,
-        target: `${field.label} · ${model.name}`,
+        target: `${fix.field_label} · ${fix.model_name}`,
         deepLink: PAGE,
-        changes: [
-          fix.check_key === 'unit_in_name'
-            ? { label: 'Unit', before: describe(fix.after.unit), after: 'None' }
-            : {
-                label: 'Description',
-                before: describe(fix.after.description),
-                after: describe(fix.before.description),
-              },
-        ],
+        changes: [undoChange(fix)],
         action: { kind: 'data_check.undo', fixId: fix.id },
       })
     }
@@ -281,20 +258,25 @@ export async function buildDataCheckProposal(
 
       if (!parsed.ok) return { ok: false, message: parsed.message }
 
-      const found = await findField(
-        client,
-        parsed.data.model,
-        parsed.data.field,
+      const report = await readReport(client)
+
+      const finding = report.findings.find(
+        (row) =>
+          row.check === parsed.data.check &&
+          row.dismissed === !dismissing &&
+          matches(row, parsed.data.model, parsed.data.field),
       )
 
-      if (!found.ok) return { ok: false, message: found.message }
-
-      const { model, field } = found.value
+      if (!finding)
+        return {
+          ok: false,
+          message: `The data check has no ${dismissing ? 'open' : 'dismissed'} finding for ${parsed.data.field} in ${parsed.data.model}.`,
+        }
 
       return done({
         title: parsed.data.title,
         summary: parsed.data.summary,
-        target: `${field.label} · ${model.name}`,
+        target: `${finding.field_label} · ${finding.model_name}`,
         deepLink: PAGE,
         changes: [
           {
@@ -306,42 +288,63 @@ export async function buildDataCheckProposal(
         action: {
           kind: dismissing ? 'data_check.dismiss' : 'data_check.restore',
           check: parsed.data.check,
-          fieldId: field.id,
+          fieldId: finding.subject_id,
         },
       })
     }
   }
 }
 
-async function draftNote(
-  client: DataClient,
-  modelKey: string,
-): Promise<{ label: string; before: null; after: string }[]> {
-  const made = await client.list<{ key: string }>(
-    'record_models',
-    `?key=eq.${encodeURIComponent(modelKey)}&select=key&limit=1`,
-  )
-
-  return made.length > 0
+function draftNote(finding: {
+  goes_to_draft: boolean
+  subject_kind: string
+}): { label: string; before: null; after: string }[] {
+  return finding.goes_to_draft
     ? [
         {
           label: 'Goes live',
           before: null,
-          after: 'In a draft of the record type, until it is published',
+          after:
+            finding.subject_kind === 'dataset_column'
+              ? 'In a draft of the dataset schema, until it is published'
+              : 'In a draft of the record type, until it is published',
         },
       ]
     : []
 }
 
-type StoredValue = string | { symbol?: string } | null | undefined
+const storedSchema = z.union([
+  z.string(),
+  z
+    .object({
+      symbol: z.string().optional(),
+      storageUnit: z.string().optional(),
+    })
+    .transform((unit) => unit.symbol ?? unit.storageUnit ?? ''),
+])
 
-interface StoredFix {
-  id: string
-  check_key: string
-  before: { unit?: StoredValue; description?: StoredValue }
-  after: { unit?: StoredValue; description?: StoredValue }
+function describe(value: JsonValue | undefined): string {
+  const parsed = storedSchema.safeParse(value)
+
+  return (parsed.success && parsed.data) || 'None'
 }
 
-function describe(value: StoredValue): string {
-  return unitSymbol(value) ?? 'None'
+function undoChange(
+  fix: DataCheckRecentFix,
+): AssistantProposal['changes'][number] {
+  if (fix.check === 'text_should_link')
+    return { label: 'Link field', before: 'Added', after: 'Taken out again' }
+
+  if (fix.check === 'unit_in_name')
+    return {
+      label: 'Unit',
+      before: describe(fix.after.unit ?? fix.after.quantity),
+      after: 'None',
+    }
+
+  return {
+    label: 'Description',
+    before: describe(fix.after.description),
+    after: 'None',
+  }
 }

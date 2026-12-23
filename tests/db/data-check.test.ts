@@ -51,6 +51,7 @@ type Finding = {
   key: string
   check: string
   subject_id: string
+  subject_kind: string
   field_label: string
   suggestion: string
   known_unit: boolean | null
@@ -72,6 +73,64 @@ let purity: string
 let passage: string
 let titre: string
 let assayModel: string
+let materialText: string
+let schemaId: string
+const COLUMNS = {
+  sample: '15000000-0000-4000-8000-0000000000e1',
+  titre: '15000000-0000-4000-8000-0000000000e2',
+}
+
+// A dataset schema with one published version.
+async function addDatasetSchema() {
+  schemaId = (
+    await migrator.query(
+      `insert into api.dataset_schema_definitions(workspace_id,key,name,lifecycle,created_by_user_id)
+       values ($1,'plate_read','Plate read','active',$2) returning id`,
+      [WS, OWNER],
+    )
+  ).rows[0].id as string
+
+  const version = (
+    await migrator.query(
+      `insert into api.dataset_schema_versions(schema_id,version,lifecycle,published_at,created_by_user_id)
+       values ($1,1,'draft',null,$2) returning id`,
+      [schemaId, OWNER],
+    )
+  ).rows[0].id as string
+
+  for (const [i, [id, key, label, type]] of [
+    [COLUMNS.sample, 'sample', 'Sample', 'text'],
+    [COLUMNS.titre, 'titre', 'Titre (vg/mL)', 'decimal'],
+  ].entries())
+    await migrator.query(
+      `insert into api.dataset_schema_version_fields(schema_version_id,field_id,key,label,logical_type,display_order)
+       values ($1,$2,$3,$4,$5,$6)`,
+      [version, id, key, label, type, i + 1],
+    )
+  await migrator.query(
+    `update api.dataset_schema_versions set lifecycle='active', published_at=now() where id=$1`,
+    [version],
+  )
+}
+
+const datasetVersions = async () =>
+  (
+    await migrator.query(
+      `select v.version, v.lifecycle, f.key, f.label, f.quantity, f.description, f.logical_type, f.lifecycle as field_lifecycle
+         from api.dataset_schema_versions v
+         join api.dataset_schema_version_fields f on f.schema_version_id = v.id
+        where v.schema_id = $1 order by v.version, f.display_order`,
+      [schemaId],
+    )
+  ).rows as {
+    version: number
+    lifecycle: string
+    key: string
+    quantity: Record<string, unknown> | null
+    description: string | null
+    logical_type: string
+    field_lifecycle: string
+  }[]
 
 const ASSAY_FIELDS = [
   {
@@ -159,13 +218,19 @@ beforeAll(async () => {
     )
   }
   ic50 = await addField('IC50 (nM)', 'decimal')
-  purity = await addField('Purity [%]', 'decimal', { description: 'Share pure.' })
+  purity = await addField('Purity [%]', 'decimal', {
+    description: 'Share pure.',
+  })
   passage = await addField('Passage', 'integer')
   await addField('Solubility', 'decimal', {
     unit: { symbol: 'mg/mL' },
     description: 'How much dissolves.',
   })
   await addField('Target (primary)', 'text')
+  materialText = await addField('Material', 'text', {
+    description: 'What it is made of.',
+  })
+  await addDatasetSchema()
   assayModel = await addAssayModel()
   titre = ASSAY_FIELDS[0].id
 })
@@ -199,7 +264,9 @@ describe('the unit in a name', () => {
     const owner = await actor(OWNER)
     const { findings, summary } = await report(owner)
 
-    const units = findings.filter((f) => f.check === 'unit_in_name')
+    const units = findings.filter(
+      (f) => f.check === 'unit_in_name' && f.subject_kind === 'model_field',
+    )
 
     expect(units.map((f) => [f.field_label, f.suggestion])).toEqual([
       ['Titre (vg/mL)', 'vg/mL'],
@@ -209,9 +276,9 @@ describe('the unit in a name', () => {
     expect(units[0].known_unit).toBe(false)
     expect(units[1].known_unit).toBe(true)
     expect(summary).toMatchObject({
-      numbers: 5,
+      numbers: 6,
       numbers_with_unit: 1,
-      described: 2,
+      described: 3,
     })
   })
 
@@ -219,7 +286,9 @@ describe('the unit in a name', () => {
     const owner = await actor(OWNER)
     const { findings } = await report(owner)
 
-    const missing = findings.filter((f) => f.check === 'no_description')
+    const missing = findings.filter(
+      (f) => f.check === 'no_description' && f.subject_kind === 'model_field',
+    )
 
     expect(missing.map((f) => f.field_label)).toEqual([
       'Titre (vg/mL)',
@@ -240,9 +309,10 @@ describe('fixing and undoing', () => {
     const owner = await actor(OWNER)
 
     const fix = (
-      await owner.query(`select * from api.apply_data_check_fix('unit_in_name',$1)`, [
-        ic50,
-      ])
+      await owner.query(
+        `select * from api.apply_data_check_fix('unit_in_name',$1)`,
+        [ic50],
+      )
     ).rows[0]
 
     expect(fix.after).toEqual({ unit: { symbol: 'nM' } })
@@ -297,9 +367,10 @@ describe('fixing and undoing', () => {
     const owner = await actor(OWNER)
 
     const fix = (
-      await owner.query(`select * from api.apply_data_check_fix('unit_in_name',$1)`, [
-        purity,
-      ])
+      await owner.query(
+        `select * from api.apply_data_check_fix('unit_in_name',$1)`,
+        [purity],
+      )
     ).rows[0]
 
     await migrator.query(
@@ -375,11 +446,15 @@ describe('a record type the lab made', () => {
     expect(finding?.draft_version).toBe(2)
     expect((await report(owner)).in_draft).toBe(1)
     await expect(
-      owner.query(`select api.apply_data_check_fix('unit_in_name',$1)`, [titre]),
+      owner.query(`select api.apply_data_check_fix('unit_in_name',$1)`, [
+        titre,
+      ]),
     ).rejects.toThrow(/waiting in a draft/)
 
     await owner.query(`select api.undo_data_check_fix($1)`, [fix.id])
-    expect((await latestSnapshot()).definition.fields[0].unit ?? null).toBeNull()
+    expect(
+      (await latestSnapshot()).definition.fields[0].unit ?? null,
+    ).toBeNull()
     expect(
       (await report(owner)).findings.find(
         (f) => f.check === 'unit_in_name' && f.subject_id === titre,
@@ -390,7 +465,9 @@ describe('a record type the lab made', () => {
   it('adds a second change to the same draft', async () => {
     const owner = await actor(OWNER)
 
-    await owner.query(`select api.apply_data_check_fix('unit_in_name',$1)`, [titre])
+    await owner.query(`select api.apply_data_check_fix('unit_in_name',$1)`, [
+      titre,
+    ])
     await owner.query(
       `select api.apply_data_check_fix('no_description',$1,'Who ran it.')`,
       [ASSAY_FIELDS[1].id],
@@ -398,7 +475,9 @@ describe('a record type the lab made', () => {
     const draft = await latestSnapshot()
 
     expect(draft.version).toBe(2)
-    expect(draft.definition.fields.map((f) => [f.unit ?? null, f.description])).toEqual([
+    expect(
+      draft.definition.fields.map((f) => [f.unit ?? null, f.description]),
+    ).toEqual([
       [{ symbol: 'vg/mL' }, null],
       [null, 'Who ran it.'],
     ])
@@ -423,6 +502,119 @@ describe('a record type the lab made', () => {
 
     expect(draft).toMatchObject({ version: 3, lifecycle: 'draft' })
     expect(draft.definition.fields[0].unit ?? null).toBeNull()
+  })
+})
+
+describe('a text field that names a record type', () => {
+  it('is offered a link, and the fix adds one beside it and can be undone', async () => {
+    const owner = await actor(OWNER)
+
+    const found = (await report(owner)).findings.find(
+      (f) => f.check === 'text_should_link' && f.subject_id === materialText,
+    )
+
+    expect(found?.suggestion).toBe('material')
+
+    const fix = (
+      await owner.query(
+        `select * from api.apply_data_check_fix('text_should_link',$1)`,
+        [materialText],
+      )
+    ).rows[0]
+
+    expect(fix.after.link.target).toBe('material')
+    const fields = (
+      await migrator.query(
+        `select field_name, logical_type, relationship, lifecycle from api.record_field_definitions
+          where workspace_id=$1 and kind='sample' and field_name in ('material','material_link') order by field_name`,
+        [WS],
+      )
+    ).rows
+
+    expect(fields.map((f) => [f.field_name, f.logical_type])).toEqual([
+      ['material', 'text'],
+      ['material_link', 'reference'],
+    ])
+    expect(fields[1].relationship.target.modelKey).toBe('material')
+    expect(
+      (await report(owner)).findings.some(
+        (f) => f.check === 'text_should_link' && f.subject_id === materialText,
+      ),
+    ).toBe(false)
+
+    await owner.query(`select api.undo_data_check_fix($1)`, [fix.id])
+    expect(
+      (
+        await migrator.query(
+          `select lifecycle from api.record_field_definitions where workspace_id=$1 and field_name='material_link'`,
+          [WS],
+        )
+      ).rows[0].lifecycle,
+    ).toBe('retired')
+    expect(
+      (await report(owner)).findings.some(
+        (f) => f.check === 'text_should_link' && f.subject_id === materialText,
+      ),
+    ).toBe(true)
+  })
+})
+
+describe('dataset columns', () => {
+  it('finds the unit, the link and the missing descriptions', async () => {
+    const owner = await actor(OWNER)
+    const { findings } = await report(owner)
+
+    const mine = findings.filter((f) => f.subject_kind === 'dataset_column')
+
+    expect(mine.map((f) => `${f.check}:${f.field_label}`).sort()).toEqual([
+      'no_description:Sample',
+      'no_description:Titre (vg/mL)',
+      'text_should_link:Sample',
+      'unit_in_name:Titre (vg/mL)',
+    ])
+  })
+
+  it('fixes each in a draft version, leaves the published one alone, and undoes', async () => {
+    const owner = await actor(OWNER)
+
+    const unit = (
+      await owner.query(
+        `select * from api.apply_data_check_fix('unit_in_name',$1)`,
+        [COLUMNS.titre],
+      )
+    ).rows[0]
+
+    expect(unit.model_version).toBe(2)
+    const link = (
+      await owner.query(
+        `select * from api.apply_data_check_fix('text_should_link',$1)`,
+        [COLUMNS.sample],
+      )
+    ).rows[0]
+
+    expect(link.model_version).toBe(2)
+    let rows = await datasetVersions()
+
+    expect(
+      rows.filter((r) => r.version === 1).every((r) => r.quantity === null),
+    ).toBe(true)
+    expect(rows.filter((r) => r.version === 1)).toHaveLength(2)
+    expect(
+      rows.find((r) => r.version === 2 && r.key === 'titre')?.quantity
+        ?.storageUnit,
+    ).toBe('vg/mL')
+    expect(
+      rows.find((r) => r.version === 2 && r.key === 'sample_link')
+        ?.logical_type,
+    ).toBe('reference')
+
+    await owner.query(`select api.undo_data_check_fix($1)`, [unit.id])
+    await owner.query(`select api.undo_data_check_fix($1)`, [link.id])
+    rows = await datasetVersions()
+    expect(
+      rows.find((r) => r.version === 2 && r.key === 'titre')?.quantity,
+    ).toBeNull()
+    expect(rows.some((r) => r.key === 'sample_link')).toBe(false)
   })
 })
 

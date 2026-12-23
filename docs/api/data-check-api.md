@@ -1,8 +1,9 @@
 # Data check API
 
-The data check looks at a lab's record fields and lists what could be set up
-better: a unit written only in a number field's name (`IC50 (nM)`), and a field
-that never says what it means. Each finding has a one-step fix. A fix only fills
+The data check looks at a lab's record fields and dataset columns and lists what
+could be set up better: a unit written only in a number field's name
+(`IC50 (nM)`), a field that never says what it means, and a text field named
+after a record type (`Sample`) that could be a link. Each finding has a one-step fix. A fix only fills
 in what is empty, records what it changed, and can be undone. A finding someone
 dismisses stays dismissed until it is restored.
 
@@ -21,10 +22,14 @@ The actions behind them are `data_check_report`, `apply_data_check_fix`,
 `undo_data_check_fix`, `dismiss_data_check` and `restore_data_check`, also on
 `POST /api/db/rpc/<action>`.
 
+A link fix (`text_should_link`) adds a link field beside the text one, to the
+record type in its name; the text and its values stay. Undoing it takes the new
+field out of a draft, or retires it, so nothing entered is lost.
+
 ## Where a fix lands
 
-A built-in kind (a sample, a material) changes at once. A record type the lab
-made keeps its fields in versions, and publishing a version is a review step, so
+A built-in kind (a sample, a material) changes at once. A dataset schema, and a
+record type the lab made, keep its fields in versions, and publishing a version is a review step, so
 a fix on one goes into a draft version only (`model_version` on the fix, and
 `draft_version` on the finding while it waits). Publish the draft from the record
 type's page. The check never publishes.

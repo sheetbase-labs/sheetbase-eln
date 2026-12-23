@@ -33,6 +33,12 @@ import {
   joinDomainKeys,
   setJoinDomains,
 } from '#/lib/join-domains'
+import {
+  installStarterTemplates,
+  STARTER_TEMPLATES,
+  STARTER_TEMPLATE_KEYS,
+} from '#/lib/starter-templates'
+import type { StarterTemplateKey } from '#/lib/starter-templates'
 import { workspaceGeneralQueryKey } from '#/lib/workspace-general'
 import { t } from '#/copy'
 
@@ -69,6 +75,10 @@ export function LabSetupDialog({
     () => new Set(STARTER_TABLE_KEYS),
   )
 
+  const [templates, setTemplates] = useState<ReadonlySet<StarterTemplateKey>>(
+    () => new Set(),
+  )
+
   const [error, setError] = useState<string | null>(null)
 
   const demo = useOpenDemoWorkspace(workspaceId)
@@ -93,6 +103,15 @@ export function LabSetupDialog({
         timeZone,
         starterKeys: STARTER_TABLE_KEYS.filter((key) => starters.has(key)),
       })
+
+      try {
+        await installStarterTemplates(
+          workspaceId,
+          STARTER_TEMPLATE_KEYS.filter((key) => templates.has(key)),
+        )
+      } catch {
+        throw new SetupStepError(t('settings.labSetup.templatesError'))
+      }
     },
     onSuccess: async () => {
       toast.success(t('settings.labSetup.done'))
@@ -103,6 +122,9 @@ export function LabSetupDialog({
         queryKey: joinDomainKeys.list(workspaceId),
       })
       await queryClient.invalidateQueries({ queryKey: ['ui-port', 'import'] })
+      await queryClient.invalidateQueries({
+        queryKey: ['ui-port', 'templates'],
+      })
 
       await router.invalidate()
       onClose()
@@ -184,6 +206,35 @@ export function LabSetupDialog({
                     })
                   }
                 />
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
+            <legend className="p-0 text-label font-medium">
+              {t('settings.labSetup.templatesTitle')}
+            </legend>
+            <span className="text-label text-fg-muted">
+              {t('settings.labSetup.templatesHint')}
+            </span>
+            <div className="mt-1 grid gap-1.5 sm:grid-cols-2">
+              {STARTER_TEMPLATE_KEYS.map((key) => (
+                <ChoiceCheckbox
+                  key={key}
+                  title={STARTER_TEMPLATES[key].name}
+                  checked={templates.has(key)}
+                  onCheckedChange={(checked) =>
+                    setTemplates((current) => {
+                      const next = new Set(current)
+
+                      if (checked) next.add(key)
+                      else next.delete(key)
+
+                      return next
+                    })
+                  }
+                >
+                  {STARTER_TEMPLATES[key].description}
+                </ChoiceCheckbox>
               ))}
             </div>
           </fieldset>

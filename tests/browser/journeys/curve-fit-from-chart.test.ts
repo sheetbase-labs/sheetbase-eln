@@ -2,6 +2,10 @@ import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
 import {
+  createCertifiedSigner,
+  open,
+  pickRecord,
+  signIn,
   createExperiment,
   createProject,
   createUser,
@@ -184,4 +188,128 @@ test('CURVE-01 a notebook sheet chart becomes a Michaelis–Menten fit in one cl
   await expect(result).toContainText(/212\.7/, { timeout: 60_000 })
   await expect(result).toContainText(/0\.0641/)
   await expect(page.getByRole('link', { name: 'Open dataset' })).toHaveCount(0)
+})
+
+const AAV9_PROJECT = '/projects/00000000-0000-4000-8000-000000000320'
+
+async function submissionState(recordId: string): Promise<string> {
+  return withAdminDb(async (client) => {
+    const found = await client.query<{ state: string }>(
+      'select state from api.review_submissions where record_id = $1 order by created_at desc limit 1',
+      [recordId],
+    )
+
+    return found.rows[0]?.state ?? 'none'
+  })
+}
+
+test('CURVE-02 a notebook with a fitted curve is submitted, read and approved', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const password = 'curve-fit-signing-password-2026'
+
+  const signer = await createCertifiedSigner(
+    page,
+    browser,
+    baseURL,
+    uniqueName('Curve reviewer'),
+    password,
+  )
+
+  try {
+    await signIn(page)
+    await open(page, `${AAV9_PROJECT}/settings`)
+    await page.getByRole('button', { name: 'Add people', exact: true }).click()
+    const people = page.getByRole('dialog')
+
+    await pickRecord(page, people.getByLabel('Person'), { id: signer.user.id })
+    await people.getByLabel('Project access').selectOption('reviewer')
+    await people.getByRole('button', { name: 'Add to project' }).click()
+    await expect(page.getByText('Added to project')).toBeVisible()
+
+    const title = uniqueName('Fit review')
+    const id = await createExperiment(page, AAV9_PROJECT, title)
+
+    await waitForHydration(page)
+    await page.getByRole('button', { name: 'Start experiment' }).click()
+    const starting = page.getByRole('dialog')
+
+    if (await starting.count())
+      await starting.getByRole('button', { name: /^start/i }).click()
+
+    await page.locator('[contenteditable="true"]').first().click()
+    await page.keyboard.type('Puromycin rates.')
+    await page
+      .getByRole('button', { name: /^Insert block after/ })
+      .first()
+      .click()
+    await page.getByRole('combobox', { name: /Insert block/ }).fill('Sheet')
+    await page
+      .getByRole('option', { name: /^Sheet\b/ })
+      .first()
+      .click()
+    await page.getByText('New run — type a condition or paste rows').click()
+    await pasteFromSpreadsheet(page, PUROMYCIN)
+    await expect(page.getByText(/Pasted 12 rows/)).toBeVisible()
+
+    // Chart the sheet, then one click to a fit.
+    await page.getByRole('button', { name: 'Chart', exact: true }).click()
+    await expect(page.getByText('Live', { exact: true }).first()).toBeVisible()
+    await page
+      .getByRole('button', { name: 'Fit a curve to this chart' })
+      .click()
+    await page.getByRole('menuitem', { name: 'Michaelis–Menten' }).click()
+    await expect(
+      page.getByRole('group', { name: /^Analysis block/ }),
+    ).toBeVisible({ timeout: 30_000 })
+
+    // Submit. The fit reads a sheet, which cannot be frozen as a dataset
+    // snapshot, so the review shows the frozen sheet and names the fit.
+    await page
+      .getByRole('button', { name: 'Submit for review', exact: true })
+      .click()
+    const dialog = page.getByRole('dialog')
+
+    await dialog
+      .getByRole('checkbox', { name: new RegExp(signer.user.name) })
+      .check()
+    const send = dialog.getByRole('button', { name: 'Submit', exact: true })
+
+    await expect(send).toBeEnabled({ timeout: 30_000 })
+    await send.click()
+    await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+    await expect.poll(() => submissionState(id)).toBe('submitted')
+
+    const reviewer = signer.page
+
+    await open(reviewer, '/inbox')
+    await reviewer.getByText(title).first().click()
+    await expect(reviewer).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+    const bar = reviewer.getByRole('region', { name: 'Review', exact: true })
+
+    await expect(
+      bar.getByRole('button', { name: /^Request changes/ }),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(reviewer.getByText('Revision not found')).toHaveCount(0)
+    await expect(
+      reviewer.getByRole('region', { name: 'Frozen sheet evidence' }),
+    ).toBeVisible()
+    await expect(
+      reviewer.getByRole('region', { name: /Michaelis Menten fit/ }),
+    ).toBeVisible()
+
+    await bar
+      .getByRole('button', { name: 'Approve and sign', exact: true })
+      .click()
+    const signing = reviewer.getByRole('dialog')
+
+    await reviewer.getByLabel('Signing password').fill(password)
+    await reviewer.getByLabel(/Type your name/).fill(signer.user.name)
+    await signing.getByRole('button', { name: 'Sign', exact: true }).click()
+    await expect.poll(() => submissionState(id)).toBe('approved')
+  } finally {
+    await signer.close()
+  }
 })

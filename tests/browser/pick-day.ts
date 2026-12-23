@@ -55,4 +55,9 @@ export async function pickDay(
   await calendar
     .locator(`[data-day="${day}"]:not([data-outside]) button`)
     .dispatchEvent('click')
+
+  // The popover is still on its way out. A click that lands on the page
+  // meanwhile only dismisses it and does nothing else, so the next step (Add
+  // milestone, Save) was sometimes swallowed.
+  await calendar.waitFor({ state: 'hidden' })
 }

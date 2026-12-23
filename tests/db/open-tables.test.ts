@@ -430,6 +430,27 @@ describe('readable, live and Iceberg tables', () => {
     })
   })
 
+  it('lets a pipeline step find a renamed table by its old name', async () => {
+    const owner = await as(OWNER)
+    await owner.query('select api.set_pipeline_lakehouse_sql($1, true)', [WS])
+    await setActorJwt(migrator, OWNER, WS)
+
+    const read = async (name: string) =>
+      (
+        await migrator.query<{
+          t: { tableName: string; dir: string; files: unknown[] }
+        }>('select internal.pipeline_lake_table($1, $2) t', [WS, name])
+      ).rows[0].t
+
+    const renamed = await read('lake_measurements')
+    const old = await read('lake_dataset')
+
+    expect(old.tableName).toBe('lake_measurements')
+    expect(old.dir).toBe(renamed.dir)
+    expect(old.files.length).toBeGreaterThan(0)
+    expect(old.dir).toBe('lake_dataset')
+  })
+
   it('writes Iceberg metadata that says who saved what', async () => {
     const row = (
       await migrator.query<{ iceberg_metadata: string; storage_dir: string }>(

@@ -8,7 +8,7 @@ import { Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
-import { Tabs } from '#/components/ui/tabs'
+import { TabsList, TabsRoot, TabsTab } from '#/components/ui/tabs'
 import { Textarea } from '#/components/ui/textarea'
 import { cn } from '#/lib/utils'
 import './board.css'
@@ -257,15 +257,18 @@ export function BoardSegmented({
   value: string
   onChange: (value: string) => void
 }) {
+  // Arrow keys only move focus: some of these switches save as soon as they
+  // change (agent permission levels), so picking takes a click, Enter or Space.
   return (
-    <Tabs
-      mode="state"
-      variant="segment"
-      label={label}
-      items={options.map((o) => ({ key: o.value, label: o.label }))}
-      value={value}
-      onValueChange={onChange}
-    />
+    <TabsRoot value={value} onValueChange={(next) => onChange(String(next))}>
+      <TabsList variant="segment" aria-label={label} activateOnFocus={false}>
+        {options.map((o) => (
+          <TabsTab key={o.value} variant="segment" value={o.value}>
+            {o.label}
+          </TabsTab>
+        ))}
+      </TabsList>
+    </TabsRoot>
   )
 }
 

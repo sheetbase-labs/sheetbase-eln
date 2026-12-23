@@ -1,0 +1,34 @@
+name: Shared UI lists
+
+# The lists that excuse hand-rolled UI. The waiting list (ui-baseline.json)
+# only shrinks; a new exception (ui-exceptions.json) needs the ui-exception
+# label, which only the person adds. Runs again when labels change. Needs no
+# install: it only reads git.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-lists-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-lists:
+    name: Shared UI lists
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Check against the base branch
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node scripts/check-ui-lists.mjs "origin/${{ github.base_ref }}"

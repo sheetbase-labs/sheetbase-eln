@@ -27,6 +27,7 @@ import { rich, t } from '#/copy'
 
 import '#/lib/connectors/plate-reader'
 import '#/lib/connectors/instrument-parsers'
+import { Card } from '#/components/ui/card'
 
 const dataClient = createDataClient()
 
@@ -519,7 +520,7 @@ function MappingPreview({
   if (mappings.length === 0) return null
 
   return (
-    <div className="rounded-md border border-border p-3">
+    <Card tone="plain" className="rounded-md">
       <p className="m-0 mb-2 text-body font-medium">
         {t('settings.integrations.ingestPanel.columnMappingMapped', {
           length: mappings.filter((m) => m.kind === 'field').length,
@@ -550,6 +551,6 @@ function MappingPreview({
           </div>
         </>
       )}
-    </div>
+    </Card>
   )
 }

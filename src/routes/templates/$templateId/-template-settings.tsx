@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Muted, Section } from '#/components/ui/layout'
 import { TableBox } from '#/components/ui/table'
@@ -23,6 +22,7 @@ import type { SettingTarget } from './-template-setting-values'
 import { keyFromLabel } from '#/lib/assistant-datasets'
 import type { TemplateDraft, TemplateSettingTarget } from '../-template-draft'
 import { t } from '#/copy'
+import { CheckRow } from '#/components/settings/settings-page'
 
 type ScalarValueType = ParameterValueType
 
@@ -645,13 +645,12 @@ function AddParameterForm({
           </Select>
         </Field>
       ) : null}
-      <label className="flex h-[30px] cursor-pointer items-center gap-2 text-label">
-        <Checkbox
-          checked={required}
-          onCheckedChange={(checked) => setRequired(checked)}
-        />
-        {t('common.states.required')}
-      </label>
+      <CheckRow
+        checked={required}
+        onCheckedChange={(checked) => setRequired(checked)}
+        className="h-[30px] text-label items-center"
+        title={t('common.states.required')}
+      />
       <Button
         icon="plus"
         disabled={disabled || trimmedLabel.length === 0}

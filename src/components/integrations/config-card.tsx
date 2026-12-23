@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
-import { Section } from '#/components/ui/layout'
+import { Section, DescriptionList } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { createDataClient } from '#/lib/data-client'
 import {
@@ -23,6 +22,7 @@ import type { ConnectorConfigValues } from '#/lib/connectors/enterprise/config-f
 import type { EnterpriseAdapterId } from '#/lib/connectors/enterprise/types'
 import type { ConnectorWire } from '#/lib/connectors/types'
 import { t } from '#/copy'
+import { CheckRow } from '#/components/settings/settings-page'
 
 const dataClient = createDataClient()
 
@@ -116,21 +116,20 @@ export function ConnectorConfigCard({
 
             if (field.kind === 'boolean') {
               return (
-                <label
+                <CheckRow
                   key={field.name}
-                  className="flex items-center gap-2 text-label sm:col-span-2"
-                >
-                  <Checkbox
-                    checked={Boolean(value)}
-                    onCheckedChange={(checked) => set(Boolean(checked))}
-                  />
-                  <span>
-                    {field.label}
-                    {field.hint ? (
-                      <span className="text-fg-muted"> · {field.hint}</span>
-                    ) : null}
-                  </span>
-                </label>
+                  checked={Boolean(value)}
+                  onCheckedChange={(checked) => set(Boolean(checked))}
+                  className="text-label sm:col-span-2"
+                  title={
+                    <>
+                      {field.label}
+                      {field.hint ? (
+                        <span className="text-fg-muted"> · {field.hint}</span>
+                      ) : null}
+                    </>
+                  }
+                />
               )
             }
 
@@ -186,14 +185,14 @@ export function ConnectorConfigCard({
           ) : null}
         </form>
       ) : (
-        <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
-          {fields.map((field) => (
-            <div key={field.name} className="contents">
-              <dt className="text-fg-muted">{field.label}</dt>
-              <dd className="m-0">{String(stored[field.name]) || 'not set'}</dd>
-            </div>
-          ))}
-        </dl>
+        <DescriptionList
+          labelWidth={140}
+          className="gap-x-4 gap-y-1 text-body"
+          items={fields.map((field) => [
+            field.label,
+            String(stored[field.name]) || 'not set',
+          ])}
+        />
       )}
     </Section>
   )

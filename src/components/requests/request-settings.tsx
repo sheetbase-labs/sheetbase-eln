@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -26,6 +25,7 @@ import {
   workspaceMemberQueryKeys,
 } from '#/components/projects/project-data'
 import type { WorkspaceRecordModel } from '#/components/models/models-data'
+import { CheckRow } from '#/components/settings/settings-page'
 
 export function RequestSettingsDialog({
   open,
@@ -90,21 +90,16 @@ export function RequestSettingsDialog({
         <DialogHeader title={t('requests.settings.title')} />
         <DialogBody>
           <div className="flex flex-col gap-4">
-            <label className="flex items-start gap-2 text-body">
-              <Checkbox
-                checked={accepts}
-                onCheckedChange={(checked) => setAccepts(checked === true)}
-                className="mt-0.5"
-              />
-              <span className="flex flex-col">
+            <CheckRow
+              checked={accepts}
+              onCheckedChange={(checked) => setAccepts(checked === true)}
+              title={
                 <span className="font-medium">
                   {t('requests.settings.tick')}
                 </span>
-                <span className="text-label text-fg-muted">
-                  {t('requests.settings.tickHint')}
-                </span>
-              </span>
-            </label>
+              }
+              body={t('requests.settings.tickHint')}
+            />
             {accepts ? (
               <>
                 <Field
@@ -123,22 +118,18 @@ export function RequestSettingsDialog({
                 >
                   <span className="flex max-h-48 flex-col gap-1.5 overflow-auto">
                     {people.map((m) => (
-                      <label
+                      <CheckRow
                         key={m.user_id}
-                        className="flex items-center gap-2 text-body"
-                      >
-                        <Checkbox
-                          checked={handlerIds.has(m.user_id)}
-                          onCheckedChange={(checked) =>
-                            setHandlers((current) =>
-                              checked === true
-                                ? [...current, m.user_id]
-                                : current.filter((id) => id !== m.user_id),
-                            )
-                          }
-                        />
-                        {m.name}
-                      </label>
+                        checked={handlerIds.has(m.user_id)}
+                        onCheckedChange={(checked) =>
+                          setHandlers((current) =>
+                            checked === true
+                              ? [...current, m.user_id]
+                              : current.filter((id) => id !== m.user_id),
+                          )
+                        }
+                        title={m.name}
+                      />
                     ))}
                   </span>
                 </Field>

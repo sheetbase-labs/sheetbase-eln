@@ -62,7 +62,7 @@ RECORD_HOOK_WHEN = ("created", "edited", "uploaded", "status-changed")
 MAX_LIST_ITEMS = 10
 TOP_LEVEL = (
     "id", "name", "version", "description", "author", "compatibleWith",
-    "permissions", "provides", "examples", "python", "$schema",
+    "permissions", "provides", "examples", "python", "remote", "$schema",
 )
 
 _NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
@@ -126,10 +126,18 @@ def _fields(where, label, value, errors):
         seen.add(name)
 
 
+class _RemoteFiles(dict):
+    """The files of a plugin that runs at an address: its entries name code that lives there."""
+
+    remote = True
+
+
 def _entry_exists(entry, files, where, errors):
     match = ENTRY_PATTERN.match(entry) if isinstance(entry, str) else None
     if not match:
         errors.append(f"{where} run must look like module:function, such as ops:viability")
+        return
+    if getattr(files, "remote", False):
         return
     module, function = match.groups()
     path = module.replace(".", "/")
@@ -986,11 +994,73 @@ def _python_declaration(value, errors):
                 errors.append(f"python.{key}: {problem}")
 
 
+_PRIVATE_NAME = re.compile(r"(^|\.)(localhost|local|internal|lan|home\.arpa)$", re.I)
+_PRIVATE_V4 = re.compile(r"^(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)")
+
+
+def looks_private_host(host):
+    """A host that is plausibly on a private network (plain http is fine there)."""
+    name = host.lower().strip("[]").rstrip(".")
+    if _PRIVATE_NAME.search(name) or _PRIVATE_V4.match(name):
+        return True
+    if name in ("::1", "::") or re.match(r"^f[cd][0-9a-f]{2}:", name) or name.startswith("fe80:"):
+        return True
+    return "." not in name and ":" not in name
+
+
+def remote_address_problem(value):
+    """Why a plugin's outside address is refused, or None."""
+    from urllib.parse import urlsplit
+
+    if not isinstance(value, str) or len(value) > 500:
+        return "an address must be written as text of at most 500 characters"
+    try:
+        parts = urlsplit(value.strip())
+        host = parts.hostname
+        parts.port  # noqa: B018 - raises on a bad port
+    except ValueError:
+        host = None
+    if parts.scheme not in ("http", "https") or not host:
+        return f"{value[:60]} is not a web address (write it like https://tools.example.org/sheetbase)"
+    if parts.scheme == "http" and not looks_private_host(host):
+        return "an address on the internet has to start with https://; plain http:// is only for a private network"
+    if parts.username or parts.password:
+        return "an address cannot carry a user name or password; Sheetbase signs each request instead"
+    if parts.query or parts.fragment:
+        return "an address has no ? or # part; put the route in the path"
+    return None
+
+
+def _remote_declaration(value, errors):
+    if value is None:
+        return
+    if not _is_object(value):
+        errors.append("remote must be an object")
+        return
+    for key in value:
+        if key != "url":
+            errors.append(f"unknown key in remote: {key}")
+    if "url" not in value:
+        errors.append("remote.url is required")
+        return
+    problem = remote_address_problem(value["url"])
+    if problem:
+        errors.append(f"remote.url: {problem}")
+
+
 def validate_manifest(manifest, files):
     """Every problem with a ``plugin.json`` value, given the package's files."""
     errors = []
     if not _is_object(manifest):
         return ["plugin.json must be an object"]
+    if manifest.get("remote") is not None:
+        files = _RemoteFiles(files)
+        if any(path.startswith("python/") for path in files):
+            errors.append("a plugin with a remote address keeps its code at that address: remove the python/ folder")
+        _remote_declaration(manifest.get("remote"), errors)
+        python = manifest.get("python")
+        if _is_object(python) and (python.get("requirements") or python.get("network")):
+            errors.append("a plugin runs at its own address or in the sandbox: remote cannot go with python packages or hosts")
     for key in manifest:
         if key not in TOP_LEVEL:
             errors.append(f"unknown key in plugin.json: {key}")

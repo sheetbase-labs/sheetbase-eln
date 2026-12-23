@@ -31,7 +31,7 @@ def _declaration(manifest, point, ident):
     return None
 
 
-def run_operation(files, operation_id, value, settings=None):
+def run_operation(files, operation_id, value, settings=None, folder=None):
     """Run one operation of a loaded package the way Sheetbase does, in this process."""
     manifest = _manifest(files)
     # A calculator is called the same way as an operation: values in, values out.
@@ -44,6 +44,15 @@ def run_operation(files, operation_id, value, settings=None):
     if settings is not None:
         # What an administrator sets in Settings → Plugins arrives as `_settings`.
         given = {**given, "_settings": settings}
+    if "remote" in manifest:
+        from .localrun import Fail, _target
+
+        try:
+            target = _target(manifest, folder, None)
+        except Fail as error:
+            raise KeyError(str(error)) from None
+        result = target.call_operation(declaration["run"], given)
+        return check_values(declaration["outputs"], result, "answer")
     host.install({k[len("python/"):]: v for k, v in files.items() if k.startswith("python/")})
     result = host.call_operation(declaration["run"], given)
     return check_values(declaration["outputs"], result, "answer")
@@ -67,6 +76,29 @@ def cmd_init(args):
     if not args.folder:
         print("Name the folder to make: sheetbase-plugin init my-plugin [--kind block]", file=sys.stderr)
         return 2
+    if args.language and args.language.lower() not in ("python", "py"):
+        from .starters_remote import LANGUAGES, remote_starter_files, resolve_language
+
+        language = resolve_language(args.language)
+        if language is None:
+            print(f"There is no starter in {args.language}. Choose from: python, {', '.join(LANGUAGES)}", file=sys.stderr)
+            return 2
+        if args.kind not in (None, "operation"):
+            print("A starter in another language makes an operation for now; add other kinds to plugin.json by hand (see docs/development/plugins-any-language.md).", file=sys.stderr)
+            return 2
+        folder = args.folder
+        if os.path.exists(folder) and os.listdir(folder):
+            print(f"{folder} is not empty.", file=sys.stderr)
+            return 1
+        for path, text in remote_starter_files(language, folder, schema=_near(("plugin.schema.json", None))).items():
+            full = os.path.join(folder, path)
+            os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
+            with open(full, "w", encoding="utf-8") as handle:
+                handle.write(text)
+        print(f"Made {folder} ({language}). Next: cd {folder} and read README.md")
+        return 0
+    if args.kind is None:
+        args.kind = "operation"
     point = resolve_kind(args.kind)
     if point is None:
         print(f"There is no plugin kind called {args.kind}. See them with: sheetbase-plugin init --list", file=sys.stderr)
@@ -116,7 +148,7 @@ def cmd_run(args):
         print(f"--settings is not valid JSON: {error}", file=sys.stderr)
         return 2
     try:
-        print(json.dumps(run_operation(files, args.operation, value, settings), indent=2, sort_keys=True))
+        print(json.dumps(run_operation(files, args.operation, value, settings, args.folder), indent=2, sort_keys=True))
     except (ValueProblem, KeyError) as error:
         print(f"✗ {error.args[0] if isinstance(error, KeyError) else error}")
         return 1
@@ -257,6 +289,8 @@ def cmd_install(args):
         print(f"  {line}")
     for line in live._warnings(plugin):
         print(f"  note: {line}")
+    for line in live.key_lines(answer):
+        print(f"  {line}")
     if args.check:
         print(f"✓ {plugin['name']} {plugin['version']} would install (nothing was stored)")
     else:
@@ -389,6 +423,16 @@ def cmd_dev(args):
         time.sleep(0.5)
 
 
+def _remote_options(args):
+    """``--remote`` and ``--secret`` are for a plugin that runs at an address; they reach the run through the environment."""
+    from . import remote as wire
+
+    if getattr(args, "remote", None):
+        os.environ[wire.URL_VARIABLE] = args.remote
+    if getattr(args, "secret", None):
+        os.environ[wire.SECRET_VARIABLE] = args.secret
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="sheetbase-plugin", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -396,7 +440,8 @@ def main(argv=None):
 
     init = sub.add_parser("init", help="make a small plugin of one kind to start from")
     init.add_argument("folder", nargs="?")
-    init.add_argument("--kind", default="operation", help="what the plugin adds, such as block, parser or hook (see --list)")
+    init.add_argument("--kind", default=None, help="what the plugin adds, such as block, parser or hook (see --list)")
+    init.add_argument("--language", default=None, help="write the plugin's code in another language, run at your own address: node or go (default: Python, run in Sheetbase)")
     init.add_argument("--list", action="store_true", help="list the kinds and stop")
     init.set_defaults(func=cmd_init)
 
@@ -464,7 +509,12 @@ def main(argv=None):
     inspect.add_argument("package")
     inspect.set_defaults(func=cmd_inspect)
 
+    for command in (sub.choices[name] for name in ("test", "dev", "run", "try")):
+        command.add_argument("--remote", default=None, help="for a plugin that runs at an address: call this address instead, such as http://localhost:8080/sheetbase")
+        command.add_argument("--secret", default=None, help="for a plugin that runs at an address: the signing key your service was started with (or set SHEETBASE_PLUGIN_SECRET, or put it in .env)")
+
     args = parser.parse_args(argv)
+    _remote_options(args)
     return args.func(args)
 
 

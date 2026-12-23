@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = process.cwd()
 const LIST = join(ROOT, 'scripts/ci-server-components.txt')
+
 const SERVER_ROOTS = [
   'src/lib',
   'src/db',
@@ -27,20 +28,26 @@ const SERVER_ROOTS = [
 
 function walk(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out
+
   for (const name of readdirSync(dir)) {
     const full = join(dir, name)
+
     if (name === 'node_modules') continue
+
     if (statSync(full).isDirectory()) walk(full, out)
     else if (/\.(ts|tsx|mts|mjs)$/.test(name)) out.push(full)
   }
+
   return out
 }
 
 function resolveImport(from: string, spec: string): string | null {
-  let base: string
+  let base = ''
+
   if (spec.startsWith('@/')) base = join(ROOT, 'src', spec.slice(2))
   else if (spec.startsWith('.')) base = resolve(dirname(from), spec)
   else return null
+
   for (const candidate of [
     base,
     `${base}.ts`,
@@ -50,18 +57,20 @@ function resolveImport(from: string, spec: string): string | null {
   ]) {
     if (existsSync(candidate) && statSync(candidate).isFile()) return candidate
   }
+
   return null
 }
 
 function imports(file: string): string[] {
   const text = readFileSync(file, 'utf8')
-  const specs = [
-    ...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g),
-  ].map((match) => match[1] ?? '')
 
-  return specs
-    .map((spec) => resolveImport(file, spec))
-    .filter((path): path is string => path !== null)
+  return [
+    ...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g),
+  ].flatMap((match) => {
+    const target = resolveImport(file, match[1])
+
+    return target ? [target] : []
+  })
 }
 
 const isTestOrStory = (file: string) => /\.(test|stories)\.tsx?$/.test(file)
@@ -72,20 +81,23 @@ describe('server code and components', () => {
     const reached = new Set<string>()
     const queue: string[] = []
 
-    for (const root of SERVER_ROOTS)
-      for (const file of walk(join(ROOT, root)))
+    for (const root of SERVER_ROOTS) {
+      for (const file of walk(join(ROOT, root))) {
         if (!isTestOrStory(file) || root.startsWith('tests')) queue.push(file)
+      }
+    }
 
-    while (queue.length > 0) {
-      const file = queue.pop() as string
+    for (let file = queue.pop(); file; file = queue.pop()) {
       if (seen.has(file)) continue
+
       seen.add(file)
+
       for (const target of imports(file)) {
         const rel = relative(ROOT, target)
+
         if (rel.startsWith('src/components/')) reached.add(rel)
-        if (isTestOrStory(target)) continue
-        if (rel.startsWith('src/components/') || !seen.has(target))
-          queue.push(target)
+
+        if (!isTestOrStory(target) && !seen.has(target)) queue.push(target)
       }
     }
 

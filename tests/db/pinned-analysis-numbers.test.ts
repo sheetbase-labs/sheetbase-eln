@@ -19,6 +19,7 @@ let experimentId = ''
 let revisionId = ''
 let submissionId = ''
 let blockId = ''
+let curveInputs = { datasetId: '', fieldId: '', doseId: '' }
 let pinnedBefore: Awaited<ReturnType<typeof loadFrozenRevision>> = null
 
 async function dataset() {
@@ -38,6 +39,12 @@ async function dataset() {
      VALUES ($1,gen_random_uuid(),'recovery','Recovery','decimal',1) RETURNING field_id`,
     [version.rows[0].id],
   )
+  const dose = await migrator.query(
+    `INSERT INTO api.dataset_schema_version_fields
+       (schema_version_id,field_id,key,label,logical_type,display_order)
+     VALUES ($1,gen_random_uuid(),'dose','Dose','decimal',2) RETURNING field_id`,
+    [version.rows[0].id],
+  )
   await migrator.query(
     `UPDATE api.dataset_schema_versions SET lifecycle='active' WHERE id=$1`,
     [version.rows[0].id],
@@ -48,7 +55,11 @@ async function dataset() {
     [WS, version.rows[0].id],
   )
 
-  for (const value of [1, 3, 5]) {
+  for (const [dosage, value] of [
+    [0.1, 1],
+    [1, 3],
+    [10, 5],
+  ]) {
     const row = await migrator.query(
       `INSERT INTO api.dataset_rows(dataset_id,workspace_id) VALUES ($1,$2) RETURNING id`,
       [ds.rows[0].id, WS],
@@ -57,11 +68,16 @@ async function dataset() {
       `INSERT INTO api.dataset_row_values(row_id,field_id,numeric_value) VALUES ($1,$2,$3)`,
       [row.rows[0].id, field.rows[0].field_id, value],
     )
+    await migrator.query(
+      `INSERT INTO api.dataset_row_values(row_id,field_id,numeric_value) VALUES ($1,$2,$3)`,
+      [row.rows[0].id, dose.rows[0].field_id, dosage],
+    )
   }
 
   return {
     datasetId: ds.rows[0].id as string,
     fieldId: field.rows[0].field_id as string,
+    doseId: dose.rows[0].field_id as string,
   }
 }
 
@@ -102,7 +118,8 @@ beforeAll(async () => {
   )
   experimentId = record.rows[0].id
 
-  const { datasetId, fieldId } = await dataset()
+  const { datasetId, fieldId, doseId } = await dataset()
+  curveInputs = { datasetId, fieldId, doseId }
 
   const definition = await migrator.query(
     `INSERT INTO api.analysis_definitions(workspace_id,owner_user_id,name,definition,source_revisions)
@@ -259,5 +276,51 @@ describe('numbers of an analysis pinned to a dataset version', () => {
       recordAnalysisResults(migratorUrl(), USER, revisionId, changed),
     ).resolves.toBe(0)
     expect(await storedMean()).toBe(before)
+  })
+})
+
+describe('freezing a curve analysis', () => {
+  it('keeps the dose and response columns, so the curve can be reproduced', async () => {
+    const definition = await migrator.query(
+      `INSERT INTO api.analysis_definitions(workspace_id,owner_user_id,name,definition,source_revisions)
+       VALUES ($1,$2,'Recovery curve',$3::jsonb,'[]'::jsonb) RETURNING id`,
+      [
+        WS,
+        USER,
+        JSON.stringify({
+          definitionVersion: 1,
+          kind: 'curve',
+          model: 'michaelis_menten',
+          datasets: [{ datasetId: curveInputs.datasetId }],
+          dose: { fieldId: curveInputs.doseId },
+          response: { fieldId: curveInputs.fieldId },
+        }),
+      ],
+    )
+
+    const block = await migrator.query(
+      `INSERT INTO api.blocks(record_id,type,payload,"order",created_by_user_id)
+       VALUES ($1,'analysis',$2::jsonb,2,$3) RETURNING *`,
+      [
+        experimentId,
+        JSON.stringify({
+          title: 'Recovery curve',
+          definitionId: definition.rows[0].id,
+          frozen: null,
+        }),
+        USER,
+      ],
+    )
+
+    const frozen = await migrator.query(
+      `SELECT * FROM api.freeze_analysis_block($1,$2)`,
+      [block.rows[0].id, block.rows[0].version],
+    )
+
+    const labels = frozen.rows[0].payload.frozen.columns.map(
+      (column: { label: string }) => column.label,
+    )
+
+    expect(labels.sort()).toEqual(['Dose', 'Recovery'])
   })
 })

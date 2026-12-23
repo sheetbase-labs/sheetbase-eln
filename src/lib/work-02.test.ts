@@ -30,11 +30,20 @@ describe('firstRunSteps', () => {
       actionTo: '/projects',
     })
     expect(steps[3]).toMatchObject({
-      label: 'Create an experiment from a protocol',
+      label: 'Create an experiment from a template',
       done: false,
-      actionTo: '/protocols',
+      actionTo: '/templates',
     })
     expect(firstRunProgress(steps)).toEqual({ done: 1, total: 4 })
+  })
+
+  it('tells a lab that is not regulated that it confirms its own identity', () => {
+    const own = firstRunSteps({ ...base, regulatedLab: false })
+    const regulated = firstRunSteps({ ...base, regulatedLab: true })
+
+    expect(own[1].hint).toContain('You confirm your own identity')
+    expect(own[1].hint).not.toContain('Another owner')
+    expect(regulated[1].hint).toContain('Another owner')
   })
 
   it('asks a founder to invite a colleague and create the first project, not to wait to be added', () => {
@@ -44,7 +53,7 @@ describe('firstRunSteps', () => {
       'Invite a colleague',
       'Set up your electronic signature',
       'Create your first project',
-      'Create an experiment from a protocol',
+      'Create an experiment from a template',
     ])
     expect(steps[1]).toMatchObject({
       done: false,

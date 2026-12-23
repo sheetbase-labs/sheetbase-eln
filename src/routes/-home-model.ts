@@ -384,6 +384,7 @@ export function useHomeFirstRunReads({
     role: onboarding?.workspace_role,
     memberCount: membersQuery.data?.length,
     setupDone,
+    regulatedLab: workspaceQuery.data?.regulatedLab,
   })
 
   return {

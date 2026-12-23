@@ -3256,6 +3256,8 @@ export const projects = {
         'Needed to author, review or approve. Another owner or administrator confirms your identity first, so invite one above.',
       signatureHintMember:
         'Needed to author, review or approve. Another owner or administrator confirms your identity first.',
+      signatureHintSelf:
+        'Needed to author, review or approve. You confirm your own identity, then set a signing password.',
       createFirstProject: 'Create your first project',
       openFirstProject: 'Open your first project',
       addedTo: 'You were added to {title}.',
@@ -3265,10 +3267,10 @@ export const projects = {
       openProject: 'Open project',
       createProject: 'Create project',
       browseProjects: 'Browse projects',
-      experiment: 'Create an experiment from a protocol',
+      experiment: 'Create an experiment from a template',
       experimentHint:
         'Templates set up sections, sheets and required fields for you.',
-      browseProtocols: 'Browse protocols',
+      browseTemplates: 'Browse templates',
       reviewsArrive: 'Reviews assigned to you arrive in your Inbox.',
       getSetUp: 'Get set up',
       progress: '{done} of {total} done',

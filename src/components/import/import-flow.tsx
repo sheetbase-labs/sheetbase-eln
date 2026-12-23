@@ -775,7 +775,7 @@ function UploadTargetFields({
 
   return (
     <>
-      <div className="grid max-w-[640px] gap-1.5 text-label text-fg-muted">
+      <div className="grid gap-1.5 text-label text-fg-muted">
         <span className="font-medium text-fg">
           {t('data.importFlow.whereGoes')}
         </span>
@@ -972,7 +972,7 @@ function UploadContextFields({
       </div>
 
       {onUploaded ? (
-        <p className="m-0 max-w-[640px] text-label text-fg-muted">
+        <p className="m-0 text-label text-fg-muted">
           {effectiveMode === 'new'
             ? t('data.importFlow.fileKeptNewDataset')
             : t('data.importFlow.fileKept')}
@@ -984,7 +984,7 @@ function UploadContextFields({
             <li>{t('data.importFlow.checkHowFileColumns')}</li>
             <li>{t('data.importFlow.seeEveryRowAdded')}</li>
           </ol>
-          <p className="m-0 mt-2 max-w-[640px] text-body text-fg-muted">
+          <p className="m-0 mt-2 text-body text-fg-muted">
             {t('data.importFlow.eachStoredFileGets')}
           </p>
         </Section>
@@ -2442,16 +2442,18 @@ function ReviewRowsGrid({ review }: { review: ImportReviewResponse }) {
       },
       ...review.columns
         .filter((column) => column.fieldId)
-        .map((column): RegistryColumn<ReviewRow> => ({
-          id: `source:${column.source}`,
-          header: column.source,
-          accessorFn: (row) => row.values[column.source] ?? '',
-          cell: ({ row }) => (
-            <span className="mono">
-              {row.original.values[column.source] ?? '—'}
-            </span>
-          ),
-        })),
+        .map(
+          (column): RegistryColumn<ReviewRow> => ({
+            id: `source:${column.source}`,
+            header: column.source,
+            accessorFn: (row) => row.values[column.source] ?? '',
+            cell: ({ row }) => (
+              <span className="mono">
+                {row.original.values[column.source] ?? '—'}
+              </span>
+            ),
+          }),
+        ),
       {
         id: 'outcome',
         header: t('data.importFlow.outcome'),

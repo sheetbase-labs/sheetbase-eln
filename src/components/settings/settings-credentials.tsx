@@ -682,9 +682,7 @@ function CredentialCreateForm({
                   selected
                 </Muted>
               </div>
-              <Muted className="max-w-3xl">
-                {t('settings.credentials.someScopesUsable')}
-              </Muted>
+              <Muted>{t('settings.credentials.someScopesUsable')}</Muted>
 
               <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
                 {scopeGroups.map((group) => {

@@ -102,7 +102,7 @@ export function MaterialSafetySection({
   return (
     <section
       aria-label={t('safety.panel.title')}
-      className={cn('max-w-xl', className)}
+      className={className}
       data-slot="material-safety"
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">

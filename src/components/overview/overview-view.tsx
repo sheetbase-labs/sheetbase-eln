@@ -1032,10 +1032,7 @@ function renderConclusionSection({
       {conclusions.length ? (
         <div className="flex flex-col gap-4" data-key-results>
           {conclusions.map((conclusion) => (
-            <div
-              key={conclusion.id}
-              className="flex max-w-[680px] flex-col gap-1"
-            >
+            <div key={conclusion.id} className="flex flex-col gap-1">
               <p className="m-0 text-prose">
                 {conclusion.verdict ? (
                   <span className="mr-2 text-label font-medium capitalize text-fg-muted">

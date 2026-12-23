@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "phlo-sheetbase"
+version = "0.1.0"
+description = "A Sheetbase source for Phlo and dlt: load a lab's open tables with units, descriptions and authors"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Gareth Price", email = "garethprice@me.com" }]
+keywords = ["sheetbase", "phlo", "dlt", "iceberg", "eln", "lakehouse"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+]
+dependencies = [
+  "dlt>=1.4",
+  "pyiceberg>=0.9",
+  "fsspec>=2024.1",
+  "aiohttp>=3.9",
+  "pyarrow>=15",
+]
+
+[project.optional-dependencies]
+phlo = ["phlo>=0.20", "phlo-dlt>=0.19"]
+dev = ["pytest>=8.0", "duckdb>=1.0"]
+
+# Phlo finds source connectors through this group.
+[project.entry-points."phlo.plugins.sources"]
+sheetbase = "phlo_sheetbase.phlo_plugin:SheetbaseSourcePlugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/phlo_sheetbase"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -314,6 +314,24 @@ jobs:
             console.log('dist import OK, API_VERSION', m.API_VERSION);
           "
 
+  # The Phlo and dlt source (`phlo-sheetbase`): units, descriptions, authors and
+  # incremental loads, run against a fake lake and a real DuckDB through dlt.
+  phlo-source:
+    name: Phlo source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Tests (Python 3.11)
+        working-directory: sdks/phlo
+        run: uv run --python 3.11 --with pytest --with duckdb --with-editable . python -m pytest -q
+      - name: Tests with Phlo installed (Python 3.13)
+        working-directory: sdks/phlo
+        run: >-
+          uv run --python 3.13 --with pytest --with duckdb --with phlo==0.20.0
+          --with phlo-dlt==0.19.0 --with-editable . python -m pytest -q
+
   # The plugin author's SDK and command (`sheetbase-plugin`). It shares its
   # package rules with the app through sdks/plugin-python/tests/package_cases.json.
   plugin-sdk:

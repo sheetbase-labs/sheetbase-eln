@@ -71,7 +71,13 @@ export function StartsGroup({
       description: error.message,
     })
 
+  // One write at a time: a start edited quickly (How often, Unit, every) sent
+  // its saves side by side, and the server could take them out of order, so an
+  // earlier pick overwrote the last.
+  const scope = { id: `pipeline-starts-${pipelineId}` }
+
   const toggle = useMutation({
+    scope,
     mutationFn: (input: { scheduleId: string; enabled: boolean }) =>
       updatePipelineSchedule(notebookDataClient, {
         workspaceId,
@@ -83,6 +89,7 @@ export function StartsGroup({
   })
 
   const edit = useMutation({
+    scope,
     mutationFn: (input: { scheduleId: string } & StartWrite) =>
       updatePipelineSchedule(notebookDataClient, {
         workspaceId,
@@ -98,6 +105,7 @@ export function StartsGroup({
   })
 
   const remove = useMutation({
+    scope,
     mutationFn: (scheduleId: string) =>
       deletePipelineSchedule(notebookDataClient, { workspaceId, scheduleId }),
     onSuccess: refresh,

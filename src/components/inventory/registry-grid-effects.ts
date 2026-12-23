@@ -186,9 +186,14 @@ export function useRegistryTickKeys<T extends RowData>(
           ? target.closest<HTMLTableRowElement>('tbody tr[data-index]')
           : null
 
-      const row = tr ? rows.at(Number(tr.dataset.index)) : undefined
+      // Name the record by the id the row itself carries. Its position says
+      // nothing about `rows` once the table orders them differently (a saved
+      // sort), and a tick would land on some other record.
+      const id = tr?.dataset.rowId
 
-      return row && !isBand(row) ? getRowId(row) : null
+      return id && rows.some((row) => !isBand(row) && getRowId(row) === id)
+        ? id
+        : null
     }
 
     const onKeyDown = (event: KeyboardEvent) => {

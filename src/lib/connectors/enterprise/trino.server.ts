@@ -107,6 +107,8 @@ function headersFor(
     'X-Trino-Source': 'sheetbase',
     'X-Trino-Catalog': source.catalog,
     'X-Trino-Client-Tags': 'sheetbase-import',
+    // Without this, Trino's JSON protocol cuts timestamps to milliseconds.
+    'X-Trino-Client-Capabilities': 'PARAMETRIC_DATETIME',
   })
 
   const password = secrets['password']

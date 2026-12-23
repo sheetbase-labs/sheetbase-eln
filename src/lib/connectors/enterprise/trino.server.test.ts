@@ -302,5 +302,9 @@ describe('Trino source', () => {
 
     expect(seen.headers.at(-1)?.['x-trino-user']).toBe('reader')
     expect(seen.headers.at(-1)?.['x-trino-catalog']).toBe('iceberg')
+    // Real Trino cuts timestamps to milliseconds unless the client says it can take more.
+    expect(seen.headers.at(-1)?.['x-trino-client-capabilities']).toBe(
+      'PARAMETRIC_DATETIME',
+    )
   })
 })

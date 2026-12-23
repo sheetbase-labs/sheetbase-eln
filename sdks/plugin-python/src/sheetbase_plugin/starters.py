@@ -818,7 +818,7 @@ const out = app.querySelector<HTMLElement>('#out')!
 box.addEventListener('change', async () => {
   try {
     // Any app tool by its MCP name. A tool that lists things answers { result: [...] }. plugin.json "permissions" must hold the scope it needs
-    // (docs/api/plugin-reference.md lists them); a missing one rejects with a message that names it.
+    // (docs/plugin-reference.md in the developer kit lists them); a missing one rejects with a message that names it.
     const found = await sheetbase.host<{ result?: unknown[] }>('sheetbase.search', { query: box.value })
     out.textContent = `${found.result?.length ?? 0} found.`
   } catch (error) {
@@ -1085,7 +1085,7 @@ def _readme(name, point, screens, python):
         "sheetbase-plugin pack .       # make the .sbplugin to upload in Settings > Workspace > Plugins",
         "```",
         "",
-        "What each key means: docs/api/plugin-reference.md. Editors check plugin.json against plugin.schema.json.",
+        "What each key means: docs/plugin-reference.md in the developer kit. Editors check plugin.json against plugin.schema.json.",
         "",
     ]
     return "\n".join(lines)

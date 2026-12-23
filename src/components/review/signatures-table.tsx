@@ -12,6 +12,7 @@ import { SIGNATURE_MEANING_LABEL } from '#/lib/signatures'
 import type { SignatureWire } from '#/lib/signatures'
 import { t } from '#/copy'
 import { signatureBindingNote } from './signature-binding'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const revisionVersion = z.union([
   z.number(),
@@ -46,11 +47,7 @@ export function SignaturesTable({
   revisionVersions = {},
   heading,
 }: SignaturesTableProps) {
-  const title = heading ? (
-    <h2 className="m-0 font-display text-base font-semibold text-fg">
-      {heading}
-    </h2>
-  ) : null
+  const title = heading ? <SectionHeading>{heading}</SectionHeading> : null
 
   if (isError) {
     return (

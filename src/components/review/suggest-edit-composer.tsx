@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Textarea } from '#/components/ui/textarea'
 import { Button } from '#/components/ui/button'
 import { encodeSuggestion } from '#/lib/review-suggestion'
+import { Card } from '#/components/ui/card'
+import { Field } from '#/components/ui/input'
 
 export function SuggestEditComposer({
   quote,
@@ -20,9 +22,10 @@ export function SuggestEditComposer({
   const unchanged = replacement.trim() === quote.trim()
 
   return (
-    <form
+    <Card
+      render={<form />}
       aria-label={t('projects.reviewRoom.suggestion.title')}
-      className="space-y-2 rounded-lg border bg-card p-3"
+      className="space-y-2"
       onSubmit={(event) => {
         event.preventDefault()
 
@@ -31,18 +34,17 @@ export function SuggestEditComposer({
         onAdd(encodeSuggestion({ quote, replacement, note }))
       }}
     >
-      <p className="m-0 text-xs text-fg-muted">
+      <p className="m-0 text-caption text-fg-muted">
         {t('projects.reviewRoom.suggestion.forTarget', { quote })}
       </p>
-      <label className="block text-xs font-medium">
-        {t('projects.reviewRoom.suggestion.replaceWith')}
+      <Field label={t('projects.reviewRoom.suggestion.replaceWith')}>
         <Textarea
-          className="mt-1 min-h-16 font-normal"
+          className="min-h-16"
           value={replacement}
           onChange={(event) => setReplacement(event.target.value)}
         />
-      </label>
-      <p className="m-0 text-xs text-fg-muted">
+      </Field>
+      <p className="m-0 text-caption text-fg-muted">
         {t('projects.reviewRoom.suggestion.replaceHint')}
       </p>
       <Textarea
@@ -60,6 +62,6 @@ export function SuggestEditComposer({
           {t('projects.reviewRoom.suggestion.cancel')}
         </Button>
       </div>
-    </form>
+    </Card>
   )
 }

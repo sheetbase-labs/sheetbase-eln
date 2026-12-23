@@ -54,10 +54,15 @@ export function FrozenSheetAnalysis({
           {t('projects.documentReview.sheetAnalysisNotRecorded')}
         </p>
       ) : (
-        <p className="text-caption text-fg-muted">
-          {t('projects.documentReview.sheetAnalysisPending')}
+        <p role="alert" className="text-caption text-danger-text">
+          {t('projects.documentReview.sheetAnalysisFailed', {
+            code: executed.error.code,
+          })}
         </p>
       )}
+      <p className="text-caption text-fg-muted">
+        {t('projects.documentReview.sheetAnalysisNote')}
+      </p>
     </section>
   )
 }

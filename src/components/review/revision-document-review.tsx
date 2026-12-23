@@ -44,6 +44,9 @@ import { t } from '#/copy'
 import { KindBadge, ChangeCard } from './revision-diff-review'
 import { focusChange } from './review-focus'
 import { SuggestionBody } from '#/components/comments/suggestion-body'
+import { DescriptionList } from '#/components/ui/layout'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface DocumentAnchorTarget {
   targetKind: CommentTargetKind
@@ -227,8 +230,8 @@ function displayText<Value>(value: Value): string {
 
 function InlineMark({ change }: { change: RevisionChange }) {
   return (
-    <p className="mt-1.5 text-sm leading-6 text-fg-muted">
-      <span className="mr-1.5 text-xs">
+    <p className="mt-1.5 text-prose leading-6 text-fg-muted">
+      <span className="mr-1.5 text-caption">
         {t('projects.documentReview.text')}
       </span>
       {change.before === undefined ? null : (
@@ -288,26 +291,22 @@ function FrozenFacts({ block }: { block: CanonicalRevisionEntity }) {
   ].filter((entry): entry is [string, string] => entry[1] !== null)
 
   return (
-    <div className="rounded-md border border-dashed bg-surface-muted px-3 py-2.5">
-      <p className="text-xs font-semibold text-fg">
+    <Card padding="none" tone="muted" className="border-dashed px-3 py-2.5">
+      <p className="text-caption font-semibold text-fg">
         {t('projects.documentReview.frozenAtSubmission', {
           type: text(block.type) ?? t('projects.documentReview.block'),
         })}
       </p>
       {facts.length > 0 ? (
-        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
-          {facts.map(([label, value]) => (
-            <React.Fragment key={label}>
-              <dt className="text-fg-muted">{label}</dt>
-              <dd className="m-0 break-words">{value}</dd>
-            </React.Fragment>
-          ))}
-        </dl>
+        <DescriptionList
+          className="mt-1.5 gap-y-0.5 text-caption"
+          items={facts}
+        />
       ) : null}
-      <p className="mt-1.5 text-xs text-fg-muted">
+      <p className="mt-1.5 text-caption text-fg-muted">
         {t('projects.documentReview.frozenNote')}
       </p>
-    </div>
+    </Card>
   )
 }
 
@@ -337,12 +336,14 @@ function FrozenBlockContent({
         compact={compact}
       />
     ) : (
-      <p
+      <Card
+        render={<p />}
+        tone="muted"
         role="status"
-        className="rounded-md border border-dashed bg-surface-muted p-3 text-xs text-fg-muted"
+        className="border-dashed text-caption text-fg-muted"
       >
         {t('projects.documentReview.noSheetEvidence')}
-      </p>
+      </Card>
     )
   }
 
@@ -410,7 +411,9 @@ function CommentCard({
     : null
 
   return (
-    <aside
+    <Card
+      render={<aside />}
+      padding="none"
       data-comment-id={comment.id}
       id={`doc-comment-${comment.id}`}
       tabIndex={-1}
@@ -424,40 +427,40 @@ function CommentCard({
             })
       }
       className={cn(
-        'flex min-w-0 flex-col gap-2 rounded-md border border-warning/40 bg-surface px-3 py-2.5 text-sm shadow-overlay outline-none',
+        'flex min-w-0 flex-col gap-2 border-warning/40 px-3 py-2.5 text-prose shadow-overlay outline-none',
         highlighted && 'ring-2 ring-ring/40',
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
         {anchor.resolved ? (
-          <span className="text-xs font-medium text-fg-muted">
+          <span className="text-caption font-medium text-fg-muted">
             {t('projects.documentReview.resolved')}
           </span>
         ) : (
-          <span className="text-xs font-medium text-fg">
+          <span className="text-caption font-medium text-fg">
             {t('projects.documentReview.open')}
           </span>
         )}
         {anchor.replies.length > 0 ? (
-          <span className="text-xs text-fg-muted">
+          <span className="text-caption text-fg-muted">
             {t('projects.documentReview.replies', {
               count: anchor.replies.length,
             })}
           </span>
         ) : null}
         {anchoredLabel ? (
-          <span className="text-xs text-fg-muted">{anchoredLabel}</span>
+          <span className="text-caption text-fg-muted">{anchoredLabel}</span>
         ) : null}
       </div>
-      <p className="m-0 whitespace-pre-wrap break-words text-sm leading-6">
+      <p className="m-0 whitespace-pre-wrap break-words text-prose leading-6">
         <SuggestionBody body={comment.body} />
       </p>
       {orphanReason ? (
-        <p className="m-0 text-xs text-fg-muted">
+        <p className="m-0 text-caption text-fg-muted">
           {ORPHAN_REASON_TEXT[orphanReason]}
         </p>
       ) : null}
-      {note ? <p className="m-0 text-xs text-fg-muted">{note}</p> : null}
+      {note ? <p className="m-0 text-caption text-fg-muted">{note}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         {location && onShowLocation ? (
           <Button
@@ -484,7 +487,7 @@ function CommentCard({
           </Button>
         ) : null}
       </div>
-    </aside>
+    </Card>
   )
 }
 
@@ -639,13 +642,14 @@ function SelectionCommentBar({
   if (!bar || !onCommentTarget) return null
 
   return (
-    <div
+    <Card
+      padding="none"
       role="toolbar"
       aria-label={t('projects.reviewRoom.selection.commentOn', {
         label: bar.label,
       })}
       style={{ top: bar.top, left: bar.left }}
-      className="absolute z-20 flex items-center gap-1 rounded-lg border border-border bg-popover p-1 shadow-overlay"
+      className="absolute z-20 flex items-center gap-1 bg-popover p-1 shadow-overlay"
     >
       <Button
         size="sm"
@@ -683,7 +687,7 @@ function SelectionCommentBar({
         <Icon name="edit" size={12} aria-hidden="true" />
         {t('projects.reviewRoom.suggestion.suggest')}
       </Button>
-    </div>
+    </Card>
   )
 }
 
@@ -1066,7 +1070,7 @@ function renderDocumentBlocks({
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               {marked ? (
-                <span className="truncate text-xs text-fg-muted">
+                <span className="truncate text-caption text-fg-muted">
                   {entry.label}
                 </span>
               ) : null}
@@ -1179,7 +1183,7 @@ function renderDocumentContents({
       >
         {marksControlled ? null : document.comparison ? (
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-            <span className="text-xs text-fg-muted" aria-live="polite">
+            <span className="text-caption text-fg-muted" aria-live="polite">
               {t('projects.documentReview.changes', { count: totalChanges })} ·{' '}
               {t('projects.documentReview.blocksMarked', {
                 count: document.changedBlockCount,
@@ -1214,11 +1218,11 @@ function renderDocumentContents({
       />
 
       {document.unchanged && document.comparison ? (
-        <div role="status" className="text-sm">
+        <div role="status" className="text-prose">
           <p className="font-semibold">
             {t('projects.documentReview.unchanged.title')}
           </p>
-          <p className="mt-1 text-xs text-fg-muted">
+          <p className="mt-1 text-caption text-fg-muted">
             {t('projects.documentReview.unchanged.body')}
           </p>
         </div>
@@ -1227,7 +1231,10 @@ function renderDocumentContents({
       {renderDocumentBlocks({ presentation })}
 
       {document.tables.map((table) => (
-        <section
+        <Card
+          render={<section />}
+          tone="plain"
+          padding="none"
           key={table.tableId}
           id={`doc-table-${table.tableId}`}
           data-doc-location={table.tableId}
@@ -1236,12 +1243,12 @@ function renderDocumentContents({
             label: table.label,
           })}
           className={cn(
-            'relative min-w-0 rounded-md border border-border-subtle px-4 py-3 outline-none',
+            'relative border-border-subtle px-4 py-3 outline-none',
             highlightedLocation === table.tableId && 'ring-2 ring-ring/40',
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-fg-muted">
+            <span className="text-caption text-fg-muted">
               {t('projects.documentReview.tableHeading', {
                 label: table.label,
               })}
@@ -1267,7 +1274,7 @@ function renderDocumentContents({
               renderChangeAnchors={renderChangeAnchors}
             />
           ) : (
-            <p className="mt-2 text-xs text-fg-muted">
+            <p className="mt-2 text-caption text-fg-muted">
               {t('projects.documentReview.hidden', {
                 count: table.changes.length,
               })}
@@ -1277,20 +1284,23 @@ function renderDocumentContents({
             table.tableId,
             t('projects.documentReview.commentsOn', { label: table.label }),
           )}
-        </section>
+        </Card>
       ))}
 
       {document.areas.map((area) => (
-        <section
+        <Card
+          render={<section />}
+          tone="plain"
+          padding="none"
           key={area.key}
           id={`doc-area-${area.key}`}
           data-doc-location={`area-${area.key}`}
           tabIndex={-1}
           aria-label={area.label}
-          className="min-w-0 rounded-md border border-border-subtle px-4 py-3 outline-none"
+          className="border-border-subtle px-4 py-3 outline-none"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-fg-muted">{area.label}</span>
+            <span className="text-caption text-fg-muted">{area.label}</span>
             <KindBadge kind="modified" />
           </div>
           {showMarks ? (
@@ -1303,7 +1313,7 @@ function renderDocumentContents({
               renderChangeAnchors={renderChangeAnchors}
             />
           ) : (
-            <p className="mt-2 text-xs text-fg-muted">
+            <p className="mt-2 text-caption text-fg-muted">
               {t('projects.documentReview.hidden', {
                 count: area.changes.length,
               })}
@@ -1313,15 +1323,18 @@ function renderDocumentContents({
             `area-${area.key}`,
             t('projects.documentReview.commentsOn', { label: area.label }),
           )}
-        </section>
+        </Card>
       ))}
 
       {document.unattributed.length > 0 ? (
-        <section
+        <Card
+          render={<section />}
+          tone="plain"
+          padding="none"
           aria-label={t('projects.documentReview.unplaced')}
-          className="min-w-0 rounded-lg border border-dashed px-6 py-4 md:px-10"
+          className="border-dashed px-6 py-4 md:px-10"
         >
-          <p className="text-xs text-fg-muted">
+          <p className="text-caption text-fg-muted">
             {t('projects.documentReview.otherChanges')}
           </p>
           <ChangeCards
@@ -1332,7 +1345,7 @@ function renderDocumentContents({
             comparisonRevisionId={comparisonRevisionId}
             renderChangeAnchors={renderChangeAnchors}
           />
-        </section>
+        </Card>
       ) : null}
 
       {renderUnplacedComments()}
@@ -1358,14 +1371,17 @@ function renderUnplacedDocumentComments({
   return (
     <>
       {unmarked.length > 0 ? (
-        <section
+        <Card
+          render={<section />}
+          tone="plain"
+          padding="none"
           aria-label={t('projects.documentReview.unmarked.title')}
-          className="min-w-0 rounded-lg border border-dashed px-4 py-3"
+          className="border-dashed px-4 py-3"
         >
-          <h2 className="text-sm font-semibold">
+          <SectionHeading level="group">
             {t('projects.documentReview.unmarked.title')}
-          </h2>
-          <p className="mt-1 text-xs text-fg-muted">
+          </SectionHeading>
+          <p className="mt-1 text-caption text-fg-muted">
             {t('projects.documentReview.unmarked.body')}
           </p>
           <div className="mt-3 flex min-w-0 flex-col gap-2">
@@ -1380,20 +1396,23 @@ function renderUnplacedDocumentComments({
               />
             ))}
           </div>
-        </section>
+        </Card>
       ) : null}
 
       {orphans.length > 0 ? (
-        <section
-          ref={orphanRegionRef}
+        <Card
+          render={<section ref={orphanRegionRef} />}
+          tone="muted"
+          padding="none"
+
           tabIndex={-1}
           aria-label={t('projects.documentReview.orphans.title')}
-          className="min-w-0 rounded-lg border border-dashed bg-surface-muted px-4 py-3 outline-none"
+          className="border-dashed px-4 py-3 outline-none"
         >
-          <h2 className="text-sm font-semibold">
+          <SectionHeading level="group">
             {t('projects.documentReview.orphans.title')}
-          </h2>
-          <p className="mt-1 text-xs text-fg-muted">
+          </SectionHeading>
+          <p className="mt-1 text-caption text-fg-muted">
             {t('projects.documentReview.orphans.body')}
           </p>
           <div className="mt-3 flex min-w-0 flex-col gap-2">
@@ -1407,7 +1426,7 @@ function renderUnplacedDocumentComments({
               />
             ))}
           </div>
-        </section>
+        </Card>
       ) : null}
     </>
   )

@@ -7,6 +7,8 @@ import { usePageAi } from '#/lib/use-page-ai'
 import { preSignFacts, preSignWarningText } from '#/lib/pre-sign-review'
 import type { PreSignReview } from '#/lib/pre-sign-review'
 import type { RevisionDiffResult } from '#/lib/revision-diff'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface PreSignInput {
   review: PreSignReview
@@ -35,15 +37,17 @@ export function PreSignSummary({ input }: { input: PreSignInput }) {
   }
 
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
       aria-label={t('projects.preSign.title')}
       data-testid="pre-sign-summary"
-      className="flex flex-col gap-3 rounded-md border border-border p-3 text-label"
+      className="flex flex-col gap-3 text-label"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="m-0 text-label font-semibold">
+        <SectionHeading as="h3" level="small">
           {t('projects.preSign.changesHeading')}
-        </h3>
+        </SectionHeading>
         {ai.live && text === null ? (
           <Button
             type="button"
@@ -98,9 +102,9 @@ export function PreSignSummary({ input }: { input: PreSignInput }) {
         </ul>
       )}
       <div className="flex flex-col gap-1 border-t border-border pt-2">
-        <h3 className="m-0 text-label font-semibold">
+        <SectionHeading as="h3" level="small">
           {t('projects.preSign.warningsHeading')}
-        </h3>
+        </SectionHeading>
         {review.warnings.length === 0 ? (
           <p className="m-0 text-fg-muted">
             {t('projects.preSign.noWarnings')}
@@ -126,6 +130,6 @@ export function PreSignSummary({ input }: { input: PreSignInput }) {
           </>
         )}
       </div>
-    </section>
+    </Card>
   )
 }

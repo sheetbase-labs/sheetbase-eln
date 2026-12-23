@@ -152,6 +152,9 @@ import {
 } from './-revision-page-helpers'
 import type { ReviewCommentTarget } from './-revision-page-helpers'
 import type { WorkspaceSearch } from './-workspace-search'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Field } from '#/components/ui/input'
 
 function revisionReasonLabel(reason: string): string {
   switch (reason) {
@@ -978,13 +981,16 @@ function ReviewDraftList({ drafts }: { drafts: ReviewCommentDraft[] }) {
       </p>
       <ul className="m-0 flex max-h-40 list-none flex-col gap-1.5 overflow-y-auto p-0">
         {drafts.map((draft) => (
-          <li
+          <Card
+            render={<li />}
+            tone="muted"
+            padding="sm"
             key={draft.id}
-            className="flex flex-col gap-0.5 rounded-md border border-border bg-surface-muted/40 px-3 py-2"
+            className="flex flex-col gap-0.5 "
           >
             <span className="line-clamp-2 text-fg">{draft.body}</span>
             <span className="text-fg-muted">{commentTargetLabel(draft)}</span>
-          </li>
+          </Card>
         ))}
       </ul>
     </div>
@@ -1229,12 +1235,13 @@ function WorkspaceNotices({
         </Notice>
       ) : null}
       {noPermission ? (
-        <div
+        <Notice
+          icon={false}
           role="status"
-          className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+          className="text-caption text-fg-muted"
         >
           {t('projects.revisionPage.header.noPermission')}
-        </div>
+        </Notice>
       ) : null}
     </div>
   )
@@ -1344,11 +1351,43 @@ export function ReturnedCommentsBanner({
   onGoToComment: () => void
 }) {
   return (
-    <div
+    <Notice
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-warning-border bg-warning-wash px-3 py-2 text-xs text-warning-text"
+      tone="warn"
+      icon="arrowLeft"
+      className="text-caption text-warning-text"
+      action={
+        <>
+          {openCommentCount > 0 ? (
+            <Button size="sm" variant="secondary" onClick={onGoToComment}>
+              {t('projects.revisionPage.returned.goTo')}
+            </Button>
+          ) : null}
+          {recordId ? (
+            openCommentCount > 0 ? (
+              <Button
+                size="sm"
+                variant="primary"
+                disabled
+                title={t('projects.revisionPage.returned.resolveFirst')}
+              >
+                {t('projects.revisionPage.returned.resubmitOpen', {
+                  count: openCommentCount,
+                })}
+              </Button>
+            ) : (
+              <Link
+                to="/records/$recordId"
+                params={{ recordId }}
+                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-caption font-medium text-primary-foreground no-underline hover:bg-primary/90"
+              >
+                {t('projects.revisionPage.returned.resubmit')}
+              </Link>
+            )
+          ) : null}
+        </>
+      }
     >
-      <Icon name="arrowLeft" size={14} aria-hidden />
       <span>
         <span className="font-semibold">
           {t('projects.revisionPage.returned.title')}
@@ -1365,35 +1404,7 @@ export function ReturnedCommentsBanner({
           count: openCommentCount,
         })}
       </span>
-      <span className="flex-1" />
-      {openCommentCount > 0 ? (
-        <Button size="sm" variant="secondary" onClick={onGoToComment}>
-          {t('projects.revisionPage.returned.goTo')}
-        </Button>
-      ) : null}
-      {recordId ? (
-        openCommentCount > 0 ? (
-          <Button
-            size="sm"
-            variant="primary"
-            disabled
-            title={t('projects.revisionPage.returned.resolveFirst')}
-          >
-            {t('projects.revisionPage.returned.resubmitOpen', {
-              count: openCommentCount,
-            })}
-          </Button>
-        ) : (
-          <Link
-            to="/records/$recordId"
-            params={{ recordId }}
-            className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground no-underline hover:bg-primary/90"
-          >
-            {t('projects.revisionPage.returned.resubmit')}
-          </Link>
-        )
-      ) : null}
-    </div>
+    </Notice>
   )
 }
 
@@ -1418,9 +1429,9 @@ function DraftCommentRow({
       : draft.targetKind.replace(/^sheet_/, '').replace(/_/g, ' ')
 
   return (
-    <li className="rounded-md border bg-card p-2 text-xs">
+    <Card render={<li />} padding="none" className="p-2 text-caption">
       <div className="mb-1.5 flex items-center gap-2">
-        <span className="font-medium text-foreground">
+        <span className="font-medium text-fg">
           {t('projects.revisionPage.drafts.you')}
         </span>
         <span className="min-w-0 flex-1 truncate text-fg-muted">
@@ -1482,11 +1493,11 @@ function DraftCommentRow({
           </div>
         </div>
       ) : (
-        <p className="leading-5 text-foreground">
+        <p className="leading-5 text-fg">
           <SuggestionBody body={draft.body} />
         </p>
       )}
-    </li>
+    </Card>
   )
 }
 
@@ -1503,20 +1514,26 @@ export function DraftCommentsTray({
   const count = drafts.length
 
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="muted"
       aria-label={t('projects.revisionPage.drafts.title')}
-      className="mb-3 rounded-lg border border-dashed bg-surface-muted/30 p-3"
+      className="mb-3 border-dashed"
     >
-      <header className="mb-2 flex flex-wrap items-center gap-2">
+      <SectionHeading
+        as="h3"
+        level="small"
+        className="mb-2 flex flex-wrap items-center gap-2"
+      >
         <Badge variant="chg">
           {t('projects.revisionPage.drafts.count', { count })}
         </Badge>
-        <span className="text-xs text-fg-muted">
+        <span className="text-caption font-normal text-fg-muted">
           {t('projects.revisionPage.drafts.private', {
             action: returnWithCommentsLabel(count).toLowerCase(),
           })}
         </span>
-      </header>
+      </SectionHeading>
       <ol className="space-y-2">
         {drafts.map((draft) => (
           <DraftCommentRow
@@ -1527,7 +1544,7 @@ export function DraftCommentsTray({
           />
         ))}
       </ol>
-    </section>
+    </Card>
   )
 }
 
@@ -1671,7 +1688,7 @@ function ReviewMargin({
     >
       {commentAnchor ? (
         <div className="flex items-start justify-between gap-3">
-          <p className="m-0 min-w-0 text-xs text-fg-muted">
+          <p className="m-0 min-w-0 text-caption text-fg-muted">
             {t('projects.revisionPage.newCommentTarget', {
               target: commentTargetLabel(commentAnchor),
             })}
@@ -1873,7 +1890,7 @@ function ReviewInspector({
 
   if (!revision) {
     return (
-      <div className="p-3 text-sm text-muted-foreground">
+      <div className="p-3 text-prose text-fg-muted">
         {t('projects.revisionPage.inspector.noRevision')}
       </div>
     )
@@ -2085,7 +2102,7 @@ function ActionButtonsState({
 
   if (integrityDigest === null) {
     return (
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-caption text-fg-muted">
         {t('projects.revisionPage.inspector.noFingerprint')}
       </p>
     )
@@ -2431,7 +2448,7 @@ function ActionButtonsPanel({
       </div>
 
       {approveBlockedReason && permission.canReview ? (
-        <p className="m-0 text-xs text-fg-muted" role="status">
+        <p className="m-0 text-caption text-fg-muted" role="status">
           {approveBlockedReason}
         </p>
       ) : null}
@@ -2592,10 +2609,10 @@ function PermissionDenied() {
   return (
     <div className="flex min-h-72 flex-col items-center justify-center gap-2 p-6 text-center">
       <Icon name="x" size={32} className="text-fg-muted" aria-hidden />
-      <p className="text-sm font-semibold">
+      <p className="text-heading">
         {t('projects.revisionPage.permissionDenied.title')}
       </p>
-      <p className="max-w-xs text-sm text-muted-foreground">
+      <p className="max-w-xs text-prose text-fg-muted">
         {t('projects.revisionPage.permissionDenied.body')}
       </p>
     </div>
@@ -2606,10 +2623,8 @@ function MissingRevision() {
   return (
     <div className="flex min-h-72 flex-col items-center justify-center gap-2 p-6 text-center">
       <Icon name="check" size={32} className="text-fg-muted" aria-hidden />
-      <p className="text-sm font-semibold">
-        {t('projects.revisionPage.missing.title')}
-      </p>
-      <p className="max-w-xs text-sm text-muted-foreground">
+      <p className="text-heading">{t('projects.revisionPage.missing.title')}</p>
+      <p className="max-w-xs text-prose text-fg-muted">
         {t('projects.revisionPage.missing.body')}
       </p>
     </div>
@@ -2668,7 +2683,7 @@ function SignatureRow({
       })}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-foreground">
+        <span className="font-medium text-fg">
           {signature.signer_name ??
             t('projects.revisionPage.signing.historicalSigner', {
               id: signature.signer_user_id.slice(0, 8),
@@ -2683,14 +2698,14 @@ function SignatureRow({
             </Badge>
           ) : null}
         </span>
-        <span className="text-muted-foreground">
+        <span className="text-fg-muted">
           {formatNotebookDateTime(signature.signed_at, { zone: true })}
         </span>
       </div>
-      <p className="mt-1 text-muted-foreground">
+      <p className="mt-1 text-fg-muted">
         {signatureMeaningLabel(signature.signature_meaning)}
       </p>
-      <p className={`mt-1 text-xs ${tone}`}>{validity.explanation}</p>
+      <p className={`mt-1 text-caption ${tone}`}>{validity.explanation}</p>
     </li>
   )
 }
@@ -2706,7 +2721,7 @@ function SignatureList({
 }) {
   if (signatures.length === 0) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.none')}
       </p>
     )
@@ -2832,7 +2847,7 @@ function signingUnavailableNotice({
 }) {
   if (certifications.isError || eligibility.isError) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.eligibilityFailed')}
       </p>
     )
@@ -2840,7 +2855,7 @@ function signingUnavailableNotice({
 
   if (certifications.isSuccess && !alreadySigned && !certificationCurrent) {
     return (
-      <p className="text-xs text-warning-text">
+      <p className="text-caption text-warning-text">
         {rich('projects.revisionPage.certificationIsRequiredBefore', {
           link: (text) => (
             <Link
@@ -2858,7 +2873,7 @@ function signingUnavailableNotice({
 
   if (alreadySigned) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.alreadySigned')}
       </p>
     )
@@ -2866,7 +2881,7 @@ function signingUnavailableNotice({
 
   if (submission.submitted_by_user_id === currentUserId && !authorMaySign) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.isAuthor')}
       </p>
     )
@@ -2874,7 +2889,7 @@ function signingUnavailableNotice({
 
   if (!isAssignedReviewer) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.notAssigned')}
       </p>
     )
@@ -2882,7 +2897,7 @@ function signingUnavailableNotice({
 
   if (!integrityDigest) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.noFingerprint')}
       </p>
     )
@@ -2890,7 +2905,7 @@ function signingUnavailableNotice({
 
   if (revision.superseded_by_revision_id !== null) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.superseded')}
       </p>
     )
@@ -2898,7 +2913,7 @@ function signingUnavailableNotice({
 
   if (eligibility.isSuccess && !eligibility.data.writer) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.roleCannot')}
       </p>
     )
@@ -2906,7 +2921,7 @@ function signingUnavailableNotice({
 
   if (checksQuery.isSuccess && !checksPassed) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.checksNotPassed')}
       </p>
     )
@@ -2914,7 +2929,7 @@ function signingUnavailableNotice({
 
   if (eligibility.isSuccess && certifications.isSuccess) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         {t('projects.revisionPage.signing.unavailable')}
       </p>
     )
@@ -2983,42 +2998,41 @@ function WitnessRequest({
 }) {
   return (
     <div className="mt-3 space-y-2">
-      <label htmlFor="signature-witness" className="text-xs font-medium">
-        {t('projects.revisionPage.signing.requestWitnessLabel')}
-      </label>
-      <PickerSelect
-        noun="member"
-        id="signature-witness"
-        value={witnessUserId}
-        disabled={requestingWitness || members.isLoading || members.isError}
-        onChange={(id) => setWitnessUserId(id)}
-        clearLabel="Choose another permitted member"
-        options={witnesses.map((member) => ({
-          ...personOption(member.user_id, member.name, member.workspace_role),
+      <Field label={t('projects.revisionPage.signing.requestWitnessLabel')}>
+        <PickerSelect
+          noun="member"
+          id="signature-witness"
+          value={witnessUserId}
+          disabled={requestingWitness || members.isLoading || members.isError}
+          onChange={(id) => setWitnessUserId(id)}
+          clearLabel="Choose another permitted member"
+          options={witnesses.map((member) => ({
+            ...personOption(member.user_id, member.name, member.workspace_role),
 
-          status: member.can_read_record
-            ? undefined
-            : {
-                tone: 'warn' as const,
-                label: t('projects.revisionPage.label'),
-              },
-        }))}
-      />
+            status: member.can_read_record
+              ? undefined
+              : {
+                  tone: 'warn' as const,
+                  label: t('projects.revisionPage.label'),
+                },
+          }))}
+        />
+      </Field>
       {members.isError ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-fg-muted">
           {t('projects.revisionPage.signing.witnessesFailed')}
         </p>
       ) : members.isLoading ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-fg-muted">
           {t('projects.revisionPage.signing.witnessesLoading')}
         </p>
       ) : witnesses.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-fg-muted">
           {t('projects.revisionPage.signing.noWitnesses')}
         </p>
       ) : null}
       {selectedWitness && !selectedWitness.can_read_record ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-caption text-destructive">
           {t('projects.revisionPage.signing.witnessCannotRead', {
             name: selectedWitness.name,
           })}
@@ -3390,7 +3404,7 @@ function SignaturePanelBody({
         />
       ) : null}
       {error && !open ? (
-        <p role="alert" className="mt-2 text-xs text-destructive">
+        <p role="alert" className="mt-2 text-caption text-destructive">
           {error}
         </p>
       ) : null}
@@ -3425,7 +3439,7 @@ export function RevisionChainSection({
           return (
             <li
               key={entry.id}
-              className="flex items-center justify-between gap-2 text-xs"
+              className="flex items-center justify-between gap-2 text-caption"
             >
               <Link
                 to="/review/$revisionId"
@@ -3434,14 +3448,12 @@ export function RevisionChainSection({
               >
                 {entry.id.slice(0, 8)}
               </Link>
-              <span className="truncate text-muted-foreground">
-                {entry.reason}
-              </span>
-              <span className="shrink-0 text-muted-foreground">
+              <span className="truncate text-fg-muted">{entry.reason}</span>
+              <span className="shrink-0 text-fg-muted">
                 {formatDate(entry.createdAt)}
               </span>
               {isCurrent ? (
-                <Badge variant="kind" className="h-4 shrink-0 px-1 text-[10px]">
+                <Badge variant="kind" className="h-4 shrink-0 px-1 text-micro">
                   {t('projects.revisionPage.chain.viewed')}
                 </Badge>
               ) : null}
@@ -3449,7 +3461,7 @@ export function RevisionChainSection({
           )
         })}
       </ol>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-caption text-fg-muted">
         {t('projects.revisionPage.chain.note')}
       </p>
     </InspectorSection>
@@ -3459,7 +3471,7 @@ export function RevisionChainSection({
 function EvidenceExportSection({ revisionId }: { revisionId: string }) {
   return (
     <InspectorSection title={t('projects.revisionPage.evidenceExport.title')}>
-      <p className="mb-2 text-xs text-muted-foreground">
+      <p className="mb-2 text-caption text-fg-muted">
         {t('projects.revisionPage.evidenceExport.body')}
       </p>
       <Button
@@ -3496,9 +3508,12 @@ export function AmendmentSection({
 
   if (result) {
     return (
-      <section
+      <Card
+        render={<section />}
+        tone="plain"
+        padding="none"
         role="status"
-        className="rounded-md border border-success bg-success-wash p-2 text-xs text-success-text"
+        className="border-success bg-success-wash p-2 text-caption text-success-text"
       >
         <Icon
           name="check"
@@ -3510,13 +3525,13 @@ export function AmendmentSection({
             <span className="font-mono">{result.revisionId.slice(0, 8)}</span>
           ),
         })}
-      </section>
+      </Card>
     )
   }
 
   return (
     <InspectorSection title={t('projects.revisionPage.amendment.title')}>
-      <p className="mb-2 text-xs text-muted-foreground">
+      <p className="mb-2 text-caption text-fg-muted">
         {t('projects.revisionPage.amendment.locked')}
       </p>
       <Button

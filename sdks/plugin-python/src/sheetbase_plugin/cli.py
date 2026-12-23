@@ -12,39 +12,8 @@ from .package import (
     read_folder,
     unpack,
 )
+from .starters import kind_names, resolve_kind, starter_files
 from .values import ValueProblem, check_values
-
-INIT_MANIFEST = {
-    "id": "acme.hello",
-    "name": "Hello",
-    "version": "0.1.0",
-    "description": "Says hello to someone. Replace this with what your plugin does.",
-    "provides": {
-        "operations": [
-            {
-                "id": "greet",
-                "title": "Greet someone",
-                "description": "Greets a person by name.",
-                "access": "read",
-                "inputs": [{"name": "name", "type": "text", "required": True}],
-                "outputs": [{"name": "greeting", "type": "text", "required": True}],
-                "run": "ops:greet",
-            }
-        ]
-    },
-    "examples": [{"operation": "greet", "input": {"name": "Ada"}, "output": {"greeting": "Hello, Ada!"}}],
-}
-
-INIT_OPS = '''from sheetbase_plugin import PluginError
-
-
-def greet(input):
-    name = input["name"].strip()
-    if not name:
-        raise PluginError("Give a name to greet.")
-    return {"greeting": f"Hello, {name}!"}
-'''
-
 
 def _load(folder):
     files = read_folder(folder)
@@ -80,18 +49,40 @@ def run_operation(files, operation_id, value, settings=None):
     return check_values(declaration["outputs"], result, "answer")
 
 
+def _near(*candidates):
+    """The first of these that exists: the kit and the repository keep the helper's neighbours in different places."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for relative, marker in candidates:
+        path = os.path.normpath(os.path.join(here, relative))
+        if os.path.exists(os.path.join(path, marker) if marker else path):
+            return path
+    return None
+
+
 def cmd_init(args):
+    if args.list:
+        for point, names in kind_names().items():
+            print(f"{point:<24}--kind {', '.join(names)}")
+        return 0
+    if not args.folder:
+        print("Name the folder to make: sheetbase-plugin init my-plugin [--kind block]", file=sys.stderr)
+        return 2
+    point = resolve_kind(args.kind)
+    if point is None:
+        print(f"There is no plugin kind called {args.kind}. See them with: sheetbase-plugin init --list", file=sys.stderr)
+        return 2
     folder = args.folder
     if os.path.exists(folder) and os.listdir(folder):
         print(f"{folder} is not empty.", file=sys.stderr)
         return 1
-    os.makedirs(os.path.join(folder, "python"), exist_ok=True)
-    with open(os.path.join(folder, "plugin.json"), "w", encoding="utf-8") as handle:
-        json.dump(INIT_MANIFEST, handle, indent=2)
-        handle.write("\n")
-    with open(os.path.join(folder, "python", "ops.py"), "w", encoding="utf-8") as handle:
-        handle.write(INIT_OPS)
-    print(f"Made {folder}. Next: sheetbase-plugin dev {folder}")
+    tool = _near(("../../../plugin-ui", "build.mjs"), ("../plugin-ui", "build.mjs"))
+    schema = _near(("plugin.schema.json", None))
+    for path, text in starter_files(args.kind, folder, plugin_ui=tool, schema=schema).items():
+        full = os.path.join(folder, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    print(f"Made {folder} (kind: {point}). Next: sheetbase-plugin dev {folder}")
     return 0
 
 
@@ -398,8 +389,10 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    init = sub.add_parser("init", help="make a small plugin to start from")
-    init.add_argument("folder")
+    init = sub.add_parser("init", help="make a small plugin of one kind to start from")
+    init.add_argument("folder", nargs="?")
+    init.add_argument("--kind", default="operation", help="what the plugin adds, such as block, parser or hook (see --list)")
+    init.add_argument("--list", action="store_true", help="list the kinds and stop")
     init.set_defaults(func=cmd_init)
 
     for name, func, help_text in (

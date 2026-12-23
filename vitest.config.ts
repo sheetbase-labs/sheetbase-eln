@@ -23,6 +23,10 @@ export default defineConfig({
       },
     },
     environment: 'jsdom',
+    // A component test pays for its lazy imports (chart library, pickers) on
+    // first render, and CI runs four shards at once: that passed in 2.6s
+    // locally and hit the 5s default twice on main.
+    testTimeout: 20_000,
     // Files share one environment per worker instead of starting a fresh one
     // each: about three times faster. tests/unit/setup.ts resets shared state
     // after every file, and the random order flushes out any test that still

@@ -153,6 +153,8 @@ The numbers of a notebook’s sheet analyses, such as curve fits, recorded once 
 
 Scope: `reviews:read`. Columns: `id`, `workspace_id`, `revision_id`, `block_id`, `status`, `result`, `limits`, `engine_version`, `error`, `added_after_submission`, `created_at`.
 
+Signing a review (any meaning except the author's own signature at submission) is refused with error `SB094` while a sheet analysis in the revision has no row here. Opening the review in the app records the missing numbers, or `POST /api/revision-analysis-results` with `{ "revisionId": "..." }` does the same from a script. A row with `status` `failed` counts as recorded, so a fit that cannot be computed never blocks signing; the review shows the failure.
+
 ## Recipe: add a column to a sheet in a draft template
 
 "Add column" on a template's sheet section is these four actions in order, so a

@@ -29,6 +29,7 @@ import {
   formulaSymbolFor,
   operatorLabel,
 } from '#/lib/pipelines/no-code/summary'
+import { Input } from '#/components/ui/input'
 
 function itemKeys<T>(items: readonly T[]): string[] {
   const seen = new Map<string, number>()
@@ -490,7 +491,7 @@ function CalculateFields({
                   ))}
                 </Select>
               ) : null}
-              <input
+              <Input
                 list={listId}
                 className="col"
                 aria-label={t('data.stepList.termValue', { n: index + 1 })}
@@ -625,7 +626,7 @@ function RangeFields({
                 }
               />
               <BoardInput
-                className="h-7 w-[84px] text-xs"
+                className="h-7 w-[84px] text-caption"
                 inputMode="decimal"
                 aria-label={t('data.stepList.rangeMin', { n: index + 1 })}
                 placeholder={t('data.stepList.rangeMinPlaceholder')}
@@ -639,7 +640,7 @@ function RangeFields({
               />
               <span className="text-fg-muted">–</span>
               <BoardInput
-                className="h-7 w-[84px] text-xs"
+                className="h-7 w-[84px] text-caption"
                 inputMode="decimal"
                 aria-label={t('data.stepList.rangeMax', { n: index + 1 })}
                 placeholder={t('data.stepList.rangeMaxPlaceholder')}

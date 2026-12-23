@@ -1,4 +1,4 @@
-import { Checkbox } from '#/components/ui/checkbox'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 import { useState } from 'react'
 
 import { t } from '#/copy'
@@ -13,7 +13,11 @@ import {
   DialogContent,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Inspector } from '#/components/ui/layout'
+import {
+  DescriptionList,
+  Inspector,
+  InspectorSection,
+} from '#/components/ui/layout'
 import { Icon } from '#/components/icons'
 import { TrialPanel } from '#/components/pipelines/trial-panel'
 import { formatNotebookDateTime } from '#/lib/notebook-data'
@@ -28,6 +32,9 @@ import { formatLimit } from '#/lib/pipelines/remote/settings'
 import { MAX_EXECUTION_SECONDS } from '#/lib/pipelines/statement'
 import { KIND_META, kindLabel } from './kinds'
 import { usePipelineEditor } from './use-pipeline-editor'
+import { Field } from '#/components/ui/input'
+import { Notice } from '#/components/ui/alert'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const MODE_LABEL: Record<PipelineStep['kind'], string> = {
   filter: t('data.stepList.modeForm'),
@@ -44,21 +51,6 @@ const MODE_LABEL: Record<PipelineStep['kind'], string> = {
   ask: t('data.stepList.modeAsk'),
   action: t('data.stepList.modeAction'),
   notify: t('data.stepList.modeNotify'),
-}
-
-function InspectorSection({
-  title,
-  children,
-}: {
-  title?: string
-  children: React.ReactNode
-}) {
-  return (
-    <section>
-      {title ? <h3>{title}</h3> : null}
-      {children}
-    </section>
-  )
 }
 
 export function StepInspector() {
@@ -124,58 +116,58 @@ function SelectedStep({ step, index }: { step: PipelineStep; index: number }) {
       <InspectorSection>
         <div className="mb-2.5 flex items-center gap-2">
           <span className="kind">{kindLabel(step)}</span>
-          <h3 className="m-0 min-w-0 flex-1 truncate text-[13px]">
+          <SectionHeading as="h3" level="small" className="flex-1 truncate">
             {t('data.stepList.inspectorTitle', {
               n: index + 1,
               name: step.name,
             })}
-          </h3>
+          </SectionHeading>
         </div>
-        <dl className="dl">
-          <dt>{t('data.stepList.settingMode')}</dt>
-          <dd>{MODE_LABEL[step.kind]}</dd>
-          <dt>{t('data.stepList.settingIfFails')}</dt>
-          <dd>{t('data.stepList.ifFailsStop')}</dd>
-          {data ? (
-            <>
-              <dt>{t('data.stepList.settingTimeLimit')}</dt>
-              <dd className="num">
-                {step.kind === 'remote_job'
-                  ? formatLimit(step.remoteJob.limitMinutes)
-                  : t('data.stepList.seconds', {
-                      count: MAX_EXECUTION_SECONDS,
-                    })}
-              </dd>
-            </>
-          ) : null}
-        </dl>
+        <DescriptionList
+          labelWidth={76}
+          className="gap-x-2 [&_dd]:font-normal"
+          items={[
+            [t('data.stepList.settingMode'), MODE_LABEL[step.kind]],
+            [t('data.stepList.settingIfFails'), t('data.stepList.ifFailsStop')],
+            ...(data
+              ? [
+                  [
+                    t('data.stepList.settingTimeLimit'),
+                    <span key="limit" className="num">
+                      {step.kind === 'remote_job'
+                        ? formatLimit(step.remoteJob.limitMinutes)
+                        : t('data.stepList.seconds', {
+                            count: MAX_EXECUTION_SECONDS,
+                          })}
+                    </span>,
+                  ] satisfies [React.ReactNode, React.ReactNode],
+                ]
+              : []),
+          ]}
+        />
         {data ? (
-          <label className="check mt-3">
-            <Checkbox
-              checked={Boolean(step.onlyIfRows)}
-              onCheckedChange={(nextChecked) => {
-                const on = nextChecked
+          <ChoiceCheckbox
+            className="mt-3"
+            title={t('data.stepList.onlyIfRows')}
+            checked={Boolean(step.onlyIfRows)}
+            onCheckedChange={(nextChecked) => {
+              const on = nextChecked
 
-                setConfig((c) => ({
-                  ...c,
-                  steps: c.steps.map((s, i) => {
-                    if (i !== index || !isDataStep(s)) return s
+              setConfig((c) => ({
+                ...c,
+                steps: c.steps.map((s, i) => {
+                  if (i !== index || !isDataStep(s)) return s
 
-                    if (on) return { ...s, onlyIfRows: true }
-                    const { onlyIfRows: _o, ...rest } = s
+                  if (on) return { ...s, onlyIfRows: true }
+                  const { onlyIfRows: _o, ...rest } = s
 
-                    return rest
-                  }),
-                }))
-              }}
-            />
-            <span>
-              {t('data.stepList.onlyIfRows')}
-              <div className="muted mt-0.5">
-                {t('data.stepList.onlyIfRowsHint')}
-              </div>
-            </span>
-          </label>
+                  return rest
+                }),
+              }))
+            }}
+          >
+            {t('data.stepList.onlyIfRowsHint')}
+          </ChoiceCheckbox>
         ) : null}
       </InspectorSection>
 
@@ -232,7 +224,7 @@ function StepReadsWrites({
             label: t('data.stepList.ioReads'),
             value: before ? (
               <>
-                <span className="ref mono text-[11px]">previous</span>{' '}
+                <span className="ref mono text-caption">previous</span>{' '}
                 {t('data.stepList.ioPrevious', { name: before.name })}
               </>
             ) : (
@@ -248,7 +240,7 @@ function StepReadsWrites({
                 {
                   label: t('data.stepList.ioUses'),
                   value: (
-                    <span className="mono text-[11px]">{used.join(', ')}</span>
+                    <span className="mono text-caption">{used.join(', ')}</span>
                   ),
                   count: columnsBefore
                     ? t('data.stepList.ioOf', {
@@ -311,9 +303,7 @@ function TryResult() {
               })}
         </p>
       ) : (
-        <p className="m-0 text-label leading-[18px] text-danger-text">
-          {report.errorMessage}
-        </p>
+        <Notice tone="bad">{report.errorMessage}</Notice>
       )}
       {stale ? (
         <p className="m-0 mt-1 text-label text-warn-text">
@@ -394,26 +384,23 @@ function DraftSection() {
             : t('data.stepList.runsKeepUsing', { version: current.version })}
         </p>
       ) : null}
-      <div className="mt-3 text-xs">
-        <label htmlFor="pipeline-description" className="muted">
-          {t('data.pipelineSteps.description')}
-        </label>
-        <BoardTextarea
-          id="pipeline-description"
-          className="mt-1"
-          rows={1}
-          placeholder={t('data.pipelineSteps.whatPipeline')}
-          value={config.description ?? ''}
-          onChange={(e) =>
-            editor.setConfig((c) => {
-              const { description: _d, ...rest } = c
+      <div className="mt-3">
+        <Field label={t('data.pipelineSteps.description')}>
+          <BoardTextarea
+            rows={1}
+            placeholder={t('data.pipelineSteps.whatPipeline')}
+            value={config.description ?? ''}
+            onChange={(e) =>
+              editor.setConfig((c) => {
+                const { description: _d, ...rest } = c
 
-              return e.target.value
-                ? { ...rest, description: e.target.value }
-                : rest
-            })
-          }
-        />
+                return e.target.value
+                  ? { ...rest, description: e.target.value }
+                  : rest
+              })
+            }
+          />
+        </Field>
       </div>
       {aboutPipeline.length ? (
         <ul className="m-0 mt-3 flex list-none flex-col gap-0.5 p-0 text-label text-danger-text">

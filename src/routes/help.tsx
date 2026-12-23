@@ -7,6 +7,8 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { useHelp } from '#/lib/help'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/help')({
   beforeLoad: async ({ context: rootContext, location }) => {
@@ -53,18 +55,20 @@ export function ReleaseCard() {
     )
       rows.push([
         t('settings.help.layout.build'),
-        <span className="mono text-[11px]">{help.release.build}</span>,
+        <span className="mono text-caption">{help.release.build}</span>,
       ])
   }
 
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
       aria-labelledby="release-h"
-      className="flex flex-col gap-2 rounded-md border border-border p-3.5"
+      className="flex flex-col gap-2"
     >
-      <h2 id="release-h" className="font-sans text-label font-semibold">
+      <SectionHeading level="small" id="release-h">
         {t('settings.help.layout.release')}
-      </h2>
+      </SectionHeading>
       {help ? (
         <DescriptionList labelWidth={84} items={rows} />
       ) : (
@@ -74,6 +78,6 @@ export function ReleaseCard() {
           <Skeleton className="h-4 w-40" />
         </div>
       )}
-    </section>
+    </Card>
   )
 }

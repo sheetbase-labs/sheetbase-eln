@@ -14,7 +14,7 @@ import { Input } from '#/components/ui/input'
 import { Button } from '#/components/ui/button'
 import { Kbd } from '#/components/ui/kbd'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Section } from '#/components/ui/layout'
+import { Section, PageHeader } from '#/components/ui/layout'
 import { Icon } from '#/components/icons'
 import { Dot } from '#/components/ui/status'
 import { CATEGORY_TONES } from '#/lib/record-workflows'
@@ -22,6 +22,8 @@ import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
 import { ReleaseCard } from '../help'
 import { rich, t } from '#/copy'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const helpSearchSchema = z.object({
   q: z.string().optional().catch(undefined),
@@ -62,46 +64,45 @@ function HelpCentre() {
 
   return (
     <div className="flex flex-col">
-      <header className="border-b border-border bg-surface-muted px-4 pb-6 pt-5 md:px-8">
-        <div>
-          <h1 className="text-title max-md:text-[18px] max-md:leading-6">
-            {t('settings.help.index.help')}
-          </h1>
-          <p className="m-0 mt-0.5 text-body text-fg-muted">
-            {t('settings.help.index.guidesSheetbaseRelease')}
-          </p>
-          <form
-            role="search"
-            className="mt-3.5 flex max-w-[600px] gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void navigate({
-                search: { q: query.trim() || undefined },
-                replace: true,
-              })
-            }}
-          >
-            <label className="relative min-w-0 flex-1">
-              <span className="sr-only">
-                {t('settings.help.index.searchHelp')}
-              </span>
-              <Icon
-                name="search"
-                size={16}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted"
-              />
-              <Input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('settings.help.index.searchHelpEPlaceholder')}
-                className="h-9 pl-8 max-md:h-11"
-              />
-            </label>
-            <Button type="submit">{t('common.actions.search')}</Button>
-          </form>
-        </div>
-      </header>
+      <PageHeader
+        className="bg-surface-muted pb-6 pt-5 md:px-8"
+        title={t('settings.help.index.help')}
+        notice={
+          <>
+            <p className="m-0 text-body text-fg-muted">
+              {t('settings.help.index.guidesSheetbaseRelease')}
+            </p>
+            <form
+              role="search"
+              className="mt-3.5 flex max-w-[600px] gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void navigate({
+                  search: { q: query.trim() || undefined },
+                  replace: true,
+                })
+              }}
+            >
+              <div className="relative min-w-0 flex-1">
+                <Icon
+                  name="search"
+                  size={16}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted"
+                />
+                <Input
+                  aria-label={t('settings.help.index.searchHelp')}
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t('settings.help.index.searchHelpEPlaceholder')}
+                  className="h-9 pl-8 max-md:h-11"
+                />
+              </div>
+              <Button type="submit">{t('common.actions.search')}</Button>
+            </form>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-8 px-4 py-6 md:px-8 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="flex min-w-0 flex-col gap-8">
@@ -162,10 +163,7 @@ function HelpCentre() {
           <Section title={t('settings.help.index.gettingStarted')}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {guides.map((g, i) => (
-                <div
-                  key={g.id}
-                  className="flex flex-col gap-2 rounded-md border border-border p-3.5"
-                >
+                <Card key={g.id} tone="plain" className="flex flex-col gap-2">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-label text-fg-muted">
                       {t('settings.help.index.step', { n: i + 1 })}
@@ -174,9 +172,9 @@ function HelpCentre() {
                       {g.time}
                     </span>
                   </div>
-                  <h3 className="font-heading text-[14px] font-semibold">
+                  <SectionHeading as="h3" level="group">
                     {g.title}
-                  </h3>
+                  </SectionHeading>
                   <ol className="m-0 flex flex-1 list-decimal flex-col gap-1 pl-4 text-label leading-[17px]">
                     {g.steps.map((s) => (
                       <li key={s}>{s}</li>
@@ -191,7 +189,7 @@ function HelpCentre() {
                       {g.linkLabel}
                     </Button>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           </Section>
@@ -204,7 +202,7 @@ function HelpCentre() {
               </Link>
             }
           >
-            <div className="flex flex-col gap-3 rounded-md border border-border p-3.5">
+            <Card tone="plain" className="flex flex-col gap-3">
               <ol
                 aria-label={t('settings.help.index.recordStatesAria')}
                 className="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-2 p-0 text-label"
@@ -247,7 +245,7 @@ function HelpCentre() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
           </Section>
 
           <Section
@@ -284,12 +282,16 @@ function HelpCentre() {
           className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start"
         >
           <ReleaseCard />
-          <section className="flex flex-col gap-1.5 rounded-md border border-border p-3.5 text-label leading-[18px]">
-            <h2 className="font-sans text-label font-semibold">
+          <Card
+            render={<section />}
+            tone="plain"
+            className="flex flex-col gap-1.5 text-label leading-[18px]"
+          >
+            <SectionHeading level="small">
               {t('settings.help.index.support')}
-            </h2>
+            </SectionHeading>
             <a href="#support">{t('settings.help.index.contactSupport')}</a>
-          </section>
+          </Card>
         </aside>
       </div>
     </div>

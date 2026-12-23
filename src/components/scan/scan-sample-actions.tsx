@@ -29,6 +29,8 @@ import {
 } from '#/lib/samples'
 import { t } from '#/copy'
 import { statusWord } from '#/lib/status-words'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function ScanSampleActions({
   sampleId,
@@ -148,15 +150,17 @@ export function ScanSampleActions({
         </Button>
       </div>
       {record.status === 'quarantined' && !archived ? (
-        <section
+        <Card
+          render={<section />}
+          tone="plain"
           aria-label={t('library.scan.sampleActions.releaseChecks')}
-          className="flex flex-col gap-1.5 rounded-md border border-border p-3"
+          className="flex flex-col gap-1.5"
         >
-          <h2 className="m-0 text-label font-semibold">
+          <SectionHeading level="small">
             {t('library.scan.sampleActions.releaseChecks')}
-          </h2>
+          </SectionHeading>
           <ReleaseChecksPanel sampleId={sampleId} client={client} />
-        </section>
+        </Card>
       ) : null}
       {!withdrawable && !archived ? (
         <p className="m-0 text-label text-fg-muted">

@@ -10,6 +10,7 @@ import { useWakeLock } from '#/lib/pwa/wake-lock'
 
 import { SCAN_FORMATS, loadCodeDecoder } from './code-decoder'
 import { rich, t } from '#/copy'
+import { Notice } from '#/components/ui/alert'
 
 export type CameraScannerState =
   | 'idle'
@@ -68,7 +69,7 @@ function CameraViewfinder({
       />
       <div
         aria-hidden="true"
-        className="absolute h-[55%] w-[70%] rounded-2xl border-[3px] border-primary"
+        className="absolute h-[55%] w-[70%] rounded-card border-[3px] border-primary"
       />
       {scanning ? (
         <span className="sr-only" role="status">
@@ -77,12 +78,24 @@ function CameraViewfinder({
       ) : (
         <div className="relative flex flex-col items-center gap-3 px-6 text-center">
           <Icon name="scan" size={28} />
-          {message ? (
+          {retryable ? (
+            <Notice
+              tone="bad"
+              className="text-left text-fg"
+              action={
+                <Button variant="primary" size="lg" onClick={onStart}>
+                  {t('common.actions.tryAgain')}
+                </Button>
+              }
+            >
+              {message}
+            </Notice>
+          ) : message ? (
             <p className="m-0 text-body" role="status">
               {message}
             </p>
           ) : null}
-          {showStart ? (
+          {showStart && !retryable ? (
             <Button
               variant="primary"
               size="lg"
@@ -91,9 +104,7 @@ function CameraViewfinder({
             >
               {state === 'starting'
                 ? t('library.scan.cameraScanner.startingCamera')
-                : state === 'idle'
-                  ? t('library.scan.cameraScanner.startCamera')
-                  : t('common.actions.tryAgain')}
+                : t('library.scan.cameraScanner.startCamera')}
             </Button>
           ) : null}
         </div>

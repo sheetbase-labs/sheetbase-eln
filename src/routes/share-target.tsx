@@ -25,6 +25,8 @@ import {
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { formatFileSize } from '#/lib/format-numbers'
 import { t } from '#/copy'
+import { PageHeader } from '#/components/ui/layout'
+import { Card } from '#/components/ui/card'
 
 interface SharedContent {
   title?: string
@@ -167,19 +169,19 @@ function ShareTargetPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto">
+      <PageHeader
+        title={t('pwa.shareTarget.title')}
+        notice={
+          <p className="m-0 text-fg-muted">{t('pwa.shareTarget.subtitle')}</p>
+        }
+      />
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 py-4 md:py-6">
-        <div>
-          <h1 className="font-heading text-title font-semibold">
-            {t('pwa.shareTarget.title')}
-          </h1>
-          <p className="text-fg-muted">{t('pwa.shareTarget.subtitle')}</p>
-        </div>
-
         {hasContent ? (
           <>
-            <section
+            <Card
+              render={<section />}
               aria-label={t('pwa.shareTarget.received')}
-              className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
+              className="flex flex-col gap-2"
             >
               {files.length > 0 ? (
                 <ul className="flex flex-col gap-1">
@@ -201,7 +203,7 @@ function ShareTargetPage() {
                   {note}
                 </p>
               ) : null}
-            </section>
+            </Card>
 
             <div className="flex flex-col gap-1">
               <span className="text-label text-fg-muted">

@@ -29,7 +29,7 @@ import {
   toCanonicalDatasetSource,
   useLiveChartDataset,
 } from '#/lib/chart-data'
-import type { ChartSpec } from '#/lib/chart-spec'
+import type { ChartSpec, MaterialisedChart } from '#/lib/chart-spec'
 import { DataClientError } from '#/lib/data-client'
 import type { CanonicalDatasetWire } from '#/lib/dataset-explorer-data'
 import { usePendingEdit } from '#/lib/pending-edits'
@@ -47,7 +47,7 @@ export interface AnalysisStudioSearch {
   returnTo?: string
 }
 
-export function missingDatasetChart() {
+export function missingDatasetChart(): MaterialisedChart {
   return {
     state: { kind: 'missing_dataset' as const },
     columns: [],

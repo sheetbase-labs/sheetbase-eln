@@ -232,3 +232,74 @@ export function splitForColumns(raw: string) {
     ? { value: '', qualifier: c.text }
     : { value: String(c.text.slice(1)), qualifier: c.sign }
 }
+
+interface KeyedColumn {
+  key: string
+  label: string
+  type: string
+}
+
+/**
+ * Rows read by key, such as those an analysis runs on: a number column with a text
+ * column named "<label> limit" beside it holds results at a limit. They are counted
+ * under the policy, and a sentence per column says how.
+ */
+export function applyLimitsToKeyedRows<Value>(
+  columns: ReadonlyArray<KeyedColumn>,
+  rows: ReadonlyArray<Record<string, Value>>,
+  policy: CensoredPolicy = DEFAULT_CENSORED_POLICY,
+) {
+  const pairs = columns.flatMap((column) => {
+    if (column.type !== 'decimal' && column.type !== 'integer') return []
+
+    const partner = columns.find(
+      (other) =>
+        other.type === 'text' && other.label === limitColumnLabel(column.label),
+    )
+
+    return partner ? [{ column, partner }] : []
+  })
+
+  const none: LimitNote[] = []
+
+  if (pairs.length === 0) return { rows: [...rows], notes: none }
+  const counts = new Map<string, number>()
+
+  const next = rows.map((row) => {
+    const copy = new Map<string, Value | number | null>(Object.entries(row))
+
+    for (const { column, partner } of pairs) {
+      const sign = parseCensored(
+        `${z.string().catch('').parse(row[partner.key])}${String(row[column.key] ?? '')}`,
+      )
+
+      if (sign === null) continue
+      copy.set(column.key, censoredSubstitute(sign, policy))
+      counts.set(column.key, (counts.get(column.key) ?? 0) + 1)
+    }
+
+    return Object.fromEntries(copy)
+  })
+
+  const notes = pairs.flatMap(({ column }) => {
+    const censored = counts.get(column.key) ?? 0
+
+    if (censored === 0) return []
+
+    const total = next.filter(
+      (row) => row[column.key] !== null && row[column.key] !== undefined,
+    ).length
+
+    return [
+      limitNote(
+        column.label,
+        censored,
+        Math.max(total, censored),
+        policy,
+        column.key,
+      ),
+    ]
+  })
+
+  return { rows: next, notes }
+}

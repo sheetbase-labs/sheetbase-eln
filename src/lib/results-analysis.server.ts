@@ -1,3 +1,4 @@
+import { applyLimitsToKeyedRows, limitNoteText } from './censored-value'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -366,6 +367,12 @@ export async function runAnalysisReadTool<Value>(
         )
 
     if (!found.ok) return { text: found.message, isError: true }
+
+    const limited = applyLimitsToKeyedRows(
+      found.input.columns,
+      found.input.rows,
+    )
+
     const chosen = settingsFor(found.input, parsed.data)
 
     if (!chosen.ok) return { text: chosen.message, isError: true }
@@ -373,7 +380,7 @@ export async function runAnalysisReadTool<Value>(
 
     const result = await executePython({
       source,
-      inputs: { [ANALYSIS_INPUT_ALIAS]: found.input.rows },
+      inputs: { [ANALYSIS_INPUT_ALIAS]: limited.rows },
     })
 
     const figures = result.rows.filter((row) => row['kind'] === 'figure').length
@@ -391,6 +398,7 @@ export async function runAnalysisReadTool<Value>(
         results: table,
         figures,
         note: 'Nothing is stored. To put this in the notebook, propose it with the add-to-notebook tool and write the summary only from these numbers.',
+        limits: limited.notes.map(limitNoteText),
         logs: result.logs.slice(0, 10),
       }),
       isError: false,

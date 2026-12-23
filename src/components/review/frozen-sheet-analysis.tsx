@@ -35,7 +35,7 @@ export function FrozenSheetAnalysis({
       aria-label={t('projects.documentReview.sheetAnalysisTitle')}
       className="space-y-2"
     >
-      <p className="text-xs font-semibold text-fg">
+      <p className="text-caption font-semibold text-fg">
         {t('projects.documentReview.sheetAnalysisTitle')}
       </p>
       {recorded?.status === 'computed' && recorded.result ? (
@@ -46,15 +46,15 @@ export function FrozenSheetAnalysis({
           result={recorded.result}
         />
       ) : recorded ? (
-        <p role="alert" className="text-xs text-danger-text">
+        <p role="alert" className="text-caption text-danger-text">
           {recorded.error}
         </p>
       ) : recordingFailed ? (
-        <p role="alert" className="text-xs text-danger-text">
+        <p role="alert" className="text-caption text-danger-text">
           {t('projects.documentReview.sheetAnalysisNotRecorded')}
         </p>
       ) : (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('projects.documentReview.sheetAnalysisPending')}
         </p>
       )}
@@ -86,7 +86,7 @@ function RecordedNumbers({
         columns={data.columns}
         limits={recorded.limits}
       />
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t(
           recorded.added_after_submission
             ? 'projects.documentReview.sheetAnalysisAddedLater'

@@ -75,7 +75,7 @@ function RecordsArticle() {
         </h1>
       </header>
       <article className="flex min-w-0 flex-col gap-4 px-4 py-6 md:px-8">
-        <p className="m-0 max-w-[680px] text-prose">
+        <p className="m-0 text-prose">
           {t('settings.help.records.everyExperimentDataset')}
         </p>
         <div className="min-w-0 overflow-x-auto">
@@ -84,13 +84,13 @@ function RecordsArticle() {
         <h2 id="signatures" className="m-0 text-doc leading-[normal]">
           {t('settings.help.records.signatures')}
         </h2>
-        <p className="m-0 max-w-[680px] text-prose">
+        <p className="m-0 text-prose">
           {t('settings.help.records.signaturePasswordEntered')}
         </p>
         <h2 id="reviews" className="m-0 text-doc leading-[normal]">
           {t('settings.help.records.whatReviewersSee')}
         </h2>
-        <p className="m-0 max-w-[680px] text-prose">
+        <p className="m-0 text-prose">
           {t('settings.help.records.reviewersSeeChanges')}
         </p>
         <div className="flex flex-wrap gap-2">

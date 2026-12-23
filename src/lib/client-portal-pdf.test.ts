@@ -195,6 +195,44 @@ describe('client portal record PDF', () => {
     expect(text).not.toContain('Do not use reconstructed live values')
   })
 
+  it('prints the numbers recorded at submission for a sheet analysis', async () => {
+    const text = await pdfText(
+      await renderClientPortalRecordPdf({
+        ...recordDocument,
+        analysisResults: [
+          {
+            blockId: 'fit-block',
+            status: 'computed',
+            result: {
+              kind: 'curve',
+              method: 'curve_fit',
+              checks: [],
+              rows: [],
+            },
+            limits: [],
+            engineVersion: 'method 1, curve fit 1',
+            error: null,
+            addedAfterSubmission: true,
+          },
+          {
+            blockId: 'broken-block',
+            status: 'failed',
+            result: null,
+            limits: [],
+            engineVersion: 'method 1, curve fit 1',
+            error: 'The frozen sheet is not available for this fit.',
+            addedAfterSubmission: false,
+          },
+        ],
+      }),
+    )
+
+    expect(text).toContain('Recorded analysis: fit-block')
+    expect(text).toContain('Added after submission')
+    expect(text).toContain('Recorded analysis: broken-block')
+    expect(text).toContain('The frozen sheet is not available for this fit.')
+  })
+
   it('renders a report with sections and no signature', async () => {
     const bytes = await renderClientPortalRecordPdf({
       ...recordDocument,

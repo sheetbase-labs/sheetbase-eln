@@ -62,6 +62,8 @@ export interface ClientPortalRecordDocument {
   blockSnapshot: unknown
   scientificTables?: unknown
   sheetEvidence?: unknown
+  /** Numbers recorded once at submission for the notebook's sheet analyses. */
+  analysisResults?: unknown
 
   signatures?: ReadonlyArray<{
     id: string

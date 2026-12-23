@@ -21,6 +21,8 @@ import type { ComparativeMatchMode } from '#/lib/comparative-view'
 import { listDatasetVersionSummaries } from '#/lib/dataset-explorer-data'
 import { formatDate } from '#/lib/format-date'
 import type { DataClient } from '#/lib/data-client'
+import { Field } from '#/components/ui/input'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const LIVE = ''
 const MAX_PAIR_ROWS = 50
@@ -193,10 +195,10 @@ export function SourceComparison(props: SourceComparisonProps) {
       className="mt-6 space-y-3"
     >
       <div>
-        <h3 className="text-sm font-medium text-fg">
+        <SectionHeading as="h3" level="group">
           {t('data.sourceComparison.compareAnotherSource')}
-        </h3>
-        <p className="text-xs text-fg-muted">
+        </SectionHeading>
+        <p className="text-caption text-fg-muted">
           {t('data.sourceComparison.putOneMeasureBeside')}
         </p>
       </div>
@@ -225,13 +227,7 @@ function SourceControls({ model }: { model: SourceComparisonModel }) {
   return (
     <>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor="source-b-dataset"
-          >
-            {t('data.sourceComparison.bDataset')}
-          </label>
+        <Field label={t('data.sourceComparison.bDataset')}>
           <PickerSelect
             noun="dataset"
             id="source-b-dataset"
@@ -244,14 +240,8 @@ function SourceControls({ model }: { model: SourceComparisonModel }) {
               datasetOption({ id: s.datasetId, name: s.name }),
             )}
           />
-        </div>
-        <div className="space-y-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor="source-b-snapshot"
-          >
-            {t('data.sourceComparison.bRows')}
-          </label>
+        </Field>
+        <Field label={t('data.sourceComparison.bRows')}>
           <Select
             id="source-b-snapshot"
             value={snapshotB}
@@ -269,11 +259,8 @@ function SourceControls({ model }: { model: SourceComparisonModel }) {
                 </option>
               ))}
           </Select>
-        </div>
-        <div className="space-y-1">
-          <label className="text-label text-fg-muted" htmlFor="source-a-value">
-            {t('data.sourceComparison.aMeasure')}
-          </label>
+        </Field>
+        <Field label={t('data.sourceComparison.aMeasure')}>
           <SearchableSelect
             noun="column"
             id="source-a-value"
@@ -286,11 +273,8 @@ function SourceControls({ model }: { model: SourceComparisonModel }) {
               </option>
             ))}
           </SearchableSelect>
-        </div>
-        <div className="space-y-1">
-          <label className="text-label text-fg-muted" htmlFor="source-b-value">
-            {t('data.sourceComparison.bMeasure')}
-          </label>
+        </Field>
+        <Field label={t('data.sourceComparison.bMeasure')}>
           <SearchableSelect
             noun="column"
             id="source-b-value"
@@ -303,7 +287,7 @@ function SourceControls({ model }: { model: SourceComparisonModel }) {
               </option>
             ))}
           </SearchableSelect>
-        </div>
+        </Field>
         <SourceMatching model={model} />
       </div>
     </>
@@ -325,10 +309,7 @@ function SourceMatching({ model }: { model: SourceComparisonModel }) {
 
   return (
     <>
-      <div className="space-y-1">
-        <label className="text-label text-fg-muted" htmlFor="source-match">
-          {t('data.sourceComparison.matchRows')}
-        </label>
+      <Field label={t('data.sourceComparison.matchRows')}>
         <Select
           id="source-match"
           value={effectiveMatch}
@@ -350,16 +331,10 @@ function SourceMatching({ model }: { model: SourceComparisonModel }) {
                 ],
           )}
         </Select>
-      </div>
+      </Field>
       {effectiveMatch === 'field' ? (
         <>
-          <div className="space-y-1">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor="source-a-match"
-            >
-              {t('data.sourceComparison.matchField')}
-            </label>
+          <Field label={t('data.sourceComparison.matchField')}>
             <SearchableSelect
               noun="column"
               id="source-a-match"
@@ -372,14 +347,8 @@ function SourceMatching({ model }: { model: SourceComparisonModel }) {
                 </option>
               ))}
             </SearchableSelect>
-          </div>
-          <div className="space-y-1">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor="source-b-match"
-            >
-              {t('data.sourceComparison.bMatchField')}
-            </label>
+          </Field>
+          <Field label={t('data.sourceComparison.bMatchField')}>
             <SearchableSelect
               noun="column"
               id="source-b-match"
@@ -392,7 +361,7 @@ function SourceMatching({ model }: { model: SourceComparisonModel }) {
                 </option>
               ))}
             </SearchableSelect>
-          </div>
+          </Field>
         </>
       ) : null}
     </>
@@ -511,7 +480,7 @@ function SourcePairs({
 }) {
   return (
     <>
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('data.sourceComparison.matchedOnlyOnlyB', {
           rule: pairing.rule,
           matchedCount: pairing.matchedCount,
@@ -564,7 +533,7 @@ function SourcePairs({
         ]}
       />
       {pairing.rows.length > MAX_PAIR_ROWS ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('data.sourceComparison.showingFirstPairs', {
             MAX_PAIR_ROWS,
             length: pairing.rows.length,

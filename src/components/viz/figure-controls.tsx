@@ -1,7 +1,6 @@
 import { t } from '#/copy'
 import { InspectorSection } from '#/components/record'
-import { Checkbox } from '#/components/ui/checkbox'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Textarea } from '#/components/ui/textarea'
 import { LEGEND_POSITIONS } from '#/lib/chart-spec'
@@ -16,6 +15,7 @@ import {
   setLegendPosition,
   setLegendVisible,
 } from '#/lib/figure-display'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 // Read when drawn, not when the file loads: the copy isn't ready by then.
 function legendLabels(): Record<LegendPosition, string> {
@@ -50,17 +50,15 @@ export function FigureControls({
               <legend className="pb-1 text-label font-medium">
                 {t('data.figureControls.axisLegend', { name })}
               </legend>
-              <label className="flex flex-col gap-0.5 text-label text-fg-muted">
-                {t('data.figureControls.axisTitle', { name })}
+              <Field label={t('data.figureControls.axisTitle', { name })}>
                 <Input
                   value={display.label ?? ''}
                   onChange={(e) =>
                     onSpecChange(setAxisTitle(spec, axis, e.target.value))
                   }
                 />
-              </label>
-              <label className="flex flex-col gap-0.5 text-label text-fg-muted">
-                {t('data.figureControls.axisUnit', { name })}
+              </Field>
+              <Field label={t('data.figureControls.axisUnit', { name })}>
                 <Input
                   value={display.unit ?? ''}
                   placeholder={t('data.figureControls.placeholderEGMgMl')}
@@ -68,10 +66,9 @@ export function FigureControls({
                     onSpecChange(setAxisUnit(spec, axis, e.target.value))
                   }
                 />
-              </label>
+              </Field>
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-0.5 text-label text-fg-muted">
-                  {t('data.figureControls.axisMinimum', { name })}
+                <Field label={t('data.figureControls.axisMinimum', { name })}>
                   <Input
                     inputMode="decimal"
                     value={display.min ?? ''}
@@ -83,9 +80,8 @@ export function FigureControls({
                       )
                     }
                   />
-                </label>
-                <label className="flex flex-col gap-0.5 text-label text-fg-muted">
-                  {t('data.figureControls.axisMaximum', { name })}
+                </Field>
+                <Field label={t('data.figureControls.axisMaximum', { name })}>
                   <Input
                     inputMode="decimal"
                     value={display.max ?? ''}
@@ -97,7 +93,7 @@ export function FigureControls({
                       )
                     }
                   />
-                </label>
+                </Field>
               </div>
               {problem ? (
                 <p role="alert" className="m-0 text-label text-danger-text">
@@ -111,15 +107,12 @@ export function FigureControls({
           <legend className="pb-1 text-label font-medium">
             {t('data.figureControls.legend')}
           </legend>
-          <label className="flex items-center gap-2 text-label">
-            <Checkbox
-              checked={legendShown(spec)}
-              onCheckedChange={(on) => onSpecChange(setLegendVisible(spec, on))}
-            />
-            {t('data.figureControls.showLegend')}
-          </label>
-          <label className="flex flex-col gap-0.5 text-label text-fg-muted">
-            {t('data.figureControls.legendPosition')}
+          <ChoiceCheckbox
+            title={t('data.figureControls.showLegend')}
+            checked={legendShown(spec)}
+            onCheckedChange={(on) => onSpecChange(setLegendVisible(spec, on))}
+          />
+          <Field label={t('data.figureControls.legendPosition')}>
             <Select
               value={spec.display.legend?.position ?? 'right'}
               onChange={(e) => {
@@ -136,10 +129,9 @@ export function FigureControls({
                 </option>
               ))}
             </Select>
-          </label>
+          </Field>
         </fieldset>
-        <label className="flex flex-col gap-0.5 text-label text-fg-muted">
-          {t('data.figureControls.caption')}
+        <Field label={t('data.figureControls.caption')}>
           <Textarea
             rows={3}
             value={spec.display.caption ?? ''}
@@ -148,7 +140,7 @@ export function FigureControls({
             )}
             onChange={(e) => onSpecChange(setCaption(spec, e.target.value))}
           />
-        </label>
+        </Field>
       </div>
     </InspectorSection>
   )

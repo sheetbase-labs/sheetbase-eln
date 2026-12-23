@@ -1,5 +1,5 @@
 import { Select } from '#/components/ui/select'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { StatGrid } from '#/components/viz/stat-grid'
 import type { StatColumn } from '#/components/viz/stat-grid'
 import { t } from '#/copy'
@@ -29,21 +29,16 @@ function Options({ columns }: { columns: ColumnOption[] }) {
 }
 
 function Control({
-  id,
   label,
   children,
 }: {
-  id: string
   label: string
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-w-36 flex-1 flex-col gap-1">
-      <label className="text-label text-fg-muted" htmlFor={id}>
-        {label}
-      </label>
+    <Field label={label} className="min-w-36 flex-1">
       {children}
-    </div>
+    </Field>
   )
 }
 
@@ -78,7 +73,7 @@ export function ComparisonControls({
 
   return (
     <>
-      <Control id="cmp-value" label={t('data.analysisPanel.measuredValue')}>
+      <Control label={t('data.analysisPanel.measuredValue')}>
         <Select
           id="cmp-value"
           size="sm"
@@ -89,7 +84,7 @@ export function ComparisonControls({
           <Options columns={numeric} />
         </Select>
       </Control>
-      <Control id="cmp-group" label={t('data.analysisPanel.comparedGroups')}>
+      <Control label={t('data.analysisPanel.comparedGroups')}>
         <Select
           id="cmp-group"
           size="sm"
@@ -100,7 +95,7 @@ export function ComparisonControls({
           <Options columns={category} />
         </Select>
       </Control>
-      <Control id="cmp-test" label={t('data.analysisPanel.comparisonTest')}>
+      <Control label={t('data.analysisPanel.comparisonTest')}>
         <Select
           id="cmp-test"
           size="sm"
@@ -122,7 +117,7 @@ export function ComparisonControls({
         </Select>
       </Control>
       {test === 'anova' ? (
-        <Control id="cmp-posthoc" label={t('data.analysisPanel.postHoc')}>
+        <Control label={t('data.analysisPanel.postHoc')}>
           <Select
             id="cmp-posthoc"
             size="sm"
@@ -145,7 +140,7 @@ export function ComparisonControls({
         </Control>
       ) : null}
       {test === 'anova' && postHoc === 'dunnett' ? (
-        <Control id="cmp-control" label={t('data.analysisPanel.controlGroup')}>
+        <Control label={t('data.analysisPanel.controlGroup')}>
           <Input
             id="cmp-control"
             value={definition.control ?? ''}
@@ -155,7 +150,7 @@ export function ComparisonControls({
         </Control>
       ) : null}
       {test === 'paired' ? (
-        <Control id="cmp-pair" label={t('data.analysisPanel.subjectColumn')}>
+        <Control label={t('data.analysisPanel.subjectColumn')}>
           <Select
             id="cmp-pair"
             size="sm"
@@ -168,7 +163,7 @@ export function ComparisonControls({
           </Select>
         </Control>
       ) : null}
-      <Control id="cmp-alpha" label={t('data.analysisPanel.alpha')}>
+      <Control label={t('data.analysisPanel.alpha')}>
         <Input
           id="cmp-alpha"
           inputMode="decimal"
@@ -197,7 +192,7 @@ export function SurvivalControls({
 
   return (
     <>
-      <Control id="surv-time" label={t('data.analysisPanel.survivalTime')}>
+      <Control label={t('data.analysisPanel.survivalTime')}>
         <Select
           id="surv-time"
           size="sm"
@@ -208,7 +203,7 @@ export function SurvivalControls({
           <Options columns={numeric} />
         </Select>
       </Control>
-      <Control id="surv-event" label={t('data.analysisPanel.survivalEvent')}>
+      <Control label={t('data.analysisPanel.survivalEvent')}>
         <Select
           id="surv-event"
           size="sm"
@@ -219,7 +214,7 @@ export function SurvivalControls({
           <Options columns={table.columns} />
         </Select>
       </Control>
-      <Control id="surv-group" label={t('data.analysisPanel.groupOptional')}>
+      <Control label={t('data.analysisPanel.groupOptional')}>
         <Select
           id="surv-group"
           size="sm"

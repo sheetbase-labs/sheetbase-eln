@@ -22,6 +22,10 @@ import {
   readExtensionAnalysisResult,
 } from './extension-analysis-result'
 import type { ExtensionAnalysisOutcome } from './extension-analysis-result'
+import { Field } from '#/components/ui/input'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Notice } from '#/components/ui/alert'
 
 type Kind = RunnerItem<ExtensionAnalysisKindDeclaration>
 
@@ -113,18 +117,19 @@ export function ExtensionAnalysisSection({
     )
 
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
       aria-labelledby="extension-analysis-heading"
-      className="flex flex-col gap-3 rounded-md border p-3"
+      className="flex flex-col gap-3"
     >
       <div>
-        <h3
-          id="extension-analysis-heading"
-          className="text-body font-semibold text-fg"
-        >
+        <SectionHeading as="h3" level="group" id="extension-analysis-heading">
           {t('plugins.analysis.heading')}
-        </h3>
-        <p className="text-xs text-fg-muted">{t('plugins.analysis.intro')}</p>
+        </SectionHeading>
+        <p className="text-caption text-fg-muted">
+          {t('plugins.analysis.intro')}
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-1">
         {kinds.map((kind) => (
@@ -158,13 +163,11 @@ export function ExtensionAnalysisSection({
             const id = `extension-input-${input.name}`
 
             return (
-              <div
+              <Field
+                label={input.label}
                 key={input.name}
-                className="flex min-w-36 flex-1 flex-col gap-1"
+                className="min-w-36 flex-1"
               >
-                <label className="text-label text-fg-muted" htmlFor={id}>
-                  {input.label}
-                </label>
                 <Select
                   id={id}
                   size="sm"
@@ -188,7 +191,7 @@ export function ExtensionAnalysisSection({
                     </option>
                   ))}
                 </Select>
-              </div>
+              </Field>
             )
           })}
           <Button
@@ -205,22 +208,23 @@ export function ExtensionAnalysisSection({
         </div>
       ) : null}
       {active && truncated ? (
-        <p role="status" className="text-xs text-fg-muted">
+        <p role="status" className="text-caption text-fg-muted">
           {t('plugins.analysis.truncated')}
         </p>
       ) : null}
       {run.isError ? (
-        <div
+        <Notice
+          tone="bad"
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-danger-text"
+          className="text-caption text-danger-text"
         >
           {t('plugins.analysis.failed', { reason: run.error.message })}
-        </div>
+        </Notice>
       ) : null}
       {run.data && active ? (
         <ExtensionAnalysisResult outcome={run.data} kind={active} />
       ) : null}
-    </section>
+    </Card>
   )
 }
 
@@ -235,14 +239,14 @@ function ExtensionAnalysisResult({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs font-medium text-fg-muted">
+      <p className="text-caption font-medium text-fg-muted">
         {t('plugins.analysis.resultFrom', {
           name: kind.declaration.title,
         })}{' '}
         · {t('plugins.analysis.timing', { ms: outcome.durationMs })}
       </p>
       {chart ? (
-        <div className="rounded-md border p-2">
+        <Card padding="sm" tone="plain">
           <ChartRenderer
             title={kind.declaration.title}
             hideTitle
@@ -252,10 +256,12 @@ function ExtensionAnalysisResult({
             showTableAlternative={false}
             plotHeight={220}
           />
-        </div>
+        </Card>
       ) : null}
       {outcome.rows.length === 0 ? (
-        <p className="text-xs text-fg-muted">{t('plugins.analysis.noRows')}</p>
+        <p className="text-caption text-fg-muted">
+          {t('plugins.analysis.noRows')}
+        </p>
       ) : (
         <div className="overflow-hidden rounded-md border">
           <PreviewGrid

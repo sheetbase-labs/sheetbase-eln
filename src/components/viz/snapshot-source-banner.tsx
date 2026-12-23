@@ -6,6 +6,7 @@ import { sciDataClient } from '#/lib/chart-data'
 import { listDatasetVersionSummaries } from '#/lib/dataset-explorer-data'
 import { formatDate } from '#/lib/format-date'
 import type { DataClient } from '#/lib/data-client'
+import { Card } from '#/components/ui/card'
 
 export function SnapshotSourceBanner({
   datasetId,
@@ -27,9 +28,10 @@ export function SnapshotSourceBanner({
   const version = versions.data?.find((v) => v.id === datasetVersionId)
 
   return (
-    <div
+    <Card
+      padding="sm"
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-fg/[0.04] px-3 py-1.5 text-sm"
+      className="flex flex-wrap items-center gap-2 bg-fg/[0.04] text-prose"
     >
       <span className="text-fg">
         {version
@@ -44,6 +46,6 @@ export function SnapshotSourceBanner({
       <Button type="button" size="sm" variant="quiet" onClick={onUseLive}>
         {t('data.snapshotSourceBanner.useLiveData')}
       </Button>
-    </div>
+    </Card>
   )
 }

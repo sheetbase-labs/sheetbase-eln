@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import { Button } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import {
   CARTESIAN_CHART_TYPES,
@@ -26,6 +26,7 @@ import type { ChartAnnotation, ChartSpec } from '#/lib/chart-spec'
 import type { CanonicalDatasetSource } from '#/lib/chart-data'
 import { AuthoringProposal } from './authoring-proposal'
 import { changeAuthoringField, changeAuthoringType } from './authoring-spec'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export interface ChartConfiguratorProps {
   source: CanonicalDatasetSource
@@ -63,9 +64,9 @@ export function ChartConfigurator({
       }
       aria-labelledby={`${idPrefix}-controls-title`}
     >
-      <h2 id={`${idPrefix}-controls-title`} className="sr-only">
+      <SectionHeading id={`${idPrefix}-controls-title`} className="sr-only">
         {t('data.chartConfigurator.chartConfiguration')}
-      </h2>
+      </SectionHeading>
       <AuthoringProposal source={source} onSpecChange={onSpecChange} />
       <AuthoringBindings
         source={source}
@@ -93,13 +94,10 @@ export function ChartConfigurator({
         idPrefix={idPrefix}
       />
       <div className="flex flex-wrap items-end gap-3 pt-2.5">
-        <div className="min-w-40 flex-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor={`${idPrefix}-facet`}
-          >
-            {t('data.chartConfigurator.facetOptional')}
-          </label>
+        <Field
+          label={t('data.chartConfigurator.facetOptional')}
+          className="min-w-40 flex-1"
+        >
           <SearchableSelect
             noun="column"
             id={`${idPrefix}-facet`}
@@ -121,7 +119,7 @@ export function ChartConfigurator({
               ),
             )}
           </SearchableSelect>
-        </div>
+        </Field>
       </div>
       <div className="pt-2.5">
         <ChartEncodingEditor
@@ -285,16 +283,11 @@ function AuthoringBindings({
         )}
       </div>
       {fields.map((field) => (
-        <div
+        <Field
+          label={field.label}
           key={field.key}
           className={layout === 'rail' ? 'w-full' : 'min-w-36 flex-1'}
         >
-          <label
-            className="text-label text-fg-muted"
-            htmlFor={`${idPrefix}-${field.key}`}
-          >
-            {field.label}
-          </label>
           <SearchableSelect
             noun="column"
             id={`${idPrefix}-${field.key}`}
@@ -310,7 +303,7 @@ function AuthoringBindings({
               </option>
             ))}
           </SearchableSelect>
-        </div>
+        </Field>
       ))}
     </div>
   )
@@ -385,13 +378,10 @@ function AuthoringStatistics({
 
   return (
     <div className="flex flex-wrap items-end gap-3 pt-2.5">
-      <div className="min-w-36 flex-1">
-        <label
-          className="text-label text-fg-muted"
-          htmlFor={`${idPrefix}-aggregation`}
-        >
-          {t('data.chartConfigurator.aggregation')}
-        </label>
+      <Field
+        label={t('data.chartConfigurator.aggregation')}
+        className="min-w-36 flex-1"
+      >
         <Select
           id={`${idPrefix}-aggregation`}
           aria-label={t('data.chartConfigurator.ariaAggregationFunction')}
@@ -408,14 +398,11 @@ function AuthoringStatistics({
           <option value="max">{t('data.chartConfigurator.maximumX')}</option>
           <option value="count">{t('data.chartConfigurator.countX')}</option>
         </Select>
-      </div>
-      <div className="min-w-36 flex-1">
-        <label
-          className="text-label text-fg-muted"
-          htmlFor={`${idPrefix}-normalisation`}
-        >
-          {t('data.chartConfigurator.normalisation')}
-        </label>
+      </Field>
+      <Field
+        label={t('data.chartConfigurator.normalisation')}
+        className="min-w-36 flex-1"
+      >
         <Select
           id={`${idPrefix}-normalisation`}
           aria-label={t('data.chartConfigurator.ariaNormalisationMethod')}
@@ -431,15 +418,12 @@ function AuthoringStatistics({
           </option>
           <option value="z_score">{t('data.chartConfigurator.zScore')}</option>
         </Select>
-      </div>
+      </Field>
       {errorColumns.length ? (
-        <div className="min-w-40 flex-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor={`${idPrefix}-error-column`}
-          >
-            {t('data.chartConfigurator.errorBars')}
-          </label>
+        <Field
+          label={t('data.chartConfigurator.errorBars')}
+          className="min-w-40 flex-1"
+        >
           <SearchableSelect
             noun="column"
             id={`${idPrefix}-error-column`}
@@ -455,7 +439,7 @@ function AuthoringStatistics({
               </option>
             ))}
           </SearchableSelect>
-        </div>
+        </Field>
       ) : null}
     </div>
   )
@@ -503,13 +487,10 @@ function AuthoringOverlays({
   return (
     <>
       <div className="flex flex-wrap items-end gap-3 pt-2.5">
-        <div className="min-w-36 flex-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor={`${idPrefix}-fit`}
-          >
-            {t('data.chartConfigurator.linearFit')}
-          </label>
+        <Field
+          label={t('data.chartConfigurator.linearFit')}
+          className="min-w-36 flex-1"
+        >
           <Select
             id={`${idPrefix}-fit`}
             aria-label={t('data.chartConfigurator.linearFit')}
@@ -535,14 +516,11 @@ function AuthoringOverlays({
             <option value="">{t('common.states.none')}</option>
             <option value="ols">{t('data.chartConfigurator.olsLinear')}</option>
           </Select>
-        </div>
-        <div className="min-w-36 flex-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor={`${idPrefix}-error-source`}
-          >
-            {t('data.chartConfigurator.interval')}
-          </label>
+        </Field>
+        <Field
+          label={t('data.chartConfigurator.interval')}
+          className="min-w-36 flex-1"
+        >
           <Select
             id={`${idPrefix}-error-source`}
             aria-label={t('data.chartConfigurator.ariaErrorBarInterval')}
@@ -600,16 +578,13 @@ function AuthoringOverlays({
               </option>
             ) : null}
           </Select>
-        </div>
+        </Field>
       </div>
       <div className="flex flex-wrap items-end gap-3 pt-2.5">
-        <div className="min-w-36 flex-1">
-          <label
-            className="text-label text-fg-muted"
-            htmlFor={`${idPrefix}-ref-hline`}
-          >
-            {t('data.chartConfigurator.horizontalReference')}
-          </label>
+        <Field
+          label={t('data.chartConfigurator.horizontalReference')}
+          className="min-w-36 flex-1"
+        >
           <Input
             id={`${idPrefix}-ref-hline`}
             aria-label={t('data.chartConfigurator.horizontalReference')}
@@ -649,7 +624,7 @@ function AuthoringOverlays({
             className="h-8 bg-surface"
             placeholder={t('common.states.none')}
           />
-        </div>
+        </Field>
       </div>
     </>
   )
@@ -696,13 +671,10 @@ function AuthoringTypeParams({
     <>
       {spec.type === 'histogram' ? (
         <div className="flex flex-wrap items-end gap-3 pt-2.5">
-          <div className="min-w-32 flex-1">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor={`${idPrefix}-histogram-bins`}
-            >
-              {t('data.chartConfigurator.bins')}
-            </label>
+          <Field
+            label={t('data.chartConfigurator.bins')}
+            className="min-w-32 flex-1"
+          >
             <Input
               id={`${idPrefix}-histogram-bins`}
               aria-label={t('data.chartConfigurator.ariaHistogramBinCount')}
@@ -722,14 +694,11 @@ function AuthoringTypeParams({
               }
               className="h-8 bg-surface"
             />
-          </div>
-          <div className="min-w-32 flex-1">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor={`${idPrefix}-histogram-bin-width`}
-            >
-              {t('data.chartConfigurator.binWidthOverridesBins')}
-            </label>
+          </Field>
+          <Field
+            label={t('data.chartConfigurator.binWidthOverridesBins')}
+            className="min-w-32 flex-1"
+          >
             <Input
               id={`${idPrefix}-histogram-bin-width`}
               aria-label={t('data.chartConfigurator.ariaHistogramBinWidth')}
@@ -747,18 +716,15 @@ function AuthoringTypeParams({
               }
               className="h-8 bg-surface"
             />
-          </div>
+          </Field>
         </div>
       ) : null}
       {spec.type === 'heatmap' ? (
         <div className="flex flex-wrap items-end gap-3 pt-2.5">
-          <div className="min-w-36 flex-1">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor={`${idPrefix}-heatmap-aggregate`}
-            >
-              {t('data.chartConfigurator.cellValue')}
-            </label>
+          <Field
+            label={t('data.chartConfigurator.cellValue')}
+            className="min-w-36 flex-1"
+          >
             <Select
               id={`${idPrefix}-heatmap-aggregate`}
               aria-label={t(
@@ -792,15 +758,12 @@ function AuthoringTypeParams({
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
           {(spec.typeParams.heatmap?.aggregate ?? 'count') !== 'count' ? (
-            <div className="min-w-36 flex-1">
-              <label
-                className="text-label text-fg-muted"
-                htmlFor={`${idPrefix}-heatmap-value-field`}
-              >
-                {t('data.chartConfigurator.valueField2')}
-              </label>
+            <Field
+              label={t('data.chartConfigurator.valueField2')}
+              className="min-w-36 flex-1"
+            >
               <SearchableSelect
                 noun="column"
                 id={`${idPrefix}-heatmap-value-field`}
@@ -826,15 +789,9 @@ function AuthoringTypeParams({
                   </option>
                 ))}
               </SearchableSelect>
-            </div>
+            </Field>
           ) : null}
-          <div className="min-w-24">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor={`${idPrefix}-heatmap-xbins`}
-            >
-              {t('data.chartConfigurator.xBins')}
-            </label>
+          <Field label={t('data.chartConfigurator.xBins')} className="min-w-24">
             <Input
               id={`${idPrefix}-heatmap-xbins`}
               aria-label={t('data.chartConfigurator.ariaHeatmapXBinCount')}
@@ -849,14 +806,8 @@ function AuthoringTypeParams({
               }
               className="h-8 bg-surface"
             />
-          </div>
-          <div className="min-w-24">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor={`${idPrefix}-heatmap-ybins`}
-            >
-              {t('data.chartConfigurator.yBins')}
-            </label>
+          </Field>
+          <Field label={t('data.chartConfigurator.yBins')} className="min-w-24">
             <Input
               id={`${idPrefix}-heatmap-ybins`}
               aria-label={t('data.chartConfigurator.ariaHeatmapYBinCount')}
@@ -871,7 +822,7 @@ function AuthoringTypeParams({
               }
               className="h-8 bg-surface"
             />
-          </div>
+          </Field>
         </div>
       ) : null}
     </>
@@ -922,7 +873,7 @@ function AuthoringAnnotations({
   return CARTESIAN_CHART_TYPES.includes(spec.type) ? (
     <div className="space-y-2 pt-2.5">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-fg-muted">
+        <p className="text-caption font-medium text-fg-muted">
           {t('data.chartConfigurator.annotations', {
             length: (spec.display.annotations ?? []).length,
             MAX_ANNOTATIONS,
@@ -950,13 +901,7 @@ function AuthoringAnnotations({
       </div>
       {annotations.map(({ annotation, key }, i) => (
         <div key={key} className="flex items-end gap-2">
-          <div className="w-20">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor={`${idPrefix}-ann-${i}-x`}
-            >
-              X
-            </label>
+          <Field label="X" className="w-20">
             <Input
               id={`${idPrefix}-ann-${i}-x`}
               aria-label={t('data.chartConfigurator.ariaAnnotationX', {
@@ -974,14 +919,8 @@ function AuthoringAnnotations({
               }
               className="h-8 bg-surface"
             />
-          </div>
-          <div className="w-20">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor={`${idPrefix}-ann-${i}-y`}
-            >
-              Y
-            </label>
+          </Field>
+          <Field label="Y" className="w-20">
             <Input
               id={`${idPrefix}-ann-${i}-y`}
               aria-label={t('data.chartConfigurator.ariaAnnotationY', {
@@ -999,14 +938,8 @@ function AuthoringAnnotations({
               }
               className="h-8 bg-surface"
             />
-          </div>
-          <div className="flex-1">
-            <label
-              className="text-label text-fg-muted"
-              htmlFor={`${idPrefix}-ann-${i}-label`}
-            >
-              {t('data.chartConfigurator.label')}
-            </label>
+          </Field>
+          <Field label={t('data.chartConfigurator.label')} className="flex-1">
             <Input
               id={`${idPrefix}-ann-${i}-label`}
               aria-label={t('data.chartConfigurator.ariaAnnotationLabel', {
@@ -1022,7 +955,7 @@ function AuthoringAnnotations({
               }
               className="h-8 bg-surface"
             />
-          </div>
+          </Field>
           <Button
             type="button"
             variant="quiet"

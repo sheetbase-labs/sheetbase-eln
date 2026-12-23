@@ -137,8 +137,9 @@ a `message`.
   its rules and registry settings.
 - A pipeline arrives as a **draft version**; publishing follows the workspace's
   approval rules. A pipeline that needs something this workspace has not set up
-  (a Python runtime, a webhook destination, people to ask) fails with that
-  message and the rest still import.
+  (a webhook destination, people to ask) is filled in as far as it can be and
+  the preview says what is left. Python code travels in the file and arrives as
+  a draft; see Pipelines below.
 - Importing needs the same rights as making the change by hand, so a workflow
   change that takes review or signatures away from a regulated lab is refused as
   it is in Settings.
@@ -171,5 +172,10 @@ export.
 - **Pipelines** arrive as drafts. The preview says what the lab must supply:
   an ask step asks the person importing until the lab chooses who to ask, and a
   webhook step is left out (destinations belong to a lab) so it can be added
-  again. A pipeline with a Python step is `blocked` in the preview: the Python
-  runner is pinned from the pipeline editor and cannot come from a file.
+  again. A pipeline with a Python step carries its code in the file. The
+  preview says it contains Python and each plan item has a `code` list
+  (`step`, `language`, `source`) so the admin can read it first. The file's
+  `pythonRuntime` is ignored: the draft is saved with a placeholder runner pin.
+  Nothing from the file runs: the placeholder cannot be sent for approval,
+  published or executed. An admin opens the pipeline, saves it in the editor
+  (which pins this install's Python runner) and then publishes it as usual.

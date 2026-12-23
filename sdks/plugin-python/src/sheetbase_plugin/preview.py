@@ -33,6 +33,7 @@ def sdk_source():
     here = os.path.dirname(__file__)
     for candidate in (
         os.path.join(here, "sheetbase-ui.js"),
+        os.path.join(here, "..", "plugin-ui", "sheetbase-ui.js"),  # the developer kit
         os.path.join(here, "..", "..", "..", "plugin-ui", "sheetbase-ui.js"),
     ):
         if os.path.exists(candidate):

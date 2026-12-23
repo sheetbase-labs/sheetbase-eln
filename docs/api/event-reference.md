@@ -6,7 +6,7 @@ name. Generated from the event catalogue
 [Event catalogue](event-catalogue.md) explains the envelope, ordering and
 versioning, and what each family means.
 
-417 events, 413 of them deliverable to a webhook.
+419 events, 415 of them deliverable to a webhook.
 
 **Delivered to.** `webhook` events can be subscribed to when you set up a
 webhook (by the name below, or by its wire alias). `stream` events come over
@@ -492,6 +492,13 @@ names are reserved or not surfaced outside the app yet.
 | -------------------------- | ---------- | ------ | --------------- | -------------------------------------- |
 | `plate_worklist.completed` |            | stable | webhook, stream | A liquid handler worklist is completed |
 | `plate_worklist.created`   |            | stable | webhook, stream | A liquid handler worklist is made      |
+
+## `plugin_store.*`
+
+| Event                  | Wire alias | Status | Delivered to              | What happened                      |
+| ---------------------- | ---------- | ------ | ------------------------- | ---------------------------------- |
+| `plugin_store.deleted` |            | stable | webhook, stream, pipeline | A plugin’s stored value is removed |
+| `plugin_store.set`     |            | stable | webhook, stream, pipeline | A plugin’s stored value is set     |
 
 ## `project.*`
 

@@ -6855,6 +6855,60 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'set_plugin_store_value',
+    rpc: 'set_plugin_store_value',
+    label: 'Keep a value for a plugin',
+    description:
+      'Keeps a value (any JSON, up to 64 KB) for a plugin under a key, for the whole lab. Setting the same value again changes nothing, so a retry is safe. A plugin keeps at most 1,000 keys and 5 MB. `p_expected_version` makes it a compare-and-set: the `version` you read, or 0 for "only if nothing is there yet"; if the value changed since, it is refused (40001). The plugin has to be installed and switched on. Anyone who can write can set one; a plugin that calls this from its own code is kept to its own key by Sheetbase. Returns the entry. Sends `plugin_store.set`.',
+    arguments: [
+      {
+        name: 'p_plugin',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_key',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_value',
+        type: 'jsonb',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_expected_version',
+        type: 'integer',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'delete_plugin_store_value',
+    rpc: 'delete_plugin_store_value',
+    label: 'Remove a value from a plugin’s store',
+    description:
+      'Removes one value a plugin kept. Removing one that is not there changes nothing and returns null. Returns the removed entry. Sends `plugin_store.deleted`.',
+    arguments: [
+      {
+        name: 'p_plugin',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_key',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'update_study_workstream',
     rpc: 'update_study_workstream',
     label: 'Rename or recolour a phase',

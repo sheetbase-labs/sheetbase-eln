@@ -293,7 +293,7 @@ export const plugins = {
     },
     removeTitle: 'Remove {name}?',
     removeBody:
-      'Its operations and analyses stop working straight away, and its code is deleted. A pipeline that uses one of its actions will fail until another action takes its place.',
+      'Its operations and analyses stop working straight away, and its code is deleted. A pipeline that uses one of its actions will fail until another action takes its place. What it stored for the lab is deleted too, so export your workspace first if you want a copy.',
     removeConfirm: 'Remove plugin',
     removed: '{name} removed',
     enabled: '{name} switched on',

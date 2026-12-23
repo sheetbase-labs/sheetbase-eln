@@ -7,6 +7,7 @@ search:
     - workspace-settings
     - backups
     - setup-file
+    - plugin-store
 ---
 
 # Workspace

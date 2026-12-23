@@ -175,6 +175,126 @@ export interface HostCall {
 
   arguments: HostArguments
   confirmed: boolean
+
+  /**
+   * The call comes from a reaction, which may only read: anything that
+   * changes the lab, or the plugin's store, is refused.
+   */
+  readOnly?: boolean
+}
+
+export const STORE_TOOL_NAMES = [
+  'sheetbase.store.get',
+  'sheetbase.store.list',
+  'sheetbase.store.set',
+  'sheetbase.store.delete',
+] as const
+
+// What a reaction may read besides its own store and lab lookups.
+export const REACTION_READ_TOOLS: ReadonlySet<string> = new Set([
+  'sheetbase.canonical.read',
+  'sheetbase.search',
+  'sheetbase.events.read',
+  'sheetbase.dataset_rows.query',
+  'sheetbase.dataset_version_rows.query',
+  'sheetbase.sheet_instance_rows.query',
+  'sheetbase.storage.readings',
+])
+
+const storeKeySchema = z.string().regex(/^[A-Za-z0-9_.:/-]{1,200}$/)
+
+const storeArguments = {
+  'sheetbase.store.get': z.strictObject({ key: storeKeySchema }),
+  'sheetbase.store.list': z.strictObject({
+    prefix: z.string().max(200).default(''),
+    limit: z.number().int().min(1).max(500).default(100),
+  }),
+  'sheetbase.store.set': z.strictObject({
+    key: storeKeySchema,
+    value: z.json(),
+    expected_version: z.number().int().min(0).optional(),
+  }),
+  'sheetbase.store.delete': z.strictObject({ key: storeKeySchema }),
+} as const
+
+const storeRowSchema = z.object({
+  key: z.string(),
+  value: z.json(),
+  version: z.number(),
+  size_bytes: z.number(),
+  updated_at: z.string(),
+})
+
+const STORE_COLUMNS = 'key,value,version,size_bytes,updated_at'
+
+function describeStoreError(
+  name: string,
+  error: z.ZodError | undefined,
+): string {
+  return `Invalid arguments for ${name}: ${error?.issues[0]?.message ?? 'unreadable'}.`
+}
+
+// A plugin's own store. Sheetbase fills in whose store it is from the plugin
+// that is calling, so a plugin cannot name another plugin's. Keys, values and
+// sizes are checked again by the database.
+async function performStoreCall(
+  call: HostCall,
+  name: (typeof STORE_TOOL_NAMES)[number],
+): Promise<ExtensionValue> {
+  const plugin = encodeURIComponent(call.install.key)
+
+  if (name === 'sheetbase.store.get') {
+    const args = storeArguments[name].safeParse(call.arguments)
+
+    if (!args.success) throw new Error(describeStoreError(name, args.error))
+
+    const rows = await call.client.list(
+      'plugin_store',
+      `?extension_key=eq.${plugin}&key=eq.${encodeURIComponent(args.data.key)}&select=${STORE_COLUMNS}&limit=1`,
+    )
+
+    return z.array(storeRowSchema).parse(rows).at(0) ?? null
+  }
+
+  if (name === 'sheetbase.store.list') {
+    const args = storeArguments[name].safeParse(call.arguments)
+
+    if (!args.success) throw new Error(describeStoreError(name, args.error))
+    const prefix = args.data.prefix.replace(/[*%_\\]/g, '')
+
+    const filter = prefix ? `&key=like.${encodeURIComponent(`${prefix}*`)}` : ''
+
+    const rows = await call.client.list(
+      'plugin_store',
+      `?extension_key=eq.${plugin}${filter}&select=${STORE_COLUMNS}&order=key.asc&limit=${args.data.limit}`,
+    )
+
+    return z.array(storeRowSchema).parse(rows)
+  }
+
+  if (name === 'sheetbase.store.set') {
+    const args = storeArguments[name].safeParse(call.arguments)
+
+    if (!args.success) throw new Error(describeStoreError(name, args.error))
+
+    return call.client.rpc<ExtensionValue>('set_plugin_store_value', {
+      p_plugin: call.install.key,
+      p_key: args.data.key,
+      p_value: args.data.value,
+      p_expected_version: args.data.expected_version ?? null,
+    })
+  }
+
+  const args = storeArguments[name].safeParse(call.arguments)
+
+  if (!args.success) throw new Error(describeStoreError(name, args.error))
+
+  const removed = await call.client.rpc<ExtensionValue>(
+    'delete_plugin_store_value',
+    { p_plugin: call.install.key, p_key: args.data.key },
+  )
+
+  return removed ?? null
 }
 
 export async function performHostCall(
@@ -205,7 +325,31 @@ export async function performHostCall(
 
   let run: () => Promise<ExtensionValue>
 
-  if (call.name === LAB_ACT_TOOL_NAME) {
+  const storeTool = STORE_TOOL_NAMES.find((entry) => entry === call.name)
+
+  if (call.readOnly && storeTool && storeTool.match(/\.(set|delete)$/))
+    return fail(
+      403,
+      'read_only',
+      'A reaction keeps data in its store by answering with store, not by calling it.',
+    )
+
+  if (
+    call.readOnly &&
+    !storeTool &&
+    call.name !== LAB_ACT_TOOL_NAME &&
+    !REACTION_READ_TOOLS.has(call.name)
+  )
+    return fail(
+      403,
+      'read_only',
+      `A reaction can read with ${[...REACTION_READ_TOOLS].join(', ')} and the store. It makes changes by answering with acts.`,
+    )
+
+  if (storeTool) {
+    writes = /\.(set|delete)$/.test(storeTool)
+    run = () => performStoreCall(call, storeTool)
+  } else if (call.name === LAB_ACT_TOOL_NAME) {
     const action = toolArguments.data.action
     const checked = checkAppAction(action, toolArguments.data.arguments ?? {})
 
@@ -219,6 +363,25 @@ export async function performHostCall(
       )
     writes = checked.writes
     label = `${call.name}:${checked.action}`
+
+    // A plugin's store is its own, also through the generic action.
+    if (
+      (checked.action === 'set_plugin_store_value' ||
+        checked.action === 'delete_plugin_store_value') &&
+      checked.args.p_plugin !== call.install.key
+    )
+      return fail(
+        403,
+        'not_your_store',
+        'A plugin can change only its own store.',
+      )
+
+    if (call.readOnly && writes)
+      return fail(
+        403,
+        'read_only',
+        'A reaction reads here; it makes changes by answering with acts.',
+      )
 
     const args = z
       .record(z.string(), z.json())

@@ -897,7 +897,7 @@ function experimentColumns({
             to="/experiments/$expId"
             params={{ expId: row.original.uuid }}
             title={row.original.title}
-            className="block max-w-[13rem] truncate text-fg hover:text-link 2xl:max-w-[24rem]"
+            className="block truncate text-fg hover:text-link"
             onClick={(event) => {
               event.stopPropagation()
               openExperiment(row.original, event)
@@ -973,7 +973,7 @@ function experimentColumns({
             to="/projects/$projectId"
             params={{ projectId: row.original.projectId }}
             title={row.original.project}
-            className="block max-w-[13rem] truncate text-fg hover:text-link 2xl:max-w-[24rem]"
+            className="block truncate text-fg hover:text-link"
             onClick={(event) => event.stopPropagation()}
           >
             {row.original.project}

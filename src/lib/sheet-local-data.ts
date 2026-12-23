@@ -26,10 +26,7 @@ export function sheetLocalValueError(
   field: FieldDefinition,
   value: SheetLocalValue,
 ): string | null {
-  return validateFieldValue(
-    field,
-    numberForChecks(field.logicalType, value),
-  )
+  return validateFieldValue(field, numberForChecks(field.logicalType, value))
 }
 
 const addressedRow = z.discriminatedUnion('kind', [

@@ -2756,8 +2756,8 @@ export const notebook = {
       person: 'Person',
     },
     notNumbers: {
-      one: '{count} value does not fit: {examples}. Fix it first.',
-      other: '{count} values do not fit: {examples}. Fix them first.',
+      one: '{count} value doesn’t fit: {examples}. Fix it first.',
+      other: '{count} values don’t fit: {examples}. Fix them first.',
     },
   },
   sheetRenameColumn: {

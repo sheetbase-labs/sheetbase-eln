@@ -22,7 +22,7 @@ export function typedFormulaSource(input: {
 
   if (!text.startsWith('=') || text.length < 2)
     return { ok: false, reason: 'empty' }
-  let failure: 'other_row' | 'unknown_column' | null = null
+  const failures: Array<'other_row' | 'unknown_column'> = []
 
   const source = text.replace(
     /"(?:[^"]|"")*"|'(?:[^']|'')*'|\[([0-9a-f-]{36})\]\$?(\d+)|(\$?)([A-Z]{1,3})\$?(\d+)(?![\d(])/g,
@@ -38,24 +38,24 @@ export function typedFormulaSource(input: {
         const index = input.columnIds.indexOf(id)
 
         if (index < 0) {
-          failure = 'unknown_column'
+          failures.push('unknown_column')
 
           return match
         }
 
-        if (Number(idRow) !== input.rowNumber) failure = 'other_row'
+        if (Number(idRow) !== input.rowNumber) failures.push('other_row')
 
         return `${columnToLetter(index)}1`
       }
 
       if (letters !== undefined && letterRow !== undefined) {
         if (letterToColumn(letters) >= input.columnIds.length) {
-          failure = 'unknown_column'
+          failures.push('unknown_column')
 
           return match
         }
 
-        if (Number(letterRow) !== input.rowNumber) failure = 'other_row'
+        if (Number(letterRow) !== input.rowNumber) failures.push('other_row')
 
         return `${letters}1`
       }
@@ -63,6 +63,8 @@ export function typedFormulaSource(input: {
       return match
     },
   )
+
+  const failure = failures.at(0)
 
   return failure ? { ok: false, reason: failure } : { ok: true, source }
 }

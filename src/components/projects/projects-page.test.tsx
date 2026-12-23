@@ -508,18 +508,13 @@ describe('projects header uses the shared list header', () => {
   it('puts Import in the list header actions beside the tabs', async () => {
     await renderPage([row()])
 
-    const header = document.querySelector('[data-list-header]')
+    const importButton = screen.getByRole('button', { name: 'Import' })
 
-    expect(header).not.toBeNull()
-
-    const actions = header!.querySelector('[data-list-actions]')
-
-    expect(actions).not.toBeNull()
-    expect(actions!.textContent).toContain('Import')
-    expect(
-      within(header as HTMLElement).getByRole('navigation', {
-        name: 'Project views',
-      }),
-    ).toBeTruthy()
+    expect(importButton.closest('[data-list-actions]')).not.toBeNull()
+    expect(importButton.closest('[data-list-header]')).toBe(
+      screen
+        .getByRole('navigation', { name: 'Project views' })
+        .closest('[data-list-header]'),
+    )
   })
 })

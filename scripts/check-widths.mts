@@ -34,6 +34,7 @@ function walk(dir: string, out: string[] = []): string[] {
 // A list's title row and tabs come from ListHeader (inventory/list.tsx), so
 // every list gets the same padding and actions placement. A hand-rolled
 // header is spotted by its desktop-hidden title.
+
 const OWN_HEADER = /<h1[^>]*md:sr-only/
 const HEADER_ALLOWED = new Set([
   'src/components/inventory/list.tsx',

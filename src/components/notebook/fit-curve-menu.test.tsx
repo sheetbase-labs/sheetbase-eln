@@ -142,6 +142,10 @@ describe('FitCurveMenu', () => {
           {
             definitionId: 'def-1',
             title: 'Titre curve Michaelis Menten fit',
+            definitionSnapshot: expect.objectContaining({
+              kind: 'curve',
+              model: 'michaelis_menten',
+            }),
           },
         ],
       ]),

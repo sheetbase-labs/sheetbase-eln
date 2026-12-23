@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { sheetDefinitionSnapshot } from '#/lib/analysis-block'
 import { useMatch } from '@tanstack/react-router'
 
 import { Icon } from '#/components/icons'
@@ -25,6 +26,11 @@ import type { CurveModel } from '#/lib/curve-fit'
 import type { ChartSpec } from '#/lib/chart-spec'
 import type { NotebookBlock } from '#/lib/notebook-data'
 
+/** Counts up first, then jumps so a chart fitted many times still saves. */
+function numberForAttempt(attempt: number) {
+  return attempt <= 3 ? attempt : 3 + Math.ceil(Math.random() * 900)
+}
+
 const MODEL_LABEL: Record<CurveModel, () => string> = {
   '4pl': () => t('data.analysisPanel.curve4pl'),
   '5pl': () => t('data.analysisPanel.curve5pl'),
@@ -33,10 +39,6 @@ const MODEL_LABEL: Record<CurveModel, () => string> = {
   exp_growth: () => t('data.analysisPanel.curveExpGrowth'),
 }
 
-/**
- * One click from a chart to a fitted curve: saves a curve analysis over the
- * chart's own columns and adds it below as an analysis block.
- */
 export function FitCurveMenu({
   spec,
   title,
@@ -72,10 +74,10 @@ export function FitCurveMenu({
 
       for (let attempt = 1; attempt <= 5; attempt += 1)
         try {
-          return await save(
+          const saved = await save(
             analysisDefinitionsDataClient,
             {
-              name: definitionNameFrom(base, attempt),
+              name: definitionNameFrom(base, numberForAttempt(attempt)),
               definition,
               source_revisions: captureDefinitionSourceRevisions(
                 sources,
@@ -85,17 +87,30 @@ export function FitCurveMenu({
             auth.workspace.id,
             auth.user.id,
           )
+
+          return { saved, definition }
         } catch (error) {
           lastError = error
         }
 
       throw lastError
     },
-    onSuccess: (saved) => {
+    onSuccess: ({ saved, definition }) => {
       void queryClient.invalidateQueries({
         queryKey: analysisDefinitionQueryKeys.all,
       })
-      onInsertBelow?.('analysis', { definitionId: saved.id, title: saved.name })
+      // A sheet cannot be pinned as a dataset version, so the settings travel
+      // with the block and a review can work the fit out from the frozen sheet.
+      const snapshot = sheetDefinitionSnapshot(definition)
+
+      const base = { definitionId: saved.id, title: saved.name }
+
+      onInsertBelow?.(
+        'analysis',
+        snapshot === undefined
+          ? base
+          : { ...base, definitionSnapshot: snapshot },
+      )
     },
     onError: () => toast(t('notebook.fitCurve.couldNot')),
   })

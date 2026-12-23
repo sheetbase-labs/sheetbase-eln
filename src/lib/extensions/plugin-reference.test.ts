@@ -1,13 +1,30 @@
 // @vitest-environment node
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { buildPluginPackage } from './package'
-import { PLUGIN_SCHEMA_PATH, renderPluginSchema } from './plugin-reference'
+import {
+  PLUGIN_REFERENCE_PATH,
+  PLUGIN_SCHEMA_PATH,
+  renderPluginReference,
+  renderPluginSchema,
+} from './plugin-reference'
 import { buildPluginJsonSchema, POINT_SUMMARIES } from './plugin-schema'
 import { EXTENSION_SWITCH_POINTS } from './points'
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
+  process.env.FORMULA_DATABASE_URL =
+    'postgresql://test:test@localhost:5432/test'
+  process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-thirty-two-characters'
+  process.env.PGRST_JWT_SECRET = 'test-jwt-secret-at-least-thirty-two-chars'
+})
+
+// `pnpm plugins:generate` runs this file with the switch on and it rewrites
+// the generated files instead of comparing with them.
+const writing = process.env.PLUGINS_GENERATE === '1'
 
 const schema = z.fromJSONSchema(buildPluginJsonSchema())
 
@@ -40,6 +57,8 @@ function manifests(): Array<{ path: string; json: ManifestJson }> {
 
 describe('plugin.json schema', () => {
   it('is the app’s checks as they stand: run `pnpm plugins:generate` after changing a plugin point', async () => {
+    if (writing) writeFileSync(PLUGIN_SCHEMA_PATH, await renderPluginSchema())
+
     expect(readFileSync(PLUGIN_SCHEMA_PATH, 'utf8')).toBe(
       await renderPluginSchema(),
     )
@@ -98,5 +117,24 @@ describe('plugin.json schema', () => {
         buildPluginPackage({ 'plugin.json': JSON.stringify(json) }),
       ).toThrow()
     }
+  })
+})
+
+describe('docs/api/plugin-reference.md', () => {
+  it('is the app as it stands: run `pnpm plugins:generate` after changing a point, a tool or a scope', async () => {
+    const text = await renderPluginReference()
+
+    if (writing) writeFileSync(PLUGIN_REFERENCE_PATH, text)
+
+    expect(readFileSync(PLUGIN_REFERENCE_PATH, 'utf8')).toBe(text)
+  })
+
+  it('names every point, and the scope a search tool needs', async () => {
+    const text = await renderPluginReference()
+
+    for (const point of EXTENSION_SWITCH_POINTS)
+      expect(text, point).toContain(`\`${point}\``)
+
+    expect(text).toMatch(/`sheetbase\.search`[^\n]*`projects:read`/)
   })
 })

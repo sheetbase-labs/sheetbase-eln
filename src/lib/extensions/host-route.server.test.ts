@@ -297,6 +297,25 @@ describe('POST /api/plugins/host', () => {
     expect(fixtures.calls).toHaveLength(0)
   })
 
+  it('names the permission an app tool needs when the plugin did not ask for it', async () => {
+    const { deps } = setup(['lab:read'])
+
+    const response = await handlePluginHost(
+      post({ name: 'sheetbase.search', arguments: { query: 'tubes' } }),
+      deps,
+    )
+
+    const answer = z
+      .object({ error: z.object({ code: z.string(), message: z.string() }) })
+      .parse(await response.json())
+
+    expect(response.status).toBe(403)
+    expect(answer.error.code).toBe('scope_missing')
+    expect(answer.error.message).toContain('projects:read')
+    expect(answer.error.message).toContain('sheetbase.search')
+    expect(answer.error.message).toContain('"permissions" in plugin.json')
+  })
+
   it('does nothing while the plugin is off', async () => {
     fixtures.calls = []
     const { deps } = setup(['lab:read'], 'disabled')

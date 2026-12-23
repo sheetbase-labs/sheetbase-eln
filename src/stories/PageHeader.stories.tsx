@@ -46,3 +46,12 @@ export const NestedLevel: Story = {
 export const WithoutTrail: Story = {
   args: { trail: undefined, title: 'Foundations' },
 }
+
+export const ActionsInline: Story = {
+  args: {
+    trail: undefined,
+    title: 'Scan a label',
+    actionsInline: true,
+    actions: <a href="#count">Count a freezer or box</a>,
+  },
+}

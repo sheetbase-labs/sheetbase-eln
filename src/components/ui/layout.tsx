@@ -22,6 +22,7 @@ export function PageHeader({
   paneTitle,
   compact = false,
   wrapTitle = false,
+  actionsInline = false,
   className,
 }: {
   trail?: readonly Crumb[]
@@ -39,6 +40,10 @@ export function PageHeader({
   compact?: boolean
 
   wrapTitle?: boolean
+  /** On a phone, keep the actions on the title's line instead of giving
+      labelled actions a row of their own. For one short action, such as a
+      link. */
+  actionsInline?: boolean
   className?: string
 }) {
   const ref = useRef<HTMLElement>(null)
@@ -50,6 +55,7 @@ export function PageHeader({
       data-page-header
       data-compact={compact || undefined}
       data-collapsed={collapsed || undefined}
+      data-actions-inline={actionsInline || undefined}
       className={cn(
         'group/header flex flex-col gap-1.5 border-b border-border bg-surface px-4 pt-3 md:px-6 md:pt-3.5',
         !tabs && 'pb-3',

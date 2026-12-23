@@ -111,6 +111,7 @@ function ScanPage() {
     <div className="flex min-w-0 flex-1 flex-col overflow-auto">
       <PageHeader
         title={t('library.scan.page.scanALabel')}
+        actionsInline
         actions={
           <Link
             to="/stocktake"

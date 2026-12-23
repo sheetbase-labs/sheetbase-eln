@@ -261,3 +261,6 @@ httpx) go through. Run it as its own service with no secrets and no database
 access, set `PIPELINE_PYTHON_RUNNER_TOKEN` (32+ characters) on it and the app,
 and point the app's `PIPELINE_PYTHON_RUNNER_URL` at it. Never use it where the
 people who can install plugins or write Python steps are not trusted.
+From a clone, with no image, the script uses the worker in `docker/pipeline-python/` and
+keeps environments in the temporary directory; set `PIPELINE_PYTHON_RUNNER_HOST=127.0.0.1`
+and `PIPELINE_PYTHON_RUNNER_PORT=3003` to match `.env.example`.

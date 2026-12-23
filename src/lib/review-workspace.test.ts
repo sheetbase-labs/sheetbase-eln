@@ -199,6 +199,7 @@ describe('toCanonicalEnvelope', () => {
           },
         },
       ])
+      .mockResolvedValueOnce([])
 
     const fetched = await fetchRevisionRow(
       { ...reviewWorkspaceDataClient, list },
@@ -218,6 +219,7 @@ describe('toCanonicalEnvelope', () => {
     expect(list.mock.calls.map(([resource]) => resource)).toEqual([
       'revisions',
       'revision_sheet_evidence',
+      'revision_analysis_results',
     ])
   })
 

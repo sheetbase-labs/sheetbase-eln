@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import type { RecordedAnalysis } from './analysis-results-record'
 import type { FrozenSheetEvidence } from './sheet-evidence'
 
 const jsonObjectSchema = z.record(z.string(), z.json())
@@ -47,6 +48,10 @@ export interface CanonicalRevisionEnvelope {
   formulas: CanonicalRevisionEntity[]
   files: CanonicalRevisionEntity[]
   sheetEvidence?: FrozenSheetEvidence[]
+  /** The numbers recorded for sheet analyses, kept apart from the signed record. */
+  analysisResults?: RecordedAnalysis[]
+  /** True when recording those numbers failed. */
+  analysisRecordingFailed?: boolean
 }
 
 export interface RevisionChange {

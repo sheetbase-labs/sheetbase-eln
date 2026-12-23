@@ -337,6 +337,21 @@ test('CURVE-02 a notebook with a fitted curve is submitted, read and approved', 
     await expect(frozenFit).toContainText('0.0641')
     await expect(frozenFit).toContainText('6.947')
     await expect(frozenFit).toContainText('0.008281')
+    await expect(frozenFit).toContainText('Numbers recorded at submission')
+
+    // The server wrote them once, at submission, and they are not editable.
+    const recorded = await withAdminDb((db) =>
+      db.query<{ status: string; late: boolean }>(
+        `select r.status, r.added_after_submission as late
+           from api.revision_analysis_results r
+           join api.revisions v on v.id = r.revision_id
+          where v.record_id = $1`,
+        [id],
+      ),
+    )
+
+    expect(recorded.rows).toHaveLength(1)
+    expect(recorded.rows[0]).toMatchObject({ status: 'computed', late: false })
 
     await bar
       .getByRole('button', { name: 'Approve and sign', exact: true })

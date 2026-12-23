@@ -21,6 +21,7 @@ beforeEach(() => {
     switch (url.pathname) {
       case '/api/db/revisions':
         return Response.json([{ integrity_digest: 'a'.repeat(64) }])
+      case '/api/db/revision_analysis_results':
       case '/api/db/revision_sheet_evidence':
         return Response.json([])
       case '/api/db/rpc/withdraw_review':

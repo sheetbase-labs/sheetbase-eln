@@ -98,6 +98,7 @@ beforeEach(() => {
         return Response.json([submission])
       case '/api/db/revisions':
         return Response.json([revision])
+      case '/api/db/revision_analysis_results':
       case '/api/db/revision_sheet_evidence':
       case '/api/db/signatures':
       case '/api/db/signature_witness_requests':

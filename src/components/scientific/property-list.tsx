@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import * as React from 'react'
 import { z } from 'zod'
 
@@ -33,7 +34,11 @@ function CodeValue({ children }: { children: React.ReactNode }) {
 }
 
 function PropertyList({ children, className }: PropertyListProps) {
-  return <dl className={cn('space-y-2', className)}>{children}</dl>
+  return (
+    <StatList className={cn('grid-cols-1 gap-y-2 sm:grid-cols-1', className)}>
+      {children}
+    </StatList>
+  )
 }
 
 function Property({
@@ -43,23 +48,35 @@ function Property({
   stacked = false,
   wrap = false,
 }: PropertyProps) {
+  if (stacked)
+    return (
+      <Stat
+        className="flex flex-col gap-1"
+        label={label}
+        value={
+          <span
+            className={cn(
+              'block text-caption font-medium break-words',
+              mono && 'font-mono leading-4 tracking-[-0.015em] tabular-nums',
+            )}
+          >
+            {mono ? <CodeValue>{children}</CodeValue> : children}
+          </span>
+        }
+      />
+    )
+
   return (
-    <div
-      className={cn(
-        'grid gap-x-3 gap-y-1',
-        !stacked && 'min-h-6 grid-cols-[6.5rem_minmax(0,1fr)] items-center',
-      )}
-    >
+    <div className="grid min-h-6 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
       <dt className="text-caption text-fg-muted">{label}</dt>
       <dd
         className={cn(
-          'min-w-0 text-caption font-medium text-fg',
-          stacked || wrap ? 'break-words' : 'truncate',
+          'm-0 min-w-0 text-caption font-medium text-fg',
+          wrap ? 'break-words' : 'truncate',
           mono && 'font-mono tabular-nums',
-          stacked && mono && 'leading-4 tracking-[-0.015em]',
         )}
       >
-        {stacked && mono ? <CodeValue>{children}</CodeValue> : children}
+        {children}
       </dd>
     </div>
   )

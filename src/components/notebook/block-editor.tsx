@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import { rich, t } from '#/copy'
 import {
   chartSpecForColumns,
@@ -1133,56 +1134,64 @@ function MetricEditor({
 
   return (
     <div className={cn('space-y-2', className)}>
-      <dl className="flex flex-col gap-0.5">
-        <dt>
-          <label className="sr-only" htmlFor={`metric-label-${block.id}`}>
-            {t('notebook.blockEditor.metricLabel')}
-          </label>
-          <Input
-            id={`metric-label-${block.id}`}
-            value={a.draft.label}
-            autoFocus={autoFocus}
-            placeholder={t('notebook.blockEditor.metricPlaceholder')}
-            onChange={(event) => {
-              a.setTouched(true)
-              a.setDraft({ ...a.draft, label: event.target.value })
-            }}
-            onBlur={() => a.flush()}
-            className="h-auto rounded-none border-0 bg-transparent p-0 text-caption font-medium text-fg-muted"
-          />
-        </dt>
-        <dd className="flex items-baseline gap-1.5 text-title leading-tight tabular-nums text-fg">
-          <label className="sr-only" htmlFor={`metric-value-${block.id}`}>
-            {t('notebook.blockEditor.metricValue')}
-          </label>
-          <Input
-            id={`metric-value-${block.id}`}
-            value={a.draft.value}
-            inputMode="decimal"
-            placeholder="0"
-            onChange={(event) => {
-              a.setTouched(true)
-              a.setDraft({ ...a.draft, value: event.target.value })
-            }}
-            onBlur={() => a.flush()}
-            className="h-auto rounded-none border-0 bg-transparent p-0 w-[7ch] text-title tabular-nums"
-          />
-          <label className="sr-only" htmlFor={`metric-unit-${block.id}`}>
-            {t('notebook.blockEditor.metricUnit')}
-          </label>
-          <Input
-            id={`metric-unit-${block.id}`}
-            value={a.draft.unit}
-            placeholder="unit"
-            onChange={(event) => {
-              a.setTouched(true)
-              a.setDraft({ ...a.draft, unit: event.target.value })
-            }}
-            onBlur={() => a.flush()}
-            className="h-auto rounded-none border-0 bg-transparent p-0 w-[6ch] text-prose font-normal text-fg-muted"
-          />
-        </dd>
-      </dl>
+      <StatList className="grid-cols-1">
+        <Stat
+          className="flex flex-col gap-0.5"
+          size="title"
+          label={
+            <>
+              <label className="sr-only" htmlFor={`metric-label-${block.id}`}>
+                {t('notebook.blockEditor.metricLabel')}
+              </label>
+              <Input
+                id={`metric-label-${block.id}`}
+                value={a.draft.label}
+                autoFocus={autoFocus}
+                placeholder={t('notebook.blockEditor.metricPlaceholder')}
+                onChange={(event) => {
+                  a.setTouched(true)
+                  a.setDraft({ ...a.draft, label: event.target.value })
+                }}
+                onBlur={() => a.flush()}
+                className="h-auto rounded-none border-0 bg-transparent p-0 text-caption font-medium text-fg-muted"
+              />
+            </>
+          }
+          value={
+            <span className="flex items-baseline gap-1.5 leading-tight">
+              <label className="sr-only" htmlFor={`metric-value-${block.id}`}>
+                {t('notebook.blockEditor.metricValue')}
+              </label>
+              <Input
+                id={`metric-value-${block.id}`}
+                value={a.draft.value}
+                inputMode="decimal"
+                placeholder="0"
+                onChange={(event) => {
+                  a.setTouched(true)
+                  a.setDraft({ ...a.draft, value: event.target.value })
+                }}
+                onBlur={() => a.flush()}
+                className="h-auto rounded-none border-0 bg-transparent p-0 w-[7ch] text-title tabular-nums"
+              />
+              <label className="sr-only" htmlFor={`metric-unit-${block.id}`}>
+                {t('notebook.blockEditor.metricUnit')}
+              </label>
+              <Input
+                id={`metric-unit-${block.id}`}
+                value={a.draft.unit}
+                placeholder="unit"
+                onChange={(event) => {
+                  a.setTouched(true)
+                  a.setDraft({ ...a.draft, unit: event.target.value })
+                }}
+                onBlur={() => a.flush()}
+                className="h-auto rounded-none border-0 bg-transparent p-0 w-[6ch] text-prose font-normal text-fg-muted"
+              />
+            </span>
+          }
+        />
+      </StatList>
       <div>
         <label className="sr-only" htmlFor={`metric-provenance-${block.id}`}>
           {t('notebook.blockEditor.whereTheNumberComes')}

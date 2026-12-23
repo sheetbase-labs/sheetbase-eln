@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import { useMemo } from 'react'
 import { limitNoteText } from '#/lib/censored-value'
 import type { LimitNote } from '#/lib/censored-value'
@@ -29,21 +30,17 @@ function HeadlineCard({ headline }: { headline: Headline }) {
           {headline.group}
         </p>
       ) : null}
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2">
+      <StatList columns={2} className="gap-x-4 gap-y-2">
         {headline.stats.map((stat) => (
-          <div key={stat.label} className="min-w-0">
-            <dt className="text-label text-fg-muted">{stat.label}</dt>
-            <dd className="m-0 font-mono text-body tabular-nums text-fg">
-              {stat.value}
-              {stat.detail ? (
-                <span className="block text-caption text-fg-muted">
-                  {stat.detail}
-                </span>
-              ) : null}
-            </dd>
-          </div>
+          <Stat
+            key={stat.label}
+            label={stat.label}
+            value={stat.value}
+            detail={stat.detail}
+            mono
+          />
         ))}
-      </dl>
+      </StatList>
       {headline.note ? (
         <p className="m-0 mt-2 break-words font-mono text-caption text-fg-muted">
           {headline.note}

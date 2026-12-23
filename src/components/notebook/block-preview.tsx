@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import { ReactionPreview, StructurePreview } from './chemistry-block'
 import { t } from '#/copy'
 import * as React from 'react'
@@ -866,22 +867,28 @@ function renderMetric(payload: NotebookBlock['payload']): React.ReactNode {
       : formatMetricValue(obj.value)
 
   return (
-    <dl className="flex flex-col gap-0.5">
-      <dt className="text-caption font-medium text-fg-muted">
-        {label || t('notebook.blockPreview.metric')}
-      </dt>
-      <dd className="text-title leading-tight tabular-nums text-fg">
-        {value}
-        {unit ? (
-          <span className="ml-1.5 text-prose font-normal text-fg-muted">
-            {unit}
-          </span>
-        ) : null}
-      </dd>
-      {provenance ? (
-        <dd className="text-caption text-fg-muted">{provenance}</dd>
-      ) : null}
-    </dl>
+    <StatList className="grid-cols-1">
+      <Stat
+        className="flex flex-col gap-0.5"
+        size="title"
+        label={label || t('notebook.blockPreview.metric')}
+        value={
+          <>
+            <span className="leading-tight">{value}</span>
+            {unit ? (
+              <span className="ml-1.5 text-prose font-normal text-fg-muted">
+                {unit}
+              </span>
+            ) : null}
+            {provenance ? (
+              <span className="block font-sans text-caption font-normal tracking-normal text-fg-muted">
+                {provenance}
+              </span>
+            ) : null}
+          </>
+        }
+      />
+    </StatList>
   )
 }
 

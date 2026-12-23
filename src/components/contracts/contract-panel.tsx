@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -258,32 +259,24 @@ function ContractStanding({
   saveDescription: (next: string) => Promise<void>
 }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div>
-        <dt className="text-caption text-fg-muted">
-          {t('contracts.panel.standing')}
-        </dt>
-        <dd>
-          <ContractStatusBadge status={contract.lastStatus} />
-        </dd>
-      </div>
-      <div>
-        <dt className="text-caption text-fg-muted">
-          {t('contracts.panel.state')}
-        </dt>
-        <dd>
+    <StatList className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      <Stat
+        label={t('contracts.panel.standing')}
+        value={<ContractStatusBadge status={contract.lastStatus} />}
+      />
+      <Stat
+        label={t('contracts.panel.state')}
+        value={
           <LifecycleValue
             contract={contract}
             canEdit={canEdit}
             update={update}
           />
-        </dd>
-      </div>
-      <div>
-        <dt className="text-caption text-fg-muted">
-          {t('contracts.panel.owner')}
-        </dt>
-        <dd>
+        }
+      />
+      <Stat
+        label={t('contracts.panel.owner')}
+        value={
           <OwnerValue
             contract={contract}
             canEdit={canEdit}
@@ -291,36 +284,27 @@ function ContractStanding({
             ownerName={ownerName}
             update={update}
           />
-        </dd>
-      </div>
-      <div>
-        <dt className="text-caption text-fg-muted">
-          {t('contracts.panel.schedule')}
-        </dt>
-        <dd>
+        }
+      />
+      <Stat
+        label={t('contracts.panel.schedule')}
+        value={
           <ScheduleValue
             contract={contract}
             canEdit={canEdit}
             update={update}
           />
-        </dd>
-      </div>
-      <div>
-        <dt className="text-caption text-fg-muted">
-          {t('contracts.panel.version')}
-        </dt>
-        <dd className="num">{contract.version}</dd>
-      </div>
-      <div>
-        <dt className="text-caption text-fg-muted">
-          {t('contracts.panel.lastChecked')}
-        </dt>
-        <dd>
-          {contract.lastCheckedAt
+        }
+      />
+      <Stat label={t('contracts.panel.version')} value={contract.version} />
+      <Stat
+        label={t('contracts.panel.lastChecked')}
+        value={
+          contract.lastCheckedAt
             ? formatNotebookDateTime(contract.lastCheckedAt)
-            : t('contracts.panel.never')}
-        </dd>
-      </div>
+            : t('contracts.panel.never')
+        }
+      />
       <div className="sm:col-span-2 lg:col-span-4">
         <RecordDescription
           value={contract.description}
@@ -328,7 +312,7 @@ function ContractStanding({
           save={saveDescription}
         />
       </div>
-    </dl>
+    </StatList>
   )
 }
 

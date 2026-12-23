@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
@@ -32,7 +33,7 @@ function isView(value: string): value is MapView {
   return PLATE_RUN_BLOCK_VIEWS.some((view) => view === value)
 }
 
-export function Stat({
+export function PlateStat({
   label,
   value,
   hint,
@@ -44,24 +45,27 @@ export function Stat({
   tone?: 'ok' | 'warn' | 'bad'
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5" title={hint}>
-      <dt className="truncate text-label text-fg-muted">{label}</dt>
-      <dd className="m-0 flex items-baseline gap-1.5">
-        <span className="num text-title leading-none">{value || '—'}</span>
-        {tone ? (
-          <span
-            aria-hidden="true"
-            className={
-              tone === 'ok'
-                ? 'size-2 rounded-full bg-success'
-                : tone === 'warn'
-                  ? 'size-2 rounded-full bg-warning'
-                  : 'size-2 rounded-full bg-danger'
-            }
-          />
-        ) : null}
-      </dd>
-    </div>
+    <Stat
+      size="title"
+      label={label}
+      value={
+        <span className="flex items-baseline gap-1.5" title={hint}>
+          <span className="leading-none">{value || '—'}</span>
+          {tone ? (
+            <span
+              aria-hidden="true"
+              className={
+                tone === 'ok'
+                  ? 'size-2 rounded-full bg-success'
+                  : tone === 'warn'
+                    ? 'size-2 rounded-full bg-warning'
+                    : 'size-2 rounded-full bg-danger'
+              }
+            />
+          ) : null}
+        </span>
+      }
+    />
   )
 }
 
@@ -74,30 +78,30 @@ export function PlateStats({ analysis }: { analysis: PlateAnalysis }) {
     const r2 = quantify.curve?.r2 ?? null
 
     return (
-      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-        <Stat
+      <StatList>
+        <PlateStat
           label={t('features.plateRuns.quantify.r2')}
           value={fmt(r2, 3)}
           tone={
             qc.status === 'pass' ? 'ok' : qc.status === 'warn' ? 'warn' : 'bad'
           }
         />
-        <Stat
+        <PlateStat
           label={t('features.plateRuns.quantify.samplesRead')}
           value={t('features.plateRuns.summary.hitsOf', {
             hits: read,
             tested: quantify.samples.length,
           })}
         />
-        <Stat
+        <PlateStat
           label={t('features.plateRuns.quantify.standards')}
           value={String(quantify.curve?.points.length ?? 0)}
         />
-        <Stat
+        <PlateStat
           label={t('features.plateRuns.summary.readWells')}
           value={String(analysis.summary.readWells)}
         />
-      </dl>
+      </StatList>
     )
   }
 
@@ -111,29 +115,29 @@ export function PlateStats({ analysis }: { analysis: PlateAnalysis }) {
           : 'bad'
 
   return (
-    <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-      <Stat
+    <StatList>
+      <PlateStat
         label={t('plates.qc.zPrime')}
         value={fmt(qc.zPrime, 2)}
         hint={t('plates.qc.zPrimeHint')}
         tone={zTone}
       />
-      <Stat
+      <PlateStat
         label={t('plates.qc.signalToBackground')}
         value={fmt(qc.signalToBackground, 3)}
       />
-      <Stat
+      <PlateStat
         label={t('features.plateRuns.summary.hits')}
         value={t('features.plateRuns.summary.hitsOf', {
           hits: analysis.summary.hitSamples,
           tested: analysis.summary.testedSamples,
         })}
       />
-      <Stat
+      <PlateStat
         label={t('features.plateRuns.summary.readWells')}
         value={String(analysis.summary.readWells)}
       />
-    </dl>
+    </StatList>
   )
 }
 

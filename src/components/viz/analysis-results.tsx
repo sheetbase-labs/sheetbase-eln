@@ -1,3 +1,4 @@
+import { Stat, StatList } from '#/components/ui/stat-list'
 import { t } from '#/copy'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -461,38 +462,32 @@ function CurveFitCard({
         </p>
         <p className="font-mono text-caption text-fg-muted">{row.equation}</p>
       </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-prose sm:grid-cols-4">
-        <div>
-          <dt className="text-label text-fg-muted">{row.ecLabel}</dt>
-          <dd className="font-mono tabular-nums">
-            {formatDose(row.ec50)}
-            {row.ec50Ci95 ? (
-              <span className="block text-caption text-fg-muted">
-                {t('data.analysisPanel.curveCi', {
+      <StatList className="gap-y-2">
+        <Stat
+          label={row.ecLabel}
+          value={formatDose(row.ec50)}
+          detail={
+            row.ec50Ci95
+              ? t('data.analysisPanel.curveCi', {
                   lo: formatDose(row.ec50Ci95.lo),
                   hi: formatDose(row.ec50Ci95.hi),
-                })}
-              </span>
-            ) : null}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-label text-fg-muted">R²</dt>
-          <dd className="font-mono tabular-nums">{row.r2.toFixed(4)}</dd>
-        </div>
-        <div>
-          <dt className="text-label text-fg-muted">
-            {t('data.analysisPanel.curveStandards')}
-          </dt>
-          <dd className="font-mono tabular-nums">{row.n}</dd>
-        </div>
-        <div>
-          <dt className="text-label text-fg-muted">
-            {t('data.analysisPanel.curveUnknowns')}
-          </dt>
-          <dd className="font-mono tabular-nums">{unknowns}</dd>
-        </div>
-      </dl>
+                })
+              : undefined
+          }
+          mono
+        />
+        <Stat label="R²" value={row.r2.toFixed(4)} mono />
+        <Stat
+          label={t('data.analysisPanel.curveStandards')}
+          value={row.n}
+          mono
+        />
+        <Stat
+          label={t('data.analysisPanel.curveUnknowns')}
+          value={unknowns}
+          mono
+        />
+      </StatList>
       <StatGrid
         bare
         label={t('data.analysisPanel.curveParameters')}

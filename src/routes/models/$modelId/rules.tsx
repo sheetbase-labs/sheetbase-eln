@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -14,7 +13,7 @@ import {
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Muted, Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { TableBox } from '#/components/ui/table'
@@ -41,6 +40,7 @@ import {
 } from '#/components/models/models-data'
 import { t } from '#/copy'
 import { modelFieldValueText } from '#/lib/model-fields'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export const Route = createFileRoute('/models/$modelId/rules')({
   component: ModelRules,
@@ -495,19 +495,17 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
     >
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <label className="text-xs text-fg-muted">
-            {t('library.models.rules.name2')}
+          <Field label={t('library.models.rules.name2')}>
             <Input
-              className="mt-1 h-8 text-xs"
+              className="h-8 text-caption"
               value={name}
               onChange={(event) => setName(event.target.value)}
               aria-label={t('library.models.rules.ruleName')}
             />
-          </label>
-          <label className="text-xs text-fg-muted">
-            {t('library.models.rules.effect')}
+          </Field>
+          <Field label={t('library.models.rules.effect')}>
             <Select
-              className="mt-1 h-8 text-xs"
+              className="h-8 text-caption"
               value={effect}
               onChange={(event) => {
                 const next = EFFECTS.find(
@@ -524,11 +522,10 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
                 </option>
               ))}
             </Select>
-          </label>
-          <label className="text-xs text-fg-muted">
-            {t('library.models.rules.field')}
+          </Field>
+          <Field label={t('library.models.rules.field')}>
             <Select
-              className="mt-1 h-8 text-xs"
+              className="h-8 text-caption"
               disabled={conditionLocked}
               value={conditionFieldName}
               onChange={(event) => setConditionField(event.target.value)}
@@ -540,12 +537,11 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
                 </option>
               ))}
             </Select>
-          </label>
-          <label className="text-xs text-fg-muted">
-            {t('library.models.rules.condition')}
-            <div className="mt-1 flex gap-2">
+          </Field>
+          <Field label={t('library.models.rules.condition')}>
+            <div className="flex gap-2">
               <Select
-                className="h-8 text-xs"
+                className="h-8 text-caption"
                 disabled={conditionLocked}
                 value={op}
                 onChange={(event) => {
@@ -562,7 +558,7 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
                 ))}
               </Select>
               <Input
-                className="h-8 text-xs"
+                className="h-8 text-caption"
                 disabled={conditionLocked}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
@@ -570,45 +566,39 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
                 placeholder="value"
               />
             </div>
-          </label>
+          </Field>
         </div>
 
         <fieldset className="m-0 border-0 p-0">
-          <legend className="mb-1 text-xs text-fg-muted">
+          <legend className="mb-1 text-caption text-fg-muted">
             {t('library.models.rules.appliesTo2')}
           </legend>
           <div className="flex flex-wrap gap-3">
             {fieldOptions.map((field) => (
-              <label
+              <ChoiceCheckbox
                 key={field.fieldName}
-                className="flex items-center gap-1.5 text-xs"
-              >
-                <Checkbox
-                  checked={selectedFields.has(field.fieldName)}
-                  onCheckedChange={(checked) =>
-                    setFieldKeys((current) =>
-                      checked === true
-                        ? [...current, field.fieldName]
-                        : current.filter((key) => key !== field.fieldName),
-                    )
-                  }
-                  aria-label={field.label}
-                />
-                {field.label}
-              </label>
+                checked={selectedFields.has(field.fieldName)}
+                onCheckedChange={(checked) =>
+                  setFieldKeys((current) =>
+                    checked === true
+                      ? [...current, field.fieldName]
+                      : current.filter((key) => key !== field.fieldName),
+                  )
+                }
+                title={field.label}
+              />
             ))}
           </div>
         </fieldset>
 
-        <label className="text-xs text-fg-muted">
-          {t('library.models.rules.message2')}
+        <Field label={t('library.models.rules.message2')}>
           <Input
-            className="mt-1 h-8 text-xs"
+            className="h-8 text-caption"
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             aria-label={t('library.models.rules.ruleMessage')}
           />
-        </label>
+        </Field>
 
         {error ? (
           <p role="alert" className="m-0 text-label text-danger-text">

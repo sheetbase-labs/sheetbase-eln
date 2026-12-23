@@ -132,10 +132,7 @@ export function RecordModelEditDialog({
                   }
                 />
                 {errors[field.fieldName] ? (
-                  <span
-                    role="alert"
-                    className="text-[0.65rem] text-danger-text"
-                  >
+                  <span role="alert" className="text-micro text-danger-text">
                     {modelFieldErrorMessage(errors[field.fieldName])}
                   </span>
                 ) : null}

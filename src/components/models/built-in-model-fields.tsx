@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { functionalUpdate } from '@tanstack/react-table'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -71,6 +70,7 @@ import {
 } from './built-in-field-presentation'
 import type { AuthoredType } from './built-in-field-presentation'
 import { BuiltInFieldInspector } from './built-in-field-inspector'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 interface FieldRow {
   id: string
@@ -758,26 +758,23 @@ function BuiltInFieldDialog(props: Parameters<typeof useBuiltInFieldDraft>[0]) {
                   ))}
                 </datalist>
               </Field>
-              <label className="flex items-center gap-2 text-label">
-                <Checkbox
-                  checked={askOnCreate}
-                  onCheckedChange={(checked) =>
-                    setAskOnCreate(checked === true)
-                  }
-                />
-                {t('library.models.builtInModelFields.askForItWhenSomeone', {
-                  name: withArticle(model.name.toLowerCase()),
-                })}
-              </label>
-              <label className="flex items-center gap-2 text-label">
-                <Checkbox
-                  checked={showInList}
-                  onCheckedChange={(checked) => setShowInList(checked === true)}
-                />
-                {t('library.models.builtInModelFields.showItAsAColumn', {
+              <ChoiceCheckbox
+                checked={askOnCreate}
+                onCheckedChange={(checked) => setAskOnCreate(checked === true)}
+                title={t(
+                  'library.models.builtInModelFields.askForItWhenSomeone',
+                  {
+                    name: withArticle(model.name.toLowerCase()),
+                  },
+                )}
+              />
+              <ChoiceCheckbox
+                checked={showInList}
+                onCheckedChange={(checked) => setShowInList(checked === true)}
+                title={t('library.models.builtInModelFields.showItAsAColumn', {
                   label: model.surface.label,
                 })}
-              </label>
+              />
             </fieldset>
             {save.isError ? (
               <p role="alert" className="m-0 text-label text-danger-text">
@@ -877,13 +874,11 @@ function BuiltInStartingValue({
 }) {
   return (
     <>
-      <label className="flex items-center gap-2 text-label">
-        <Checkbox
-          checked={required}
-          onCheckedChange={(checked) => setRequired(checked === true)}
-        />
-        {t('common.states.required')}
-      </label>
+      <ChoiceCheckbox
+        checked={required}
+        onCheckedChange={(checked) => setRequired(checked === true)}
+        title={t('common.states.required')}
+      />
       <div className="flex flex-col gap-1 text-label">
         <ModelFieldInput
           definition={draft}

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { Checkbox } from '#/components/ui/checkbox'
 import { Banner, Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
@@ -53,6 +52,8 @@ import type {
   ApproverRole,
 } from './model-approval'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export interface ModelApprovalPanelProps {
   version: Pick<
@@ -585,9 +586,9 @@ export function ModelApprovalPanel(props: ModelApprovalPanelProps) {
 
         {trail.length ? (
           <div>
-            <h2 className="mb-1 text-section">
+            <SectionHeading className="mb-1">
               {t('library.models.modelApprovalPanel.approvalTrail')}
-            </h2>
+            </SectionHeading>
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
               {trail.map((entry) => (
                 <li
@@ -750,19 +751,17 @@ function SubmitDialog({
             </legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1.5">
               {APPROVER_ROLE_OPTIONS.map((role) => (
-                <label
+                <ChoiceCheckbox
                   key={role}
-                  className="flex cursor-pointer items-center gap-2 text-label text-fg"
-                >
-                  <Checkbox
-                    checked={roles.includes(role)}
-                    disabled={busy}
-                    onCheckedChange={() => toggleRole(role)}
-                  />
-                  {role === 'reviewer'
-                    ? t('library.models.modelApprovalPanel.reviewerQa')
-                    : role}
-                </label>
+                  checked={roles.includes(role)}
+                  disabled={busy}
+                  onCheckedChange={() => toggleRole(role)}
+                  title={
+                    role === 'reviewer'
+                      ? t('library.models.modelApprovalPanel.reviewerQa')
+                      : role
+                  }
+                />
               ))}
             </div>
             {roles.length === 0 ? (
@@ -771,16 +770,14 @@ function SubmitDialog({
               </span>
             ) : null}
           </fieldset>
-          <label className="flex cursor-pointer items-center gap-2 text-label text-fg">
-            <Checkbox
-              checked={independent}
-              disabled={busy || requireIndependence}
-              onCheckedChange={(checked) => setIndependent(checked)}
-            />
-            {t(
+          <ChoiceCheckbox
+            checked={independent}
+            disabled={busy || requireIndependence}
+            onCheckedChange={(checked) => setIndependent(checked)}
+            title={t(
               'library.models.modelApprovalPanel.requireAnIndependentApproverThe',
             )}
-          </label>
+          />
         </DialogBody>
         <DialogFooter>
           <DialogClose render={<Button type="button" />}>

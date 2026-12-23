@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '#/components/icons'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -76,6 +75,9 @@ import { InheritedLabel, InheritedTableRows } from './inherited-fields-table'
 import { t } from '#/copy'
 import { FILE_MODEL_KEY, isFileField } from '#/lib/file-field'
 import { draftCopyReducer, initialDraftCopy } from './record-model-draft-state'
+import { Toolbar } from '#/components/ui/toolbar'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
 
@@ -965,7 +967,7 @@ function DraftToolbar({ state }: { state: DraftEditorState }) {
 
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-border bg-surface-muted px-4 py-2 text-label md:px-6">
+      <Toolbar className="gap-2 border-border bg-surface-muted text-label max-md:flex-wrap">
         <Icon name="edit" size={14} className="text-fg-muted" />
         <span>
           <span className="font-medium">
@@ -980,7 +982,7 @@ function DraftToolbar({ state }: { state: DraftEditorState }) {
             : ' · '}
           {t('library.models.recordModelEdit.editsSaveToTheDraft')}
         </span>
-      </div>
+      </Toolbar>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-4 pt-4 md:px-6">
         <Muted className="min-w-0 flex-1">
           {t('library.models.recordModelEdit.fieldsInSections', {
@@ -1267,7 +1269,7 @@ function DraftFieldsTable({ state }: { state: DraftEditorState }) {
                         {chip ? (
                           <span
                             className={cn(
-                              'rounded-[3px] px-1.5 text-caption font-medium',
+                              'rounded-sm px-1.5 text-caption font-medium',
                               chip === 'Added'
                                 ? 'bg-success-wash text-success-text'
                                 : 'bg-warning-wash text-warning-text',
@@ -1314,7 +1316,7 @@ function DraftChanges({ state }: { state: DraftEditorState }) {
       className="px-4 pb-4 md:px-6"
     >
       <div className="mb-2 flex items-baseline gap-2">
-        <h2 className="m-0 text-section">
+        <SectionHeading>
           {t('library.models.recordModelEdit.changes', {
             count: changes.length,
           })}
@@ -1323,7 +1325,7 @@ function DraftChanges({ state }: { state: DraftEditorState }) {
                 version: published.version,
               })
             : ''}
-        </h2>
+        </SectionHeading>
         {issues.size > 0 ? (
           <span className="ml-auto text-label text-danger-text">
             {t('library.models.recordModelEdit.toFixBeforeSubmitting', {
@@ -1663,16 +1665,14 @@ function FieldInspector({
         onPatch={onPatch}
       />
       <div className="flex flex-col gap-1">
-        <label className="flex items-center gap-2 text-label">
-          <Checkbox
-            checked={Boolean(field.show_in_header)}
-            disabled={headerFull}
-            onCheckedChange={(checked) =>
-              onPatch({ show_in_header: checked === true })
-            }
-          />
-          {t('library.models.recordModelEdit.showInHeader')}
-        </label>
+        <ChoiceCheckbox
+          checked={Boolean(field.show_in_header)}
+          disabled={headerFull}
+          onCheckedChange={(checked) =>
+            onPatch({ show_in_header: checked === true })
+          }
+          title={t('library.models.recordModelEdit.showInHeader')}
+        />
         {headerFull ? (
           <Muted>
             {t('library.models.recordModelEdit.headerFull', {
@@ -1682,9 +1682,9 @@ function FieldInspector({
         ) : null}
       </div>
       <div className="flex flex-col gap-1">
-        <h3 className="m-0 text-label font-semibold">
+        <SectionHeading as="h3" level="small">
           {t('library.models.recordModelEdit.inRecords')}
-        </h3>
+        </SectionHeading>
         <Muted>
           {added
             ? t('library.models.recordModelEdit.newInVItStarts', {

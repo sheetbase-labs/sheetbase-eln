@@ -375,11 +375,9 @@ function RecordListToolbar({
 
   return (
     <>
-      <label className="block w-full md:w-[220px]">
-        <span className="sr-only">
-          {t('library.models.recordModelRecords.searchRecords')}
-        </span>
+      <div className="w-full md:w-[220px]">
         <Input
+          aria-label={t('library.models.recordModelRecords.searchRecords')}
           type="search"
           value={q}
           onChange={(event) => setQ(event.target.value)}
@@ -388,7 +386,7 @@ function RecordListToolbar({
           })}
           className="h-8 text-body"
         />
-      </label>
+      </div>
       {judged ? (
         <Select
           aria-label={t('quality.limits.filter')}

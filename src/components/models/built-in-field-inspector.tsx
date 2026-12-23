@@ -50,10 +50,7 @@ export function BuiltInFieldInspector({
   onChanged: () => Promise<void>
 }) {
   return (
-    <Inspector
-      aria-label={t('library.models.builtInModelFields.fieldDetails')}
-      className="w-[320px]"
-    >
+    <Inspector aria-label={t('library.models.builtInModelFields.fieldDetails')}>
       <InspectorSection title={sel.label}>
         {sel.description ? <Muted>{sel.description}</Muted> : null}
       </InspectorSection>

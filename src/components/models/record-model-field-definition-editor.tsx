@@ -1,7 +1,6 @@
 import { UnitFromNameHint } from '#/components/data-check/unit-from-name-hint'
 import { Icon } from '#/components/icons'
 import { labelWithoutUnit, unitSymbol } from '#/lib/data-check'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { t } from '#/copy'
@@ -11,6 +10,7 @@ import type { RecordModelVersionDefinition } from '#/lib/record-model-versions'
 import { RecordModelFieldCategoryEditor } from './record-model-field-category-editor'
 import { RecordModelFieldDefaultsEditor } from './record-model-field-defaults-editor'
 import { RecordModelFieldQuantityEditor } from './record-model-field-quantity-editor'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 type VersionField = RecordModelVersionDefinition['fields'][number]
 
@@ -173,20 +173,19 @@ export function RecordModelFieldDefinitionEditor({
           numeric={numeric}
           onChange={onChange}
         />
-        <label className="flex items-start gap-2 border-t border-border-subtle pt-3 text-label">
-          <Checkbox
-            className="mt-0.5 shrink-0"
+        <div className="border-t border-border-subtle pt-3">
+          <ChoiceCheckbox
             checked={field.lifecycle === 'retired'}
             onCheckedChange={(checked) =>
               onChange({
                 lifecycle: checked ? 'retired' : 'active',
               })
             }
+            title={t(
+              'library.models.recordModelVersionEditor.retireFieldKeepItsHistorical',
+            )}
           />
-          {t(
-            'library.models.recordModelVersionEditor.retireFieldKeepItsHistorical',
-          )}
-        </label>
+        </div>
       </fieldset>
     </details>
   )

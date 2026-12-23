@@ -14,7 +14,7 @@ import {
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Muted, Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { TableBox } from '#/components/ui/table'
@@ -345,10 +345,8 @@ function RelationshipForm({ authoring }: { authoring: RelationshipAuthoring }) {
     <Section title={t('library.models.relations.addARelation')}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <label className="text-xs text-fg-muted">
-            {t('library.models.relations.linkType')}
+          <Field label={t('library.models.relations.linkType')}>
             <Select
-              className="mt-1"
               value={linkType}
               onChange={(event) => setLinkType(event.target.value)}
               aria-label={t('library.models.relations.linkType')}
@@ -362,11 +360,9 @@ function RelationshipForm({ authoring }: { authoring: RelationshipAuthoring }) {
                 </option>
               ))}
             </Select>
-          </label>
-          <label className="text-xs text-fg-muted">
-            {t('library.models.relations.targetModel')}
+          </Field>
+          <Field label={t('library.models.relations.targetModel')}>
             <Select
-              className="mt-1"
               value={target}
               onChange={(event) => setTargetModelKey(event.target.value)}
               aria-label={t('library.models.relations.targetModel')}
@@ -380,22 +376,20 @@ function RelationshipForm({ authoring }: { authoring: RelationshipAuthoring }) {
                 </option>
               ))}
             </Select>
-          </label>
-          <label className="text-xs text-fg-muted">
-            {t('library.models.relations.minimumLinks')}
+          </Field>
+          <Field label={t('library.models.relations.minimumLinks')}>
             <Input
-              className="mt-1 h-8 text-xs"
+              className="h-8 text-caption"
               type="number"
               min={0}
               value={minLinks}
               onChange={(event) => setMinLinks(event.target.value)}
               aria-label={t('library.models.relations.minimumLinks')}
             />
-          </label>
-          <label className="text-xs text-fg-muted">
-            {t('library.models.relations.maximumLinks')}
+          </Field>
+          <Field label={t('library.models.relations.maximumLinks')}>
             <Input
-              className="mt-1 h-8 text-xs"
+              className="h-8 text-caption"
               type="number"
               min={0}
               value={maxLinks}
@@ -403,19 +397,18 @@ function RelationshipForm({ authoring }: { authoring: RelationshipAuthoring }) {
               aria-label={t('library.models.relations.maximumLinks')}
               placeholder="unbounded"
             />
-          </label>
+          </Field>
         </div>
 
-        <label className="text-xs text-fg-muted">
-          {t('library.models.relations.label')}
+        <Field label={t('library.models.relations.label')}>
           <Input
-            className="mt-1 h-8 text-xs"
+            className="h-8 text-caption"
             value={label}
             onChange={(event) => setLabel(event.target.value)}
             aria-label={t('library.models.relations.relationLabel')}
             placeholder={t('library.models.relations.optionalDisplayName')}
           />
-        </label>
+        </Field>
 
         {error ? (
           <p role="alert" className="m-0 text-label text-danger-text">

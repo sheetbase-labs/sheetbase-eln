@@ -31,6 +31,8 @@ import { RecordModelEditDialog } from './record-model-edit-dialog'
 import { rich, t } from '#/copy'
 import { hasCapability } from '#/lib/capability'
 import { RegistryLineage } from '#/components/registry/registry-lineage'
+import { Notice } from '#/components/ui/alert'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function fieldSections(fields: ModelFieldDefinition[]) {
   const groups = new Map<string, ModelFieldDefinition[]>()
@@ -198,39 +200,30 @@ function RecordBody({ page }: { page: RecordPage }) {
   return (
     <div className="flex min-w-0 flex-col gap-5 px-4 py-4 md:px-6">
       {quality.onHold ? (
-        <div
-          role="status"
-          className="rounded-md border border-border bg-surface-muted px-3 py-2 text-label"
-        >
+        <Notice icon={false} role="status">
           {t('quality.retention.recordBanner')}
-        </div>
+        </Notice>
       ) : null}
       {failing.length ? (
-        <div
-          role="status"
-          className="rounded-md border border-danger bg-surface-muted px-3 py-2 text-label"
-        >
+        <Notice tone="bad" icon={false} role="status">
           {t('quality.limits.outOfSpecBanner', {
             fields: failing.map((r) => labelOf(r.fieldName)).join(', '),
           })}
-        </div>
+        </Notice>
       ) : alerting.length ? (
-        <div
-          role="status"
-          className="rounded-md border border-border bg-surface-muted px-3 py-2 text-label"
-        >
+        <Notice icon={false} role="status">
           {t('quality.limits.alertBanner', {
             fields: alerting.map((r) => labelOf(r.fieldName)).join(', '),
           })}
-        </div>
+        </Notice>
       ) : null}
       {laterFields.length ? (
-        <div className="rounded-md border border-border bg-surface-muted px-3 py-2 text-label">
+        <Notice icon={false}>
           {rich('library.models.recordModelRecord.addedToThisModelLater', {
             fields: laterFields.map((field) => field.label).join(', '),
             span: (text) => <span className="font-medium">{text}</span>,
           })}
-        </div>
+        </Notice>
       ) : null}
 
       <RecordDetails page={page} />
@@ -337,9 +330,9 @@ function RecordDetailValues({
       ).map((group) => (
         <div key={group.name} className="min-w-0">
           {group.name ? (
-            <h3 className="m-0 mb-1.5 font-sans text-label font-semibold">
+            <SectionHeading as="h3" level="small" className="mb-1.5">
               {group.name}
-            </h3>
+            </SectionHeading>
           ) : null}
           <DescriptionList
             items={group.fields.map<[React.ReactNode, React.ReactNode]>(

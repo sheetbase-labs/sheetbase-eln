@@ -2,6 +2,7 @@ import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 import type { ModelMetadataPatch } from '#/lib/model-fields'
 import type { RecordModelVersionDefinition } from '#/lib/record-model-versions'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 type VersionField = RecordModelVersionDefinition['fields'][number]
 
@@ -34,9 +35,9 @@ export function RecordModelFieldQuantityEditor({
 
   return (
     <div className="grid grid-cols-2 gap-3 border-t border-border-subtle pt-3">
-      <h4 className="col-span-2 text-label font-semibold">
+      <SectionHeading as="h4" level="small" className="col-span-2">
         {t('library.models.recordModelVersionEditor.quantity')}
-      </h4>
+      </SectionHeading>
       <div className="col-span-2">
         <Field
           label={t('library.models.recordModelVersionEditor.unit')}

@@ -20,6 +20,7 @@ import { isUuid } from '#/lib/field-value-validation'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { useWorkspaceRecordModel } from '#/components/models/models-data'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/models/$modelId/usage')({
   component: ModelUsage,
@@ -134,12 +135,13 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
           <div className="flex flex-col gap-3">
             {groups.map((group) => (
               <div key={group.group} className="flex flex-col gap-1">
-                <h3 className="m-0 text-label font-semibold">
-                  {group.title}{' '}
-                  <span className="num text-fg-muted">
-                    {group.items.length}
-                  </span>
-                </h3>
+                <SectionHeading
+                  as="h3"
+                  level="small"
+                  count={group.items.length}
+                >
+                  {group.title}
+                </SectionHeading>
                 <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
                   {group.items.map((item) => (
                     <li key={`${item.kind}-${item.id}`}>

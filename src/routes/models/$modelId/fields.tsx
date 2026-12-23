@@ -48,6 +48,8 @@ import type { InheritedRow } from '#/components/models/inherited-fields-data'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
 import { modelFieldValueText } from '#/lib/model-fields'
+import { Toolbar } from '#/components/ui/toolbar'
+import { Field } from '#/components/ui/input'
 
 export const Route = createFileRoute('/models/$modelId/fields')({
   validateSearch: z.object({
@@ -195,28 +197,30 @@ function DatasetVersionPicker({
   const navigate = useNavigate({ from: Route.fullPath })
 
   return (
-    <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-2 md:px-6">
-      <label className="text-label text-fg-muted" htmlFor="version">
-        {t('library.models.fields.version')}
-      </label>
-      <Select
-        id="version"
-        value={version?.id ?? ''}
-        onChange={(e) =>
-          void navigate({
-            to: '/models/$modelId/fields',
-            params: { modelId },
-            search: { version: e.target.value },
-            replace: true,
-          })
-        }
+    <Toolbar className="gap-2">
+      <Field
+        label={t('library.models.fields.version')}
+        className="flex-row items-center gap-2"
       >
-        {list.map((v) => (
-          <option key={v.id} value={v.id}>
-            v{v.version} · {v.lifecycle}
-          </option>
-        ))}
-      </Select>
+        <Select
+          id="version"
+          value={version?.id ?? ''}
+          onChange={(e) =>
+            void navigate({
+              to: '/models/$modelId/fields',
+              params: { modelId },
+              search: { version: e.target.value },
+              replace: true,
+            })
+          }
+        >
+          {list.map((v) => (
+            <option key={v.id} value={v.id}>
+              v{v.version} · {v.lifecycle}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Muted className="max-lg:hidden">
         {version?.published_at
           ? t('library.models.fields.published', {
@@ -224,7 +228,7 @@ function DatasetVersionPicker({
             })
           : t('library.models.fields.notPublished')}
       </Muted>
-    </div>
+    </Toolbar>
   )
 }
 
@@ -334,10 +338,7 @@ function DatasetFieldInspector({ sel }: { sel: CanonicalDatasetSchemaField }) {
       : []
 
   return (
-    <Inspector
-      aria-label={t('library.models.fields.fieldDetails')}
-      className="w-[320px]"
-    >
+    <Inspector aria-label={t('library.models.fields.fieldDetails')}>
       <InspectorSection title={sel.label}>
         <span className="mono text-fg-muted">{sel.key}</span>
         <DescriptionList

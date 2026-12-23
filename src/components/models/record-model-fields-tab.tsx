@@ -293,7 +293,7 @@ export function RecordModelFields({ modelKey }: { modelKey: string }) {
       {sel ? (
         <Inspector
           aria-label={t('library.models.recordModelFieldsTab.fieldDetails')}
-          className="w-[340px]"
+          size="wide"
         >
           <InspectorSection title={sel.label}>
             <span className="mono text-fg-muted">

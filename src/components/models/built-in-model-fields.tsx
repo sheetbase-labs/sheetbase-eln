@@ -56,6 +56,8 @@ import {
   useTakenFieldKeys,
 } from './built-in-model-data'
 import { modelsQueryKeys } from './models-data'
+import { UnitFromNameHint } from '#/components/data-check/unit-from-name-hint'
+import { labelWithoutUnit } from '#/lib/data-check'
 import { t } from '#/copy'
 import {
   authoredFieldStorage,
@@ -680,6 +682,17 @@ function BuiltInFieldDialog(props: Parameters<typeof useBuiltInFieldDraft>[0]) {
                 onTypeChange={(next) => {
                   setType(next)
                   setStartValue('')
+                }}
+              />
+            ) : null}
+            {!editing ? (
+              <UnitFromNameHint
+                label={label}
+                type={type}
+                unit={unit}
+                onUse={(found) => {
+                  setUnit(found)
+                  setLabel(labelWithoutUnit(label))
                 }}
               />
             ) : null}

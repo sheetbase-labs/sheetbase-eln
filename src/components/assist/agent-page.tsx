@@ -48,6 +48,7 @@ import {
   useChatFiles,
 } from './chat/attachments'
 import { attachmentRef } from '#/lib/assistant-attachments'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const chats = new Map<string, Chat<AssistantUIMessage>>()
 
@@ -170,7 +171,7 @@ export default function AgentPage({
             aria-label={t('features.assistantConversations.page.historyOpen')}
             onClick={() => setHistoryOpen(true)}
           />
-          <h1 className="m-0 flex-1 truncate font-heading text-[15px] font-semibold text-fg">
+          <h1 className="m-0 flex-1 truncate text-heading text-fg">
             {t('features.assistantConversations.page.title')}
           </h1>
           <Button variant="quiet" onClick={newChat}>
@@ -491,7 +492,7 @@ function ChatBody({
               : t('features.assistantConversations.page.placeholderFollowUp')
           }
         />
-        <Muted className="text-center text-[11px]">
+        <Muted className="text-center text-caption">
           {t('notebook.assistantPanel.aiOutputIsAssistive')}
         </Muted>
       </div>
@@ -506,9 +507,9 @@ function AgentEmpty({ onAsk }: { onAsk: (question: string) => void }) {
       data-testid="agent-empty"
     >
       <div className="flex flex-col gap-1 px-1">
-        <h2 className="m-0 text-body font-semibold text-fg">
+        <SectionHeading level="small" className="text-body">
           {t('features.assistantConversations.page.emptyTitle')}
-        </h2>
+        </SectionHeading>
         <Muted>{t('features.assistantConversations.page.emptyBody')}</Muted>
       </div>
       <ul className="m-0 flex list-none flex-col p-0">

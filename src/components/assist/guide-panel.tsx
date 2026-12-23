@@ -7,6 +7,9 @@ import type {
 import { Button, buttonVariants } from '#/components/ui/button'
 
 import { ExplainPanel } from './explain-panel'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Notice } from '#/components/ui/alert'
 
 const STATE_LABEL = {
   done: 'Done',
@@ -24,14 +27,19 @@ export function GuidePanel({
   onAccept: (key: GuideAcceptKey) => void
 }) {
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
+      padding="sm"
       aria-label={t('notebook.guidePanel.ariaLabel', { title: workflow.title })}
-      className="space-y-2 rounded-md border bg-surface-muted/20 p-2 text-xs"
+      className="space-y-2 bg-surface-muted/20 text-caption"
     >
-      <p className="rounded border border-dashed p-1.5 text-fg-muted">
+      <Notice icon={false} className="text-fg-muted">
         {workflow.marking.badge}
-      </p>
-      <h4 className="font-semibold">{workflow.title}</h4>
+      </Notice>
+      <SectionHeading as="h4" level="small">
+        {workflow.title}
+      </SectionHeading>
       <p>{workflow.description}</p>
       {workflow.complete ? (
         <p className="font-medium">
@@ -47,13 +55,13 @@ export function GuidePanel({
               title: step.title,
               state: STATE_LABEL[step.state],
             })}
-            className="space-y-1 rounded border p-2"
+            className="space-y-1 border-t border-border-subtle pt-2"
           >
             <div className="flex items-center justify-between gap-2">
               <p className="font-medium">
                 {index + 1}. {step.title}
               </p>
-              <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px]">
+              <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-caption">
                 {STATE_LABEL[step.state]}
               </span>
             </div>
@@ -111,6 +119,6 @@ export function GuidePanel({
         ))}
       </ol>
       <p className="text-fg-muted">{workflow.marking.note}</p>
-    </section>
+    </Card>
   )
 }

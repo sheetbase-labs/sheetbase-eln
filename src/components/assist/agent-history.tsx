@@ -35,6 +35,7 @@ import {
   renameConversation,
 } from '#/lib/agent-conversations'
 import type { ConversationSummary } from '#/lib/agent-conversations'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function AgentHistory({
   workspaceId,
@@ -131,9 +132,13 @@ export function AgentHistory({
         ) : (
           groups.map(({ group, rows }) => (
             <section key={group} className="mb-3">
-              <h3 className="m-0 px-2 pt-2 pb-1 text-label font-medium text-fg-muted">
+              <SectionHeading
+                as="h3"
+                level="small"
+                className="px-2 pt-2 pb-1 font-medium text-fg-muted"
+              >
                 {t(`features.assistantConversations.page.groups.${group}`)}
-              </h3>
+              </SectionHeading>
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {rows.map((row) => (
                   <li key={row.id}>

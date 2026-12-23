@@ -59,6 +59,7 @@ import { openPanesForRequest } from '#/lib/assistant-open-panes'
 import { getDisplayTimeZone } from '#/lib/display-time-zone'
 import { pageSuggestions } from './assistant-page'
 import type { AssistantPage } from './assistant-page'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const chats = new Map<string, Chat<AssistantUIMessage>>()
 
@@ -410,7 +411,7 @@ function ChatBody({
               : t('notebook.assistantPanel.placeholderFollowUp')
           }
         />
-        <Muted className="text-center text-[11px]">
+        <Muted className="text-center text-caption">
           {t('notebook.assistantPanel.aiOutputIsAssistive')}
         </Muted>
       </div>
@@ -638,9 +639,9 @@ function EmptyChat({
         <Icon name="spark" size={18} />
       </span>
       <div className="flex flex-col gap-1">
-        <h3 className="m-0 font-heading text-[15px] font-semibold text-fg">
+        <SectionHeading as="h3" level="group">
           {t('notebook.assistantPanel.emptyTitle')}
-        </h3>
+        </SectionHeading>
         <Muted className="max-w-[300px]">
           <EmptyHint hasContext={hasContext} kind={kind} hasPage={hasPage} />
         </Muted>
@@ -648,14 +649,13 @@ function EmptyChat({
       {suggestions.length > 0 ? (
         <div className="flex flex-col items-stretch gap-2 self-stretch">
           {suggestions.map((suggestion) => (
-            <button
+            <Button
               key={suggestion}
-              type="button"
               onClick={() => onAsk(suggestion)}
-              className="cursor-pointer rounded-xl border border-border bg-surface px-3 py-2 text-left text-body text-fg transition-[background-color,scale] duration-150 ease-out hover:bg-surface-hover active:scale-[.98]"
+              className="h-auto justify-start whitespace-normal px-3 py-2 text-left font-normal max-md:h-auto"
             >
               {suggestion}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}
@@ -710,7 +710,7 @@ function AnswerFooter({
       <SourceList sources={sources} hasLookups={hasLookups} />
       <MessageActions className="text-fg-muted">
         {builtIn ? (
-          <span className="text-[11px]">
+          <span className="text-caption">
             {t('notebook.assistantPanel.builtInDeterministicModel')}
           </span>
         ) : null}
@@ -742,7 +742,7 @@ function SourceList({
 }) {
   if (sources.length === 0)
     return hasLookups ? null : (
-      <Muted className="text-[11px]">
+      <Muted className="text-caption">
         {t('notebook.assistantPanel.noSheetbaseObjectWas')}
       </Muted>
     )

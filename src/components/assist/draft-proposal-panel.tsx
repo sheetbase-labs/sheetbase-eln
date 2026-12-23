@@ -3,6 +3,9 @@ import { ASSISTANCE_NOTE } from '#/lib/assist-explain'
 import type { AssistPhrasing } from '#/lib/assist-explain'
 import type { AssistDraftProposal } from '#/lib/assist-drafts'
 import { Button } from '#/components/ui/button'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Notice } from '#/components/ui/alert'
 
 export function DraftProposalPanel({
   proposal,
@@ -20,31 +23,39 @@ export function DraftProposalPanel({
   onDiscard: () => void
 }) {
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
+      padding="sm"
       aria-label={t('notebook.draftProposalPanel.ariaLabel', {
         title: proposal.title,
       })}
-      className="space-y-2 rounded-md border bg-surface-muted/20 p-2 text-xs"
+      className="space-y-2 bg-surface-muted/20 text-caption"
     >
-      <p
+      <Notice
+        icon={false}
         role="note"
         aria-label={t('notebook.draftProposalPanel.ariaLabelGeneratedDraft')}
-        className="rounded border border-dashed p-2 font-medium"
+        className="font-medium"
       >
         {proposal.marking.badge}
-      </p>
-      <h4 className="font-semibold">{proposal.title}</h4>
+      </Notice>
+      <SectionHeading as="h4" level="small">
+        {proposal.title}
+      </SectionHeading>
       <p>{proposal.summary}</p>
       <ProposalPreview proposal={proposal} />
       {phrasing ? (
-        <blockquote className="space-y-1 rounded border border-dashed p-2">
-          <p className="font-medium text-fg-muted">
-            {t('notebook.draftProposalPanel.assistancePhrasingModelVerify', {
-              model: phrasing.model,
-            })}
-          </p>
-          <p>{phrasing.text}</p>
-        </blockquote>
+        <Notice icon={false}>
+          <blockquote className="m-0 space-y-1">
+            <p className="font-medium text-fg-muted">
+              {t('notebook.draftProposalPanel.assistancePhrasingModelVerify', {
+                model: phrasing.model,
+              })}
+            </p>
+            <p>{phrasing.text}</p>
+          </blockquote>
+        </Notice>
       ) : null}
       <div className="space-y-1">
         <p className="font-medium text-fg-muted">
@@ -80,7 +91,7 @@ export function DraftProposalPanel({
           {t('common.actions.discard')}
         </Button>
       </div>
-    </section>
+    </Card>
   )
 }
 
@@ -103,9 +114,9 @@ function ProposalPreview({ proposal }: { proposal: AssistDraftProposal }) {
           <p className="font-medium text-fg-muted">
             {t('notebook.draftProposalPanel.draftPreviewRichText')}
           </p>
-          <p className="whitespace-pre-wrap rounded border p-2">
+          <Notice icon={false} className="whitespace-pre-wrap">
             {proposal.draftText}
-          </p>
+          </Notice>
         </div>
       )
     case 'import_mapping':
@@ -145,7 +156,7 @@ function ProposalPreview({ proposal }: { proposal: AssistDraftProposal }) {
               type: proposal.spec.type,
             })}
           </p>
-          <p className="rounded border p-2">
+          <Notice icon={false}>
             {t('notebook.draftProposalPanel.chartAxes', {
               x: proposal.spec.fields.x?.fieldId ?? 'none',
               fieldId: proposal.spec.fields.y.fieldId,
@@ -153,7 +164,7 @@ function ProposalPreview({ proposal }: { proposal: AssistDraftProposal }) {
                 .map((d) => d.datasetId)
                 .join(', '),
             })}
-          </p>
+          </Notice>
           <ul className="list-disc space-y-1 pl-4">
             {proposal.rationale.map((line) => (
               <li key={line}>{line}</li>

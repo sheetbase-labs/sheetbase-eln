@@ -9,6 +9,8 @@ import { t } from '#/copy'
 import { previewUndo, undoChangeSet } from '#/features/ai-undo/client'
 import type { UndoPreview, UndoPreviewItem } from '#/features/ai-undo/undo'
 import { createDataClient } from '#/lib/data-client'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 type Phase =
   | { name: 'closed' }
@@ -156,18 +158,20 @@ export function UndoPanel({
   const refused = phase.name === 'refused'
 
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="muted"
       data-testid="undo-panel"
       data-state={phase.name}
       aria-label={t('features.aiUndo.panel.undoTitle')}
-      className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted p-2.5"
+      className="flex flex-col gap-2"
     >
-      <header className="flex items-center gap-2 text-label font-medium text-fg">
+      <SectionHeading as="h3" level="small" className="flex items-center gap-2">
         <Icon name={refused ? 'xCircle' : 'undo'} size={12} />
         {refused
           ? t('features.aiUndo.panel.refusedTitle')
           : t('features.aiUndo.panel.undoTitle')}
-      </header>
+      </SectionHeading>
       <p className="m-0 text-label text-fg-muted">
         {refused
           ? t('features.aiUndo.panel.refusedLead')
@@ -217,7 +221,7 @@ export function UndoPanel({
           </Button>
         </div>
       )}
-    </section>
+    </Card>
   )
 }
 

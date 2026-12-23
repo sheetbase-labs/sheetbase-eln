@@ -16,6 +16,7 @@ const info: PluginRuntimeInfo = {
     error: null,
     packages: { rdkit: '2024.9.4', biopython: '1.84' },
   },
+  remote: null,
 }
 
 const meta = {
@@ -71,6 +72,33 @@ export const NoPackages: Story = {
       overrides: {},
       limits: { ...DEFAULT_PLUGIN_LIMITS },
       environment: { state: 'none', error: null, packages: null },
+    },
+  },
+}
+
+export const AtAnAddress: Story = {
+  args: {
+    info: {
+      ...info,
+      requirements: [],
+      network: [],
+      environment: { state: 'none', error: null, packages: null },
+      remote: {
+        url: 'https://tools.example.org/sheetbase',
+        allowPrivate: false,
+      },
+    },
+  },
+}
+
+export const AtAPrivateAddress: Story = {
+  args: {
+    info: {
+      ...info,
+      requirements: [],
+      network: [],
+      environment: { state: 'none', error: null, packages: null },
+      remote: { url: 'http://10.0.4.17:8080/sheetbase', allowPrivate: true },
     },
   },
 }

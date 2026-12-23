@@ -18,6 +18,7 @@ import type {
 import type { ModelFieldImpact } from './model-field-impact'
 import { RecordModelFieldDefinitionEditor } from './record-model-field-definition-editor'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 type VersionField = RecordModelVersionDefinition['fields'][number]
 
@@ -203,9 +204,9 @@ export function RecordModelVersionEditor({
         aria-label={t('library.models.recordModelVersionEditor.impact')}
         className="flex flex-col gap-3 border-t border-border pt-4"
       >
-        <h3 className="m-0 text-label font-semibold">
+        <SectionHeading as="h3" level="small">
           {t('library.models.recordModelVersionEditor.impactOnExistingWork')}
-        </h3>
+        </SectionHeading>
         <div className="flex flex-col gap-1 text-label text-fg-muted">
           {impact.recordsOnEachVersion.map((row) => (
             <span key={row.versionId}>

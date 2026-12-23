@@ -87,6 +87,8 @@ import {
   pendingRequest,
 } from '#/components/models/model-approval'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export const Route = createFileRoute('/models/$modelId/edit')({
   validateSearch: z.object({
@@ -863,7 +865,7 @@ function DraftFieldsTable({
       aria-label={t('library.models.edit.fields')}
       className="flex flex-col gap-1"
     >
-      <h2 className="m-0 text-section">{t('library.models.edit.fields')}</h2>
+      <SectionHeading>{t('library.models.edit.fields')}</SectionHeading>
       <div className="overflow-hidden rounded-md border border-border">
         <Table aria-label={t('library.models.edit.schemaFields')}>
           <TableHeader>
@@ -1051,11 +1053,11 @@ function RemovedDraftFields({
 }) {
   return changes.removed.length ? (
     <section aria-label={t('library.models.edit.removedFields')}>
-      <h2 className="mb-1 text-section">
+      <SectionHeading className="mb-1">
         {t('library.models.edit.removedSinceV', {
           version: publishedVersion,
         })}
-      </h2>
+      </SectionHeading>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {changes.removed.map((field) => (
           <li key={field.key} className="text-body">
@@ -1599,25 +1601,23 @@ function FieldCategoryEditor({
               }
             />
           </Field>
-          <label className="flex items-center gap-2 text-label">
-            <Checkbox
-              disabled={locked}
-              checked={option.lifecycle === 'retired'}
-              onCheckedChange={(nextChecked) =>
-                setOptions(
-                  options.map((item) =>
-                    item.id === option.id
-                      ? {
-                          ...item,
-                          lifecycle: nextChecked ? 'retired' : 'active',
-                        }
-                      : item,
-                  ),
-                )
-              }
-            />
-            {t('library.models.edit.retired')}
-          </label>
+          <ChoiceCheckbox
+            disabled={locked}
+            checked={option.lifecycle === 'retired'}
+            onCheckedChange={(nextChecked) =>
+              setOptions(
+                options.map((item) =>
+                  item.id === option.id
+                    ? {
+                        ...item,
+                        lifecycle: nextChecked ? 'retired' : 'active',
+                      }
+                    : item,
+                ),
+              )
+            }
+            title={t('library.models.edit.retired')}
+          />
         </div>
       ))}
       <Button
@@ -1828,14 +1828,12 @@ function FieldCardinalityEditor({
         </Select>
       </Field>
 
-      <label className="flex items-center gap-2 text-label">
-        <Checkbox
-          checked={!(field.nullable ?? true)}
-          disabled={locked}
-          onCheckedChange={(checked) => onPatch({ nullable: !checked })}
-        />
-        {t('library.models.edit.requiredForNewDatasets')}
-      </label>
+      <ChoiceCheckbox
+        checked={!(field.nullable ?? true)}
+        disabled={locked}
+        onCheckedChange={(checked) => onPatch({ nullable: !checked })}
+        title={t('library.models.edit.requiredForNewDatasets')}
+      />
     </>
   )
 }
@@ -1853,19 +1851,16 @@ function FieldLifecycleEditor({
   return (
     <>
       <InspectorSection title={t('library.models.edit.fieldLifecycle')}>
-        <label className="flex items-start gap-2 text-label">
-          <Checkbox
-            className="mt-0.5 shrink-0"
-            checked={field.lifecycle === 'retired'}
-            disabled={locked}
-            onCheckedChange={(checked) =>
-              onPatch({
-                lifecycle: checked ? 'retired' : 'active',
-              })
-            }
-          />
-          {t('library.models.edit.retireFieldKeepItsRecorded')}
-        </label>
+        <ChoiceCheckbox
+          checked={field.lifecycle === 'retired'}
+          disabled={locked}
+          onCheckedChange={(checked) =>
+            onPatch({
+              lifecycle: checked ? 'retired' : 'active',
+            })
+          }
+          title={t('library.models.edit.retireFieldKeepItsRecorded')}
+        />
       </InspectorSection>
 
       <InspectorSection title={t('library.models.edit.order')}>

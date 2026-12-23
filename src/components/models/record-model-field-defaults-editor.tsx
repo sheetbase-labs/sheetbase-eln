@@ -1,10 +1,11 @@
 import { z } from 'zod'
 
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 import type { ModelMetadataPatch } from '#/lib/model-fields'
 import type { RecordModelVersionDefinition } from '#/lib/record-model-versions'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 type VersionField = RecordModelVersionDefinition['fields'][number]
 
@@ -31,16 +32,16 @@ export function RecordModelFieldDefaultsEditor({
 
   return (
     <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
-      <h4 className="text-label font-semibold">
+      <SectionHeading as="h4" level="small">
         {t('library.models.recordModelVersionEditor.validationAndDefaults')}
-      </h4>
-      <label className="flex items-center gap-2 text-label">
-        <Checkbox
-          checked={!field.nullable}
-          onCheckedChange={(checked) => onChange({ nullable: !checked })}
-        />
-        {t('library.models.recordModelVersionEditor.requiredForNewRecords')}
-      </label>
+      </SectionHeading>
+      <ChoiceCheckbox
+        checked={!field.nullable}
+        onCheckedChange={(checked) => onChange({ nullable: !checked })}
+        title={t(
+          'library.models.recordModelVersionEditor.requiredForNewRecords',
+        )}
+      />
       {numeric ? (
         <div className="grid grid-cols-2 gap-2">
           {(['min', 'max'] as const).map((bound) => (

@@ -5,7 +5,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Section } from '#/components/ui/layout'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
@@ -697,10 +697,9 @@ function NewRecordFields({ form }: { form: NewRecord }) {
 
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <label className="text-xs text-fg-muted">
-        {t('library.models.recordModelNew.name')}
+      <Field label={t('library.models.recordModelNew.name')}>
         <Input
-          className="mt-1 h-8 text-xs"
+          className="h-8 text-caption"
           value={title}
           onChange={(event) => {
             setTitle(event.target.value)
@@ -710,11 +709,11 @@ function NewRecordFields({ form }: { form: NewRecord }) {
           required
         />
         {interacted && titleError ? (
-          <span role="alert" className="mt-1 block text-danger-text">
+          <span role="alert" className="block text-danger-text">
             {titleError}
           </span>
         ) : null}
-      </label>
+      </Field>
 
       {matches.length > 0 ? (
         <div className="md:col-span-2">
@@ -756,33 +755,31 @@ function NewRecordFields({ form }: { form: NewRecord }) {
 
       {isRegistry ? (
         projects.length > 0 ? (
-          <label className="text-xs text-fg-muted">
-            {t('library.models.recordModelNew.projectOptional')}
+          <Field label={t('library.models.recordModelNew.projectOptional')}>
             <PickerSelect
               noun="project"
-              className="mt-1 h-8 text-xs"
+              className="h-8 text-caption"
               value={selectedProject}
               onChange={(id) => setProjectId(id)}
               aria-label={t('library.models.recordModelNew.project2')}
               clearLabel={t('library.models.recordModelNew.noProject')}
               options={projects.map((project) => projectOption(project))}
             />
-          </label>
+          </Field>
         ) : null
       ) : projects.length > 1 ? (
-        <label className="text-xs text-fg-muted">
-          {t('library.models.recordModelNew.project')}
+        <Field label={t('library.models.recordModelNew.project')}>
           <PickerSelect
             noun="project"
-            className="mt-1 h-8 text-xs"
+            className="h-8 text-caption"
             value={selectedProject}
             onChange={(id) => setProjectId(id)}
             aria-label={t('library.models.recordModelNew.project2')}
             options={projects.map((project) => projectOption(project))}
           />
-        </label>
+        </Field>
       ) : projects.length === 1 ? (
-        <div className="text-xs text-fg-muted">
+        <div className="text-caption text-fg-muted">
           {rich('library.models.recordModelNew.project3', {
             title: projects[0].title,
             p: (text) => <p className="mt-1 mb-0 text-body text-fg">{text}</p>,
@@ -828,7 +825,7 @@ function NewRecordFields({ form }: { form: NewRecord }) {
             }}
           />
           {interacted && fieldErrors[field.fieldName] ? (
-            <span role="alert" className="text-[0.65rem] text-danger-text">
+            <span role="alert" className="text-micro text-danger-text">
               {modelFieldErrorMessage(fieldErrors[field.fieldName])}
             </span>
           ) : null}

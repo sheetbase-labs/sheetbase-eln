@@ -20,6 +20,7 @@ import type {
 } from '#/features/measurement-results/data'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { t } from '#/copy'
+import { Field } from '#/components/ui/input'
 
 export const Route = createFileRoute('/models/$modelId/results')({
   component: ModelResults,
@@ -115,10 +116,10 @@ function ModelResults() {
   return (
     <div className="min-w-0 flex-1 overflow-auto px-4 py-4 md:px-6">
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2">
-          <span className="text-fg-muted">
-            {t('features.measurementResults.mode')}
-          </span>
+        <Field
+          label={t('features.measurementResults.mode')}
+          className="flex-row items-center gap-2"
+        >
           <Select
             size="sm"
             value={mode}
@@ -137,11 +138,11 @@ function ModelResults() {
               {t('features.measurementResults.modeSnapshot')}
             </option>
           </Select>
-        </label>
-        <label className="flex items-center gap-2">
-          <span className="text-fg-muted">
-            {t('features.measurementResults.datasets')}
-          </span>
+        </Field>
+        <Field
+          label={t('features.measurementResults.datasets')}
+          className="flex-row items-center gap-2"
+        >
           <Select
             size="sm"
             value={datasetId}
@@ -156,7 +157,7 @@ function ModelResults() {
               </option>
             ))}
           </Select>
-        </label>
+        </Field>
       </div>
       {data && rows.length === 0 && !result.isFetching ? (
         <EmptyState

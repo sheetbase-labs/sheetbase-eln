@@ -11,7 +11,7 @@ export function ChangeChip({ kind }: { kind: FieldChange['kind'] }) {
   return (
     <span
       className={cn(
-        'inline-block rounded-[3px] px-1.5 text-caption font-medium',
+        'inline-block rounded-sm px-1.5 text-caption font-medium',
         CHIP[kind],
       )}
     >

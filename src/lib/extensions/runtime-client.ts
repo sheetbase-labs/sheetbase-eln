@@ -41,9 +41,11 @@ const pluginRuntimeInfoSchema = z.object({
     error: z.string().nullable(),
     packages: z.record(z.string(), z.string()).nullable(),
   }),
+  remote: z.object({ url: z.string(), allowPrivate: z.boolean() }).nullable(),
 }) satisfies z.ZodType<PluginRuntimeInfo>
 
 const runtimeAnswerSchema = z.object({
+  remoteSecret: z.string().optional(),
   runtime: z
     .union([pluginRuntimeInfoSchema, z.array(pluginRuntimeInfoSchema)])
     .optional(),
@@ -73,6 +75,8 @@ export async function listPluginRuntime(): Promise<PluginRuntimeInfo[]> {
 type PluginRuntimeRequest =
   | { action: 'set-limits'; extensionId: string; limits: PluginLimitOverrides }
   | { action: 'reinstall-packages'; extensionId: string }
+  | { action: 'set-remote-private'; extensionId: string; allow: boolean }
+  | { action: 'rotate-remote-secret'; extensionId: string }
 
 function post(body: PluginRuntimeRequest) {
   return fetch('/api/plugins/runtime', {
@@ -101,4 +105,36 @@ export async function reinstallPluginPackages(
   )
 
   return info
+}
+
+export async function setRemotePrivate(
+  extensionId: string,
+  allow: boolean,
+): Promise<PluginRuntimeInfo> {
+  const [info] = await answer(
+    await post({ action: 'set-remote-private', extensionId, allow }),
+  )
+
+  return info
+}
+
+/** A new signing key. The answer carries it once; it cannot be read again. */
+export async function rotateRemoteSecret(
+  extensionId: string,
+): Promise<{ info: PluginRuntimeInfo; secret: string }> {
+  const response = await post({ action: 'rotate-remote-secret', extensionId })
+
+  const body = runtimeAnswerSchema.safeParse(
+    await response
+      .clone()
+      .json()
+      .catch(() => null),
+  )
+
+  const [info] = await answer(response)
+
+  if (!body.success || !body.data.remoteSecret)
+    throw new Error('The new signing key was not returned.')
+
+  return { info, secret: body.data.remoteSecret }
 }

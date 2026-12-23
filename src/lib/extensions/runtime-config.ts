@@ -286,4 +286,7 @@ export interface PluginRuntimeInfo {
 
     packages: Record<string, string> | null
   }
+
+  /** Where the plugin runs, when it runs at an address of its own. */
+  remote: { url: string; allowPrivate: boolean } | null
 }

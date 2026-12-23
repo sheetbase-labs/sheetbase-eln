@@ -56,6 +56,7 @@ function memoryStore(initial: PluginRuntimeRow): RuntimeStore & {
       store.current = { ...store.current, limitOverrides: overrides }
     }),
     saveDeclaration: vi.fn(async () => undefined),
+    saveRemote: vi.fn(async () => undefined),
   }
 
   return store

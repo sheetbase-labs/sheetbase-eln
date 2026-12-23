@@ -21,6 +21,13 @@ export interface PluginRuntimeRow {
   environmentId: string | null
   environmentState: 'none' | 'building' | 'ready' | 'failed'
   environmentError: string | null
+
+  /** The outside address this plugin runs at, when it has one. */
+  remoteUrl?: string | null
+
+  /** The signing key for that address, sealed. Never sent to a browser. */
+  remoteSecret?: string | null
+  remoteAllowPrivate?: boolean
 }
 
 export interface RuntimeStore {
@@ -52,6 +59,16 @@ export interface RuntimeStore {
     workspaceId: string,
     extensionId: string,
     declaration: { requirements: string[]; networkHosts: string[] },
+  ) => Promise<void>
+
+  saveRemote: (
+    workspaceId: string,
+    extensionId: string,
+    remote: {
+      url?: string | null
+      secret?: string | null
+      allowPrivate?: boolean
+    },
   ) => Promise<void>
 }
 
@@ -200,6 +217,9 @@ export function describeRuntime(
       error: row.environmentError,
       packages: state === 'ready' ? packages : null,
     },
+    remote: row.remoteUrl
+      ? { url: row.remoteUrl, allowPrivate: row.remoteAllowPrivate === true }
+      : null,
   }
 }
 
@@ -211,6 +231,9 @@ function rowFrom(row: {
   environmentId: string | null
   environmentState: string
   environmentError: string | null
+  remoteUrl: string | null
+  remoteSecret: string | null
+  remoteAllowPrivate: boolean
 }): PluginRuntimeRow {
   return {
     ...row,
@@ -234,6 +257,9 @@ export function databaseStore(): RuntimeStore {
         environmentId: extensionPackages.environmentId,
         environmentState: extensionPackages.environmentState,
         environmentError: extensionPackages.environmentError,
+        remoteUrl: extensionPackages.remoteUrl,
+        remoteSecret: extensionPackages.remoteSecret,
+        remoteAllowPrivate: extensionPackages.remoteAllowPrivate,
       },
     }
   }
@@ -372,6 +398,29 @@ export function databaseStore(): RuntimeStore {
         .set({
           requirements: declaration.requirements,
           networkHosts: declaration.networkHosts,
+        })
+        .where(
+          and(
+            eq(table.workspaceId, workspaceId),
+            eq(table.extensionId, extensionId),
+          ),
+        )
+    },
+    async saveRemote(workspaceId, extensionId, remote) {
+      const [{ db }, { and, eq }, { table }] = await Promise.all([
+        import('#/db/client.server'),
+        import('drizzle-orm'),
+        columns(),
+      ])
+
+      await db
+        .update(table)
+        .set({
+          ...(remote.url !== undefined && { remoteUrl: remote.url }),
+          ...(remote.secret !== undefined && { remoteSecret: remote.secret }),
+          ...(remote.allowPrivate !== undefined && {
+            remoteAllowPrivate: remote.allowPrivate,
+          }),
         })
         .where(
           and(

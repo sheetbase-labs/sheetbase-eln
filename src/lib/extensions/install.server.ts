@@ -14,6 +14,7 @@ import {
   readPluginPackage,
 } from './package'
 import type { PluginPackage } from './package'
+import { looksPrivateHost } from './remote-config'
 import { describeRunnerAdds } from './runner-points'
 import type { ExtensionAdds } from './runner-points'
 import {
@@ -32,7 +33,7 @@ export interface PluginInstallDeps {
     extensionId: string
     userId: string
     pkg: PluginPackage
-  }) => Promise<void>
+  }) => Promise<{ remoteSecret: string | null } | void>
 
   runtime?: { store: RuntimeStore; runner: EnvironmentRunner }
 }
@@ -50,6 +51,9 @@ export interface PluginCheckResult {
   sha256: string
 
   python: { requirements: string[]; network: string[] }
+
+  /** The outside address the plugin runs at, which the administrator approves. */
+  remote: { url: string; host: string; private: boolean } | null
 
   existing: { key: string; version: string; status: string } | null
 
@@ -83,6 +87,13 @@ export function describePlugin(
       requirements: pkg.manifest.python?.requirements ?? [],
       network: pkg.manifest.python?.network ?? [],
     },
+    remote: pkg.manifest.remote
+      ? {
+          url: pkg.manifest.remote.url,
+          host: new URL(pkg.manifest.remote.url).host,
+          private: looksPrivateHost(new URL(pkg.manifest.remote.url).hostname),
+        }
+      : null,
     adds,
     fileCount: Object.keys(pkg.files).length,
     size: pkg.size,
@@ -194,11 +205,15 @@ export async function handlePluginInstall(
       'Say that you have read what this plugin does and trust it before installing.',
     )
   let installed: ExtensionWire
+  let remoteSecret: string | null = null
 
   try {
     installed = await installPluginPackage(deps, client, context, pkg, {
       existing,
       taken: new Set(installs.map((i) => i.key)),
+      onRemoteSecret: (secret) => {
+        remoteSecret = secret
+      },
     })
   } catch (error) {
     return requestErrorResponse(
@@ -210,7 +225,8 @@ export async function handlePluginInstall(
     )
   }
 
-  return Response.json({ plugin: summary, extension: installed })
+  // The signing key is shown here, once. Only a sealed copy is kept.
+  return Response.json({ plugin: summary, extension: installed, remoteSecret })
 }
 
 export async function installPluginPackage(
@@ -223,6 +239,9 @@ export async function installPluginPackage(
     taken: ReadonlySet<string>
 
     key?: string
+
+    /** Called with a new signing key when the plugin has an outside address. */
+    onRemoteSecret?: (secret: string) => void
   },
 ): Promise<ExtensionWire> {
   const { existing } = options
@@ -247,12 +266,14 @@ export async function installPluginPackage(
         acknowledgeUntrusted: true,
       })
 
-  await deps.savePackage({
+  const saved = await deps.savePackage({
     workspaceId: context.workspaceId,
     extensionId: installed.id,
     userId: context.userId,
     pkg,
   })
+
+  if (saved?.remoteSecret) options.onRemoteSecret?.(saved.remoteSecret)
 
   const runtime = deps.runtime
 
@@ -276,10 +297,32 @@ export function defaultDeps(): PluginInstallDeps {
     makeClient: createServerDataClient,
     runtime: { store: databaseStore(), runner: runnerEnvironments },
     savePackage: async ({ workspaceId, extensionId, userId, pkg }) => {
-      const [{ db }, { extensionPackages }] = await Promise.all([
-        import('#/db/client.server'),
-        import('#/db/schema'),
-      ])
+      const [{ db }, { extensionPackages }, { eq }, { planRemoteSave }] =
+        await Promise.all([
+          import('#/db/client.server'),
+          import('#/db/schema'),
+          import('drizzle-orm'),
+          import('./remote-runtime.server'),
+        ])
+
+      const before = (
+        await db
+          .select({
+            url: extensionPackages.remoteUrl,
+            sealedSecret: extensionPackages.remoteSecret,
+            allowPrivate: extensionPackages.remoteAllowPrivate,
+          })
+          .from(extensionPackages)
+          .where(eq(extensionPackages.extensionId, extensionId))
+      ).at(0)
+
+      const remote = planRemoteSave(before ?? null, pkg.manifest.remote?.url)
+
+      const kept = {
+        remoteUrl: remote.stored.url,
+        remoteSecret: remote.stored.sealedSecret,
+        remoteAllowPrivate: remote.stored.allowPrivate,
+      }
 
       await db
         .insert(extensionPackages)
@@ -292,6 +335,7 @@ export function defaultDeps(): PluginInstallDeps {
           requirements: pkg.manifest.python?.requirements ?? [],
           networkHosts: pkg.manifest.python?.network ?? [],
           uploadedByUserId: userId,
+          ...kept,
         })
         .onConflictDoUpdate({
           target: extensionPackages.extensionId,
@@ -304,8 +348,11 @@ export function defaultDeps(): PluginInstallDeps {
             networkHosts: pkg.manifest.python?.network ?? [],
             uploadedByUserId: userId,
             updatedAt: new Date(),
+            ...kept,
           },
         })
+
+      return { remoteSecret: remote.newSecret }
     },
   }
 }

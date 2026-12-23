@@ -1495,7 +1495,7 @@ const READ_TOOLS: AgentToolEntry[] = [
     name: 'sheetbase.open_tables.status',
     mode: 'read',
     description:
-      'Whether the workspace writes open tables (Parquet files with DuckLake catalogue tables, readable from DuckDB, Polars or Spark), how the last pass went and how many tables exist. The tables themselves are the `lake_tables` table. Read-only.',
+      'Whether the workspace writes open tables (Parquet files with DuckLake catalogue tables and Iceberg metadata, readable from DuckDB, Polars, Spark or any Iceberg reader), how the last pass went and how many tables exist. The tables themselves are the `lake_tables` table; `dataset_live` rows are a dataset’s live working copy, `dataset` rows its saved versions. Read-only.',
     rpc: 'lake_settings',
     via: 'lake_settings',
     capability: {

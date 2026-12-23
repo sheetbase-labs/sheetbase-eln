@@ -25,9 +25,10 @@ export interface LakeColumn {
 
 export interface LakeTable {
   id: string
-  source_kind: 'model_view' | 'dataset'
+  source_kind: 'model_view' | 'dataset' | 'dataset_live'
   source_label: string
   table_name: string
+  aliases: string[]
   status: 'pending' | 'ready' | 'failed' | 'retired'
   row_count: number
   byte_size: number
@@ -162,7 +163,7 @@ export const requestLakeRefresh = (c: Rpc, ws: string) =>
 export const fetchLakeTables = (c: Lister) =>
   c.list<LakeTable>(
     'lake_tables',
-    '?select=id,source_kind,source_label,table_name,status,row_count,byte_size,file_count,columns,snapshots,last_snapshot_at,last_error&status=neq.retired&order=table_name.asc',
+    '?select=id,source_kind,source_label,table_name,aliases,status,row_count,byte_size,file_count,columns,snapshots,last_snapshot_at,last_error&status=neq.retired&order=table_name.asc',
   )
 
 export const fetchLakeLogins = (c: Rpc, ws: string) =>
@@ -368,7 +369,42 @@ ${duckdb.replace('SELECT * FROM lab.main.<table> LIMIT 10;', "COPY (SELECT * FRO
 """)
 df = spark.read.parquet("/tmp/<table>.parquet")`
 
-  return { duckdb, polars, spark, filesUrl }
+  const catalogueUrl = `${input.appUrl.replace(/\/$/, '')}/api/lake/iceberg/${input.workspaceId}`
+
+  const iceberg = `# The same tables as Iceberg, read-only. pip install "pyiceberg[sql-sqlite]" fsspec aiohttp
+import fsspec
+from pyiceberg.catalog import load_catalog
+from pyiceberg.io.fsspec import FsspecFileIO
+
+class SheetbaseFileIO(FsspecFileIO):
+    # The files are served over https and need the same login.
+    def __init__(self, properties):
+        super().__init__(properties)
+        web = lambda props: fsspec.filesystem(
+            "https", headers={"Authorization": "Bearer ${input.secret}"}
+        )
+        self._scheme_to_fs["https"] = web
+        self._scheme_to_fs["http"] = web
+
+catalog = load_catalog(
+    "lab",
+    type="rest",
+    uri="${catalogueUrl}",
+    token="${input.secret}",
+    **{"py-io-impl": f"{__name__}.SheetbaseFileIO"},
+)
+table = catalog.load_table("main.<table>")
+df = table.scan().to_pandas()
+
+# DuckDB reads the same catalogue:
+#   INSTALL iceberg; INSTALL httpfs;
+#   CREATE SECRET lab_files (TYPE http, BEARER_TOKEN '${input.secret}');
+#   CREATE SECRET lab_catalogue (TYPE iceberg, TOKEN '${input.secret}');
+#   ATTACH 'lab' AS lab (TYPE iceberg, ENDPOINT '${catalogueUrl}',
+#     AUTHORIZATION_TYPE 'oauth2', SECRET lab_catalogue);
+#   SELECT * FROM lab.main.<table> LIMIT 10;`
+
+  return { duckdb, polars, spark, iceberg, filesUrl, catalogueUrl }
 }
 
 export function describeOpenDataError(cause: unknown): string {

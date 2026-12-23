@@ -9,13 +9,18 @@ see [`../operations/open-tables.md`](../operations/open-tables.md).
 ## Reading
 
 `GET /api/db/lake_tables` (scope `datasets:read`; only people with data access
-see rows). One row per table: `table_name`, `source_kind` (`model_view` or
-`dataset`), `status` (`pending`, `ready`, `failed`), `row_count`, `byte_size`,
-`file_count`, `columns`, `snapshots` (the snapshots a time-travel query can use),
-`last_snapshot_at` and `last_error`.
+see rows). One row per table: `table_name`, `aliases` (names it had before a
+rename; they still work), `source_kind` (`model_view`, `dataset` for the saved
+versions of a dataset, or `dataset_live` for its live working copy), `status`
+(`pending`, `ready`, `failed`), `row_count`, `byte_size`, `file_count`,
+`columns` (with the lab's label, unit and description), `snapshots` (the
+snapshots a time-travel query can use), `iceberg_metadata` (the current Iceberg
+metadata file), `last_snapshot_at` and `last_error`.
 
-Each dataset version is its own snapshot, so `lab.main.ds_<display id>` at
-version _n_ matches what the app shows for that version.
+Each saved dataset version is its own snapshot of `<dataset name>`, with the
+person who saved it as the snapshot's author, so a query at that snapshot
+matches what the app shows for that version. `<dataset name>_live` holds the
+current rows, saved or not.
 
 ## Calls
 
@@ -50,6 +55,16 @@ ATTACH 'ducklake:postgres:dbname=<db> host=<host> port=<port> user=<login> passw
 );
 SELECT * FROM lab.main.<table> LIMIT 10;
 ```
+
+## Iceberg
+
+The same tables are served as Iceberg through a read-only REST catalogue at
+`/api/lake/iceberg/<workspace id>` (`GET /v1/config`, `/v1/namespaces`,
+`/v1/namespaces/main/tables`, `/v1/namespaces/main/tables/<table>`), using the
+same login password as a bearer token. Metadata files are served from
+`/api/lake/files/<workspace id>/iceberg/<table folder>/metadata/`. Any write
+call answers `405`. See [`../operations/open-tables.md`](../operations/open-tables.md)
+for the reader snippets and what Trino-style engines need.
 
 ## Who sees what
 

@@ -28,13 +28,58 @@ the catalogue. Files are served by the app itself at `/api/lake/files/…`, so
 nothing is Railway-only: with S3 or MinIO configured as the file store the
 Parquet files live there, otherwise in Postgres like other files.
 
-## Format choice
+## What the tables are called
 
-DuckLake rather than Iceberg. Iceberg needs a REST catalogue service next to
-the database; DuckLake keeps its catalogue in plain Postgres tables, which an
-install already has. DuckDB reads DuckLake natively, and the Parquet files are
-ordinary Parquet, so Polars and Spark read them directly. Moving to Iceberg
-later only means rewriting the metadata; the data files stay.
+A model view keeps its model's name (`samples`, `experiments`). A dataset is
+named after what it is, not its number: "ELISA capsid titre and turbidity"
+becomes `elisa_capsid_titre_and_turbidity`. Two tables are written for it:
+
+- `<name>` holds the **saved versions**. Each snapshot is one version a person
+  saved. The commit message names the version, the author is the person (or API
+  key) that saved it, and the commit information carries when. Read an earlier
+  version with `AT (VERSION => <snapshot id>)`; `lab.snapshots()` lists them.
+- `<name>_live` is the **live working copy**, as of the dataset's latest
+  change. It includes edits nobody has saved as a version yet, so it can differ
+  from every saved version. Its table comment says so. A dataset nobody has
+  saved yet has only the live table.
+
+When a dataset is renamed, its table is renamed with it. The old name stays
+readable as a view (so queries and logins that use it keep working) and pipeline
+steps that name the old table still find it. The files do not move.
+
+A link to a record (such as a sample) keeps its id and gets two columns beside
+it, `<column>_display_id` (the number people use, like `SMP-2249`) and
+`<column>_title`. Each column and table carries a comment with the lab's name
+for it, its unit and its description, so `DESCRIBE` and the Iceberg schema
+explain themselves.
+
+## Two formats, one set of files
+
+The Parquet files are the same for both formats.
+
+**DuckLake** keeps its catalogue in plain Postgres tables, which an install
+already has. DuckDB reads it natively; Polars and Spark read the Parquet files.
+
+**Iceberg** metadata is written beside each table (manifests and a metadata
+file per change), and a read-only **Iceberg REST catalogue** serves it:
+
+- Catalogue: `https://<app>/api/lake/iceberg/<workspace id>` (namespace `main`,
+  one table per open table; renamed tables answer to their old names).
+- Metadata and data files: `https://<app>/api/lake/files/<workspace id>/...`.
+- Both use the table login's password as a bearer token. Nothing can be written
+  through the catalogue.
+- Every Iceberg snapshot carries `sheetbase.author` and `sheetbase.message`
+  in its summary; column comments are the schema's `doc`.
+
+PyIceberg, DuckDB's Iceberg extension and anything else that can fetch files
+over HTTPS with a header read it. The settings page shows a PyIceberg snippet.
+Engines that only read `s3://` or `hdfs://` locations (Trino, Spark's Iceberg
+runtime) cannot open the https file addresses; load the tables with PyIceberg
+or DuckDB (for example through a dlt source) and write them where those
+engines look.
+
+Iceberg history covers the table as it is now: when a dataset's columns change,
+the table starts a new history, as in DuckLake.
 
 ## Who sees what
 

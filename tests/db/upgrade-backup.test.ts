@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPool } from '#/db/pool.server'
 import { MissingStorageObjectError } from '#/lib/file-storage/types'
 import type { ObjectStorage } from '#/lib/file-storage/types'
+import { BACKUP_APPLICATION_NAME } from '#/lib/workspace-export/archive.server'
 import type { ArchiveConnection } from '#/lib/workspace-export/archive.server'
 import type { BackupDeps } from '#/lib/workspace-export/backup.server'
 import {
@@ -134,6 +135,31 @@ describe('backup before an upgrade', () => {
       `SELECT error FROM internal.workspace_backups WHERE storage_key = 'backups/left-running.zip'`,
     )
     expect(rows[0].error).toContain('stopped for an upgrade')
+  })
+
+  it('leaves a running backup alone while another copy still has its connection open', async () => {
+    await migrator.query(`DELETE FROM internal.workspace_backups`)
+    await migrator.query(
+      `INSERT INTO internal.workspace_backups
+         (id, workspace_id, trigger, status, started_at, destination, storage_key)
+       VALUES (gen_random_uuid(), '${WS_1}', 'scheduled', 'running', now(), 'database', 'backups/still-writing.zip')`,
+    )
+    const other = new Client({
+      connectionString: migratorUrl(),
+      application_name: BACKUP_APPLICATION_NAME,
+    })
+    await other.connect()
+    try {
+      const { store } = storage()
+      const outcome = await backupBeforeUpgrade(deps(store), withNewerMigration)
+      expect(outcome.status).toBe('failed')
+      const { rows } = await migrator.query(
+        `SELECT status FROM internal.workspace_backups WHERE storage_key = 'backups/still-writing.zip'`,
+      )
+      expect(rows[0].status).toBe('running')
+    } finally {
+      await other.end()
+    }
   })
 
   it('stops, naming the workspace, when a backup cannot be made', async () => {

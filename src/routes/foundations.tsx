@@ -18,7 +18,6 @@ import type { PlateWell } from '#/components/viz'
 import { AuditTrail, ApprovalStepper } from '#/components/audit'
 import type { AuditEvent, ApprovalStepDef } from '#/components/audit'
 import {
-  RecordHeader,
   Inspector,
   FileList,
   CheckList,
@@ -560,43 +559,7 @@ const COLOUR_TOKENS: TokenSwatchProps[] = [
 
 function RecordPreview() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <div className="space-y-4 rounded-lg border bg-card p-4">
-        <RecordHeader
-          recordType="Experiment"
-          title="Lentivector stability — 4°C hold"
-          identifier="EXP-2025-0014"
-          status={<StatusBadge domain="experiment" status="in-progress" />}
-          phase={
-            <span className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              Phase 2
-            </span>
-          }
-          owner={{ name: 'Gareth Price', initials: 'GP' }}
-          updatedAt="2h ago"
-          contributors={Array.from({ length: 4 }, (_, i) => ({
-            name: `Member ${i + 1}`,
-          }))}
-          tags={
-            <>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                stability
-              </span>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                lentivirus
-              </span>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                gcPCR
-              </span>
-            </>
-          }
-          actions={
-            <Button variant="secondary" size="sm">
-              Share
-            </Button>
-          }
-        />
-      </div>
+    <div className="grid gap-6 lg:grid-cols-[20rem]">
       <div className="h-[28rem] overflow-hidden rounded-lg border bg-card">
         <Inspector
           recordType="Experiment"

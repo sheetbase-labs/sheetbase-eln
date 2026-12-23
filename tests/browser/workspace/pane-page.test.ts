@@ -44,6 +44,7 @@ async function setup(page: Page, blockers = false) {
     'projects',
 
     'sheet_instances',
+    'extensions',
   ])
 
   await page.route('**/api/db/**', async (route) => {

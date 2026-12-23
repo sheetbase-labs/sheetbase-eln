@@ -27,6 +27,7 @@ function setup(onlyKinds?: string[]) {
         },
       }
     : built
+
   const audit = vi.fn(async () => undefined)
 
   const deps: ExtensionRuntimeDeps = {

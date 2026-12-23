@@ -482,6 +482,44 @@ export const POINT_SUMMARIES: Record<ExtensionRunnerPoint, string> = {
   'report-sections': 'A section a person adds to a report.',
 }
 
+/** The Python function each point calls, as the reference shows it. */
+export const POINT_FUNCTIONS: Record<ExtensionRunnerPoint, string> = {
+  operations: 'fn(input) -> dict',
+  'analysis-kinds': 'fn(rows) -> rows or DataFrame',
+  'pipeline-steps': 'fn(tables, settings) -> DataFrame',
+  calculators: 'fn(input) -> dict',
+  checks: 'fn(df) -> {status, message}',
+  'search-providers': 'fn({query, documents}) -> {hits}',
+  connectors:
+    'run(input) -> {requests}; parse({responses, parameters}) -> rows',
+  publishers:
+    'run(input) -> {requests}; parse({responses, parameters}) -> {message, link}',
+  'notification-channels':
+    'run({notification, destination, settings}) -> {requests}; optional parse',
+  importers: 'fn(content, filename) -> rows',
+  exporters: 'fn(rows, options) -> str or bytes',
+  previews: 'fn(content, filename) -> {kind, ...}',
+  'sameness-keys': 'fn(values) -> {key}',
+  'event-hooks': 'fn({event, record}) -> after answer',
+  'record-hooks':
+    'fn({when, timing, record, previous, changed, changes, file}) -> answer',
+  'instrument-parsers': 'fn(content, filename) -> rows',
+  'label-formats': 'fn({record, kinds}) -> {lines}',
+  'barcode-formats': 'fn({value}) -> {modules} or {grid}; optional parse',
+  'storage-rules': 'fn({sample, to, from}) -> {status, message}',
+  blocks: 'screen(payload) -> ui.screen(...)',
+  panels: 'screen(payload) -> ui.screen(...)',
+  'table-cells': 'no function: data only, or a ui/ renderer',
+  columns:
+    'fn(rows) -> one value per row; actions fn({rows}) -> {notice, view, download}',
+  'row-actions': 'fn({rows}) -> {notice, view, download}',
+  'field-types': 'no function: rules the database enforces',
+  pages: 'a ui/ page, TypeScript or JavaScript',
+  'settings-pages': 'a ui/ page, TypeScript or JavaScript',
+  'dashboard-widgets': 'a ui/ page, TypeScript or JavaScript',
+  'report-sections': 'a ui/ page, TypeScript or JavaScript',
+}
+
 const example: Schema = {
   oneOf: [
     {

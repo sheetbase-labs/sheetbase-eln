@@ -83,7 +83,7 @@
     "check:agent-text": "node scripts/check-agent-text.mjs",
     "docs:generate": "node scripts/generate-docs-index.mjs",
     "docs:events": "tsx scripts/generate-event-reference.ts",
-    "plugins:generate": "tsx scripts/generate-plugin-schema.ts",
+    "plugins:generate": "PLUGINS_GENERATE=1 vitest run src/lib/extensions/plugin-reference.test.ts",
     "check:docs": "node scripts/generate-docs-index.mjs --check && node scripts/check-docs.mjs",
     "check:test-globals": "tsx scripts/check-test-globals.mts",
     "check:suppressions": "node scripts/check-suppressions.mjs",

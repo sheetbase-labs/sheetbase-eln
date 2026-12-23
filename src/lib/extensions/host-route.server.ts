@@ -23,6 +23,7 @@ import { extensionAuditIdentity } from './contract'
 import type { ExtensionAuditIdentity } from './contract'
 import { parseExtensionManifest } from './manifest'
 import type { ExtensionValue } from './points'
+import { missingPermissionMessage } from './tool-scopes.server'
 import { defaultDeps } from './runtime.server'
 import type { ExtensionRuntimeDeps } from './runtime.server'
 
@@ -239,6 +240,10 @@ export async function performHostCall(
         checked.rpc.summary,
       )
   } else {
+    const missing = await missingPermissionMessage(call.name, granted)
+
+    if (missing) return fail(403, 'scope_missing', missing)
+
     const mcp: McpContext = {
       workspaceId: call.workspaceId,
       actor: { kind: 'user', id: call.userId },

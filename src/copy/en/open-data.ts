@@ -64,6 +64,7 @@ export const openData = {
       polars: 'Polars',
       spark: 'Spark',
       iceberg: 'Iceberg',
+      phlo: 'Phlo',
     },
     notReady: 'Table logins aren’t set up on this installation yet.',
   },

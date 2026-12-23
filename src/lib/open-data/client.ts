@@ -404,7 +404,26 @@ df = table.scan().to_pandas()
 #     AUTHORIZATION_TYPE 'oauth2', SECRET lab_catalogue);
 #   SELECT * FROM lab.main.<table> LIMIT 10;`
 
-  return { duckdb, polars, spark, iceberg, filesUrl, catalogueUrl }
+  const phlo = `# Phlo and dlt. Install the source from the Sheetbase repository (it is not on PyPI yet):
+#   pip install "phlo-sheetbase @ git+https://github.com/sheetbase-labs/sheetbase-eln#subdirectory=sdks/phlo"
+# Loads every open table, only the ones that changed since the last run, with
+# each column's unit and description in sheetbase_columns.
+import dlt
+from phlo_sheetbase import sheetbase_source
+
+pipeline = dlt.pipeline("sheetbase", destination="duckdb", dataset_name="lab")
+pipeline.run(
+    sheetbase_source(
+        url="${input.appUrl.replace(/\/$/, '')}",
+        workspace_id="${input.workspaceId}",
+        token="${input.secret}",
+    )
+)
+
+# In a Phlo project use the same source as an ingestion asset, or the
+# "sheetbase" source connector Phlo finds once phlo-sheetbase is installed.`
+
+  return { duckdb, polars, spark, iceberg, phlo, filesUrl, catalogueUrl }
 }
 
 export function describeOpenDataError(cause: unknown): string {

@@ -3468,5 +3468,495 @@
       "python/ops.py": "def viability(input):\n    return {}\n",
       "python/stats.py": "def smooth(df):\n    return df\n"
     }
+  },
+  {
+    "name": "remote address: a plugin that runs at an address needs no python folder",
+    "valid": true,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "https://tools.example.org/sheetbase"
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: plain http on a private network is for a person to allow, not the package",
+    "valid": true,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "http://10.0.0.5:8080/x"
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: http on the internet is refused",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "http://tools.example.org/x"
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: no password in the address",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "https://u:p@tools.example.org/x"
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: no query in the address",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "https://tools.example.org/x?k=1"
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: only http or https",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "ftp://tools.example.org/x"
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: url is required",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {}
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: unknown key",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "https://tools.example.org/x",
+        "retries": 3
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: python files are refused",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "https://tools.example.org/x"
+      }
+    },
+    "files": {
+      "python/ops.py": "def viability(input):\n    return {}\n"
+    }
+  },
+  {
+    "name": "remote address: python packages are refused",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "ops:viability"
+          }
+        ]
+      },
+      "remote": {
+        "url": "https://tools.example.org/x"
+      },
+      "python": {
+        "requirements": [
+          "pandas"
+        ]
+      }
+    },
+    "files": {}
+  },
+  {
+    "name": "remote address: the run name still looks like module:function",
+    "valid": false,
+    "manifest": {
+      "id": "acme.cell-count",
+      "name": "Cell count",
+      "version": "1.0.0",
+      "description": "Counts cells.",
+      "provides": {
+        "operations": [
+          {
+            "id": "viability",
+            "title": "Viability",
+            "description": "Percent of cells alive.",
+            "access": "read",
+            "inputs": [
+              {
+                "name": "live",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "dead",
+                "type": "integer",
+                "required": true
+              }
+            ],
+            "outputs": [
+              {
+                "name": "viability",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "run": "Not A Name"
+          }
+        ]
+      },
+      "remote": {
+        "url": "https://tools.example.org/x"
+      }
+    },
+    "files": {}
   }
 ]

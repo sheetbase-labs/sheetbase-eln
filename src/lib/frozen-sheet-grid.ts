@@ -27,6 +27,7 @@ export type FrozenComposedGrid = {
   columns?: Array<{ id?: FrozenJson; label?: FrozenJson }>
   rows?: FrozenJson
   rowKeys?: FrozenJson
+  fields?: FrozenJson
 }
 
 const stringValue = z.string()
@@ -37,6 +38,11 @@ const localFieldSchema = z.object({
   fieldId: z.string(),
   key: z.string().optional(),
   label: z.string().optional(),
+  quantity: z
+    .object({ storageUnit: z.string() })
+    .nullable()
+    .optional()
+    .catch(undefined),
 })
 
 const localFieldsSchema = z
@@ -93,6 +99,25 @@ export function formatFrozenCell<Value>(value: Value): string {
   return ''
 }
 
+/** The unit of each column that has one, by column id. */
+function columnUnits(...lists: Array<FrozenJson | undefined>) {
+  const units = new Map<string, string>()
+
+  for (const list of lists)
+    for (const field of localFieldsSchema.parse(list)) {
+      const unit = field.quantity?.storageUnit.trim()
+
+      if (unit) units.set(field.fieldId, unit)
+    }
+
+  return units
+}
+
+/** A reviewer signs what the table shows, so a column's unit is in its name. */
+function withUnit(label: string, unit: string | undefined): string {
+  return unit ? `${label} (${unit})` : label
+}
+
 function columnLabel(
   label: FrozenJson | undefined,
   key: FrozenJson | undefined,
@@ -124,10 +149,15 @@ export function frozenSheetGridFromState(
       .filter((id) => !hidden.has(id) && !requestedOrder.has(id)),
   ]
 
+  const units = columnUnits(state.localFields)
+
   const columns = orderedIds.map((id) => {
     const field = byId.get(id)
 
-    return { id, label: columnLabel(field?.label, field?.key) }
+    return {
+      id,
+      label: withUnit(columnLabel(field?.label, field?.key), units.get(id)),
+    }
   })
 
   const localValues = asRecord(state.localValues) ?? {}
@@ -148,12 +178,22 @@ export function frozenSheetGridFromEvidence(evidence: {
   const grid = evidence.composedGrid
 
   if (grid && Array.isArray(grid.columns) && grid.columns.length > 0) {
+    const units = columnUnits(grid.fields, evidence.instanceState.localFields)
+
     const columns = grid.columns.flatMap((column) => {
       const id = stringValue.safeParse(column.id)
 
       if (!id.success) return []
 
-      return [{ id: id.data, label: columnLabel(column.label, undefined) }]
+      return [
+        {
+          id: id.data,
+          label: withUnit(
+            columnLabel(column.label, undefined),
+            units.get(id.data),
+          ),
+        },
+      ]
     })
 
     const rows = Array.isArray(grid.rows)

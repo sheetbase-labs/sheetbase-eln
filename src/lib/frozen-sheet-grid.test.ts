@@ -101,3 +101,46 @@ describe('formatFrozenCell', () => {
     expect(formatFrozenCell(150)).toBe('150')
   })
 })
+
+describe('the unit of a column in a frozen sheet', () => {
+  const unitField = {
+    fieldId: 'f1',
+    label: 'Titre',
+    quantity: { kind: 'quantity', dimension: 'IU/mL', storageUnit: 'IU/mL' },
+  }
+
+  it('is in the column name for a sheet frozen with only its own columns', () => {
+    const grid = frozenSheetGridFromEvidence({
+      instanceState: {
+        localFields: [unitField, { fieldId: 'f2', label: 'Group' }],
+        localValues: { r1: { f1: '1.0', f2: 'a' } },
+        presentation: {},
+      },
+    })
+
+    expect(grid.columns.map((column) => column.label)).toEqual([
+      'Titre (IU/mL)',
+      'Group',
+    ])
+    expect(grid.rows).toEqual([['1.0', 'a']])
+  })
+
+  it('is in the column name for a composed grid, calculated columns included', () => {
+    const grid = frozenSheetGridFromEvidence({
+      instanceState: { localFields: [unitField] },
+      composedGrid: {
+        columns: [
+          { id: 'f1', label: 'Titre' },
+          { id: 'c1', label: 'Doubled' },
+        ],
+        fields: [unitField, { ...unitField, fieldId: 'c1', label: 'Doubled' }],
+        rows: [['1.0', 2]],
+      },
+    })
+
+    expect(grid.columns.map((column) => column.label)).toEqual([
+      'Titre (IU/mL)',
+      'Doubled (IU/mL)',
+    ])
+  })
+})

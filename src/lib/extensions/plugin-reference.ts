@@ -54,9 +54,8 @@ function pointRows(): string[] {
   return EXTENSION_SWITCH_POINTS.map((point) => {
     const { required, properties } = points[point].items
 
-    const optional = Object.keys(properties).filter(
-      (key) => !required.includes(key),
-    )
+    const needed = new Set(required)
+    const optional = Object.keys(properties).filter((key) => !needed.has(key))
 
     return `| ${code(point)} | ${cell(POINT_SUMMARIES[point])} | ${cell(code(POINT_FUNCTIONS[point]))} | ${required.map(code).join(', ')} | ${optional.map(code).join(', ')} |`
   })

@@ -297,7 +297,13 @@ function Plugins() {
                 variant="secondary"
                 icon="download"
                 nativeButton={false}
-                render={<a href="/api/plugins/kit" download />}
+                render={
+                  <a
+                    href="/api/plugins/kit"
+                    download
+                    aria-label={t('plugins.admin.kit')}
+                  />
+                }
               >
                 {t('plugins.admin.kit')}
               </Button>

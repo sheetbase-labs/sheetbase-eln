@@ -19,6 +19,7 @@ import type { CommentActions } from './comment-actions'
 import { useCommentThreads } from './comment-threads'
 import { CommentComposer } from './comment-composer'
 import { CommentThread } from './comment-thread'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export type CommentPanelProps = (
   | {
@@ -207,19 +208,17 @@ function CommentPanelHeader({
   if (quiet) return null
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
-        <Badge variant={openCount > 0 ? 'chg' : 'kind'}>
-          {threads} {threads === 1 ? 'thread' : 'threads'}
-        </Badge>
-        <span className="text-xs text-fg-muted">
-          {t('notebook.commentPanel.openResolved', {
-            openCount,
-            resolvedCount: threads - openCount,
-          })}
-        </span>
-      </div>
-    </header>
+    <SectionHeading as="h3" level="small" className="flex items-center gap-2">
+      <Badge variant={openCount > 0 ? 'chg' : 'kind'}>
+        {threads} {threads === 1 ? 'thread' : 'threads'}
+      </Badge>
+      <span className="text-caption font-normal text-fg-muted">
+        {t('notebook.commentPanel.openResolved', {
+          openCount,
+          resolvedCount: threads - openCount,
+        })}
+      </span>
+    </SectionHeading>
   )
 }
 
@@ -252,7 +251,7 @@ function CommentPanelThreads({
 }) {
   if (loading) {
     return (
-      <p className="text-xs text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {t('notebook.commentPanel.loadingComments')}
       </p>
     )

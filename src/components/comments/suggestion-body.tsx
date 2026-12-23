@@ -10,10 +10,10 @@ export function SuggestionBody({ body }: { body: string }) {
 
   return (
     <span className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-fg-muted">
+      <span className="text-caption font-medium text-fg-muted">
         {t('projects.reviewRoom.suggestion.title')}
       </span>
-      <span className="block rounded-md bg-surface-muted px-2 py-1.5 text-sm leading-6">
+      <span className="block rounded-md bg-surface-muted px-2 py-1.5 text-prose leading-6">
         <del className="block text-fg-muted line-through decoration-fg-muted/60">
           {suggestion.quote}
         </del>

@@ -7,6 +7,7 @@ import type { MentionCandidate } from '#/lib/mentions'
 import { Person } from '#/components/ui/person'
 import { cn } from '#/lib/utils'
 import { useAnchoredPlacement } from '#/lib/use-anchored-placement'
+import { Card } from '#/components/ui/card'
 
 export function MentionTextarea({
   value,
@@ -114,13 +115,15 @@ export function MentionTextarea({
       />
       {open && typeof document !== 'undefined'
         ? createPortal(
-            <ul
-              ref={listRef}
+            <Card
+              render={<ul ref={listRef} />}
+              tone="plain"
+              padding="none"
               id={listId}
               role="listbox"
               aria-label={t('notebook.mentionTextarea.ariaLabel')}
               className={cn(
-                'z-[100] w-64 max-w-[calc(100vw-16px)] animate-dialog-in overflow-auto overscroll-contain rounded-lg border bg-popover p-1 shadow-overlay',
+                'z-[100] w-64 max-w-[calc(100vw-16px)] animate-dialog-in overflow-auto overscroll-contain bg-popover p-1 shadow-overlay',
               )}
               style={placement.style}
             >
@@ -130,7 +133,7 @@ export function MentionTextarea({
                   role="option"
                   aria-selected={position === index}
                   className={cn(
-                    'cursor-pointer rounded px-2 py-1 text-xs',
+                    'cursor-pointer rounded px-2 py-1 text-caption',
                     position === index && 'bg-surface-muted',
                   )}
 
@@ -142,7 +145,7 @@ export function MentionTextarea({
                   <Person userId={candidate.userId} name={candidate.name} />
                 </li>
               ))}
-            </ul>,
+            </Card>,
             document.body,
           )
         : null}

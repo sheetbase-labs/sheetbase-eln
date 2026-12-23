@@ -20,10 +20,21 @@ export interface LakeFileEntry {
 export interface LakeCommit {
   schema: string
   tableName: string
+
+  // The folder under `main/` the table's files live in. A table keeps the
+  // folder it was made with when it is later renamed, so files never move.
+  dir?: string
   columns: LakeColumn[]
   files: LakeFileEntry[]
   author: string
   message: string
+
+  // Free text a reader sees with COMMENT ON: one for the table, one per column.
+  comment?: string
+  columnComments?: Array<string | null>
+
+  // JSON saved with the snapshot (who saved the version, and when).
+  extraInfo?: string
 }
 
 export interface LakeCommitResult {
@@ -43,12 +54,107 @@ const ident = (name: string): string => {
   return `"${name}"`
 }
 
+export const aliasSql = (target: string): string =>
+  `SELECT * FROM "main".${ident(target)}`
+
 export function lakeFileKey(
   workspaceId: string,
   tableName: string,
   file: string,
 ): string {
   return `lake/${workspaceId}/main/${tableName}/${file}`
+}
+
+type Q = <T extends QueryResultRow = QueryResultRow>(
+  text: string,
+  values?: unknown[],
+) => Promise<{ rows: T[] }>
+
+// Table and column comments are DuckLake tags with the key `comment`. Writing
+// the same text again is a no-op; a changed comment ends the old tag.
+async function writeComments(
+  q: Q,
+  s: string,
+  input: {
+    tableId: number
+    snapshot: number
+    columns: LakeColumn[]
+    comment: string | undefined
+    columnComments: Array<string | null> | undefined
+    fresh: boolean
+  },
+): Promise<boolean> {
+  const { tableId, snapshot, columns, fresh } = input
+  let changed = false
+
+  const current = fresh
+    ? []
+    : (
+        await q<{ value: string }>(
+          `SELECT value FROM ${s}.ducklake_tag
+            WHERE object_id = $1 AND key = 'comment' AND end_snapshot IS NULL`,
+          [tableId],
+        )
+      ).rows
+
+  if ((current.at(0)?.value ?? undefined) !== input.comment) {
+    if (current.length > 0) {
+      await q(
+        `UPDATE ${s}.ducklake_tag SET end_snapshot = $1
+          WHERE object_id = $2 AND key = 'comment' AND end_snapshot IS NULL`,
+        [snapshot, tableId],
+      )
+    }
+
+    if (input.comment) {
+      await q(
+        `INSERT INTO ${s}.ducklake_tag (object_id, begin_snapshot, end_snapshot, key, value)
+         VALUES ($1, $2, NULL, 'comment', $3)`,
+        [tableId, snapshot, input.comment],
+      )
+    }
+
+    changed = true
+  }
+
+  const currentColumns = new Map(
+    fresh
+      ? []
+      : (
+          await q<{ column_id: string; value: string }>(
+            `SELECT column_id, value FROM ${s}.ducklake_column_tag
+              WHERE table_id = $1 AND key = 'comment' AND end_snapshot IS NULL`,
+            [tableId],
+          )
+        ).rows.map((r) => [Number(r.column_id), r.value]),
+  )
+
+  for (const [i] of columns.entries()) {
+    const columnId = i + 1
+    const wanted = input.columnComments?.[i] ?? undefined
+
+    if (currentColumns.get(columnId) === wanted) continue
+
+    if (currentColumns.has(columnId)) {
+      await q(
+        `UPDATE ${s}.ducklake_column_tag SET end_snapshot = $1
+          WHERE table_id = $2 AND column_id = $3 AND key = 'comment' AND end_snapshot IS NULL`,
+        [snapshot, tableId, columnId],
+      )
+    }
+
+    if (wanted) {
+      await q(
+        `INSERT INTO ${s}.ducklake_column_tag (table_id, column_id, begin_snapshot, end_snapshot, key, value)
+         VALUES ($1, $2, $3, NULL, 'comment', $4)`,
+        [tableId, columnId, snapshot, wanted],
+      )
+    }
+
+    changed = true
+  }
+
+  return changed
 }
 
 export async function commitLakeTable(
@@ -180,7 +286,12 @@ export async function commitLakeTable(
         `INSERT INTO ${s}.ducklake_table
            (table_id, table_uuid, begin_snapshot, end_snapshot, schema_id, table_name, path, path_is_relative)
          VALUES ($1, gen_random_uuid(), $2, NULL, 0, $3, $4, true)`,
-        [tableId, snapshot, commit.tableName, `${commit.tableName}/`],
+        [
+          tableId,
+          snapshot,
+          commit.tableName,
+          `${commit.dir ?? commit.tableName}/`,
+        ],
       )
 
       for (const [i, column] of commit.columns.entries()) {
@@ -310,6 +421,19 @@ export async function commitLakeTable(
       )
     }
 
+    const commentsChanged = await writeComments(q, s, {
+      tableId,
+      snapshot,
+      columns: commit.columns,
+      comment: commit.comment,
+      columnComments: commit.columnComments,
+      fresh: !existing || !columnsUnchanged,
+    })
+
+    if (commentsChanged && existing && columnsUnchanged) {
+      changes.push(`altered_table:${tableId}`)
+    }
+
     await q(
       `INSERT INTO ${s}.ducklake_snapshot
          (snapshot_id, snapshot_time, schema_version, next_catalog_id, next_file_id)
@@ -319,14 +443,208 @@ export async function commitLakeTable(
     await q(
       `INSERT INTO ${s}.ducklake_snapshot_changes
          (snapshot_id, changes_made, author, commit_message, commit_extra_info)
-       VALUES ($1, $2, $3, $4, NULL)`,
-      [snapshot, changes.join(','), commit.author, commit.message],
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        snapshot,
+        changes.join(','),
+        commit.author,
+        commit.message,
+        commit.extraInfo ?? null,
+      ],
     )
     await q('COMMIT')
 
     return { snapshotId: snapshot, tableId, created, rowCount, byteSize }
   } catch (error) {
     await q('ROLLBACK').catch(() => undefined)
+    throw error
+  }
+}
+
+// A table takes a new name. Its files stay where they are (the table keeps its
+// folder). Names it had before stay readable as views (see createAliasViews),
+// so queries and logins that already use them keep working.
+export async function renameLakeTable(
+  conn: LakeQueryable,
+  schema: string,
+  input: { from: string; to: string; aliases: string[] },
+): Promise<void> {
+  const s = ident(schema)
+  const { from, to } = input
+  ident(to)
+
+  await conn.query('BEGIN')
+
+  try {
+    await conn.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 1))`, [
+      schema,
+    ])
+
+    const found = (
+      await conn.query<{ table_id: string }>(
+        `SELECT table_id FROM ${s}.ducklake_table
+          WHERE schema_id = 0 AND table_name = $1 AND end_snapshot IS NULL`,
+        [from],
+      )
+    ).rows.at(0)
+
+    if (!found) {
+      await conn.query('COMMIT')
+
+      return
+    }
+
+    const last = (
+      await conn.query<{
+        snapshot_id: string
+        schema_version: string
+        next_catalog_id: string
+        next_file_id: string
+      }>(
+        `SELECT snapshot_id, schema_version, next_catalog_id, next_file_id
+           FROM ${s}.ducklake_snapshot ORDER BY snapshot_id DESC LIMIT 1`,
+      )
+    ).rows.at(0)
+
+    if (!last) throw new Error('the lake catalogue has no first snapshot')
+    const snapshot = Number(last.snapshot_id) + 1
+    const tableId = Number(found.table_id)
+    const schemaVersion = Number(last.schema_version) + 1
+    let nextCatalog = Number(last.next_catalog_id)
+
+    await conn.query(
+      `UPDATE ${s}.ducklake_table SET end_snapshot = $1 WHERE table_id = $2 AND end_snapshot IS NULL`,
+      [snapshot, tableId],
+    )
+    await conn.query(
+      `INSERT INTO ${s}.ducklake_table
+         (table_id, table_uuid, begin_snapshot, end_snapshot, schema_id, table_name, path, path_is_relative)
+       SELECT table_id, table_uuid, $1, NULL, schema_id, $2, path, path_is_relative
+         FROM ${s}.ducklake_table WHERE table_id = $3 AND end_snapshot = $1`,
+      [snapshot, to, tableId],
+    )
+    await conn.query(
+      `INSERT INTO ${s}.ducklake_schema_versions (begin_snapshot, schema_version, table_id)
+       VALUES ($1, $2, $3)`,
+      [snapshot, schemaVersion, tableId],
+    )
+
+    // Views made for earlier names are pointed at the new one.
+    const repoint = (
+      await conn.query<{ view_name: string }>(
+        `UPDATE ${s}.ducklake_view SET end_snapshot = $1
+          WHERE end_snapshot IS NULL AND schema_id = 0 AND view_name = ANY($2)
+          RETURNING view_name`,
+        [snapshot, input.aliases],
+      )
+    ).rows
+
+    const changes = [`altered_table:${tableId}`]
+
+    for (const { view_name: name } of repoint) {
+      await conn.query(
+        `INSERT INTO ${s}.ducklake_view
+           (view_id, view_uuid, begin_snapshot, end_snapshot, schema_id, view_name, dialect, sql, column_aliases)
+         VALUES ($1, gen_random_uuid(), $2, NULL, 0, $3, 'duckdb', $4, '')`,
+        [nextCatalog++, snapshot, name, aliasSql(to)],
+      )
+    }
+
+    await conn.query(
+      `INSERT INTO ${s}.ducklake_snapshot VALUES ($1, now(), $2, $3, $4)`,
+      [snapshot, schemaVersion, nextCatalog, last.next_file_id],
+    )
+    await conn.query(
+      `INSERT INTO ${s}.ducklake_snapshot_changes VALUES ($1, $2, 'Sheetbase', $3, NULL)`,
+      [snapshot, changes.join(','), `Renamed ${from} to ${to}`],
+    )
+    await conn.query('COMMIT')
+  } catch (error) {
+    await conn.query('ROLLBACK').catch(() => undefined)
+    throw error
+  }
+}
+
+// Makes `names` readable as views of `target`, skipping any that already is.
+export async function createAliasViews(
+  conn: LakeQueryable,
+  schema: string,
+  target: string,
+  names: string[],
+): Promise<void> {
+  const s = ident(schema)
+
+  for (const name of names) ident(name)
+  await conn.query('BEGIN')
+
+  try {
+    await conn.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 1))`, [
+      schema,
+    ])
+
+    const taken = (
+      await conn.query<{ n: string }>(
+        `SELECT table_name AS n FROM ${s}.ducklake_table
+          WHERE schema_id = 0 AND end_snapshot IS NULL AND table_name = ANY($1)
+         UNION
+         SELECT view_name FROM ${s}.ducklake_view
+          WHERE schema_id = 0 AND end_snapshot IS NULL AND view_name = ANY($1)`,
+        [names],
+      )
+    ).rows.map((r) => r.n)
+
+    const fresh = names.filter((n) => !taken.includes(n))
+
+    if (fresh.length === 0) {
+      await conn.query('COMMIT')
+
+      return
+    }
+
+    const last = (
+      await conn.query<{
+        snapshot_id: string
+        schema_version: string
+        next_catalog_id: string
+        next_file_id: string
+      }>(
+        `SELECT snapshot_id, schema_version, next_catalog_id, next_file_id
+           FROM ${s}.ducklake_snapshot ORDER BY snapshot_id DESC LIMIT 1`,
+      )
+    ).rows.at(0)
+
+    if (!last) throw new Error('the lake catalogue has no first snapshot')
+    const snapshot = Number(last.snapshot_id) + 1
+    const schemaVersion = Number(last.schema_version) + 1
+    let nextCatalog = Number(last.next_catalog_id)
+    const changes: string[] = []
+
+    for (const name of fresh) {
+      await conn.query(
+        `INSERT INTO ${s}.ducklake_view
+           (view_id, view_uuid, begin_snapshot, end_snapshot, schema_id, view_name, dialect, sql, column_aliases)
+         VALUES ($1, gen_random_uuid(), $2, NULL, 0, $3, 'duckdb', $4, '')`,
+        [nextCatalog++, snapshot, name, aliasSql(target)],
+      )
+      changes.push(`created_view:"main"."${name}"`)
+    }
+
+    await conn.query(
+      `INSERT INTO ${s}.ducklake_schema_versions (begin_snapshot, schema_version, table_id)
+       VALUES ($1, $2, NULL)`,
+      [snapshot, schemaVersion],
+    )
+    await conn.query(
+      `INSERT INTO ${s}.ducklake_snapshot VALUES ($1, now(), $2, $3, $4)`,
+      [snapshot, schemaVersion, nextCatalog, last.next_file_id],
+    )
+    await conn.query(
+      `INSERT INTO ${s}.ducklake_snapshot_changes VALUES ($1, $2, 'Sheetbase', $3, NULL)`,
+      [snapshot, changes.join(','), `Old names of ${target} kept as views`],
+    )
+    await conn.query('COMMIT')
+  } catch (error) {
+    await conn.query('ROLLBACK').catch(() => undefined)
     throw error
   }
 }
@@ -393,6 +711,11 @@ export async function dropLakeTable(
     await conn.query(
       `DELETE FROM ${s}.ducklake_table_column_stats WHERE table_id = $1`,
       [tableId],
+    )
+    await conn.query(
+      `UPDATE ${s}.ducklake_view SET end_snapshot = $1
+        WHERE end_snapshot IS NULL AND schema_id = 0 AND sql = $2`,
+      [snapshot, aliasSql(tableName)],
     )
     const schemaVersion = Number(last.schema_version) + 1
     await conn.query(

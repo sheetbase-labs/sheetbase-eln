@@ -226,14 +226,14 @@ describe('a pass', () => {
       file_size_bytes: string
       table_name: string
     }>(
-      `SELECT f.path, f.file_size_bytes, t.table_name
+      `SELECT f.path, f.file_size_bytes, t.path AS table_name
          FROM ${schema}.ducklake_data_file f JOIN ${schema}.ducklake_table t ON t.table_id=f.table_id
         WHERE f.end_snapshot IS NULL`,
     )
     expect(files.rows.length).toBeGreaterThan(0)
     for (const f of files.rows) {
       const stored = storage.objects.get(
-        `lake/${WS}/main/${f.table_name}/${f.path}`,
+        `lake/${WS}/main/${f.table_name}${f.path}`,
       )
       expect(stored?.length).toBe(Number(f.file_size_bytes))
       expect(Buffer.from(stored!.subarray(0, 4)).toString()).toBe('PAR1')
@@ -310,6 +310,227 @@ describe('a pass', () => {
       workspaceId: WS,
       exporterUserId: OWNER,
     })
+  })
+})
+
+describe('readable, live and Iceberg tables', () => {
+  const schema = `lake_${WS.replaceAll('-', '')}`
+
+  const run = () =>
+    refreshWorkspaceLake(lakeDeps, { workspaceId: WS, exporterUserId: OWNER })
+
+  it('names a dataset after what it is, with a live copy beside it', async () => {
+    const names = (
+      await migrator.query<{ table_name: string; source_kind: string }>(
+        `SELECT table_name, source_kind FROM api.lake_tables WHERE workspace_id=$1 AND source_kind LIKE 'dataset%' ORDER BY 1`,
+        [WS],
+      )
+    ).rows
+
+    expect(names).toEqual([
+      { table_name: 'lake_dataset', source_kind: 'dataset' },
+      { table_name: 'lake_dataset_live', source_kind: 'dataset_live' },
+    ])
+  })
+
+  it('keeps unsaved work out of the saved versions', async () => {
+    const saved = await migrator.query<{ row_count: string }>(
+      `SELECT row_count FROM api.lake_tables WHERE workspace_id=$1 AND table_name='lake_dataset'`,
+      [WS],
+    )
+
+    const row = (
+      await migrator.query<{ id: string }>(
+        `INSERT INTO api.dataset_rows(dataset_id,workspace_id) VALUES($1,$2) RETURNING id`,
+        [datasetId, WS],
+      )
+    ).rows[0].id
+
+    await migrator.query(
+      `INSERT INTO api.dataset_row_values(row_id,field_id,integer_value) VALUES($1,$2,42)`,
+      [row, fieldId],
+    )
+    await migrator.query(
+      `UPDATE api.datasets SET revision = revision + 1 WHERE id=$1`,
+      [datasetId],
+    )
+    await run()
+
+    const after = await migrator.query<{
+      table_name: string
+      row_count: string
+    }>(
+      `SELECT table_name, row_count FROM api.lake_tables WHERE workspace_id=$1 AND source_kind LIKE 'dataset%'`,
+      [WS],
+    )
+
+    const by = new Map(after.rows.map((r) => [r.table_name, r.row_count]))
+    expect(by.get('lake_dataset')).toBe(saved.rows[0].row_count)
+    expect(Number(by.get('lake_dataset_live'))).toBe(
+      Number(saved.rows[0].row_count) + 1,
+    )
+
+    const comments = await migrator.query<{ value: string }>(
+      `SELECT g.value FROM ${schema}.ducklake_tag g JOIN ${schema}.ducklake_table t ON t.table_id=g.object_id
+        WHERE t.table_name='lake_dataset_live' AND t.end_snapshot IS NULL AND g.end_snapshot IS NULL AND g.key='comment'`,
+    )
+    expect(comments.rows[0].value).toMatch(/LIVE working copy/)
+  })
+
+  it('names the person who saved each version', async () => {
+    const authors = await migrator.query<{ author: string; message: string }>(
+      `SELECT c.author, c.commit_message AS message FROM ${schema}.ducklake_snapshot_changes c
+        WHERE c.commit_message LIKE 'Saved version%'`,
+    )
+    expect(authors.rows.length).toBeGreaterThan(0)
+    expect(new Set(authors.rows.map((a) => a.author))).toEqual(
+      new Set(['Olive Owner']),
+    )
+  })
+
+  it('renames a table without losing the old name', async () => {
+    const before = (
+      await migrator.query<{ storage_dir: string }>(
+        `SELECT storage_dir FROM api.lake_tables WHERE workspace_id=$1 AND table_name='lake_dataset'`,
+        [WS],
+      )
+    ).rows[0].storage_dir
+
+    await migrator.query(
+      `UPDATE api.datasets SET name='Lake measurements', revision = revision + 1 WHERE id=$1`,
+      [datasetId],
+    )
+    await run()
+
+    const moved = (
+      await migrator.query<{
+        table_name: string
+        aliases: string[]
+        storage_dir: string
+        status: string
+      }>(
+        `SELECT table_name, aliases, storage_dir, status FROM api.lake_tables WHERE workspace_id=$1 AND source_kind='dataset'`,
+        [WS],
+      )
+    ).rows[0]
+
+    expect(moved).toMatchObject({
+      table_name: 'lake_measurements',
+      aliases: ['lake_dataset'],
+      storage_dir: before,
+      status: 'ready',
+    })
+
+    const views = await migrator.query<{ view_name: string; sql: string }>(
+      `SELECT view_name, sql FROM ${schema}.ducklake_view WHERE end_snapshot IS NULL`,
+    )
+    expect(views.rows).toContainEqual({
+      view_name: 'lake_dataset',
+      sql: 'SELECT * FROM "main"."lake_measurements"',
+    })
+  })
+
+  it('writes Iceberg metadata that says who saved what', async () => {
+    const row = (
+      await migrator.query<{ iceberg_metadata: string; storage_dir: string }>(
+        `SELECT iceberg_metadata, storage_dir FROM api.lake_tables WHERE workspace_id=$1 AND table_name='lake_measurements'`,
+        [WS],
+      )
+    ).rows[0]
+
+    const key = `lake/${WS}/iceberg/${row.storage_dir}/metadata/${row.iceberg_metadata}`
+
+    const metadata = JSON.parse(
+      Buffer.from(storage.objects.get(key)!).toString('utf8'),
+    )
+
+    expect(metadata['format-version']).toBe(2)
+    expect(metadata.snapshots.length).toBeGreaterThan(0)
+    expect(metadata.snapshots[0].summary['sheetbase.author']).toBe(
+      'Olive Owner',
+    )
+    expect(
+      metadata.schemas[0].fields.map((f: { name: string }) => f.name),
+    ).toContain('value')
+
+    const list = storage.objects.get(
+      key.replace(
+        row.iceberg_metadata,
+        metadata['snapshots'][0]['manifest-list'].split('/').pop(),
+      ),
+    )
+    expect(Buffer.from(list!.subarray(0, 4))).toEqual(
+      Buffer.from([0x4f, 0x62, 0x6a, 0x01]),
+    )
+  })
+
+  it('serves the tables to an Iceberg reader that holds a lake login', async () => {
+    const { handleIcebergCatalogue } =
+      await import('../../src/lib/lake/iceberg-catalogue.server')
+
+    const owner = await as(OWNER)
+
+    const login = (
+      await owner.query<{ secret: string }>(
+        `SELECT * FROM api.create_lake_credential($1,'iceberg')`,
+        [WS],
+      )
+    ).rows[0]
+
+    const deps = {
+      tokenWorkspace: async (hash: string) => {
+        const w = await migrator.query<{ w: string }>(
+          `SELECT internal.lake_token_workspace($1) w`,
+          [hash],
+        )
+
+        return w.rows[0].w
+      },
+      storage,
+      baseUrl: 'http://localhost:3000',
+      tables: async (ws: string) =>
+        (
+          await migrator.query(
+            `SELECT table_name, dir, metadata, aliases FROM internal.lake_iceberg_tables($1)`,
+            [ws],
+          )
+        ).rows,
+    }
+
+    const call = (path: string, init: RequestInit = {}) =>
+      handleIcebergCatalogue(
+        new Request(`http://x/${path}`, {
+          ...init,
+          headers: { authorization: `Bearer ${login.secret}` },
+        }),
+        WS,
+        path,
+        deps,
+      )
+
+    const list = await (await call('v1/namespaces/main/tables')).json()
+    expect(list.identifiers.map((i: { name: string }) => i.name)).toContain(
+      'lake_measurements',
+    )
+
+    // The name it had before the rename still finds it.
+    const loaded = await call('v1/namespaces/main/tables/lake_dataset')
+    expect(loaded.status).toBe(200)
+    expect((await loaded.json())['metadata-location']).toMatch(
+      /\/iceberg\/.+\.metadata\.json$/,
+    )
+
+    expect(
+      (await call('v1/namespaces/main/tables', { method: 'POST' })).status,
+    ).toBe(405)
+
+    const noLogin = await handleIcebergCatalogue(
+      new Request('http://x/v1/namespaces'),
+      WS,
+      'v1/namespaces',
+      deps,
+    )
+    expect(noLogin.status).toBe(401)
   })
 })
 

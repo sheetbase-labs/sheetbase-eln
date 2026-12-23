@@ -4,8 +4,15 @@ import { z } from 'zod'
 
 import { logger } from '../logger'
 import type { ObjectStorage } from '../file-storage/types'
-import { commitLakeTable, dropLakeTable, lakeFileKey } from './ducklake'
+import {
+  commitLakeTable,
+  createAliasViews,
+  dropLakeTable,
+  lakeFileKey,
+  renameLakeTable,
+} from './ducklake'
 import type { LakeFileEntry } from './ducklake'
+import { writeIcebergMetadata } from './lake-iceberg.server'
 import { LAKE_FILE_ROWS, writeLakeParquet } from './lake-parquet'
 import type { LakeColumn, LakeType } from './lake-parquet'
 
@@ -35,25 +42,54 @@ export const LAKE_MAX_ROWS = 2_000_000
 const VERSIONS_PER_PASS = 25
 const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024
 
+// Bump when what a table holds changes shape (new columns, new comments), so
+// tables written the old way are written again.
+export const LAKE_FORMAT = 2
+
+interface LakeLabel {
+  key: string
+  label: string
+  unit: string | null
+  description?: string | null
+}
+
+interface LakeVersion {
+  id: string
+  label: string
+  columns: LakeColumn[]
+  labels: LakeLabel[]
+  rows: () => Promise<unknown[][]>
+  createdAt: string
+
+  // Who saved it. Names are looked up once the rows are read.
+  userId: string | null
+  credentialId: string | null
+  author: string
+}
+
 interface LakeSource {
-  kind: 'model_view' | 'dataset'
+  kind: 'model_view' | 'dataset' | 'dataset_live'
 
   key: string
   label: string
-  tableName: string
+
+  // The readable name, and what is added to it for a second kind of table of
+  // the same thing (`_live`). `code` tells two same-named things apart.
+  baseName: string
+  suffix: string
+  code: string
 
   fingerprint: string
   columns: LakeColumn[]
-  labels: Array<{ key: string; label: string; unit: string | null }>
+  labels: LakeLabel[]
+  comment: string
+
+  // The commit message of a plain refresh.
+  message: string
 
   rows: () => Promise<unknown[][]>
 
-  versions?: Array<{
-    id: string
-    label: string
-    columns: LakeColumn[]
-    rows: () => Promise<unknown[][]>
-  }>
+  versions?: LakeVersion[]
 }
 
 interface LakeTableRow extends QueryResultRow {
@@ -65,11 +101,16 @@ interface LakeTableRow extends QueryResultRow {
   source_fingerprint: string | null
   snapshots: Array<{ versionId: string; label: string; snapshotId: number }>
   columns: unknown
+  format: number
+  storage_dir: string | null
+  aliases: string[]
+  iceberg_metadata: string | null
+  ducklake_table_id: string | null
 }
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
 
-export function lakeName(raw: string, fallback: string): string {
+export function lakeName(raw: string, fallback: string, max = 60): string {
   const cleaned = raw
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, '_')
@@ -77,7 +118,13 @@ export function lakeName(raw: string, fallback: string): string {
 
   const named = /^[a-z]/.test(cleaned) ? cleaned : `${fallback}_${cleaned}`
 
-  return named.slice(0, 60) || fallback
+  // A long name is cut between words, not through one.
+  const cut =
+    named.length <= max
+      ? named
+      : named.slice(0, max).replace(/_[^_]*$/, '') || named.slice(0, max)
+
+  return cut.replace(/_+$/, '') || fallback
 }
 
 function postgresType(typeName: string): LakeType {
@@ -178,7 +225,12 @@ async function asExporter<T>(
 interface ViewInfo {
   view_name: string
   model_name: string
-  columns: Array<{ name: string; type: string }>
+  columns: Array<{
+    name: string
+    type: string
+    label: string | null
+    unit: string | null
+  }>
 }
 
 async function discoverViews(
@@ -195,8 +247,27 @@ async function discoverViews(
 
   const out: ViewInfo[] = []
 
+  // The labels and units the lab gave each field travel with the column.
+  const meaning = new Map(
+    (
+      await conn.query<{
+        view_name: string
+        column_name: string
+        label: string | null
+        unit: string | null
+      }>(
+        `SELECT v.view_name, c.column_name, c.label, c.unit
+           FROM internal.reporting_columns c
+           JOIN internal.reporting_views v
+             ON v.workspace_id = c.workspace_id AND v.model_key = c.model_key
+          WHERE c.workspace_id = $1`,
+        [workspaceId],
+      )
+    ).rows.map((r) => [`${r.view_name}.${r.column_name}`, r]),
+  )
+
   for (const view of views) {
-    const columns = (
+    const found = (
       await conn.query<{ name: string; type: string }>(
         `SELECT a.attname AS name, format_type(a.atttypid, NULL) AS type
            FROM pg_catalog.pg_attribute a
@@ -207,11 +278,34 @@ async function discoverViews(
       )
     ).rows
 
+    const columns = found.map((c) => ({
+      ...c,
+      label: meaning.get(`${view.view_name}.${c.name}`)?.label ?? null,
+      unit: meaning.get(`${view.view_name}.${c.name}`)?.unit ?? null,
+    }))
+
     if (columns.length > 0) out.push({ ...view, columns })
   }
 
   return out
 }
+
+const BUILT_IN_LABELS = new Map([
+  ['id', 'Record id'],
+  ['display_id', 'Record number'],
+  ['title', 'Title'],
+  ['project_key', 'Project'],
+  ['status', 'Status'],
+  ['created_at', 'Created'],
+  ['updated_at', 'Last changed'],
+])
+
+const BUILT_IN_NOTES = new Map([
+  ['id', 'Stable internal id (uuid); use display_id to read it.'],
+  ['display_id', 'The number people use for the record, such as SAM-0007.'],
+  ['project_key', 'The project the record belongs to.'],
+  ['status', 'Where the record is in its workflow.'],
+])
 
 async function modelViewSources(
   conn: LakeConnection,
@@ -250,12 +344,21 @@ async function modelViewSources(
       kind: 'model_view',
       key: base,
       label: view.model_name,
-      tableName: lakeName(base, 'model'),
+      baseName: lakeName(base, 'model'),
+      suffix: '',
+      code: lakeName(base, 'model'),
+      message: `Refresh ${view.model_name}`,
+      comment: `Current ${view.model_name} records, as the app shows them to the person who switched open tables on. Rewritten when the records change; it keeps no history.`,
       fingerprint: sha(
-        `${stamp.n}|${stamp.m}|${columns.map((c) => `${c.name}:${c.type}`).join(',')}`,
+        `${LAKE_FORMAT}|${stamp.n}|${stamp.m}|${columns.map((c) => `${c.name}:${c.type}:${c.label}:${c.unit}`).join(',')}`,
       ),
       columns: lakeColumns,
-      labels: columns.map((c) => ({ key: c.name, label: c.name, unit: null })),
+      labels: columns.map((c) => ({
+        key: c.name,
+        label: c.label ?? BUILT_IN_LABELS.get(c.name) ?? c.name,
+        unit: c.unit,
+        description: BUILT_IN_NOTES.get(c.name) ?? null,
+      })),
       rows: async () => {
         const result = await conn.query<QueryResultRow>(
           `SELECT ${select} FROM data."${view.view_name}" LIMIT ${LAKE_MAX_ROWS + 1}`,
@@ -275,22 +378,271 @@ async function modelViewSources(
   return sources
 }
 
+interface DatasetWire {
+  id: string
+  name: string
+  display_id: string | null
+  revision: string
+  schema_version_id: string
+  lifecycle: string
+}
+
 interface DatasetVersionWire {
   id: string
   dataset_id: string
   label: string
   schema_version_id: string
+  created_at: string
+  created_by_user_id: string | null
+  created_by_credential_id: string | null
+}
+
+interface DatasetField {
+  field_id: string
+  key: string
+  label: string
+  description: string | null
+  logical_type: string
+  quantity: { storageUnit?: string } | null
   name: string
-  display_id: string | null
+}
+
+interface ApiRow {
+  rowId: string
+  revision: number | string
+  values: Record<string, LakeCellValue>
+}
+
+interface ApiPage {
+  rows: ApiRow[]
+  totalCount: number
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// One line a reader sees beside a column: the lab's own words for it, its unit
+// and its description.
+export function columnComment(label: LakeLabel): string {
+  return [
+    label.label,
+    label.unit ? `unit: ${label.unit}` : null,
+    label.description,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(' | ')
+}
+
+function columnComments(labels: LakeLabel[], columns: LakeColumn[]) {
+  return columns.map((c) => {
+    const found = labels.find((l) => l.key === c.name)
+
+    return found ? columnComment(found) : null
+  })
+}
+
+async function datasetFields(
+  conn: LakeConnection,
+  schemaVersionId: string,
+): Promise<DatasetField[]> {
+  const fields = (
+    await conn.query<Omit<DatasetField, 'name'>>(
+      `SELECT field_id, key, label, description, logical_type, quantity
+         FROM api.dataset_schema_version_fields
+        WHERE schema_version_id = $1 AND lifecycle = 'active'
+        ORDER BY display_order`,
+      [schemaVersionId],
+    )
+  ).rows
+
+  const used = new Set(['row_id', 'row_revision'])
+
+  return fields.map((f) => {
+    let name = lakeName(f.key, 'field')
+
+    while (used.has(name)) name = `${name}_`
+    used.add(name)
+
+    if (f.logical_type === 'reference') {
+      used.add(`${name}_display_id`)
+      used.add(`${name}_title`)
+    }
+
+    return { ...f, name }
+  })
+}
+
+// A link to a record keeps its id and gets two readable columns beside it: the
+// number people use for the record, and its title.
+function datasetColumns(fields: DatasetField[]) {
+  const columns: LakeColumn[] = [
+    { name: 'row_id', type: 'varchar' },
+    { name: 'row_revision', type: 'int64' },
+  ]
+
+  const labels: LakeLabel[] = [
+    {
+      key: 'row_id',
+      label: 'Row',
+      unit: null,
+      description: 'Stable id of the row; it stays the same across versions.',
+    },
+    {
+      key: 'row_revision',
+      label: 'Row revision',
+      unit: null,
+      description: 'Counts the changes made to this row.',
+    },
+  ]
+
+  for (const f of fields) {
+    columns.push({ name: f.name, type: datasetType(f.logical_type) })
+    labels.push({
+      key: f.name,
+      label: f.label,
+      unit: f.quantity?.storageUnit ?? null,
+      description:
+        f.logical_type === 'reference'
+          ? [f.description, 'Id of the linked record.']
+              .filter(Boolean)
+              .join(' ')
+          : f.description,
+    })
+
+    if (f.logical_type === 'reference') {
+      columns.push(
+        { name: `${f.name}_display_id`, type: 'varchar' },
+        { name: `${f.name}_title`, type: 'varchar' },
+      )
+      labels.push(
+        {
+          key: `${f.name}_display_id`,
+          label: `${f.label} (number)`,
+          unit: null,
+          description: 'The number people use for the linked record.',
+        },
+        {
+          key: `${f.name}_title`,
+          label: `${f.label} (title)`,
+          unit: null,
+          description: 'Title of the linked record.',
+        },
+      )
+    }
+  }
+
+  return { columns, labels }
+}
+
+async function linkedRecords(
+  conn: LakeConnection,
+  ids: string[],
+): Promise<Map<string, { identifier: string; title: string }>> {
+  const wanted = ids.filter((id) => UUID.test(id))
+
+  if (wanted.length === 0) return new Map()
+
+  const found = (
+    await conn.query<{ id: string; identifier: string; title: string }>(
+      `SELECT id, identifier, title FROM api.records WHERE id = ANY($1::uuid[])`,
+      [wanted],
+    )
+  ).rows
+
+  return new Map(found.map((r) => [r.id, r]))
+}
+
+const linkValue = z.union([z.string(), z.array(z.unknown())])
+
+function linkIds(value: LakeCellValue | undefined): string[] {
+  const parsed = linkValue.safeParse(value)
+
+  if (!parsed.success) return []
+
+  const single = z.string().safeParse(parsed.data)
+
+  if (single.success) return [single.data]
+
+  return z
+    .array(z.unknown())
+    .parse(parsed.data)
+    .flatMap((v) => {
+      const id = z.string().safeParse(v)
+
+      return id.success ? [id.data] : []
+    })
+}
+
+async function datasetRows(
+  conn: LakeConnection,
+  fields: DatasetField[],
+  fetchPage: (offset: number) => Promise<ApiPage>,
+  limitLabel: string,
+): Promise<unknown[][]> {
+  const out: unknown[][] = []
+  let offset = 0
+
+  for (;;) {
+    const page = await fetchPage(offset)
+
+    const links = await linkedRecords(
+      conn,
+      page.rows.flatMap((row) =>
+        fields
+          .filter((f) => f.logical_type === 'reference')
+          .flatMap((f) => linkIds(row.values[f.field_id])),
+      ),
+    )
+
+    for (const row of page.rows) {
+      out.push([
+        row.rowId,
+        row.revision,
+        ...fields.flatMap((f) => {
+          const value = row.values[f.field_id] ?? null
+          const base = cell(value)
+
+          if (f.logical_type !== 'reference') return [base]
+
+          const linked = linkIds(value).map((id) => links.get(id))
+
+          return [
+            base,
+            linked.length > 0
+              ? linked.map((r) => r?.identifier ?? '').join(', ')
+              : null,
+            linked.length > 0
+              ? linked.map((r) => r?.title ?? '').join(', ')
+              : null,
+          ]
+        }),
+      ])
+    }
+
+    offset += page.rows.length
+
+    if (offset >= page.totalCount || page.rows.length === 0) break
+
+    if (out.length > LAKE_MAX_ROWS) {
+      throw new Error(`${limitLabel} has more rows than one pass writes`)
+    }
+  }
+
+  return out
 }
 
 async function datasetSources(conn: LakeConnection): Promise<LakeSource[]> {
+  const datasets = (
+    await conn.query<DatasetWire>(
+      `SELECT id, name, display_id, revision::text AS revision, schema_version_id, lifecycle
+         FROM api.datasets ORDER BY created_at, id`,
+    )
+  ).rows
+
   const versions = (
     await conn.query<DatasetVersionWire>(
-      `SELECT v.id, v.dataset_id, v.label, v.schema_version_id, d.name, d.display_id
-         FROM api.dataset_versions v
-         JOIN api.datasets d ON d.id = v.dataset_id
-        ORDER BY d.created_at, v.created_at, v.id`,
+      `SELECT id, dataset_id, label, schema_version_id, created_at::text AS created_at,
+              created_by_user_id, created_by_credential_id
+         FROM api.dataset_versions ORDER BY created_at, id`,
     )
   ).rows
 
@@ -304,137 +656,155 @@ async function datasetSources(conn: LakeConnection): Promise<LakeSource[]> {
 
   const sources: LakeSource[] = []
 
-  for (const [datasetId, list] of byDataset) {
-    const head = list[0]
-    const latest = list[list.length - 1]
+  for (const dataset of datasets) {
+    const list = byDataset.get(dataset.id) ?? []
 
-    const fieldsFor = async (schemaVersionId: string) => {
-      const fields = (
-        await conn.query<{
-          field_id: string
-          key: string
-          label: string
-          logical_type: string
-          quantity: { storageUnit?: string } | null
-        }>(
-          `SELECT field_id, key, label, logical_type, quantity
-             FROM api.dataset_schema_version_fields
-            WHERE schema_version_id = $1 AND lifecycle = 'active'
-            ORDER BY display_order`,
-          [schemaVersionId],
-        )
-      ).rows
+    if (dataset.lifecycle !== 'active' && list.length === 0) continue
 
-      const used = new Set(['row_id', 'row_revision'])
+    const code = (dataset.display_id ?? dataset.id.slice(0, 8)).toLowerCase()
+    const baseName = lakeName(dataset.name, 'ds', 40)
+    const shown = dataset.display_id ?? 'dataset'
+    const fields = await datasetFields(conn, dataset.schema_version_id)
+    const head = datasetColumns(fields)
 
-      return fields.map((f) => {
-        let name = lakeName(f.key, 'field')
-
-        while (used.has(name)) name = `${name}_`
-        used.add(name)
-
-        return { ...f, name }
-      })
+    const common = {
+      key: dataset.id,
+      label: dataset.name,
+      baseName,
+      code: lakeName(code, 'ds'),
     }
 
-    const columnsOf = (fields: Awaited<ReturnType<typeof fieldsFor>>) => [
-      { name: 'row_id', type: 'varchar' as const },
-      { name: 'row_revision', type: 'int64' as const },
-      ...fields.map((f) => ({
-        name: f.name,
-        type: datasetType(f.logical_type),
-      })),
-    ]
+    if (list.length > 0) {
+      const latest = list[list.length - 1]
+      const latestFields = await datasetFields(conn, latest.schema_version_id)
+      const latestHead = datasetColumns(latestFields)
 
-    const rowsOf =
-      (version: DatasetVersionWire) => async (): Promise<unknown[][]> => {
-        const fields = await fieldsFor(version.schema_version_id)
-        const out: unknown[][] = []
-        let offset = 0
-
-        for (;;) {
-          const page = (
-            await conn.query<{
-              page: {
-                rows: Array<{
-                  rowId: string
-                  revision: number | string
-                  values: Record<string, LakeCellValue>
-                }>
-                totalCount: number
-              }
-            }>(`SELECT api.query_dataset_version_rows($1, 1000, $2) AS page`, [
-              version.id,
-              offset,
-            ])
-          ).rows[0].page
-
-          for (const row of page.rows) {
-            out.push([
-              row.rowId,
-              row.revision,
-              ...fields.map((f) => cell(row.values[f.field_id] ?? null)),
-            ])
-          }
-
-          offset += page.rows.length
-
-          if (offset >= page.totalCount || page.rows.length === 0) break
-
-          if (out.length > LAKE_MAX_ROWS) {
-            throw new Error(`${head.name} has more rows than one pass writes`)
-          }
-        }
-
-        return out
-      }
-
-    const fields = await fieldsFor(latest.schema_version_id)
-    const code = (head.display_id ?? datasetId.slice(0, 8)).toLowerCase()
-
-    const versionList = async () => {
-      const out: NonNullable<LakeSource['versions']> = []
+      const versionList: LakeVersion[] = []
 
       for (const v of list) {
-        out.push({
+        const vFields = await datasetFields(conn, v.schema_version_id)
+        const vHead = datasetColumns(vFields)
+
+        versionList.push({
           id: v.id,
           label: v.label,
-          rows: rowsOf(v),
-          columns: columnsOf(await fieldsFor(v.schema_version_id)),
+          columns: vHead.columns,
+          labels: vHead.labels,
+          createdAt: v.created_at,
+          userId: v.created_by_user_id,
+          credentialId: v.created_by_credential_id,
+          author: 'Sheetbase',
+          rows: () =>
+            datasetRows(
+              conn,
+              vFields,
+              async (offset) =>
+                (
+                  await conn.query<{ page: ApiPage }>(
+                    `SELECT api.query_dataset_version_rows($1, 1000, $2) AS page`,
+                    [v.id, offset],
+                  )
+                ).rows[0].page,
+              dataset.name,
+            ),
         })
       }
 
-      return out
+      sources.push({
+        ...common,
+        kind: 'dataset',
+        suffix: '',
+        fingerprint: sha(`${LAKE_FORMAT}|${list.map((v) => v.id).join(',')}`),
+        columns: latestHead.columns,
+        labels: latestHead.labels,
+        message: `Dataset ${shown}`,
+        comment: `Saved versions of the dataset "${dataset.name}" (${shown}). Each snapshot is one version a person saved, with its name, who saved it and when in the commit information; read an earlier one with AT (VERSION => n). Changes nobody has saved yet are not here: they are in the table of the same name ending _live.`,
+        rows: versionList[versionList.length - 1].rows,
+        versions: versionList,
+      })
     }
 
     sources.push({
-      kind: 'dataset',
-      key: datasetId,
-      label: head.name,
-      tableName: lakeName(code, 'ds'),
-      fingerprint: sha(list.map((v) => v.id).join(',')),
-      columns: columnsOf(fields),
-      labels: [
-        { key: 'row_id', label: 'Row', unit: null },
-        { key: 'row_revision', label: 'Row revision', unit: null },
-        ...fields.map((f) => ({
-          key: f.name,
-          label: f.label,
-          unit: f.quantity?.storageUnit ?? null,
-        })),
-      ],
-      rows: rowsOf(latest),
-      versions: await versionList(),
+      ...common,
+      kind: 'dataset_live',
+      suffix: '_live',
+      fingerprint: sha(
+        `${LAKE_FORMAT}|${dataset.revision}|${dataset.schema_version_id}`,
+      ),
+      columns: head.columns,
+      labels: head.labels,
+      message: `Live copy of ${shown} at change ${dataset.revision}`,
+      comment: `LIVE working copy of the dataset "${dataset.name}" (${shown}) as of change ${dataset.revision}. It includes changes nobody has saved as a version yet, so it can differ from every saved version. The saved versions are in the table of the same name without _live.`,
+      rows: () =>
+        datasetRows(
+          conn,
+          fields,
+          async (offset) =>
+            (
+              await conn.query<{ page: ApiPage }>(
+                `SELECT api.query_dataset_rows($1, '{}'::jsonb, 1000, $2) AS page`,
+                [dataset.id, offset],
+              )
+            ).rows[0].page,
+          dataset.name,
+        ),
     })
   }
 
   return sources
 }
 
+// The person or key that saved each version, by name. Looked up outside the
+// exporter's role, because the user table is not theirs to read.
+async function nameAuthors(
+  conn: LakeConnection,
+  sources: LakeSource[],
+): Promise<void> {
+  const versions = sources.flatMap((s) => s.versions ?? [])
+
+  const userIds = [
+    ...new Set(versions.flatMap((v) => (v.userId ? [v.userId] : []))),
+  ]
+
+  const credentialIds = [
+    ...new Set(
+      versions.flatMap((v) => (v.credentialId ? [v.credentialId] : [])),
+    ),
+  ]
+
+  const users = new Map(
+    userIds.length === 0
+      ? []
+      : (
+          await conn.query<{ id: string; name: string }>(
+            `SELECT id, name FROM internal."user" WHERE id = ANY($1)`,
+            [userIds],
+          )
+        ).rows.map((r) => [r.id, r.name]),
+  )
+
+  const credentials = new Map(
+    credentialIds.length === 0
+      ? []
+      : (
+          await conn.query<{ id: string; name: string }>(
+            `SELECT id::text AS id, name FROM internal.api_credentials WHERE id = ANY($1::uuid[])`,
+            [credentialIds],
+          )
+        ).rows.map((r) => [r.id, r.name]),
+  )
+
+  for (const v of versions) {
+    if (v.userId) v.author = users.get(v.userId) ?? 'A former member'
+    else if (v.credentialId)
+      v.author = `${credentials.get(v.credentialId) ?? 'An API key'} (API key)`
+  }
+}
+
 async function writeFiles(
   deps: LakeRefreshDeps,
   workspaceId: string,
-  tableName: string,
+  dir: string,
   columns: LakeColumn[],
   rows: unknown[][],
 ): Promise<LakeFileEntry[]> {
@@ -450,7 +820,7 @@ async function writeFiles(
       const name = `ducklake-${randomUUID()}.parquet`
 
       await deps.storage.putStream(
-        lakeFileKey(workspaceId, tableName, name),
+        lakeFileKey(workspaceId, dir, name),
         // SAFETY: `parquet.bytes` is a plain `Uint8Array` view of a Node buffer; a
         new Blob([parquet.bytes as BlobPart]).stream(),
         MAX_FILE_BYTES,
@@ -467,6 +837,52 @@ async function writeFiles(
   )
 
   return files
+}
+
+// Each table gets its readable name from what it holds. Two tables that would
+// share a name, or a name another table has used, take the dataset's number.
+function assignNames(
+  sources: LakeSource[],
+  known: LakeTableRow[],
+): Map<LakeSource, string> {
+  const wanted = new Map<string, number>()
+
+  for (const s of sources) {
+    const name = `${s.baseName}${s.suffix}`
+    wanted.set(name, (wanted.get(name) ?? 0) + 1)
+  }
+
+  const owner = new Map<string, string>()
+
+  for (const k of known) {
+    owner.set(k.table_name, `${k.source_kind}:${k.source_key}`)
+
+    for (const a of k.aliases) owner.set(a, `${k.source_kind}:${k.source_key}`)
+  }
+
+  const names = new Map<LakeSource, string>()
+  const taken = new Set<string>()
+
+  for (const s of sources) {
+    const plain = `${s.baseName}${s.suffix}`
+    const withCode = `${s.baseName}_${s.code}${s.suffix}`.slice(0, 63)
+    const mine = `${s.kind}:${s.key}`
+    const other = owner.get(plain)
+
+    let name =
+      (wanted.get(plain) ?? 0) > 1 || (other && other !== mine)
+        ? withCode
+        : plain
+
+    let n = 2
+
+    while (taken.has(name)) name = `${withCode}_${n++}`
+
+    taken.add(name)
+    names.set(s, name)
+  }
+
+  return names
 }
 
 export async function refreshWorkspaceLake(
@@ -520,9 +936,12 @@ export async function refreshWorkspaceLake(
       },
     )
 
+    await nameAuthors(conn, sources)
+
     const known = (
       await conn.query<LakeTableRow>(
-        `SELECT id, table_name, source_kind, source_key, status, source_fingerprint, snapshots, columns
+        `SELECT id, table_name, source_kind, source_key, status, source_fingerprint, snapshots, columns,
+                format, storage_dir, aliases, iceberg_metadata, ducklake_table_id
            FROM api.lake_tables WHERE workspace_id = $1`,
         [workspaceId],
       )
@@ -532,36 +951,37 @@ export async function refreshWorkspaceLake(
       known.map((k) => [`${k.source_kind}:${k.source_key}`, k]),
     )
 
-    const takenNames = new Set<string>()
+    const names = assignNames(sources, known)
 
     for (const source of sources) {
-      let tableName = source.tableName
-      const knownRow = bySource.get(`${source.kind}:${source.key}`)
-
-      if (knownRow) tableName = knownRow.table_name
-      else {
-        let n = 2
-
-        while (
-          takenNames.has(tableName) ||
-          known.some((k) => k.table_name === tableName)
-        ) {
-          tableName = `${source.tableName}_${n++}`
-        }
-      }
-
-      takenNames.add(tableName)
+      const tableName = names.get(source) ?? source.baseName
+      let knownRow = bySource.get(`${source.kind}:${source.key}`)
       result.tables++
 
-      if (
-        knownRow &&
-        knownRow.status === 'ready' &&
-        knownRow.source_fingerprint === source.fingerprint
-      ) {
-        continue
-      }
-
       try {
+        if (knownRow)
+          knownRow = await moveToName(conn, schema, knownRow, tableName)
+
+        if (
+          knownRow &&
+          knownRow.status === 'ready' &&
+          knownRow.source_fingerprint === source.fingerprint &&
+          knownRow.format >= LAKE_FORMAT
+        ) {
+          if (!knownRow.iceberg_metadata) {
+            await publishIceberg(deps, conn, {
+              workspaceId,
+              schema,
+              source,
+              tableName,
+              dir: knownRow.storage_dir ?? knownRow.table_name,
+              tableId: Number(knownRow.ducklake_table_id),
+            })
+          }
+
+          continue
+        }
+
         const written = await writeSource(deps, conn, {
           workspaceId,
           exporterUserId,
@@ -634,6 +1054,51 @@ export async function refreshWorkspaceLake(
   }
 }
 
+// A table written under another name is renamed in place. Its files stay in
+// the folder they were made in, the old name stays readable as a view, and the
+// old name still finds it for pipeline steps. A retired table that still holds
+// the wanted name gives it up first.
+async function moveToName(
+  conn: LakeConnection,
+  schema: string,
+  row: LakeTableRow,
+  tableName: string,
+): Promise<LakeTableRow> {
+  if (row.table_name === tableName) return row
+
+  await conn.query(
+    `UPDATE api.lake_tables
+        SET table_name = left(table_name, 40) || '_retired_' || left(id::text, 8)
+      WHERE workspace_id = (SELECT workspace_id FROM api.lake_tables WHERE id = $1)
+        AND table_name = $2 AND status = 'retired'`,
+    [row.id, tableName],
+  )
+
+  const dir = row.storage_dir ?? row.table_name
+
+  const aliases = [...new Set([...row.aliases, row.table_name])].filter(
+    (a) => a !== tableName,
+  )
+
+  if (row.status === 'ready' && row.format >= LAKE_FORMAT) {
+    await renameLakeTable(conn, schema, {
+      from: row.table_name,
+      to: tableName,
+      aliases: row.aliases.filter((a) => a !== tableName),
+    })
+    await createAliasViews(conn, schema, tableName, [row.table_name])
+  }
+
+  await conn.query(
+    `UPDATE api.lake_tables
+        SET table_name = $2, aliases = $3, storage_dir = $4, updated_at = now()
+      WHERE id = $1`,
+    [row.id, tableName, aliases, dir],
+  )
+
+  return { ...row, table_name: tableName, aliases, storage_dir: dir }
+}
+
 async function writeSource(
   deps: LakeRefreshDeps,
   conn: LakeConnection,
@@ -646,10 +1111,23 @@ async function writeSource(
     knownRow: LakeTableRow | undefined
   },
 ): Promise<boolean> {
-  const { workspaceId, exporterUserId, schema, tableName, source, knownRow } =
-    input
+  const { workspaceId, exporterUserId, schema, tableName, source } = input
+  let { knownRow } = input
 
-  const author = 'Sheetbase'
+  const dir = knownRow?.storage_dir ?? knownRow?.table_name ?? tableName
+  let aliases = knownRow?.aliases ?? []
+
+  // Tables written before this shape are written again, under the new name.
+  const rebuild = Boolean(knownRow && knownRow.format < LAKE_FORMAT)
+
+  if (knownRow && rebuild && knownRow.status === 'ready') {
+    await dropLakeTable(conn, schema, knownRow.table_name)
+  }
+
+  if (rebuild) {
+    knownRow = knownRow && { ...knownRow, snapshots: [] }
+  }
+
   let snapshotId = 0
   let tableId = 0
   let rowCount = 0
@@ -673,24 +1151,25 @@ async function writeSource(
         version.rows,
       )
 
-      const versionColumns = version.columns
-      columns = versionColumns
-
-      const files = await writeFiles(
-        deps,
-        workspaceId,
-        tableName,
-        versionColumns,
-        rows,
-      )
+      columns = version.columns
+      const files = await writeFiles(deps, workspaceId, dir, columns, rows)
 
       const committed = await commitLakeTable(conn, {
         schema,
         tableName,
-        columns: versionColumns,
+        dir,
+        columns,
         files,
-        author,
-        message: `Dataset version ${version.label}`,
+        author: version.author,
+        message: `Saved version "${version.label}"`,
+        comment: source.comment,
+        columnComments: columnComments(version.labels, columns),
+        extraInfo: JSON.stringify({
+          versionId: version.id,
+          versionLabel: version.label,
+          savedBy: version.author,
+          savedAt: version.createdAt,
+        }),
       })
 
       snapshots.push({
@@ -707,8 +1186,8 @@ async function writeSource(
 
     if (pending.length === 0) {
       await conn.query(
-        `UPDATE api.lake_tables SET source_fingerprint = $2, updated_at = now() WHERE id = $1`,
-        [knownRow?.id, source.fingerprint],
+        `UPDATE api.lake_tables SET source_fingerprint = $2, format = $3, updated_at = now() WHERE id = $1`,
+        [knownRow?.id, source.fingerprint, LAKE_FORMAT],
       )
 
       return false
@@ -721,21 +1200,18 @@ async function writeSource(
       source.rows,
     )
 
-    const files = await writeFiles(
-      deps,
-      workspaceId,
-      tableName,
-      source.columns,
-      rows,
-    )
+    const files = await writeFiles(deps, workspaceId, dir, source.columns, rows)
 
     const committed = await commitLakeTable(conn, {
       schema,
       tableName,
+      dir,
       columns: source.columns,
       files,
-      author,
-      message: `Refresh ${source.label}`,
+      author: 'Sheetbase',
+      message: source.message,
+      comment: source.comment,
+      columnComments: columnComments(source.labels, source.columns),
     })
 
     snapshotId = committed.snapshotId
@@ -745,18 +1221,54 @@ async function writeSource(
     fileCount = files.length
   }
 
+  if (rebuild && knownRow) {
+    aliases = [
+      ...new Set([
+        ...(input.knownRow?.aliases ?? []),
+        input.knownRow?.table_name ?? '',
+      ]),
+    ].filter((a) => a && a !== tableName)
+  }
+
+  if (aliases.length > 0) {
+    await createAliasViews(conn, schema, tableName, aliases)
+  }
+
+  const labels = (versionLabels: LakeLabel[]) =>
+    columns.map((c) => {
+      const meta = versionLabels.find((l) => l.key === c.name)
+
+      return {
+        name: c.name,
+        type: c.type,
+        label: meta?.label ?? c.name,
+        unit: meta?.unit ?? null,
+        description: meta?.description ?? null,
+      }
+    })
+
+  const lastVersion = source.versions?.at(-1)
+
+  const complete =
+    source.kind === 'dataset' &&
+    source.versions &&
+    snapshots.length < source.versions.length
+      ? null
+      : source.fingerprint
+
   const upsert = await conn.query<{ id: string }>(
     `INSERT INTO api.lake_tables
        (workspace_id, source_kind, source_key, source_label, table_name, status, row_count, byte_size,
         file_count, columns, snapshots, ducklake_table_id, snapshot_id, source_fingerprint,
-        last_snapshot_at, last_error)
-     VALUES ($1, $2, $3, $4, $5, 'ready', $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13, now(), NULL)
+        last_snapshot_at, last_error, format, storage_dir, aliases)
+     VALUES ($1, $2, $3, $4, $5, 'ready', $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13, now(), NULL, $14, $15, $16)
      ON CONFLICT (workspace_id, table_name) DO UPDATE SET
        source_label = EXCLUDED.source_label, status = 'ready', row_count = EXCLUDED.row_count,
        byte_size = EXCLUDED.byte_size, file_count = EXCLUDED.file_count, columns = EXCLUDED.columns,
        snapshots = EXCLUDED.snapshots, ducklake_table_id = EXCLUDED.ducklake_table_id,
        snapshot_id = EXCLUDED.snapshot_id, source_fingerprint = EXCLUDED.source_fingerprint,
-       last_snapshot_at = now(), last_error = NULL, updated_at = now()
+       last_snapshot_at = now(), last_error = NULL, format = EXCLUDED.format,
+       storage_dir = EXCLUDED.storage_dir, aliases = EXCLUDED.aliases, updated_at = now()
      RETURNING id`,
     [
       workspaceId,
@@ -767,29 +1279,25 @@ async function writeSource(
       rowCount,
       byteSize,
       fileCount,
-      JSON.stringify(
-        columns.map((c) => {
-          const meta = source.labels.find((l) => l.key === c.name)
-
-          return {
-            name: c.name,
-            type: c.type,
-            label: meta?.label ?? c.name,
-            unit: meta?.unit ?? null,
-          }
-        }),
-      ),
+      JSON.stringify(labels(lastVersion?.labels ?? source.labels)),
       JSON.stringify(snapshots),
       tableId,
       snapshotId,
-
-      source.kind === 'dataset' &&
-      source.versions &&
-      snapshots.length < source.versions.length
-        ? null
-        : source.fingerprint,
+      complete,
+      LAKE_FORMAT,
+      dir,
+      aliases,
     ],
   )
+
+  await publishIceberg(deps, conn, {
+    workspaceId,
+    schema,
+    source,
+    tableName,
+    dir,
+    tableId,
+  })
 
   await conn.query(
     `SELECT internal.emit_change_event_as_actor($1, $2, 'lake_table', $3, 'update', NULL, NULL, $4::jsonb)`,
@@ -808,4 +1316,63 @@ async function writeSource(
   )
 
   return true
+}
+
+// Iceberg metadata is written after the DuckLake commit and never fails the
+// table: if it cannot be written the table stays readable as DuckLake and the
+// reason is kept for the settings page.
+async function publishIceberg(
+  deps: LakeRefreshDeps,
+  conn: LakeConnection,
+  input: {
+    workspaceId: string
+    schema: string
+    source: LakeSource
+    tableName: string
+    dir: string
+    tableId: number
+  },
+): Promise<void> {
+  const { workspaceId, tableName, source } = input
+
+  try {
+    const latest = source.versions?.at(-1)
+    const labels = latest?.labels ?? source.labels
+
+    const columns = (latest?.columns ?? source.columns).map((c) => {
+      const found = labels.find((l) => l.key === c.name)
+
+      return found ? columnComment(found) : null
+    })
+
+    const metadata = await writeIcebergMetadata(conn, deps.storage, {
+      baseUrl: deps.baseUrl,
+      workspaceId,
+      schema: input.schema,
+      tableId: input.tableId,
+      dir: input.dir,
+      comment: source.comment,
+      columnDocs: columns,
+    })
+
+    await conn.query(
+      `UPDATE api.lake_tables SET iceberg_metadata = $3, iceberg_error = NULL
+        WHERE workspace_id = $1 AND table_name = $2`,
+      [workspaceId, tableName, metadata],
+    )
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    logger.warn('iceberg metadata failed', {
+      workspaceId,
+      tableName,
+      error: message,
+    })
+    await conn
+      .query(
+        `UPDATE api.lake_tables SET iceberg_error = $3
+          WHERE workspace_id = $1 AND table_name = $2`,
+        [workspaceId, tableName, message.slice(0, 500)],
+      )
+      .catch(() => undefined)
+  }
 }

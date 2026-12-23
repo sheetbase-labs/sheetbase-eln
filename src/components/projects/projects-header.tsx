@@ -39,6 +39,17 @@ export function ProjectsHeader({
     search: { ...search, tab: tabKey === 'all' ? undefined : tabKey },
   })
 
+  const importButton = (
+    <Button
+      className="max-md:hidden"
+      disabled={!canCreate || loading}
+      title={createDisabledReason ?? undefined}
+      onClick={onImport}
+    >
+      {t('projects.projectImport.button')}
+    </Button>
+  )
+
   return (
     <header
       className={cn(
@@ -46,40 +57,45 @@ export function ProjectsHeader({
         !hasProjects && 'pb-3',
       )}
     >
-      <div className="flex min-h-7 items-center gap-2 max-md:flex-wrap">
+      <div
+        className={cn(
+          'flex items-center gap-2 max-md:flex-wrap',
+          hasProjects ? 'md:hidden' : 'min-h-7',
+        )}
+      >
         {/* The pane header already prints the name on a desktop pane, as on
             every other list; on a phone this is the visible title. */}
         <h1 className="text-title max-md:text-[18px] max-md:leading-6 md:sr-only">
           {t('projects.projectsPage.title')}
         </h1>
-        <span className="flex-1" />
-        <Button
-          className="max-md:hidden"
-          disabled={!canCreate || loading}
-          title={createDisabledReason ?? undefined}
-          onClick={onImport}
-        >
-          {t('projects.projectImport.button')}
-        </Button>
+        {hasProjects ? null : (
+          <>
+            <span className="flex-1" />
+            {importButton}
+          </>
+        )}
       </div>
       {hasProjects ? (
         <>
-          <Tabs
-            mode="url"
-            value={tab}
-            className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 max-lg:hidden"
-            label={t('projects.projectsPage.views')}
-            items={tabs.map((tabKey) => ({
-              key: tabKey,
-              label: tabLabel(tabKey),
-              count: counts.get(tabKey) ?? 0,
-              link: linkFor(tabKey),
-            }))}
-          />
+          <div className="flex items-center gap-2 max-lg:hidden">
+            <Tabs
+              mode="url"
+              value={tab}
+              className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0"
+              label={t('projects.projectsPage.views')}
+              items={tabs.map((tabKey) => ({
+                key: tabKey,
+                label: tabLabel(tabKey),
+                count: counts.get(tabKey) ?? 0,
+                link: linkFor(tabKey),
+              }))}
+            />
+            {importButton}
+          </div>
           {/* Three tabs plus the "More" menu are wider than the column at
               400 % zoom, and the row had no way to scroll, so "More" sat
               past the viewport (QA4-zoom-projects). */}
-          <div className="flex flex-wrap items-center gap-5 lg:hidden">
+          <div className="flex flex-wrap items-center gap-5 lg:hidden md:pr-0">
             <Tabs
               mode="url"
               value={tab}
@@ -103,6 +119,8 @@ export function ProjectsHeader({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            <span className="flex-1 max-md:hidden" />
+            {importButton}
           </div>
         </>
       ) : null}

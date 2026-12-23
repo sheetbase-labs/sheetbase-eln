@@ -9,14 +9,14 @@
       {
         "id": "analyse",
         "title": "Analyse results",
-        "description": "Analyses rows of results: the numbers, a plain summary and an SVG plot. kind dose_response fits a four-parameter curve per group (EC50 with 95% interval, slope, bottom, top, R²) from a dose and a response column. kind standard_curve fits rows with a known value in x and reads the rows without one off the curve (for example DNA concentration). kind compare_groups compares y between the groups in group (Welch t-test, or ANOVA with Tukey).",
+        "description": "Analyses rows of results: the numbers, a plain summary and an SVG plot. kind dose_response fits a four-parameter curve per group (EC50 with 95% interval, slope, bottom, top, R²) from a dose and a response column. kind fit_curve fits Michaelis–Menten, exponential decay or exponential growth per group (model), giving the parameters and Km, half-life or doubling time with a 95% interval. kind standard_curve fits rows with a known value in x and reads the rows without one off the curve (for example DNA concentration). kind compare_groups compares y between the groups in group (Welch t-test, or ANOVA with Tukey).",
         "access": "read",
         "inputs": [
           {
             "name": "kind",
             "type": "text",
             "required": true,
-            "description": "dose_response, standard_curve or compare_groups."
+            "description": "dose_response, fit_curve, standard_curve or compare_groups."
           },
           {
             "name": "rows",
@@ -28,7 +28,7 @@
             "name": "x",
             "type": "text",
             "required": false,
-            "description": "dose_response: the dose column. standard_curve: the known value column (blank for samples to read)."
+            "description": "dose_response and fit_curve: the dose, concentration or time column. standard_curve: the known value column (blank for samples to read)."
           },
           {
             "name": "y",
@@ -52,7 +52,7 @@
             "name": "model",
             "type": "text",
             "required": false,
-            "description": "standard_curve: linear (default) or 4pl."
+            "description": "standard_curve: linear (default) or 4pl. fit_curve: michaelis_menten (default), exp_decay or exp_growth."
           },
           {
             "name": "unit",

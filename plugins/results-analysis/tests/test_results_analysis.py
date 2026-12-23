@@ -148,3 +148,48 @@ def test_operation_turns_a_bad_request_into_a_plain_message():
         analysis_ops.analyse({"kind": "compare_groups", "group": "nope", "y": "v", "rows": [{"v": 1}]})
     with pytest.raises(PluginError, match="list of objects"):
         analysis_ops.analyse({"kind": "compare_groups", "rows": "x"})
+
+
+PUROMYCIN = [
+    (0.02, 76), (0.02, 47), (0.06, 97), (0.06, 107), (0.11, 123), (0.11, 139),
+    (0.22, 159), (0.22, 152), (0.56, 191), (0.56, 201), (1.10, 207), (1.10, 200),
+]  # fmt: skip
+
+
+def test_michaelis_menten_matches_r_nls_on_puromycin():
+    # R: nls(rate ~ Vm * conc / (K + conc), Puromycin[treated]) gives Vm 212.7 (se 6.947), K 0.06412 (se 0.008281)
+    rows = [{"conc": c, "rate": r} for c, r in PUROMYCIN]
+    out = ra.run(rows, {"kind": "fit_curve", "x": "conc", "y": "rate", "model": "michaelis_menten"})
+    result = out[0]
+    assert result["status"] == "fitted"
+    assert result["vmax"] == pytest.approx(212.7, rel=1e-3)
+    assert result["km"] == pytest.approx(0.06412, rel=1e-3)
+    assert result["key"] == "km"
+    assert result["low"] < result["value"] < result["high"]
+    assert figures(out)
+
+
+def test_exponential_decay_and_growth_recover_half_life_and_doubling_time():
+    xs = [0, 1, 2, 3, 5, 8, 12, 20]
+    decay = [{"t": x, "y": 10 + 90 * np.exp(-0.3 * x)} for x in xs]
+    out = ra.run(decay, {"kind": "fit_curve", "x": "t", "y": "y", "model": "exp_decay"})
+    assert out[0]["key"] == "half_life"
+    assert out[0]["value"] == pytest.approx(np.log(2) / 0.3, rel=1e-3)
+    assert out[0]["plateau"] == pytest.approx(10, rel=1e-2)
+    growth = [{"t": x, "y": 2 * np.exp(0.15 * x)} for x in xs]
+    out = ra.run(growth, {"kind": "fit_curve", "x": "t", "y": "y", "model": "exp_growth"})
+    assert out[0]["key"] == "doubling_time"
+    assert out[0]["value"] == pytest.approx(np.log(2) / 0.15, rel=1e-3)
+
+
+def test_fit_curve_reports_a_group_it_cannot_fit():
+    rows = [{"g": "a", "x": 1, "y": 2}, {"g": "a", "x": 2, "y": 3}]
+    out = ra.run(rows, {"kind": "fit_curve", "x": "x", "y": "y", "group": "g", "model": "exp_decay"})
+    assert out[0]["status"].startswith("not fitted")
+
+
+def test_analyse_summary_names_the_headline_value():
+    rows = [{"conc": c, "rate": r} for c, r in PUROMYCIN]
+    out = analysis_ops.analyse({"kind": "fit_curve", "rows": rows, "x": "conc", "y": "rate"})
+    assert "Km 0.06412" in out["summary"]
+    assert out["figures"]

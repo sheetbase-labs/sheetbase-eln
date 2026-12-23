@@ -18,6 +18,7 @@ export type AnalysisProposeToolName =
 
 export const ANALYSIS_KINDS = [
   'dose_response',
+  'fit_curve',
   'standard_curve',
   'compare_groups',
 ] as const
@@ -49,10 +50,10 @@ const analysisSettingFields = {
   kind: z
     .enum(ANALYSIS_KINDS)
     .describe(
-      'dose_response: a four-parameter curve per group (EC50 with a 95% interval, slope, bottom, top, R²). standard_curve: fit standards, read the other rows off the curve (DNA by PicoGreen, protein by BCA). compare_groups: Welch t-test for two groups, ANOVA with Tukey for more.',
+      'dose_response: a four-parameter curve per group (EC50 with a 95% interval, slope, bottom, top, R²). fit_curve: Michaelis–Menten, exponential decay or exponential growth per group, with the headline value (Km, half-life or doubling time) and its 95% interval; choose it with model. standard_curve: fit standards, read the other rows off the curve (DNA by PicoGreen, protein by BCA). compare_groups: Welch t-test for two groups, ANOVA with Tukey for more.',
     ),
   x: column(
-    'dose_response: the dose or concentration column. standard_curve: the column with each standard’s known value, blank for the samples to read.',
+    'dose_response and fit_curve: the dose, concentration or time column. standard_curve: the column with each standard’s known value, blank for the samples to read.',
   ).optional(),
   y: column(
     'The response or signal column (the values compared, for compare_groups).',
@@ -62,9 +63,11 @@ const analysisSettingFields = {
   ).optional(),
   label: column('standard_curve: a column naming each sample.').optional(),
   model: z
-    .enum(['linear', '4pl'])
+    .enum(['linear', '4pl', 'michaelis_menten', 'exp_decay', 'exp_growth'])
     .optional()
-    .describe('standard_curve only: linear (default) or 4pl.'),
+    .describe(
+      'standard_curve: linear (default) or 4pl. fit_curve: michaelis_menten (default), exp_decay or exp_growth.',
+    ),
   unit: z
     .string()
     .max(20)
@@ -234,6 +237,7 @@ export function analysisSource(
 
 export const ANALYSIS_HEADINGS: Record<AnalysisKind, string> = {
   dose_response: 'Dose-response fit',
+  fit_curve: 'Curve fit',
   standard_curve: 'Standard curve',
   compare_groups: 'Group comparison',
 }

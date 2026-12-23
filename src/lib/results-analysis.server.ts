@@ -283,6 +283,7 @@ function columnKey(input: LoadedInput, name: string): string | null {
 
 const NEEDS = {
   dose_response: ['x', 'y'],
+  fit_curve: ['x', 'y'],
   standard_curve: ['x', 'y'],
   compare_groups: ['group', 'y'],
 } as const satisfies Record<AnalysisKind, readonly ('x' | 'y' | 'group')[]>

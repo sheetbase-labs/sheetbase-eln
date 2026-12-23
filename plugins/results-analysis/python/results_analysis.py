@@ -441,8 +441,149 @@ def compare_groups(rows, settings):
     return out
 
 
+def _michaelis_menten(x, vmax, km):
+    return vmax * x / (km + x)
+
+
+def _exp_decay(x, y0, plateau, k):
+    return plateau + (y0 - plateau) * np.exp(-k * x)
+
+
+def _exp_growth(x, y0, k):
+    return y0 * np.exp(k * x)
+
+
+# name -> (function, parameter names, headline value and its name)
+CURVE_MODELS = {
+    "michaelis_menten": (_michaelis_menten, ["vmax", "km"], "km"),
+    "exp_decay": (_exp_decay, ["y0", "plateau", "k"], "half_life"),
+    "exp_growth": (_exp_growth, ["y0", "k"], "doubling_time"),
+}
+
+
+def _curve_starts(model, x, y):
+    order = np.argsort(x)
+    quarter = max(1, len(x) // 4)
+    low = float(np.mean(y[order][:quarter]))
+    high = float(np.mean(y[order][-quarter:]))
+    span = max(float(x.max() - x.min()), 1e-9)
+    if model == "michaelis_menten":
+        peak = float(y[np.argmax(np.abs(y))])
+        positive = x[x > 0] if np.any(x > 0) else np.array([1.0])
+        return [[peak * scale, float(np.quantile(positive, q))] for scale in (1.1, 2.0) for q in (0.5, 0.25, 0.75)]
+    if model == "exp_decay":
+        return [[low, high, rate / span] for rate in (0.5, 2.0, 6.0, 15.0)]
+    start = low if low > 0 else float(min([v for v in y if v > 0] + [1.0]))
+    rate = math.log(high / start) / span if high > start else 1.0 / span
+    return [[start, rate * m] for m in (0.5, 1.0, 2.0)]
+
+
+def fit_curve_model(model, x, y):
+    """Least-squares fit of one of CURVE_MODELS. Returns a dict or raises ValueError."""
+    function, names, key = CURVE_MODELS[model]
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    if len(x) < len(names):
+        raise ValueError(f"needs at least {len(names)} points")
+    if len(set(np.round(x, 9))) < 2:
+        raise ValueError("the x values do not change")
+    if np.ptp(y) == 0:
+        raise ValueError("the response does not change with x")
+    positive = [i for i, name in enumerate(names) if name in ("km", "k")]
+    lower = [0.0 if i in positive else -np.inf for i in range(len(names))]
+    best = None
+    for start in _curve_starts(model, x, y):
+        try:
+            params, covariance = optimize.curve_fit(
+                function, x, y, p0=start, bounds=(lower, np.inf), maxfev=20000
+            )
+        except (RuntimeError, ValueError):
+            continue
+        sse = float(np.sum((y - function(x, *params)) ** 2))
+        if best is None or sse < best[0]:
+            best = (sse, params, covariance)
+    if best is None:
+        raise ValueError("the curve did not settle on a fit")
+    _, params, covariance = best
+    values = dict(zip(names, (float(p) for p in params)))
+    errors = np.sqrt(np.diag(covariance)) if np.all(np.isfinite(covariance)) else [np.nan] * len(names)
+    df = len(x) - len(names)
+    t_crit = float(stats.t.ppf(0.975, df)) if df > 0 else float("nan")
+    rate = values.get("k")
+    fit = {"model": model, "n": int(len(x)), "r2": _r_squared(y, function(x, *params)), "params": values}
+    if key == "km":
+        centre, error = values["km"], float(errors[names.index("km")])
+        low, high = centre - t_crit * error, centre + t_crit * error
+    else:
+        error = float(errors[names.index("k")])
+        centre = math.log(2) / rate
+        k_low, k_high = rate - t_crit * error, rate + t_crit * error
+        low = math.log(2) / k_high if k_high > 0 else float("nan")
+        high = math.log(2) / k_low if k_low > 0 else float("nan")
+    fit.update({"key": key, "value": centre, "low": low, "high": high})
+    return fit
+
+
+def fit_curve(rows, settings):
+    x_name = _column(settings, "x")
+    y_name = _column(settings, "y")
+    group_name = _column(settings, "group", required=False)
+    model = settings.get("model") or "michaelis_menten"
+    if model not in CURVE_MODELS:
+        raise ValueError(f"The model must be one of {', '.join(CURVE_MODELS)}.")
+    _check_columns(rows, x_name, y_name, group_name)
+    function = CURVE_MODELS[model][0]
+    unit = settings.get("unit") or ""
+    x_label = _shown(settings, "x", x_name)
+    y_label = _shown(settings, "y", y_name)
+    if unit and unit not in x_label:
+        x_label = f"{x_label} ({unit})"
+    order, members = _groups(rows, group_name)
+    out, drawn = [], []
+    for name in order:
+        points = []
+        for row in members[name]:
+            x, y = _number(row.get(x_name)), _number(row.get(y_name))
+            if x is not None and y is not None and x >= 0:
+                points.append((x, y))
+        record = {"group": name, "model": model, "points": len(points), "kind": "result"}
+        fit = None
+        try:
+            fit = fit_curve_model(model, [p[0] for p in points], [p[1] for p in points])
+            record.update(
+                {
+                    "status": "fitted",
+                    **{k: _round(v) for k, v in fit["params"].items()},
+                    "key": fit["key"],
+                    "value": _round(fit["value"]),
+                    "low": _round(fit["low"]),
+                    "high": _round(fit["high"]),
+                    "r2": _round(fit["r2"], 3),
+                }
+            )
+        except ValueError as error:
+            record["status"] = f"not fitted: {error}"
+        out.append(record)
+        drawn.append((name, points, fit))
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    for index, (name, points, fit) in enumerate(drawn):
+        if not points:
+            continue
+        colour = COLOURS[index % len(COLOURS)]
+        ax.scatter([p[0] for p in points], [p[1] for p in points], color=colour, s=22, zorder=3, label=name if group_name else None)
+        if fit:
+            grid = np.linspace(min(p[0] for p in points), max(p[0] for p in points), 200)
+            ax.plot(grid, function(grid, *fit["params"].values()), color=colour, linewidth=1.6, zorder=2)
+    _style(ax, x_label, y_label, "Curve fit, " + model.replace("_", " "))
+    if group_name and len(drawn) > 1:
+        ax.legend(frameon=False, fontsize=8)
+    out.append({"title": "Fitted curve (" + model.replace("_", " ") + ")", FIGURE_FIELD: _figure(fig), "kind": "figure"})
+    return out
+
+
 KINDS = {
     "dose_response": dose_response,
+    "fit_curve": fit_curve,
     "standard_curve": standard_curve,
     "compare_groups": compare_groups,
 }

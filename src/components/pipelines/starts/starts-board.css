@@ -288,6 +288,12 @@
 .pb-scope .cr .fl > .muted {
   white-space: nowrap;
 }
+/* A hint after a select wraps beside it rather than under it. */
+.pb-scope .cr .fl:has(> span > select) > .muted {
+  flex: 1 1 12rem;
+  min-width: 0;
+  white-space: normal;
+}
 @media (max-width: 767px) {
   .pb-scope .cr,
   .pb-scope .cr:has(.cr-actions) {

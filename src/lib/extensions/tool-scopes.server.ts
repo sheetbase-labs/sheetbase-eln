@@ -68,14 +68,16 @@ export function toolScopeTable(): Promise<ToolNeeds[]> {
 
 async function buildTable(): Promise<ToolNeeds[]> {
   const all = [...VALID_SCOPES]
-  const full = await toolNames(all)
 
-  const withoutEach = await Promise.all(
-    all.map(async (scope) => ({
-      scope,
-      visible: await toolNames(all.filter((other) => other !== scope)),
-    })),
-  )
+  const [full, withoutEach] = await Promise.all([
+    toolNames(all),
+    Promise.all(
+      all.map(async (scope) => ({
+        scope,
+        visible: await toolNames(all.filter((other) => other !== scope)),
+      })),
+    ),
+  ])
 
   const needs = new Map<string, Scope[]>()
 
@@ -93,28 +95,28 @@ async function buildTable(): Promise<ToolNeeds[]> {
   const anyOf = new Map<string, Scope[]>()
 
   await Promise.all(
-    [...full]
-      .filter((name) => !needs.has(name))
-      .map(async (name) => {
-        const gone = steps.findIndex((visible) => !visible.has(name)) + 1
+    [...full].map(async (name) => {
+      if (needs.has(name)) return
 
-        if (gone === 0) return
-        const removed = new Set(all.slice(0, gone))
+      const gone = steps.findIndex((visible) => !visible.has(name)) + 1
 
-        const back = await Promise.all(
-          [...removed].map(async (scope) => ({
-            scope,
-            visible: await toolNames(
-              all.filter((other) => !removed.has(other) || other === scope),
-            ),
-          })),
-        )
+      if (gone === 0) return
+      const removed = new Set(all.slice(0, gone))
 
-        anyOf.set(
-          name,
-          back.filter((entry) => entry.visible.has(name)).map((e) => e.scope),
-        )
-      }),
+      const back = await Promise.all(
+        [...removed].map(async (scope) => ({
+          scope,
+          visible: await toolNames(
+            all.filter((other) => !removed.has(other) || other === scope),
+          ),
+        })),
+      )
+
+      anyOf.set(
+        name,
+        back.flatMap((entry) => (entry.visible.has(name) ? [entry.scope] : [])),
+      )
+    }),
   )
 
   return [...full].sort().map((tool) => ({

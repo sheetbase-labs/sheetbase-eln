@@ -42,7 +42,7 @@ function DevCommand() {
     <CodeBlock
       label={t('plugins.admin.devLink.commandLabel')}
       language="sh"
-      code={`export SHEETBASE_TOKEN=…\nsheetbase-plugin dev my-plugin --to ${origin}`}
+      code={`export SHEETBASE_TOKEN=…\nsheetbase-plugin dev my-plugin \\\n  --to ${origin}`}
     />
   )
 }

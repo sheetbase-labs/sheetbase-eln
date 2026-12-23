@@ -33,6 +33,7 @@ import { formatDate } from '#/lib/format-date'
 import { notebookDataClient } from '#/lib/notebook-data'
 
 import type { ScheduleInstrument } from './schedule-data'
+import { Card } from '#/components/ui/card'
 
 const client = notebookDataClient
 
@@ -229,10 +230,7 @@ export function SubscribeDialog({
               </Button>
             </div>
             {link ? (
-              <div
-                role="status"
-                className="flex flex-col gap-2 rounded-md border border-border bg-surface-muted p-3"
-              >
+              <Card tone="muted" role="status" className="flex flex-col gap-2">
                 <span className="text-label font-medium">
                   {t('calendarFeed.newLink')}
                 </span>
@@ -269,7 +267,7 @@ export function SubscribeDialog({
                     {t('calendarFeed.open')}
                   </Button>
                 </div>
-              </div>
+              </Card>
             ) : null}
             <div className="flex flex-col gap-2">
               <span className="text-label font-medium">

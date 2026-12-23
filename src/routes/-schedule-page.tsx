@@ -64,6 +64,10 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { ListHeader } from '#/components/inventory/list'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { DescriptionList } from '#/components/ui/layout'
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const parse = (s: string) => new Date(`${s}T12:00:00Z`)
@@ -363,7 +367,7 @@ export function Schedule() {
   const screen = useScheduleScreen({ book, experiment, returnTo })
 
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col gap-5 overflow-auto px-4 pb-6 pt-[18px] md:px-6">
+    <div className="relative flex min-w-0 flex-1 flex-col">
       <ScheduleToolbar
         subtitle={screen.subtitle}
         view={screen.view}
@@ -403,25 +407,27 @@ export function Schedule() {
         }}
       />
 
-      <ScheduleBody
-        instruments={screen.instruments}
-        instrumentsLoaded={screen.instrumentsLoaded}
-        bookingsLoaded={screen.bookingsLoaded}
-        bookings={screen.bookings}
-        view={screen.view}
-        anchor={screen.anchor}
-        phoneDay={screen.phoneDay}
-        today={screen.today}
-        nowMinute={screen.nowMinute}
-        weekStart={screen.weekStart}
-        onSelect={screen.openBooking}
-        onDay={(day) => {
-          screen.setView('day')
-          screen.setAnchor(day)
-        }}
-        parts={screen.partsDue.data ?? []}
-        materials={screen.bookingSamples.data ?? []}
-      />
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-4 pb-6 pt-[18px] md:px-6">
+        <ScheduleBody
+          instruments={screen.instruments}
+          instrumentsLoaded={screen.instrumentsLoaded}
+          bookingsLoaded={screen.bookingsLoaded}
+          bookings={screen.bookings}
+          view={screen.view}
+          anchor={screen.anchor}
+          phoneDay={screen.phoneDay}
+          today={screen.today}
+          nowMinute={screen.nowMinute}
+          weekStart={screen.weekStart}
+          onSelect={screen.openBooking}
+          onDay={(day) => {
+            screen.setView('day')
+            screen.setAnchor(day)
+          }}
+          parts={screen.partsDue.data ?? []}
+          materials={screen.bookingSamples.data ?? []}
+        />
+      </div>
 
       <BookingDetailsDialog
         booking={screen.selectedBooking}
@@ -672,60 +678,67 @@ function ScheduleToolbar({
   onCancel: () => void
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="flex-1 max-md:basis-full">
-        {/* The pane header already names the page on a desktop pane, as on
-            every list; the dates are what this row adds. */}
-        <h1 className="text-title max-md:text-[18px] max-md:leading-6 md:sr-only">
-          {t('projects.schedulePage.title')}
-        </h1>
-        <div className="text-body text-fg-muted max-md:mt-0.5">{subtitle}</div>
-      </div>
-      <Button
-        size="sm"
-        aria-label={
-          view === 'day'
-            ? t('projects.schedulePage.previousDay')
-            : t('projects.schedulePage.previousWeek')
+    <>
+      {/* The pane header already names the page on a desktop pane, as on every
+          list; the dates are what this row adds. */}
+      <ListHeader
+        title={t('projects.schedulePage.title')}
+        tabs={
+          <div className="flex flex-wrap items-center gap-3">
+            <Tabs
+              mode="state"
+              variant="segment"
+              label={t('projects.schedulePage.view')}
+              value={view}
+              onValueChange={(next) => {
+                if (next === 'day' || next === 'week') onView(next)
+              }}
+              items={[
+                { key: 'day', label: t('projects.schedulePage.day') },
+                { key: 'week', label: t('projects.schedulePage.week') },
+              ]}
+            />
+            <span className="text-body text-fg-muted">{subtitle}</span>
+          </div>
         }
-        onClick={() => onGo(-1)}
-      >
-        <Icon name="chevronRight" size={12} className="rotate-180" />
-      </Button>
-      <Button size="sm" onClick={() => onGo(0)}>
-        {t('projects.schedulePage.today')}
-      </Button>
-      <Button
-        size="sm"
-        aria-label={
-          view === 'day'
-            ? t('projects.schedulePage.nextDay')
-            : t('projects.schedulePage.nextWeek')
+        actions={
+          <>
+            <Button
+              size="icon"
+              aria-label={
+                view === 'day'
+                  ? t('projects.schedulePage.previousDay')
+                  : t('projects.schedulePage.previousWeek')
+              }
+              onClick={() => onGo(-1)}
+            >
+              <Icon name="chevronRight" size={12} className="rotate-180" />
+            </Button>
+            <Button size="sm" data-main onClick={() => onGo(0)}>
+              {t('projects.schedulePage.today')}
+            </Button>
+            <Button
+              size="icon"
+              aria-label={
+                view === 'day'
+                  ? t('projects.schedulePage.nextDay')
+                  : t('projects.schedulePage.nextWeek')
+              }
+              onClick={() => onGo(1)}
+            >
+              <Icon name="chevronRight" size={12} />
+            </Button>
+            <SubscribeDialog instruments={instruments} />
+            <RepeatingDialog
+              kind="booking"
+              workspaceId={workspaceId}
+              names={instrumentNames}
+            />
+          </>
         }
-        onClick={() => onGo(1)}
-      >
-        <Icon name="chevronRight" size={12} />
-      </Button>
-      <Tabs
-        mode="state"
-        variant="segment"
-        label={t('projects.schedulePage.view')}
-        value={view}
-        onValueChange={(next) => {
-          if (next === 'day' || next === 'week') onView(next)
-        }}
-        className="ml-2"
-        items={[
-          { key: 'day', label: t('projects.schedulePage.day') },
-          { key: 'week', label: t('projects.schedulePage.week') },
-        ]}
       />
-      <SubscribeDialog instruments={instruments} />
-      <RepeatingDialog
-        kind="booking"
-        workspaceId={workspaceId}
-        names={instrumentNames}
-      />
+      {/* Outside the header: a phone draws the header actions twice, and this
+          dialog can open itself. */}
       <BookDialog
         instruments={instruments}
         workspaceId={workspaceId}
@@ -749,7 +762,7 @@ function ScheduleToolbar({
         onRepeated={onRepeated}
         onBooked={onBooked}
       />
-    </div>
+    </>
   )
 }
 
@@ -763,64 +776,74 @@ function BookingFacts({
   bookingSamples: BookingSample[]
 }) {
   return (
-    <dl className="m-0 grid grid-cols-[92px_1fr] gap-x-2 gap-y-1.5 text-body">
-      <dt className="text-fg-muted">{t('projects.bookDialog.instrument')}</dt>
-      <dd className="m-0">
-        {instrument
-          ? `${instrument.displayId ? `${instrument.displayId} · ` : ''}${instrument.name}`
-          : '—'}
-      </dd>
-      <dt className="text-fg-muted">{t('projects.bookDialog.date')}</dt>
-      <dd className="m-0">{formatLongDay(parse(booking.date), UTC)}</dd>
-      <dt className="text-fg-muted">{t('projects.schedulePage.time')}</dt>
-      <dd className="num m-0">
-        {booking.start}–{booking.end} ({booking.timezone})
-      </dd>
-      <dt className="text-fg-muted">{t('projects.schedulePage.bookedBy')}</dt>
-      <dd className="m-0">
-        {booking.mine ? t('projects.schedulePage.you') : booking.who}
-      </dd>
-      {booking.experiment ? (
-        <>
-          <dt className="text-fg-muted">
-            {t('projects.schedulePage.experiment')}
-          </dt>
-          <dd className="m-0">
-            <ObjectLink
-              kind="experiment"
-              id={booking.experiment.id}
-              identifier={booking.experiment.identifier}
-            />{' '}
-            {booking.experiment.title}
-          </dd>
-        </>
-      ) : null}
-      {bookingSamples.length ? (
-        <>
-          <dt className="text-fg-muted">
-            {t('projects.schedulePage.samples')}
-          </dt>
-          <dd className="m-0 flex flex-col gap-0.5">
-            {bookingSamples.map((sample) => (
-              <span key={sample.id}>
-                <ObjectLink
-                  kind="sample"
-                  id={sample.sampleRecordId}
-                  identifier={sample.identifier}
-                />{' '}
-                {sample.title}
-              </span>
-            ))}
-          </dd>
-        </>
-      ) : null}
-      {booking.notes ? (
-        <>
-          <dt className="text-fg-muted">{t('projects.editBooking.notes')}</dt>
-          <dd className="m-0">{booking.notes}</dd>
-        </>
-      ) : null}
-    </dl>
+    <DescriptionList
+      labelWidth={92}
+      className="gap-x-2 gap-y-1.5 text-body"
+      items={[
+        [
+          t('projects.bookDialog.instrument'),
+          instrument
+            ? `${instrument.displayId ? `${instrument.displayId} · ` : ''}${instrument.name}`
+            : '—',
+        ],
+        [
+          t('projects.bookDialog.date'),
+          formatLongDay(parse(booking.date), UTC),
+        ],
+        [
+          t('projects.schedulePage.time'),
+          <span key="time" className="num">
+            {booking.start}–{booking.end} ({booking.timezone})
+          </span>,
+        ],
+        [
+          t('projects.schedulePage.bookedBy'),
+          booking.mine ? t('projects.schedulePage.you') : booking.who,
+        ],
+        ...(booking.experiment
+          ? [
+              [
+                t('projects.schedulePage.experiment'),
+                <span key="experiment">
+                  <ObjectLink
+                    kind="experiment"
+                    id={booking.experiment.id}
+                    identifier={booking.experiment.identifier}
+                  />{' '}
+                  {booking.experiment.title}
+                </span>,
+              ] satisfies [React.ReactNode, React.ReactNode],
+            ]
+          : []),
+        ...(bookingSamples.length
+          ? [
+              [
+                t('projects.schedulePage.samples'),
+                <span key="samples" className="flex flex-col gap-0.5">
+                  {bookingSamples.map((sample) => (
+                    <span key={sample.id}>
+                      <ObjectLink
+                        kind="sample"
+                        id={sample.sampleRecordId}
+                        identifier={sample.identifier}
+                      />{' '}
+                      {sample.title}
+                    </span>
+                  ))}
+                </span>,
+              ] satisfies [React.ReactNode, React.ReactNode],
+            ]
+          : []),
+        ...(booking.notes
+          ? [
+              [t('projects.editBooking.notes'), booking.notes] satisfies [
+                React.ReactNode,
+                React.ReactNode,
+              ],
+            ]
+          : []),
+      ]}
+    />
   )
 }
 
@@ -989,7 +1012,7 @@ function DayGrid({
             {hours.map((h) => (
               <span
                 key={h}
-                className="num absolute top-1 text-[11px] text-fg-muted"
+                className="num absolute top-1 text-caption text-fg-muted"
                 style={{ left: `calc(${position(h)}% + 4px)` }}
               >
                 {h}
@@ -1033,8 +1056,7 @@ function DayGrid({
                         width: `calc(${position(b.end) - position(b.start)}% - 2px)`,
                       }}
                     >
-                      <button
-                        type="button"
+                      <Button
                         onClick={() => onSelect(b.id)}
                         title={t('projects.schedulePage.bookingTitle', {
                           start: b.start,
@@ -1045,20 +1067,20 @@ function DayGrid({
                           title: b.title,
                         })}
                         className={cn(
-                          'flex h-full w-full cursor-pointer flex-col justify-center overflow-hidden rounded-sm border px-1.5 text-left text-label leading-[15px]',
+                          'h-full w-full flex-col items-stretch justify-center gap-0 overflow-hidden rounded-sm px-1.5 text-left text-label leading-[15px] font-normal max-md:h-full max-md:px-1.5',
                           b.mine
-                            ? 'border-border-strong bg-selection text-fg'
-                            : 'border-border bg-surface-muted text-fg-muted',
+                            ? 'border-border-strong bg-selection text-fg hover:bg-selection'
+                            : 'border-border bg-surface-muted text-fg-muted hover:bg-surface-muted hover:text-fg-muted',
                         )}
                       >
                         <span className="block truncate font-medium">
                           {b.title}
                         </span>
-                        <span className="num block truncate text-[11px] text-fg-muted">
+                        <span className="num block truncate text-caption text-fg-muted">
                           {b.start}–{b.end} ·{' '}
                           {b.mine ? t('projects.schedulePage.you') : b.who}
                         </span>
-                      </button>
+                      </Button>
                     </li>
                   ))}
               </ul>
@@ -1089,7 +1111,7 @@ function DayGrid({
               'absolute bottom-0 left-[240px] right-0 top-6 flex items-center justify-center',
             )}
           >
-            <div className="rounded-md border border-border bg-surface px-3.5 py-2.5 text-center">
+            <Card padding="sm" className="text-center">
               <div className="font-medium">
                 {t('projects.schedulePage.noBookingsOn', {
                   day: formatWeekday(parse(day), { ...UTC, long: true }),
@@ -1098,7 +1120,7 @@ function DayGrid({
               <div className="mt-0.5 text-label text-fg-muted">
                 {t('projects.schedulePage.tentative')}
               </div>
-            </div>
+            </Card>
           </div>
         ) : null}
       </div>
@@ -1209,8 +1231,7 @@ function WeekGrid({
                       <ul className="m-0 flex list-none flex-col gap-1 p-0">
                         {list.map((b) => (
                           <li key={b.id}>
-                            <button
-                              type="button"
+                            <Button
                               onClick={() => onSelect(b.id)}
                               title={t('projects.schedulePage.bookingTitle', {
                                 start: b.start,
@@ -1221,25 +1242,25 @@ function WeekGrid({
                                 title: b.title,
                               })}
                               className={cn(
-                                'block w-full cursor-pointer rounded-sm border px-1.5 py-1 text-left leading-[16px]',
+                                'h-auto w-full flex-col items-stretch gap-0 whitespace-normal rounded-sm px-1.5 py-1 text-left text-label leading-[16px] font-normal max-md:h-auto max-md:px-1.5',
                                 b.mine
-                                  ? 'border-border-strong bg-selection text-fg'
-                                  : 'border-border bg-surface-muted text-fg-muted',
+                                  ? 'border-border-strong bg-selection text-fg hover:bg-selection'
+                                  : 'border-border bg-surface-muted text-fg-muted hover:bg-surface-muted hover:text-fg-muted',
                                 x < today && 'opacity-70',
                               )}
                             >
-                              <span className="num block text-[11px] text-fg-muted">
+                              <span className="num block text-caption text-fg-muted">
                                 {b.start}–{b.end}
                               </span>
                               <span className="line-clamp-2 break-words font-medium">
                                 {b.title}
                               </span>
-                              <span className="block truncate text-[11px] text-fg-muted">
+                              <span className="block truncate text-caption text-fg-muted">
                                 {b.mine
                                   ? t('projects.schedulePage.you')
                                   : b.who}
                               </span>
-                            </button>
+                            </Button>
                           </li>
                         ))}
                       </ul>
@@ -1358,7 +1379,9 @@ function PartsDue({
   return (
     <section data-testid="schedule-parts">
       <div className="mb-1 flex items-baseline gap-2">
-        <h2 className="text-body">{t('projects.schedulePage.partsDue')}</h2>
+        <SectionHeading level="small" className="text-body">
+          {t('projects.schedulePage.partsDue')}
+        </SectionHeading>
         <span className="num text-body text-fg-muted">{parts.length}</span>
       </div>
       {parts.map((part, i) => (
@@ -1406,7 +1429,9 @@ function Materials({ materials }: { materials: BookingSample[] }) {
   return (
     <section>
       <div className="mb-1 flex items-baseline gap-2">
-        <h2 className="text-body">{t('projects.schedulePage.materials')}</h2>
+        <SectionHeading level="small" className="text-body">
+          {t('projects.schedulePage.materials')}
+        </SectionHeading>
         <span className="num text-body text-fg-muted">{materials.length}</span>
       </div>
       {materials.map((m, i) => (

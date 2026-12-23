@@ -6,7 +6,6 @@ import { Link } from '@tanstack/react-router'
 import { RequestQualificationButton } from '#/components/instruments/request-qualification-button'
 import { Button } from '#/components/ui/button'
 import { useAutoOpenDialog } from '#/components/shell/page-create'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -39,6 +38,7 @@ import type {
   ScheduleInstrument,
 } from './schedule-data'
 import { instantInZone, workspaceTimezone } from './booking-time'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const DEFAULT_START = '09:00'
 const DEFAULT_END = '10:00'
@@ -410,14 +410,14 @@ function SampleChoices({
         {t('projects.bookDialog.samples')}
       </legend>
       {sampleOptions.map((sample) => (
-        <label key={sample.id} className="flex items-center gap-2 text-body">
-          <Checkbox
-            checked={!unticked.has(sample.id)}
-            onCheckedChange={(checked) => onToggle(sample.id, checked)}
-          />
-          <span className="mono text-fg-muted">{sample.identifier}</span>
-          <span className="min-w-0 truncate">{sample.title}</span>
-        </label>
+        <ChoiceCheckbox
+          key={sample.id}
+          title={sample.title}
+          checked={!unticked.has(sample.id)}
+          onCheckedChange={(checked) => onToggle(sample.id, checked)}
+        >
+          <span className="mono">{sample.identifier}</span>
+        </ChoiceCheckbox>
       ))}
     </fieldset>
   )

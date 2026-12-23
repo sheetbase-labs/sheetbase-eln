@@ -62,12 +62,14 @@ async function cleanUp() {
 }
 
 test.beforeAll(async () => {
+  test.setTimeout(240_000)
   admin = new Client({ connectionString: process.env.DATABASE_URL })
   await admin.connect()
   await cleanUp()
 })
 
 test.afterAll(async () => {
+  test.setTimeout(240_000)
   await trino?.close()
   await cleanUp()
   await admin.end()

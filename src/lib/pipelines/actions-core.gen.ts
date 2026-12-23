@@ -9433,6 +9433,266 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'create_term_list',
+    rpc: 'create_term_list',
+    label: 'Add a shared list of terms',
+    description:
+      'Adds a list of choices that any field can use, such as species, tissue or cell line. `p_key` is its stable id (lower-case letters, digits, `-` and `_`, starting with a letter); `p_label` is what people see. Add its terms with `add_term`. Needs to edit the schema. Returns the list. Sends `term_list.created`.',
+    arguments: [
+      {
+        name: 'p_key',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_label',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'update_term_list',
+    rpc: 'update_term_list',
+    label: 'Change a shared list',
+    description:
+      'Changes the name or description of a shared list. Its key stays. Leave out what stays. Needs to edit the schema. Returns the list. Sends `term_list.updated`.',
+    arguments: [
+      {
+        name: 'p_list_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_label',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'set_term_list_archived',
+    rpc: 'set_term_list_archived',
+    label: 'Archive or restore a shared list',
+    description:
+      'Archives a list so it is no longer offered for new fields, or restores it (`p_archived` false). Fields that already use it keep it and their values stay valid. Needs to edit the schema. Returns the list. Sends `term_list.updated`.',
+    arguments: [
+      {
+        name: 'p_list_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_archived',
+        type: 'boolean',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'add_term',
+    rpc: 'add_term',
+    label: 'Add a term to a shared list',
+    description:
+      'Adds a choice to a list. `p_key` is what records store and never changes; `p_label` is what people see. To say which public term it stands for, give `p_ontology` (a short lower-case source such as `ncbitaxon`, `uberon` or `cl`) with `p_iri` (the term’s web address) and optionally `p_short_form` (such as `NCBITaxon_9606`) and `p_ontology_label` (its name there). Source and address come together or not at all. Needs to edit the schema. Returns the term. Sends `term.added`.',
+    arguments: [
+      {
+        name: 'p_list_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_key',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_label',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_ontology',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_short_form',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_iri',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_ontology_label',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_display_order',
+        type: 'integer',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'update_term',
+    rpc: 'update_term',
+    label: 'Change a term',
+    description:
+      'Changes a term’s name, description, order or its public term. Leave out what stays. Its key never changes, so stored values stay valid. Give `p_ontology` with `p_iri` to link or change the public term, or `p_clear_ontology` true to remove it. Needs to edit the schema. Returns the term. Sends `term.updated`.',
+    arguments: [
+      {
+        name: 'p_term_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_label',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_description',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_display_order',
+        type: 'integer',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_ontology',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_short_form',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_iri',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_ontology_label',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_clear_ontology',
+        type: 'boolean',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'set_term_retired',
+    rpc: 'set_term_retired',
+    label: 'Retire or restore a term',
+    description:
+      'Retires a term so it is no longer offered for new values, or restores it (`p_retired` false). Records that already hold it keep it. Needs to edit the schema. Returns the term. Sends `term.updated`.',
+    arguments: [
+      {
+        name: 'p_term_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_retired',
+        type: 'boolean',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'list_term_lists',
+    rpc: 'list_term_lists',
+    label: 'See the shared lists',
+    description:
+      'Every shared list as `{ id, key, label, description, lifecycle, terms }`, each term as `{ key, label, description, lifecycle, ontology, shortForm, iri, ontologyLabel }`. Archived lists are left out unless `p_include_archived` is true. Changes nothing.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+        server: 'workspace',
+      },
+      {
+        name: 'p_include_archived',
+        type: 'boolean',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'list_field_meanings',
+    rpc: 'list_field_meanings',
+    label: 'See what every field means',
+    description:
+      'One item per field of every record model, dataset schema and sheet definition: `{ source, sourceId, sourceLabel, fieldKey, fieldId, label, description, logicalType, unit, termList, terms, ontology }`. `unit` is `{ text, ucum, quantity }` (`ucum` is the UCUM code when the app knows one); `termList` is the shared list the field uses, if any; `terms` its choices, each with any public term; `ontology` the public terms linked to the field itself. Lakes, SQL comments, exports and the SDK read this, so a field means the same everywhere. Changes nothing.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+        server: 'workspace',
+      },
+    ],
+  },
+  {
     operation: 'convert_quantity',
     rpc: 'convert_quantity',
     label: 'Convert a value to another unit',

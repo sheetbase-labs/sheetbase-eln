@@ -6,7 +6,7 @@ name. Generated from the event catalogue
 [Event catalogue](event-catalogue.md) explains the envelope, ordering and
 versioning, and what each family means.
 
-408 events, 404 of them deliverable to a webhook.
+412 events, 408 of them deliverable to a webhook.
 
 **Delivered to.** `webhook` events can be subscribed to when you set up a
 webhook (by the name below, or by its wire alias). `stream` events come over
@@ -731,6 +731,20 @@ names are reserved or not surfaced outside the app yet.
 | `study.workstream.created`     |            | stable | webhook, stream, pipeline | A planner workstream is added    |
 | `study.workstream.deleted`     |            | stable | webhook, stream, pipeline | A planner workstream is removed  |
 | `study.workstream.updated`     |            | stable | webhook, stream, pipeline | A planner workstream is changed  |
+
+## `term.*`
+
+| Event          | Wire alias | Status | Delivered to              | What happened                          |
+| -------------- | ---------- | ------ | ------------------------- | -------------------------------------- |
+| `term.added`   |            | stable | webhook, stream, pipeline | A term is added to a shared list       |
+| `term.updated` |            | stable | webhook, stream, pipeline | A term is changed, retired or restored |
+
+## `term_list.*`
+
+| Event               | Wire alias | Status | Delivered to              | What happened                                       |
+| ------------------- | ---------- | ------ | ------------------------- | --------------------------------------------------- |
+| `term_list.created` |            | stable | webhook, stream, pipeline | A shared term list is added                         |
+| `term_list.updated` |            | stable | webhook, stream, pipeline | A shared term list is changed, archived or restored |
 
 ## `unit.*`
 

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveProjectChoices, withCurrent } from './project-choices'
-import { parseChoiceLines } from '#/components/settings/project-choices-settings'
+import {
+  parseChoiceLines,
+  resolveProjectChoices,
+  withCurrent,
+} from './project-choices'
 
 describe('project choices', () => {
   it('falls back to the default lists only for a list the lab has not set', () => {

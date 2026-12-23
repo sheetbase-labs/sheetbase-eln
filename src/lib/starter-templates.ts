@@ -203,35 +203,31 @@ export async function installStarterTemplates(
     ),
   )
 
-  const added: string[] = []
+  const missing = keys.filter((key) => !existing.has(starterTemplateKey(key)))
 
-  for (const key of keys) {
-    const templateKey = starterTemplateKey(key)
+  return Promise.all(
+    missing.map(async (key) => {
+      const template = STARTER_TEMPLATES[key]
 
-    if (existing.has(templateKey)) continue
+      const created = await createNotebookTemplate(
+        {
+          workspaceId,
+          key: starterTemplateKey(key),
+          name: template.name,
+          description: template.description,
+          configuration: starterTemplateConfiguration(key),
+        },
+        client,
+      )
 
-    const template = STARTER_TEMPLATES[key]
+      await publishNotebookTemplateVersion(
+        created.version.id,
+        created.version.revision,
+        'Starter template',
+        client,
+      )
 
-    const created = await createNotebookTemplate(
-      {
-        workspaceId,
-        key: templateKey,
-        name: template.name,
-        description: template.description,
-        configuration: starterTemplateConfiguration(key),
-      },
-      client,
-    )
-
-    await publishNotebookTemplateVersion(
-      created.version.id,
-      created.version.revision,
-      'Starter template',
-      client,
-    )
-
-    added.push(created.template.id)
-  }
-
-  return added
+      return created.template.id
+    }),
+  )
 }

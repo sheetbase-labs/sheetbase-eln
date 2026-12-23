@@ -63,7 +63,7 @@ export const Route = createFileRoute('/foundations')({
 
 function FoundationsPage() {
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-bg text-fg">
       <div className="mx-auto max-w-5xl px-6 py-10">
         <CatalogueHeader />
         <TokenSections />
@@ -81,15 +81,15 @@ function CatalogueHeader() {
     <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-6">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="text-caption font-semibold uppercase tracking-[0.14em] text-fg-muted">
             Foundations
           </p>
           <Badge variant="kind">Development only</Badge>
         </div>
-        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">
+        <h1 className="mt-1 font-display text-title font-semibold tracking-tight">
           Visual rules and semantic tokens
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+        <p className="mt-2 max-w-2xl text-prose leading-6 text-fg-muted">
           The reconciled Sheetbase token set. Instrument Sans for headings,
           Inter for body, controls and data. A single decisive blue, restrained
           semantic colours, fine borders, low elevation. Compare with DESIGN.md
@@ -100,7 +100,7 @@ function CatalogueHeader() {
         <div
           role="group"
           aria-label="Theme"
-          className="flex items-center rounded-md border bg-card p-0.5"
+          className="flex items-center rounded-md border bg-surface p-0.5"
         >
           <ToggleButton
             active={theme === 'light'}
@@ -136,19 +136,19 @@ function TokenSections() {
           ))}
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          <span className="rounded-full bg-success-wash px-2.5 py-0.5 text-xs font-medium text-success-text">
+          <span className="rounded-full bg-success-wash px-2.5 py-0.5 text-caption font-medium text-success-text">
             In progress
           </span>
-          <span className="rounded-full bg-review-wash px-2.5 py-0.5 text-xs font-medium text-review">
+          <span className="rounded-full bg-review-wash px-2.5 py-0.5 text-caption font-medium text-review">
             Needs review
           </span>
-          <span className="rounded-full bg-danger-wash px-2.5 py-0.5 text-xs font-medium text-danger-text">
+          <span className="rounded-full bg-danger-wash px-2.5 py-0.5 text-caption font-medium text-danger-text">
             Failed
           </span>
-          <span className="rounded-full bg-warning-wash px-2.5 py-0.5 text-xs font-medium text-warning-text">
+          <span className="rounded-full bg-warning-wash px-2.5 py-0.5 text-caption font-medium text-warning-text">
             Expired
           </span>
-          <span className="rounded-full border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+          <span className="rounded-full border px-2.5 py-0.5 text-caption font-medium text-fg-muted">
             Archived
           </span>
         </div>
@@ -163,20 +163,20 @@ function TokenSections() {
           <Preview title="Interface hierarchy">
             <div className="space-y-5">
               <TypeRow label="Page title · 24/32 semibold">
-                <p className="font-display text-2xl font-semibold tracking-tight">
+                <p className="font-display text-title font-semibold tracking-tight">
                   Virus Stability at 4 °C
                 </p>
               </TypeRow>
               <TypeRow label="Section title · 18/26 semibold">
-                <p className="font-display text-lg font-semibold">
+                <p className="font-display text-section font-semibold">
                   Experimental design
                 </p>
               </TypeRow>
               <TypeRow label="Component title · 14/20 semibold">
-                <p className="text-sm font-semibold">Linked samples</p>
+                <p className="text-prose font-semibold">Linked samples</p>
               </TypeRow>
               <TypeRow label="Body · 14/22 regular">
-                <p className="max-w-lg text-sm leading-[1.55]">
+                <p className="max-w-lg text-prose leading-[1.55]">
                   Evaluate the stability of concentrated lentiviral vector when
                   stored at 4 °C over 28 days.
                 </p>
@@ -186,20 +186,20 @@ function TokenSections() {
           <Preview title="Data typography">
             <div className="space-y-4">
               <TypeRow label="Tabular data">
-                <span className="font-mono text-sm tabular-nums">
+                <span className="font-mono text-prose tabular-nums">
                   3.20E+08 TU/mL
                 </span>
               </TypeRow>
               <TypeRow label="Scientific nums">
-                <span className="scientific-nums text-sm">
+                <span className="scientific-nums text-prose">
                   1.42 × 10⁻⁶ mol/L
                 </span>
               </TypeRow>
               <TypeRow label="Identifier">
-                <span className="font-mono text-xs">EXP-2025-0014</span>
+                <span className="font-mono text-caption">EXP-2025-0014</span>
               </TypeRow>
               <TypeRow label="Caption">
-                <span className="text-xs text-muted-foreground">
+                <span className="text-caption text-fg-muted">
                   Updated 2 hours ago by Gareth Price
                 </span>
               </TypeRow>
@@ -218,7 +218,7 @@ function TokenSections() {
                     className="rounded-sm bg-primary/20"
                     style={{ width: v, height: v }}
                   />
-                  <span className="text-xs text-muted-foreground">{v}</span>
+                  <span className="text-caption text-fg-muted">{v}</span>
                 </div>
               ))}
             </div>
@@ -228,10 +228,10 @@ function TokenSections() {
               {[4, 6, 8, 12, 16].map((v) => (
                 <div key={v} className="flex flex-col items-center gap-2">
                   <div
-                    className="size-14 border bg-muted/50"
+                    className="size-14 border bg-surface-muted/50"
                     style={{ borderRadius: v }}
                   />
-                  <span className="text-xs text-muted-foreground">{v}px</span>
+                  <span className="text-caption text-fg-muted">{v}px</span>
                 </div>
               ))}
             </div>
@@ -246,13 +246,11 @@ function TokenSections() {
                 <div
                   key={v.label}
                   className={cn(
-                    'flex h-20 items-end rounded-lg border bg-card p-2',
+                    'flex h-20 items-end rounded-lg border bg-surface p-2',
                     v.cls,
                   )}
                 >
-                  <span className="text-xs text-muted-foreground">
-                    {v.label}
-                  </span>
+                  <span className="text-caption text-fg-muted">{v.label}</span>
                 </div>
               ))}
             </div>
@@ -276,7 +274,7 @@ function TokenSections() {
           </Button>
           <input
             aria-label="Sample input"
-            className="h-9 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="h-9 rounded-md border bg-bg px-3 text-prose focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             placeholder="Focus me"
           />
         </div>
@@ -291,10 +289,10 @@ function TokenSections() {
           {ICON_NAMES.map((name) => (
             <div
               key={name}
-              className="flex aspect-square flex-col items-center justify-center gap-2 rounded-lg border bg-card"
+              className="flex aspect-square flex-col items-center justify-center gap-2 rounded-lg border bg-surface"
             >
               <Icon name={name} size={20} />
-              <span className="text-xs text-muted-foreground">{name}</span>
+              <span className="text-caption text-fg-muted">{name}</span>
             </div>
           ))}
         </div>
@@ -384,7 +382,7 @@ function ClosingSections() {
         <ReviewGuide />
       </Section>
 
-      <footer className="mt-12 border-t pt-6 text-xs text-muted-foreground">
+      <footer className="mt-12 border-t pt-6 text-caption text-fg-muted">
         Compare with <code>docs/knowledge/DESIGN.md</code> and{' '}
         <code>docs/knowledge/design/ui-system-v2.md</code>. Toggle theme in the
         header; preferences persist to localStorage.
@@ -406,9 +404,9 @@ function Section({
 }) {
   return (
     <section id={id} className="mt-10 scroll-mt-6">
-      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      <h2 className="font-display text-section font-semibold">{title}</h2>
       {description ? (
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+        <p className="mt-1 max-w-2xl text-prose leading-6 text-fg-muted">
           {description}
         </p>
       ) : null}
@@ -425,8 +423,8 @@ function Preview({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+    <div className="rounded-lg border bg-surface p-4">
+      <p className="mb-3 text-caption font-semibold uppercase tracking-[0.14em] text-fg-muted">
         {title}
       </p>
       {children}
@@ -443,7 +441,7 @@ function TypeRow({
 }) {
   return (
     <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-caption text-fg-muted">{label}</p>
       <div className="mt-1">{children}</div>
     </div>
   )
@@ -467,10 +465,10 @@ function ToggleButton({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         active
           ? 'bg-primary text-primary-foreground'
-          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+          : 'text-fg-muted hover:bg-surface-muted/60 hover:text-fg',
       )}
     >
       {children}
@@ -486,16 +484,14 @@ interface TokenSwatchProps {
 
 function TokenSwatch({ name, value, varName }: TokenSwatchProps) {
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div className="overflow-hidden rounded-lg border bg-surface">
       <div
         className="h-16 w-full border-b"
         style={{ background: `var(${varName})` }}
       />
       <div className="p-2.5">
-        <p className="text-sm font-semibold">{name}</p>
-        <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-          {value}
-        </p>
+        <p className="text-prose font-semibold">{name}</p>
+        <p className="mt-0.5 font-mono text-caption text-fg-muted">{value}</p>
       </div>
     </div>
   )
@@ -560,7 +556,7 @@ const COLOUR_TOKENS: TokenSwatchProps[] = [
 function RecordPreview() {
   return (
     <div className="grid gap-6 lg:grid-cols-[20rem]">
-      <div className="h-[28rem] overflow-hidden rounded-lg border bg-card">
+      <div className="h-[28rem] overflow-hidden rounded-lg border bg-surface">
         <Inspector
           recordType="Experiment"
           title="4°C hold"
@@ -755,7 +751,7 @@ function NotebookVizPreview() {
             { id: 'delete', label: 'Delete block' },
           ]}
         >
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-prose leading-6 text-fg-muted">
             Samples were held at 4 degrees C and sampled at days 0, 7, 14 and 28
             for gcPCR quantification.
           </p>
@@ -764,7 +760,7 @@ function NotebookVizPreview() {
           chart
         </NotebookBlock>
         <NotebookBlock label="Table" state="invalid">
-          <p className="text-sm text-destructive">
+          <p className="text-prose text-destructive">
             Two rows reference missing samples.
           </p>
         </NotebookBlock>
@@ -777,7 +773,7 @@ function NotebookVizPreview() {
           provenance="Source: Stability assay - 2025-07-14"
           alt="Line chart of vector genome copy number over 14 days for two lots; lot A rises from 1e6 to 1e8, lot B plateaus at 1e7."
           legend={
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-3 text-caption text-fg-muted">
               <span className="inline-flex items-center gap-1">
                 <span className="inline-block size-2.5 rounded-[2px] bg-primary" />
                 Lot LWV-250601
@@ -789,14 +785,14 @@ function NotebookVizPreview() {
             </div>
           }
         >
-          <div className="flex h-40 items-end justify-center rounded-md border bg-muted/30 text-xs text-muted-foreground">
+          <div className="flex h-40 items-end justify-center rounded-md border bg-surface-muted/30 text-caption text-fg-muted">
             chart canvas
           </div>
         </ChartFrame>
         <ChartFrame title="Snapshot" mode="snapshot" loading>
           chart
         </ChartFrame>
-        <div className="rounded-lg border bg-card p-4">
+        <div className="rounded-lg border bg-surface p-4">
           <PlateMap wells={plateWells} ariaLabel="96-well plate" compact />
         </div>
       </div>
@@ -924,7 +920,7 @@ function TabsPreview() {
         value={tab}
         onValueChange={setTab}
       />
-      <p className="mt-3 text-sm text-muted-foreground">
+      <p className="mt-3 text-prose text-fg-muted">
         {PREVIEW_TAB_BODIES.get(tab)}
       </p>
     </div>
@@ -1016,11 +1012,11 @@ function ContrastGrid() {
             className="rounded-lg border p-4"
             style={{ background: p.bgVar, color: p.fgVar }}
           >
-            <p className="text-sm font-semibold">{p.label}</p>
-            <p className="mt-1 text-sm">
+            <p className="text-prose font-semibold">{p.label}</p>
+            <p className="mt-1 text-prose">
               The quick brown fox jumps over the lazy dog. 3.20E+08 TU/mL
             </p>
-            <p className="mt-3 text-xs opacity-80">
+            <p className="mt-3 text-caption opacity-80">
               {ratio.toFixed(1)}:1 ·{' '}
               <span
                 className={cn(
@@ -1097,19 +1093,19 @@ function AuditApprovalPreview() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold">Audit trail</h3>
+        <h3 className="text-prose font-semibold">Audit trail</h3>
         <AuditTrail
           events={auditEvents}
           totalCount={84}
           onLoadMore={() => {}}
         />
-        <h3 className="pt-2 text-sm font-semibold">Loading state</h3>
+        <h3 className="pt-2 text-prose font-semibold">Loading state</h3>
         <AuditTrail events={[]} loading />
-        <h3 className="pt-2 text-sm font-semibold">Empty state</h3>
+        <h3 className="pt-2 text-prose font-semibold">Empty state</h3>
         <AuditTrail events={[]} />
       </div>
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold">Approval workflow</h3>
+        <h3 className="text-prose font-semibold">Approval workflow</h3>
         <ApprovalStepper
           steps={approvalSteps}
           reviewState={{
@@ -1128,7 +1124,7 @@ function AuditApprovalPreview() {
             lock: { state: 'unavailable' },
           }}
         />
-        <h3 className="pt-2 text-sm font-semibold">Active review</h3>
+        <h3 className="pt-2 text-prose font-semibold">Active review</h3>
         <ApprovalStepper
           steps={approvalSteps}
           reviewState={{
@@ -1140,7 +1136,7 @@ function AuditApprovalPreview() {
             sci: { state: 'active', at: '2025-07-15 08:03' },
           }}
         />
-        <h3 className="pt-2 text-sm font-semibold">Rejected at QA</h3>
+        <h3 className="pt-2 text-prose font-semibold">Rejected at QA</h3>
         <ApprovalStepper
           steps={approvalSteps}
           reviewState={{
@@ -1175,11 +1171,11 @@ function ScientificPreview() {
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold">Status badges by domain</h3>
+        <h3 className="text-prose font-semibold">Status badges by domain</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           {SCIENTIFIC_DOMAINS.map((domain) => (
-            <div key={domain} className="rounded-lg border bg-card p-4">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <div key={domain} className="rounded-lg border bg-surface p-4">
+              <p className="mb-3 text-caption font-semibold uppercase tracking-wide text-fg-muted">
                 {domain}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -1187,21 +1183,21 @@ function ScientificPreview() {
                   <StatusBadge key={key} domain={domain} status={key} />
                 ))}
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">
+              <p className="mt-3 text-caption text-fg-muted">
                 {Object.keys(statusVocabularies[domain]).length} states · text,
                 icon and colour all carry the status
               </p>
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-fg-muted">
           Unknown status falls back to a neutral pill with the raw text, so the
           UI never hides an unrecognised value.
         </p>
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold">Record links</h3>
+        <h3 className="text-prose font-semibold">Record links</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <RecordLink
             to="/projects"
@@ -1236,44 +1232,42 @@ function ScientificPreview() {
 function AppShellPreview() {
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-lg border bg-surface">
         <div className="grid grid-cols-[180px_1fr]">
-          <nav className="border-r bg-muted/30 p-3 text-xs">
-            <p className="mb-2 font-semibold text-muted-foreground">
-              Sheetbase
-            </p>
+          <nav className="border-r bg-surface-muted/30 p-3 text-caption">
+            <p className="mb-2 font-semibold text-fg-muted">Sheetbase</p>
             <ul className="space-y-1">
               <li className="rounded-md bg-primary/10 px-2 py-1 font-medium text-primary">
                 Projects
               </li>
-              <li className="px-2 py-1 text-muted-foreground">Notebooks</li>
-              <li className="px-2 py-1 text-muted-foreground">Samples</li>
-              <li className="px-2 py-1 text-muted-foreground">Protocols</li>
-              <li className="px-2 py-1 text-muted-foreground">Reports</li>
+              <li className="px-2 py-1 text-fg-muted">Notebooks</li>
+              <li className="px-2 py-1 text-fg-muted">Samples</li>
+              <li className="px-2 py-1 text-fg-muted">Protocols</li>
+              <li className="px-2 py-1 text-fg-muted">Reports</li>
             </ul>
           </nav>
           <div className="p-3">
-            <div className="mb-3 flex items-center gap-2 border-b pb-2 text-xs text-muted-foreground">
+            <div className="mb-3 flex items-center gap-2 border-b pb-2 text-caption text-fg-muted">
               <span>Home</span>
               <span aria-hidden="true">/</span>
               <span>Projects</span>
               <span aria-hidden="true">/</span>
-              <span className="text-foreground">EXP-2174</span>
+              <span className="text-fg">EXP-2174</span>
               <span className="ml-auto inline-flex items-center gap-1 rounded-md border px-2 py-0.5">
                 <Icon name="search" className="size-3" /> Search
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-caption text-fg-muted">
               The retired legacy shell drew a fixed/collapsible sidebar, mobile
               Sheet navigation, command palette, theme/sign-out and an optional
               inspector pane. The live shell that wraps{' '}
-              <code className="text-foreground">/projects</code> today is the
-              adopted v3 AppShell, with its own navigation.
+              <code className="text-fg">/projects</code> today is the adopted v3
+              AppShell, with its own navigation.
             </p>
           </div>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         Visit <code>/projects</code> for the live shell. The sidebar&rsquo;s
         collapsed state persists to localStorage; the search palette opens with{' '}
         <code>⌘K</code>.
@@ -1289,7 +1283,9 @@ function StatesMatrixPreview() {
         <StateCard title="Default">
           <div className="space-y-2">
             <Button size="sm">Run assay</Button>
-            <p className="text-sm">Vector genome copy number: 3.20E+08 TU/mL</p>
+            <p className="text-prose">
+              Vector genome copy number: 3.20E+08 TU/mL
+            </p>
           </div>
         </StateCard>
         <StateCard title="Loading">
@@ -1300,10 +1296,10 @@ function StatesMatrixPreview() {
         </StateCard>
         <StateCard title="Error">
           <div className="space-y-2">
-            <p className="text-sm font-medium text-destructive">
+            <p className="text-prose font-medium text-destructive">
               Failed to load experiment EXP-2174
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-caption text-fg-muted">
               The dataset Stability_Raw_Data.csv could not be parsed: 2 rows
               reference missing samples.
             </p>
@@ -1324,7 +1320,7 @@ function StatesMatrixPreview() {
           <div className="space-y-2">
             <StatusBadge domain="experiment" status="locked" />
             <NotebookBlock label="H2" state="locked" title="Methods">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-prose text-fg-muted">
                 Samples were held at 4 degrees C and sampled at days 0, 7, 14
                 and 28 for gcPCR quantification.
               </p>
@@ -1341,14 +1337,14 @@ function StatesMatrixPreview() {
         </StateCard>
         <StateCard title="Read-only">
           <NotebookBlock label="Chart" state="read-only" title="Assay trend">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-prose text-fg-muted">
               Read-only notebook block: the frame renders content but disables
               the drag handle and action menu.
             </p>
           </NotebookBlock>
         </StateCard>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-fg-muted">
         Toggle <strong>Dark</strong> and <strong>Compact</strong> in the header
         to see dense/dark variants of every state above. Realistic scientific
         values are used throughout: identifiers (EXP-2174, PR-118, RP-0091),
@@ -1367,9 +1363,9 @@ function StateCard({
   children: React.ReactNode
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <div className="border-b bg-muted/25 px-3 py-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+    <div className="overflow-hidden rounded-lg border bg-surface">
+      <div className="border-b bg-surface-muted/25 px-3 py-2">
+        <h3 className="text-caption font-semibold uppercase tracking-wide text-fg-muted">
           {title}
         </h3>
       </div>
@@ -1380,7 +1376,7 @@ function StateCard({
 
 function ReviewGuide() {
   return (
-    <div className="space-y-4 text-sm leading-6 text-muted-foreground">
+    <div className="space-y-4 text-prose leading-6 text-fg-muted">
       <ol className="list-decimal space-y-2 pl-5">
         <li>
           Open this page in dev at <code>/foundations</code>. In production it

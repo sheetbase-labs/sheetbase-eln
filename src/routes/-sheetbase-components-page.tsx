@@ -89,19 +89,19 @@ export function SheetbaseComponentsDemo() {
   )
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-bg text-fg">
       <div className="mx-auto max-w-5xl px-6 py-10">
         <header className="border-b pb-6">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-semibold text-muted-foreground">
+            <p className="text-caption font-semibold text-fg-muted">
               Sheetbase components
             </p>
             <Badge variant="kind">Development only</Badge>
           </div>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">
+          <h1 className="mt-1 font-display text-title font-semibold tracking-tight">
             Package grid on the ELN tokens
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          <p className="mt-2 max-w-2xl text-prose text-fg-muted">
             The grid below is <code>@sheetbase-labs/sheetbase-table</code>. Its
             colours, fonts and sizes come from the host mapping in{' '}
             <code>src/styles.css</code>, which points every package variable at

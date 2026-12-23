@@ -372,16 +372,20 @@ jobs:
         # each page on its first visit, which made every journey two to three
         # times slower, and one browser per job left three of the runner's four
         # cores idle while 17 jobs queued for runners. Playwright spreads files
-        # (and the tests of files marked parallel) evenly over the four shards.
+        # (and the tests of files marked parallel) evenly over the six shards.
         include:
-          - name: built app 1/4
-            shard: 1/4
-          - name: built app 2/4
-            shard: 2/4
-          - name: built app 3/4
-            shard: 3/4
-          - name: built app 4/4
-            shard: 4/4
+          - name: built app 1/6
+            shard: 1/6
+          - name: built app 2/6
+            shard: 2/6
+          - name: built app 3/6
+            shard: 3/6
+          - name: built app 4/6
+            shard: 4/6
+          - name: built app 5/6
+            shard: 5/6
+          - name: built app 6/6
+            shard: 6/6
           # The component tests that swap server functions for fixtures (and the
           # dev-only /foundations page) need the Vite dev server.
           - name: dev server

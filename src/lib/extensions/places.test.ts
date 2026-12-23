@@ -33,7 +33,7 @@ describe('plugin places', () => {
     ])
 
     expect(errors).toEqual([])
-    expect(out?.[0]?.kinds).toEqual(['experiment'])
+    expect(out?.[0]).toMatchObject({ kinds: ['experiment'] })
   })
 
   it('refuses a place with no description or an odd block type', () => {

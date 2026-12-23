@@ -68,8 +68,11 @@ export function useStudyMilestonePlan(
     })),
   })
 
+  // Each change waits for the milestones to be read again before it reports
+  // success: the next change is sent with the version on screen, and one made
+  // while the old version was still showing was refused as out of date.
   const refresh = () =>
-    void queryClient.invalidateQueries({ queryKey: studyKeys.all })
+    queryClient.invalidateQueries({ queryKey: studyKeys.all })
 
   const failed = (what: string) => (error: Error) => {
     if (error instanceof DataClientError && error.code === STALE) {
@@ -90,8 +93,8 @@ export function useStudyMilestonePlan(
         dueAt: input.dueAt,
         status: 'not_started',
       }),
-    onSuccess: (task) => {
-      refresh()
+    onSuccess: async (task) => {
+      await refresh()
       onAdded(task)
       toast(t('projects.projectMilestones.toasts.added'))
     },
@@ -105,8 +108,8 @@ export function useStudyMilestonePlan(
         status: input.done ? 'completed' : 'not_started',
         expectedMetadataVersion: input.task.metadataVersion,
       }),
-    onSuccess: (_row, input) => {
-      refresh()
+    onSuccess: async (_row, input) => {
+      await refresh()
       toast(
         input.done
           ? t('projects.projectMilestones.toasts.markedDone')
@@ -130,8 +133,8 @@ export function useStudyMilestonePlan(
         notifyClient: false,
         expectedMetadataVersion: input.task.metadataVersion,
       }),
-    onSuccess: () => {
-      refresh()
+    onSuccess: async () => {
+      await refresh()
       onMoved()
       toast(t('projects.projectMilestones.toasts.dateChanged'))
     },

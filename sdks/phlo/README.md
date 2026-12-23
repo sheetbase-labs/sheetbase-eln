@@ -72,14 +72,43 @@ Use the table's key from `sheetbase_tables.primary_key` (`id` for models,
 Spark then read them in the usual way, which they cannot do with Sheetbase's
 own https file addresses. That is why this loads through PyIceberg instead.
 
+## Loading into Phlo's own Iceberg tables
+
+Phlo's ingestion merges by key. That cannot remove a record deleted in
+Sheetbase and it carries no column comments, so `phlo_sheetbase.phlo_load`
+writes with the same table functions Phlo's table store uses
+(`phlo_iceberg.tables`):
+
+```python
+from phlo_sheetbase import SheetbaseLake
+from phlo_sheetbase.phlo_load import load_into_phlo
+
+load_into_phlo(SheetbaseLake(url, workspace_id, token), namespace="sheetbase")
+```
+
+- Current tables are rewritten when their Sheetbase snapshot changed, so deletions follow.
+- Saved dataset versions are appended with who saved them and when.
+- Every column's comment is the lab's own line (label, unit, description) and the
+  Sheetbase snapshot last loaded is kept as the table property
+  `sheetbase.source-snapshot`, so nothing else needs to remember it.
+- `sheetbase_columns` and `sheetbase_tables` are rewritten each run.
+
+Needs `phlo-iceberg` and Phlo's usual `PHLO_ICEBERG_*` settings.
+
 ## Tested and not tested
 
-Tested against a running Sheetbase: first load, a load with nothing changed
-(no table read), a changed record, a new dataset version; Phlo discovering the
-connector; Phlo's own `phlo_dlt` staging step reading rows from it. Not tested
-here: Phlo's Nessie, MinIO, Trino and Dagster services (they need Docker), so
-the final merge into Phlo's Iceberg tables and the column comments on that
-table store are unverified.
+Tested against a running Sheetbase and a Phlo lakehouse run as plain processes
+(Nessie 0.110.2 as the Iceberg REST catalogue, Trino 476 on that catalogue, an
+S3-compatible server, no Docker; `scripts/phlo-stack.sh`): the first load, a
+load with nothing changed, an edited record, a deleted record, a new dataset
+version; Trino then reading the rows, the units and descriptions as column
+comments, and each version's author. Phlo discovering the connector, and its own
+`phlo_dlt` staging step reading rows from it, were tested too.
+
+Not tested: Phlo's Dagster service and its asset graph, MinIO itself (a moto S3
+server stood in for it), and Phlo's Postgres-backed settings store (its
+in-memory backend was used). Phlo's Nessie also kept a single Iceberg snapshot
+per table in that setup, so time travel in Phlo's tables was not checked.
 
 ## Development
 

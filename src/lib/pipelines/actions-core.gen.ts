@@ -9498,6 +9498,21 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'submit_lab_setup_drafts',
+    rpc: 'submit_lab_setup_drafts',
+    label: 'Send imported drafts for approval',
+    description:
+      "A record type from a setup file arrives as a draft version, because publishing one always needs approval. This asks the owners and reviewers to approve every such draft in one go (the person who asks cannot approve; owners and reviewers both must). Deciding and publishing stay with them in the app. When a version is published, the registry settings and rules that came with it apply at once. Returns `{ submitted, items }` with each record type's `status` (`submitted`, `already waiting` or `failed`). Needs the right to edit record types and sheets (owners and admins). A token acts as the person it belongs to.",
+    arguments: [
+      {
+        name: 'p_reason',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
     operation: 'retire_parser_version',
     rpc: 'retire_parser_version',
     label: 'Retire a parser version',

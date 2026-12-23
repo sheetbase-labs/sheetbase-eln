@@ -16,11 +16,14 @@ import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import {
   applyLabSetup,
+  draftKeys,
   decisionKey,
   exportLabSetup,
   parseSetupText,
   previewLabSetup,
   setupFileName,
+  submitNote,
+  submitSetupDrafts,
 } from '#/lib/setup-file'
 import type {
   SetupAction,
@@ -299,7 +302,7 @@ function ImportSection({ client }: { client: DataClient }) {
           onApply={() => apply.mutate(loaded)}
         />
       ) : null}
-      {result ? <ResultTable result={result} /> : null}
+      {result ? <ResultTable result={result} client={client} /> : null}
     </Section>
   )
 }
@@ -437,7 +440,45 @@ function PreviewTable({
   )
 }
 
-function ResultTable({ result }: { result: SetupResult }) {
+function SendDrafts({ client, count }: { client: DataClient; count: number }) {
+  const queryClient = useQueryClient()
+  const [note, setNote] = useState<string | null>(null)
+
+  const send = useMutation({
+    mutationFn: () => submitSetupDrafts(client),
+    onSuccess: (sent) => {
+      setNote(submitNote(sent))
+      void queryClient.invalidateQueries()
+    },
+    onError: () => toast(t('settings.setupFile.sendDraftsFailed')),
+  })
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Muted>{t('settings.setupFile.sendDraftsHint', { count })}</Muted>
+      <div>
+        <Button
+          variant="primary"
+          disabled={send.isPending || note !== null}
+          onClick={() => send.mutate()}
+        >
+          {send.isPending
+            ? t('settings.setupFile.sendingDrafts')
+            : t('settings.setupFile.sendDrafts')}
+        </Button>
+      </div>
+      {note ? <Muted>{note}</Muted> : null}
+    </div>
+  )
+}
+
+function ResultTable({
+  result,
+  client,
+}: {
+  result: SetupResult
+  client: DataClient
+}) {
   const columns: RegistryColumn<SetupResultItem>[] = [
     {
       id: 'label',
@@ -472,6 +513,7 @@ function ResultTable({ result }: { result: SetupResult }) {
   ]
 
   const shown = result.items.filter((item) => item.status !== 'same')
+  const drafts = draftKeys(result).length
 
   return (
     <div className="flex flex-col gap-3">
@@ -488,6 +530,7 @@ function ResultTable({ result }: { result: SetupResult }) {
           fit={false}
         />
       </TableBox>
+      {drafts > 0 ? <SendDrafts client={client} count={drafts} /> : null}
     </div>
   )
 }

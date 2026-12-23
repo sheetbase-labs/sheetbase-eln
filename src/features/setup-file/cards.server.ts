@@ -13,12 +13,17 @@ import {
   planCounts,
 } from '#/lib/setup-file'
 
-import { previewLabSetupSchema, proposeLabSetupImportSchema } from './cards'
+import {
+  previewLabSetupSchema,
+  proposeLabSetupImportSchema,
+  proposeLabSetupSubmitSchema,
+} from './cards'
 import type { LabSetupAction } from './cards'
 import {
   LAB_SETUP_EXPORT_TOOL,
   LAB_SETUP_IMPORT_TOOL,
   LAB_SETUP_PREVIEW_TOOL,
+  LAB_SETUP_SUBMIT_TOOL,
 } from './operations'
 import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 
@@ -60,7 +65,7 @@ export const isLabSetupReadTool = (name: string): boolean =>
   name === LAB_SETUP_EXPORT_TOOL || name === LAB_SETUP_PREVIEW_TOOL
 
 export const isLabSetupProposalTool = (name: string): boolean =>
-  name === LAB_SETUP_IMPORT_TOOL
+  name === LAB_SETUP_IMPORT_TOOL || name === LAB_SETUP_SUBMIT_TOOL
 
 export function labSetupProposalDefs(): ProviderToolDef[] {
   return [
@@ -68,6 +73,11 @@ export function labSetupProposalDefs(): ProviderToolDef[] {
       LAB_SETUP_IMPORT_TOOL,
       `Propose importing a lab setup file the person attached: shared term lists, record types with their fields, sheet layouts, workflows, notebook templates and pipelines. It creates what the lab lacks and leaves everything that differs alone; nothing is deleted or overwritten. Preview the file first with sheetbase.setup.preview. A record type may arrive as a draft that needs approval. ${NOTE}`,
       proposeLabSetupImportSchema,
+    ),
+    toolDef(
+      LAB_SETUP_SUBMIT_TOOL,
+      `Propose sending every record type draft that a setup import left waiting to the owners and reviewers for approval, in one step. Use it after an import that said some record types arrived as drafts. Deciding and publishing stay with the approvers. ${NOTE}`,
+      proposeLabSetupSubmitSchema,
     ),
   ]
 }
@@ -169,6 +179,32 @@ export async function buildLabSetupProposal(
   args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
+  if (name === LAB_SETUP_SUBMIT_TOOL) {
+    const submit = proposeLabSetupSubmitSchema.safeParse(args)
+
+    if (!submit.success) return { ok: false, message: invalid(submit.error) }
+
+    return {
+      ok: true,
+      proposal: {
+        tool: LAB_SETUP_SUBMIT_TOOL,
+        title: submit.data.title,
+        summary: submit.data.summary,
+        target: 'Imported record types',
+        deepLink: '/settings/models',
+        changes: [
+          {
+            label: 'Asks',
+            before: null,
+            after:
+              'owners and reviewers to approve every record type draft an import left waiting',
+          },
+        ],
+        action: { kind: 'lab_setup.submit' } satisfies LabSetupAction,
+      },
+    }
+  }
+
   if (name !== LAB_SETUP_IMPORT_TOOL)
     return { ok: false, message: 'Unknown tool.' }
   const parsed = proposeLabSetupImportSchema.safeParse(args)

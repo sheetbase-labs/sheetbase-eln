@@ -156,3 +156,20 @@ Lab data, people, groups and roles, secrets, connection addresses, signatures,
 audit history, settings, plugins and everything a pipeline run made. Anything in
 a configuration that names a person or a subscription of this lab is removed on
 export.
+
+## Drafts, approval and pipelines
+
+- **One import is enough.** A record type arrives as a draft version, because
+  publishing one always needs approval. Its registry settings and rules are
+  held with the draft and apply the moment the version is published.
+- **Send all drafts for approval at once** with `submit_lab_setup_drafts`
+  (`schema:write`; assistant card `sheetbase.setup.submit`; the import result
+  in Settings has a "Send for approval" button). It asks owners and reviewers,
+  both of whom must approve, and the person asking cannot approve. It returns
+  `{ submitted, items }` with each record type's `status` (`submitted`,
+  `already waiting` or `failed`). Deciding and publishing stay in the app.
+- **Pipelines** arrive as drafts. The preview says what the lab must supply:
+  an ask step asks the person importing until the lab chooses who to ask, and a
+  webhook step is left out (destinations belong to a lab) so it can be added
+  again. A pipeline with a Python step is `blocked` in the preview: the Python
+  runner is pinned from the pipeline editor and cannot come from a file.

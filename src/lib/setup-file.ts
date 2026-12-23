@@ -191,6 +191,50 @@ export async function applyLabSetup(
   )
 }
 
+export const submitDraftsSchema = z.object({
+  submitted: z.number(),
+  items: z.array(
+    z.object({
+      key: z.string(),
+      status: z.string(),
+      message: z.string().optional(),
+    }),
+  ),
+})
+
+export type SubmitDraftsResult = z.infer<typeof submitDraftsSchema>
+
+export async function submitSetupDrafts(
+  client: DataClient,
+): Promise<SubmitDraftsResult> {
+  return submitDraftsSchema.parse(
+    await client.rpc('submit_lab_setup_drafts', { p_reason: null }),
+  )
+}
+
+export function submitNote(result: SubmitDraftsResult): string {
+  const waiting = result.items.filter((i) => i.status === 'already waiting')
+  const failed = result.items.filter((i) => i.status === 'failed')
+  const parts = [`${result.submitted} sent for approval`]
+
+  if (waiting.length > 0) parts.push(`${waiting.length} already waiting`)
+
+  if (failed.length > 0) parts.push(`${failed.length} could not be sent`)
+
+  return `${parts.join(', ')}.`
+}
+
+/** Record types an import saved as drafts, waiting for approval. */
+export function draftKeys(result: SetupResult): string[] {
+  return result.items
+    .filter(
+      (item) =>
+        item.section === 'recordTypes' &&
+        (item.message ?? '').includes('saved as a draft version'),
+    )
+    .map((item) => item.key)
+}
+
 export function resultNote(result: SetupResult): string {
   const { counts } = result
   const parts = [`${counts.created} added`]

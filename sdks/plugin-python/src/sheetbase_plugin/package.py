@@ -1053,10 +1053,12 @@ def validate_manifest(manifest, files):
     examples = manifest.get("examples")
     if examples is not None:
         if not isinstance(examples, list) or len(examples) > 50 or not all(
-            _is_object(e) and isinstance(e.get("operation"), str) and _is_object(e.get("input"))
+            _is_object(e)
+            and _is_object(e.get("input"))
+            and (isinstance(e.get("operation"), str) or (isinstance(e.get("point"), str) and isinstance(e.get("id"), str)))
             for e in examples
         ):
-            errors.append("examples must be a list of { operation, input, output? }")
+            errors.append("examples must be a list of { operation, input, output? } or { point, id, input, expect? }")
     return errors
 
 

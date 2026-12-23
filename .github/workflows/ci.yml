@@ -373,6 +373,7 @@ jobs:
         tests/browser/journeys/data-to-chart.test.ts
         tests/browser/journeys/notebook-keys.test.ts
         tests/browser/lab-edits.test.ts
+        tests/browser/term-lists.test.ts
         tests/browser/records-usability.test.ts
         tests/browser/workspace-panes.test.ts
         tests/browser/experiment-pane-render.test.ts

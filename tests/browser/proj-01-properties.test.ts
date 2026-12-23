@@ -154,7 +154,9 @@ test('PROJ-01 typed creation and unrelated title editing retain every property',
 test('PROJ-01 native URL fields and archived views survive reload', async ({
   page,
 }) => {
-  await page.goto('/projects?fields=stage,experiments&sort=id')
+  // Other journeys add projects that sort before the seeded ones, so look
+  // the seeded project up by name instead of hoping it is in the first rows.
+  await page.goto('/projects?fields=stage,experiments&sort=id&q=AAV9')
   await expect(
     page.getByRole('table', { name: 'Projects' }).getByRole('link', {
       name: 'AAV9 process transfer',

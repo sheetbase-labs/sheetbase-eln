@@ -133,6 +133,7 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `add_series_member`                          | `lab:write`       | yes          | Add an experiment to a series                                                |
 | `add_step_plate_run`                         | `lab:write`       | yes          | Put a plate run in a protocol step                                           |
 | `add_step_result`                            | `lab:write`       | yes          | Record a result on a protocol step                                           |
+| `add_term`                                   | `schema:write`    | yes          | Add a choice to a shared list, optionally linked to a public term            |
 | `advance_sample_workflow`                    | `lab:write`       | yes          | Move a sample to another stage                                               |
 | `aliquot_sample`                             | `lab:write`       | yes          | Split a sample into portions                                                 |
 | `amend_experiment_part`                      | `lab:write`       | yes          | Reopen a signed part of an experiment to amend it                            |
@@ -141,6 +142,7 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `analysis_view_source_status`                | `lab:read`        | no           | Check an analysis view’s sources                                             |
 | `append_connector_run_log`                   | `lab:write`       | yes          | Add a line to a connector run’s log                                          |
 | `apply_column_promotion`                     | `schema:write`    | yes          | Make the change an approved column promotion asked for                       |
+| `apply_data_check_fix`                       | `schema:write`    | yes          | Fix one finding: set a unit or a description                                 |
 | `apply_dataset_model_upgrade`                | `schema:write`    | yes          | Move a dataset to another measurement table version                          |
 | `apply_dataset_schema_evolution`             | `schema:publish`  | no           | Change a published measurement table in one step                             |
 | `apply_milestone_template`                   | `projects:write`  | yes          | Add a milestone template’s plan to a project                                 |
@@ -265,11 +267,13 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `create_study_deliverable`                   | `lab:write`       | yes          | Add a deliverable to a planner task                                          |
 | `create_study_task`                          | `lab:write`       | yes          | Create a planner task                                                        |
 | `create_study_workstream`                    | `lab:write`       | yes          | Create a workstream                                                          |
+| `create_term_list`                           | `schema:write`    | yes          | Add a lab-wide list of choices                                               |
 | `create_webhook_parser`                      | `lab:write`       | yes          | Add a parser that is an address elsewhere                                    |
 | `create_webhook_subscription`                | `webhooks:write`  | yes          | Add a webhook subscription                                                   |
 | `create_workspace_group`                     | `lab:write`       | yes          | Make a group of people                                                       |
 | `create_workspace_model`                     | `schema:write`    | yes          | Add a record type                                                            |
 | `create_workspace_unit`                      | `schema:write`    | yes          | Add a unit of your own                                                       |
+| `data_check_report`                          | `lab:read`        | no           | What a lab could set up better in its record fields                          |
 | `dataset_import_list`                        | `lab:read`        | no           | List the imports into a dataset                                              |
 | `dataset_list_summary`                       | `datasets:read`   | no           | List datasets with row and issue counts                                      |
 | `dataset_sheet_options`                      | `datasets:read`   | no           | Sheets that can open a dataset                                               |
@@ -309,6 +313,7 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `disable_extension`                          | `admin:write`     | yes          | Switch a plugin off                                                          |
 | `discard_record_model_version`               | `schema:write`    | yes          | Throw away a draft version of a record type                                  |
 | `discover_model_dependencies`                | `schema:read`     | no           | What uses a record type                                                      |
+| `dismiss_data_check`                         | `schema:write`    | yes          | Leave a finding as it is, for good                                           |
 | `dismiss_instrument_qualification_request`   | `lab:write`       | yes          | Dismiss a qualification request                                              |
 | `dismiss_schedule_proposal`                  | `lab:write`       | yes          | Dismiss a proposed schedule                                                  |
 | `dispose_sample`                             | `lab:write`       | yes          | Dispose of a sample                                                          |
@@ -367,9 +372,11 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `list_compound_lots`                         | `lab:read`        | no           | List the lots of a compound                                                  |
 | `list_configuration_vocabularies`            | `lab:read`        | no           | List every category field and its terms                                      |
 | `list_expiring_materials`                    | `pipelines:write` | yes          | List the stock that expires soon                                             |
+| `list_field_meanings`                        | `lab:read`        | no           | The description, unit, shared list and public terms of every field           |
 | `list_instrument_feed_series`                | `lab:read`        | no           | Chart data for an instrument feed                                            |
 | `list_model_rules`                           | `schema:read`     | no           | List the rules on record types                                               |
 | `list_sql_logins`                            | `lab:read`        | no           | List the read-only SQL logins                                                |
+| `list_term_lists`                            | `lab:read`        | no           | Every shared term list with its terms                                        |
 | `list_workspace_sessions`                    | `lab:read`        | no           | List the signed-in sessions of the members                                   |
 | `log_instrument_service`                     | `lab:write`       | yes          | Log a service visit                                                          |
 | `lookup_sample_by_barcode`                   | `lab:read`        | no           | Find a sample by its barcode                                                 |
@@ -529,6 +536,7 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `resolve_intake_failure`                     | `lab:write`       | yes          | Close a problem bringing a file in                                           |
 | `resolve_intake_failures_for_file`           | `lab:write`       | yes          | Close every open problem for a file that has now come in                     |
 | `resolve_stocktake_item`                     | `lab:write`       | yes          | Resolve a stocktake mismatch                                                 |
+| `restore_data_check`                         | `schema:write`    | yes          | Show a dismissed finding again                                               |
 | `restore_dataset_schema_definition`          | `schema:publish`  | no           | Restore a retired measurement table                                          |
 | `restore_file`                               | `lab:write`       | yes          | Restore a file                                                               |
 | `restore_record`                             | `projects:write`  | yes          | Restore an archived record                                                   |
@@ -654,6 +662,8 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `set_study_task_client_visible`              | `lab:write`       | yes          | Share a planner task with a client                                           |
 | `set_study_task_owner`                       | `lab:write`       | yes          | Set the owner of a planner task                                              |
 | `set_submit_readiness_mode`                  | `lab:write`       | yes          | Say whether open steps and a missing decision stop a submission              |
+| `set_term_list_archived`                     | `schema:write`    | yes          | Hide a shared list from new choices, or bring it back                        |
+| `set_term_retired`                           | `schema:write`    | yes          | Stop offering a term for new values, or offer it again                       |
 | `set_watcher_finding_status`                 | `lab:write`       | yes          | Dismiss or snooze a watcher finding                                          |
 | `set_workspace_group_member`                 | `lab:write`       | yes          | Add a person to a group, or take them out                                    |
 | `settings_access_level`                      | `lab:read`        | no           | See your level in a settings area                                            |
@@ -683,6 +693,7 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `unassign_protocol_training`                 | `lab:write`       | yes          | Take someone off a protocol’s training                                       |
 | `unassign_task_resource`                     | `lab:write`       | yes          | Remove a resource booking from a planner task                                |
 | `undo_ai_change_set`                         | `lab:write`       | yes          | Undo a set of changes                                                        |
+| `undo_data_check_fix`                        | `schema:write`    | yes          | Put a fixed field back as it was                                             |
 | `unfollow_project`                           | `lab:write`       | yes          | Stop following a project                                                     |
 | `unfollow_record`                            | `lab:write`       | yes          | Stop following a record                                                      |
 | `unfreeze_analysis_block`                    | `lab:write`       | yes          | Unfreeze an analysis block                                                   |
@@ -718,6 +729,8 @@ Through `sheetbase.lab.act`: pass `{"action": name, "arguments": {...}}`. A writ
 | `update_storage_location`                    | `lab:write`       | yes          | Rename or change a storage location                                          |
 | `update_study_deliverable`                   | `lab:write`       | yes          | Change a planner deliverable                                                 |
 | `update_study_workstream`                    | `projects:write`  | yes          | Rename or recolour a phase                                                   |
+| `update_term`                                | `schema:write`    | yes          | Rename a term, change its order, or link it to a public term                 |
+| `update_term_list`                           | `schema:write`    | yes          | Rename a shared list or change its description                               |
 | `update_webhook_subscription`                | `webhooks:write`  | yes          | Change a webhook subscription                                                |
 | `update_workspace_ai_feature_flags`          | `lab:write`       | yes          | Change which AI features are switched on                                     |
 | `update_workspace_ai_settings`               | `lab:write`       | yes          | Change the workspace’s AI settings                                           |

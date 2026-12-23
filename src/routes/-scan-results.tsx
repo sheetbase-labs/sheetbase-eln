@@ -11,6 +11,8 @@ import {
 import type { ScanTarget } from '#/components/scan/scan-data'
 import { ScanSampleActions } from '#/components/scan/scan-sample-actions'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function ScanHitCard({
   hit,
@@ -20,9 +22,11 @@ export function ScanHitCard({
   onChanged: () => void
 }) {
   return (
-    <section
+    <Card
+      render={<section />}
+      padding="lg"
       aria-label={t('library.scan.page.scannedRecord')}
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      className="flex flex-col gap-3"
     >
       <div className="flex items-center gap-3">
         <span className="text-success">
@@ -30,7 +34,7 @@ export function ScanHitCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="mono text-fg-muted">{hit.identifier}</div>
-          <div className="text-[15px] font-semibold">{hit.title}</div>
+          <div className="text-prose font-semibold">{hit.title}</div>
           <div className="text-label text-fg-muted">
             {hit.line}
             {hit.matchedAlias ? (
@@ -77,7 +81,7 @@ export function ScanHitCard({
       >
         {scanTargetActionLabel(hit)}
       </Button>
-    </section>
+    </Card>
   )
 }
 
@@ -141,9 +145,9 @@ export function ScanRecentList({
 
   return (
     <section className="flex flex-col gap-1">
-      <h2 className="text-label font-medium text-fg-muted">
+      <SectionHeading level="small" className="text-fg-muted">
         {t('library.scan.page.recentScans')}
-      </h2>
+      </SectionHeading>
       {recent.map((target) => (
         <button
           key={target.id}

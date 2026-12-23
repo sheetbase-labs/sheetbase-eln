@@ -1,8 +1,9 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 
-import { Breadcrumb } from '#/components/ui/breadcrumb'
 import { buttonVariants } from '#/components/ui/button'
 import { t } from '#/copy'
+import { PageHeader } from '#/components/ui/layout'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/help/records')({
   component: RecordsArticle,
@@ -62,18 +63,14 @@ const lifecycle = [
 function RecordsArticle() {
   return (
     <div className="min-h-full min-w-0 bg-surface">
-      <header className="flex flex-col gap-1.5 border-b border-border px-4 pb-3 pt-4 md:px-8">
-        <Breadcrumb
-          trail={[
-            { label: t('settings.help.records.help'), link: { to: '/help' } },
-            { label: t('settings.help.records.howRecordsWork') },
-          ]}
-          className="font-normal leading-[normal]"
-        />
-        <h1 className="m-0 text-title leading-[normal]">
-          {t('settings.help.records.howRecordsReviews')}
-        </h1>
-      </header>
+      <PageHeader
+        className="md:px-8"
+        trail={[
+          { label: t('settings.help.records.help'), link: { to: '/help' } },
+          { label: t('settings.help.records.howRecordsWork') },
+        ]}
+        title={t('settings.help.records.howRecordsReviews')}
+      />
       <article className="flex min-w-0 flex-col gap-4 px-4 py-6 md:px-8">
         <p className="m-0 text-prose">
           {t('settings.help.records.everyExperimentDataset')}
@@ -81,15 +78,15 @@ function RecordsArticle() {
         <div className="min-w-0 overflow-x-auto">
           <StateDiagram />
         </div>
-        <h2 id="signatures" className="m-0 text-doc leading-[normal]">
+        <SectionHeading id="signatures">
           {t('settings.help.records.signatures')}
-        </h2>
+        </SectionHeading>
         <p className="m-0 text-prose">
           {t('settings.help.records.signaturePasswordEntered')}
         </p>
-        <h2 id="reviews" className="m-0 text-doc leading-[normal]">
+        <SectionHeading id="reviews">
           {t('settings.help.records.whatReviewersSee')}
-        </h2>
+        </SectionHeading>
         <p className="m-0 text-prose">
           {t('settings.help.records.reviewersSeeChanges')}
         </p>

@@ -30,10 +30,17 @@ person presses a button or sends a form. Return ``ui.screen(...)`` with the new
 ``sheetbase-plugin`` can tell you about a problem before an upload does. The
 same cases are run against the app's checker (``tests/screen_cases.json``).
 """
+from __future__ import annotations
+
 import json
 import re
+from typing import Any, Literal, Optional, Union, cast
+
+from .types import ScreenResult
 
 TONES = ("neutral", "success", "warning", "danger", "info")
+Tone = Literal["neutral", "success", "warning", "danger", "info"]
+Node = dict[str, Any]  # one drawn part: {"type": ..., ...}
 # Technical bounds on a drawn screen, to keep a runaway loop from freezing the
 # page; not limits on what a plugin may show. Same numbers as `SCREEN_LIMITS`
 # in src/lib/extensions/screens.ts.
@@ -58,97 +65,97 @@ _PATH = re.compile(r"^/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$")
 # Builders. They only make dictionaries; leaving an argument out leaves the key out.
 # ---------------------------------------------------------------------------
 
-def _node(node_type, /, **fields):
+def _node(node_type: str, /, **fields: Any) -> Node:
     node = {"type": node_type}
     node.update({k: v for k, v in fields.items() if v is not None})
     return node
 
 
-def screen(view, state=None, notice=None):
+def screen(view: Node, state: Any = None, notice: Optional[dict[str, str]] = None) -> ScreenResult:
     """What a screen function returns: the view, the state to keep and an optional notice."""
-    return {k: v for k, v in {"view": view, "state": state, "notice": notice}.items() if v is not None}
+    return cast(ScreenResult, {k: v for k, v in {"view": view, "state": state, "notice": notice}.items() if v is not None})
 
 
-def notice(text, tone="neutral"):
+def notice(text: str, tone: Tone = "neutral") -> dict[str, str]:
     return {"tone": tone, "text": text}
 
 
-def stack(*children, direction=None, gap=None):
+def stack(*children: Node, direction: Optional[Literal["row", "column"]] = None, gap: Optional[int] = None) -> Node:
     return _node("stack", direction=direction, gap=gap, children=list(children))
 
 
-def row(*children, gap=None):
+def row(*children: Node, gap: Optional[int] = None) -> Node:
     return stack(*children, direction="row", gap=gap)
 
 
-def heading(text, level=None):
+def heading(text: str, level: Optional[int] = None) -> Node:
     return _node("heading", text=text, level=level)
 
 
-def text(text, tone=None):
+def text(text: str, tone: Optional[Tone] = None) -> Node:
     return _node("text", text=text, tone=tone)
 
 
-def stat(label, value, unit=None, tone=None):
+def stat(label: str, value: Union[str, int, float], unit: Optional[str] = None, tone: Optional[Tone] = None) -> Node:
     return _node("stat", label=label, value=value, unit=unit, tone=tone)
 
 
-def badge(text, tone=None):
+def badge(text: str, tone: Optional[Tone] = None) -> Node:
     return _node("badge", text=text, tone=tone)
 
 
-def bar(value, max=None, label=None, tone=None):
+def bar(value: float, max: Optional[float] = None, label: Optional[str] = None, tone: Optional[Tone] = None) -> Node:
     return _node("bar", value=value, max=max, label=label, tone=tone)
 
 
-def sparkline(values, tone=None):
+def sparkline(values: list[float], tone: Optional[Tone] = None) -> Node:
     return _node("sparkline", values=list(values), tone=tone)
 
 
-def table(columns, rows):
+def table(columns: list[dict[str, str]], rows: list[dict[str, Any]]) -> Node:
     """``columns`` is ``[{"key": "name", "label": "Name"}]``; ``rows`` are dictionaries keyed the same."""
     return _node("table", columns=list(columns), rows=list(rows))
 
 
-def svg(markup, title):
+def svg(markup: str, title: str) -> Node:
     return _node("svg", svg=markup, title=title)
 
 
-def input(name, label, kind=None, options=None, value=None, required=None, help=None):
+def input(name: str, label: str, kind: Optional[str] = None, options: Optional[list[dict[str, str]]] = None, value: Any = None, required: Optional[bool] = None, help: Optional[str] = None) -> Node:
     return _node("input", name=name, label=label, kind=kind, options=options, value=value, required=required, help=help)
 
 
-def number_input(name, label, **kwargs):
+def number_input(name: str, label: str, **kwargs: Any) -> Node:
     return input(name, label, kind="number", **kwargs)
 
 
-def select(name, label, options, **kwargs):
+def select(name: str, label: str, options: list[Any], **kwargs: Any) -> Node:
     """``options`` is a list of ``(value, label)`` pairs or ``{"value", "label"}`` dictionaries."""
     cleaned = [o if isinstance(o, dict) else {"value": o[0], "label": o[1]} for o in options]
     return input(name, label, kind="select", options=cleaned, **kwargs)
 
 
-def checkbox(name, label, **kwargs):
+def checkbox(name: str, label: str, **kwargs: Any) -> Node:
     return input(name, label, kind="checkbox", **kwargs)
 
 
-def button(label, action, variant=None):
+def button(label: str, action: str, variant: Optional[str] = None) -> Node:
     return _node("button", label=label, action=action, variant=variant)
 
 
-def submit(label, action):
+def submit(label: str, action: str) -> dict[str, str]:
     return {"label": label, "action": action}
 
 
-def form(*children, submit):
+def form(*children: Node, submit: dict[str, str]) -> Node:
     return _node("form", children=list(children), submit=submit)
 
 
-def link(text, to):
+def link(text: str, to: str) -> Node:
     return _node("link", text=text, to=to)
 
 
-def divider():
+def divider() -> Node:
     return _node("divider")
 
 

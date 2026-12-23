@@ -21,6 +21,8 @@ same way on your own machine.
 
 __version__ = "0.1.0"
 
+from typing import Any, Optional
+
 __all__ = ["HostError", "PluginError", "__version__", "host_call", "host_calls"]
 
 
@@ -38,7 +40,7 @@ class HostError(PluginError):
     ``code`` is set when the app gave one, such as ``scope_missing``.
     """
 
-    def __init__(self, message, code=None):
+    def __init__(self, message: str, code: Optional[str] = None) -> None:
         super().__init__(message)
         self.code = code
 
@@ -67,7 +69,7 @@ class _HostNeeded(BaseException):
         self.calls = calls
 
 
-_state = {"results": [], "cursor": 0}
+_state: dict[str, Any] = {"results": [], "cursor": 0}
 
 
 def _begin_host(results):
@@ -75,12 +77,12 @@ def _begin_host(results):
     _state["cursor"] = 0
 
 
-def host_call(name, arguments=None):
+def host_call(name: str, arguments: Optional[dict[str, Any]] = None) -> Any:
     """Ask Sheetbase to run the tool ``name`` (for example ``sheetbase.lab.act``) and return its result."""
     return host_calls([(name, arguments)])[0]
 
 
-def host_calls(requests):
+def host_calls(requests: list[tuple[str, Optional[dict[str, Any]]]]) -> list[Any]:
     """Ask for several calls at once: a list of ``(name, arguments)``; returns the results in order."""
     start = _state["cursor"]
     out = []

@@ -294,6 +294,8 @@ const READ_SPECS = {
     verb: 'read',
     noun: `the ${humane(stringArg(args, 'kind') ?? 'record')} workflow`,
   }),
+  'sheetbase.setup.export': plain('read', 'the lab setup file'),
+  'sheetbase.setup.preview': plain('read', 'what a setup file would change'),
   'sheetbase.record_board.read': (args) => ({
     verb: 'read',
     noun: `${humane(stringArg(args, 'kind') ?? 'record')} records by status`,

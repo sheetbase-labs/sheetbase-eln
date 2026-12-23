@@ -26,6 +26,7 @@ const LAB = [
   'Storage locations',
   'Data check',
   'Units',
+  'Setup file',
   'Label templates',
   'Sample release',
   'Sample workflows',
@@ -93,6 +94,7 @@ describe('SHELL-01.2 settings navigation', () => {
       LAB.filter(
         (l) =>
           l !== 'Record workflows' &&
+          l !== 'Setup file' &&
           l !== 'Milestone templates' &&
           l !== 'Retention and holds' &&
           l !== 'Scheduled reports' &&

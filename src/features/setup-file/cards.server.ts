@@ -13,10 +13,7 @@ import {
   planCounts,
 } from '#/lib/setup-file'
 
-import {
-  previewLabSetupSchema,
-  proposeLabSetupImportSchema,
-} from './cards'
+import { previewLabSetupSchema, proposeLabSetupImportSchema } from './cards'
 import type { LabSetupAction } from './cards'
 import {
   LAB_SETUP_EXPORT_TOOL,
@@ -171,7 +168,8 @@ export async function buildLabSetupProposal(
   args: ToolArguments,
   context: LabToolContext,
 ): Promise<FeatureProposalOutcome> {
-  if (name !== LAB_SETUP_IMPORT_TOOL) return { ok: false, message: 'Unknown tool.' }
+  if (name !== LAB_SETUP_IMPORT_TOOL)
+    return { ok: false, message: 'Unknown tool.' }
   const parsed = proposeLabSetupImportSchema.safeParse(args)
 
   if (!parsed.success) return { ok: false, message: invalid(parsed.error) }

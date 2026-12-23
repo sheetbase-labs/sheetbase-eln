@@ -368,6 +368,7 @@ const BUILT_IN_LABELS = new Map([
   ['status', 'Status'],
   ['created_at', 'Created'],
   ['updated_at', 'Last changed'],
+  ['archived_at', 'Archived'],
 ])
 
 const BUILT_IN_NOTES = new Map([
@@ -375,7 +376,37 @@ const BUILT_IN_NOTES = new Map([
   ['display_id', 'The number people use for the record, such as SAM-0007.'],
   ['project_key', 'The project the record belongs to.'],
   ['status', 'Where the record is in its workflow.'],
+  [
+    'archived_at',
+    'When the record was archived; empty while it is current. Archived records stay in the table so older analyses can still refer to them. Filter archived_at IS NULL for current records only.',
+  ],
 ])
+
+// When each archived record or project was archived. Instruments cannot be
+// archived. The stamp goes into the fingerprint so archiving or restoring a
+// record refreshes the table.
+async function archivedStamps(conn: LakeConnection, workspaceId: string) {
+  const result = await conn.query<{ id: string; archived_at: string }>(
+    `SELECT id::text AS id,
+       to_char(archived_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS archived_at FROM (
+       SELECT id, archived_at FROM api.records
+        WHERE workspace_id = $1 AND archived_at IS NOT NULL AND deleted_at IS NULL
+       UNION ALL
+       SELECT id, archived_at FROM api.projects
+        WHERE workspace_id = $1 AND archived_at IS NOT NULL
+     ) a ORDER BY id`,
+    [workspaceId],
+  )
+
+  const when = new Map(result.rows.map((row) => [row.id, row.archived_at]))
+
+  return {
+    when,
+    stamp: sha(
+      result.rows.map((row) => `${row.id}@${row.archived_at}`).join(','),
+    ),
+  }
+}
 
 async function modelViewSources(
   conn: LakeConnection,
@@ -385,14 +416,20 @@ async function modelViewSources(
 ): Promise<LakeSource[]> {
   const suffix = `_${workspaceId.replaceAll('-', '').slice(-6)}`
   const sources: LakeSource[] = []
+  const archived = await archivedStamps(conn, workspaceId)
 
   for (const view of views) {
     const columns = view.columns
+    const hasArchived = columns.some((c) => c.name === 'archived_at')
 
     const lakeColumns: LakeColumn[] = columns.map((c) => ({
       name: c.name,
       type: postgresType(c.type),
     }))
+
+    if (!hasArchived) {
+      lakeColumns.push({ name: 'archived_at', type: 'timestamptz' })
+    }
 
     const base = view.view_name.endsWith(suffix)
       ? view.view_name.slice(0, -suffix.length)
@@ -414,6 +451,20 @@ async function modelViewSources(
       ),
     )
 
+    if (!hasArchived) {
+      labels.push(
+        withMeaning(
+          {
+            key: 'archived_at',
+            label: 'Archived',
+            unit: null,
+            description: BUILT_IN_NOTES.get('archived_at') ?? null,
+          },
+          undefined,
+        ),
+      )
+    }
+
     const hasUpdated = columns.some((c) => c.name === 'updated_at')
 
     const fingerprintSql = hasUpdated
@@ -423,6 +474,17 @@ async function modelViewSources(
     const stamp = (await conn.query<{ n: string; m: string }>(fingerprintSql))
       .rows[0]
 
+    // Only this table's archived records count, so archiving one record
+    // rewrites one table.
+    const archivedHere = hasArchived
+      ? []
+      : (
+          await conn.query<{ id: string }>(
+            `SELECT id::text AS id FROM data."${view.view_name}" WHERE id = ANY($1::uuid[]) ORDER BY id`,
+            [[...archived.when.keys()]],
+          )
+        ).rows.map((row) => `${row.id}@${archived.when.get(row.id)}`)
+
     sources.push({
       kind: 'model_view',
       key: base,
@@ -431,9 +493,9 @@ async function modelViewSources(
       suffix: '',
       code: lakeName(base, 'model'),
       message: `Refresh ${view.model_name}`,
-      comment: `Current ${view.model_name} records, as the app shows them to the person who switched open tables on. Rewritten when the records change; it keeps no history.`,
+      comment: `Current ${view.model_name} records, as the app shows them to the person who switched open tables on. Archived records stay in it; archived_at says which. Rewritten when the records change; it keeps no history.`,
       fingerprint: sha(
-        `${LAKE_FORMAT}|${stamp.n}|${stamp.m}|${columns.map((c) => `${c.name}:${c.type}`).join(',')}|${sha(JSON.stringify(labels))}`,
+        `${LAKE_FORMAT}|${stamp.n}|${stamp.m}|${columns.map((c) => `${c.name}:${c.type}`).join(',')}|${sha(JSON.stringify(labels))}|${sha(archivedHere.join(','))}`,
       ),
       columns: lakeColumns,
       labels,
@@ -448,7 +510,16 @@ async function modelViewSources(
           )
         }
 
-        return result.rows.map((row) => columns.map((c) => cell(row[c.name])))
+        return result.rows.map((row) => {
+          const cells = columns.map((c) => cell(row[c.name]))
+
+          if (!hasArchived) {
+            const at = archived.when.get(String(row.id))
+            cells.push(at ? cell(new Date(at)) : null)
+          }
+
+          return cells
+        })
       },
     })
   }

@@ -6,6 +6,12 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
+import { CodeBlock } from '#/components/ui/code-block'
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from '#/components/ui/collapsible'
 import { Muted, Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
@@ -308,6 +314,27 @@ function ImportSection({ client }: { client: DataClient }) {
   )
 }
 
+function CodeToRead({ code }: { code: NonNullable<SetupPlanItem['code']> }) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger>
+        {t('settings.setupFile.readCode')}
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="mt-2 flex flex-col gap-2">
+        {code.map((block) => (
+          <CodeBlock
+            key={block.step}
+            code={block.source}
+            language={block.language}
+            label={`${block.step}`}
+            maxHeight="lg"
+          />
+        ))}
+      </CollapsiblePanel>
+    </Collapsible>
+  )
+}
+
 function whatHappens(item: SetupPlanItem): string {
   if (item.note) return item.note
 
@@ -362,12 +389,15 @@ function PreviewTable({
           <Status tone={ACTION_TONE[row.original.action]}>
             {ACTION_WORDS[row.original.action]()}
           </Status>
-          {row.original.action === 'create' ||
-          row.original.action === 'same' ? null : (
+          {row.original.action === 'same' ||
+          (row.original.action === 'create' && !row.original.note) ? null : (
             <span className="text-label text-fg-muted">
               {whatHappens(row.original)}
             </span>
           )}
+          {row.original.code?.length ? (
+            <CodeToRead code={row.original.code} />
+          ) : null}
         </span>
       ),
     },

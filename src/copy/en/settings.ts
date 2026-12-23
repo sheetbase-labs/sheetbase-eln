@@ -2982,6 +2982,7 @@ export const settings = {
     nothingToImport:
       'Nothing here to import. Everything in the file is already in your lab or can’t be added.',
     resultTitle: 'What was imported',
+    readCode: 'Read the Python code',
     sendDrafts: 'Send for approval',
     sendingDrafts: 'Sending…',
     sendDraftsHint:

@@ -1,4 +1,5 @@
 import type * as arrowTypes from 'apache-arrow'
+import type * as parquetTypes from 'parquet-wasm/esm'
 import { z } from 'zod'
 
 export type LakeType =
@@ -240,13 +241,40 @@ function tableFromVectors(
   return new arrow.Table(new arrow.Schema(fields), plain.batches)
 }
 
+// The production server bundle has no copy of the Parquet engine's `.wasm`
+// file, so the engine is started from the installed package instead of from
+// beside the bundle (which is where `parquet-wasm/node` looks, and fails).
+let parquetReady: Promise<typeof parquetTypes> | undefined
+
+function loadParquet() {
+  parquetReady ??= (async () => {
+    const [{ createRequire }, { readFile }, { join }, parquet] =
+      await Promise.all([
+        import('node:module'),
+        import('node:fs/promises'),
+        import('node:path'),
+        import('parquet-wasm/esm'),
+      ])
+
+    const wasm = createRequire(join(process.cwd(), 'package.json')).resolve(
+      'parquet-wasm/esm/parquet_wasm_bg.wasm',
+    )
+
+    await parquet.default({ module_or_path: await readFile(wasm) })
+
+    return parquet
+  })()
+
+  return parquetReady
+}
+
 export async function writeLakeParquet(
   columns: LakeColumn[],
   rows: unknown[][],
 ): Promise<LakeParquetFile> {
   const [arrow, parquet] = await Promise.all([
     import('apache-arrow'),
-    import('parquet-wasm/node'),
+    loadParquet(),
   ])
 
   const cells = columns.map((_, i) => rows.map((row) => lakeCell(row[i])))

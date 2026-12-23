@@ -5,6 +5,8 @@ import { Muted } from '#/components/ui/layout'
 import { PreviewTable } from '#/components/pipelines/preview-table'
 import { explainRunError } from '#/lib/pipelines/run-errors'
 import type { PipelineTrialWire } from '#/lib/pipelines/types'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const OUTPUT_NOTE: Record<'create' | 'append' | 'none', string> = {
   create: t('data.trialPanel.realRunWouldAdd'),
@@ -23,14 +25,16 @@ export function TrialPanel({
   onTryAgain: () => void
 }) {
   return (
-    <section
+    <Card
+      render={<section />}
+      tone="plain"
       aria-label={t('data.trialPanel.ariaTryDraftResult')}
-      className="flex flex-col gap-3 rounded-md border border-border-subtle p-3"
+      className="flex flex-col gap-3 border-border-subtle"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 font-sans text-label font-semibold">
+        <SectionHeading level="small">
           {t('data.trialPanel.ariaTryDraftResult')}
-        </h2>
+        </SectionHeading>
         {stale ? (
           <span className="text-label text-warn-text">
             {t('data.trialPanel.changedDraftAfterRan')}
@@ -67,7 +71,7 @@ export function TrialPanel({
       ) : (
         <FailedTrial code={result.errorCode} message={result.errorMessage} />
       )}
-    </section>
+    </Card>
   )
 }
 

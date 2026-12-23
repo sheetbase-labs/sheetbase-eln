@@ -26,6 +26,7 @@ import {
   pipelineDataQueryKeys,
   useRunReproductions,
 } from '#/components/pipelines/pipelines-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const STATUS: Record<
   PipelineReproductionStatus,
@@ -365,9 +366,9 @@ function ReproductionChanges({
 
   return changes.length > 0 ? (
     <section className="flex flex-col gap-1.5">
-      <h3 className="m-0 font-sans text-label font-semibold">
+      <SectionHeading as="h3" level="small">
         {t('data.reproduce.changesTitle')}
-      </h3>
+      </SectionHeading>
       <ChangesGrid changes={changes} />
       {summary.truncated ? (
         <Muted>{t('data.reproduce.moreChanges')}</Muted>
@@ -423,9 +424,9 @@ export function RunReproductions({
       className="flex flex-col gap-3"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 font-sans text-label font-semibold">
+        <SectionHeading level="small">
           {t('data.reproduce.title')}
-        </h2>
+        </SectionHeading>
         {latest ? <ReproductionBadge status={latest.status} /> : null}
         <span className="flex-1" />
         {canReproduce ? (
@@ -449,9 +450,9 @@ export function RunReproductions({
       )}
       {earlier.length > 0 ? (
         <section className="flex flex-col gap-1.5">
-          <h3 className="m-0 font-sans text-label font-semibold">
+          <SectionHeading as="h3" level="small">
             {t('data.reproduce.historyTitle')}
-          </h3>
+          </SectionHeading>
           <HistoryGrid entries={earlier} nameOf={nameOf} />
         </section>
       ) : null}

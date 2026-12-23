@@ -9,6 +9,7 @@ import {
 import type { PythonEnvironment } from '#/lib/pipelines/python'
 import type { PipelineRunLogWire } from '#/lib/pipelines/types'
 import { formatTime } from '#/lib/format-date'
+import { Card } from '#/components/ui/card'
 
 export interface PythonLogDetail {
   step?: string
@@ -76,7 +77,10 @@ export function RunLog({ logs }: { logs: PipelineRunLogWire[] }) {
   if (!logs.length) return <Muted>{t('data.runLog.logLinesRecorded')}</Muted>
 
   return (
-    <ol className="m-0 flex list-none flex-col gap-1 rounded-md border border-border bg-surface p-3 font-mono text-caption">
+    <Card
+      render={<ol />}
+      className="m-0 flex list-none flex-col gap-1 font-mono text-caption"
+    >
       {logs.map((entry) => {
         const python = pythonLogDetail(entry.detail)
 
@@ -147,6 +151,6 @@ export function RunLog({ logs }: { logs: PipelineRunLogWire[] }) {
           </li>
         )
       })}
-    </ol>
+    </Card>
   )
 }

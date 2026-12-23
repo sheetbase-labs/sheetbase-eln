@@ -11,6 +11,7 @@ import type {
   PipelineRunOutputWire,
   PipelineRunWire,
 } from '#/lib/pipelines/types'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function RunResult({
   run,
@@ -35,9 +36,9 @@ export function RunResult({
       aria-label={t('data.runResult.ariaResult')}
       className="flex flex-col gap-3"
     >
-      <h2 className="m-0 font-sans text-label font-semibold">
+      <SectionHeading level="small">
         {t('data.runResult.ariaResult')}
-      </h2>
+      </SectionHeading>
 
       {outputs.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">

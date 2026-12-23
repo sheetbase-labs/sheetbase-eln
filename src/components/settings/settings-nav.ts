@@ -84,6 +84,14 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
+    label: 'Setup file',
+    icon: 'download',
+    link: { to: '/settings/lab/setup-file' },
+    match: (p) => p.startsWith('/settings/lab/setup-file'),
+    area: 'general',
+  },
+  {
+    place: 'lab',
     label: 'Label templates',
     icon: 'tag',
     link: { to: '/settings/lab/labels' },

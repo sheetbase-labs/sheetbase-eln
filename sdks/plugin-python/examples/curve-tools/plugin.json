@@ -1,0 +1,91 @@
+{
+  "id": "acme.curve-tools",
+  "name": "Curve tools",
+  "version": "1.0.0",
+  "description": "An analysis a scientist can run on any dataset: scales a column to a 0-100 percent of its largest value.",
+  "author": "Acme Bio",
+  "provides": {
+    "analysis-kinds": [
+      {
+        "id": "percent-of-max",
+        "title": "Percent of the largest value",
+        "description": "Adds a column giving each value as a percent of the largest one in its group.",
+        "inputs": [
+          {
+            "name": "value",
+            "label": "Value",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "group",
+            "label": "Group",
+            "type": "category",
+            "required": false
+          }
+        ],
+        "result": {
+          "columns": [
+            {
+              "name": "group",
+              "type": "text"
+            },
+            {
+              "name": "value",
+              "type": "number"
+            },
+            {
+              "name": "percent",
+              "type": "number"
+            }
+          ],
+          "chart": {
+            "type": "bar",
+            "x": "group",
+            "y": "percent"
+          }
+        },
+        "run": "curves:percent_of_max"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "point": "analysis-kinds",
+      "id": "percent-of-max",
+      "input": {
+        "rows": [
+          {
+            "group": "a",
+            "value": 5
+          },
+          {
+            "group": "a",
+            "value": 10
+          },
+          {
+            "group": "b",
+            "value": 4
+          }
+        ]
+      },
+      "expect": [
+        {
+          "group": "a",
+          "value": 5,
+          "percent": 50.0
+        },
+        {
+          "group": "a",
+          "value": 10,
+          "percent": 100.0
+        },
+        {
+          "group": "b",
+          "value": 4,
+          "percent": 100.0
+        }
+      ]
+    }
+  ]
+}

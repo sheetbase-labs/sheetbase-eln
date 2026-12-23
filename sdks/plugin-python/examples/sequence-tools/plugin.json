@@ -20,9 +20,21 @@
           }
         ],
         "outputs": [
-          { "name": "length", "type": "integer", "required": true },
-          { "name": "gc", "type": "number", "required": true },
-          { "name": "counts", "type": "json", "required": true }
+          {
+            "name": "length",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "gc",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "counts",
+            "type": "json",
+            "required": true
+          }
         ],
         "run": "seq:analyse"
       }
@@ -51,7 +63,11 @@
       {
         "id": "gc",
         "title": "GC content bar",
-        "appliesTo": { "pluginTypes": ["dna"] },
+        "appliesTo": {
+          "pluginTypes": [
+            "dna"
+          ]
+        },
         "render": "ui/cells.html"
       }
     ],
@@ -92,8 +108,57 @@
   "examples": [
     {
       "operation": "analyse",
-      "input": { "sequence": "ATGCGC" },
-      "output": { "length": 6, "gc": 66.7, "counts": { "A": 1, "C": 2, "G": 2, "T": 1, "N": 0 } }
+      "input": {
+        "sequence": "ATGCGC"
+      },
+      "output": {
+        "length": 6,
+        "gc": 66.7,
+        "counts": {
+          "A": 1,
+          "C": 2,
+          "G": 2,
+          "T": 1,
+          "N": 0
+        }
+      }
+    },
+    {
+      "point": "blocks",
+      "id": "map",
+      "input": {}
+    },
+    {
+      "point": "field-types",
+      "id": "dna",
+      "input": {
+        "value": "ACGT"
+      }
+    },
+    {
+      "point": "table-cells",
+      "id": "gc",
+      "input": {}
+    },
+    {
+      "point": "pages",
+      "id": "library",
+      "input": {}
+    },
+    {
+      "point": "settings-pages",
+      "id": "display",
+      "input": {}
+    },
+    {
+      "point": "dashboard-widgets",
+      "id": "quick",
+      "input": {}
+    },
+    {
+      "point": "report-sections",
+      "id": "summary",
+      "input": {}
     }
   ]
 }

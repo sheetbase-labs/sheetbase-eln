@@ -84,10 +84,22 @@ type PackageInputValue =
 
 type PackageInputObject = { [name: string]: PackageInputValue }
 
+/**
+ * One try-it example. The older form names an `operation`; the newer one names
+ * any `point` and the item's `id`, with the optional `expect`, fake `host`
+ * answers and fake `responses` that `sheetbase-plugin try` uses on the
+ * developer's machine. The app only stores and counts them.
+ */
+const EXAMPLES_MESSAGE =
+  'examples must be a list of { operation, input, output? } or { point, id, input, expect? }'
+
 export interface PluginExample {
-  operation: string
+  operation?: string
+  point?: string
+  id?: string
   input: PackageInputObject
   output?: PackageInputValue
+  expect?: PackageInputValue
 }
 
 export interface PluginPackage {
@@ -399,27 +411,34 @@ export function buildPluginPackage(
 
   if (raw.examples !== undefined) {
     if (!Array.isArray(raw.examples) || raw.examples.length > 50)
-      errors.push('examples must be a list of { operation, input, output? }')
+      errors.push(EXAMPLES_MESSAGE)
     else {
       const checked = raw.examples.flatMap((example) => {
         if (!isRecord(example) || !isRecord(example.input)) return []
 
         const operation = z.string().safeParse(example.operation)
+        const point = z.string().safeParse(example.point)
+        const id = z.string().safeParse(example.id)
 
-        if (!operation.success) return []
+        if (!operation.success && !(point.success && id.success)) return []
 
-        const described: PluginExample = {
-          operation: operation.data,
-          input: example.input,
+        const described: PluginExample = { input: example.input }
+
+        if (operation.success) described.operation = operation.data
+
+        if (point.success && id.success) {
+          described.point = point.data
+          described.id = id.data
         }
 
         if (example.output !== undefined) described.output = example.output
 
+        if (example.expect !== undefined) described.expect = example.expect
+
         return [described]
       })
 
-      if (checked.length !== raw.examples.length)
-        errors.push('examples must be a list of { operation, input, output? }')
+      if (checked.length !== raw.examples.length) errors.push(EXAMPLES_MESSAGE)
       else examples.push(...checked)
     }
   }

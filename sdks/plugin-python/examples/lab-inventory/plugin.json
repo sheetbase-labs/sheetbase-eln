@@ -10,10 +10,14 @@
         "id": "acme-reader",
         "title": "Acme PlateReader 3000",
         "description": "Reads the CSV the Acme PlateReader 3000 exports: a few lines about the run, then one line per well.",
-        "extensions": [".csv"],
+        "extensions": [
+          ".csv"
+        ],
         "encoding": "text",
         "instrument": "Acme PlateReader 3000",
-        "contains": ["Acme PlateReader"],
+        "contains": [
+          "Acme PlateReader"
+        ],
         "run": "reader:read_rows"
       }
     ],
@@ -22,7 +26,9 @@
         "id": "cryo-compact",
         "title": "Compact cryo label",
         "description": "The ID in bold, then the sample type and lot on one line, then where it is kept and its use-by date.",
-        "kinds": ["sample"],
+        "kinds": [
+          "sample"
+        ],
         "run": "labels:cryo_compact"
       }
     ],
@@ -45,5 +51,110 @@
       }
     ]
   },
-  "examples": []
+  "examples": [
+    {
+      "point": "instrument-parsers",
+      "id": "acme-reader",
+      "input": {
+        "file": "tests/acme-run.csv"
+      }
+    },
+    {
+      "point": "label-formats",
+      "id": "cryo-compact",
+      "input": {
+        "kind": "sample",
+        "record": {
+          "identifier": "S-001",
+          "sampleType": "Plasma",
+          "facts": {
+            "lot": "L42",
+            "condition": "-80 °C",
+            "useBy": "2027-03-01"
+          }
+        }
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "S-001",
+            "bold": true
+          },
+          {
+            "text": "Plasma · L42"
+          },
+          {
+            "text": "-80 °C · use by 2027-03-01"
+          }
+        ]
+      }
+    },
+    {
+      "point": "barcode-formats",
+      "id": "code39",
+      "input": {
+        "value": "AB12"
+      }
+    },
+    {
+      "point": "barcode-formats",
+      "id": "code39",
+      "input": {
+        "text": "*AB12*"
+      },
+      "expect": {
+        "value": "AB12"
+      }
+    },
+    {
+      "point": "storage-rules",
+      "id": "cold-chain",
+      "input": {
+        "sample": {
+          "identifier": "S-001",
+          "properties": {
+            "holdCondition": "-80 °C"
+          }
+        },
+        "to": {
+          "path": [
+            "Lab",
+            "Fridge 2"
+          ],
+          "box": "Box 1",
+          "temperatureC": {
+            "min": 2,
+            "max": 8
+          },
+          "capacity": 81,
+          "held": 10
+        }
+      },
+      "expect": {
+        "status": "refuse"
+      }
+    },
+    {
+      "point": "storage-rules",
+      "id": "cold-chain",
+      "input": {
+        "sample": {
+          "identifier": "S-002",
+          "properties": {}
+        },
+        "to": {
+          "path": [
+            "Lab",
+            "Freezer"
+          ],
+          "box": "Box 9",
+          "capacity": 81,
+          "held": 40
+        }
+      },
+      "expect": {
+        "status": "ok"
+      }
+    }
+  ]
 }

@@ -14,5 +14,12 @@
         "ui": "ui/counter.html"
       }
     ]
-  }
+  },
+  "examples": [
+    {
+      "point": "blocks",
+      "id": "counter",
+      "input": {}
+    }
+  ]
 }

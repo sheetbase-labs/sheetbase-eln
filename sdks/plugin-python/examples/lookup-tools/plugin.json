@@ -10,7 +10,9 @@
         "id": "loose-identifier",
         "title": "Identifier, however typed",
         "description": "Finds a record from part of its identifier or name, ignoring dashes, spaces and leading zeros.",
-        "types": ["record"],
+        "types": [
+          "record"
+        ],
         "run": "lookup:search"
       }
     ],
@@ -19,12 +21,71 @@
         "id": "pubchem-properties",
         "title": "PubChem properties",
         "description": "Pulls the formula, mass and SMILES of a compound from PubChem by name.",
-        "hosts": ["pubchem.ncbi.nlm.nih.gov"],
+        "hosts": [
+          "pubchem.ncbi.nlm.nih.gov"
+        ],
         "settings": [],
-        "parameters": [{ "name": "compound", "type": "text", "required": true, "label": "Compound name" }],
+        "parameters": [
+          {
+            "name": "compound",
+            "type": "text",
+            "required": true,
+            "label": "Compound name"
+          }
+        ],
         "run": "lookup:plan_pubchem",
         "parse": "lookup:parse_pubchem"
       }
     ]
-  }
+  },
+  "examples": [
+    {
+      "point": "search-providers",
+      "id": "loose-identifier",
+      "input": {
+        "query": "ab 12",
+        "documents": [
+          {
+            "id": "d1",
+            "type": "record",
+            "title": "AB-12",
+            "text": "AB-12 plasmid"
+          },
+          {
+            "id": "d2",
+            "type": "record",
+            "title": "Other",
+            "text": "nothing"
+          }
+        ]
+      }
+    },
+    {
+      "point": "connectors",
+      "id": "pubchem-properties",
+      "input": {
+        "parameters": {
+          "compound": "aspirin"
+        }
+      },
+      "responses": [
+        {
+          "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/aspirin/property/MolecularFormula,MolecularWeight,CanonicalSMILES/JSON",
+          "status": 200,
+          "json": {
+            "PropertyTable": {
+              "Properties": [
+                {
+                  "CID": 2244,
+                  "MolecularFormula": "C9H8O4",
+                  "MolecularWeight": "180.16",
+                  "CanonicalSMILES": "CC(=O)OC1=CC=CC=C1C(=O)O"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
 }

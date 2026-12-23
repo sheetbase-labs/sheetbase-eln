@@ -32,6 +32,7 @@ import {
   walkLineage,
 } from '#/lib/bio-registry'
 import type { LineageNode, ParentRole } from '#/lib/bio-registry'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
 
@@ -203,9 +204,9 @@ export function RegistryLineage({
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <h3 className="m-0 text-label font-medium text-fg-muted">
+          <SectionHeading as="h3" level="small" className="text-fg-muted">
             {t('registry.entry.cameFrom')}
-          </h3>
+          </SectionHeading>
           {up.length > 0 ? (
             <TableBox>
               <RegistryGrid
@@ -223,9 +224,9 @@ export function RegistryLineage({
           )}
         </div>
         <div className="flex flex-col gap-1.5">
-          <h3 className="m-0 text-label font-medium text-fg-muted">
+          <SectionHeading as="h3" level="small" className="text-fg-muted">
             {t('registry.entry.madeFromIt')}
-          </h3>
+          </SectionHeading>
           {down.length > 0 ? (
             <TableBox>
               <RegistryGrid

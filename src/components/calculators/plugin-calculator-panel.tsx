@@ -18,6 +18,9 @@ import { runPluginCallable } from '#/lib/extensions/use-extension-points'
 import type { PluginRunAnswer } from '#/lib/extensions/use-extension-points'
 import type { RunnerItem } from '#/lib/extensions/runner-points'
 import type { ExtensionOperationDeclaration } from '#/lib/extensions/points'
+import { Field } from '#/components/ui/input'
+import { Card } from '#/components/ui/card'
+import { DescriptionList } from '#/components/ui/layout'
 
 type Calculator = RunnerItem<ExtensionOperationDeclaration>
 
@@ -154,10 +157,7 @@ export function PluginCalculatorPanel({
 
   return (
     <div className="grid gap-3">
-      <label className="flex flex-col gap-1 text-label">
-        <span className="font-medium text-fg">
-          {t('calculators.plugin.choose')}
-        </span>
+      <Field label={t('calculators.plugin.choose')}>
         <Select
           value={active.name}
           aria-label={t('calculators.plugin.choose')}
@@ -174,7 +174,7 @@ export function PluginCalculatorPanel({
             </option>
           ))}
         </Select>
-      </label>
+      </Field>
       <p className="text-label text-fg-muted">
         {active.declaration.description}{' '}
         {t('calculators.plugin.from', { name: active.extensionName })}
@@ -205,22 +205,28 @@ export function PluginCalculatorPanel({
         </p>
       ) : null}
       {result ? (
-        <dl
-          className="grid gap-1 rounded-md border border-border p-3 text-body"
+        <Card
+          role="group"
+          tone="plain"
           aria-label={t('calculators.plugin.outputs')}
         >
-          {outputs.map((field) =>
-            result.output[field.name] === undefined ? null : (
-              <div key={field.name} className="flex justify-between gap-3">
-                <dt className="text-fg-muted">{fieldLabel(field)}</dt>
-                <dd className="tabular-nums text-fg">
+          <DescriptionList
+            labelWidth={160}
+            className="text-body"
+            items={outputs
+              .filter((field) => result.output[field.name] !== undefined)
+              .map((field) => [
+                fieldLabel(field),
+                <span
+                  key={field.name}
+                  className="block text-right tabular-nums"
+                >
                   {formatFieldValue(result.output[field.name])}
                   {field.unit ? ` ${field.unit}` : ''}
-                </dd>
-              </div>
-            ),
-          )}
-        </dl>
+                </span>,
+              ])}
+          />
+        </Card>
       ) : null}
     </div>
   )

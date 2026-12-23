@@ -46,6 +46,7 @@ import type {
 } from '#/lib/open-data/client'
 import { PUBLICATION_LICENSES, licenseById } from '#/lib/publishing/licenses'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const dataClient = createDataClient()
 
@@ -356,7 +357,9 @@ function PublicationList({
 
   return (
     <div className="mt-4 flex flex-col gap-2">
-      <h3 className="text-label font-medium">{t('openData.publish.list')}</h3>
+      <SectionHeading as="h3" level="small">
+        {t('openData.publish.list')}
+      </SectionHeading>
       <ul className="m-0 flex list-none flex-col divide-y divide-border-subtle p-0">
         {publications.map((p) => (
           <PublicationRow

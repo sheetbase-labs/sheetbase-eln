@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Input } from '#/components/ui/input'
+import { Input, Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Tabs } from '#/components/ui/tabs'
 import {
@@ -32,6 +32,7 @@ import { formatQuantity, unitById, unitsOfKind } from '#/lib/calculators/units'
 import { useExtensionPoints } from '#/lib/extensions/use-extension-points'
 import { PluginCalculatorPanel } from './plugin-calculator-panel'
 import type { UnitKind } from '#/lib/calculators/units'
+import { Card } from '#/components/ui/card'
 
 export interface CalculatorInsert {
   label: string
@@ -337,16 +338,13 @@ function MolarityPanel({
           { id: 'concentration', label: t('calculators.fields.concentration') },
         ]}
       />
-      <label className="flex flex-col gap-1 text-label">
-        <span className="font-medium text-fg">
-          {t('calculators.fields.molecularWeight')}
-        </span>
+      <Field label={t('calculators.fields.molecularWeight')}>
         <Input
           inputMode="decimal"
           value={mw}
           onChange={(e) => onChange({ mw: e.target.value })}
         />
-      </label>
+      </Field>
       {target !== 'mass' ? (
         <QuantityInput
           label={t('calculators.fields.mass')}
@@ -550,10 +548,7 @@ function ConvertPanel({
 
   return (
     <div className="grid gap-3">
-      <label className="flex flex-col gap-1 text-label">
-        <span className="font-medium text-fg">
-          {t('calculators.fields.quantity')}
-        </span>
+      <Field label={t('calculators.fields.quantity')}>
         <Select
           value={kind}
           aria-label={t('calculators.fields.quantity')}
@@ -579,17 +574,14 @@ function ConvertPanel({
             </option>
           ))}
         </Select>
-      </label>
-      <label className="flex flex-col gap-1 text-label">
-        <span className="font-medium text-fg">
-          {t('calculators.fields.value')}
-        </span>
+      </Field>
+      <Field label={t('calculators.fields.value')}>
         <Input
           inputMode="decimal"
           value={value}
           onChange={(e) => onChange({ value: e.target.value })}
         />
-      </label>
+      </Field>
       <div className="grid grid-cols-2 gap-2">
         {(
           [
@@ -597,10 +589,7 @@ function ConvertPanel({
             ['to', to],
           ] as const
         ).map(([id, current]) => (
-          <label key={id} className="flex flex-col gap-1 text-label">
-            <span className="font-medium text-fg">
-              {t(`calculators.fields.${id}`)}
-            </span>
+          <Field key={id} label={t(`calculators.fields.${id}`)}>
             <Select
               value={current}
               aria-label={t(`calculators.fields.${id}`)}
@@ -618,20 +607,17 @@ function ConvertPanel({
                 </option>
               ))}
             </Select>
-          </label>
+          </Field>
         ))}
       </div>
       {kind === 'massMoles' ? (
-        <label className="flex flex-col gap-1 text-label">
-          <span className="font-medium text-fg">
-            {t('calculators.fields.molecularWeight')}
-          </span>
+        <Field label={t('calculators.fields.molecularWeight')}>
           <Input
             inputMode="decimal"
             value={mw}
             onChange={(e) => onChange({ mw: e.target.value })}
           />
-        </label>
+        </Field>
       ) : null}
       {needsWeight ? (
         <p className="text-label text-fg-muted" role="status">
@@ -755,19 +741,19 @@ export function BenchCalculatorDialog({
             </div>
           ) : null}
           {answer ? (
-            <div
-              className="rounded-md border border-border bg-surface-muted/40 p-3"
+            <Card
+              tone="muted"
               role="status"
               aria-label={t('calculators.result')}
             >
               <p className="text-label text-fg-muted">{answer.label}</p>
-              <p className="text-2xl font-semibold tabular-nums text-fg">
+              <p className="text-title tabular-nums text-fg">
                 {formatQuantity(answer.value)} {answer.unitLabel}
               </p>
               {answer.note ? (
                 <p className="mt-1 text-label text-fg-muted">{answer.note}</p>
               ) : null}
-            </div>
+            </Card>
           ) : null}
         </DialogBody>
         <DialogFooter>

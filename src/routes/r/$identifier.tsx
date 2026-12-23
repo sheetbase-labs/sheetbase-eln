@@ -61,7 +61,7 @@ function ResolveIdentifierRoute() {
 
   if (lookup.isPending || destination) {
     return (
-      <p className="p-6 text-sm text-fg-muted" role="status">
+      <p className="p-6 text-prose text-fg-muted" role="status">
         {t('projects.resolveCode.looking', { identifier })}
       </p>
     )

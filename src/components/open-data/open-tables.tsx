@@ -45,6 +45,7 @@ import type {
   LakeTable,
 } from '#/lib/open-data/client'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const dataClient = createDataClient()
 
@@ -525,7 +526,9 @@ function ConnectSnippets({
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-label font-medium">{t('openData.logins.connect')}</h3>
+      <SectionHeading as="h3" level="small">
+        {t('openData.logins.connect')}
+      </SectionHeading>
       <Tabs
         mode="state"
         variant="segment"

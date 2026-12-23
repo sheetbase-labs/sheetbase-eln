@@ -14,6 +14,7 @@ import {
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
 import type { ShipmentItem, ShipmentRow } from '#/lib/shipments'
+import { DescriptionList } from '#/components/ui/layout'
 
 export function ShipmentFacts({ shipment }: { shipment: ShipmentRow }) {
   const facts: Array<[string, string]> = [
@@ -42,14 +43,7 @@ export function ShipmentFacts({ shipment }: { shipment: ShipmentRow }) {
   ].filter((row): row is [string, string] => row[1] !== '')
 
   return (
-    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
-      {facts.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-fg-muted">{label}</dt>
-          <dd className="m-0">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <DescriptionList labelWidth={120} className="text-body" items={facts} />
   )
 }
 

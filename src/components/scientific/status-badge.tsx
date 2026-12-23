@@ -83,7 +83,7 @@ export function StatusBadge({
     <Status
       tone={tone}
       data-status={status}
-      className={cn(size === 'sm' ? 'text-xs' : 'text-body', className)}
+      className={cn(size === 'sm' ? 'text-caption' : 'text-body', className)}
     >
       {label}
     </Status>

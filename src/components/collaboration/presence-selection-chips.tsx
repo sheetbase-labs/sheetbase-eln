@@ -55,7 +55,7 @@ function RemoteSelectionChipsInner({
           <span
             key={chip.key}
             title={`${chip.name} · ${chip.rowsLabel}`}
-            className="inline-flex items-center gap-1 rounded-full border bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground"
+            className="inline-flex items-center gap-1 rounded-full border bg-surface-muted/40 px-2 py-0.5 text-caption text-fg-muted"
           >
             <span
               aria-hidden="true"

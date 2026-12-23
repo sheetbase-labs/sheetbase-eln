@@ -148,9 +148,7 @@ describe('Inspector sections', () => {
     expect(screen.getByText(formula)).toBeTruthy()
     expect(container.querySelector('dd')?.className).toContain('break-words')
     expect(container.querySelector('dd')?.className).not.toContain('truncate')
-    expect(container.querySelector('dd')?.className).toContain(
-      'text-[0.6875rem]',
-    )
+    expect(container.querySelector('dd')?.className).toContain('text-caption')
     expect(container.querySelectorAll('wbr').length).toBeGreaterThan(0)
   })
 

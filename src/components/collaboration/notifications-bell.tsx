@@ -105,7 +105,7 @@ export function NotificationsBell({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96 p-0">
         <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-          <span className="text-sm font-semibold">
+          <span className="text-heading">
             {t('notebook.notificationsBell.ariaLabelNotifications')}
           </span>
           <Button
@@ -120,7 +120,7 @@ export function NotificationsBell({
         {query.isLoading ? (
           <LoadingBlock label={t('common.states.loading')} className="p-3" />
         ) : notifications.length === 0 ? (
-          <p className="p-3 text-body text-muted-foreground">
+          <p className="p-3 text-body text-fg-muted">
             {t('notebook.notificationsBell.nothingNewRightNow')}
           </p>
         ) : (

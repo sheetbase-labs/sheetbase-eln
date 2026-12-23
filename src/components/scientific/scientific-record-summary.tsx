@@ -13,6 +13,8 @@ import type {
   RecordFieldDefinition,
 } from '#/lib/scientific-records'
 import type { NotebookRecord } from '#/lib/notebook-data'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { DescriptionList } from '#/components/ui/layout'
 
 const KIND_DOMAIN = {
   sample: 'sample',
@@ -49,21 +51,21 @@ export function ScientificRecordSummary({
 
   return (
     <div className={cn('space-y-4', className)}>
-      <header className="space-y-2">
+      <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="font-mono text-caption text-fg-muted">
             {record.identifier}
           </span>
           {record.archivedAt ? (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 text-caption text-fg-muted">
               <Icon name="archive" size={12} />{' '}
               {t('notebook.scientificRecordSummary.archived')}
             </span>
           ) : null}
         </div>
-        <h3 className="text-base font-semibold leading-tight">
+        <SectionHeading as="h3" level="group">
           {record.title}
-        </h3>
+        </SectionHeading>
         {kind ? (
           <StatusBadge
             status={record.status}
@@ -71,45 +73,52 @@ export function ScientificRecordSummary({
             size="sm"
           />
         ) : null}
-      </header>
+      </div>
 
       <section>
-        <h4 className="mb-2 text-xs font-medium text-muted-foreground">
+        <SectionHeading
+          as="h4"
+          level="small"
+          className="mb-2 font-medium text-fg-muted"
+        >
           {kind
             ? t('notebook.scientificRecordSummary.kindProperties', {
                 kind: KIND_LABEL[kind],
               })
             : t('notebook.scientificRecordSummary.properties')}
-        </h4>
+        </SectionHeading>
         {loading ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body text-fg-muted">
             {t('notebook.scientificRecordSummary.loadingProperties')}
           </p>
         ) : entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body text-fg-muted">
             {t('notebook.scientificRecordSummary.noPropertiesDefined')}
           </p>
         ) : (
-          <dl className="space-y-1.5">
-            {entries.map((entry) => (
-              <PropertyRow key={entry.fieldName} entry={entry} />
-            ))}
-          </dl>
+          <DescriptionList
+            className="gap-y-1.5 text-body"
+            items={entries.map(propertyItem)}
+          />
         )}
       </section>
 
       {linkedCounts && linkedCounts.length > 0 ? (
         <section>
-          <h4 className="mb-2 text-xs font-medium text-muted-foreground">
+          <SectionHeading
+            as="h4"
+            level="small"
+            className="mb-2 font-medium text-fg-muted"
+          >
             {t('notebook.scientificRecordSummary.linkedRecords')}
-          </h4>
+          </SectionHeading>
           <ul className="space-y-1">
             {linkedCounts.map((c) => (
               <li
                 key={c.label}
-                className="flex items-center justify-between text-sm"
+                className="flex items-center justify-between text-body"
               >
-                <span className="text-muted-foreground">{c.label}</span>
+                <span className="text-fg-muted">{c.label}</span>
                 <span className="font-medium">{c.count}</span>
               </li>
             ))}
@@ -120,26 +129,24 @@ export function ScientificRecordSummary({
   )
 }
 
-function PropertyRow({ entry }: { entry: PropertySummaryEntry }) {
-  return (
-    <div
-      className={cn(
-        'flex items-start justify-between gap-3 text-sm',
-        entry.orphaned && 'text-muted-foreground',
-      )}
+function propertyItem(
+  entry: PropertySummaryEntry,
+): [React.ReactNode, React.ReactNode] {
+  return [
+    entry.label,
+    <span
+      key={entry.fieldName}
+      className={cn(entry.orphaned && 'text-fg-muted')}
     >
-      <dt className="shrink-0 text-muted-foreground">
-        {entry.label}
-        {entry.orphaned ? (
-          <span
-            className="ml-1 text-xs"
-            title={t('notebook.scientificRecordSummary.title')}
-          >
-            ⚠
-          </span>
-        ) : null}
-      </dt>
-      <dd className="text-right font-medium">{formatPropertyValue(entry)}</dd>
-    </div>
-  )
+      {formatPropertyValue(entry)}
+      {entry.orphaned ? (
+        <span
+          className="ml-1 text-caption"
+          title={t('notebook.scientificRecordSummary.title')}
+        >
+          ⚠
+        </span>
+      ) : null}
+    </span>,
+  ]
 }

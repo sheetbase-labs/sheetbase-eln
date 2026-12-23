@@ -25,10 +25,12 @@ export function CommentButton({
       <Icon name="comment" className="size-3.5" aria-hidden="true" />
       {count > 0 ? (
         <Badge
-          className="absolute -right-1.5 -top-1.5 h-3.5 min-w-3.5 px-0.5 text-[9px] leading-none"
+          className="absolute -right-1.5 -top-1.5 h-3.5 min-w-3.5 px-0.5 leading-none"
           aria-hidden="true"
         >
-          {count > 9 ? '9+' : count}
+          <span className="text-micro leading-none">
+            {count > 9 ? '9+' : count}
+          </span>
         </Badge>
       ) : null}
     </Button>

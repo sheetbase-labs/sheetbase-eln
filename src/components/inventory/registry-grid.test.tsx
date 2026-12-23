@@ -1,6 +1,7 @@
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   renderHook,
   waitFor,
@@ -450,6 +451,66 @@ describe('RegistryGrid committed state', () => {
     expect(onChange).not.toHaveBeenCalled()
     await userEvent.keyboard('{ArrowUp}')
     expect(document.activeElement).toBe(first)
+  })
+})
+
+describe('registry ticking from the keyboard and a modified click', () => {
+  it('ticks the row that was clicked or focused when the table shows them in another order', async () => {
+    const sortedColumns: RegistryColumn<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        accessorKey: 'name',
+        cell: ({ row }) => row.original.name,
+      },
+    ]
+
+    function SortedGrid() {
+      const bulk = useBulkSelection()
+
+      return (
+        <PaneContext
+          value={{
+            paneId: 'p',
+            readOnly: false,
+            reportNewer: () => {},
+            reportFrozen: () => {},
+            reportSelection: () => {},
+            followedSelection: undefined,
+          }}
+        >
+          <output aria-label="Ticked IDs">{bulk.ids.join(',')}</output>
+          <RegistryGrid
+            label="Rows"
+            rows={rows}
+            columns={sortedColumns}
+            getRowId={(row) => row.id}
+            bulk={bulk}
+            sorting={[{ id: 'name', desc: true }]}
+          />
+        </PaneContext>
+      )
+    }
+
+    const { getByText, getByLabelText, container } = render(<SortedGrid />)
+
+    // Beta now sits above Alpha, though `rows` lists Alpha first.
+    const shown = [...container.querySelectorAll('tbody tr[data-index]')].map(
+      (tr) => tr.textContent,
+    )
+
+    expect(shown[0]).toContain('Beta')
+
+    fireEvent.click(getByText('Beta'), { ctrlKey: true })
+    expect(getByLabelText('Ticked IDs').textContent).toBe('b')
+
+    const first = container.querySelector<HTMLTableRowElement>(
+      'tbody tr[data-index="0"]',
+    )
+
+    first?.focus()
+    await userEvent.keyboard(' ')
+    expect(getByLabelText('Ticked IDs').textContent).toBe('')
   })
 })
 

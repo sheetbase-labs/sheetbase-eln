@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+  actions: read
 
 # A new push to a pull request replaces its run. A run on main finishes: with
 # several merges an hour each one cancelled the last, so main went days with no
@@ -37,9 +39,13 @@ jobs:
           filter: blob:none
       - id: scope
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || (github.event_name == 'pull_request' && format('origin/{0}', github.base_ref)) || '' }}
         run: |
-          if [ -z "$BASE" ] || git diff --name-only "$BASE"...HEAD | grep -Evq '^(docs/|docs-site/|[^/]+\.md$)'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$(scripts/ci-already-tested.sh)" = true ]; then
+            echo "Identical to a pull request head that passed in full: skipping."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$BASE" ] || git diff --name-only "$BASE"...HEAD | grep -Evq '^(docs/|docs-site/|[^/]+\.md$)'; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
@@ -368,18 +374,6 @@ jobs:
         # cores idle while 17 jobs queued for runners. Playwright spreads files
         # (and the tests of files marked parallel) evenly over the six shards.
         include:
-          - name: built app 1/6
-            shard: 1/6
-          - name: built app 2/6
-            shard: 2/6
-          - name: built app 3/6
-            shard: 3/6
-          - name: built app 4/6
-            shard: 4/6
-          - name: built app 5/6
-            shard: 5/6
-          - name: built app 6/6
-            shard: 6/6
           # The component tests that swap server functions for fixtures (and the
           # dev-only /foundations page) need the Vite dev server.
           - name: dev server

@@ -96,7 +96,14 @@ export function hasLabActScope(scopes: readonly Scope[]): boolean {
 }
 
 export type LabActOutcome =
-  | { ok: true; action: string; result: unknown; request?: LabActRequest }
+  | {
+      ok: true
+      action: string
+      result: unknown
+      request?: LabActRequest
+      /** The same request already ran on an earlier try; nothing ran now. */
+      alreadyDone?: true
+    }
   | {
       ok: false
       message: string
@@ -200,6 +207,16 @@ export interface GuardedLabActContext {
   credentialId: string
   scopes: readonly Scope[]
   client: DataClient
+
+  /**
+   * A key that is the same on every retry of the same action. With it, asking
+   * twice gives back the first request and never runs the action a second
+   * time. Without it each call is a new request.
+   */
+  idempotencyKey?: string
+
+  /** Who is asking, shown with the request. */
+  provenance?: Record<string, z.core.util.JSONType>
 }
 
 export async function runGuardedLabAct(
@@ -224,15 +241,17 @@ export async function runGuardedLabAct(
     return { ok: true, action, result }
   }
 
-  const waiting = await context.client.list<{
-    id: string
-    status: string
-    level: string
-    arguments: z.output<ReturnType<typeof argumentSchema>>
-  }>(
-    'agent_action_requests',
-    `?select=id,status,level,arguments&status=eq.pending&action_key=eq.${encodeURIComponent(action)}&order=created_at.desc&limit=20`,
-  )
+  const waiting = context.idempotencyKey
+    ? []
+    : await context.client.list<{
+        id: string
+        status: string
+        level: string
+        arguments: z.output<ReturnType<typeof argumentSchema>>
+      }>(
+        'agent_action_requests',
+        `?select=id,status,level,arguments&status=eq.pending&action_key=eq.${encodeURIComponent(action)}&order=created_at.desc&limit=20`,
+      )
 
   const same = waiting.find(
     (row) => JSON.stringify(row.arguments) === JSON.stringify(args),
@@ -256,11 +275,11 @@ export async function runGuardedLabAct(
     p_action_key: action,
     p_arguments: sendableArgs(args),
     p_summary: `${rpc.summary}${summariseArguments(args)}`.slice(0, 500),
-    p_provenance: {
+    p_provenance: context.provenance ?? {
       agentId: `mcp:${context.credentialId}`,
       tool: LAB_ACT_TOOL_NAME,
     },
-    p_idempotency_key: `mcp-${crypto.randomUUID()}`,
+    p_idempotency_key: context.idempotencyKey ?? `mcp-${crypto.randomUUID()}`,
   })
 
   const ref: LabActRequest = {
@@ -280,6 +299,27 @@ export async function runGuardedLabAct(
 
   if (request.status === 'pending') {
     return { ok: 'waiting', action, message: WAITING_MESSAGE, request: ref }
+  }
+
+  // A retry finds the request it made the first time. If that one was
+  // decided or already ran, it is not run again.
+  if (request.status === 'rejected') {
+    return {
+      ok: false,
+      message: `${rpc.summary} was not approved.`,
+      code: 'agent_action_rejected',
+      request: ref,
+    }
+  }
+
+  if (request.status !== 'approved' || request.level !== 'auto') {
+    return {
+      ok: true,
+      action,
+      result: null,
+      request: { ...ref, status: request.status },
+      alreadyDone: true,
+    }
   }
 
   try {

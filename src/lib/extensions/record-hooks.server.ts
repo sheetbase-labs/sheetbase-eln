@@ -24,6 +24,12 @@ import type {
   RecordHookWhen,
 } from './data-points'
 import type { ExtensionRuntimeDeps } from './runtime.server'
+import type {
+  ReactionAct,
+  ReactionActContext,
+  ReactionActOutcome,
+  ReactionStoreWrite,
+} from './reaction-acts.server'
 
 export type RecordHook = RunnerItem<ExtensionRecordHookDeclaration>
 
@@ -74,6 +80,18 @@ export interface HookStore {
     recordId: string
     set: FieldFill
   }) => Promise<void>
+
+  /** Make a change in the lab as the person, under the agent permissions. */
+  act?: (
+    context: ReactionActContext,
+    act: ReactionAct,
+  ) => Promise<ReactionActOutcome>
+
+  /** Keep or remove one value in the plugin's own store. */
+  keep?: (
+    context: ReactionActContext,
+    entry: ReactionStoreWrite,
+  ) => Promise<ReactionActOutcome>
 }
 
 export interface RecordHookDeps {
@@ -199,6 +217,13 @@ export function defaultHookStore(database?: HookStoreDatabase): HookStore {
             ON CONFLICT DO NOTHING`,
       )
     },
+    act: async (context, act) =>
+      (await import('./reaction-acts.server')).performReactionAct(context, act),
+    keep: async (context, entry) =>
+      (await import('./reaction-acts.server')).performReactionStoreWrite(
+        context,
+        entry,
+      ),
     changeRecord: async (args) => {
       const [
         { env },
@@ -713,6 +738,7 @@ export async function runUploadHooks(
             actorUserId: input.actorUserId,
             recordId: input.record.id,
             eventId: null,
+            point: 'record-hooks',
             hook,
           },
           answer,
@@ -739,6 +765,13 @@ async function runAfter(
         hookId: hook.id,
         timing: 'after',
         input,
+        host: async (calls) =>
+          (await import('./hook-host.server')).reactionReadHost({
+            workspaceId: claims.workspaceId,
+            actorUserId: claims.actorUserId,
+            extensionKey: hook.extensionKey,
+            point: 'record-hooks',
+          })(calls),
       },
       deps.runtime,
     )
@@ -872,6 +905,7 @@ export async function runAfterRecordHooksForEvent(
           actorUserId: event.actorUserId,
           recordId: event.entityUuid,
           eventId: event.id,
+          point: 'record-hooks',
           hook,
         },
         answer,
@@ -923,6 +957,9 @@ export interface AnswerContext {
   recordId: string | null
 
   eventId: string | null
+
+  /** Which kind of hook answered. Defaults to an event hook. */
+  point?: 'event-hooks' | 'record-hooks'
   hook:
     | Pick<RecordHook, 'extensionKey' | 'extensionName' | 'id' | 'declaration'>
     | {
@@ -1114,6 +1151,41 @@ export async function applyHookAnswer(
       Promise.resolve(),
     )
   }
+
+  const reaction: ReactionActContext = {
+    workspaceId: ctx.workspaceId,
+    actorUserId: ctx.actorUserId,
+    eventId: ctx.eventId,
+    hook: { extensionKey: hook.extensionKey, id: hook.id },
+    point: ctx.point ?? 'event-hooks',
+  }
+
+  await (answer.store ?? []).reduce(
+    (previous, entry) =>
+      previous.then(() =>
+        step(`store ${entry.key}`, async () => {
+          if (!store.keep) throw new Error('This reaction can’t keep data.')
+          const done = await store.keep(reaction, entry)
+
+          if (done.status === 'refused') throw new Error(done.message)
+        }),
+      ),
+    Promise.resolve(),
+  )
+
+  await (answer.acts ?? []).reduce(
+    (previous, act) =>
+      previous.then(() =>
+        step(`act ${act.key}`, async () => {
+          if (!store.act) throw new Error('This reaction can’t make changes.')
+          const done = await store.act(reaction, act)
+
+          // Waiting for a person is not a failure: it is the answer Ask gives.
+          if (done.status === 'refused') throw new Error(done.message)
+        }),
+      ),
+    Promise.resolve(),
+  )
 
   return outcome
 }

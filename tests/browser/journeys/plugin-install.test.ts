@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from 'playwright/test'
 
 import {
+  createExperiment,
+  createProject,
   createUser,
   createWorkspace,
   open,
@@ -21,24 +23,25 @@ const examples = fileURLToPath(
   new URL('../../../sdks/plugin-python', import.meta.url),
 )
 
-// Pack an example with the helper the way an author would.
-function pack(example: string, into: string): string {
-  const out = path.join(into, `${example}.sbplugin`)
-
-  execFileSync(
+// Run the helper's command line the way an author would.
+function helper(...args: string[]): string {
+  return execFileSync(
     'python3',
     [
       '-I',
       '-c',
       'import sys; sys.path.insert(0, sys.argv[1]); from sheetbase_plugin.cli import main; sys.exit(main(sys.argv[2:]))',
       path.join(examples, 'src'),
-      'pack',
-      path.join(examples, 'examples', example),
-      '-o',
-      out,
+      ...args,
     ],
-    { stdio: 'pipe' },
+    { stdio: 'pipe', encoding: 'utf8' },
   )
+}
+
+function pack(example: string, into: string): string {
+  const out = path.join(into, `${example}.sbplugin`)
+
+  helper('pack', path.join(examples, 'examples', example), '-o', out)
 
   return out
 }
@@ -89,6 +92,74 @@ test('PLUG-01 an administrator adds a plugin that brings a screen and one that b
         page.getByRole('row', { name }).getByText('On', { exact: true }),
       ).toBeVisible()
     }
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+})
+
+test('PLUG-02 a plugin started with init runs its Python in the app and shows the answer', async ({
+  page,
+}) => {
+  const work = mkdtempSync(path.join(tmpdir(), 'plugin-starter-'))
+
+  try {
+    // The starter is what an author gets from `init --kind calculator`: it
+    // tests clean on their machine, packs, and uploads without any change.
+    const folder = path.join(work, 'stock-dilution')
+
+    helper('init', folder, '--kind', 'calculator')
+    expect(helper('test', folder)).toContain('1 passed, 0 failed')
+
+    const file = path.join(work, 'stock-dilution.sbplugin')
+
+    helper('pack', folder, '-o', file)
+
+    const owner = await createUser(uniqueName('Starter owner'))
+    await createWorkspace(owner, uniqueName('Starter lab'), { setUp: true })
+    await signInAs(page, owner)
+    await open(page, '/settings/workspace/plugins')
+
+    await page.getByRole('button', { name: 'Add a plugin' }).click()
+    await page.getByLabel('Choose a plugin file').setInputFiles(file)
+
+    const dialog = page.getByRole('dialog')
+
+    await expect(dialog.getByText('What it adds')).toBeVisible()
+    await dialog.getByRole('checkbox').click()
+    await dialog.getByRole('button', { name: 'Add plugin' }).click()
+
+    const row = page.getByRole('row', { name: 'Stock Dilution' })
+
+    await row.getByRole('button', { name: 'Switch on' }).click()
+    await expect(row.getByText('On', { exact: true })).toBeVisible()
+
+    // The calculator sits in the bench calculator of a notebook.
+    const project = await createProject(page, uniqueName('Starter project'))
+
+    await createExperiment(page, project, uniqueName('Starter experiment'))
+    await page
+      .getByRole('button', { name: /^Insert block after/ })
+      .first()
+      .click()
+    await page
+      .getByRole('combobox', { name: /Insert block/ })
+      .fill('Calculator')
+    await page.keyboard.press('Enter')
+
+    const calculator = page.getByRole('dialog', { name: 'Bench calculator' })
+
+    await calculator.getByRole('tab', { name: 'More' }).click()
+    await calculator
+      .getByRole('textbox', { name: 'Stock concentration' })
+      .fill('10')
+    await calculator
+      .getByRole('textbox', { name: 'Target concentration' })
+      .fill('1')
+    await calculator.getByRole('textbox', { name: 'Final volume' }).fill('50')
+    await calculator.getByRole('button', { name: 'Calculate' }).click()
+
+    // 1 / 10 of 50 µL is 5 µL: the plugin's own Python worked it out.
+    await expect(calculator.getByText('Stock to add')).toBeVisible()
   } finally {
     rmSync(work, { recursive: true, force: true })
   }

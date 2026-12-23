@@ -3,7 +3,8 @@
 //
 //   node scripts/check-ui.mjs                 every file under src
 //   node scripts/check-ui.mjs a.tsx b.tsx     just these (pre-commit)
-//   node scripts/check-ui.mjs --hook          the file an editor tool just wrote (stdin JSON)
+//   node scripts/check-ui.mjs --hook          the file an editor tool just wrote, or every
+//                                             changed file after a shell command (stdin JSON)
 //   node scripts/check-ui.mjs --index         rewrite docs/ui-components.md
 //   node scripts/check-ui.mjs --shrink        drop fixed files from the baseline
 //
@@ -20,6 +21,7 @@ import {
   writeFileSync,
   existsSync,
 } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join, relative, resolve } from 'node:path'
 
 import { INDEX, RULES, findings, ruleApplies } from './lib/ui-rules.mjs'
@@ -131,6 +133,20 @@ function report(found, { baseline, exceptions }) {
   return problems
 }
 
+/** Changed and untracked .tsx/.css files under src, from git. */
+function changedFiles() {
+  const out = execFileSync(
+    'git',
+    ['status', '--porcelain', '--untracked-files=all', '--', 'src'],
+    { cwd: ROOT, encoding: 'utf8' },
+  )
+
+  return out
+    .split('\n')
+    .map((line) => line.slice(3).split(' -> ').pop() ?? '')
+    .filter((f) => /\.(tsx|css)$/.test(f) && existsSync(join(ROOT, f)))
+}
+
 function main() {
   const args = process.argv.slice(2)
   const exceptions = readJson(EXCEPTIONS)
@@ -162,9 +178,11 @@ function main() {
     const input = JSON.parse(readFileSync(0, 'utf8') || '{}')
     const path = input.tool_input?.file_path ?? input.tool_input?.path
 
-    if (!path) return
-
-    files = [relative(ROOT, resolve(path))]
+    // A shell command can write files too (heredocs, sed, scripts): check
+    // every changed or new file in the working tree.
+    if (input.tool_name === 'Bash') files = changedFiles()
+    else if (path) files = [relative(ROOT, resolve(path))]
+    else return
   } else if (args.length && args[0] !== '--shrink') {
     files = args
       .map((f) => relative(ROOT, resolve(f)))

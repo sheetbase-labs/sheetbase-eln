@@ -151,7 +151,26 @@ it('clears pending seed retries on provider replacement and unmount', async () =
       .set(provider.doc.clientID + 1, { user: { id: 'peer' } })
   }
 
-  const idleTimers = vi.getTimerCount()
+  // Count the seed retry's own timers (the 2.5 second wait), not every timer:
+  // a leftover from another test file sharing this worker can arm its own
+  // while this test waits, which made a plain count of 3 come out as 4.
+  const waiting = new Set<unknown>()
+  const realSetTimeout = globalThis.setTimeout
+  const realClearTimeout = globalThis.clearTimeout
+
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(
+    (handler, ms, ...rest) => {
+      const id = realSetTimeout(handler, ms, ...rest)
+
+      if (ms === 2500) waiting.add(id)
+
+      return id
+    },
+  )
+  vi.spyOn(globalThis, 'clearTimeout').mockImplementation((id) => {
+    waiting.delete(id)
+    realClearTimeout(id)
+  })
   let current: CollabProvider = first
 
   try {
@@ -174,18 +193,19 @@ it('clears pending seed retries on provider replacement and unmount', async () =
     )
 
     await act(async () => {})
-    expect(vi.getTimerCount()).toBe(idleTimers + 1)
+    expect(waiting.size).toBe(1)
 
     current = second
     rerender()
     await act(async () => {})
-    expect(vi.getTimerCount()).toBe(idleTimers + 1)
+    expect(waiting.size).toBe(1)
 
     unmount()
-    expect(vi.getTimerCount()).toBe(idleTimers)
+    expect(waiting.size).toBe(0)
   } finally {
     first.destroy()
     second.destroy()
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
     vi.useRealTimers()
   }

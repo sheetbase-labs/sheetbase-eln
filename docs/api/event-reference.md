@@ -153,6 +153,15 @@ names are reserved or not surfaced outside the app yet.
 | `custom_role.deleted` |            | stable | webhook, stream, pipeline | A custom role is deleted |
 | `custom_role.updated` |            | stable | webhook, stream, pipeline | A custom role is changed |
 
+## `data_check.*`
+
+| Event                   | Wire alias | Status | Delivered to              | What happened                        |
+| ----------------------- | ---------- | ------ | ------------------------- | ------------------------------------ |
+| `data_check.dismissed`  |            | stable | webhook, stream, pipeline | A data check finding is dismissed    |
+| `data_check.fix_undone` |            | stable | webhook, stream, pipeline | A data check fix is undone           |
+| `data_check.fixed`      |            | stable | webhook, stream, pipeline | A data check finding is fixed        |
+| `data_check.restored`   |            | stable | webhook, stream, pipeline | A data check finding is brought back |
+
 ## `dataset.*`
 
 | Event                        | Wire alias | Status | Delivered to              | What happened                |

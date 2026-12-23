@@ -9,6 +9,7 @@ search:
     - record-workflows
     - schema
     - models
+    - data-check
 ---
 
 # Records

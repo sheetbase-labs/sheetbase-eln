@@ -5,6 +5,7 @@ import type { z } from 'zod'
 import { VALID_SCOPES } from '../api-credential-scopes'
 import type { Scope } from '../api-credential-scopes'
 import type { DataClient } from '../data-client'
+import { LAB_RPCS } from '../lab-api-surface'
 import { LAB_ACT_TOOL_NAME, runGuardedLabAct } from '../mcp/lab'
 import { checkAppAction } from './app-actions'
 import { extensionAuditIdentity } from './contract'
@@ -150,11 +151,44 @@ export function reactionActKey(
   return `plugin-${createHash('sha256').update(whole).digest('hex')}`
 }
 
+// A reaction always acts in the workspace it runs in, so it need not (and
+// cannot) name another: p_workspace_id is filled in, and a different one is
+// refused.
+function inThisWorkspace(
+  workspaceId: string,
+  act: ReactionAct,
+): ReactionAct | null {
+  const named = Object.hasOwn(act.arguments, 'p_workspace_id')
+    ? act.arguments.p_workspace_id
+    : workspaceId
+
+  if (named !== workspaceId) return null
+
+  const takesIt = Object.hasOwn(LAB_RPCS, act.action)
+    ? LAB_RPCS[act.action].params.some(([name]) => name === 'p_workspace_id')
+    : false
+
+  if (!takesIt) return act
+
+  return {
+    ...act,
+    arguments: { ...act.arguments, p_workspace_id: workspaceId },
+  }
+}
+
 export async function performReactionAct(
   context: ReactionActContext,
-  act: ReactionAct,
+  asked: ReactionAct,
   deps?: ReactionActDeps,
 ): Promise<ReactionActOutcome> {
+  const act = inThisWorkspace(context.workspaceId, asked)
+
+  if (!act)
+    return {
+      status: 'refused',
+      message: 'A reaction can act only in the workspace it runs in.',
+    }
+
   const used = deps ?? (await defaultReactionActDeps())
   const { extensionKey } = context.hook
 
@@ -324,6 +358,18 @@ export async function performReactionAct(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'The action could not be done.'
+
+    // The same act came back asking for something different (its arguments
+    // changed between tries). The first request stands; never make a second.
+    if (/idempotency key was used for a different request/.test(message))
+      return record(
+        {
+          status: 'already-done',
+          message:
+            'An earlier try of this reaction already asked for this, with different details. That first request stands.',
+        },
+        checked.writes,
+      )
 
     await record({ status: 'refused', message }, checked.writes, message)
 

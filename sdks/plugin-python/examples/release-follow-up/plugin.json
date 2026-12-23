@@ -25,19 +25,40 @@
           "name": "sample.released",
           "entityType": "sample",
           "entityId": "00000000-0000-4000-8000-000000000001",
-          "data": {}
+          "data": {},
+          "occurredAt": "2026-12-23T09:00:00+00:00"
         }
       },
-      "host": { "sheetbase.store.get": { "value": 4, "version": 4 } },
+      "host": {
+        "sheetbase.store.get": {
+          "value": ["s1", "s2", "s3", "s4"],
+          "version": 4
+        }
+      },
       "expect": {
         "acts": [
           {
             "key": "log-release",
             "action": "create_study_task",
-            "arguments": { "p_title": "Log release number 5 in the freezer log" }
+            "arguments": {
+              "p_title": "Log release number 5 in the freezer log",
+              "p_starts_at": "2026-12-23T09:00:00+00:00",
+              "p_ends_at": "2026-12-23T10:00:00+00:00"
+            }
           }
         ],
-        "store": [{ "key": "releases", "value": 5 }]
+        "store": [
+          {
+            "key": "releases",
+            "value": [
+              "s1",
+              "s2",
+              "s3",
+              "s4",
+              "00000000-0000-4000-8000-000000000001"
+            ]
+          }
+        ]
       }
     }
   ]

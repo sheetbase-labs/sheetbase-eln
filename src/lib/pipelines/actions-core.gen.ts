@@ -3564,6 +3564,98 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'data_check_report',
+    rpc: 'data_check_report',
+    label: 'Check the lab’s setup for good data',
+    description:
+      'Looks at every record field in use and lists what could be better for the data: a unit that sits only in a number field’s name (`IC50 (nM)`), and a field that never says what it means. Each finding names its field and record type, says what is wrong in a line, and carries a `suggestion` (the unit, or a starting description) that the matching fix would write. A finding whose fix already waits in a draft version of its record type has `draft_version` set; one someone dismissed has `dismissed: true`. `open` counts the findings still to look at, `in_draft` those waiting for a draft to be published, `dismissed` the dismissed ones, and `summary` the fields checked, how many numbers have a unit and how many fields have a description. Changes nothing.',
+    arguments: [],
+  },
+  {
+    operation: 'apply_data_check_fix',
+    rpc: 'apply_data_check_fix',
+    label: 'Fix a finding of the data check',
+    description:
+      'Fixes one finding. `unit_in_name` sets the field’s unit (`p_value` or, if left out, the unit written in its name); `no_description` sets its description to `p_value`. It only fills in what is empty: a unit or description someone wrote is never replaced, and no stored value changes. A built-in kind such as a sample changes at once. A record type the lab made changes only in a draft version (`model_version` says which), because publishing a version is a review step that is never skipped; publish it from the record type’s page. Returns the fix with the `before` and `after`; give its `id` to `undo_data_check_fix` to put it back. Needs to edit the schema. Sends `data_check.fixed`.',
+    arguments: [
+      {
+        name: 'p_check',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_subject_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_value',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'undo_data_check_fix',
+    rpc: 'undo_data_check_fix',
+    label: 'Undo a fix of the data check',
+    description:
+      'Puts a field back as it was before a fix, in the same draft if it is still open, or in a new draft if the fix was published since. Refused if the fix was already undone, or if the unit or description was changed since, so later work is not lost. Needs to edit the schema. Returns the fix. Sends `data_check.fix_undone`.',
+    arguments: [
+      {
+        name: 'p_fix_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'dismiss_data_check',
+    rpc: 'dismiss_data_check',
+    label: 'Dismiss a finding of the data check',
+    description:
+      'Keeps a finding quiet because the lab means it that way. It stays dismissed until `restore_data_check`. Asking again for one already dismissed changes nothing. Needs to edit the schema. Returns the dismissal. Sends `data_check.dismissed`.',
+    arguments: [
+      {
+        name: 'p_check',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_subject_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'restore_data_check',
+    rpc: 'restore_data_check',
+    label: 'Bring a dismissed finding back',
+    description:
+      'Brings a dismissed finding back into the report. Refused if it was not dismissed. Needs to edit the schema. Returns the dismissal. Sends `data_check.restored`.',
+    arguments: [
+      {
+        name: 'p_check',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_subject_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'open_dataset_in_sheet',
     rpc: 'open_dataset_in_sheet',
     label: 'Open a dataset in a sheet',

@@ -781,6 +781,22 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'workspace.backup.target_changed',
     'Where backups go changes',
   ],
+  ['data_check.fixed', 'data_check.fixed', 'A data check finding is fixed'],
+  [
+    'data_check.fix_undone',
+    'data_check.fix_undone',
+    'A data check fix is undone',
+  ],
+  [
+    'data_check.dismissed',
+    'data_check.dismissed',
+    'A data check finding is dismissed',
+  ],
+  [
+    'data_check.restored',
+    'data_check.restored',
+    'A data check finding is brought back',
+  ],
   ['eln.imported', 'eln.imported', 'Notebooks are imported from another ELN'],
   [
     'resource.updated',
@@ -1490,6 +1506,10 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['workspace.backup.succeeded', 'Projects'],
   ['workspace.backup.failed', 'Projects'],
   ['workspace.backup.overdue', 'Projects'],
+  ['data_check.fixed', 'Projects'],
+  ['data_check.fix_undone', 'Projects'],
+  ['data_check.dismissed', 'Projects'],
+  ['data_check.restored', 'Projects'],
   ['eln.imported', 'Data imports'],
   ['resource.updated', 'Bookings'],
   ['recurring.updated', 'Bookings'],

@@ -18,6 +18,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { usePageAi } from '#/lib/use-page-ai'
 import type { PageAi } from '#/lib/use-page-ai'
 import type { DataClient } from '#/lib/data-client'
+import { Card } from '#/components/ui/card'
 
 type BoxState =
   | { phase: 'idle' }
@@ -191,11 +192,11 @@ function PipelineDraftCard({
   onDismiss: () => void
 }) {
   return (
-    <div
+    <Card
       role="group"
       aria-label={t('data.pipelineAi.cardLabel')}
       data-testid="pipeline-ai-card"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3"
+      className="flex flex-col gap-2"
     >
       <span className="text-label text-fg-muted">
         {t('data.pipelineAi.cardLabel')}
@@ -258,6 +259,6 @@ function PipelineDraftCard({
           {t('data.pipelineAi.dismiss')}
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }

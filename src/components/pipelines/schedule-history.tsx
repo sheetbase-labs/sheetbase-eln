@@ -29,6 +29,7 @@ import type {
   PipelineScheduleActivityKind,
   PipelineScheduleWire,
 } from '#/lib/pipelines/types'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const ACTIVITY_LABELS: Record<
   PipelineScheduleActivityKind,
@@ -157,9 +158,9 @@ export function ScheduleHistoryDialog({
           <section
             aria-label={t('data.scheduleHistory.ariaRunsTriggerStarted')}
           >
-            <h3 className="m-0 mb-2 text-label font-medium text-fg">
+            <SectionHeading as="h3" level="small" className="mb-2 font-medium">
               {t('data.scheduleHistory.runsStarted')}
-            </h3>
+            </SectionHeading>
             {runs.isLoading ? (
               <Muted>{t('data.scheduleHistory.loadingRuns')}</Muted>
             ) : runRows.length === 0 ? (
@@ -174,9 +175,9 @@ export function ScheduleHistoryDialog({
           <section
             aria-label={t('data.scheduleHistory.ariaTimesTriggerDidRun')}
           >
-            <h3 className="m-0 mb-2 text-label font-medium text-fg">
+            <SectionHeading as="h3" level="small" className="mb-2 font-medium">
               {t('data.scheduleHistory.timesDidRun')}
-            </h3>
+            </SectionHeading>
             {activity.isLoading ? (
               <LoadingBlock label={t('common.states.loading')} />
             ) : activityRows.length === 0 ? (

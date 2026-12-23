@@ -54,6 +54,7 @@ import {
 import type { PipelineInput, PipelineParameter } from '#/lib/pipelines/config'
 import type { PipelineScheduleWire } from '#/lib/pipelines/types'
 import { dateTimeFormat } from '#/lib/intl-cache'
+import { Card } from '#/components/ui/card'
 
 const REPEATS: Repeat[] = [
   'daily',
@@ -642,7 +643,7 @@ function ScheduleInputs({
   return (
     <>
       {inputNames.length > 0 ? (
-        <div className="flex flex-col gap-3 rounded-md border border-border-subtle p-3">
+        <Card tone="plain" className="flex flex-col gap-3 border-border-subtle">
           <span className="text-label font-medium text-fg">
             {t('data.scheduleDialog.whatEachRunReads')}
           </span>
@@ -761,7 +762,7 @@ function ScheduleInputs({
               </div>
             )
           })}
-        </div>
+        </Card>
       ) : null}
     </>
   )

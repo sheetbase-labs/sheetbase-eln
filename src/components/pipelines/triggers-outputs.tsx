@@ -23,6 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function WebhookCard({ definitionId }: { definitionId: string }) {
   const queryClient = useQueryClient()
@@ -126,9 +128,13 @@ function WebhookCredentials({
           {t('data.triggersOutputs.url')}
         </div>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 truncate rounded border border-line bg-surface px-2 py-1 text-caption">
+          <Card
+            render={<code />}
+            padding="sm"
+            className="flex-1 truncate px-2 py-1 text-caption"
+          >
             {url}
-          </code>
+          </Card>
           <Button
             icon="copy"
             onClick={() => {
@@ -149,9 +155,13 @@ function WebhookCredentials({
           {t('data.triggersOutputs.signingToken')}
         </div>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 truncate rounded border border-line bg-surface px-2 py-1 text-caption">
+          <Card
+            render={<code />}
+            padding="sm"
+            className="flex-1 truncate px-2 py-1 text-caption"
+          >
             {issued ?? '••••••••••••••••••••'}
-          </code>
+          </Card>
           <Button disabled={pending} onClick={onRotate}>
             {t('data.triggersOutputs.rotate')}
           </Button>
@@ -214,9 +224,9 @@ export function ElnActions({ config }: { config: Partial<PipelineConfig> }) {
 
   return (
     <div>
-      <h3 className="mb-1 text-body font-semibold text-fg">
+      <SectionHeading as="h3" level="small" className="mb-1">
         {t('data.triggersOutputs.elnActions')}
-      </h3>
+      </SectionHeading>
       {actions.length ? (
         <TableBox>
           <Table>
@@ -289,9 +299,9 @@ export function RunNotifications({
 
   return (
     <div>
-      <h3 className="mb-1 text-body font-semibold text-fg">
+      <SectionHeading as="h3" level="small" className="mb-1">
         {t('data.triggersOutputs.notifications')}
-      </h3>
+      </SectionHeading>
       {targets.length ? (
         <TableBox>
           <Table>

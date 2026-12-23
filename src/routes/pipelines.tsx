@@ -35,7 +35,13 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Inspector, InspectorSection, Muted } from '#/components/ui/layout'
+import {
+  Inspector,
+  InspectorSection,
+  Muted,
+  InspectorHeader,
+  InspectorBody,
+} from '#/components/ui/layout'
 import {
   ListFooter,
   ListHeader,
@@ -357,65 +363,61 @@ function PipelineInspector({
   onArchive: () => void
 }) {
   return (
-    <Inspector
-      aria-label={t('data.pipelinesList.ariaPipelineDetails')}
-      className="w-[320px] gap-0 p-0"
-    >
-      <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
-        <span className="mono text-fg-muted">
-          {sel.display_id ?? sel.key} ·{' '}
-          {sel.current
-            ? `v${sel.current.version}`
-            : t('data.pipelinesList.noVersion')}
-        </span>
-        <Link
-          to="/pipelines/$pipelineId"
-          params={{ pipelineId: sel.id }}
-          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
-        >
-          {sel.name}
-        </Link>
-        {sel.description ? (
-          <p className="m-0 text-label leading-[18px]">{sel.description}</p>
-        ) : null}
-        <div className="mt-1.5 flex gap-1.5">
-          <Button
-            variant="primary"
-            size="sm"
-            icon="play"
-            disabled={
-              !sel.current ||
-              sel.current.lifecycle !== 'published' ||
-              run.pending
-            }
-            onClick={() =>
-              sel.current &&
-              run.launch({ pipelineName: sel.name, version: sel.current })
-            }
-          >
-            {t('data.pipelinesList.runNow')}
-          </Button>
-          {canManage ? (
+    <Inspector aria-label={t('data.pipelinesList.ariaPipelineDetails')} flush>
+      <InspectorHeader
+        identifier={
+          <>
+            {sel.display_id ?? sel.key} ·{' '}
+            {sel.current
+              ? `v${sel.current.version}`
+              : t('data.pipelinesList.noVersion')}
+          </>
+        }
+        title={sel.name}
+        titleRender={
+          <Link to="/pipelines/$pipelineId" params={{ pipelineId: sel.id }} />
+        }
+        description={sel.description}
+        actions={
+          <>
             <Button
+              variant="primary"
               size="sm"
-              variant="quiet"
-              icon={sel.lifecycle === 'retired' ? 'undo' : 'archive'}
-              disabled={archiving}
-              onClick={onArchive}
+              icon="play"
+              disabled={
+                !sel.current ||
+                sel.current.lifecycle !== 'published' ||
+                run.pending
+              }
+              onClick={() =>
+                sel.current &&
+                run.launch({ pipelineName: sel.name, version: sel.current })
+              }
             >
-              {sel.lifecycle === 'retired'
-                ? t('common.actions.restore')
-                : t('common.actions.archive')}
+              {t('data.pipelinesList.runNow')}
             </Button>
-          ) : null}
-        </div>
-        {sel.current?.lifecycle !== 'published' ? (
-          <Muted className="mt-1">
-            {t('data.pipelinesList.publishVersionStepsEnable')}
-          </Muted>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-4 px-4 py-3.5">
+            {canManage ? (
+              <Button
+                size="sm"
+                variant="quiet"
+                icon={sel.lifecycle === 'retired' ? 'undo' : 'archive'}
+                disabled={archiving}
+                onClick={onArchive}
+              >
+                {sel.lifecycle === 'retired'
+                  ? t('common.actions.restore')
+                  : t('common.actions.archive')}
+              </Button>
+            ) : null}
+            {sel.current?.lifecycle !== 'published' ? (
+              <Muted className="basis-full">
+                {t('data.pipelinesList.publishVersionStepsEnable')}
+              </Muted>
+            ) : null}
+          </>
+        }
+      />
+      <InspectorBody>
         <InspectorSection title={t('data.pipelinesList.recentRuns')}>
           {sel.recentRuns.length ? (
             <div className="flex flex-col text-label">
@@ -444,7 +446,7 @@ function PipelineInspector({
           )}
         </InspectorSection>
         <AllowedTo sel={sel} />
-      </div>
+      </InspectorBody>
     </Inspector>
   )
 }

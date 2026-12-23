@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.scope.outputs.code }}
+      server: ${{ steps.scope.outputs.server }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +43,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || (github.event_name == 'pull_request' && format('origin/{0}', github.base_ref)) || '' }}
         run: |
+          # `server` is false when only screens, stories, browser tests or docs
+          # changed. The database, API, SDK, sign-in and install jobs never load
+          # those (nothing under src/lib, src/db or src/features imports
+          # src/components), so they could not notice the change.
+          echo "server=true" >> "$GITHUB_OUTPUT"
+          if [ -n "$BASE" ] && ! git diff --name-only "$BASE"...HEAD | grep -Evq '^(src/components/|src/stories/|\.storybook/|tests/browser/|docs/|docs-site/|[^/]+\.md$)'; then
+            echo "server=false" >> "$GITHUB_OUTPUT"
+          fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$(scripts/ci-already-tested.sh)" = true ]; then
             echo "Identical to a pull request head that passed in full: skipping."
             echo "code=false" >> "$GITHUB_OUTPUT"
@@ -181,7 +190,7 @@ jobs:
   database:
     name: Database contract tests (${{ matrix.shard }})
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -220,7 +229,7 @@ jobs:
   api:
     name: API acceptance
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -246,7 +255,7 @@ jobs:
   python-sdk:
     name: Python SDK
     needs: [scope]
-    if: needs.scope.outputs.code == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -281,7 +290,7 @@ jobs:
   typescript-sdk:
     name: TypeScript SDK
     needs: [scope]
-    if: needs.scope.outputs.code == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -337,7 +346,7 @@ jobs:
   plugin-sdk:
     name: Plugin SDK
     needs: [scope]
-    if: needs.scope.outputs.code == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -366,7 +375,7 @@ jobs:
   python-sandbox:
     name: Python plugin sandbox
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -716,7 +725,7 @@ jobs:
   sso:
     name: Company sign-in (Keycloak)
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -781,7 +790,7 @@ jobs:
   install-upgrade:
     name: Install and upgrade rehearsal
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

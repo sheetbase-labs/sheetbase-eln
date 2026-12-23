@@ -101,6 +101,7 @@ interface State {
   permissions: ReturnType<typeof assignment>[]
   sample: { id: string; identifier: string; title: string } | null
   sampleGate: Promise<void> | null
+  sampleFails: boolean
   projectsHang: boolean
   permissionsHang: boolean
   createFailure: string | null
@@ -112,6 +113,7 @@ const state: State = {
   permissions: [assignment(WRITABLE_PROJECT_ID, true)],
   sample: null,
   sampleGate: null,
+  sampleFails: false,
   projectsHang: false,
   permissionsHang: false,
   createFailure: null,
@@ -155,6 +157,9 @@ function fakeClient(): DataClient {
 
       if (query.includes('metadata_version'))
         return asRows<T>([{ metadata_version: 1 }])
+
+      if (query.includes('id=eq.smp-1') && state.sampleFails)
+        throw new Error('read refused')
 
       if (query.includes('id=eq.smp-1') && state.sample) {
         const found = state.sample
@@ -343,6 +348,7 @@ beforeEach(() => {
   state.permissions = [assignment(WRITABLE_PROJECT_ID, true)]
   state.sample = null
   state.sampleGate = null
+  state.sampleFails = false
   state.projectsHang = false
   state.permissionsHang = false
   state.createFailure = null
@@ -400,19 +406,34 @@ describe('new experiment', () => {
     const create = await screen.findByRole('button', { name: 'Create draft' })
 
     // Everything else is ready: only the sample is still being read.
-    await waitFor(() =>
-      expect((create as HTMLButtonElement).disabled).toBe(true),
-    )
+    await waitFor(() => expect(create).toHaveProperty('disabled', true))
     await screen.findByRole('radio', { name: /Protocol A/ })
     await new Promise((resolve) => setTimeout(resolve, 50))
 
-    expect((create as HTMLButtonElement).disabled).toBe(true)
+    expect(create).toHaveProperty('disabled', true)
     release()
     expect(await screen.findByText(/SMP-0001/)).toBeTruthy()
-    await waitFor(() =>
-      expect((create as HTMLButtonElement).disabled).toBe(false),
-    )
+    await waitFor(() => expect(create).toHaveProperty('disabled', false))
   })
+
+  it('says so and lets the person carry on when the sample cannot be read', async () => {
+    search.current = { sample: 'smp-1' }
+    state.sampleFails = true
+    renderForm()
+    expect(
+      await screen.findByText(
+        /could not be read, so this experiment/,
+        undefined,
+        {
+          timeout: 15_000,
+        },
+      ),
+    ).toBeTruthy()
+
+    const create = screen.getByRole('button', { name: 'Create draft' })
+
+    await waitFor(() => expect(create).toHaveProperty('disabled', false))
+  }, 20_000)
 
   it('leaves a draft when a protocol version is chosen but Start now is unticked', async () => {
     const user = userEvent.setup()

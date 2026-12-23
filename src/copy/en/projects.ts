@@ -3166,6 +3166,8 @@ export const projects = {
     sampleLinked:
       'Sample {identifier} · {title} will be linked to this experiment.',
     joinsSeries: 'It will be added to the series {identifier} · {title}.',
+    sourceUnreadable:
+      'The sample or series you came from could not be read, so this experiment will be created without it. You can link it afterwards.',
     titleLabel: 'Title',
     titleHint: 'What is being tested. It becomes the notebook title.',
     reviewer: 'Reviewer',

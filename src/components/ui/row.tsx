@@ -13,15 +13,15 @@ const densities = {
   card: {
     row: 'gap-3 rounded-md border border-border bg-surface p-3',
 
-    titleClass: 'text-sm font-medium',
-    metaClass: 'text-xs text-fg-muted',
+    titleClass: 'text-prose font-medium',
+    metaClass: 'text-caption text-fg-muted',
   },
 
   list: {
     row: 'gap-2 rounded-md px-2 py-1.5',
 
-    titleClass: 'text-xs font-medium',
-    metaClass: 'text-[0.65rem] text-fg-muted',
+    titleClass: 'text-caption font-medium',
+    metaClass: 'text-micro text-fg-muted',
   },
 } as const
 
@@ -229,7 +229,7 @@ export function RowList({
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          className="mt-0.5 px-1 text-xs text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+          className="mt-0.5 px-1 text-caption text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
         >
           {t('settings.uiKit.row.show', { length: items.length })}
         </button>

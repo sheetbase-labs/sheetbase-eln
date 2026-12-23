@@ -23,7 +23,7 @@ export function Source({
     <span
       data-slot="source"
       className={cn(
-        'inline-flex items-center gap-[3px] whitespace-nowrap text-[10px] font-normal leading-[14px]',
+        'inline-flex items-center gap-[3px] whitespace-nowrap text-micro font-normal',
         kind === 'local' ? 'text-link' : 'text-fg-muted',
         className,
       )}

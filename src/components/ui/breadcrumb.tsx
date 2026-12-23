@@ -40,7 +40,7 @@ export function Breadcrumb({
   return (
     <nav
       aria-label={t('settings.uiKit.breadcrumb.breadcrumbAria')}
-      className={cn('min-w-0 text-[13px] leading-5 text-fg-muted', className)}
+      className={cn('min-w-0 text-body leading-5 text-fg-muted', className)}
     >
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-0.5 p-0">
         {trail.map((crumb, index) => (

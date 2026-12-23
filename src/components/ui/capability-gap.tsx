@@ -37,7 +37,7 @@ export function RoadmapChip({
   return (
     <span
       className={cn(
-        'inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-sm border border-border bg-surface px-1.5 text-[11px] text-fg-muted',
+        'inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-sm border border-border bg-surface px-1.5 text-caption text-fg-muted',
         className,
       )}
       title={t('settings.uiKit.capabilityGap.visibleWorkspaceAdmins')}

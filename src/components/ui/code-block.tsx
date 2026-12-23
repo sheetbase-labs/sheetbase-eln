@@ -46,7 +46,7 @@ export function CodeBlock({
           {language ? (
             <span
               data-slot="code-language"
-              className="mono text-[10px] tracking-[.02em] text-fg-muted uppercase"
+              className="mono text-micro tracking-[.02em] text-fg-muted uppercase"
             >
               {language}
             </span>

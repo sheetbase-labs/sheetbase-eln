@@ -187,6 +187,28 @@ adds, fileCount, size, sha256, existing, changes } }` without storing anything.
   reviewed again). The code is stored by the server and never readable through
   the API. It also starts installing the plugin's Python packages.
 
+`POST /api/plugins/dev` (the live link; a personal token with the `plugins:dev`
+scope only, never a browser session; the token's owner must be able to manage
+plugins) takes the same zip body as install, then installs or updates the plugin
+**and switches it on** in one call. It answers `403 dev_link_off` unless an
+administrator switched the workspace's live link on, and `409 reviewed_install`
+for a plugin an administrator installed the normal way: only a plugin that came
+in through the link is ever replaced by it. `{ "plugin": {...}, "extension": {...},
+"link": { "expiresAt" } }` on success. `GET /api/plugins/dev?key=<key>&since=<time>`
+(same token) answers `{ link, status, logs }`: the linked plugin's calls since
+that time, oldest first, as on Settings → Plugins → Logs (how each call went and
+what it printed, never what went in or came back).
+
+`GET /api/plugins/dev-link` and `POST /api/plugins/dev-link` (owners and admins;
+signed in, or a personal token with `admin:read` for GET and `admin:write` for
+POST) read, or switch on or off, the workspace's live link:
+`{ "enabled": true, "hours": 24 }` (1 to 720) or `{ "enabled": false }`. It
+answers `{ "link": { enabled, expiresAt, enabledAt } }`. Switching off, or
+reaching `expiresAt`, switches off every plugin that came in through the link
+(within a minute). Switching it on widens what can run without a review, so it is
+not offered to the assistant, MCP or pipelines: only a person does it.
+`sheetbase-plugin link on|off|status` is the same call.
+
 `GET /api/plugins/runtime` and `POST /api/plugins/runtime` (owners and admins,
 `extensions.manage`; signed in, or a personal token with `admin:read` for GET and
 `admin:write` for POST). GET answers `{ "runtime": [ { extensionId,

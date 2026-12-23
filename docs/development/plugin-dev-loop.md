@@ -1,0 +1,103 @@
+# Try a plugin on your machine, then live
+
+Every kind of plugin can be tried on your own machine from example inputs, with
+no Sheetbase running. When it works there, a live link installs it into a test
+Sheetbase on every save and prints what the plugin does there. This page is the
+whole loop. [Build a plugin](build-a-plugin.md) says what each kind is for;
+[the plugins API page](../api/plugins-api.md) is the reference.
+
+## 1. Examples: what Sheetbase would send
+
+An example in `plugin.json` names a point, the item's `id` and the `input`
+Sheetbase would give it. Optional parts: `expect` (what the answer must contain),
+`host` (fake answers to `host_call`), `responses` (what a web service would
+answer a connector, publisher or channel) and `expectProblems: true` (a negative
+example that passes when Sheetbase would refuse it).
+
+```json
+{
+  "point": "checks",
+  "id": "readings-present",
+  "input": { "rows": [{ "reading": 1.0 }, { "reading": null }] },
+  "expect": { "status": "fail" }
+}
+```
+
+The older `{ "operation": "...", "input": {...}, "output": {...} }` still works.
+
+| Point                                                             | `input`                                                                                            |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `operations`, `calculators`                                       | the declared inputs                                                                                |
+| `analysis-kinds`                                                  | `{ "rows": [...] }`                                                                                |
+| `pipeline-steps`                                                  | `{ "tables": { "<table>": rows }, "parameters": {...} }`                                           |
+| `checks`                                                          | `{ "rows": [...] }`, keyed by the check's input names                                              |
+| `blocks`, `panels`                                                | `{ "context": {}, "state": {}, "event": {...} }`                                                   |
+| `columns`                                                         | `{ "rows": [...] }`, or `{ "action": "<id>", "rows": [...] }` for one of its actions               |
+| `row-actions`                                                     | `{ "rows": [...] }`                                                                                |
+| `search-providers`                                                | `{ "query": "...", "documents": [{ "id", "type", "title", "text" }], "stage"? }`                   |
+| `connectors`                                                      | `{ "parameters": {...}, "settings": {...} }` and `responses`                                       |
+| `publishers`                                                      | `{ "rows": [...], "name", "parameters": {...}, "settings": {...} }` and `responses`                |
+| `notification-channels`                                           | `{ "notification": { event, title, body, link, at }, "destination", "settings" }` and `responses`  |
+| `importers`, `instrument-parsers`, `previews`                     | `{ "file": "tests/run.csv" }` (read from your folder, never packed) or `{ "filename", "content" }` |
+| `exporters`                                                       | `{ "rows": [...], "parameters": {...} }`                                                           |
+| `sameness-keys`                                                   | `{ "values": {...} }`                                                                              |
+| `event-hooks`                                                     | `{ "event": { name, entityType, entityId, data }, "record"? }`                                     |
+| `record-hooks`                                                    | `{ "when": "created", "record": {...}, "previous"?, "changed"?, "changes"?, "file"? }`             |
+| `label-formats`                                                   | `{ "kind", "record": {...}, "template": { widthMm, heightMm } }`                                   |
+| `barcode-formats`                                                 | `{ "value": "..." }` to draw, `{ "text": "..." }` to read a scan                                   |
+| `storage-rules`                                                   | `{ "sample": {...}, "to": { path, box, temperatureC, capacity, held, ... }, "from"? }`             |
+| `table-cells`, `field-types`                                      | declared, not coded: `{}` shows the look; `{ "value": "..." }` checks a value against a field type |
+| `pages`, `settings-pages`, `dashboard-widgets`, `report-sections` | `{}`: checks the bundle is in the package; `preview` runs it                                       |
+
+## 2. Run them
+
+```sh
+sheetbase-plugin points                      # every kind, and how this plugin uses it
+sheetbase-plugin test my-plugin              # every example; lists items no example runs
+sheetbase-plugin try checks readings-present # the first example for that item
+sheetbase-plugin try record-hooks title-and-owner \
+    --input '{"when":"created","record":{...}}' --save --expect   # keep it as an example
+sheetbase-plugin dev my-plugin               # test again on every save
+sheetbase-plugin preview my-plugin           # pages and screens in the sandboxed frame
+```
+
+An answer is judged by the same rules Sheetbase applies, so a wrong shape shows
+here: `✗ hits[0] has "title", which Sheetbase does not read`, `✗ requests[0] asks
+for evil.example.com, which is not one of the hosts declared`. A plugin that calls
+the app (`host_call`) needs a fake answer under `host`, keyed by tool name
+(`"sheetbase.lab.act:list_compound_lots"` for one action of `sheetbase.lab.act`);
+without it the example says which call had no answer.
+
+## 3. Live
+
+The live link needs an administrator and a developer:
+
+1. **Administrator, in a test workspace:** Settings → Workspace → Plugins → Live
+   link → Switch on (1 hour to 30 days; it switches itself off, and every plugin
+   that came in through it, at the end). From a terminal:
+   `sheetbase-plugin link on --to https://<your sheetbase> --hours 24` with an
+   `admin:write` token.
+2. **Developer:** make a personal token under your profile with only the
+   `plugins:dev` scope. You must be able to manage plugins in that workspace.
+3. From the plugin's folder:
+
+```sh
+export SHEETBASE_TOKEN=sbk_…
+sheetbase-plugin dev my-plugin --to https://<your sheetbase>
+```
+
+Every save is checked, packed, installed and switched on. The terminal shows what
+the plugin adds, which web hosts and packages it asks for, and then each call the
+plugin gets in the app: ✓ or ✗, how long it took, the error, and what it printed.
+
+What the link will not do: work while the workspace has it switched off; work
+without the `plugins:dev` token (a browser session is refused); replace a plugin
+an administrator installed the normal way (`409 reviewed_install`: remove it, or
+give your copy another `id`); or leave anything running after it ends.
+
+## 4. Install the normal way
+
+`sheetbase-plugin install my-plugin --to https://<your sheetbase>` with an
+`admin:write` token sends it once. It stays switched off until an administrator
+reviews what it adds and the permissions and hosts it asks for (Settings →
+Workspace → Plugins). `--check` only reports what it would add.

@@ -231,6 +231,64 @@ function sortingFor<T extends RowData>(
   }
 }
 
+type Renderer = (context: never) => ReactNode
+
+interface Renderers {
+  latest: Map<string, { cell?: unknown; header?: unknown }>
+  stable: Map<string, { cell?: Renderer; header?: Renderer }>
+}
+
+/**
+ * Callers often rebuild their column list on every render. TanStack renders a
+ * column's `cell` and `header` functions as components, so a new function
+ * remounts every cell: an open row menu closes, an inline edit loses focus.
+ * Each column therefore gets one function per id that lives as long as the
+ * grid and calls the latest definition, so cells stay current without
+ * remounting.
+ */
+function useStableRenderers<T extends RowData>(
+  columns: RegistryColumn<T>[],
+): RegistryColumn<T>[] {
+  const [renderers] = useState<Renderers>(() => ({
+    latest: new Map(),
+    stable: new Map(),
+  }))
+
+  return useMemo(
+    () =>
+      columns.map((column) => {
+        const id = column.id ?? ''
+        renderers.latest.set(id, { cell: column.cell, header: column.header })
+        const known = renderers.stable.get(id) ?? {}
+        renderers.stable.set(id, known)
+
+        const through = (kind: 'cell' | 'header'): Renderer => {
+          known[kind] ??= (context) => {
+            const current = renderers.latest.get(id)?.[kind]
+
+            // SAFETY: The stored value is the column's own renderer, called with the context TanStack gave this stable wrapper.
+            return isFunction(current) ? (current as Renderer)(context) : null
+          }
+
+          return known[kind]
+        }
+
+        const result = { ...column }
+
+        if (isFunction(column.cell))
+          // SAFETY: The wrapper forwards whatever context TanStack passes to the column's own renderer, so it accepts exactly what that renderer does.
+          result.cell = through('cell') as typeof column.cell
+
+        if (isFunction(column.header))
+          // SAFETY: As above, for the header renderer.
+          result.header = through('header') as typeof column.header
+
+        return result
+      }),
+    [columns, renderers],
+  )
+}
+
 export function RegistryGrid<T extends RowData>({
   label,
   rows,
@@ -374,7 +432,7 @@ export function RegistryGrid<T extends RowData>({
 
   const growId = growColumnId(columns, stableWidths)
 
-  const decorated = useMemo<RegistryColumn<RegistryRow<T>>[]>(
+  const fresh = useMemo<RegistryColumn<RegistryRow<T>>[]>(
     () =>
       allColumns.map((column, index): RegistryColumn<RegistryRow<T>> => {
         const result = { ...column }
@@ -439,6 +497,8 @@ export function RegistryGrid<T extends RowData>({
       }),
     [allColumns, labelIndex, sortable, growId],
   )
+
+  const decorated = useStableRenderers(fresh)
 
   const { columnPinning, dropped, visibility } = useFittedColumns({
     gridRef,

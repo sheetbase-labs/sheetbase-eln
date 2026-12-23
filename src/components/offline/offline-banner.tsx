@@ -7,6 +7,7 @@ import { cn } from '#/lib/utils'
 import { Button } from '#/components/ui/button'
 import { Spinner } from '#/components/ui/spinner'
 import { formatClockTime } from './offline-edit-model'
+import { Banner } from '#/components/ui/alert'
 
 export interface OfflineBannerProps {
   offline: boolean
@@ -45,49 +46,48 @@ export function OfflineBanner({
       : null
 
   return (
-    <div
-      role="status"
+    <Banner
+      tone="warn"
+      icon="wifiOff"
       data-offline-banner
-      className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-warning-border bg-warning-wash px-4 py-2 text-label text-warning-text md:px-6',
-        className,
-      )}
+      className={cn('px-4 text-warning-text md:px-6', className)}
     >
-      <Icon name="wifiOff" className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="text-fg">
-        <b className="font-semibold">
-          {t('notebook.offlineBanner.youReOffline')}
-        </b>{' '}
-        {offlineEditingAllowed
-          ? t('notebook.offlineBanner.keepWorkingEditsAre')
-          : t('notebook.offlineBanner.offlineEditingIsTurned')}
-      </span>
-      <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-        {pending ? <span data-offline-pending>{pending}</span> : null}
-        <span data-offline-last-sync className="text-fg-muted">
-          {syncNote}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="text-fg">
+          <b className="font-semibold">
+            {t('notebook.offlineBanner.youReOffline')}
+          </b>{' '}
+          {offlineEditingAllowed
+            ? t('notebook.offlineBanner.keepWorkingEditsAre')
+            : t('notebook.offlineBanner.offlineEditingIsTurned')}
         </span>
-        {onRetry ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={onRetry}
-            disabled={retrying}
-            data-offline-retry
-          >
-            {retrying ? (
-              <Spinner size={12} />
-            ) : (
-              <Icon name="refresh" className="size-3" aria-hidden="true" />
-            )}
-            {retrying
-              ? t('common.states.retrying')
-              : t('notebook.offlineBanner.retryNow')}
-          </Button>
-        ) : null}
-      </span>
-    </div>
+        <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+          {pending ? <span data-offline-pending>{pending}</span> : null}
+          <span data-offline-last-sync className="text-fg-muted">
+            {syncNote}
+          </span>
+          {onRetry ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={onRetry}
+              disabled={retrying}
+              data-offline-retry
+            >
+              {retrying ? (
+                <Spinner size={12} />
+              ) : (
+                <Icon name="refresh" className="size-3" aria-hidden="true" />
+              )}
+              {retrying
+                ? t('common.states.retrying')
+                : t('notebook.offlineBanner.retryNow')}
+            </Button>
+          ) : null}
+        </span>
+      </div>
+    </Banner>
   )
 }
 

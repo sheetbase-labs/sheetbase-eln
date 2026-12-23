@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useLiveStatus } from '#/components/live/live-event-provider'
 import { signInHrefFor, useSessionExpired } from '#/lib/session-expiry'
 import { t } from '#/copy'
+import { Banner } from '#/components/ui/alert'
 
 export function SessionExpiredBanner({
   expired: expiredOverride,
@@ -53,21 +54,22 @@ export function SessionExpiredBanner({
       : `${window.location.pathname}${window.location.search}`)
 
   return (
-    <div
-      ref={ref}
-      role="alert"
-      data-session-expired
-      className="fixed inset-x-0 top-0 z-50 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warning-border bg-warning-wash px-4 py-2 text-label text-fg md:px-6"
-    >
-      <span>
+    <div ref={ref} data-session-expired className="fixed inset-x-0 top-0 z-50">
+      <Banner
+        tone="warn"
+        role="alert"
+        className="px-4 text-fg md:px-6"
+        action={
+          <a className="font-medium" href={signInHrefFor(here)}>
+            {t('settings.shell.sessionExpiredBanner.sign')}
+          </a>
+        }
+      >
         <b className="font-semibold">
           {t('settings.shell.sessionExpiredBanner.sessionEnded')}
         </b>
         {t('settings.shell.sessionExpiredBanner.signAgainKeep')}
-      </span>
-      <a className="ml-auto font-medium" href={signInHrefFor(here)}>
-        {t('settings.shell.sessionExpiredBanner.sign')}
-      </a>
+      </Banner>
     </div>
   )
 }

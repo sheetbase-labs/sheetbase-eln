@@ -31,6 +31,8 @@ import {
 import type { InboxEntry } from '#/lib/work-items/repeats'
 import type { InboxSection, InboxType } from './-inbox-model'
 import type { InboxRows } from './-inbox-page-model'
+import { Toolbar } from '#/components/ui/toolbar'
+import { Notice } from '#/components/ui/alert'
 
 export interface InboxQueue {
   facts: ReadonlyMap<string, ReviewQueueFact> | undefined
@@ -129,63 +131,64 @@ export function InboxToolbar({
       ref={filterRef}
       role="toolbar"
       aria-label={t('projects.inbox.filterByType')}
-      className="flex flex-wrap items-center gap-1 border-b border-border px-4 py-2 md:px-6 [&_button]:shrink-0"
     >
-      {/* On a phone the type filters scroll sideways in one row rather
+      <Toolbar className="border-border max-md:flex-wrap [&_button]:shrink-0">
+        {/* On a phone the type filters scroll sideways in one row rather
               than wrapping onto three above the first item. */}
-      <div className={PHONE_SCROLL_ROW}>
-        <Button
-          size="sm"
-          variant="quiet"
-          aria-pressed={!type}
-          className={!type ? 'bg-selection hover:bg-selection' : undefined}
-          onClick={() => onSelectType(undefined)}
-        >
-          {t('projects.inbox.allTypes')}
-        </Button>
-        {types
-
-          .filter(
-            ([name]) => !countsKnown || typeCount(name) > 0 || type === name,
-          )
-          .map(([name, label, tone]) => (
-            <Button
-              key={name}
-              size="sm"
-              variant="quiet"
-              aria-pressed={type === name}
-              className={
-                type === name ? 'bg-selection hover:bg-selection' : undefined
-              }
-              onClick={() => onSelectType(type === name ? undefined : name)}
-            >
-              <Dot tone={tone} />
-              {label}{' '}
-              <span className="num font-normal text-fg-muted">
-                {countsKnown ? typeCount(name) : '—'}
-              </span>
-            </Button>
-          ))}
-      </div>
-      <span className="flex-1" />
-      {selectedCount > 0 ? (
-        <>
-          <span role="status" className="text-label text-fg-muted">
-            {t('projects.inbox.selected', { count: selectedCount })}
-          </span>
+        <div className={PHONE_SCROLL_ROW}>
           <Button
             size="sm"
             variant="quiet"
-            disabled={marking || selectedCount === 0}
-            onClick={onMarkSelected}
+            aria-pressed={!type}
+            className={!type ? 'bg-selection hover:bg-selection' : undefined}
+            onClick={() => onSelectType(undefined)}
           >
-            {t('projects.inbox.markSelected')}
+            {t('projects.inbox.allTypes')}
           </Button>
-          <Button size="sm" variant="quiet" onClick={onClearSelection}>
-            {t('projects.inbox.clearSelection')}
-          </Button>
-        </>
-      ) : null}
+          {types
+
+            .filter(
+              ([name]) => !countsKnown || typeCount(name) > 0 || type === name,
+            )
+            .map(([name, label, tone]) => (
+              <Button
+                key={name}
+                size="sm"
+                variant="quiet"
+                aria-pressed={type === name}
+                className={
+                  type === name ? 'bg-selection hover:bg-selection' : undefined
+                }
+                onClick={() => onSelectType(type === name ? undefined : name)}
+              >
+                <Dot tone={tone} />
+                {label}{' '}
+                <span className="num font-normal text-fg-muted">
+                  {countsKnown ? typeCount(name) : '—'}
+                </span>
+              </Button>
+            ))}
+        </div>
+        <span className="flex-1" />
+        {selectedCount > 0 ? (
+          <>
+            <span role="status" className="text-label text-fg-muted">
+              {t('projects.inbox.selected', { count: selectedCount })}
+            </span>
+            <Button
+              size="sm"
+              variant="quiet"
+              disabled={marking || selectedCount === 0}
+              onClick={onMarkSelected}
+            >
+              {t('projects.inbox.markSelected')}
+            </Button>
+            <Button size="sm" variant="quiet" onClick={onClearSelection}>
+              {t('projects.inbox.clearSelection')}
+            </Button>
+          </>
+        ) : null}
+      </Toolbar>
     </div>
   )
 }
@@ -352,8 +355,8 @@ function RepeatToggle({
   onExpandedRepeatsChange: Dispatch<SetStateAction<Set<string>>>
 }): React.ReactElement {
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
       aria-expanded={open}
       aria-label={
         open
@@ -370,13 +373,13 @@ function RepeatToggle({
           return next
         })
       }
-      className="mr-4 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border bg-surface px-2 text-label text-fg-muted hover:bg-surface-hover hover:text-fg md:mr-6"
+      className="mr-4 gap-1 rounded-full font-normal text-fg-muted md:mr-6"
     >
       <span className="num">
         {t('projects.inbox.repeats.count', { count: entry.count })}
       </span>
       <Icon name={open ? 'chevronUp' : 'chevronDown'} size={12} />
-    </button>
+    </Button>
   )
 }
 
@@ -551,28 +554,26 @@ export function InboxLoadFailed({
   query: InboxRows['query']
 }): React.ReactElement {
   return (
-    <div
-      role="alert"
-      className="flex flex-col items-center gap-2 px-4 py-12 text-center md:px-6"
+    <Notice
+      tone="bad"
+      className="mx-4 mt-4 md:mx-6"
+      title={t('projects.inbox.loadFailed')}
+      action={
+        <Button
+          size="sm"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          {query.isFetching
+            ? t('projects.inbox.trying')
+            : t('common.actions.tryAgain')}
+        </Button>
+      }
     >
-      <div className="text-prose font-semibold">
-        {t('projects.inbox.loadFailed')}
-      </div>
-      <div className="max-w-[460px] leading-[19px] text-fg-muted">
-        {query.error instanceof Error
-          ? query.error.message
-          : t('projects.inbox.loadFailedBody')}
-      </div>
-      <Button
-        size="sm"
-        disabled={query.isFetching}
-        onClick={() => void query.refetch()}
-      >
-        {query.isFetching
-          ? t('projects.inbox.trying')
-          : t('common.actions.tryAgain')}
-      </Button>
-    </div>
+      {query.error instanceof Error
+        ? query.error.message
+        : t('projects.inbox.loadFailedBody')}
+    </Notice>
   )
 }
 

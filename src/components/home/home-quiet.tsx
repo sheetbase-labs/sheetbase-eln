@@ -28,6 +28,7 @@ import { cn } from '#/lib/utils'
 import { rich, t } from '#/copy'
 import { formatTime } from '#/lib/format-date'
 import { TodayBookingsList } from './today-bookings-list'
+import { Card } from '#/components/ui/card'
 
 const COMING_UP_ICON: Record<
   ComingUpKind,
@@ -88,7 +89,10 @@ function PaceBanner({
   return (
     <>
       {pace === 'quiet' ? (
-        <div className="flex items-center gap-3 rounded-lg border border-border-subtle bg-success-wash px-4 py-3">
+        <Card
+          padding="lg"
+          className="flex items-center gap-3 border-border-subtle bg-success-wash py-3"
+        >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-success">
             <Icon name="check" size={16} strokeWidth={2} />
           </span>
@@ -103,9 +107,12 @@ function PaceBanner({
           <Link to="/inbox" className="shrink-0 text-label max-sm:hidden">
             {t('projects.homeQuiet.allClear.openInbox')}
           </Link>
-        </div>
+        </Card>
       ) : waiting ? (
-        <div className="flex items-center gap-3 rounded-lg border border-border-subtle bg-review-wash px-4 py-3">
+        <Card
+          padding="lg"
+          className="flex items-center gap-3 border-border-subtle bg-review-wash py-3"
+        >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-review">
             <Icon name="edit" size={16} strokeWidth={2} />
           </span>
@@ -120,7 +127,7 @@ function PaceBanner({
           <Link to={waiting.to} className="shrink-0 text-label">
             {waiting.action}
           </Link>
-        </div>
+        </Card>
       ) : null}
     </>
   )
@@ -247,9 +254,10 @@ function ProjectsSection({
       {projects.length ? (
         <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-3">
           {projects.map((project) => (
-            <li
+            <Card
               key={project.id}
-              className="flex flex-col gap-2.5 rounded-lg border border-border bg-surface p-3.5"
+              render={<li />}
+              className="flex flex-col gap-2.5"
             >
               <div>
                 <div className="flex items-center gap-2 font-medium">
@@ -304,7 +312,7 @@ function ProjectsSection({
                   ) : null}
                 </div>
               </div>
-            </li>
+            </Card>
           ))}
         </ul>
       ) : (

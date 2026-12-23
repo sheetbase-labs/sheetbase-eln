@@ -6,6 +6,7 @@ import { cn } from '#/lib/utils'
 import { Spinner } from '#/components/ui/spinner'
 import { Tooltip } from '#/components/ui/tooltip'
 import type { LiveStatus } from '#/lib/live-events'
+import { Button } from '#/components/ui/button'
 
 const STATUS_META: Record<
   LiveStatus['status'],
@@ -70,10 +71,11 @@ export function ConnectionStatus({
 
   return (
     <Tooltip content={`${meta.tip}${seqNote}`}>
-      <button
+      <Button
         type="button"
+        variant="quiet"
         className={cn(
-          'inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-label text-fg-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
+          'h-8 px-2 text-label font-normal text-fg-muted',
           className,
         )}
         aria-label={t('notebook.connectionStatus.ariaLabel', {
@@ -87,7 +89,7 @@ export function ConnectionStatus({
         />
         {meta.icon}
         <span className="hidden sm:inline">{meta.label}</span>
-      </button>
+      </Button>
     </Tooltip>
   )
 }

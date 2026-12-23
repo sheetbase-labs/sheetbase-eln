@@ -64,7 +64,7 @@ export function FavouriteToggle({
         </Button>
       </Tooltip>
       {error ? (
-        <span role="alert" className="text-xs text-danger-text">
+        <span role="alert" className="text-caption text-danger-text">
           {t('projects.favouriteToggle.failed')}
         </span>
       ) : null}

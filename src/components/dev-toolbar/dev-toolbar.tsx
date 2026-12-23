@@ -26,6 +26,12 @@ import { devToolbarAvailable } from './dev-availability'
 import { setDevSwitch, useDevSwitch } from './dev-switch'
 import { grade, usePerf } from './perf'
 import type { PerfReadout } from './perf'
+import { SectionHeading } from '#/components/ui/section-heading'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#/components/ui/popover'
 
 const text = {
   title: 'Dev tools',
@@ -52,7 +58,7 @@ const gradeClass = {
   good: 'text-success',
   warn: 'text-warning',
   bad: 'text-destructive',
-  none: 'text-muted-foreground',
+  none: 'text-fg-muted',
 } as const
 
 export function DevToolbar({
@@ -122,7 +128,7 @@ function Bar({
       aria-label={text.title}
       className="fixed inset-x-0 bottom-0 z-[60] flex h-9 items-center gap-3 overflow-x-auto border-t border-border bg-popover px-3 text-body text-popover-foreground shadow-overlay"
     >
-      <span className="flex shrink-0 items-center gap-1.5 text-caption font-medium text-muted-foreground">
+      <span className="flex shrink-0 items-center gap-1.5 text-caption font-medium text-fg-muted">
         <span
           aria-hidden
           className={cn(
@@ -150,7 +156,7 @@ function Bar({
         type="button"
         title={text.shortcut}
         onClick={() => setDevSwitch(false)}
-        className="ml-auto shrink-0 text-caption text-muted-foreground hover:text-foreground"
+        className="ml-auto shrink-0 text-caption text-fg-muted hover:text-fg"
       >
         {text.hide}
       </button>
@@ -171,61 +177,23 @@ function BarPopover({
   badge?: number | undefined
   children: React.ReactNode
 }) {
-  const [left, setLeft] = React.useState<number | null>(null)
-  const open = left !== null
-  const ref = React.useRef<HTMLDivElement>(null)
-
-  React.useEffect(() => {
-    if (!open) return
-
-    const onDown = (event: MouseEvent) => {
-      const target = event.target
-      const inside = target instanceof Node && ref.current?.contains(target)
-
-      if (!inside) setLeft(null)
-    }
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLeft(null)
-    }
-
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
   return (
-    <div ref={ref} className="shrink-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={(event) =>
-          setLeft(
-            open ? null : event.currentTarget.getBoundingClientRect().left,
-          )
-        }
-        className="flex items-center gap-1.5 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-caption hover:bg-accent"
-      >
+    <Popover>
+      <PopoverTrigger className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-caption hover:bg-accent">
         {label}
         {badge ? (
           <span className="rounded-full bg-warning px-1.5 text-caption text-warning-foreground">
             {badge}
           </span>
         ) : null}
-      </button>
-      {open ? (
-        <div
-          style={{ left: Math.max(8, left) }}
-          className="fixed bottom-11 flex max-h-[70dvh] w-80 max-w-[calc(100vw-1rem)] flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-popover p-3 shadow-dialog"
-        >
-          {children}
-        </div>
-      ) : null}
-    </div>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="flex max-h-[70dvh] w-80 max-w-[calc(100vw-1rem)] flex-col gap-2 p-3"
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -259,7 +227,7 @@ function FlagsPanel({
                 />
                 <span className="flex flex-col">
                   {flag.label}
-                  <span className="text-caption text-muted-foreground">
+                  <span className="text-caption text-fg-muted">
                     {flag.hint}
                   </span>
                 </span>
@@ -272,7 +240,7 @@ function FlagsPanel({
         type="button"
         disabled={!changed}
         onClick={() => devFlags.forEach((f) => setDevFlag(f.key, undefined))}
-        className="self-start text-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
+        className="self-start text-caption text-fg-muted hover:text-fg disabled:opacity-50"
       >
         {text.reset}
       </button>
@@ -291,7 +259,7 @@ function Metric({
 }) {
   return (
     <span className="flex items-baseline gap-1">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-fg-muted">{label}</span>
       <span className={cn('font-mono', gradeClass[tone])}>{value}</span>
     </span>
   )
@@ -343,9 +311,9 @@ function PerformancePanel({
 
   return (
     <>
-      <h3 className="text-caption font-medium text-muted-foreground">
+      <SectionHeading as="h3" level="small">
         {text.performance}
-      </h3>
+      </SectionHeading>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-caption">
         <Metric
           label="Long tasks"
@@ -362,14 +330,14 @@ function PerformancePanel({
         <Metric label="Slowest" value={`${summary.slowestMs} ms`} />
       </div>
       <div className="flex items-center justify-between">
-        <h3 className="text-caption font-medium text-muted-foreground">
+        <SectionHeading as="h3" level="small">
           {text.requests}
           {summary.failed ? ` · ${summary.failed} failed` : ''}
-        </h3>
+        </SectionHeading>
         <button
           type="button"
           onClick={clearDevRequests}
-          className="text-caption text-muted-foreground hover:text-foreground"
+          className="text-caption text-fg-muted hover:text-fg"
         >
           {text.clearLog}
         </button>
@@ -383,7 +351,7 @@ function PerformancePanel({
                   'w-8 shrink-0',
                   r.status === 0 || r.status >= 400
                     ? 'text-destructive'
-                    : 'text-muted-foreground',
+                    : 'text-fg-muted',
                 )}
               >
                 {r.status || 'err'}
@@ -391,12 +359,12 @@ function PerformancePanel({
               <span className="min-w-0 flex-1 truncate" title={r.path}>
                 {r.method} {r.path}
               </span>
-              <span className="shrink-0 text-muted-foreground">{r.ms} ms</span>
+              <span className="shrink-0 text-fg-muted">{r.ms} ms</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-caption text-muted-foreground">{text.noRequests}</p>
+        <p className="text-caption text-fg-muted">{text.noRequests}</p>
       )}
     </>
   )
@@ -410,7 +378,7 @@ function NetworkControls() {
 
   return (
     <div className="flex shrink-0 items-center gap-2 text-caption">
-      <span className="text-muted-foreground">{text.network}</span>
+      <span className="text-fg-muted">{text.network}</span>
       <select
         aria-label={text.latency}
         value={network.latencyMs}

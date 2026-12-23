@@ -7,6 +7,7 @@ import { authClient } from '#/lib/auth-client'
 import { createDataClient } from '#/lib/data-client'
 import { setActiveWorkspace } from '#/lib/user-preferences'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 export interface AccessBlockedProps {
   user: { name: string; email: string }
@@ -45,9 +46,9 @@ export function AccessBlockedSurface({
 
   return (
     <div className="flex min-h-dvh flex-col items-center bg-surface-muted px-4 pt-[12vh] max-md:pt-8">
-      <main
-        id="main"
-        className="flex w-full max-w-[440px] flex-col gap-4 rounded-lg border border-border bg-surface p-6"
+      <Card
+        render={<main id="main" />}
+        className="flex w-full max-w-[440px] flex-col gap-4 p-6"
       >
         <div className="flex flex-col gap-1">
           <span className="text-label text-fg-muted">
@@ -133,7 +134,7 @@ export function AccessBlockedSurface({
         >
           {t('settings.shell.accessBlocked.signOut')}
         </Button>
-      </main>
+      </Card>
     </div>
   )
 }

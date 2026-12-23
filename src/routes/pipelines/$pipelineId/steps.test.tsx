@@ -156,7 +156,7 @@ describe('Standard editor', () => {
     await screen.findByRole('button', { name: 'Add step' })
     addStep('Calculate')
     fireEvent.click(
-      (await screen.findAllByRole('button', { name: 'Edit as SQL…' }))[0],
+      (await screen.findAllByRole('tab', { name: 'Edit as SQL…' }))[0],
     )
     expect(
       await screen.findByText(/You can’t turn it back into a form/),

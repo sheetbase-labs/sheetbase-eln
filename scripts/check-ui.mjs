@@ -16,6 +16,7 @@
 //   shrink, and goes when it is empty.
 import {
   readFileSync,
+  unlinkSync,
   readdirSync,
   statSync,
   writeFileSync,
@@ -203,7 +204,9 @@ function main() {
         if (now) (next[rule] ??= {})[file] = Math.min(now, count)
       }
 
-    writeFileSync(BASELINE, `${JSON.stringify(next, null, 2)}\n`)
+    if (Object.keys(next).length)
+      writeFileSync(BASELINE, `${JSON.stringify(next, null, 2)}\n`)
+    else if (existsSync(BASELINE)) unlinkSync(BASELINE)
 
     return
   }

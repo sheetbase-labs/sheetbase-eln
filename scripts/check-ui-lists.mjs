@@ -9,7 +9,7 @@
 //   `ui-exception` label (LABELS env, comma separated), which only the person
 //   adds. A new exception is a decision about the product, not a way past CI.
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 const base = process.argv[2] ?? 'origin/main'
 const labels = (process.env.LABELS ?? '').split(',').map((l) => l.trim())
@@ -27,7 +27,9 @@ function atBase(path) {
   }
 }
 
-const now = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const now = (path) =>
+  existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}
+
 const problems = []
 
 const baseBaseline = atBase('src/lib/ui-baseline.json')

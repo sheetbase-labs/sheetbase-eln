@@ -46,9 +46,12 @@ jobs:
           # `server` is false when only screens, stories, browser tests or docs
           # changed. The database, API, SDK, sign-in and install jobs never load
           # those (nothing under src/lib, src/db or src/features imports
-          # src/components), so they could not notice the change.
+          # src/components), except the files in scripts/ci-server-components.txt,
+          # which count as server changes. A unit test keeps that list exact.
           echo "server=true" >> "$GITHUB_OUTPUT"
-          if [ -n "$BASE" ] && ! git diff --name-only "$BASE"...HEAD | grep -Evq '^(src/components/|src/stories/|\.storybook/|tests/browser/|docs/|docs-site/|[^/]+\.md$)'; then
+          server_files="$(grep -v '^#' scripts/ci-server-components.txt | grep -v '^$' || true)"
+          if [ -n "$BASE" ] && ! git diff --name-only "$BASE"...HEAD | grep -Fxqf <(echo "$server_files") \
+            && ! git diff --name-only "$BASE"...HEAD | grep -Evq '^(src/components/|src/stories/|\.storybook/|tests/browser/|docs/|docs-site/|[^/]+\.md$)'; then
             echo "server=false" >> "$GITHUB_OUTPUT"
           fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$(scripts/ci-already-tested.sh)" = true ]; then

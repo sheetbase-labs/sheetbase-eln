@@ -1,0 +1,3 @@
+# Component files that server-side code reaches (checked by src/lib/server-components-reach.test.ts).
+# The Scope job in ci.yml treats a change to any of them as a server change.
+src/components/instruments/instruments-data.ts

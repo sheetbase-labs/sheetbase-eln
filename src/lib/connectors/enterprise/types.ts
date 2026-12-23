@@ -32,7 +32,24 @@ export const S3_SECRET_NAMES = [
 
 export const POSTGRES_SECRET_NAMES = ['username', 'password'] as const
 
-export type EnterpriseAdapterId = 's3' | 'postgres'
+export interface TrinoConnectorConfig {
+  host: string
+  port: number
+
+  /** The Trino catalogue to read, for example the Iceberg one. */
+  catalog: string
+
+  tls: boolean
+
+  allowedSchemas?: string[]
+
+  allowedTables?: string[]
+}
+
+/** The user name is required. A password is optional and only sent over TLS. */
+export const TRINO_SECRET_NAMES = ['username'] as const
+
+export type EnterpriseAdapterId = 's3' | 'postgres' | 'trino'
 
 export function enterpriseAdapterId(
   connector: ConnectorWire,
@@ -43,6 +60,10 @@ export function enterpriseAdapterId(
 
   if (adapter === 'postgres' && connector.connector_type === 'database') {
     return 'postgres'
+  }
+
+  if (adapter === 'trino' && connector.connector_type === 'database') {
+    return 'trino'
   }
 
   return null
@@ -135,10 +156,13 @@ export interface ImportLimits {
   maxObjectBytes: number
 }
 
+/** The most rows one import commits: the database's own cap for one commit. */
+export const MAX_CONNECTOR_IMPORT_ROWS = 100_000
+
 export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
   previewRows: 100,
 
-  importRows: 1000,
+  importRows: MAX_CONNECTOR_IMPORT_ROWS,
   maxObjectBytes: 100 * 1024 * 1024,
 }
 
@@ -156,7 +180,10 @@ export function importLimitsFromConfig(
       'preview_rows',
       DEFAULT_IMPORT_LIMITS.previewRows,
     ),
-    importRows: readPositive('import_rows', DEFAULT_IMPORT_LIMITS.importRows),
+    importRows: Math.min(
+      readPositive('import_rows', DEFAULT_IMPORT_LIMITS.importRows),
+      MAX_CONNECTOR_IMPORT_ROWS,
+    ),
     maxObjectBytes: readPositive(
       'max_object_bytes',
       DEFAULT_IMPORT_LIMITS.maxObjectBytes,

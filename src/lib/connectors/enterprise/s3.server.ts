@@ -205,11 +205,15 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
   },
 
   async preview(context, source, selector) {
-    const download = await downloadObject(context, source, selector, {
-      previewByteCap: 512 * 1024,
-    })
+    // A Parquet file keeps its column list at the end, so a cut-off read cannot be parsed.
+    const download = await downloadObject(
+      context,
+      source,
+      selector,
+      isParquetKey(selector['key']) ? {} : { previewByteCap: 512 * 1024 },
+    )
 
-    return parsePreviewBytes(download)
+    return parsePreviewBytes(download, selector['key'])
   },
 
   async ingest(
@@ -267,7 +271,7 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
         const checksum = await sha256Hex(download.bytes)
 
         return {
-          parse: () => parseObjectText(download.text),
+          parse: () => parseDownload(download, key),
           parseErrorCode: 'parse_failed',
           source: {
             kind: 's3_object',
@@ -447,8 +451,43 @@ async function downloadObject(
   }
 }
 
-export function parsePreviewBytes(download: S3Download) {
-  const parsed = parseObjectText(download.text)
+function isParquetKey(key: unknown): boolean {
+  return typeof key === 'string' && /\.(parquet|pq)$/i.test(key)
+}
+
+/** A Parquet object is read by its columns; anything else is delimited text. */
+async function parseDownload(
+  download: S3Download,
+  key: string,
+): Promise<ParsedInstrumentPayload> {
+  if (!isParquetKey(key)) return parseObjectText(download.text)
+
+  const { readParquetSheet } = await import('#/lib/import/parquet')
+  const { IMPORT_LIMITS } = await import('#/lib/import-parse')
+
+  const read = await readParquetSheet(
+    download.bytes,
+    { rows: IMPORT_LIMITS.rows },
+    (message) => new ConnectorExecutionError('row_limit_exceeded', message),
+  )
+
+  const sheet = read.sheets[0]
+
+  if (!sheet)
+    throw new ConnectorExecutionError('no_rows', 'The file has no columns.')
+
+  return {
+    headers: sheet.headers,
+    rows: sheet.rows,
+    metadata: { format: 'parquet' },
+    warnings: [],
+  }
+}
+
+export async function parsePreviewBytes(download: S3Download, key?: unknown) {
+  const parsed = isParquetKey(key)
+    ? await parseDownload(download, String(key))
+    : parseObjectText(download.text)
 
   return {
     columns: parsed.headers,

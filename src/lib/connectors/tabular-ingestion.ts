@@ -6,7 +6,12 @@ import { pipelineJsonObjectSchema } from '../pipelines/types'
 import { describeImportRpcCode } from '../import-commit'
 import { createDataset } from '../dataset-product'
 import type { DatasetCommitResult } from '../dataset-product'
-import { mapImportSheet, suggestImportMappings } from '../import-mapping'
+import {
+  linkIdentifiersToResolve,
+  mapImportSheet,
+  suggestImportMappings,
+} from '../import-mapping'
+import { lookUpRecordIdentifiers } from '../import-links'
 import type { ImportColumnMapping, ImportTargetField } from '../import-mapping'
 import { ConnectorExecutionError } from './enterprise/errors'
 import { establishConnectorRunRequest } from './client'
@@ -210,10 +215,24 @@ async function mapValidateCommitStages(input: {
     )
   }
 
+  const sheet = {
+    name: input.sheetName,
+    headers: payload.headers,
+    rows: payload.rows,
+  }
+
+  // The same link check a file import runs: identifiers become record ids.
+  const recordIds = await lookUpRecordIdentifiers(
+    (resource, query) => client.list(resource, query),
+    linkIdentifiersToResolve(sheet, mappings),
+  )
+
   const mapped = mapImportSheet(
-    { name: input.sheetName, headers: payload.headers, rows: payload.rows },
+    sheet,
     mappings,
     input.target.schemaVersionId,
+    undefined,
+    recordIds,
   )
 
   await log(
@@ -232,9 +251,14 @@ async function mapValidateCommitStages(input: {
   }
 
   if (mapped.errors.length > 0) {
-    throw new ConnectorStepError('mapping_failed', mapped.errors[0].message, {
-      errors: mapped.errors.slice(0, 20).map((error) => ({ ...error })),
-    })
+    const first = mapped.errors[0]
+    const others = new Set(mapped.errors.map((error) => error.row)).size - 1
+
+    throw new ConnectorStepError(
+      'mapping_failed',
+      `Row ${first.row}: ${first.message}${others > 0 ? ` ${others.toLocaleString()} other ${others === 1 ? 'row has' : 'rows have'} problems too.` : ''} Nothing was imported. Fix the values in the source, or map the column to a different field.`,
+      { errors: mapped.errors.slice(0, 20).map((error) => ({ ...error })) },
+    )
   }
 
   const mappedFieldIds = new Set(
@@ -569,7 +593,7 @@ export async function ingestTabularPayload(
 
 export interface ExternalContentResolution {
   payload?: ParsedTabularPayload
-  parse?: () => ParsedTabularPayload
+  parse?: () => ParsedTabularPayload | Promise<ParsedTabularPayload>
   parseErrorCode?: string
 
   source: Record<string, z.core.util.JSONType>
@@ -778,7 +802,7 @@ export async function ingestExternalPayload(
         )
       }
 
-      const resolved = content.payload ?? content.parse?.()
+      const resolved = content.payload ?? (await content.parse?.())
 
       if (!resolved) {
         throw new ConnectorStepError(

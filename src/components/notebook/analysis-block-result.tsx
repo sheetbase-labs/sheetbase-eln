@@ -1,4 +1,7 @@
 import { useMemo } from 'react'
+import { limitNoteText } from '#/lib/censored-value'
+import type { LimitNote } from '#/lib/censored-value'
+import { analysisFieldIds } from '#/lib/analysis-definition'
 import { t } from '#/copy'
 import {
   buildCurveFitChart,
@@ -139,11 +142,14 @@ export function AnalysisBlockResult({
   result,
   rows,
   columns,
+  limits = [],
 }: {
   statistic: AnalysisDefinition
   result: AnalysisResult
   rows: readonly DatasetRowInput[]
   columns: readonly ColumnLabel[]
+  /** How results at a limit were counted, per column; those read are shown. */
+  limits?: readonly LimitNote[]
 }) {
   const headlines = headlinesOf(result)
   const figures = useFitFigures(statistic, result, rows, columns)
@@ -190,6 +196,7 @@ export function AnalysisBlockResult({
           ))}
         </div>
       </div>
+      <LimitNotes statistic={statistic} limits={limits} />
       <details open={!drawn} className="group border-t border-border">
         <summary className="cursor-pointer select-none py-2 text-label text-fg-muted hover:text-fg">
           {t('features.resultsAnalysis.block.working')}
@@ -198,6 +205,33 @@ export function AnalysisBlockResult({
           <AnalysisResultTable result={result} />
         </div>
       </details>
+    </div>
+  )
+}
+
+/** One sentence per column the analysis reads that holds results at a limit. */
+function LimitNotes({
+  statistic,
+  limits,
+}: {
+  statistic: AnalysisDefinition
+  limits: readonly LimitNote[]
+}) {
+  const used = analysisFieldIds(statistic)
+
+  const notes = limits.filter(
+    (note) => note.fieldId !== undefined && used.has(note.fieldId),
+  )
+
+  if (notes.length === 0) return null
+
+  return (
+    <div className="space-y-1">
+      {notes.map((note) => (
+        <p key={note.column} className="text-xs text-fg-muted">
+          {limitNoteText(note)}
+        </p>
+      ))}
     </div>
   )
 }

@@ -330,6 +330,21 @@ export interface ChartDefinition {
 
 export type AnalysisBlockDefinition = AnalysisDefinition | ChartDefinition
 
+const boundField = z.object({ fieldId: z.string() })
+
+/** The columns an analysis reads: every field it binds, groups included. */
+export function analysisFieldIds(definition: AnalysisDefinition): Set<string> {
+  const ids = new Set<string>()
+
+  for (const [key, value] of Object.entries(definition)) {
+    const bound = key === 'datasets' ? null : boundField.safeParse(value)
+
+    if (bound?.success) ids.add(bound.data.fieldId)
+  }
+
+  return ids
+}
+
 export function analysisBlockParts(definition: AnalysisBlockDefinition) {
   return {
     statistic: definition.kind === 'chart' ? null : definition,

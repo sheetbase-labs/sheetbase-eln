@@ -24,7 +24,7 @@ export function FrozenSheetAnalysis({
 
   if (!run) return null
 
-  const { executed, rows, columns } = run
+  const { executed, rows, columns, limits } = run
 
   return (
     <section
@@ -40,6 +40,7 @@ export function FrozenSheetAnalysis({
           result={executed.result}
           rows={rows}
           columns={columns}
+          limits={limits}
         />
       ) : (
         <p role="alert" className="text-xs text-danger-text">

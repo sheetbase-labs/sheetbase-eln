@@ -25,7 +25,7 @@ function walk(dir: string, out: string[] = []): string[] {
     const path = join(dir, entry)
 
     if (statSync(path).isDirectory()) walk(path, out)
-    else if (/\.tsx$/.test(entry)) out.push(path)
+    else if (entry.endsWith('.tsx')) out.push(path)
   }
 
   return out
@@ -49,6 +49,8 @@ for (const file of walk(SRC)) {
 
 if (findings.length) {
   console.error('Width caps on page content (let it fill the column):')
+
   for (const f of findings) console.error(`  ${f}`)
+
   process.exit(1)
 }

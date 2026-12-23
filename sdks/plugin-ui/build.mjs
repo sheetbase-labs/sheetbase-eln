@@ -19,8 +19,37 @@
  * the built files can be committed and compared.
  */
 import { build } from 'esbuild'
+import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import path from 'node:path'
+
+/**
+ * esbuild strips types without checking them, so a wrong call to `sheetbase`
+ * would only show up in the app. When the source folder has a tsconfig.json
+ * and TypeScript is installed next to it, run `tsc --noEmit` first and stop on
+ * an error. Returns a sentence when the check could not run, otherwise null.
+ */
+export function typeCheckScreens(srcDir) {
+  const tsconfig = path.join(srcDir, 'tsconfig.json')
+  if (!existsSync(tsconfig)) return 'there is no tsconfig.json in the source folder'
+  let tsc
+  try {
+    tsc = createRequire(tsconfig).resolve('typescript/bin/tsc')
+  } catch {
+    return 'TypeScript is not installed there (run npm install in the source folder)'
+  }
+  const result = spawnSync(process.execPath, [tsc, '--noEmit', '-p', tsconfig], {
+    encoding: 'utf8',
+  })
+  if (result.status !== 0) {
+    throw new Error(
+      `The screens do not type check:\n${(result.stdout || result.stderr).trim()}`,
+    )
+  }
+  return null
+}
 
 const SCRIPT_RE =
   /<script\b[^>]*\btype\s*=\s*["']module["'][^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>\s*<\/script>|<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*\btype\s*=\s*["']module["'][^>]*>\s*<\/script>/gi
@@ -32,6 +61,8 @@ const SCRIPT_RE =
  * @param {string} [options.out] the output folder, default `ui`
  * @param {string[]} [options.nodePaths] extra places to look for npm packages
  * @param {boolean} [options.minify] default true
+ * @param {boolean} [options.typecheck] run tsc first when it can, default true
+ * @param {(note: string) => void} [options.onNotice] told when the type check could not run
  * @returns {Promise<string[]>} the files written, relative to `dir`
  */
 export async function buildPluginUi({
@@ -40,9 +71,15 @@ export async function buildPluginUi({
   out = 'ui',
   nodePaths = [],
   minify = true,
+  typecheck = true,
+  onNotice = () => {},
 }) {
   const srcDir = path.resolve(dir, src)
   const outDir = path.resolve(dir, out)
+  if (typecheck) {
+    const skipped = typeCheckScreens(srcDir)
+    if (skipped) onNotice(`Type check skipped: ${skipped}.`)
+  }
   const entries = (await readdir(srcDir)).filter((f) => f.endsWith('.html'))
   if (entries.length === 0) throw new Error(`No .html screens in ${srcDir}`)
   // `ui/` belongs to this tool: it is emptied and written again, so a screen

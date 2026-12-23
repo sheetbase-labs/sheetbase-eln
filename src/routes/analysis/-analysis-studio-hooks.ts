@@ -137,12 +137,16 @@ export function useAnalysisStudioChartData({
   const analysisMaterialised = useMemo(() => {
     if (!spec || !datasetQuery.data) return liveMaterialised
 
-    return materialiseAnalysisChart(
+    const chart = materialiseAnalysisChart(
       spec,
       datasetQuery.data.source.columns,
       datasetQuery.data.rows,
       datasetQuery.data.flags ?? [],
     )
+
+    return liveMaterialised.limitNotes
+      ? { ...chart, limitNotes: liveMaterialised.limitNotes }
+      : chart
   }, [spec, datasetQuery.data, liveMaterialised])
 
   const analysisFacets = useMemo(() => {

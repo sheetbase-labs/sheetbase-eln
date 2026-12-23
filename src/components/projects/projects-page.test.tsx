@@ -524,6 +524,7 @@ describe('projects header reflows at 400 % zoom (QA4-zoom-projects)', () => {
     const phoneRow = tabRows.find((el) =>
       el!.className.split(' ').includes('lg:hidden'),
     )
+
     expect(phoneRow).toBeDefined()
     expect(phoneRow!.className).toContain('flex-wrap')
   })

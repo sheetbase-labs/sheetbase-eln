@@ -533,7 +533,7 @@ export interface SheetCalculationServerDeps {
   ) => Promise<SheetCalculationBatch>
 }
 
-function plainSheetComposition(input: {
+export function plainSheetComposition(input: {
   instanceId: string
   revision: number
   offset: number

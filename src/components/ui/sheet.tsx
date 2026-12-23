@@ -62,7 +62,7 @@ export function SheetContent({
                 'standalone:pt-[calc(0.625rem+env(safe-area-inset-top))]',
             )}
           >
-            <DialogPrimitive.Title className="flex-1 font-heading text-[15px] font-semibold">
+            <DialogPrimitive.Title className="flex-1 font-heading text-heading">
               {title}
             </DialogPrimitive.Title>
             <DialogPrimitive.Close

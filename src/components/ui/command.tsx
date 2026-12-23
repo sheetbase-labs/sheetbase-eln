@@ -261,7 +261,7 @@ export function CommandInput({
           c.list && c.active ? optionId(c.listId, c.active) : undefined
         }
         className={cn(
-          'min-w-0 flex-1 border-0 bg-transparent font-sans text-[15px] text-fg outline-none placeholder:text-fg-faint',
+          'min-w-0 flex-1 border-0 bg-transparent font-sans text-prose text-fg outline-none placeholder:text-fg-faint',
           className,
         )}
         {...props}
@@ -323,7 +323,7 @@ export function CommandGroup({
         <div
           id={id}
           role="presentation"
-          className="flex items-baseline justify-between px-3.5 pb-1 pt-2 text-[11px] font-medium text-fg-muted"
+          className="flex items-baseline justify-between px-3.5 pb-1 pt-2 text-caption font-medium text-fg-muted"
         >
           {heading}
           {action}

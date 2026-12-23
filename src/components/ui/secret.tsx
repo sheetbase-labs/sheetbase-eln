@@ -13,7 +13,7 @@ export function Secret({
 }) {
   return (
     <div className="flex items-center gap-2 rounded-md border border-border bg-surface-muted py-1.5 pl-2.5 pr-1.5">
-      <code className="min-w-0 flex-1 font-mono text-[12px] [overflow-wrap:anywhere]">
+      <code className="min-w-0 flex-1 font-mono text-caption [overflow-wrap:anywhere]">
         {value}
       </code>
       <CopyButton

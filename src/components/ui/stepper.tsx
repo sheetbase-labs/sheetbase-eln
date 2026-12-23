@@ -45,7 +45,7 @@ export function Stepper({
           >
             <span
               className={cn(
-                'inline-flex size-[18px] items-center justify-center rounded-full border border-border-strong bg-surface text-[11px] font-semibold',
+                'inline-flex size-[18px] items-center justify-center rounded-full border border-border-strong bg-surface text-caption font-semibold',
                 state === 'done' && 'border-fg-muted bg-fg-muted text-surface',
                 state === 'now' && 'border-primary bg-primary text-on-accent',
                 state === 'bad' &&

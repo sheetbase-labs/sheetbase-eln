@@ -132,7 +132,7 @@ function PageHeaderTitle({
     <Title
       data-pane-title={paneTitle}
       className={cn(
-        'col-start-1 row-start-1 min-w-0 text-title max-md:text-[18px] max-md:leading-6',
+        'col-start-1 row-start-1 min-w-0 text-title max-md:text-section max-md:leading-6',
         wrap ? 'line-clamp-2 text-balance break-words' : 'md:truncate',
         titleClassName(compact && !wrap, hasMeta),
       )}
@@ -582,7 +582,7 @@ export function InspectorSection({
       {title ? (
         <h2
           data-section-heading
-          className="mb-2.5 flex items-center gap-2.5 font-display text-[13px] font-semibold leading-5 text-fg"
+          className="mb-2.5 flex items-center gap-2.5 font-display text-body font-semibold leading-5 text-fg"
         >
           <span className="min-w-0 truncate">{title}</span>
           <span aria-hidden className="h-px min-w-4 flex-1 bg-border-subtle" />

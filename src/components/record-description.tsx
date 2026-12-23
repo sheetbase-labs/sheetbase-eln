@@ -84,10 +84,7 @@ export function RecordDescription({
 
   if (!editable) {
     return saved ? (
-      <div
-        data-testid="record-description"
-        className="max-w-[80ch] min-w-0 text-body"
-      >
+      <div data-testid="record-description" className="min-w-0 text-body">
         <RichTextContent payload={{ doc: markdownToRichText(saved) }} />
       </div>
     ) : null
@@ -96,7 +93,7 @@ export function RecordDescription({
   return (
     <div
       data-testid="record-description"
-      className="max-w-[80ch] min-w-0 text-body"
+      className="min-w-0 text-body"
       onFocus={() => {
         if (focused.current) return
         focused.current = true

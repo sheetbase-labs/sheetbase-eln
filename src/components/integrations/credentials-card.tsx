@@ -75,7 +75,7 @@ export function ConnectorCredentialsCard({
 
   return (
     <Section title={t('settings.integrations.credentialsCard.credentials')}>
-      <p className="m-0 max-w-3xl text-body text-fg-muted">
+      <p className="m-0 text-body text-fg-muted">
         {t('settings.integrations.credentialsCard.sealedServerSide')}
         {missing.length > 0 ? (
           <span className="ml-1 text-danger-text">

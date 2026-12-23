@@ -79,9 +79,7 @@ export function SettingsHeader({
         ) : null}
       </div>
       {children ? (
-        <div className="max-w-[72ch] text-body text-fg-muted text-pretty">
-          {children}
-        </div>
+        <div className="text-body text-fg-muted text-pretty">{children}</div>
       ) : null}
     </header>
   )

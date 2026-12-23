@@ -91,7 +91,7 @@ export function SnapshotsHeader({
         </Notice>
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <Muted className="max-w-[52ch]">
+        <Muted>
           {t('data.datasetSnapshots.importsPipelinesSaveSnapshots')}
         </Muted>
         <Button

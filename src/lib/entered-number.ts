@@ -13,6 +13,8 @@
 
 import { z } from 'zod'
 
+import { parseCensored } from './censored-value'
+
 /** Plain decimal notation: optional minus, digits, an optional point and digits. */
 const PLAIN_DECIMAL = /^-?(?:\d+\.?\d*|\.\d+)$/
 
@@ -49,6 +51,19 @@ export function cellNumber<Value>(value: Value): number | null {
   const trimmed = text.data.trim()
 
   return isNumberText(trimmed) ? Number(trimmed) : null
+}
+
+/**
+ * True when a number column holds a result at a limit ('<0.5', '<LOD'). It has no
+ * number to range-check, so the field's range rules do not apply to it.
+ */
+export function isLimitedResult<Value>(
+  logicalType: string,
+  value: Value,
+): boolean {
+  if (logicalType !== 'decimal' && logicalType !== 'integer') return false
+
+  return parseCensored(z.string().safeParse(value).data) !== null
 }
 
 /**

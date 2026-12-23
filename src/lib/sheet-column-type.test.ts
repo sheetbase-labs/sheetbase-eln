@@ -75,3 +75,27 @@ describe('sheet column type and unit', () => {
     expect(plan).toMatchObject({ ok: true, field: { quantity: null } })
   })
 })
+
+describe('a column that holds results at a limit', () => {
+  it('can become a number column, and its limits stay as typed', () => {
+    const plan = planColumnChange({
+      field: text,
+      type: 'decimal',
+      unit: 'ng/mL',
+      values: ['12.5', '<LOD', '<0.50', '3'],
+    })
+
+    expect(plan.ok).toBe(true)
+  })
+
+  it('still refuses words that are not limits', () => {
+    const plan = planColumnChange({
+      field: text,
+      type: 'decimal',
+      unit: '',
+      values: ['12.5', 'high'],
+    })
+
+    expect(plan.ok).toBe(false)
+  })
+})

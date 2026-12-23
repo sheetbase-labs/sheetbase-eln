@@ -33,7 +33,8 @@ and formulas; a Sheet Instance is one saved composition.
 A result such as `<LOD`, `<0.5` or `>ULOQ` is kept as a value, not as text that
 breaks the column. In a sheet it is stored as the sign and the number exactly
 as typed (`<0.50`) or the sign and label (`<LOD`), and a column of numbers can
-hold them beside plain numbers. A column of only limits stays text.
+hold them beside plain numbers, and so can a column set to a number type. A column of
+only limits stays text.
 
 - Charts and statistics count `<n` at half the limit and `>n` at the limit, leave
   out a limit with no number, and say so under the chart and in the analysis

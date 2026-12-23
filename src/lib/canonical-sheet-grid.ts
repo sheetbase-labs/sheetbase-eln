@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { enteredNumberText, numberForChecks } from './entered-number'
+import { parseCensored } from './censored-value'
+import {
+  enteredNumberText,
+  isLimitedResult,
+  numberForChecks,
+} from './entered-number'
 
 import { wellFromText } from './well-person'
 import { composedSheetGridMatrix } from './composed-sheet-grid'
@@ -202,6 +207,11 @@ export function parseSheetCellInput<Input>(
   }
 
   if (field.logicalType === 'integer' || field.logicalType === 'decimal') {
+    // A result at a limit ('<0.5', '<LOD') is kept as typed.
+    const limited = parseCensored(z.string().safeParse(raw).data)
+
+    if (limited) return limited.text
+
     const parsed = z.number().safeParse(parseQuantityNumericValue(field, raw))
 
     if (parsed.success) return parsed.data
@@ -437,7 +447,7 @@ export function validateCanonicalCell<Input>(
   field: FieldDefinition | null,
   value: Input,
 ): string | null {
-  if (field) {
+  if (field && !isLimitedResult(field.logicalType, value)) {
     const error = validateFieldValue(
       field,
       numberForChecks(field.logicalType, value),

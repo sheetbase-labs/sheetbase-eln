@@ -29,6 +29,11 @@ pre-commit:
         - '{vite,vitest,drizzle}.config.ts'
       run: bunx oxlint --type-aware --deny-warnings --report-unused-disable-directives --format=agent {staged_files}
 
+    # Hand-rolled UI on the staged files, naming the shared piece to use.
+    - name: shared UI
+      glob: 'src/**/*.{tsx,css}'
+      run: node scripts/check-ui.mjs {staged_files}
+
     - name: copy, colours, dates and tables
       glob: 'src/**/*.{ts,tsx,css}'
       run: bunx tsx scripts/check-copy.mts && bunx tsx scripts/check-colours.mts && bunx tsx scripts/check-dates.mts && bunx tsx scripts/check-tables.mts

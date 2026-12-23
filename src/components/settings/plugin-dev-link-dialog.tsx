@@ -12,6 +12,7 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
+import { Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Status } from '#/components/ui/status'
@@ -69,8 +70,7 @@ function LinkState({
             : t('plugins.admin.devLink.off')}
         </Status>
         {!on ? (
-          <label className="ml-auto flex items-center gap-2 text-label text-fg-secondary">
-            {t('plugins.admin.devLink.hours')}
+          <Field label={t('plugins.admin.devLink.hours')} className="ml-auto">
             <Select
               size="sm"
               value={String(hours)}
@@ -82,7 +82,7 @@ function LinkState({
                 </option>
               ))}
             </Select>
-          </label>
+          </Field>
         ) : null}
       </div>
       <Notice tone="warn">{t('plugins.admin.devLink.risk')}</Notice>

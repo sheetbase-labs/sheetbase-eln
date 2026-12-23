@@ -300,7 +300,7 @@ function ImportSection({ client }: { client: DataClient }) {
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       {loaded ? (
         <PreviewTable
-          loaded={loaded}
+          preview={loaded.preview}
           decisions={decisions}
           onDecide={(key, choice) =>
             setDecisions((current) => ({ ...current, [key]: choice }))
@@ -349,20 +349,24 @@ function whatHappens(item: SetupPlanItem): string {
   return ACTION_WORDS[item.action]()
 }
 
-function PreviewTable({
-  loaded,
+export function PreviewTable({
+  preview,
   decisions,
   onDecide,
   applying,
   onApply,
+  applyLabel = t('settings.setupFile.importButton'),
+  applyingLabel = t('settings.setupFile.importing'),
 }: {
-  loaded: Loaded
+  preview: SetupPreview
   decisions: SetupDecisions
   onDecide: (key: string, choice: SetupChoice) => void
   applying: boolean
   onApply: () => void
+  applyLabel?: string
+  applyingLabel?: string
 }) {
-  const { counts, items } = loaded.preview
+  const { counts, items } = preview
   const taken = items.filter((item) => decisions[decisionKey(item)] !== 'skip')
   const actionable = items.filter((item) => item.action !== 'same')
 
@@ -463,9 +467,7 @@ function PreviewTable({
           disabled={applying || taken.length === 0}
           onClick={onApply}
         >
-          {applying
-            ? t('settings.setupFile.importing')
-            : t('settings.setupFile.importButton')}
+          {applying ? applyingLabel : applyLabel}
         </Button>
       </div>
     </div>
@@ -504,7 +506,7 @@ function SendDrafts({ client, count }: { client: DataClient; count: number }) {
   )
 }
 
-function ResultTable({
+export function ResultTable({
   result,
   client,
 }: {

@@ -5,6 +5,10 @@ import type { NotebookRecord } from '#/lib/notebook-data'
 export const FLAG_KEY_RE = /^[a-z][a-z0-9_-]{0,48}$/
 export const INDEX_NAME_RE = /^[a-z][a-z0-9_-]{0,48}$/
 export const INDEX_ENTRY_RE = /^[A-Za-z0-9_.:-]{1,100}$/
+export const ACT_ACTION_RE = /^[a-z][a-z0-9_]{1,80}$/
+export const STORE_KEY_RE = /^[A-Za-z0-9_.:/-]{1,200}$/
+export const MAX_ACTS = 10
+export const MAX_STORE_WRITES = 10
 
 export const SIGN_OFF_ROLES = [
   'owner',
@@ -104,6 +108,34 @@ export const afterAnswer = z.strictObject({
         set: fieldFill,
       }),
     )
+    .optional(),
+  acts: z
+    .array(
+      z.strictObject({
+        key: z.string().regex(FLAG_KEY_RE),
+        action: z.string().regex(ACT_ACTION_RE),
+        arguments: z.record(z.string(), z.json()).default({}),
+      }),
+    )
+    .max(MAX_ACTS)
+    .refine(
+      (acts) => new Set(acts.map((act) => act.key)).size === acts.length,
+      { message: 'each act needs its own key' },
+    )
+    .optional(),
+  store: z
+    .array(
+      z
+        .strictObject({
+          key: z.string().regex(STORE_KEY_RE),
+          value: z.json().optional(),
+          remove: z.literal(true).optional(),
+        })
+        .refine((entry) => (entry.value === undefined) !== !entry.remove, {
+          message: 'a store entry has a value or remove, not both',
+        }),
+    )
+    .max(MAX_STORE_WRITES)
     .optional(),
 })
 

@@ -122,7 +122,8 @@ export async function runEventHooks(
   event: HookEvent,
   deps: EventHookDeps = defaultEventHookDeps(),
 ): Promise<number> {
-  if (event.entityType === 'extension') return 0
+  if (event.entityType === 'extension' || event.entityType === 'plugin_store')
+    return 0
 
   if (event.clientId === PLUGIN_CLIENT_ID) return 0
   let done = 0
@@ -162,6 +163,13 @@ export async function runEventHooks(
               data: event.data,
             },
             record,
+            host: async (calls) =>
+              (await import('./hook-host.server')).reactionReadHost({
+                workspaceId: event.workspaceId,
+                actorUserId: event.actorUserId ?? '',
+                extensionKey: hook.extensionKey,
+                point: 'event-hooks',
+              })(calls),
           },
           deps.runtime,
         )
@@ -173,6 +181,7 @@ export async function runEventHooks(
             actorUserId: event.actorUserId,
             recordId: event.recordId,
             eventId: event.id,
+            point: 'event-hooks',
             hook,
           },
           answer,

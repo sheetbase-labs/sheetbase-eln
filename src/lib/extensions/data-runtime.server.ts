@@ -10,8 +10,13 @@ import {
   runPackage,
 } from './runtime.server'
 import type { JsonValue } from '#/lib/workspace-admin'
-import type { ExtensionRuntimeDeps, ResolvedInstall } from './runtime.server'
+import type {
+  ExtensionRuntimeDeps,
+  HostAnswer,
+  ResolvedInstall,
+} from './runtime.server'
 import type { DataItemPoint } from './runner-points'
+import type { ExtensionValue } from './points'
 import { INDEX_NAME_RE, afterAnswer, beforeAnswer } from './hook-answers'
 import { pluginLimit } from './limits'
 import type { AfterAnswer, BeforeAnswer, RecordSnapshot } from './hook-answers'
@@ -143,6 +148,83 @@ export async function withItem<
 }
 
 const bad = (message: string) => new ExtensionRunError('bad_answer', message)
+
+export interface HookHostCall {
+  name: string
+  arguments: Record<string, ExtensionValue>
+}
+
+/**
+ * Lets a reaction read from the app: the plugin calls `host_call`, Sheetbase
+ * answers and runs it again with the answers (at most a few rounds). It is
+ * only for reading; a reaction makes changes by answering with `acts`.
+ */
+export type HookHost = (calls: HookHostCall[]) => Promise<HostAnswer[]>
+
+const HOOK_HOST_ROUNDS = 4
+const HOOK_HOST_CALLS = 12
+
+const askedCallSchema = z.looseObject({
+  name: z.string(),
+  arguments: z.record(z.string(), z.json()).optional(),
+})
+
+async function runHookJob(
+  deps: ExtensionRuntimeDeps,
+  workspaceId: string,
+  resolved: ResolvedInstall,
+  entry: string,
+  input: Record<string, ExtensionValue>,
+  host: HookHost | undefined,
+) {
+  const answers: HostAnswer[] = []
+
+  for (let round = 0; round <= HOOK_HOST_ROUNDS; round += 1) {
+    const result = await runPackage(deps, workspaceId, resolved, {
+      inputs: {},
+      parameters: {
+        kind: 'operation',
+        entry,
+        input: answers.length > 0 ? { ...input, __host__: answers } : input,
+      },
+    })
+
+    const asked = result.rows.at(0)?.__host_calls__
+
+    if (asked === undefined) return result
+
+    if (!host || !Array.isArray(asked))
+      throw new ExtensionRunError(
+        'bad_input',
+        'A reaction can read from the app with host_call; it makes changes by answering with acts.',
+      )
+
+    const calls: HookHostCall[] = []
+
+    for (const entryCall of asked) {
+      const call = askedCallSchema.safeParse(entryCall)
+
+      if (call.success)
+        calls.push({
+          name: call.data.name,
+          arguments: call.data.arguments ?? {},
+        })
+    }
+
+    if (answers.length + calls.length > HOOK_HOST_CALLS)
+      throw new ExtensionRunError(
+        'bad_input',
+        `A reaction can make at most ${HOOK_HOST_CALLS} host calls.`,
+      )
+
+    answers.push(...(await host(calls)))
+  }
+
+  throw new ExtensionRunError(
+    'bad_input',
+    'The reaction kept asking the app for more.',
+  )
+}
 
 function columnsOf(rows: Row[]): string[] {
   const seen = new Set<string>()
@@ -659,6 +741,8 @@ export async function runExtensionEventHook(
     event: { name: string; entityType: string; entityId: string; data: unknown }
 
     record?: RecordSnapshot | null
+
+    host?: HookHost
   },
   deps: ExtensionRuntimeDeps = defaultDeps(),
 ): Promise<HookAnswer> {
@@ -674,14 +758,14 @@ export async function runExtensionEventHook(
           'This reaction was not set up for that event.',
         )
 
-      const result = await runPackage(deps, args.workspaceId, resolved, {
-        inputs: {},
-        parameters: {
-          kind: 'operation',
-          entry: declaration.runner.entry,
-          input: { event: args.event, record: args.record ?? null },
-        },
-      })
+      const result = await runHookJob(
+        deps,
+        args.workspaceId,
+        resolved,
+        declaration.runner.entry,
+        { event: args.event, record: args.record ?? null },
+        args.host,
+      )
 
       const parsed = afterAnswer.safeParse(result.rows.at(0) ?? {})
 
@@ -719,11 +803,21 @@ export interface RecordHookInput {
 }
 
 export async function runExtensionRecordHook(
-  args: Caller & { hookId: string; timing: 'before'; input: RecordHookInput },
+  args: Caller & {
+    hookId: string
+    timing: 'before'
+    input: RecordHookInput
+    host?: HookHost
+  },
   deps?: ExtensionRuntimeDeps,
 ): Promise<BeforeAnswer>
 export async function runExtensionRecordHook(
-  args: Caller & { hookId: string; timing: 'after'; input: RecordHookInput },
+  args: Caller & {
+    hookId: string
+    timing: 'after'
+    input: RecordHookInput
+    host?: HookHost
+  },
   deps?: ExtensionRuntimeDeps,
 ): Promise<AfterAnswer>
 export async function runExtensionRecordHook(
@@ -731,6 +825,7 @@ export async function runExtensionRecordHook(
     hookId: string
     timing: 'before' | 'after'
     input: RecordHookInput
+    host?: HookHost
   },
   deps: ExtensionRuntimeDeps = defaultDeps(),
 ): Promise<BeforeAnswer | AfterAnswer> {
@@ -752,14 +847,14 @@ export async function runExtensionRecordHook(
           'This hook was not set up for that.',
         )
 
-      const result = await runPackage(deps, args.workspaceId, resolved, {
-        inputs: {},
-        parameters: {
-          kind: 'operation',
-          entry: declaration.runner.entry,
-          input: { ...args.input, timing: args.timing },
-        },
-      })
+      const result = await runHookJob(
+        deps,
+        args.workspaceId,
+        resolved,
+        declaration.runner.entry,
+        { ...args.input, timing: args.timing },
+        args.timing === 'after' ? args.host : undefined,
+      )
 
       const schema = args.timing === 'before' ? beforeAnswer : afterAnswer
       const parsed = schema.safeParse(result.rows.at(0) ?? {})

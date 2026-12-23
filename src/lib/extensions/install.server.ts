@@ -16,6 +16,10 @@ import {
 import type { PluginPackage } from './package'
 import { looksPrivateHost } from './remote-config'
 import { describeRunnerAdds } from './runner-points'
+import { PLUGIN_SETUP_FILE } from './setup'
+import { SETUP_SECTIONS, previewLabSetup } from '../setup-file'
+import type { SetupPreview, SetupSection } from '../setup-file'
+import type { JsonObject } from '../workspace-admin'
 import type { ExtensionAdds } from './runner-points'
 import {
   databaseStore,
@@ -36,6 +40,14 @@ export interface PluginInstallDeps {
   }) => Promise<{ remoteSecret: string | null } | void>
 
   runtime?: { store: RuntimeStore; runner: EnvironmentRunner }
+}
+
+export interface PluginSetupSummary {
+  items: { section: SetupSection; key: string; label: string }[]
+
+  // What the lab would get now, compared with this workspace. Null when the
+  // person checking cannot edit record types and sheets.
+  preview: SetupPreview | null
 }
 
 export interface PluginCheckResult {
@@ -61,6 +73,8 @@ export interface PluginCheckResult {
   examples: number
 
   hasUi: boolean
+
+  setup: PluginSetupSummary | null
 }
 
 const sum = (adds: ExtensionAdds[]) =>
@@ -111,6 +125,37 @@ export function describePlugin(
     },
     examples: pkg.examples.length,
     hasUi: Object.keys(pkg.files).some((name) => name.startsWith('ui/')),
+    setup: describeSetup(pkg),
+  }
+}
+
+export function packageSetup(pkg: PluginPackage): JsonObject | null {
+  const text = pkg.files[PLUGIN_SETUP_FILE]
+
+  // SAFETY: buildPluginPackage checked this is a sheetbase-setup document.
+  return text === undefined ? null : (JSON.parse(text) as JsonObject)
+}
+
+function describeSetup(pkg: PluginPackage): PluginSetupSummary | null {
+  const setup = packageSetup(pkg)
+
+  if (!setup) return null
+
+  // SAFETY: checkPluginSetup accepted contents as lists of keyed objects.
+  const contents = setup.contents as Record<
+    string,
+    { key: string; name?: string; label?: string }[]
+  >
+
+  return {
+    preview: null,
+    items: SETUP_SECTIONS.flatMap((section) =>
+      (contents[section] ?? []).map((item) => ({
+        section,
+        key: item.key,
+        label: item.name ?? item.label ?? item.key,
+      })),
+    ),
   }
 }
 
@@ -195,6 +240,14 @@ export async function handlePluginInstall(
   )
 
   const summary = describePlugin(pkg, existing)
+  const setup = packageSetup(pkg)
+
+  if (summary.setup && setup) {
+    // Compared with this workspace, so an update shows what its setup changed.
+    summary.setup.preview = await previewLabSetup(client, setup).catch(
+      () => null,
+    )
+  }
 
   if (mode === 'check') return Response.json({ plugin: summary })
 

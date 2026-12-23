@@ -89,7 +89,10 @@ ICON_PATTERN = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
 LOGICAL_TYPES = ("text", "integer", "decimal", "boolean", "date", "timestamp", "category", "reference")
 COLUMN_VALUES = ("number", "text", "boolean", "svg")
 FIELD_TYPE_BASES = ("text", "integer", "decimal")
-ALLOWED_ROOT_FILES = ("plugin.json", "README.md", "LICENSE", "LICENSE.md", "LICENSE.txt")
+SETUP_FILE = "setup.json"
+ALLOWED_ROOT_FILES = ("plugin.json", "README.md", "LICENSE", "LICENSE.md", "LICENSE.txt", SETUP_FILE)
+SETUP_SECTIONS = ("termLists", "sheetLayouts", "recordTypes", "workflows", "templates", "pipelines")
+SETUP_KEY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$")
 
 
 def _is_object(value):
@@ -1224,6 +1227,45 @@ def validate_files(files):
         errors.append(f"a package is at most {MAX_TOTAL_BYTES // (1024 * 1024)} MiB")
     if "plugin.json" not in files:
         errors.append("plugin.json is missing")
+    if SETUP_FILE in files:
+        errors.extend(check_setup(files[SETUP_FILE]))
+    return errors
+
+
+def check_setup(text):
+    """What is wrong with a plugin's ``setup.json`` (a ``sheetbase-setup`` document)."""
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return [f"{SETUP_FILE} is not valid JSON"]
+    if not _is_object(value) or value.get("format") != "sheetbase-setup":
+        return [f"{SETUP_FILE} is not a sheetbase-setup document"]
+    if value.get("formatVersion") != 1 or isinstance(value.get("formatVersion"), bool):
+        return [f"{SETUP_FILE}: formatVersion must be 1"]
+    contents = value.get("contents")
+    if not _is_object(contents):
+        return [f"{SETUP_FILE}: contents must be an object"]
+    errors = []
+    items = 0
+    for section, listed in contents.items():
+        if section not in SETUP_SECTIONS:
+            errors.append(f"{SETUP_FILE}: unknown section {section}")
+            continue
+        if not isinstance(listed, list):
+            errors.append(f"{SETUP_FILE}: {section} must be a list")
+            continue
+        seen = set()
+        for item in listed:
+            items += 1
+            key = item.get("key") if _is_object(item) else None
+            if not isinstance(key, str) or not SETUP_KEY_PATTERN.match(key):
+                errors.append(f"{SETUP_FILE}: every {section} item needs a key")
+            elif key in seen:
+                errors.append(f"{SETUP_FILE}: {section} repeats the key {key}")
+            else:
+                seen.add(key)
+    if not errors and items == 0:
+        errors.append(f"{SETUP_FILE} has nothing in it")
     return errors
 
 

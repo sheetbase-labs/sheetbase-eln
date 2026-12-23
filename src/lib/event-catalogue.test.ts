@@ -24,6 +24,7 @@ import { PIPELINE_SIMPLE_EVENT_FIXTURES } from '../features/pipeline-simple/even
 import { PROTOCOL_IMPORT_EVENT_FIXTURES } from '../features/protocol-import/events.fixture'
 import { PROJECT_PLAN_EVENT_FIXTURES } from '../features/project-plans/events.fixture'
 import { RECORD_WORKFLOW_EVENT_FIXTURES } from '../features/record-workflows/events.fixture'
+import { PLUGIN_SETUP_EVENT_FIXTURES } from '../features/plugin-setup/events.fixture'
 import { SETUP_FILE_EVENT_FIXTURES } from '../features/setup-file/events.fixture'
 import { RESULTS_ANALYSIS_EVENT_FIXTURES } from '../features/results-analysis/events.fixture'
 
@@ -1296,6 +1297,7 @@ describe('lab feature events', () => {
     ...RECORD_WORKFLOW_EVENT_FIXTURES,
     ...PROJECT_PLAN_EVENT_FIXTURES,
     ...SETUP_FILE_EVENT_FIXTURES,
+    ...PLUGIN_SETUP_EVENT_FIXTURES,
   ])(
     '$name is delivered from $entityType/$operation',
     ({ name, entityType, operation, payload }) => {
@@ -1318,6 +1320,7 @@ describe('lab feature events', () => {
       ...RECORD_WORKFLOW_EVENT_FIXTURES,
       ...PROJECT_PLAN_EVENT_FIXTURES,
       ...SETUP_FILE_EVENT_FIXTURES,
+      ...PLUGIN_SETUP_EVENT_FIXTURES,
     ]
       .map((event) => event.name)
       .sort()

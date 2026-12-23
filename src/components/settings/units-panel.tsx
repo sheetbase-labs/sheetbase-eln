@@ -107,6 +107,14 @@ export function UnitsPanel({
       header: t('settings.unitsPanel.spellings'),
       accessorFn: (unit) => unit.aliases.join(', '),
     },
+    {
+      id: 'ucum',
+      header: t('settings.unitsPanel.ucum'),
+      accessorFn: (unit) => unit.ucum ?? '',
+      cell: ({ row }) => (
+        <span className="mono">{row.original.ucum ?? ''}</span>
+      ),
+    },
   ]
 
   return (
@@ -280,6 +288,18 @@ function UnitForm({
           disabled={!canManage}
           placeholder={t('settings.unitsPanel.spellingsPlaceholder')}
           onChange={(e) => set({ aliases: e.target.value })}
+        />
+      </Field>
+      <Field
+        label={t('settings.unitsPanel.ucum')}
+        hint={t('settings.unitsPanel.ucumHint')}
+      >
+        <Input
+          className="mono"
+          value={input.ucum}
+          disabled={!canManage}
+          placeholder={t('settings.unitsPanel.ucumPlaceholder')}
+          onChange={(e) => set({ ucum: e.target.value })}
         />
       </Field>
       {error ? (

@@ -168,6 +168,7 @@ export async function buildVocabularyProposal(
           dimension: input.dimension,
           factor: input.factor,
           aliases: input.aliases ?? [],
+          ucum: input.ucum,
         },
       })
     }
@@ -186,6 +187,7 @@ export async function buildVocabularyProposal(
         p_dimension: input.dimension,
         p_factor: input.factor,
         p_aliases: input.aliases,
+        p_ucum: input.ucum,
       }
 
       if (Object.values(fields).every((value) => value === undefined))

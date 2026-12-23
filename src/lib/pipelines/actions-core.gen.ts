@@ -9915,7 +9915,7 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     rpc: 'create_workspace_unit',
     label: 'Add a unit',
     description:
-      'Adds a unit the built-in table lacks, such as a `vial` or a `plate`. It belongs to a kind (`p_dimension`: an existing one such as `mass`, or a new one) and converts to that kind’s base as `value * p_factor / p_divisor`. Its symbol and aliases can’t be a built-in unit or another of yours. Values typed in it then convert like any other unit. Needs to edit the schema. Returns the unit. Sends `unit.created`.',
+      'Adds a unit the built-in table lacks, such as a `vial` or a `plate`. `p_ucum` gives its public UCUM code, if it has one. It belongs to a kind (`p_dimension`: an existing one such as `mass`, or a new one) and converts to that kind’s base as `value * p_factor / p_divisor`. Its symbol and aliases can’t be a built-in unit or another of yours. Values typed in it then convert like any other unit. Needs to edit the schema. Returns the unit. Sends `unit.created`.',
     arguments: [
       {
         name: 'p_symbol',
@@ -9944,6 +9944,12 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
       {
         name: 'p_divisor',
         type: 'numeric',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_ucum',
+        type: 'text',
         required: false,
         nullable: false,
       },
@@ -9989,6 +9995,12 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
       {
         name: 'p_divisor',
         type: 'numeric',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_ucum',
+        type: 'text',
         required: false,
         nullable: false,
       },

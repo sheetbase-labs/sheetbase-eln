@@ -26,6 +26,7 @@ import {
 import type { RequestDecision, RequestRow } from '#/lib/requests'
 
 import { requestDetails } from './requests-shared'
+import { DescriptionList } from '#/components/ui/layout'
 
 export function DecideRequestDialog(props: DecideRequestDialogProps) {
   return <RequestDecision key={props.request?.id ?? ''} {...props} />
@@ -95,14 +96,11 @@ function RequestDecision({
                 </p>
               </div>
               {details.length > 0 ? (
-                <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
-                  {details.map(([label, value]) => (
-                    <div key={label} className="contents">
-                      <dt className="text-fg-muted">{label}</dt>
-                      <dd className="m-0">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <DescriptionList
+                  labelWidth={120}
+                  className="text-body"
+                  items={details}
+                />
               ) : null}
               {request.note ? (
                 <p className="m-0 text-body">

@@ -8,6 +8,7 @@ import type { RuleDraft } from '#/lib/data-contracts/rules'
 import { CONTRACT_RULE_KINDS } from '#/lib/data-contracts/types'
 import type { ContractPreviewEntry } from '#/lib/data-contracts/types'
 import type { ContractFieldOption } from './contract-data'
+import { Card } from '#/components/ui/card'
 
 const MAX_AGE_UNITS = ['minutes', 'hours', 'days'] as const
 const RULE_MODES = ['warn', 'block'] as const
@@ -189,7 +190,7 @@ export function RulePreviewPanel({
   onRun: () => void
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border-subtle p-3">
+    <Card tone="plain" className="flex flex-col gap-2 border-border-subtle">
       <div className="font-medium">{t('contracts.form.previewTitle')}</div>
       <p className="text-caption text-fg-muted">
         {t('contracts.form.previewBody')}
@@ -221,6 +222,6 @@ export function RulePreviewPanel({
             : t('contracts.form.previewRun')}
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }

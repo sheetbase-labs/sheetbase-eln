@@ -986,7 +986,7 @@ function MeasurementValueFields({
             value={value}
             inputMode="decimal"
             autoFocus
-            className="num h-12 text-[20px]"
+            className="num h-12 text-section"
             onChange={(e) => onValueChange(e.target.value)}
           />
         </Field>
@@ -1004,7 +1004,7 @@ function MeasurementValueFields({
             <Input
               value={dilutionValue}
               inputMode="decimal"
-              className="num h-12 text-[20px]"
+              className="num h-12 text-section"
               onChange={(e) => onDilutionChange(e.target.value)}
             />
           </Field>

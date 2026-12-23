@@ -41,6 +41,7 @@ import type {
   ReadinessBlock,
   ReadinessItem,
 } from './readiness'
+import { Card } from '#/components/ui/card'
 
 export interface OverviewExperimentRecord {
   id: string
@@ -553,7 +554,7 @@ export function ExperimentOverview({
         })}
       </div>
 
-      <Inspector className="w-[300px]">
+      <Inspector>
         {renderPropertiesSection({
           record,
           userLabel,
@@ -919,9 +920,11 @@ function renderKeyResultsSection({
           {metrics.length ? (
             <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3 p-0">
               {metrics.map((metric) => (
-                <li
+                <Card
                   key={metric.id}
-                  className="flex flex-col gap-0.5 rounded-md border border-border bg-surface px-3 py-2.5"
+                  render={<li />}
+                  padding="sm"
+                  className="flex flex-col gap-0.5 py-2.5"
                 >
                   <span className="text-label text-fg-muted">
                     {metric.label}
@@ -939,7 +942,7 @@ function renderKeyResultsSection({
                       {metric.provenance}
                     </span>
                   ) : null}
-                </li>
+                </Card>
               ))}
             </ul>
           ) : null}

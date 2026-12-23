@@ -19,6 +19,9 @@ import type { ParsedSequence, SequenceFeature } from '#/lib/sequence'
 import { featureColour, featureLength, formatBases } from './geometry'
 import { CircularMap, LinearMap } from './sequence-map'
 import { useSequenceFile } from './use-sequence-file'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { DescriptionList } from '#/components/ui/layout'
 
 type View = 'circular' | 'linear'
 
@@ -230,7 +233,7 @@ function SequencePane({
         </p>
       ) : null}
 
-      <div className="rounded-lg border border-border bg-surface p-3">
+      <Card>
         {view === 'circular' ? (
           <div className="flex justify-center">
             <CircularMap
@@ -262,7 +265,7 @@ function SequencePane({
             />
           </div>
         )}
-      </div>
+      </Card>
 
       {selected ? (
         <FeatureDetail
@@ -410,9 +413,10 @@ function FeatureDetail({
   )
 
   return (
-    <section
+    <Card
+      render={<section />}
       aria-label={t('sequences.viewer.selected')}
-      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
+      className="flex flex-col gap-2"
     >
       <div className="flex flex-wrap items-center gap-2">
         <span
@@ -420,7 +424,7 @@ function FeatureDetail({
           className="size-3 rounded-sm"
           style={{ background: featureColour(feature.type) }}
         />
-        <h2 className="text-body font-medium">{feature.label}</h2>
+        <SectionHeading level="small">{feature.label}</SectionHeading>
         <span className="num text-label text-fg-muted">
           {feature.type} · {positionLabel(feature)} ·{' '}
           {t(`sequences.summary.length.${seq.molecule}`, {
@@ -445,14 +449,15 @@ function FeatureDetail({
         </div>
       </div>
       {qualifiers.length > 0 ? (
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-label">
-          {qualifiers.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-fg-muted">{k.replace(/_/g, ' ')}</dt>
-              <dd className="min-w-0 break-words text-fg">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <DescriptionList
+          labelWidth={120}
+          items={qualifiers.map(([k, v]) => [
+            k.replace(/_/g, ' '),
+            <span key={k} className="break-words">
+              {v}
+            </span>,
+          ])}
+        />
       ) : null}
       {protein ? (
         <div className="flex flex-col gap-1">
@@ -464,7 +469,7 @@ function FeatureDetail({
           </code>
         </div>
       ) : null}
-    </section>
+    </Card>
   )
 }
 
@@ -567,9 +572,9 @@ function Bases({
 
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="text-section">{t('sequences.viewer.bases')}</h3>
+      <SectionHeading as="h3">{t('sequences.viewer.bases')}</SectionHeading>
       {readable ? (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-label leading-6">
+        <Card className="overflow-x-auto font-mono text-label leading-6">
           {rows.map((line) => (
             <div key={line.start} className="flex gap-3 whitespace-pre">
               <span className="num w-14 shrink-0 text-right text-fg-faint">
@@ -580,7 +585,7 @@ function Bases({
                   <span
                     key={line.start + i}
                     className={cn(
-                      cell.f && 'rounded-[2px]',
+                      cell.f && 'rounded-sm',
                       i > 0 && i % 10 === 0 && 'ml-2',
                     )}
                     style={
@@ -597,7 +602,7 @@ function Bases({
               </span>
             </div>
           ))}
-        </div>
+        </Card>
       ) : (
         <p className="text-label text-fg-muted">
           {t('sequences.viewer.zoomToRead', { count: READABLE_BASES })}

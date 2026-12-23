@@ -30,7 +30,7 @@ function renderText(node: RichTextTextNode, key: number): React.ReactNode {
         break
       case 'code':
         child = (
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+          <code className="rounded bg-surface-muted px-1 py-0.5 text-id">
             {child}
           </code>
         )
@@ -85,8 +85,8 @@ function renderNode(
         className={[
           'scroll-mt-28',
           node.attrs.level === 2
-            ? 'font-display text-lg font-semibold leading-7 tracking-tight'
-            : 'font-display text-base font-semibold leading-6 tracking-tight',
+            ? 'text-section tracking-tight'
+            : 'text-doc tracking-tight',
 
           hiddenClass,
         ]
@@ -132,7 +132,7 @@ export function RichTextContent({
   return (
     <div
       className={[
-        'space-y-1.5 text-sm leading-6 text-foreground [&_ol]:list-decimal [&_ol]:space-y-0.5 [&_ol]:pl-5 [&_p]:min-h-[1.25rem] [&_ul]:list-disc [&_ul]:space-y-0.5 [&_ul]:pl-5',
+        'space-y-1.5 text-prose leading-6 text-fg [&_ol]:list-decimal [&_ol]:space-y-0.5 [&_ol]:pl-5 [&_p]:min-h-[1.25rem] [&_ul]:list-disc [&_ul]:space-y-0.5 [&_ul]:pl-5',
 
         '[&>h2:not(:first-child)]:mt-6 [&>h3:not(:first-child)]:mt-4 [[data-block-type]_&>h2:first-child]:mt-6 [[data-block-type]_&>h3:first-child]:mt-4',
         className,

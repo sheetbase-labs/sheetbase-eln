@@ -2,12 +2,12 @@ import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Notice } from '#/components/ui/alert'
 import { t } from '#/copy'
 import { messageOf, readSequence } from '#/lib/bio-registry'
 import type { DuplicateMatch } from '#/lib/bio-registry'
 import { SEQUENCE_ACCEPT, parseSequenceFile } from '#/lib/sequence'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export function DuplicateNotice({
   matches,
@@ -72,21 +72,15 @@ export function DuplicateNotice({
             </Button>
           ) : null}
         </div>
-        <label className="flex items-start gap-2 text-label">
-          <Checkbox
-            checked={acknowledged}
-            onCheckedChange={(checked) => onAcknowledge(checked === true)}
-            className="mt-0.5"
-          />
-          <span className="flex flex-col">
-            <span className="font-medium">
-              {t('registry.duplicate.registerAnyway')}
-            </span>
-            <span className="text-fg-muted">
-              {t('registry.duplicate.anywayHint')}
-            </span>
+        <ChoiceCheckbox
+          title={t('registry.duplicate.registerAnyway')}
+          checked={acknowledged}
+          onCheckedChange={(checked) => onAcknowledge(checked === true)}
+        >
+          <span className="text-fg-muted">
+            {t('registry.duplicate.anywayHint')}
           </span>
-        </label>
+        </ChoiceCheckbox>
       </div>
     </Notice>
   )
@@ -149,7 +143,7 @@ export function SequenceReader({
 
   return (
     <div className="flex flex-col gap-1 md:col-span-2">
-      <span className="text-xs text-fg-muted">
+      <span className="text-caption text-fg-muted">
         {t('registry.form.sequence')}
       </span>
       <span className="flex flex-wrap items-center gap-2">

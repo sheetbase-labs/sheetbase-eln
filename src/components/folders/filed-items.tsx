@@ -13,6 +13,7 @@ import { fetchItemsInFolders, folderItemKeys } from '#/lib/folder-items'
 import type { FolderItemKind } from '#/lib/folder-items'
 import { fetchProjectSheets } from '#/lib/sheet-instance-data'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 interface Filed {
   kind: FolderItemKind
@@ -204,9 +205,9 @@ export function FiledItems({
 
   return (
     <div className="flex flex-col gap-2" data-folder-filed-items>
-      <h3 className="text-label font-medium text-fg-muted">
+      <SectionHeading as="h3" level="small" className="text-fg-muted">
         {t('folders.filed.title')}
-      </h3>
+      </SectionHeading>
       <TableBox>
         <RegistryGrid
           label={t('folders.filed.title')}

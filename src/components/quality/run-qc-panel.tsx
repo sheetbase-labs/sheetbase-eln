@@ -7,7 +7,6 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Textarea } from '#/components/ui/textarea'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -29,7 +28,7 @@ import {
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
 import { RadioGroup } from '#/components/ui/radio-group'
-import { Choice } from '#/components/ui/choice'
+import { Choice, ChoiceCheckbox } from '#/components/ui/choice'
 import { Select } from '#/components/ui/select'
 import { Section } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
@@ -59,6 +58,8 @@ import {
 import type { QcPointRow, QcRule, QcScope, QcSeriesRow } from '#/lib/run-qc'
 
 import { LeveyJenningsChart, ruleLabel } from './levey-jennings-chart'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
 
@@ -380,7 +381,7 @@ function SeriesDetail({
     void queryClient.invalidateQueries({ queryKey: qcKeys.all })
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border-subtle p-3">
+    <Card tone="plain" className="flex flex-col gap-3 border-border-subtle">
       <SeriesHeader
         series={series}
         canWrite={canWrite}
@@ -404,7 +405,7 @@ function SeriesDetail({
         onAcknowledgeClose={() => setAcknowledging(null)}
         onChanged={refresh}
       />
-    </div>
+    </Card>
   )
 }
 
@@ -435,7 +436,9 @@ function SeriesHeader({
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <h3 className="m-0 text-body font-medium text-fg">{series.name}</h3>
+      <SectionHeading as="h3" level="small">
+        {series.name}
+      </SectionHeading>
       <Status tone={seriesStatus(series).tone}>
         {seriesStatus(series).label}
       </Status>
@@ -517,12 +520,9 @@ function SeriesBreaks({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <h4 className="m-0 text-label font-medium text-fg">
+      <SectionHeading as="h4" level="small" count={open > 0 ? open : undefined}>
         {t('quality.runQc.breaks.title')}
-        {open > 0 ? (
-          <span className="num ml-2 text-fg-muted">{open}</span>
-        ) : null}
-      </h4>
+      </SectionHeading>
       {breaks.length === 0 ? (
         <p className="m-0 text-label text-fg-muted">
           {t('quality.runQc.breaks.empty')}
@@ -1129,24 +1129,20 @@ function RulesDialog({
         />
         <DialogBody>
           {QC_RULES.map((rule) => (
-            <label key={rule} className="flex items-start gap-2 text-body">
-              <Checkbox
-                checked={rules.includes(rule)}
-                onCheckedChange={(checked) =>
-                  setRules((current) =>
-                    checked
-                      ? QC_RULES.filter(
-                          (r) => r === rule || current.includes(r),
-                        )
-                      : current.filter((r) => r !== rule),
-                  )
-                }
-              />
-              <span>
-                <span className="mono mr-2 text-fg-muted">{rule}</span>
-                {ruleLabel(rule)}
-              </span>
-            </label>
+            <ChoiceCheckbox
+              key={rule}
+              title={ruleLabel(rule)}
+              checked={rules.includes(rule)}
+              onCheckedChange={(checked) =>
+                setRules((current) =>
+                  checked
+                    ? QC_RULES.filter((r) => r === rule || current.includes(r))
+                    : current.filter((r) => r !== rule),
+                )
+              }
+            >
+              <span className="mono">{rule}</span>
+            </ChoiceCheckbox>
           ))}
         </DialogBody>
         <DialogFooter>
@@ -1297,18 +1293,13 @@ function AcknowledgeDialog({
               onChange={(event) => setNote(event.target.value)}
             />
           </Field>
-          <label className="flex items-start gap-2 text-body">
-            <Checkbox
-              checked={exclude}
-              onCheckedChange={(checked) => setExclude(Boolean(checked))}
-            />
-            <span>
-              {t('quality.runQc.acknowledgeDialog.exclude')}
-              <span className="block text-label text-fg-muted">
-                {t('quality.runQc.acknowledgeDialog.excludeHint')}
-              </span>
-            </span>
-          </label>
+          <ChoiceCheckbox
+            title={t('quality.runQc.acknowledgeDialog.exclude')}
+            checked={exclude}
+            onCheckedChange={(checked) => setExclude(Boolean(checked))}
+          >
+            {t('quality.runQc.acknowledgeDialog.excludeHint')}
+          </ChoiceCheckbox>
         </DialogBody>
         <DialogFooter>
           <DialogClose render={<Button variant="secondary" />}>

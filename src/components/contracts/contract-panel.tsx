@@ -7,13 +7,7 @@ import { t } from '#/copy'
 import { Banner } from '#/components/ui/alert'
 import { RecordDescription } from '#/components/record-description'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
+import { DialogBody, DialogFooter, DialogHeader } from '#/components/ui/dialog'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
@@ -55,6 +49,10 @@ import { formatNotebookDateTime, notebookDataClient } from '#/lib/notebook-data'
 import { ContractStatusBadge } from './contract-status'
 import { useContractFields, useContractRuns } from './contract-data'
 import { RuleDialog } from './rule-dialog'
+import {
+  ConfirmDialog,
+  ConfirmDialogContent,
+} from '#/components/ui/confirm-dialog'
 
 const SCHEDULES = [0, 60, 360, 1440, 10080] as const
 
@@ -790,8 +788,8 @@ export function ContractPanel({
           toast(t(editing ? 'contracts.form.changed' : 'contracts.form.added'))
         }}
       />
-      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <DialogContent role="alertdialog">
+      <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <ConfirmDialogContent>
           <DialogHeader
             title={t('contracts.panel.deleteTitle')}
             description={t('contracts.panel.deleteBody')}
@@ -809,8 +807,8 @@ export function ContractPanel({
               {t('contracts.panel.delete')}
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </ConfirmDialogContent>
+      </ConfirmDialog>
     </div>
   )
 }

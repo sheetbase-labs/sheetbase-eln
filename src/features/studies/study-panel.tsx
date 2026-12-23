@@ -29,6 +29,7 @@ import {
   useStudy,
 } from './study-data'
 import type { Study, StudyEdit } from './study-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function failure(error: Error, fallback: string): string {
   const message = error.message
@@ -145,7 +146,7 @@ function StudyProjects({
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-section">{t('studies.panel.projects')}</h2>
+      <SectionHeading>{t('studies.panel.projects')}</SectionHeading>
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
           {t('studies.panel.noProjects')}
@@ -222,7 +223,7 @@ function StudyExperiments({
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-section">{t('studies.panel.experiments')}</h2>
+      <SectionHeading>{t('studies.panel.experiments')}</SectionHeading>
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
           {t('studies.panel.noExperiments')}
@@ -290,7 +291,7 @@ function StudyPlan({ study, editable }: { study: Study; editable: boolean }) {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-section">{t('studies.panel.plan')}</h2>
+      <SectionHeading>{t('studies.panel.plan')}</SectionHeading>
       <p className="text-body text-fg-muted">
         {t('studies.panel.planVersion', { version: study.planVersion })}
       </p>

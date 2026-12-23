@@ -44,6 +44,8 @@ import {
   messageOf,
   relativePath,
 } from './stocktake-shared'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
 
@@ -73,7 +75,7 @@ function StatBox({
   return (
     <div className="flex min-w-[96px] flex-1 flex-col gap-0.5 border-l border-border px-4 first:border-l-0 first:pl-0">
       <span
-        className={`num text-[22px] leading-7 font-semibold ${
+        className={`num text-title ${
           value > 0 && tone === 'bad'
             ? 'text-danger-text'
             : value > 0 && tone === 'warn'
@@ -249,7 +251,7 @@ const NON_CONFIRMED_STATES = new Set(['misplaced', 'unexpected', 'missing'])
 
 function SummaryStats({ summary }: { summary: StocktakeSummary }) {
   return (
-    <div className="flex flex-wrap gap-y-3 rounded-lg border border-border bg-surface px-4 py-3">
+    <Card padding="lg" className="flex flex-wrap gap-y-3 py-3">
       <StatBox
         label={t('library.stocktake.summary.counted')}
         value={summary.total}
@@ -273,7 +275,7 @@ function SummaryStats({ summary }: { summary: StocktakeSummary }) {
         value={summary.missing}
         tone="bad"
       />
-    </div>
+    </Card>
   )
 }
 
@@ -295,9 +297,9 @@ function DifferencesSection({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 text-body font-semibold">
+        <SectionHeading level="small">
           {t('library.stocktake.summary.differencesTitle')}
-        </h2>
+        </SectionHeading>
         <span className="text-label text-fg-muted">
           {summary.toFix > 0
             ? t('library.stocktake.summary.toFix', { count: summary.toFix })

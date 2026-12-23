@@ -8,6 +8,7 @@ import { useRelationships } from '#/lib/relationships'
 import type { RelationshipRow } from '#/lib/relationships'
 import { useRelationshipTypeLabels } from '#/lib/model-relationships'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const RELATIONSHIP_RENDER_LIMIT = 25
 
@@ -44,7 +45,7 @@ function RelationshipRowView({ row }: { row: RelationshipRow }) {
               'settings.knowledgeRelationshipPanel.identicalLinksAria',
               { duplicateCount: row.duplicateCount },
             )}
-            className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-fg-muted"
+            className="rounded bg-surface-muted px-1.5 py-0.5 text-caption font-medium text-fg-muted"
           >
             ×{row.duplicateCount}
           </span>
@@ -65,7 +66,9 @@ function DirectionSection({
 
   return (
     <div className="space-y-1">
-      <h4 className="text-xs font-semibold text-fg">{heading}</h4>
+      <SectionHeading as="h4" level="small">
+        {heading}
+      </SectionHeading>
       <RowList limit={RELATIONSHIP_RENDER_LIMIT}>
         {rows.map((row) => (
           <RelationshipRowView key={row.linkId} row={row} />
@@ -120,7 +123,7 @@ export function RelationshipPanel({
       <InspectorSection
         title={t('settings.knowledgeRelationshipPanel.relationships')}
       >
-        <p className="py-1 text-xs text-fg-muted">
+        <p className="py-1 text-caption text-fg-muted">
           {t('settings.knowledgeRelationshipPanel.loadingRelationships')}
         </p>
       </InspectorSection>

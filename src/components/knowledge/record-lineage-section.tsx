@@ -132,7 +132,7 @@ export function RecordLineageSection({ recordId }: { recordId: string }) {
           {t('settings.knowledgeRecordLineageSection.loadingLineage')}
         </EmptyHint>
       ) : lineageQuery.error ? (
-        <p className="text-xs text-danger-text">
+        <p className="text-caption text-danger-text">
           {t('settings.knowledgeRecordLineageSection.couldLoadLineage')}
           {lineageQuery.error.message}
         </p>

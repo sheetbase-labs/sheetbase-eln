@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -38,6 +37,8 @@ import {
   setModelIncidentLog,
 } from '#/lib/result-quality'
 import type { SpecLimits } from '#/lib/result-quality'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const client = notebookDataClient
 
@@ -204,26 +205,20 @@ export function ModelQualityDialog({
         <DialogHeader title={t('quality.limits.title', { name: model.name })} />
         <DialogBody>
           <div className="flex flex-col gap-5">
-            <label className="flex items-start gap-2 text-body">
-              <Checkbox
-                checked={log}
-                onCheckedChange={(checked) => setLog(checked === true)}
-                className="mt-0.5"
-              />
-              <span className="flex flex-col">
-                <span className="font-medium">
-                  {t('quality.limits.incidentTick')}
-                </span>
-                <span className="text-label text-fg-muted">
-                  {t('quality.limits.incidentTickHint')}
-                </span>
+            <ChoiceCheckbox
+              title={t('quality.limits.incidentTick')}
+              checked={log}
+              onCheckedChange={(checked) => setLog(checked === true)}
+            >
+              <span className="text-label text-fg-muted">
+                {t('quality.limits.incidentTickHint')}
               </span>
-            </label>
+            </ChoiceCheckbox>
 
             <div className="flex flex-col gap-2">
-              <h3 className="m-0 text-label font-semibold">
+              <SectionHeading as="h3" level="small">
                 {t('quality.limits.resultsTitle')}
-              </h3>
+              </SectionHeading>
               {!specLimitsOn ? (
                 <p className="m-0 text-label text-fg-muted">
                   {t('quality.limits.resultsOff')}

@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { isDevAuthFreeEnabled } from '../dev-auth'
 import { and, eq, inArray, lt, sql } from 'drizzle-orm'
 
 import type { DataClient } from '../data-client'
 import { readBearerToken } from '../external-token'
 import { requestErrorResponse, resolvePersonalAuth } from '../request-auth'
+import { liveLinkRefused } from './dev-link-availability.server'
 import { disableExtension, enableExtension, listExtensions } from './client'
 import type { ExtensionWire } from './client'
 import {
@@ -52,15 +52,30 @@ export interface DevLinkDeps {
   install: PluginInstallDeps
   store: DevLinkStore
   now?: () => Date
-  /** True on an install that signs every visitor in; there the live link is never offered. */
-  signedInAutomatically?: () => boolean
+  /** Where the live link is not offered: an install that signs every visitor in. */
+  refused?: (request: Request) => boolean | Promise<boolean>
+  /** Switches off what a link that ran out brought in; run whenever the link is read. */
+  sweep?: () => Promise<number>
 }
 
 const UNAVAILABLE_MESSAGE =
   'The live link is not available here: this install signs every visitor in, so anyone could switch it on and run code.'
 
-const unavailable = (deps: DevLinkDeps) =>
-  deps.signedInAutomatically?.() === true
+async function defaultRefused(request: Request): Promise<boolean> {
+  const [{ env }, { isDevAuthFreeEnabled }] = await Promise.all([
+    import('#/env.server'),
+    import('../dev-auth'),
+  ])
+
+  return liveLinkRefused(request, {
+    signsEveryoneIn: isDevAuthFreeEnabled(),
+    thisMachine: env.SHEETBASE_LIVE_LINK_THIS_MACHINE,
+    appUrl: env.BETTER_AUTH_URL,
+  })
+}
+
+const unavailable = async (deps: DevLinkDeps, request: Request) =>
+  (await deps.refused?.(request)) === true
 
 const off: DevLinkState = { enabled: false, expiresAt: null, enabledAt: null }
 
@@ -169,7 +184,8 @@ export function defaultDevLinkDeps(): DevLinkDeps {
   return {
     install: defaultInstallDeps(),
     store: databaseDevLinkStore(),
-    signedInAutomatically: isDevAuthFreeEnabled,
+    refused: defaultRefused,
+    sweep: sweepDevLinks,
   }
 }
 
@@ -286,7 +302,7 @@ export async function handlePluginDevInstall(
   if (request.method !== 'POST')
     return requestErrorResponse(405, 'method_not_allowed', 'Use POST.')
 
-  if (unavailable(deps))
+  if (await unavailable(deps, request))
     return requestErrorResponse(
       403,
       'dev_link_unavailable',
@@ -454,11 +470,14 @@ export async function handlePluginDevLink(
 
   if (client instanceof Response) return client
 
-  if (request.method === 'GET')
+  if (request.method === 'GET') {
+    await deps.sweep?.()
+
     return Response.json({
       link: await deps.store.get(context.workspaceId),
-      available: !unavailable(deps),
+      available: !(await unavailable(deps, request)),
     })
+  }
 
   const asked = z
     .object({ enabled: z.boolean(), hours: z.coerce.number().optional() })
@@ -471,7 +490,7 @@ export async function handlePluginDevLink(
       'Send { "enabled": true, "hours": 24 } or { "enabled": false }.',
     )
 
-  if (asked.data.enabled && unavailable(deps))
+  if (asked.data.enabled && (await unavailable(deps, request)))
     return requestErrorResponse(
       403,
       'dev_link_unavailable',

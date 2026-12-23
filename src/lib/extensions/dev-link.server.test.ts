@@ -344,6 +344,14 @@ describe('/api/plugins/dev-link (the administrator switch)', () => {
     expect(await read.json()).toMatchObject({ link: { enabled: true } })
   })
 
+  it('clears what a link that ran out brought in whenever the link is read', async () => {
+    const { deps } = setup({})
+    const sweep = vi.fn(async () => 1)
+
+    await handlePluginDevLink(send('GET'), { ...deps, sweep })
+    expect(sweep).toHaveBeenCalledOnce()
+  })
+
   it('refuses hours outside 1 to 720, and anything that is not a yes or a no', async () => {
     const { deps } = setup({})
 
@@ -389,7 +397,7 @@ describe('/api/plugins/dev-link (the administrator switch)', () => {
 
   it('refuses to switch the link on, says so when read, and still lets it be switched off', async () => {
     const { deps } = setup({ link: true })
-    const here = { ...deps, signedInAutomatically: () => true }
+    const here = { ...deps, refused: () => true }
 
     const on = await handlePluginDevLink(
       send('POST', '{"enabled":true,"hours":4}'),
@@ -420,7 +428,7 @@ describe('an install that signs every visitor in', () => {
 
     const response = await handlePluginDevInstall(post(zip(files)), {
       ...deps,
-      signedInAutomatically: () => true,
+      refused: () => true,
     })
 
     expect(response.status).toBe(403)

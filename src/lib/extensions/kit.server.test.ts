@@ -30,8 +30,8 @@ const work = mkdtempSync(path.join(tmpdir(), 'kit-'))
 afterAll(() => rmSync(work, { recursive: true, force: true }))
 
 describe('the developer kit', () => {
-  it('holds the helper, the schema, the screen tool and the docs', () => {
-    const names = [...kitFiles().keys()]
+  it('holds the helper, the schema, the screen tool and the docs', async () => {
+    const names = [...(await kitFiles()).keys()]
 
     for (const expected of [
       'README.md',
@@ -47,10 +47,10 @@ describe('the developer kit', () => {
       expect(names, expected).toContain(expected)
   })
 
-  it('makes a plugin from an unzipped kit with no install', () => {
+  it('makes a plugin from an unzipped kit with no install', async () => {
     const kit = path.join(work, 'kit')
 
-    for (const [file, bytes] of Object.entries(unzipSync(buildKit()))) {
+    for (const [file, bytes] of Object.entries(unzipSync(await buildKit()))) {
       const target = path.join(kit, file)
 
       mkdirSync(path.dirname(target), { recursive: true })

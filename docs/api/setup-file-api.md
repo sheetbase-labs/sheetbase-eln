@@ -146,10 +146,12 @@ a `message`.
 
 ## Plugins
 
-A plugin that brings its own setup ships a `sheetbase-setup` document and applies
-it with `preview_lab_setup_import` and `apply_lab_setup_import`, so a plugin's
-record types, templates and workflows are reviewed with the same preview and
-upgraded with the same rules.
+A plugin that brings its own setup ships a `sheetbase-setup` document as
+`setup.json` in its package. It is previewed and applied with the same two
+functions (`preview_plugin_setup` and `apply_plugin_setup` read the document from
+the installed package), so a plugin's record types, templates and workflows are
+reviewed with the same preview and upgraded with the same rules. See the
+[plugin setup API](plugin-setup-api.md).
 
 ## Not in the file
 

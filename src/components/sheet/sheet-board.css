@@ -2,9 +2,8 @@
  * The "Tables and sheets · System" board's sheet frame, copied from `TablesSystem.dc.html`
  * (the `.tx-*` and `.tbs-*` rules) so the toolbar, the save line, the show-changes switch and
  * the foot line draw what the board draws. Source of truth: /mnt/project-files/tables-board/project/.
- * Buttons and the Document / Bench entry switch come from the shared board set
- * (`#/features/pipelines/board/board.css`, `.pb-scope .btn`, `.pb-scope .seg`), so a toolbar wears
- * `pb-scope tx-bh`. Change a value here only when the board changes.
+ * Its buttons, fields and boxes are the app's shared components; a toolbar wears `pb-scope tx-bh`
+ * for the board's muted text. Change a value here only when the board changes.
  */
 .tx-bh {
   display: flex;
@@ -87,10 +86,6 @@
 /* Bench entry: one run as a strip of large fields (board section 02 B). */
 .tx-es {
   margin: 14px 14px 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: var(--shadow-overlay);
 }
 .tx-est {
   display: flex;
@@ -127,11 +122,6 @@
   gap: 5px;
   flex: 0 1 10.5rem;
   min-width: 6rem;
-}
-.tx-efl {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text);
 }
 .tx-efi {
   display: flex;

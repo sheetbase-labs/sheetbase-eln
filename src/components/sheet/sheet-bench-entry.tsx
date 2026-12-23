@@ -17,7 +17,8 @@ import type {
   SheetbaseGridCellValue,
   SheetbaseGridColumn,
 } from './sheetbase-grid'
-import { Input } from '#/components/ui/input'
+import { Card } from '#/components/ui/card'
+import { Field, Input } from '#/components/ui/input'
 
 export interface SheetBenchChange {
   columnId: string
@@ -152,9 +153,11 @@ export function SheetBenchEntry({
   let firstEditable = true
 
   return (
-    <section
+    <Card
+      render={<section />}
+      padding="none"
       aria-label={t('notebook.sheetBench.ariaLabel')}
-      className="pb-scope tx-es shrink-0"
+      className="pb-scope tx-es shrink-0 border-border-strong shadow-[var(--shadow-overlay)]"
       onKeyDown={onKeyDown}
     >
       <div className="tx-est flex-wrap">
@@ -229,14 +232,20 @@ export function SheetBenchEntry({
           if (takesFocus) firstEditable = false
 
           return (
-            <div key={column.id} className="tx-ef">
-              <label htmlFor={id} className="tx-efl truncate">
-                {column.label}
-              </label>
+            <Field
+              key={column.id}
+              className="tx-ef"
+              label={
+                <span id={`${id}-label`} className="block truncate">
+                  {column.label}
+                </span>
+              }
+            >
               {reason === null ? (
-                <div className="tx-efi">
+                <span className="tx-efi">
                   <Input
                     id={id}
+                    aria-labelledby={`${id}-label`}
                     ref={takesFocus ? firstInput : undefined}
                     value={draft[index] ?? ''}
                     inputMode={
@@ -255,23 +264,23 @@ export function SheetBenchEntry({
                   />
                   {unit ? <span className="tx-eu">{unit}</span> : null}
                   {range ? <span className="tx-rule">{range}</span> : null}
-                </div>
+                </span>
               ) : (
-                <div className="tx-efi">
-                  <div id={id} className="tx-ei ro" title={reason}>
+                <span className="tx-efi">
+                  <span id={id} className="tx-ei ro" title={reason}>
                     {shown || '—'}
-                  </div>
-                </div>
+                  </span>
+                </span>
               )}
               {breach ? (
-                <p id={`${id}-breach`} className="tx-efm">
+                <span id={`${id}-breach`} className="tx-efm">
                   <Icon name="warn" size={12} aria-hidden="true" />
                   <span>{breach}</span>
-                </p>
+                </span>
               ) : reason ? (
                 <span className="tx-ew">{reason}</span>
               ) : null}
-            </div>
+            </Field>
           )
         })}
       </div>
@@ -293,6 +302,6 @@ export function SheetBenchEntry({
           {t('notebook.sheetBench.keyDiscard')}
         </span>
       </p>
-    </section>
+    </Card>
   )
 }

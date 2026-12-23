@@ -6,7 +6,7 @@ import {
   MoreListActions,
   PHONE_FOLD_ACTIONS,
 } from '#/components/inventory/list'
-import { Checkbox } from '#/components/ui/checkbox'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export function SettingsHeader({
   title,
@@ -119,27 +119,17 @@ export function CheckRow({
   className?: string
 }) {
   return (
-    <label
-      className={cn(
-        'flex cursor-pointer items-start gap-2 text-body',
-        disabled && 'cursor-default',
-        className,
-      )}
+    <ChoiceCheckbox
+      variant="plain"
+      aria-label={ariaLabel}
+      title={title}
+      checked={checked}
+      onCheckedChange={(v) => onCheckedChange(v)}
+      disabled={disabled}
+      className={className}
     >
-      <Checkbox
-        aria-label={ariaLabel}
-        checked={checked}
-        onCheckedChange={(v) => onCheckedChange(v)}
-        disabled={disabled}
-        className="mt-px"
-      />
-      <span className="min-w-0">
-        <span className="block">{title}</span>
-        {body ? (
-          <span className="mt-0.5 block text-label text-fg-muted">{body}</span>
-        ) : null}
-      </span>
-    </label>
+      {body}
+    </ChoiceCheckbox>
   )
 }
 

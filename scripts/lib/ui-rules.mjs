@@ -93,10 +93,21 @@ export const INDEX = [
     'src/components/ui/input.tsx',
   ],
   [
-    'A checkbox or radio with its label',
+    'A radio option, or a bordered checkbox option in a picker',
     'Choice',
     'src/components/ui/choice.tsx',
   ],
+  [
+    'A checkbox with its label (variant="plain" in forms and settings)',
+    'ChoiceCheckbox',
+    'src/components/ui/choice.tsx',
+  ],
+  [
+    'Figures with their label above (QC, totals, fit statistics)',
+    'StatList',
+    'src/components/ui/stat-list.tsx',
+  ],
+  ['A slider for one value', 'Slider', 'src/components/ui/slider.tsx'],
   ['Nothing to show yet', 'EmptyState', 'src/components/ui/empty-state.tsx'],
   [
     'A list that failed to load',
@@ -329,7 +340,7 @@ export const RULES = [
   },
   {
     id: 'choice-input',
-    use: 'Checkbox, RadioGroup or DateField',
+    use: 'Checkbox, RadioGroup, DateField or Slider',
     scope: 'structural',
     tag: ({ tag, attrs }) =>
       tag === 'input' && CHOICE_TYPES.has(inputType(attrs)),
@@ -545,7 +556,7 @@ export const RULES = [
   },
   {
     id: 'description-list',
-    use: 'DescriptionList',
+    use: 'DescriptionList, or StatList for figures with the label above',
     why: 'Key-value lists by hand came in 31 styles.',
     scope: 'structural',
     tag: ({ tag }) => tag === 'dl',

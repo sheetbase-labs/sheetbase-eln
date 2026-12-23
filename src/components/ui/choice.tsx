@@ -43,16 +43,39 @@ export function Choice({
   )
 }
 
+const plain =
+  'group flex cursor-pointer items-start gap-2 text-body has-data-disabled:cursor-default has-data-disabled:text-fg-muted'
+
+/**
+ * A checkbox with its label. `variant="card"` (default) draws the bordered
+ * option box used in pickers; `variant="plain"` is a bare row for forms and
+ * settings, where the box would be noise.
+ */
 export function ChoiceCheckbox({
   title,
   children,
   className,
+  variant = 'card',
   ...props
-}: React.ComponentProps<typeof Checkbox> & { title: React.ReactNode }) {
+}: Omit<React.ComponentProps<typeof Checkbox>, 'title'> & {
+  title: React.ReactNode
+  variant?: 'card' | 'plain'
+}) {
   return (
-    <label className={cn(cls, className)}>
+    <label className={cn(variant === 'card' ? cls : plain, className)}>
       <Checkbox className="mt-px" {...props} />
-      <Body title={title}>{children}</Body>
+      {variant === 'card' ? (
+        <Body title={title}>{children}</Body>
+      ) : (
+        <span className="min-w-0">
+          <span className="block">{title}</span>
+          {children ? (
+            <span className="mt-0.5 block text-label text-fg-muted">
+              {children}
+            </span>
+          ) : null}
+        </span>
+      )}
     </label>
   )
 }

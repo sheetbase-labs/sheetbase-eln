@@ -247,6 +247,33 @@ export const designSteps: Array<SeedStep> = [
             await client.query('select api.set_regulated_lab($1,true)', [
               PROCESS,
             ])
+
+            // The demo lab is a gene and cell therapy lab: its projects
+            // carry these modalities and stages.
+            await client.query(
+              'select api.update_project_choices($1,$2::text[],$3::text[])',
+              [
+                PROCESS,
+                [
+                  'AAV',
+                  'AAV9',
+                  'AAV8',
+                  'AAV5',
+                  'Lentiviral vector',
+                  'CAR-T',
+                  'Cell bank',
+                  'Plasmid',
+                  'Platform',
+                ],
+                [
+                  'Feasibility',
+                  'Process development',
+                  'Analytical development',
+                  'Tech transfer',
+                  'QC',
+                ],
+              ],
+            )
           }
         },
       )

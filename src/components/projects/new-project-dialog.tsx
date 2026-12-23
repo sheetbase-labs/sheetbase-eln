@@ -26,7 +26,7 @@ import {
 } from '#/components/models/added-fields'
 import { t } from '#/copy'
 
-import { modalities, stages } from './options'
+import { useProjectChoices } from '#/lib/project-choices'
 import type { NewProjectInput } from './projects-page-model'
 
 const NEW_CLIENT = '__new_client__'
@@ -52,6 +52,7 @@ export function NewProjectDialog({
   meId?: string
   canCreateClient: boolean
 }) {
+  const { modalities, stages } = useProjectChoices()
   const [title, setTitle] = useState('')
   const addedFields = useAddedFieldDraft('project')
   const [tried, setTried] = useState(false)

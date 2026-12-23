@@ -18,6 +18,7 @@ export const assistant = defineAssistant<
     'workspace.starter_tables': words('addStarterTables'),
     'workspace.join_domains': words('saveJoinDomains'),
     'workspace.regulated_lab': words('switchRegulatedLab'),
+    'workspace.project_choices': words('saveProjectChoices'),
     'sheet.resolve_conflict': words('resolveConflict'),
     'study.assign_item': words('assignToStudy'),
   },

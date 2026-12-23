@@ -9722,6 +9722,34 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'update_project_choices',
+    rpc: 'update_project_choices',
+    label: 'Change the project choices',
+    description:
+      'The lists a project picks its modality and stage from, each up to 40 choices of 1 to 60 characters. Leave a list out to keep it; an empty list goes back to the default. Needs to manage General settings. Returns the settings. Sends `workspace.project_choices.changed`.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+        server: 'workspace',
+      },
+      {
+        name: 'p_modalities',
+        type: 'text[]',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_stages',
+        type: 'text[]',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'resolve_cell_conflict',
     rpc: 'resolve_cell_conflict',
     label: 'Settle a cell conflict',

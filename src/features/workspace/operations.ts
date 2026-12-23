@@ -98,6 +98,23 @@ export const WORKSPACE_OPERATIONS = defineOperations([
     docsPage: DOCS,
   },
   {
+    name: 'update_project_choices',
+    label: 'Change the project choices',
+    summary: 'Change the modality and stage choices projects offer',
+    description:
+      'The lists a project picks its modality and stage from, each up to 40 choices of 1 to 60 characters. Leave a list out to keep it; an empty list goes back to the default. Needs to manage General settings. Returns the settings. Sends `workspace.project_choices.changed`.',
+    kind: 'write',
+    inputs: [
+      workspace(),
+      note('p_modalities', 'text[]', 'The modality choices.', false),
+      note('p_stages', 'text[]', 'The stage choices.', false),
+    ],
+    result: 'row:workspace_settings',
+    assistant: card('sheetbase.workspace.project_choices'),
+    pipeline: {},
+    docsPage: DOCS,
+  },
+  {
     name: 'list_capabilities',
     label: 'List what you may do',
     summary: 'List the capabilities you have in the workspace',

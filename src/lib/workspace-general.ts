@@ -23,6 +23,8 @@ export interface WorkspaceGeneral {
 
   idPrefixes: Record<string, string>
 
+  projectChoices: { modalities: string[]; stages: string[] }
+
   setupCompletedAt?: string | null
 }
 
@@ -86,6 +88,7 @@ interface WorkspaceSettingsWire {
   spec_limits_enabled?: boolean
   retention_enabled?: boolean
   id_prefixes: Record<string, string> | null
+  project_choices?: { modalities?: string[]; stages?: string[] } | null
   setup_completed_at?: string | null
   workspaces: { name: string } | null
 }
@@ -108,7 +111,7 @@ export async function fetchWorkspaceGeneral(
 ): Promise<WorkspaceGeneral | null> {
   const rows = await client.list<WorkspaceSettingsWire>(
     'workspace_settings',
-    '?select=site,timezone,date_format,number_format,publication_approval_required,allow_offline_editing,require_change_reason,lock_on_sign,regulated_lab,spec_limits_enabled,retention_enabled,id_prefixes,setup_completed_at,workspaces(name)&limit=1',
+    '?select=site,timezone,date_format,number_format,publication_approval_required,allow_offline_editing,require_change_reason,lock_on_sign,regulated_lab,spec_limits_enabled,retention_enabled,id_prefixes,project_choices,setup_completed_at,workspaces(name)&limit=1',
   )
 
   if (rows.length === 0) return null
@@ -128,6 +131,10 @@ export async function fetchWorkspaceGeneral(
     specLimitsEnabled: row.spec_limits_enabled ?? false,
     retentionEnabled: row.retention_enabled ?? false,
     idPrefixes: row.id_prefixes ?? {},
+    projectChoices: {
+      modalities: row.project_choices?.modalities ?? [],
+      stages: row.project_choices?.stages ?? [],
+    },
     setupCompletedAt: row.setup_completed_at ?? null,
   }
 }

@@ -8,12 +8,14 @@ import { Notice } from '#/components/ui/alert'
 import { Section } from '#/components/ui/layout'
 import { CheckRow, SettingsBody, SettingsHeader } from './settings-page'
 import { Select } from '#/components/ui/select'
+import { ProjectChoicesSettings } from './project-choices-settings'
 import { LabLogoSettings } from './lab-logo-settings'
 import { WorkingHoursSettings } from './working-hours-settings'
 import { SettingsLabSetup, SettingsSampleData } from './settings-sample-data'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { updateProjectChoices } from '#/lib/project-choices'
 import { isIanaTimeZone } from '#/lib/pipeline-schedule'
 import {
   DATE_FORMATS,
@@ -57,6 +59,7 @@ const DEFAULTS: WorkspaceGeneral = {
   specLimitsEnabled: false,
   retentionEnabled: false,
   idPrefixes: {},
+  projectChoices: { modalities: [], stages: [] },
 }
 
 function sameIdPrefixes(
@@ -70,6 +73,17 @@ function sameIdPrefixes(
     aSet.length === bSet.length &&
     aSet.every(([key, value]) => b[key] === value)
   )
+}
+
+function sameList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index])
+}
+
+function sameProjectChoices(
+  a: WorkspaceGeneral['projectChoices'],
+  b: WorkspaceGeneral['projectChoices'],
+): boolean {
+  return sameList(a.modalities, b.modalities) && sameList(a.stages, b.stages)
 }
 
 function sameGeneral(a: WorkspaceGeneral, b: WorkspaceGeneral): boolean {
@@ -86,7 +100,8 @@ function sameGeneral(a: WorkspaceGeneral, b: WorkspaceGeneral): boolean {
     a.regulatedLab === b.regulatedLab &&
     a.specLimitsEnabled === b.specLimitsEnabled &&
     a.retentionEnabled === b.retentionEnabled &&
-    sameIdPrefixes(a.idPrefixes, b.idPrefixes)
+    sameIdPrefixes(a.idPrefixes, b.idPrefixes) &&
+    sameProjectChoices(a.projectChoices, b.projectChoices)
   )
 }
 
@@ -109,6 +124,10 @@ async function saveGeneral(
   await updateWorkspaceName(workspaceId, form.name?.trim() ?? '')
   await updateWorkspaceGeneral(workspaceId, form)
   await updateWorkspaceIdPrefixes(workspaceId, form.idPrefixes)
+
+  if (!saved || !sameProjectChoices(form.projectChoices, saved.projectChoices))
+    await updateProjectChoices(workspaceId, form.projectChoices)
+
   await updateWorkspacePublicationPolicy(
     workspaceId,
     form.publicationApprovalRequired,
@@ -315,6 +334,13 @@ export function SettingsGeneral({
           }
         />
 
+        <ProjectChoicesSettings
+          choices={form.projectChoices}
+          disabled={controlsDisabled}
+          onChange={(projectChoices) =>
+            setForm((current) => ({ ...current, projectChoices }))
+          }
+        />
         <WorkspacePolicies
           form={form}
           setForm={setForm}

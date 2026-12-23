@@ -691,7 +691,7 @@ export const settings = {
   labSetup: {
     title: 'Set up your lab',
     description:
-      'Four quick choices. You can change all of them later in Settings.',
+      'A few quick choices. You can change all of them later in Settings.',
     labName: 'Lab name',
     timeZone: 'Time zone',
     joinTitle: 'Let colleagues with a {domain} address join as scientists',
@@ -700,6 +700,11 @@ export const settings = {
     starterTitle: 'Starter measurement tables',
     starterHint:
       'Ready to import into on day one. You can retire any you don’t use.',
+    templatesTitle: 'Starter templates',
+    templatesHint:
+      'Experiments start from a template. Pick any to have them ready; you can edit or retire them later.',
+    templatesError:
+      'Your lab is set up, but the starter templates couldn’t be added. Add them again from Settings, Lab setup.',
     plate_reader: 'Plate reader readout',
     qpcr: 'qPCR results',
     chromatography: 'Chromatography peaks',
@@ -1617,6 +1622,11 @@ export const settings = {
     timeZone: 'Time zone',
     dateFormat: 'Date format',
     numberFormat: 'Number format',
+    projectChoices: 'Project choices',
+    projectChoicesHint: 'What people pick from when they set up a project.',
+    projectModalities: 'Modality',
+    projectStages: 'Stage',
+    projectChoiceLines: 'One per line.',
     recordIds: 'Record IDs',
     prefixEachRecord:
       'Numbers continue from the last used and are never reused.',

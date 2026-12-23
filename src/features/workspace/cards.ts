@@ -6,6 +6,7 @@ import { assistantToolsFrom } from '#/lib/operations/descriptor'
 export const STARTER_TABLES_TOOL = 'sheetbase.workspace.add_starter_tables'
 export const JOIN_DOMAINS_TOOL = 'sheetbase.workspace.join_domains'
 export const REGULATED_LAB_TOOL = 'sheetbase.workspace.regulated_lab'
+export const PROJECT_CHOICES_TOOL = 'sheetbase.workspace.project_choices'
 export const RESOLVE_CONFLICT_TOOL = 'sheetbase.sheet.resolve_conflict'
 export const STUDY_ASSIGN_TOOL = 'sheetbase.study.assign_item'
 
@@ -16,6 +17,7 @@ export type WorkspaceProposeToolName =
   | typeof STARTER_TABLES_TOOL
   | typeof JOIN_DOMAINS_TOOL
   | typeof REGULATED_LAB_TOOL
+  | typeof PROJECT_CHOICES_TOOL
   | typeof RESOLVE_CONFLICT_TOOL
   | typeof STUDY_ASSIGN_TOOL
 
@@ -72,6 +74,31 @@ export const proposeRegulatedLabSchema = z.strictObject({
   regulated: z.boolean().describe('True turns the rules on.'),
 })
 
+const choice = z.string().trim().min(1).max(60)
+
+export const proposeProjectChoicesSchema = z
+  .strictObject({
+    title,
+    summary,
+    modalities: z
+      .array(choice)
+      .max(40)
+      .optional()
+      .describe(
+        'The whole list of modality choices. Leave out to keep it; an empty list goes back to the default.',
+      ),
+    stages: z
+      .array(choice)
+      .max(40)
+      .optional()
+      .describe(
+        'The whole list of stage choices. Leave out to keep it; an empty list goes back to the default.',
+      ),
+  })
+  .refine((value) => value.modalities || value.stages, {
+    message: 'Give modalities, stages or both.',
+  })
+
 export const proposeResolveConflictSchema = z.strictObject({
   title,
   summary,
@@ -123,6 +150,12 @@ export type WorkspaceAction =
     }
   | { kind: 'workspace.regulated_lab'; workspaceId: string; regulated: boolean }
   | {
+      kind: 'workspace.project_choices'
+      workspaceId: string
+      modalities: string[] | null
+      stages: string[] | null
+    }
+  | {
       kind: 'sheet.resolve_conflict'
       conflictId: string
       value: unknown
@@ -140,6 +173,7 @@ const KINDS: readonly string[] = [
   'workspace.starter_tables',
   'workspace.join_domains',
   'workspace.regulated_lab',
+  'workspace.project_choices',
   'sheet.resolve_conflict',
   'study.assign_item',
 ]

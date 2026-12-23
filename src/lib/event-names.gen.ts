@@ -891,6 +891,11 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'workspace.regulated_lab.changed',
     'Regulated-lab rules are switched',
   ],
+  [
+    'workspace.project_choices.changed',
+    'workspace.project_choices.changed',
+    'Project choices change',
+  ],
   ['instrument.created', 'instrument.created', 'An instrument is added'],
   [
     'instrument.updated',
@@ -1514,6 +1519,7 @@ export const TRIGGER_EVENT_ROWS: ReadonlyArray<
   ['workspace.setup.completed', 'Projects'],
   ['workspace.join_domains.changed', 'Projects'],
   ['workspace.regulated_lab.changed', 'Projects'],
+  ['workspace.project_choices.changed', 'Projects'],
   ['instrument.created', 'Instruments'],
   ['instrument.updated', 'Instruments'],
   ['instrument.retired', 'Instruments'],

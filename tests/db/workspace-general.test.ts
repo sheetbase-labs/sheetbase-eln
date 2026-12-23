@@ -166,3 +166,57 @@ describe('api.update_workspace_name', () => {
     ).rejects.toMatchObject({ code: '22023' })
   })
 })
+
+describe('api.update_project_choices', () => {
+  it('keeps a list left out, tidies the other and sends the event', async () => {
+    const admin = await asAuthenticated(ADMIN)
+
+    await admin.query(
+      `SELECT api.update_project_choices($1, ARRAY['Antibody',' Vaccine ','Antibody'], ARRAY['Plan','Run'])`,
+      [WS],
+    )
+
+    const second = await admin.query(
+      `SELECT project_choices FROM api.update_project_choices($1, NULL, ARRAY['Plan','Run','Report'])`,
+      [WS],
+    )
+
+    expect(second.rows[0].project_choices).toEqual({
+      modalities: ['Antibody', 'Vaccine'],
+      stages: ['Plan', 'Run', 'Report'],
+    })
+
+    const events = await migrator.query(
+      `SELECT 1 FROM api.change_events
+        WHERE workspace_id = $1 AND payload->>'effect' = 'project_choices'`,
+      [WS],
+    )
+
+    expect(events.rowCount).toBeGreaterThan(0)
+  })
+
+  it('refuses a non-admin and a choice that is blank or too long', async () => {
+    await expectDenied(
+      (await asAuthenticated(MEMBER)).query(
+        `SELECT api.update_project_choices($1, ARRAY['x'], NULL)`,
+        [WS],
+      ),
+      'SB056',
+    )
+
+    const admin = await asAuthenticated(ADMIN)
+
+    await expect(
+      admin.query(`SELECT api.update_project_choices($1, ARRAY['  '], NULL)`, [
+        WS,
+      ]),
+    ).rejects.toMatchObject({ code: '22023' })
+
+    await expect(
+      admin.query(`SELECT api.update_project_choices($1, NULL, ARRAY[$2])`, [
+        WS,
+        'x'.repeat(61),
+      ]),
+    ).rejects.toMatchObject({ code: '22023' })
+  })
+})

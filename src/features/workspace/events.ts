@@ -41,6 +41,12 @@ export const WORKSPACE_EVENTS: readonly EventCatalogueEntry[] = Object.freeze([
     'regulated_lab',
     '`regulatedLab` is true when the rules are on.',
   ),
+  entry(
+    'workspace.project_choices.changed',
+    'The modality or stage choices for projects changed.',
+    'project_choices',
+    'The payload carries `projectChoices` with the `modalities` and `stages` now offered.',
+  ),
 ])
 
 export const WORKSPACE_EVENT_LABELS: Readonly<Record<string, string>> =
@@ -48,4 +54,5 @@ export const WORKSPACE_EVENT_LABELS: Readonly<Record<string, string>> =
     'workspace.setup.completed': 'The workspace is set up',
     'workspace.join_domains.changed': 'Join domains change',
     'workspace.regulated_lab.changed': 'Regulated-lab rules are switched',
+    'workspace.project_choices.changed': 'Project choices change',
   })

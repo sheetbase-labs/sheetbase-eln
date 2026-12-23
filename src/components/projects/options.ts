@@ -1,37 +1,17 @@
-export const clients = [
-  'Internal',
-  'CL-009',
-  'CL-011',
-  'CL-014',
-  'CL-017',
-  'CL-021',
-  'CL-022',
-] as const
-
-export const modalities = [
-  'AAV',
-  'AAV9',
-  'AAV8',
-  'AAV5',
-  'Lentiviral vector',
-  'CAR-T',
-  'Cell bank',
-  'Plasmid',
+/** What a lab sees until it chooses its own in General settings. */
+export const DEFAULT_MODALITIES: readonly string[] = [
+  'Small molecule',
+  'Biologic',
+  'Cell therapy',
+  'Gene therapy',
+  'Diagnostic',
   'Platform',
-] as const
+]
 
-export const stages = [
-  'Feasibility',
-  'Process development',
-  'Analytical development',
-  'Tech transfer',
-  'QC',
-] as const
-
-export const leads = [
-  'Gareth P.',
-  'Priya S.',
-  'Mei L.',
-  'Tom H.',
-  'Sam R.',
-] as const
+export const DEFAULT_STAGES: readonly string[] = [
+  'Discovery',
+  'Development',
+  'Validation',
+  'Production',
+  'Quality control',
+]

@@ -461,7 +461,8 @@ export const POINT_SUMMARIES: Record<ExtensionRunnerPoint, string> = {
   previews: 'Shows what is inside a file.',
   'sameness-keys':
     'Turns an entry into a key; the same key means the same thing.',
-  'event-hooks': 'Reacts to an event with notes, summaries, flags or changes.',
+  'event-hooks':
+    'Reacts to an event with notes, summaries, flags, changes, stored data or app actions.',
   'record-hooks':
     'Checks, fills in or follows up a save, edit, status change or upload.',
   'instrument-parsers': "Reads an instrument's own file into a table.",

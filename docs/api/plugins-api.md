@@ -427,6 +427,23 @@ shapes):
   (`plugin_flags`, `plugin_flag_sign_offs`) and field changes. Field changes
   are made with the person's own access under the client `plugin`, show up as
   ordinary `record.updated` events and are not fed back to any hook.
+- A reaction (an event hook or a hook after a save) can also answer with `acts`
+  and `store`. `acts` is a list of up to 10 `{key, action, arguments}`: app
+  actions made as the person whose change set it off, through the agent
+  permissions exactly as an agent's changes are (Auto runs now, Ask waits in
+  that person's Inbox as an agent action request with the plugin as the asker,
+  Never is refused). The plugin needs the scope the action needs, never gets
+  more than that person may do, and when no person made the change (a service or
+  a pipeline) nothing runs. The request key is plugin, event, hook and act key,
+  so a retry or a second pass over the same event finds the first request and
+  never makes a second change. A change carries the plugin's client id, which
+  hooks ignore, so a reaction cannot trigger itself; an approval from the Inbox
+  is a new event, and a plugin is held to 100 requested changes an hour for
+  each person. Each try is an audit entry `used-app` with the plugin, hook,
+  event and act. `store` keeps or removes values in the plugin's own store (see
+  [Plugin store](plugin-store-api.md)). While it runs a reaction may read with
+  `host_call` (its store, lab reads and a short list of read tools); writes
+  through `host_call` are refused.
 - A person presses a sign-off step in the app with `api.sign_off_plugin_step`;
   it checks their role, that they did not make the change when the step is
   independent, and the number of approvals. A plugin cannot sign, and the call is

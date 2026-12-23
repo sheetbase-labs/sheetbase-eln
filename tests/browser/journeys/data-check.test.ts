@@ -16,6 +16,7 @@ async function addField(
   label: string,
   name: string,
   description: string | null = 'Measured in the lab.',
+  type = 'decimal',
 ) {
   return withAdminDb(async (db) => {
     const { rows } = await db.query<{ id: string }>(
@@ -23,9 +24,9 @@ async function addField(
          (workspace_id, kind, field_name, label, display_order, logical_type, description, lifecycle, created_by_user_id)
        values ($1, 'sample', $2, $3,
          (select coalesce(max(display_order), 0) + 1 from api.record_field_definitions where workspace_id = $1),
-         'decimal', $5, 'active', $4)
+         $6, $5, 'active', $4)
        returning id`,
-      [WORKSPACE, name, label, DESIGN_USER, description],
+      [WORKSPACE, name, label, DESIGN_USER, description, type],
     )
 
     return rows[0].id
@@ -143,4 +144,128 @@ test('a field with no description gets one written by the scientist', async ({
     .poll(() => stored(fieldId).then((f) => f.description))
     .toBe('Mass of product, in grams.')
   expect((await stored(fieldId)).unit).toEqual({ symbol: 'g' })
+})
+
+test('a text field named after a record type gets a link beside it, and the link can be undone', async ({
+  page,
+}) => {
+  const stamp = Date.now().toString(36)
+  const label = `Batch ${stamp} material`
+
+  // "Material" ends the name, so it points at the material record type.
+  const fieldId = await addField(
+    label,
+    `material_${stamp}`,
+    'What it is made of.',
+    'text',
+  )
+
+  const links = () =>
+    withAdminDb(
+      async (db) =>
+        (
+          await db.query<{
+            logical_type: string
+            lifecycle: string
+            target: string
+          }>(
+            `select logical_type, lifecycle, relationship #>> '{target,modelKey}' as target
+               from api.record_field_definitions
+              where workspace_id = $1 and field_name = $2`,
+            [WORKSPACE, `material_${stamp}_link`],
+          )
+        ).rows,
+    )
+
+  await open(page, '/settings/lab/data-check')
+  const row = page.getByRole('row').filter({ hasText: label })
+  await row.getByRole('button', { name: 'Add a link to material' }).click()
+  await expect
+    .poll(links)
+    .toEqual([
+      { logical_type: 'reference', lifecycle: 'active', target: 'material' },
+    ])
+  expect((await stored(fieldId)).label).toBe(label)
+  await expect(page.getByRole('row').filter({ hasText: label })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Undo' }).first().click()
+  await expect
+    .poll(links)
+    .toEqual([
+      { logical_type: 'reference', lifecycle: 'retired', target: 'material' },
+    ])
+  await expect(page.getByRole('row').filter({ hasText: label })).toBeVisible()
+})
+
+test('a dataset column is fixed in a draft of its schema and the published one stays', async ({
+  page,
+}) => {
+  const stamp = Date.now().toString(36)
+  const key = `plate_${stamp}`
+
+  const schemaId = await withAdminDb(async (db) => {
+    const def = (
+      await db.query<{ id: string }>(
+        `insert into api.dataset_schema_definitions(workspace_id,key,name,lifecycle,created_by_user_id)
+         values ($1,$2,$3,'active',$4) returning id`,
+        [WORKSPACE, key, `Plate ${stamp}`, DESIGN_USER],
+      )
+    ).rows[0].id
+
+    const version = (
+      await db.query<{ id: string }>(
+        `insert into api.dataset_schema_versions(schema_id,version,lifecycle,created_by_user_id)
+         values ($1,1,'draft',$2) returning id`,
+        [def, DESIGN_USER],
+      )
+    ).rows[0].id
+
+    await db.query(
+      `insert into api.dataset_schema_version_fields(schema_version_id,field_id,key,label,description,logical_type,display_order)
+       values ($1,gen_random_uuid(),'titre',$2,'Measured titre.','decimal',1)`,
+      [version, `Titre ${stamp} (mM)`],
+    )
+    await db.query(
+      `update api.dataset_schema_versions set lifecycle='active', published_at=now() where id=$1`,
+      [version],
+    )
+
+    return def
+  })
+
+  const columns = () =>
+    withAdminDb(
+      async (db) =>
+        (
+          await db.query<{
+            version: number
+            lifecycle: string
+            quantity: { storageUnit: string } | null
+          }>(
+            `select v.version, v.lifecycle, f.quantity from api.dataset_schema_versions v
+               join api.dataset_schema_version_fields f on f.schema_version_id = v.id
+              where v.schema_id = $1 order by v.version`,
+            [schemaId],
+          )
+        ).rows,
+    )
+
+  await open(page, '/settings/lab/data-check')
+  await page
+    .getByRole('row')
+    .filter({ hasText: `Titre ${stamp} (mM)` })
+    .getByRole('button', { name: 'Set unit' })
+    .click()
+  await expect.poll(columns).toEqual([
+    { version: 1, lifecycle: 'active', quantity: null },
+    {
+      version: 2,
+      lifecycle: 'draft',
+      quantity: expect.objectContaining({ storageUnit: 'mM' }),
+    },
+  ])
+  await page.getByRole('tab', { name: /Waiting in a draft/ }).click()
+  await expect(
+    page.getByRole('row').filter({ hasText: `Titre ${stamp} (mM)` }),
+  ).toBeVisible()
 })

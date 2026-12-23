@@ -16,6 +16,7 @@ import type {
   ChartSpec,
   FrozenChart,
 } from '#/lib/chart-spec'
+import { CURVE_MODELS } from '#/lib/curve-fit'
 import { ASSIGNMENT_ROLES, PLATE_FORMATS } from '#/lib/plate-map'
 import type { PlateMapBlockPayload, PlateMapSpec } from '#/lib/plate-map'
 import {
@@ -345,7 +346,7 @@ export const analysisDefinition: z.ZodType<AnalysisBlockDefinition> =
       kind: z.literal('curve'),
       dose: binding,
       response: binding,
-      model: z.enum(['4pl', '5pl']).optional(),
+      model: z.enum(CURVE_MODELS).optional(),
       label: binding.nullish(),
       group: binding.nullish(),
     }),

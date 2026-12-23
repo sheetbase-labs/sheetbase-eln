@@ -1221,6 +1221,75 @@ describe('dose-response curve analysis', () => {
     ).toContain('dose')
   })
 
+  it('validates the new curve models', () => {
+    for (const model of [
+      'michaelis_menten',
+      'exp_decay',
+      'exp_growth',
+    ] as const)
+      expect(validateAnalysisDefinition(curve({ model }))).toEqual([])
+  })
+
+  it('fits a Michaelis–Menten curve through a zero and names Km', () => {
+    const mm = (x: number) => (150 * x) / (4 + x)
+
+    const result = runAnalysis(
+      curve({ model: 'michaelis_menten', label: null }),
+      CURVE_COLUMNS,
+      [0, 1, 2, 4, 8, 16, 32].map((dose) => ({
+        [COL_DOSE]: dose,
+        [COL_OD]: mm(dose),
+      })),
+    )
+
+    if (!result.ok || result.result.kind !== 'curve')
+      throw new Error('expected a curve result')
+    expect(result.result.method.id).toBe('michaelis_menten')
+    const fit = result.result.rows[0]
+    expect(fit.ecLabel).toBe('Km')
+    expect(fit.ec50).toBeCloseTo(4, 3)
+    expect(fit.parameters.map((p) => p.name)).toEqual(['Vmax', 'Km'])
+    expect(fit.parameters[0].estimate).toBeCloseTo(150, 2)
+    expect(fit.equation).toContain('x /')
+    expect(result.result.checks.some((c) => c.id === 'curve_plateaus')).toBe(
+      false,
+    )
+  })
+
+  it('fits a decay and says the half-life', () => {
+    const result = runAnalysis(
+      curve({ model: 'exp_decay', label: null }),
+      CURVE_COLUMNS,
+      [0, 1, 2, 3, 5, 8, 12].map((dose) => ({
+        [COL_DOSE]: dose,
+        [COL_OD]: 5 + 95 * Math.exp(-0.25 * dose),
+      })),
+    )
+
+    if (!result.ok || result.result.kind !== 'curve')
+      throw new Error('expected a curve result')
+    const fit = result.result.rows[0]
+    expect(fit.ecLabel).toBe('Half-life')
+    expect(fit.ec50).toBeCloseTo(Math.LN2 / 0.25, 3)
+    expect(analysisMethodsText(result.result)).toContain('exponential decay')
+  })
+
+  it('asks for as many points as the model has parameters', () => {
+    const result = runAnalysis(
+      curve({ model: 'exp_decay', label: null }),
+      CURVE_COLUMNS,
+      [
+        { [COL_DOSE]: 0, [COL_OD]: 5 },
+        { [COL_DOSE]: 1, [COL_OD]: 3 },
+      ],
+    )
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'insufficient_data', needed: 3 },
+    })
+  })
+
   it('fits the standards, reports EC50 and reads unknowns back', () => {
     const unknownOd = truth(80)
 

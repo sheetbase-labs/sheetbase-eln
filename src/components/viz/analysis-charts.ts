@@ -14,7 +14,11 @@ import type {
   ChartSpec,
   MaterialisedChart,
 } from '#/lib/chart-spec'
-import { curvePoints } from '#/lib/curve-fit'
+import {
+  curveIsLogistic,
+  curveParameterNames,
+  curvePoints,
+} from '#/lib/curve-fit'
 import type { CurveParameters } from '#/lib/curve-fit'
 
 interface AnalysisFitChart {
@@ -195,14 +199,18 @@ export function buildCurveFitChart(
   const estimate = (name: string) =>
     row.parameters.find((parameter) => parameter.name === name)?.estimate
 
-  const A = estimate('A')
-  const B = estimate('B')
-  const C = estimate('C')
-  const D = estimate('D')
+  const params: CurveParameters = {}
 
-  if (A === undefined || B === undefined || C === undefined || D === undefined)
-    return null
-  const params: CurveParameters = { A, B, C, D, G: estimate('G') ?? 1 }
+  for (const name of curveParameterNames(row.model)) {
+    const value = estimate(name)
+
+    if (value === undefined) return null
+    params[name] = value
+  }
+
+  if (row.model === '4pl') params.G = 1
+  const logX = curveIsLogistic(row.model)
+  const xOf = (value: number) => (logX ? Math.log10(value) : value)
 
   const standards = row.readBack.filter(
     (entry) => entry.role === 'standard' && entry.dose,
@@ -217,7 +225,7 @@ export function buildCurveFitChart(
   const doses = [
     ...standards.map((entry) => entry.dose!),
     ...unknowns.map((entry) => entry.concentration!),
-  ].filter((value) => value > 0)
+  ].filter((value) => (logX ? value > 0 : value >= 0))
 
   const standardColor = 'var(--series-a)'
   const fitColor = 'var(--series-b)'
@@ -231,7 +239,9 @@ export function buildCurveFitChart(
   })
 
   return preview({
-    xLabel: t('data.analysisPanel.curveDoseAxis'),
+    xLabel: logX
+      ? t('data.analysisPanel.curveDoseAxis')
+      : t('data.analysisPanel.curveDoseAxisLinear'),
     yLabel: t('data.analysisPanel.curveResponseAxis'),
     specSeries: [
       { identifier: 'standards', label: standardsLabel, color: standardColor },
@@ -252,7 +262,7 @@ export function buildCurveFitChart(
         label: standardsLabel,
         color: standardColor,
         points: standards.map((entry) => ({
-          x: Math.log10(entry.dose!),
+          x: xOf(entry.dose!),
           y: entry.response,
           yError: null,
           label: entry.label ?? standardsLabel,
@@ -265,7 +275,7 @@ export function buildCurveFitChart(
               label: unknownsLabel,
               color: unknownColor,
               points: unknowns.map((entry) => ({
-                x: Math.log10(entry.concentration!),
+                x: xOf(entry.concentration!),
                 y: entry.response,
                 yError: null,
                 label: entry.label ?? unknownsLabel,
@@ -282,7 +292,7 @@ export function buildCurveFitChart(
           min: Math.min(...doses),
           max: Math.max(...doses),
         }).map((point) => ({
-          x: Math.log10(point.x),
+          x: xOf(point.x),
           y: point.y,
           yError: null,
           label: fitLabel,

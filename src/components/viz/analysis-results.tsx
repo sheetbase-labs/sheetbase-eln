@@ -409,13 +409,20 @@ function RegressionResultTables({ result }: { result: RegressionResult }) {
   )
 }
 
-const CURVE_PARAMETER_LABEL = {
-  A: t('data.analysisPanel.curveParamA'),
-  B: t('data.analysisPanel.curveParamB'),
-  C: t('data.analysisPanel.curveParamC'),
-  D: t('data.analysisPanel.curveParamD'),
-  G: t('data.analysisPanel.curveParamG'),
-}
+const CURVE_PARAMETER_LABELS = new Map(
+  Object.entries({
+    Vmax: t('data.analysisPanel.curveParamVmax'),
+    Km: t('data.analysisPanel.curveParamKm'),
+    y0: t('data.analysisPanel.curveParamY0'),
+    plateau: t('data.analysisPanel.curveParamPlateau'),
+    k: t('data.analysisPanel.curveParamK'),
+    A: t('data.analysisPanel.curveParamA'),
+    B: t('data.analysisPanel.curveParamB'),
+    C: t('data.analysisPanel.curveParamC'),
+    D: t('data.analysisPanel.curveParamD'),
+    G: t('data.analysisPanel.curveParamG'),
+  }),
+)
 
 const READ_BACK_LABEL: Record<CurveReadBack['status'], string> = {
   in_range: t('data.analysisPanel.readBackInRange'),
@@ -498,7 +505,8 @@ function CurveFitCard({
           {
             id: 'term',
             header: t('data.analysisPanel.term'),
-            value: (parameter) => CURVE_PARAMETER_LABEL[parameter.name],
+            value: (parameter) =>
+              CURVE_PARAMETER_LABELS.get(parameter.name) ?? parameter.name,
             text: true,
             strong: true,
           },

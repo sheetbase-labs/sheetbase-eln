@@ -2442,6 +2442,10 @@ export const data = {
     ariaCurveModel: 'Curve model',
     curve4pl: '4PL',
     curve5pl: '5PL',
+    curveMichaelisMenten: 'Michaelis–Menten',
+    curveExpDecay: 'Exponential decay',
+    curveExpGrowth: 'Exponential growth',
+    curveDoseAxisLinear: 'x',
     curveLabel: 'Name each row (optional)',
     ariaCurveLabel: 'Row name column',
     curveGroup: 'One curve per (optional)',
@@ -2466,6 +2470,11 @@ export const data = {
     curveParamC: 'Inflection (C)',
     curveParamD: 'Response at infinite dose (D)',
     curveParamG: 'Asymmetry (G)',
+    curveParamVmax: 'Maximum response (Vmax)',
+    curveParamKm: 'Half-saturation (Km)',
+    curveParamY0: 'Response at x = 0 (y0)',
+    curveParamPlateau: 'Plateau',
+    curveParamK: 'Rate constant (k)',
     curveReadBack: 'Standards and unknowns read back through the curve',
     curveRow: 'Row',
     curveKind: 'Kind',
@@ -3753,6 +3762,33 @@ export const data = {
       'Ordinary least squares fit of the outcome on the predictor basis of degree {degree}, evaluated in the transformed space when a transform is set: per-term estimates with standard errors, 95% confidence intervals and two-sided p-values, plus an overall F test. Assumes independent observations, normally distributed residuals with constant variance, and a correctly specified mean function.',
     fourParameterLogisticFit: 'Four-parameter logistic curve (4PL)',
     fiveParameterLogisticFit: 'Five-parameter logistic curve (5PL)',
+    curveFit: {
+      michaelis_menten: 'Michaelis–Menten curve',
+      exp_decay: 'Exponential decay curve',
+      exp_growth: 'Exponential growth curve',
+    },
+    curveStatement: {
+      michaelis_menten:
+        'Least-squares fit of the Michaelis–Menten equation, y = Vmax·x / (Km + x), to the points by Levenberg–Marquardt, with a 95% confidence interval on Vmax, Km and the fit. Km is the x at which the response is half of Vmax. Every point and every unknown is read back through the curve. Assumes independent points, roughly constant variance, and a response that saturates.',
+      exp_decay:
+        'Least-squares fit of a one-phase exponential decay, y = plateau + (y0 − plateau)·e^(−k·x), to the points by Levenberg–Marquardt, with a 95% confidence interval on y0, plateau, k and the half-life (ln 2 / k). Every point and every unknown is read back through the curve. Assumes independent points and roughly constant variance.',
+      exp_growth:
+        'Least-squares fit of exponential growth, y = y0·e^(k·x), to the points by Levenberg–Marquardt, with a 95% confidence interval on y0, k and the doubling time (ln 2 / k). Every point and every unknown is read back through the curve. Assumes independent points, roughly constant variance, and growth that is still unbounded over the range measured.',
+    },
+    curveName: {
+      '4pl': '4PL',
+      '5pl': '5PL',
+      michaelis_menten: 'Michaelis–Menten',
+      exp_decay: 'exponential decay',
+      exp_growth: 'exponential growth',
+    },
+    curveKey: {
+      ec50: 'EC50',
+      ic50: 'IC50',
+      km: 'Km',
+      half_life: 'Half-life',
+      doubling_time: 'Doubling time',
+    },
     logisticCurveStatement:
       'Least-squares fit of a {model} logistic curve to the standards (the rows that have a dose) by Levenberg–Marquardt, with a 95% confidence interval on every parameter and on the half-way dose (EC50, or IC50 when the response falls). Every standard and every unknown is read back through the curve. Assumes independent points, roughly constant variance, and a response that levels off at both ends.',
     curveConverged: 'The curve fit settled',
@@ -3766,7 +3802,7 @@ export const data = {
     curveUncertaintyRemedy: 'Add more dilutions or replicates.',
     curveMidpointInside: '{ecLabel} lies within the standards',
     curveMidpointDetail:
-      'The half-way dose is {ec50}; the standards run from {min} to {max}.',
+      'The value is {ec50}; the standards run from {min} to {max}.',
     curveMidpointRemedy:
       'Extend the standards past the half-way dose before trusting this value.',
     curvePlateaus: 'Both ends of the curve are backed by data',

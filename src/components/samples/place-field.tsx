@@ -13,6 +13,7 @@ import {
 import { t } from '#/copy'
 import { describePlace } from '#/lib/storage-positions'
 import type { PlaceChoice } from '#/lib/storage-positions'
+import { Card } from '#/components/ui/card'
 
 export function PlaceField({
   value,
@@ -33,8 +34,10 @@ export function PlaceField({
 
   return (
     <div className="flex items-center gap-2">
-      <div
-        className="min-h-[30px] min-w-0 flex-1 truncate rounded-md border border-border bg-surface-muted px-2 py-[5px] text-body"
+      <Card
+        tone="muted"
+        padding="none"
+        className="min-h-[30px] flex-1 truncate px-2 py-[5px] text-body"
         title={label || undefined}
       >
         {label || (
@@ -42,7 +45,7 @@ export function PlaceField({
             {t('library.samples.placeField.none')}
           </span>
         )}
-      </div>
+      </Card>
       <Button size="sm" onClick={() => setOpen(true)}>
         {label
           ? t('library.samples.placeField.change')

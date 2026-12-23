@@ -2,7 +2,13 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { DescriptionList, Inspector } from '#/components/ui/layout'
+import {
+  DescriptionList,
+  Inspector,
+  InspectorHeader,
+  InspectorBody,
+  InspectorSection,
+} from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { fetchLineageGraph, lineageDataClient } from '#/lib/lineage-data'
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -80,51 +86,48 @@ export function SampleInspector({ sample }: { sample: SampleRecord }) {
   const holdUntil = dayLabel(sample.holdUntil)
 
   return (
-    <Inspector
-      aria-label={t('library.samples.sampleInspector.sample')}
-      className="gap-0 p-0"
-    >
-      <div className="flex flex-col gap-1 border-b border-border px-4 pb-3 pt-3.5">
-        <span className="mono text-fg-muted">{sample.identifier}</span>
-        <Link
-          to="/samples/$sampleId"
-          params={{ sampleId: sample.id }}
-          className="font-heading text-doc font-semibold text-fg underline-offset-2 hover:underline"
+    <Inspector aria-label={t('library.samples.sampleInspector.sample')} flush>
+      <InspectorHeader
+        identifier={sample.identifier}
+        title={sample.title}
+        titleRender={
+          <Link to="/samples/$sampleId" params={{ sampleId: sample.id }} />
+        }
+        status={
+          <>
+            <Status tone={status.tone}>{status.label}</Status>
+            {sample.quantity != null ? (
+              <span className="text-fg-muted">
+                {' · '}
+                {t('library.samples.sampleInspector.left', {
+                  sample: quantityLabel(sample),
+                })}
+              </span>
+            ) : null}
+          </>
+        }
+        actions={
+          <>
+            <Button
+              size="sm"
+              nativeButton={false}
+              render={
+                <Link
+                  to="/samples/$sampleId"
+                  params={{ sampleId: sample.id }}
+                  search={{ withdraw: true }}
+                />
+              }
+            >
+              {t('library.samples.sampleInspector.withdraw')}
+            </Button>
+          </>
+        }
+      />
+      <InspectorBody>
+        <InspectorSection
+          title={t('library.samples.sampleInspector.keyProperties')}
         >
-          {sample.title}
-        </Link>
-        <div className="text-label">
-          <Status tone={status.tone}>{status.label}</Status>
-          {sample.quantity != null ? (
-            <span className="text-fg-muted">
-              {' · '}
-              {t('library.samples.sampleInspector.left', {
-                sample: quantityLabel(sample),
-              })}
-            </span>
-          ) : null}
-        </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            nativeButton={false}
-            render={
-              <Link
-                to="/samples/$sampleId"
-                params={{ sampleId: sample.id }}
-                search={{ withdraw: true }}
-              />
-            }
-          >
-            {t('library.samples.sampleInspector.withdraw')}
-          </Button>
-        </div>
-      </div>
-      <div className="flex flex-col gap-4 px-4 py-3.5">
-        <section>
-          <h2 className="mb-1.5 font-sans text-label font-semibold">
-            {t('library.samples.sampleInspector.keyProperties')}
-          </h2>
           <DescriptionList
             hideEmpty
             labelWidth={88}
@@ -152,11 +155,10 @@ export function SampleInspector({ sample }: { sample: SampleRecord }) {
               ],
             ]}
           />
-        </section>
-        <section>
-          <h2 className="mb-1.5 font-sans text-label font-semibold">
-            {t('library.samples.sampleInspector.derivedSamples')}
-          </h2>
+        </InspectorSection>
+        <InspectorSection
+          title={t('library.samples.sampleInspector.derivedSamples')}
+        >
           <p className="text-label text-fg-muted">
             {lineage.isLoading
               ? t('library.samples.sampleInspector.readingLineage')
@@ -178,12 +180,9 @@ export function SampleInspector({ sample }: { sample: SampleRecord }) {
               </>
             ) : null}
           </p>
-        </section>
+        </InspectorSection>
         {citations.data?.length ? (
-          <section>
-            <h2 className="mb-1.5 font-sans text-label font-semibold">
-              {t('library.samples.sampleInspector.usedIn')}
-            </h2>
+          <InspectorSection title={t('library.samples.sampleInspector.usedIn')}>
             <ul className="flex flex-col gap-1">
               {citations.data.map((experiment) => (
                 <li key={experiment.id} className="text-label">
@@ -199,9 +198,9 @@ export function SampleInspector({ sample }: { sample: SampleRecord }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </InspectorSection>
         ) : null}
-      </div>
+      </InspectorBody>
     </Inspector>
   )
 }

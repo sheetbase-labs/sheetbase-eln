@@ -21,6 +21,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { samplePath } from '#/lib/navigation'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/samples/$sampleId/measurements')({
   component: MeasurementsTab,
@@ -165,9 +166,9 @@ function MeasurementsTab() {
       <div className="flex min-w-0 flex-col gap-[26px] px-4 pb-[22px] md:px-8">
         {rows.length ? (
           <>
-            <h2 className="text-section">
+            <SectionHeading>
               {t('library.samples.measurements.qcTitle')}
-            </h2>
+            </SectionHeading>
             <TableBox>
               <RegistryGrid
                 label={t('library.samples.measurements.qcTitle')}
@@ -182,9 +183,9 @@ function MeasurementsTab() {
 
         {plateRows.length ? (
           <>
-            <h2 className="text-section">
+            <SectionHeading>
               {t('features.plateRuns.sampleResults.title')}
-            </h2>
+            </SectionHeading>
             <p className="m-0 -mt-4 text-label text-fg-muted">
               {t('features.plateRuns.sampleResults.hint')}
             </p>

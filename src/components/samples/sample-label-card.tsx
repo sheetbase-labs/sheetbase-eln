@@ -68,7 +68,7 @@ function LabelCode({
   if (isBarcode)
     return (
       <span
-        className="flex items-center justify-center border border-dashed border-border-strong text-[9px] leading-3 text-fg-muted"
+        className="flex items-center justify-center border border-dashed border-border-strong text-micro leading-3 text-fg-muted"
         role="status"
         style={{ height: barsPx }}
       >
@@ -102,7 +102,7 @@ function LabelCode({
 
   return (
     <span
-      className="flex shrink-0 items-center justify-center border border-dashed border-border-strong text-[9px] leading-3 text-fg-muted"
+      className="flex shrink-0 items-center justify-center border border-dashed border-border-strong text-micro leading-3 text-fg-muted"
       role="status"
       style={{ width: codePx, height: codePx }}
       title={fromPlugin.code.problem}
@@ -167,7 +167,7 @@ function LabelCardView({
     <div
       className={cn(
         'mono min-w-0',
-        sized ? 'text-[10px] leading-[13px]' : 'text-[11px] leading-4',
+        sized ? 'text-micro leading-[13px]' : 'text-caption leading-4',
       )}
     >
       {lines.map((line) => (

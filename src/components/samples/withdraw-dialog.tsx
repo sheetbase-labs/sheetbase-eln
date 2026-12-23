@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -23,6 +22,7 @@ import { formatQuantityAmount, parseQuantityInput } from './quantity-input'
 import { useQuantityEntry, useSampleBalances } from './quantity-hooks'
 import type { ExperimentOption } from './quantity-hooks'
 import { QuantityFields } from './quantity-fields'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const KEYPAD_KEYS = [
   '1',
@@ -68,7 +68,7 @@ export function QuantityKeypad({
             key={key}
             type="button"
             size="lg"
-            className="text-[18px]"
+            className="text-section"
             onClick={() => onKey(key)}
           >
             {key}
@@ -352,13 +352,11 @@ export function ReserveDialog({
             />
           </Field>
 
-          <label className="flex items-center gap-2 text-label">
-            <Checkbox
-              checked={planned}
-              onCheckedChange={(value) => setPlanned(Boolean(value))}
-            />
-            {t('library.samples.withdrawDialog.plannedUseNotYetRun')}
-          </label>
+          <ChoiceCheckbox
+            title={t('library.samples.withdrawDialog.plannedUseNotYetRun')}
+            checked={planned}
+            onCheckedChange={(value) => setPlanned(Boolean(value))}
+          />
 
           <Field label={t('library.samples.withdrawDialog.notesOptional')}>
             <Input

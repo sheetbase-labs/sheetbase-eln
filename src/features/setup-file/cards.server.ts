@@ -29,6 +29,7 @@ const exportSchema = z.strictObject({
   sections: z
     .array(
       z.enum([
+        'termLists',
         'sheetLayouts',
         'recordTypes',
         'workflows',
@@ -44,7 +45,7 @@ export function labSetupReadDefs(): ProviderToolDef[] {
   return [
     toolDef(
       LAB_SETUP_EXPORT_TOOL,
-      'Say what the lab has set up that can travel as a setup file: how many sheet layouts, record types, workflows, templates and pipelines, with their names. The file itself is downloaded from Settings, Setup file. Use it when the person asks what they could copy to another lab or keep as a backup of their setup.',
+      'Say what the lab has set up that can travel as a setup file: how many term lists, sheet layouts, record types, workflows, templates and pipelines, with their names. The file itself is downloaded from Settings, Setup file. Use it when the person asks what they could copy to another lab or keep as a backup of their setup.',
       exportSchema,
     ),
     toolDef(
@@ -65,7 +66,7 @@ export function labSetupProposalDefs(): ProviderToolDef[] {
   return [
     toolDef(
       LAB_SETUP_IMPORT_TOOL,
-      `Propose importing a lab setup file the person attached: record types with their fields, sheet layouts, workflows, notebook templates and pipelines. It creates what the lab lacks and leaves everything that differs alone; nothing is deleted or overwritten. Preview the file first with sheetbase.setup.preview. A record type may arrive as a draft that needs approval. ${NOTE}`,
+      `Propose importing a lab setup file the person attached: shared term lists, record types with their fields, sheet layouts, workflows, notebook templates and pipelines. It creates what the lab lacks and leaves everything that differs alone; nothing is deleted or overwritten. Preview the file first with sheetbase.setup.preview. A record type may arrive as a draft that needs approval. ${NOTE}`,
       proposeLabSetupImportSchema,
     ),
   ]

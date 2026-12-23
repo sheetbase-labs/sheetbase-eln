@@ -17,22 +17,22 @@ const WHO =
   'Needs the right to edit record types and sheets (owners and admins). A token acts as the person it belongs to.'
 
 const FORMAT =
-  'The document is `{ "format": "sheetbase-setup", "formatVersion": 1, "contents": { "sheetLayouts", "recordTypes", "workflows", "templates", "pipelines" } }`. Every item is named by its `key`, never a database id. See the setup file format page for the shape of each item.'
+  'The document is `{ "format": "sheetbase-setup", "formatVersion": 1, "contents": { "termLists", "sheetLayouts", "recordTypes", "workflows", "templates", "pipelines" } }`. Every item is named by its `key`, never a database id. See the setup file format page for the shape of each item.'
 
 export const LAB_SETUP_OPERATIONS = defineOperations([
   {
     name: 'export_lab_setup',
     label: 'Export the lab setup',
     summary:
-      'Export record types, sheet layouts, workflows, templates and pipelines as one file',
-    description: `Returns what the lab built on top of Sheetbase as one setup document: sheet layouts, record types with their fields, rules and link rules, record workflows, notebook templates and pipelines. It never includes lab data, people, secrets or connections. Save it as JSON to import into another workspace or install, or to keep a copy of the setup. ${FORMAT} ${WHO} Changes nothing.`,
+      'Export term lists, record types, sheet layouts, workflows, templates and pipelines as one file',
+    description: `Returns what the lab built on top of Sheetbase as one setup document: shared term lists, sheet layouts, record types with their fields, rules and link rules, record workflows, notebook templates and pipelines. It never includes lab data, people, secrets or connections. Save it as JSON to import into another workspace or install, or to keep a copy of the setup. ${FORMAT} ${WHO} Changes nothing.`,
     kind: 'read',
     scope: 'schema:read',
     inputs: [
       note(
         'p_sections',
         'text[]',
-        'Only these sections: `sheetLayouts`, `recordTypes`, `workflows`, `templates`, `pipelines`. Leave out for all of them.',
+        'Only these sections: `termLists`, `sheetLayouts`, `recordTypes`, `workflows`, `templates`, `pipelines`. Leave out for all of them.',
         false,
         true,
       ),

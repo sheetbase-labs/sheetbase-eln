@@ -53,6 +53,27 @@ const countIn = (workspaceId: string, sql: string) =>
 test('a lab’s setup is exported, imported into an empty workspace, and importing it again changes nothing', async ({
   page,
 }) => {
+  // The lab shares one term list, with a term linked to a public ontology.
+  await withAdminDb(async (db) => {
+    const workspace = '00000000-0000-4000-8000-000000000300'
+
+    await db.query(
+      `insert into api.term_lists (workspace_id, key, label) values ($1, 'journey-species', 'Journey species')
+         on conflict (workspace_id, key) do nothing`,
+      [workspace],
+    )
+    await db.query(
+      `insert into api.term_list_terms (term_list_id, workspace_id, key, label, ontology, short_form, iri, ontology_label)
+         select l.id, l.workspace_id, t.key, t.label, t.ontology, t.sf, t.iri, t.ol
+           from api.term_lists l,
+                (values ('mouse', 'Mouse', 'ncbitaxon', '10090', 'http://purl.obolibrary.org/obo/NCBITaxon_10090', 'Mus musculus'),
+                        ('rat', 'Rat', null, null, null, null)) as t(key, label, ontology, sf, iri, ol)
+          where l.workspace_id = $1 and l.key = 'journey-species'
+         on conflict (term_list_id, key) do nothing`,
+      [workspace],
+    )
+  })
+
   // Export from the lab with the design data.
   await signIn(page)
   await open(page, '/settings/lab/setup-file')
@@ -76,6 +97,9 @@ test('a lab’s setup is exported, imported into an empty workspace, and importi
   expect(setup.contents.recordTypes.length).toBeGreaterThan(5)
   expect(setup.contents.templates.length).toBeGreaterThan(0)
   expect(setup.contents.sheetLayouts.length).toBeGreaterThan(0)
+  expect(setup.contents.termLists.map((list) => list.key)).toContain(
+    'journey-species',
+  )
 
   // Named by key, never by a database id; no people.
   const text = JSON.stringify(setup)
@@ -134,6 +158,14 @@ test('a lab’s setup is exported, imported into an empty workspace, and importi
   expect(templates).toBe(setup.contents.templates.length)
   expect(models).toBeGreaterThan(5)
   expect(pipelines).toBeGreaterThan(0)
+
+  const terms = await countIn(
+    target,
+    `select count(*) n from api.term_list_terms t join api.term_lists l on l.id = t.term_list_id
+      where l.workspace_id = $1 and l.key = 'journey-species' and t.lifecycle = 'active'`,
+  )
+
+  expect(terms).toBe(2)
 
   const cellBank = await withAdminDb((db) =>
     db.query<{ n: string }>(

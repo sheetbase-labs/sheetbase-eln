@@ -8,7 +8,7 @@
 -- type of a field and never overwrites silently: the preview names every
 -- difference and the admin chooses per item what to take.
 --
--- The format is written down in docs/api/lab-setup-api.md (format
+-- The format is written down in docs/api/setup-file-api.md (format
 -- `sheetbase-setup`, formatVersion 1). Plugins that bring their own setup read
 -- and apply the same document through the same two functions.
 
@@ -52,7 +52,7 @@ REVOKE ALL ON FUNCTION internal.lab_setup_drop_nulls(jsonb) FROM PUBLIC;
 -- of a record type version (or a row of record_field_definitions with its
 -- options under `options`).
 CREATE FUNCTION internal.lab_setup_field(p_field jsonb) RETURNS jsonb
-    LANGUAGE sql IMMUTABLE
+    LANGUAGE sql STABLE
     SET search_path TO ''
     AS $$
   SELECT internal.lab_setup_drop_nulls(jsonb_build_object(
@@ -70,12 +70,17 @@ CREATE FUNCTION internal.lab_setup_field(p_field jsonb) RETURNS jsonb
     'showInList', coalesce((p_field->>'show_in_list')::boolean, false),
     'askOnCreate', coalesce((p_field->>'ask_on_create')::boolean, true),
     'relationship', nullif(p_field->'relationship', 'null'::jsonb),
-    'options', (
+    -- A field that uses a lab-wide term list names it by key; it carries no
+    -- choices of its own.
+    'termList', (SELECT tl.key FROM api.term_lists tl
+                  WHERE p_field->'category_source'->>'kind' = 'vocabulary'
+                    AND tl.id::text = p_field->'category_source'->>'vocabularyId'),
+    'options', CASE WHEN p_field->'category_source'->>'kind' = 'vocabulary' THEN NULL ELSE (
       SELECT jsonb_agg(jsonb_build_object('key', o->>'key', 'label', o->>'label')
                        ORDER BY coalesce((o->>'displayOrder')::integer, 0), o->>'key')
         FROM jsonb_array_elements(coalesce(p_field->'options', '[]'::jsonb)) o
        WHERE coalesce(o->>'lifecycle', 'active') = 'active'
-    )
+    ) END
   ))
 $$;
 --> statement-breakpoint
@@ -102,6 +107,21 @@ BEGIN
                      WHERE sv.definition_id = d.id AND sv.lifecycle = 'published'
                      ORDER BY sv.version DESC LIMIT 1) v ON true
      WHERE d.workspace_id = p_workspace_id AND d.lifecycle = 'active';
+
+  ELSIF p_section = 'termLists' THEN
+    SELECT coalesce(jsonb_agg(internal.lab_setup_drop_nulls(jsonb_build_object(
+             'key', l.key, 'label', l.label, 'description', l.description,
+             'terms', (SELECT coalesce(jsonb_agg(internal.lab_setup_drop_nulls(jsonb_build_object(
+                         'key', t.key, 'label', t.label, 'description', t.description,
+                         'ontology', CASE WHEN t.ontology IS NULL THEN NULL
+                           ELSE internal.lab_setup_drop_nulls(jsonb_build_object(
+                             'source', t.ontology, 'id', t.short_form, 'uri', t.iri, 'label', t.ontology_label)) END))
+                         ORDER BY t.display_order, t.key), '[]'::jsonb)
+                         FROM api.term_list_terms t WHERE t.term_list_id = l.id AND t.lifecycle = 'active')))
+             ORDER BY l.key), '[]'::jsonb)
+      INTO v_items
+      FROM api.term_lists l
+     WHERE l.workspace_id = p_workspace_id AND l.lifecycle = 'active';
 
   ELSIF p_section = 'recordTypes' THEN
     WITH RECURSIVE tree AS (
@@ -228,7 +248,7 @@ CREATE FUNCTION api.export_lab_setup(p_sections text[] DEFAULT NULL) RETURNS jso
     AS $$
 DECLARE
   v_ws uuid := api.current_workspace_id();
-  v_all text[] := ARRAY['sheetLayouts', 'recordTypes', 'workflows', 'templates', 'pipelines'];
+  v_all text[] := ARRAY['termLists', 'sheetLayouts', 'recordTypes', 'workflows', 'templates', 'pipelines'];
   v_section text;
   v_contents jsonb := '{}'::jsonb;
 BEGIN
@@ -266,7 +286,7 @@ CREATE FUNCTION internal.lab_setup_label(p_item jsonb) RETURNS text
     LANGUAGE sql IMMUTABLE
     SET search_path TO ''
     AS $$
-  SELECT coalesce(p_item->>'name', p_item->>'key')
+  SELECT coalesce(p_item->>'name', p_item->>'label', p_item->>'key')
 $$;
 --> statement-breakpoint
 ALTER FUNCTION internal.lab_setup_label(jsonb) OWNER TO migrator;
@@ -386,7 +406,7 @@ CREATE FUNCTION internal.lab_setup_plan(p_workspace_id uuid, p_setup jsonb) RETU
     SET search_path TO ''
     AS $$
 DECLARE
-  v_sections text[] := ARRAY['sheetLayouts', 'recordTypes', 'workflows', 'templates', 'pipelines'];
+  v_sections text[] := ARRAY['termLists', 'sheetLayouts', 'recordTypes', 'workflows', 'templates', 'pipelines'];
   v_section text;
   v_item jsonb;
   v_mine jsonb;
@@ -430,6 +450,23 @@ BEGIN
           ELSE
             v_choices := '["add", "update", "skip"]'::jsonb;
           END IF;
+        ELSIF v_section = 'termLists' THEN
+          -- Only terms the lab lacks are ever added; names already in use stay.
+          SELECT coalesce(jsonb_agg(jsonb_build_object('path', 'terms.' || (t->>'key'),
+                   'mine', mt->>'label', 'theirs', t->>'label',
+                   'effect', CASE WHEN mt IS NULL THEN 'add' ELSE 'keep' END)), '[]'::jsonb)
+            INTO v_changes
+            FROM jsonb_array_elements(coalesce(v_item->'terms', '[]'::jsonb)) t
+            LEFT JOIN LATERAL (SELECT m2 AS mt FROM jsonb_array_elements(coalesce(v_mine->'terms', '[]'::jsonb)) m2
+                                WHERE m2->>'key' = t->>'key') x ON true
+           WHERE x.mt IS NULL OR x.mt IS DISTINCT FROM t;
+          IF jsonb_array_length(v_changes) = 0 THEN
+            v_action := 'same';
+          ELSIF EXISTS (SELECT 1 FROM jsonb_array_elements(v_changes) c WHERE c->>'effect' = 'add') THEN
+            v_choices := '["add", "skip"]'::jsonb;
+          ELSE
+            v_choices := '["skip"]'::jsonb;
+          END IF;
         ELSIF v_section = 'workflows' THEN
           v_changes := jsonb_build_array(jsonb_build_object('path', 'workflow',
             'mine', v_mine - 'key', 'theirs', v_item - 'key', 'effect', 'replace'));
@@ -468,6 +505,18 @@ BEGIN
                 v_action := 'blocked'; v_note := 'The parent record type ' || (v_item->>'parent') || ' is in neither the file nor this lab.';
               END IF;
             END IF;
+          END IF;
+        END IF;
+        IF v_section = 'recordTypes' AND v_action IN ('create', 'conflict') THEN
+          SELECT f->>'termList' INTO v_layout
+            FROM jsonb_array_elements(coalesce(v_item->'fields', '[]'::jsonb)) f
+           WHERE f->>'termList' IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM api.term_lists tl WHERE tl.workspace_id = p_workspace_id AND tl.key = f->>'termList')
+             AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_setup->'contents'->'termLists', '[]'::jsonb)) l
+                              WHERE l->>'key' = f->>'termList')
+           LIMIT 1;
+          IF v_layout IS NOT NULL THEN
+            v_action := 'blocked'; v_note := 'The term list ' || v_layout || ' is in neither the file nor this lab.';
           END IF;
         ELSIF v_section = 'templates' THEN
           FOR v_layout IN
@@ -593,8 +642,13 @@ CREATE FUNCTION internal.lab_setup_definition_fields(p_fields jsonb, p_start int
       'show_in_list', coalesce((f->>'showInList')::boolean, false),
       'ask_on_create', coalesce((f->>'askOnCreate')::boolean, true),
       'relationship', f->'relationship',
-      'category_source', CASE WHEN jsonb_array_length(coalesce(f->'options', '[]'::jsonb)) > 0
-                              THEN '{"kind": "embedded"}'::jsonb ELSE NULL END,
+      'category_source', CASE
+        WHEN f->>'termList' IS NOT NULL THEN (
+          SELECT jsonb_build_object('kind', 'vocabulary', 'vocabularyId', tl.id)
+            FROM api.term_lists tl
+           WHERE tl.workspace_id = api.current_workspace_id() AND tl.key = f->>'termList')
+        WHEN jsonb_array_length(coalesce(f->'options', '[]'::jsonb)) > 0
+          THEN '{"kind": "embedded"}'::jsonb ELSE NULL END,
       'display_order', p_start + ord::integer,
       'lifecycle', 'active',
       'source', 'By hand',
@@ -669,6 +723,13 @@ BEGIN
         PERFORM api.update_model_field(v_field_row.id, jsonb_build_object(
           'section', v_field->'section', 'showInList', coalesce((v_field->>'showInList')::boolean, false),
           'askOnCreate', coalesce((v_field->>'askOnCreate')::boolean, true)));
+        IF v_field->>'termList' IS NOT NULL THEN
+          UPDATE api.record_field_definitions d
+             SET category_source = (SELECT jsonb_build_object('kind', 'vocabulary', 'vocabularyId', tl.id)
+                                      FROM api.term_lists tl
+                                     WHERE tl.workspace_id = p_workspace_id AND tl.key = v_field->>'termList')
+           WHERE d.id = v_field_row.id;
+        END IF;
         v_added := v_added + 1;
       ELSIF p_mode = 'update' THEN
         PERFORM api.update_model_field(v_field_row.id, jsonb_build_object(
@@ -851,8 +912,25 @@ DECLARE
   v_config jsonb;
   v_workflow jsonb;
   v_result text;
+  v_list api.term_lists;
+  v_term jsonb;
+  v_added integer := 0;
 BEGIN
-  IF p_section = 'sheetLayouts' THEN
+  IF p_section = 'termLists' THEN
+    IF p_action = 'create' THEN
+      v_list := api.create_term_list(v_key, p_item->>'label', p_item->>'description');
+    ELSE
+      SELECT * INTO v_list FROM api.term_lists l WHERE l.workspace_id = p_workspace_id AND l.key = v_key;
+    END IF;
+    FOR v_term IN SELECT t FROM jsonb_array_elements(coalesce(p_item->'terms', '[]'::jsonb)) t LOOP
+      CONTINUE WHEN EXISTS (SELECT 1 FROM api.term_list_terms x WHERE x.term_list_id = v_list.id AND x.key = v_term->>'key');
+      PERFORM api.add_term(v_list.id, v_term->>'key', v_term->>'label', v_term->>'description',
+        v_term->'ontology'->>'source', v_term->'ontology'->>'id', v_term->'ontology'->>'uri', v_term->'ontology'->>'label');
+      v_added := v_added + 1;
+    END LOOP;
+    RETURN CASE WHEN p_action = 'create' THEN 'created' ELSE v_added || ' term(s) added' END;
+
+  ELSIF p_section = 'sheetLayouts' THEN
     IF p_action = 'create' THEN
       v_definition := api.create_sheet_definition(p_workspace_id, v_key, p_item->>'name', p_item->>'description', p_item->'configuration');
       v_sv := jsonb_populate_record(NULL::api.sheet_definition_versions, v_definition->'version');
@@ -949,7 +1027,7 @@ BEGIN
   v_plan := internal.lab_setup_plan(v_ws, p_setup);
 
   -- Sections in dependency order.
-  FOREACH v_section IN ARRAY ARRAY['sheetLayouts', 'recordTypes', 'workflows', 'templates', 'pipelines'] LOOP
+  FOREACH v_section IN ARRAY ARRAY['termLists', 'sheetLayouts', 'recordTypes', 'workflows', 'templates', 'pipelines'] LOOP
     FOR v_entry IN SELECT e FROM jsonb_array_elements(v_plan) e WHERE e->>'section' = v_section LOOP
       SELECT i INTO v_item FROM jsonb_array_elements(p_setup->'contents'->v_section) i WHERE i->>'key' = v_entry->>'key';
       v_decision := coalesce(p_decisions->>(v_section || '/' || (v_entry->>'key')),

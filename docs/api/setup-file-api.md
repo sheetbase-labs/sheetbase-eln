@@ -13,11 +13,11 @@ the type of a field, and never overwrites without the admin choosing it.
 Everything here needs the right to edit record types and sheets (owners and
 admins). A token acts as the person it belongs to.
 
-| Operation                 | Scope          | Does                                                  |
-| ------------------------- | -------------- | ----------------------------------------------------- |
-| `export_lab_setup`        | `schema:read`  | Returns the setup document. Changes nothing.          |
-| `preview_lab_setup_import` | `schema:read` | Compares a document with this workspace. Changes nothing. |
-| `apply_lab_setup_import`  | `schema:write` | Imports a document, as far as the decisions allow.    |
+| Operation                  | Scope          | Does                                                      |
+| -------------------------- | -------------- | --------------------------------------------------------- |
+| `export_lab_setup`         | `schema:read`  | Returns the setup document. Changes nothing.              |
+| `preview_lab_setup_import` | `schema:read`  | Compares a document with this workspace. Changes nothing. |
+| `apply_lab_setup_import`   | `schema:write` | Imports a document, as far as the decisions allow.        |
 
 Settings, Setup file does the same for a person: Export downloads the file,
 Import reads one, shows the preview and imports on a button. The assistant
@@ -63,13 +63,14 @@ The format is named `sheetbase-setup` and versioned with an integer,
 
 ### Sections
 
-| Section        | Item                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| `sheetLayouts` | `key`, `name`, `description`, `configuration` (the newest published version).                                |
+| Section        | Item                                                                                                                                                                       |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `termLists`    | `key`, `label`, `description`, `terms`: `{ key, label, description, ontology?: { source, id, uri, label } }`. Archived lists and retired terms are left out.               |
+| `sheetLayouts` | `key`, `name`, `description`, `configuration` (the newest published version).                                                                                              |
 | `recordTypes`  | `key`, `name`, `prefix`, `description`, `parent`, `registry`, `fields`, `rules`, `links`. A built-in kind that has extra fields is `{ "key", "builtIn": true, "fields" }`. |
-| `workflows`    | `key` (a record kind, or `_default` for the workspace default), `statuses`, `needsReview`, `needsSignature`, `reasonWhenBackwards`, `requiredFields`, `movedBy`. |
-| `templates`    | `key`, `name`, `description`, `configuration`. A sheet placement names its layout: `"layout": "<sheetLayouts key>"`. |
-| `pipelines`    | `key`, `name`, `description`, `configuration`. The people to ask and the notification subscription of a step are left out. |
+| `workflows`    | `key` (a record kind, or `_default` for the workspace default), `statuses`, `needsReview`, `needsSignature`, `reasonWhenBackwards`, `requiredFields`, `movedBy`.           |
+| `templates`    | `key`, `name`, `description`, `configuration`. A sheet placement names its layout: `"layout": "<sheetLayouts key>"`.                                                       |
+| `pipelines`    | `key`, `name`, `description`, `configuration`. The people to ask and the notification subscription of a step are left out.                                                 |
 
 A record type's field is `name`, `label`, `type` (`text`, `integer`, `decimal`,
 `boolean`, `date`, `timestamp`, `category` or `reference`), `required`,
@@ -80,26 +81,27 @@ A record type's field is `name`, `label`, `type` (`text`, `integer`, `decimal`,
 key), `min`, `max` and `label`; `registry` is `keyFields`, `sequenceField` and
 `lotKind`.
 
-### Reserved: term lists
+### Term lists
 
-Lab-wide term lists are reserved for the `termLists` section: items
-`{ key, label, description, terms: [{ key, label, ontology?: { source, id, uri } }] }`.
-A field that uses one says `"termList": "<key>"` in place of `options`.
-A term list is applied by key: a new key creates the list, an existing key adds
-missing terms and never renames or removes one.
+A field that uses a shared list says `"termList": "<key>"` in place of
+`options`. A list is applied by key: a new key creates the list with its terms;
+an existing key only gains the terms the lab lacks. Existing term names, links
+to public terms and the lab's own extra terms are never changed or removed
+(they show as `keep` in the preview). Lists come first in the file's order, so
+fields that name one find it.
 
 ## Preview
 
 `preview_lab_setup_import` returns `{ ok, problem, items, counts }`. Each item
 is `{ section, key, label, action, changes, choices, note }`.
 
-| `action`   | Means                                                                                      | `choices`                          |
-| ---------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
-| `create`   | The workspace has no item with this key.                                                   | `create`, `skip`                   |
-| `same`     | Already identical.                                                                         | none                               |
-| `conflict` | The workspace has it and it differs; `changes` lists how.                                  | see below                          |
-| `pending`  | The record type is here as a draft, waiting to be published.                               | `skip`                             |
-| `blocked`  | It can't be added here; `note` says why (a built-in key, a prefix in use, a missing parent or layout). | `skip`                  |
+| `action`   | Means                                                                                                  | `choices`        |
+| ---------- | ------------------------------------------------------------------------------------------------------ | ---------------- |
+| `create`   | The workspace has no item with this key.                                                               | `create`, `skip` |
+| `same`     | Already identical.                                                                                     | none             |
+| `conflict` | The workspace has it and it differs; `changes` lists how.                                              | see below        |
+| `pending`  | The record type is here as a draft, waiting to be published.                                           | `skip`           |
+| `blocked`  | It can't be added here; `note` says why (a built-in key, a prefix in use, a missing parent or layout). | `skip`           |
 
 Each change is `{ path, mine, theirs, effect }`. The `effect` of taking the
 file is `add` (new; nothing is replaced), `update` (a label, description or

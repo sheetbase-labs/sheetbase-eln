@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { expect, userEvent, within } from 'storybook/test'
 
+import { ProjectChoicesSettings } from '#/components/settings/project-choices-settings'
 import { SettingsGeneral } from '#/components/settings/settings-general'
 import { workspaceGeneralQueryKey } from '#/lib/workspace-general'
 import type { WorkspaceGeneral } from '#/lib/workspace-general'
@@ -136,4 +137,25 @@ export const SampleDataLoaded: Story = {
     ]),
   ],
   render: () => <SettingsGeneral workspaceId={WORKSPACE_ID} />,
+}
+
+export const ProjectChoices: Story = {
+  render: () => (
+    <ProjectChoicesSettings
+      choices={{ modalities: [], stages: ['Plan', 'Run', 'Report'] }}
+      disabled={false}
+      onChange={() => undefined}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    // A list the lab has not set shows the defaults; one it has shows its own.
+    await expect(canvas.getByRole('textbox', { name: 'Stage' })).toHaveValue(
+      'Plan\nRun\nReport',
+    )
+    await expect(canvas.getByRole('textbox', { name: 'Modality' })).toHaveValue(
+      expect.stringContaining('Small molecule'),
+    )
+  },
 }

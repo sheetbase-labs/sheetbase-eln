@@ -448,7 +448,7 @@ they are recorded here rather than as skips: `datasets/dataset-detail-tabs.ts`,
 `models/model-version-impact.ts`, `pipelines/pipelines-data.ts`,
 `pipelines/agents/agents-data.ts`, `projects/project-access.ts` (read by the
 Projects screen's stories, but a hook), `projects/project-data.ts`,
-`projects/project-lists.ts`, `projects/options.ts`, `projects/types.ts`,
+`projects/project-lists.ts`, `projects/types.ts`,
 `samples/sample-history.ts`, `samples/sample-state.ts`,
 `samples/samples-data.ts`, `schedule/schedule-data.ts`,
 `search/result-text.ts`, `settings/settings-nav.ts`,

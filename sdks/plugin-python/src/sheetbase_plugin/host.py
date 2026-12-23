@@ -59,7 +59,7 @@ class _Finder(importlib.abc.MetaPathFinder):
 def install(files):
     """Make the plugin's modules importable. Safe to call again with new files."""
     sys.meta_path[:] = [f for f in sys.meta_path if not isinstance(f, _Finder)]
-    for name in [n for n, m in sys.modules.items() if getattr(m, "__plugin__", False)]:
+    for name in [n for n, m in list(sys.modules.items()) if getattr(m, "__plugin__", False)]:
         del sys.modules[name]
     sys.meta_path.insert(0, _Finder(files))
 

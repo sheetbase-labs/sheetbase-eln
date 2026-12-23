@@ -10,6 +10,9 @@ across the workspace, not kept in one person's browser.
 | Set a value      | `sheetbase.plugin_store.set`    | `client.rpc.set_plugin_store_value(...)`    | `lab:write` |
 | Remove a value   | `sheetbase.plugin_store.delete` | `client.rpc.delete_plugin_store_value(...)` | `lab:write` |
 
+The two actions are `set_plugin_store_value` and `delete_plugin_store_value`; the
+table is `plugin_store`.
+
 In the assistant a read is an answer and each write is a confirm card showing the
 value before and after. The actions are also on `POST /api/db/rpc/<action>`, in
 pipelines as actions, and the table `plugin_store` is readable on the table API.

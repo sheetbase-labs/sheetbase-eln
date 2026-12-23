@@ -443,6 +443,23 @@ function DatasetMoreItems({
     <>
       {exportable ? (
         <>
+          {/* On a phone the header has no room for a fourth button. */}
+          <DropdownMenuLinkItem
+            icon="chart"
+            className="md:hidden"
+            render={
+              <Link
+                to="/analysis/new"
+                search={{
+                  mode: 'analyse',
+                  dataset: dataset.uuid,
+                  returnTo: `/datasets/${dataset.uuid}`,
+                }}
+              />
+            }
+          >
+            {t('data.datasetPage.statistics')}
+          </DropdownMenuLinkItem>
           <DropdownMenuLinkItem
             icon="download"
             render={
@@ -553,6 +570,7 @@ function DatasetActions({
             {t('data.datasetPage.openSheet')}
           </Button>
           <Button
+            className="max-md:hidden"
             nativeButton={false}
             render={
               <Link

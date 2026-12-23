@@ -284,3 +284,139 @@ test.describe('lab setup time zone', () => {
     await expect(dialog.getByLabel('Time zone')).toHaveValue('Europe/Paris')
   })
 })
+
+test('NEW-04 a new lab picks starter templates and project choices in setup, then starts its first experiment', async ({
+  page,
+}) => {
+  const founder = await createUser('Newcomer Nova')
+  const workspaceId = await createWorkspace(founder, 'Nova Labs', {
+    setUp: false,
+  })
+  await signInAs(page, founder)
+  await open(page, '/')
+
+  // The first screen's signature step does not send an unregulated lab to
+  // wait for another administrator.
+  await expect(page.getByText('Get set up').first()).toBeAttached()
+  await expect(
+    page.getByText(
+      'You confirm your own identity, then set a signing password.',
+    ),
+  ).toBeVisible()
+  await expect(page.getByText(/Another owner or administrator/)).toHaveCount(0)
+
+  await expect(
+    page.locator('a', { hasText: 'Browse templates' }),
+  ).toHaveAttribute('href', /\/templates/)
+
+  // 2. Setup lists the starter templates, none ticked; the lab picks two.
+  const dialog = page.getByRole('dialog', { name: /set up your lab/i })
+  const openSetup = page.getByRole('button', { name: 'Set up your lab' })
+  await expect(dialog.or(openSetup)).toBeVisible()
+
+  if (!(await dialog.isVisible())) await openSetup.click()
+
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Starter templates')).toBeVisible()
+  await expect(
+    dialog.getByRole('checkbox', { name: /General experiment/ }),
+  ).not.toBeChecked()
+  await dialog.getByRole('checkbox', { name: /General experiment/ }).check()
+  await dialog.getByRole('checkbox', { name: /Cell culture passage/ }).check()
+  // The fixture's .test address is not a domain people can join by.
+  await dialog.getByRole('checkbox', { name: /colleagues with a/i }).uncheck()
+  await dialog.getByRole('button', { name: 'Finish setup' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // 3. Both templates exist, published and ready to use; nothing else was added.
+  await expect
+    .poll(async () => {
+      const stored = await withAdminDb((db) =>
+        db.query<{ key: string; lifecycle: string }>(
+          `select t.key, v.lifecycle
+             from api.notebook_templates t
+             join api.notebook_template_versions v on v.template_id = t.id
+            where t.workspace_id = $1 order by t.key`,
+          [workspaceId],
+        ),
+      )
+
+      return stored.rows
+    })
+    .toEqual([
+      { key: 'starter_cell_culture', lifecycle: 'published' },
+      { key: 'starter_general_experiment', lifecycle: 'published' },
+    ])
+
+  // 4. The templates exist where people look for them.
+  await open(page, '/templates')
+  await expect(page.getByText('General experiment').first()).toBeVisible()
+  await expect(page.getByText('Cell culture passage').first()).toBeVisible()
+
+  // 5. The lab changes its project choices in General settings; they save as
+  // typed and the new project form offers them.
+  await open(page, '/settings/workspace')
+  const stages = page.getByRole('textbox', { name: 'Stage' })
+  await expect(stages).toContainText('Discovery')
+  await stages.fill('Plan\nRun\nReport')
+  await expect
+    .poll(async () => {
+      const stored = await withAdminDb((db) =>
+        db.query<{ project_choices: { stages?: string[] } }>(
+          `select project_choices from api.workspace_settings where workspace_id = $1`,
+          [workspaceId],
+        ),
+      )
+
+      return stored.rows[0]?.project_choices.stages
+    })
+    .toEqual(['Plan', 'Run', 'Report'])
+
+  await open(page, '/projects?new=true')
+  await waitForHydration(page)
+  const projectName = uniqueName('Nova project')
+  await page.getByRole('textbox', { name: /^name/i }).first().fill(projectName)
+  const stageSelect = page.getByRole('dialog').getByLabel('Stage')
+  await expect(stageSelect.locator('option')).toHaveText([
+    '—',
+    'Plan',
+    'Run',
+    'Report',
+  ])
+  await stageSelect.selectOption('Run')
+  await page.getByRole('button', { name: /^create project/i }).click()
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}/)
+
+  const project = await withAdminDb((db) =>
+    db.query<{ stage: string }>(
+      `select stage from api.projects where workspace_id = $1 and title = $2`,
+      [workspaceId, projectName],
+    ),
+  )
+
+  expect(project.rows[0]?.stage).toBe('Run')
+
+  // 6. The first experiment starts from a starter template and has its sections.
+  await open(page, '/templates')
+  await page.getByText('General experiment').first().click()
+  await page.getByRole('button', { name: 'Use template' }).first().click()
+  const starting = page.getByRole('dialog')
+  await starting.getByRole('button', { name: /^start/i }).click()
+  await expect(page).toHaveURL(/\/experiments\/[0-9a-f-]{36}\/notebook/, {
+    timeout: 30_000,
+  })
+  const experimentId = new URL(page.url()).pathname.split('/')[2] ?? ''
+
+  const blocks = await withAdminDb((db) =>
+    db.query<{ count: string }>(
+      `select count(*) from api.blocks where record_id = $1`,
+      [experimentId],
+    ),
+  )
+
+  expect(Number(blocks.rows[0]?.count)).toBeGreaterThanOrEqual(6)
+  await waitForHydration(page)
+  await expect(page.getByText('Objective').first()).toBeVisible({
+    timeout: 30_000,
+  })
+})

@@ -178,7 +178,7 @@ function HeaderActions({
           ? // Three or more buttons squeeze the title to a couple of letters, so
             // on a phone they drop to a line of their own under it.
             'max-md:flex-nowrap max-md:items-center max-md:[&:has(>:nth-child(3))]:col-span-2 max-md:[&:has(>:nth-child(3))]:col-start-1 max-md:[&:has(>:nth-child(3))]:row-start-2'
-          : 'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-0 max-md:[&>[data-variant=primary]]:flex-1',
+          : 'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-fit max-md:[&>[data-variant=primary]]:flex-[1_0_auto]',
       )}
     >
       {children}

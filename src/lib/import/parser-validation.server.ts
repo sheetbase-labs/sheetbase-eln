@@ -281,7 +281,8 @@ export async function handleParserValidation(
         ? null
         : await parseImportBytes(bytes, { fileName: file.filename })
 
-    const text = file.format === 'xlsx' || file.format === 'parquet'
+    const text =
+      file.format === 'xlsx' || file.format === 'parquet'
         ? null
         : new TextDecoder().decode(bytes)
 

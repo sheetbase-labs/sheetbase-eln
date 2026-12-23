@@ -109,10 +109,7 @@ export const connectorImportResultSchema = z.object({
 export type ConnectorImportResult = z.infer<typeof connectorImportResultSchema>
 
 export interface EnterpriseConnectorAdapter<
-  TSource =
-    | S3ConnectorConfig
-    | PostgresConnectorConfig
-    | TrinoConnectorConfig,
+  TSource = S3ConnectorConfig | PostgresConnectorConfig | TrinoConnectorConfig,
 > {
   readonly id: string
 

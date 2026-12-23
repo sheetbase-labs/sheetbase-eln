@@ -82,7 +82,8 @@ export function configFormValues(
     const raw = config[field.name]
 
     if (field.kind === 'boolean')
-      values[field.name] = raw === undefined ? Boolean(field.defaultOn) : Boolean(raw)
+      values[field.name] =
+        field.name in config ? Boolean(raw) : Boolean(field.defaultOn)
     else if (field.kind === 'select')
       values[field.name] = z.string().catch('disable').parse(raw)
     else

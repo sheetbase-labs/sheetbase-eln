@@ -36,7 +36,7 @@ function parquetFile(
       arrow.makeData({
         type: new arrow.Struct(fields),
         length: columns[0]?.values.length ?? 0,
-        children: children.map((vector) => vector.data[0]!),
+        children: children.map((vector) => vector.data[0]),
       }),
     ),
   )
@@ -89,7 +89,11 @@ describe('Parquet import', () => {
         metadata: { unit: 'mg' },
       },
       { name: 'Count', type: new arrow.Int64(), values: [1n, 2n, 3n] },
-      { name: 'Species', type: new arrow.Utf8(), values: ['Mouse', 'Rat', 'Cat'] },
+      {
+        name: 'Species',
+        type: new arrow.Utf8(),
+        values: ['Mouse', 'Rat', 'Cat'],
+      },
       {
         name: 'Taken',
         type: new arrow.DateMillisecond(),
@@ -98,14 +102,20 @@ describe('Parquet import', () => {
       { name: 'Ok', type: new arrow.Bool(), values: [true, false, true] },
     ])
 
-    const preview = await parseImportBytes(bytes.buffer.slice(0) as ArrayBuffer, {
+    const preview = await parseImportBytes(new Uint8Array(bytes).buffer, {
       fileName: 'weights.parquet',
     })
 
-    const sheet = preview.sheets[0]!
+    const sheet = preview.sheets[0]
 
     expect(preview.format).toBe('parquet')
-    expect(sheet.headers).toEqual(['Mass (mg)', 'Count', 'Species', 'Taken', 'Ok'])
+    expect(sheet.headers).toEqual([
+      'Mass (mg)',
+      'Count',
+      'Species',
+      'Taken',
+      'Ok',
+    ])
     expect(sheet.rows).toHaveLength(3)
     expect(sheet.rows[0]).toMatchObject({
       'Mass (mg)': '1.5',
@@ -127,12 +137,11 @@ describe('Parquet import', () => {
       { name: 'Species', type: new arrow.Utf8(), values: ['Mouse', 'Cat'] },
     ])
 
-    const { sheets } = await parseImportBytes(
-      bytes.buffer.slice(0) as ArrayBuffer,
-      { fileName: 'x.parquet' },
-    )
+    const { sheets } = await parseImportBytes(new Uint8Array(bytes).buffer, {
+      fileName: 'x.parquet',
+    })
 
-    const sheet = sheets[0]!
+    const sheet = sheets[0]
 
     const mappings: ImportColumnMapping[] = [
       { source: 'Mass (mg)', kind: 'field', field: massField },
@@ -144,7 +153,9 @@ describe('Parquet import', () => {
     // 1500 mg is stored as 1.5 g; "Cat" is not in the list and is reported on its row.
     expect(mapped.rows[0]?.values['mass']).toBe('1500 mg')
     expect(
-      mapped.errors.some((error) => error.row === 2 && error.fieldId === 'species'),
+      mapped.errors.some(
+        (error) => error.row === 2 && error.fieldId === 'species',
+      ),
     ).toBe(true)
   })
 
@@ -158,13 +169,12 @@ describe('Parquet import', () => {
       },
     ])
 
-    const { sheets } = await parseImportBytes(
-      bytes.buffer.slice(0) as ArrayBuffer,
-      { fileName: 'x.parquet' },
-    )
+    const { sheets } = await parseImportBytes(new Uint8Array(bytes).buffer, {
+      fileName: 'x.parquet',
+    })
 
     const mapped = mapImportSheet(
-      sheets[0]!,
+      sheets[0],
       [{ source: 'Mass (mL)', kind: 'field', field: massField }],
       'v1',
     )
@@ -182,7 +192,9 @@ describe('Parquet import', () => {
   })
 
   it('keeps a unit already written in the name', () => {
-    expect(headerWithUnit('Mass (g)', new Map([['unit', 'mg']]))).toBe('Mass (g)')
+    expect(headerWithUnit('Mass (g)', new Map([['unit', 'mg']]))).toBe(
+      'Mass (g)',
+    )
     expect(headerWithUnit('Mass', new Map([['ucum', 'mg']]))).toBe('Mass (mg)')
   })
 })
@@ -201,15 +213,14 @@ describe('Parquet link columns', () => {
       { name: 'Sample', type: new arrow.Utf8(), values: ['SMP-1', 'smp-9'] },
     ])
 
-    const { sheets } = await parseImportBytes(
-      bytes.buffer.slice(0) as ArrayBuffer,
-      { fileName: 'x.parquet' },
-    )
+    const { sheets } = await parseImportBytes(new Uint8Array(bytes).buffer, {
+      fileName: 'x.parquet',
+    })
 
     const known = new Map([[linkIdentifierKey('SMP-1'), 'rec-1']])
 
     const mapped = mapImportSheet(
-      sheets[0]!,
+      sheets[0],
       [{ source: 'Sample', kind: 'field', field: sampleField }],
       'v1',
       () => 'row',

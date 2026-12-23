@@ -1,4 +1,5 @@
 import type * as arrowTypes from 'apache-arrow'
+import { z } from 'zod'
 
 import type { ImportPreview, ImportSheet } from '../import-parse'
 import { importHeaderUnit } from '../import-mapping'
@@ -24,7 +25,9 @@ export function isParquetBytes(bytes: Uint8Array): boolean {
  * The unit a lake column carries in its comment: "Mass | unit: mg (UCUM mg) | note",
  * or the one-line form "Unit: mg (UCUM mg)." that field meanings use.
  */
-export function unitFromComment(comment: string | null | undefined): string | null {
+export function unitFromComment(
+  comment: string | null | undefined,
+): string | null {
   if (!comment) return null
 
   const found =
@@ -74,45 +77,64 @@ export function headerWithUnit(
   return name
 }
 
-function text(value: unknown): string {
+/** What an Arrow vector hands back for one cell. */
+interface ArrowNested {
+  toString: () => string
+}
+
+type ArrowCell =
+  | string
+  | number
+  | bigint
+  | boolean
+  | Date
+  | Uint8Array
+  | ArrowNested
+  | null
+  | undefined
+
+function text(value: ArrowCell): string {
   if (value === null || value === undefined) return ''
 
-  if (typeof value === 'string') return value
+  const asString = z.string().safeParse(value)
 
-  if (typeof value === 'bigint') return value.toString()
+  if (asString.success) return asString.data
 
-  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : ''
+  const asBigint = z.bigint().safeParse(value)
 
-  if (typeof value === 'boolean') return value ? 'true' : 'false'
+  if (asBigint.success) return asBigint.data.toString()
+
+  const asNumber = z.number().safeParse(value)
+
+  if (asNumber.success)
+    return Number.isFinite(asNumber.data) ? String(asNumber.data) : ''
+
+  const asBoolean = z.boolean().safeParse(value)
+
+  if (asBoolean.success) return asBoolean.data ? 'true' : 'false'
 
   if (value instanceof Date) return value.toISOString()
 
   if (value instanceof Uint8Array) return ''
 
-  return JSON.stringify(value, (_key, inner: unknown) =>
-    typeof inner === 'bigint' ? inner.toString() : inner,
-  )
+  return value.toString()
 }
 
-function cell(arrow: Arrow, type: arrowTypes.DataType, value: unknown): string {
+function cell(
+  arrow: Arrow,
+  type: arrowTypes.DataType,
+  value: ArrowCell,
+): string {
   if (value === null || value === undefined) return ''
 
   if (arrow.DataType.isDate(type) || arrow.DataType.isTimestamp(type)) {
-    const instant = new Date(
-      typeof value === 'bigint' ? Number(value) : Number(value),
-    )
+    const instant = new Date(Number(value))
 
     if (Number.isNaN(instant.getTime())) return ''
 
     return arrow.DataType.isDate(type)
       ? instant.toISOString().slice(0, 10)
       : instant.toISOString()
-  }
-
-  if (arrow.DataType.isDecimal(type)) {
-    const decimal = value as { toString: () => string }
-
-    return decimal.toString()
   }
 
   return text(value)
@@ -175,7 +197,6 @@ export async function readParquetSheet(
     fields.forEach((field, c) => {
       const header = headers[c]
 
-      if (header === undefined) return
       row[header] = cell(arrow, field.type, vectors[c]?.get(i))
     })
     rows.push(row)

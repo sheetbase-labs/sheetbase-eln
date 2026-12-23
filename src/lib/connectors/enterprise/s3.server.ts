@@ -210,10 +210,10 @@ export const s3Adapter: EnterpriseConnectorAdapter<S3ConnectorConfig> = {
       context,
       source,
       selector,
-      isParquetKey(selector['key']) ? {} : { previewByteCap: 512 * 1024 },
+      isParquetKey(selectedKey(selector)) ? {} : { previewByteCap: 512 * 1024 },
     )
 
-    return parsePreviewBytes(download, selector['key'])
+    return parsePreviewBytes(download, selectedKey(selector))
   },
 
   async ingest(
@@ -451,8 +451,14 @@ async function downloadObject(
   }
 }
 
-function isParquetKey(key: unknown): boolean {
-  return typeof key === 'string' && /\.(parquet|pq)$/i.test(key)
+function selectedKey(
+  selector: Record<string, z.core.util.JSONType>,
+): string | undefined {
+  return z.string().optional().catch(undefined).parse(selector['key'])
+}
+
+function isParquetKey(key: string | undefined): boolean {
+  return key !== undefined && /\.(parquet|pq)$/i.test(key)
 }
 
 /** A Parquet object is read by its columns; anything else is delimited text. */
@@ -462,8 +468,10 @@ async function parseDownload(
 ): Promise<ParsedInstrumentPayload> {
   if (!isParquetKey(key)) return parseObjectText(download.text)
 
-  const { readParquetSheet } = await import('#/lib/import/parquet')
-  const { IMPORT_LIMITS } = await import('#/lib/import-parse')
+  const [{ readParquetSheet }, { IMPORT_LIMITS }] = await Promise.all([
+    import('#/lib/import/parquet'),
+    import('#/lib/import-parse'),
+  ])
 
   const read = await readParquetSheet(
     download.bytes,
@@ -471,7 +479,7 @@ async function parseDownload(
     (message) => new ConnectorExecutionError('row_limit_exceeded', message),
   )
 
-  const sheet = read.sheets[0]
+  const sheet = read.sheets.at(0)
 
   if (!sheet)
     throw new ConnectorExecutionError('no_rows', 'The file has no columns.')
@@ -484,7 +492,7 @@ async function parseDownload(
   }
 }
 
-export async function parsePreviewBytes(download: S3Download, key?: unknown) {
+export async function parsePreviewBytes(download: S3Download, key?: string) {
   const parsed = isParquetKey(key)
     ? await parseDownload(download, String(key))
     : parseObjectText(download.text)

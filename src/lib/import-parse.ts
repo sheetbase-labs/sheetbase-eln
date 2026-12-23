@@ -88,6 +88,7 @@ export async function parseImportBytes(
       (message) => new ImportParseError(message),
     )
   }
+
   const text = decodeText(bytes)
 
   return parseImportText(text, {

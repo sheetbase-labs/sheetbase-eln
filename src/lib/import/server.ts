@@ -20,7 +20,7 @@ import {
   linkIdentifiersToResolve,
   mapImportSheet,
 } from '#/lib/import-mapping'
-import { inferImportColumns } from '#/lib/import-infer'
+import { inferImportColumns, splitLimitColumns } from '#/lib/import-infer'
 import type {
   ImportColumnMapping,
   ImportTargetField,
@@ -379,11 +379,11 @@ export async function readAndParse(
   if (layout && file.format !== 'xlsx') {
     const read = readWithLayout(new TextDecoder().decode(bytes), layout)
 
-    const sheet: ImportSheet = {
+    const sheet: ImportSheet = splitLimitColumns({
       name: 'Sheet 1',
       headers: read.headers,
       rows: read.rows,
-    }
+    })
 
     return {
       sheet,
@@ -400,7 +400,9 @@ export async function readAndParse(
     format: sniffImportFormat(file.filename),
   })
 
-  const sheet = selectImportSheet(preview, sheetName ?? undefined)
+  const sheet = splitLimitColumns(
+    selectImportSheet(preview, sheetName ?? undefined),
+  )
 
   return { sheet, preview }
 }

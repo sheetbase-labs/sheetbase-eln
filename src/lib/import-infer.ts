@@ -1,4 +1,10 @@
+import {
+  limitColumnLabel,
+  parseCensored,
+  splitForColumns,
+} from './censored-value'
 import { parseWellPosition } from './well-person'
+import type { ImportSheet } from './import-parse'
 import { importHeaderUnit } from '#/lib/import-mapping'
 import { parseDuration, parseTimeOfDay } from '#/lib/time-duration'
 
@@ -142,4 +148,64 @@ export function inferImportColumns(
       keep: present.length > 0,
     }
   })
+}
+
+/**
+ * A column of numbers with some results at a limit ("<LOD", "<0.5") is a number
+ * column, not text. The number goes in the column and the sign goes in a text column
+ * beside it, named "<column> limit", so nothing is lost and nothing turns to text.
+ */
+export function splitLimitColumns(sheet: ImportSheet): ImportSheet {
+  const limited = sheet.headers.filter((header) => {
+    let numbers = 0
+    let limits = 0
+
+    for (const row of sheet.rows) {
+      const value = (row[header] ?? '').trim()
+
+      if (value === '') continue
+
+      if (parseCensored(value)) limits += 1
+      else if (INTEGER.test(value) || DECIMAL.test(value)) numbers += 1
+      else return false
+    }
+
+    return numbers > 0 && limits > 0
+  })
+
+  if (limited.length === 0) return sheet
+  const taken = new Set(sheet.headers)
+  const companions = new Map<string, string>()
+
+  for (const header of limited) {
+    let label = limitColumnLabel(header)
+
+    for (let n = 2; taken.has(label); n += 1)
+      label = `${limitColumnLabel(header)} ${n}`
+    taken.add(label)
+    companions.set(header, label)
+  }
+
+  const headers: string[] = []
+
+  for (const header of sheet.headers) {
+    headers.push(header)
+    const companion = companions.get(header)
+
+    if (companion) headers.push(companion)
+  }
+
+  const rows = sheet.rows.map((row) => {
+    const next = { ...row }
+
+    for (const [header, companion] of companions) {
+      const { value, qualifier } = splitForColumns((row[header] ?? '').trim())
+      next[header] = value
+      next[companion] = qualifier
+    }
+
+    return next
+  })
+
+  return { ...sheet, headers, rows }
 }

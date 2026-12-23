@@ -4,6 +4,7 @@ import {
   columnKeyFromName,
   columnNameFromHeader,
   inferImportColumns,
+  splitLimitColumns,
 } from './import-infer'
 
 const rows = [
@@ -92,5 +93,66 @@ describe('names and keys', () => {
   it('makes a key that starts with a letter', () => {
     expect(columnKeyFromName('1st pass', new Set())).toBe('c_1st_pass')
     expect(columnKeyFromName('Viability %', new Set())).toBe('viability')
+  })
+})
+
+describe('results at a limit', () => {
+  const sheet = {
+    name: 'Sheet 1',
+    headers: ['Sample', 'Titre (ng/mL)'],
+    rows: [
+      { Sample: 'alpha', 'Titre (ng/mL)': '12.5' },
+      { Sample: 'beta', 'Titre (ng/mL)': '<LOD' },
+      { Sample: 'gamma', 'Titre (ng/mL)': '< 0.5' },
+      { Sample: 'delta', 'Titre (ng/mL)': '' },
+    ],
+  }
+
+  it('keeps a number column a number and puts the sign beside it', () => {
+    const split = splitLimitColumns(sheet)
+
+    expect(split.headers).toEqual([
+      'Sample',
+      'Titre (ng/mL)',
+      'Titre (ng/mL) limit',
+    ])
+    expect(split.rows.map((row) => row['Titre (ng/mL)'])).toEqual([
+      '12.5',
+      '',
+      '0.5',
+      '',
+    ])
+    expect(split.rows.map((row) => row['Titre (ng/mL) limit'])).toEqual([
+      '',
+      '<LOD',
+      '<',
+      '',
+    ])
+
+    const columns = inferImportColumns(split.headers, split.rows)
+
+    expect(
+      columns.map((column) => [column.name, column.type, column.unit]),
+    ).toEqual([
+      ['Sample', 'text', null],
+      ['Titre', 'decimal', 'ng/mL'],
+      ['Titre (ng/mL) limit', 'text', null],
+    ])
+  })
+
+  it('leaves text columns and all-limit columns alone', () => {
+    const text = {
+      ...sheet,
+      rows: [...sheet.rows, { Sample: 'eps', 'Titre (ng/mL)': 'high' }],
+    }
+
+    expect(splitLimitColumns(text)).toBe(text)
+
+    const only = {
+      ...sheet,
+      rows: [{ Sample: 'alpha', 'Titre (ng/mL)': '<LOD' }],
+    }
+
+    expect(splitLimitColumns(only)).toBe(only)
   })
 })

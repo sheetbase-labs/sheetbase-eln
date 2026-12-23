@@ -1842,6 +1842,12 @@ export const notebook = {
     noDueDate: 'Project default',
     sheetNumber: 'Sheet {n}',
     sheetUnitsMissing: '{sheet}: {count} columns hold numbers with no unit',
+    calculationBlank: {
+      one: '{sheet}: "{label}" is blank in {count} row',
+      other: '{sheet}: "{label}" is blank in {count} rows',
+    },
+    calculationBlankDetail:
+      'Check the formula and the cells it reads, or the reviewer will see the gaps.',
     sheetUnitsDetail:
       '{columns}. Add the unit in the sheet now, or the reviewer will see it when they sign.',
     valueWarningDetail:
@@ -2367,6 +2373,7 @@ export const notebook = {
     hideSelectedColumnsLabel: 'Hide selected columns',
     promoteColumnLabel: 'Add to dataset…',
     renameColumnLabel: 'Rename column…',
+    columnTypeLabel: 'Type and unit…',
     insertRowLabel: 'Insert row',
     insertColumnLabel: 'Insert column',
     deleteLocalRowLabel: 'Delete local row',
@@ -2465,6 +2472,11 @@ export const notebook = {
     workingViewRestored: 'Working view restored.',
     workingViewResetTo: 'Working view reset to the layout.',
     chooseAnAvailableCalculation: 'Choose an available calculation quantity.',
+    typedFormulaAdded:
+      'Added "{label}" as a calculated column. A formula reads its own row.',
+    typedFormulaOtherRow:
+      'A formula in a cell reads its own row only. Use New calculation for the rest.',
+    typedFormulaUnknownColumn: 'That formula uses a column this sheet lacks.',
     writeBackSaved: 'Write-back saved.',
     writeBackSheetcellwriteerror: 'Write-back {sheetCellWriteError}.',
     theRecordCouldNot:
@@ -2728,6 +2740,25 @@ export const notebook = {
     exportedCountRowsWith:
       'Exported {count} rows with column and unit details.',
     exportFailed: 'Export failed.',
+  },
+  sheetColumnType: {
+    title: 'Column type and unit',
+    type: 'Type',
+    unit: 'Unit',
+    unitHint: 'Numbers in this column are in this unit.',
+    unitPlaceholder: 'mg/mL',
+    types: {
+      text: 'Text',
+      decimal: 'Number',
+      time: 'Time',
+      duration: 'Duration',
+      well: 'Well position',
+      person: 'Person',
+    },
+    notNumbers: {
+      one: '{count} value does not fit: {examples}. Fix it first.',
+      other: '{count} values do not fit: {examples}. Fix them first.',
+    },
   },
   sheetRenameColumn: {
     title: 'Rename column',

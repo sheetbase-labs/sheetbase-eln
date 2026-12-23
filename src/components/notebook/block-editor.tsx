@@ -2898,14 +2898,13 @@ function ChartBlockEditor(props: BlockEditorProps) {
         facetTotal={frozenFacets?.total}
       />
 
-      {readOnly ? null : (
-        <FitCurveMenu
-          spec={spec}
-          title={draft.title ?? ''}
-          sources={availableDatasets}
-          onInsertBelow={props.onInsertBelow}
-        />
-      )}
+      <FitCurveMenu
+        spec={spec}
+        title={draft.title ?? ''}
+        sources={availableDatasets}
+        readOnly={readOnly}
+        onInsertBelow={props.onInsertBelow}
+      />
 
       <ChartOptions
         readOnly={readOnly}

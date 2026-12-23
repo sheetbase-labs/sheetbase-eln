@@ -11,7 +11,6 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
-import type { CurveDefinition } from '#/lib/analysis-definition'
 import {
   analysisDefinitionQueryKeys,
   analysisDefinitionsDataClient,
@@ -20,6 +19,7 @@ import {
   definitionNameFrom,
 } from '#/lib/analysis-definitions-data'
 import type { CanonicalDatasetSource } from '#/lib/chart-data'
+import { curveFitDefinition } from '#/lib/curve-fit-definition'
 import { CURVE_MODELS } from '#/lib/curve-fit'
 import type { CurveModel } from '#/lib/curve-fit'
 import type { ChartSpec } from '#/lib/chart-spec'
@@ -33,27 +33,6 @@ const MODEL_LABEL: Record<CurveModel, () => string> = {
   exp_growth: () => t('data.analysisPanel.curveExpGrowth'),
 }
 
-/** The curve fit that reads the same x and y a chart plots, one per series. */
-export function curveFitDefinition(
-  spec: ChartSpec,
-  model: CurveModel,
-): CurveDefinition | null {
-  const { x, y, series } = spec.fields
-
-  if (!x || !y.fieldId) return null
-
-  return {
-    definitionVersion: 1,
-    kind: 'curve',
-    datasets: spec.datasets,
-    dose: { fieldId: x.fieldId },
-    response: { fieldId: y.fieldId },
-    model,
-    label: null,
-    group: series ? { fieldId: series.fieldId } : null,
-  }
-}
-
 /**
  * One click from a chart to a fitted curve: saves a curve analysis over the
  * chart's own columns and adds it below as an analysis block.
@@ -62,12 +41,14 @@ export function FitCurveMenu({
   spec,
   title,
   sources,
+  readOnly = false,
   onInsertBelow,
   save = createAnalysisDefinition,
 }: {
   spec: ChartSpec | null
   title: string
   sources: CanonicalDatasetSource[]
+  readOnly?: boolean
   onInsertBelow?: (type: string, payload?: NotebookBlock['payload']) => void
   /** Where the definition is stored; the app's own data client by default. */
   save?: typeof createAnalysisDefinition
@@ -119,7 +100,8 @@ export function FitCurveMenu({
     onError: () => toast(t('notebook.fitCurve.couldNot')),
   })
 
-  if (!onInsertBelow || !spec?.fields.x || !spec.fields.y.fieldId) return null
+  if (readOnly || !onInsertBelow || !spec?.fields.x || !spec.fields.y.fieldId)
+    return null
 
   return (
     <DropdownMenu>

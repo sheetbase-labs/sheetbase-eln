@@ -63,7 +63,7 @@ type KeyLabel = 'ec50' | 'ic50' | 'km' | 'half_life' | 'doubling_time'
 interface ModelSpec {
   names: string[]
 
-  logged: string[]
+  logged: Set<string>
 
   positiveX: boolean
   value: (p: CurveParameters, x: number) => number
@@ -80,7 +80,7 @@ function logistic(model: '4pl' | '5pl'): ModelSpec {
 
   return {
     names: five ? ['A', 'B', 'C', 'D', 'G'] : ['A', 'B', 'C', 'D'],
-    logged: five ? ['B', 'C', 'G'] : ['B', 'C'],
+    logged: new Set(five ? ['B', 'C', 'G'] : ['B', 'C']),
     positiveX: true,
     value: ({ A, B, C, D, G }, x) => {
       const ratio = (x / C) ** B
@@ -131,7 +131,7 @@ const SPECS: Record<CurveModel, ModelSpec> = {
   // y = Vmax·x / (Km + x)
   michaelis_menten: {
     names: ['Vmax', 'Km'],
-    logged: ['Km'],
+    logged: new Set(['Km']),
     positiveX: false,
     value: ({ Vmax, Km }, x) => (Vmax * x) / (Km + x),
     inverse: ({ Vmax, Km }, y) => {
@@ -161,7 +161,7 @@ const SPECS: Record<CurveModel, ModelSpec> = {
   // y = plateau + (y0 − plateau)·e^(−k·x)
   exp_decay: {
     names: ['y0', 'plateau', 'k'],
-    logged: ['k'],
+    logged: new Set(['k']),
     positiveX: false,
     value: ({ y0, plateau, k }, x) =>
       plateau + (y0 - plateau) * Math.exp(-k * x),
@@ -193,7 +193,7 @@ const SPECS: Record<CurveModel, ModelSpec> = {
   // y = y0·e^(k·x)
   exp_growth: {
     names: ['y0', 'k'],
-    logged: ['k'],
+    logged: new Set(['k']),
     positiveX: false,
     value: ({ y0, k }, x) => y0 * Math.exp(k * x),
     inverse: ({ y0, k }, y) => {
@@ -276,7 +276,7 @@ function paramsFromTheta(t: number[], model: CurveModel) {
   const params = Object.fromEntries(
     spec.names.map((name, i) => [
       name,
-      spec.logged.includes(name) ? Math.exp(t[i]) : t[i],
+      spec.logged.has(name) ? Math.exp(t[i]) : t[i],
     ]),
   )
 
@@ -554,7 +554,7 @@ export function fitCurve(
 
     if (seTheta === null) return { name, estimate, se: null, ci95: null }
 
-    if (!spec.logged.includes(name))
+    if (!spec.logged.has(name))
       return {
         name,
         estimate,

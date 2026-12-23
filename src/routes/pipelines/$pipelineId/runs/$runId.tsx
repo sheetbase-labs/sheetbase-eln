@@ -72,6 +72,8 @@ import {
   useRunPrompts,
   useWorkspaceMemberNames,
 } from '#/components/pipelines/pipelines-data'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/pipelines/$pipelineId/runs/$runId')({
   component: RunPage,
@@ -645,9 +647,9 @@ function RunBody({ record }: { record: LoadedRunRecord }) {
           id="run-log"
           className="flex flex-col gap-2 border-t border-border pt-4"
         >
-          <h2 className="m-0 font-sans text-label font-semibold">
+          <SectionHeading level="small">
             {t('data.pipelineRun.executionLog')}
-          </h2>
+          </SectionHeading>
           <Muted>
             {t('data.pipelineRun.recordedStagesDiagnosticsAttempt')}
           </Muted>
@@ -711,18 +713,18 @@ function RunFailure({
     <>
       {r.status === 'failed' && failureLine ? (
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-md border border-border bg-surface p-3">
-            <h3 className="m-0 font-sans text-label font-semibold">
+          <Card>
+            <SectionHeading as="h3" level="small">
               {t('data.pipelineRun.likelyCause')}
-            </h3>
+            </SectionHeading>
             <p className="m-0 mt-1 text-label text-fg-muted">{failureLine}</p>
-          </div>
-          <div className="rounded-md border border-border bg-surface p-3">
-            <h3 className="m-0 font-sans text-label font-semibold">
+          </Card>
+          <Card>
+            <SectionHeading as="h3" level="small">
               {t('data.pipelineRun.waysFix')}
-            </h3>
+            </SectionHeading>
             <p className="m-0 mt-1 text-label text-fg-muted">{guidance.hint}</p>
-          </div>
+          </Card>
         </div>
       ) : null}
 
@@ -747,10 +749,7 @@ function RunInspector({ record }: { record: LoadedRunRecord }) {
   const { r, prompt, nameOf, runInputs, outputs } = record
 
   return (
-    <Inspector
-      aria-label={t('data.pipelineRun.ariaRunDetails')}
-      className="w-[320px]"
-    >
+    <Inspector aria-label={t('data.pipelineRun.ariaRunDetails')}>
       {prompt ? (
         <InspectorSection title={t('data.pipelineRun.asked')}>
           {prompt.asked_user_ids.length ? (

@@ -28,6 +28,8 @@ import {
 } from '#/lib/pipelines/data'
 import type { PipelineConfig } from '#/lib/pipelines/config'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 type Phase =
   | { name: 'idle' }
@@ -157,10 +159,11 @@ export function RunAiFix({
   const before = fix ? statementOf(runConfig, fix.target) : null
 
   return (
-    <section
+    <Card
+      render={<section />}
       data-testid="run-ai-fix"
       aria-label={t('data.pipelineRunAiFix.heading')}
-      className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3"
+      className="flex flex-col gap-2"
     >
       <FixHeading fix={fix} />
 
@@ -222,7 +225,7 @@ export function RunAiFix({
           </Link>
         </div>
       ) : null}
-    </section>
+    </Card>
   )
 }
 
@@ -260,20 +263,20 @@ async function explainFailure(
 
 function FixHeading({ fix }: Pick<FailureExplanation, 'fix'>) {
   return (
-    <header className="flex items-start gap-2">
+    <div className="flex items-start gap-2">
       <span className="mt-0.5 text-fg-muted">
         <Icon name="spark" size={14} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="m-0 font-sans text-label font-semibold">
+        <SectionHeading as="h3" level="small">
           {fix
             ? t('data.pipelineRunAiFix.suggestionIn', {
                 step: fix.target,
               })
             : t('data.pipelineRunAiFix.heading')}
-        </h3>
+        </SectionHeading>
       </div>
-    </header>
+    </div>
   )
 }
 

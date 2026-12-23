@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { Select } from '#/components/ui/select'
@@ -19,6 +18,9 @@ import {
   pipelineJsonValueSchema,
 } from '#/lib/pipelines/types'
 import type { PipelineRunPromptWire } from '#/lib/pipelines/types'
+import { ChoiceCheckbox } from '#/components/ui/choice'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export type PromptFieldType = PipelineConfirmField['type']
 
@@ -253,10 +255,13 @@ function PromptFieldInput({
 
   if (field.type === 'boolean') {
     return (
-      <label className="flex items-center gap-2 text-label">
-        <Checkbox checked={value === true} onCheckedChange={onChange} />
-        {label}
-      </label>
+      <ChoiceCheckbox
+        title={field.label}
+        checked={value === true}
+        onCheckedChange={onChange}
+      >
+        {field.required ? t('data.runPrompt.required') : undefined}
+      </ChoiceCheckbox>
     )
   }
 
@@ -313,11 +318,12 @@ function AnsweredPrompt({
   nameOf: (userId: string) => string
 }) {
   return (
-    <section
+    <Card
+      render={<section />}
       aria-label={t('data.runPrompt.ariaAnsweredPrompt')}
-      className="flex flex-col gap-3 rounded-md border border-border bg-surface px-4 py-3"
+      className="flex flex-col gap-3 px-4"
     >
-      <h2 className="font-sans text-label font-semibold">{title}</h2>
+      <SectionHeading level="small">{title}</SectionHeading>
       <p className="m-0 text-body">
         <span className="font-medium text-fg">{answer.decision}</span>
         {answer.values.length ? (
@@ -339,7 +345,7 @@ function AnsweredPrompt({
         {prompt.answered_at ? ` on ${formatMoment(prompt.answered_at)}` : ''}{' '}
         {t('data.runPrompt.step', { stepId: prompt.step_id })}
       </p>
-    </section>
+    </Card>
   )
 }
 
@@ -385,11 +391,12 @@ export function RunPromptPanel({
   }
 
   return (
-    <section
+    <Card
+      render={<section />}
       aria-label={t('data.runPrompt.ariaWaitingPrompt')}
-      className="flex flex-col gap-3 rounded-md border border-border bg-surface px-4 py-3"
+      className="flex flex-col gap-3 px-4"
     >
-      <h2 className="font-sans text-label font-semibold">{title}</h2>
+      <SectionHeading level="small">{title}</SectionHeading>
       {schema.description ? (
         <p className="m-0 text-body text-fg-muted">{schema.description}</p>
       ) : null}
@@ -471,6 +478,6 @@ export function RunPromptPanel({
           </p>
         </div>
       )}
-    </section>
+    </Card>
   )
 }

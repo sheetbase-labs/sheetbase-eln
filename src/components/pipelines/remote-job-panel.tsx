@@ -9,6 +9,9 @@ import {
 } from '#/lib/pipelines/remote/client'
 import type { RunRemoteJob } from '#/lib/pipelines/remote/client'
 import { formatLimit } from '#/lib/pipelines/remote/settings'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { DescriptionList } from '#/components/ui/layout'
 
 const STATE_WORDS: Record<
   RunRemoteJob['state'],
@@ -52,57 +55,60 @@ export function RemoteJobPanel({ jobs }: { jobs: RunRemoteJob[] }) {
   const words = STATE_WORDS[job.state]
 
   return (
-    <section
-      className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3"
+    <Card
+      render={<section />}
+      className="flex flex-col gap-2"
       data-testid="remote-job-panel"
     >
       <div className="flex items-center gap-2">
-        <h2 className="m-0 text-section">
+        <SectionHeading>
           {t('features.pipelineRemote.runPanel.title')}
-        </h2>
+        </SectionHeading>
         <BoardStatus tone={words.tone}>{words.label}</BoardStatus>
       </div>
       <p className="m-0 text-label text-fg-muted">
         {t('features.pipelineRemote.runPanel.cancelNote')}
       </p>
-      <dl className="m-0 grid grid-cols-[120px_1fr] gap-x-3 gap-y-1 text-label">
-        <dt className="text-fg-muted">
-          {t('features.pipelineRemote.runPanel.queue')}
-        </dt>
-        <dd className="m-0 mono">
-          {job.queue} · {job.connection_key}
-        </dd>
-        {job.external_job_id ? (
-          <>
-            <dt className="text-fg-muted">
-              {t('features.pipelineRemote.runPanel.jobId')}
-            </dt>
-            <dd className="m-0 mono">{job.external_job_id}</dd>
-          </>
-        ) : null}
-        <dt className="text-fg-muted">
-          {t('features.pipelineRemote.runPanel.submitted')}
-        </dt>
-        <dd className="m-0">
-          {formatNotebookDateTime(job.submitted_at, { zone: false })}
-          {' · '}
-          {formatLimit(job.limit_minutes)}
-        </dd>
-        <dt className="text-fg-muted">
-          {t('features.pipelineRemote.runPanel.deadline')}
-        </dt>
-        <dd className="m-0">
-          {formatNotebookDateTime(job.deadline_at, { zone: false })}
-        </dd>
-        {job.result_rows !== null ? (
-          <>
-            <dt className="text-fg-muted">
-              {t('features.pipelineRemote.runPanel.rows')}
-            </dt>
-            <dd className="m-0 num">{job.result_rows}</dd>
-          </>
-        ) : null}
-      </dl>
-    </section>
+      <DescriptionList
+        labelWidth={120}
+        className="gap-y-1 [&_dd]:font-normal"
+        items={[
+          [
+            t('features.pipelineRemote.runPanel.queue'),
+            <span key="queue" className="mono">
+              {job.queue} · {job.connection_key}
+            </span>,
+          ],
+          ...(job.external_job_id
+            ? [
+                [
+                  t('features.pipelineRemote.runPanel.jobId'),
+                  <span key="job" className="mono">
+                    {job.external_job_id}
+                  </span>,
+                ] satisfies [React.ReactNode, React.ReactNode],
+              ]
+            : []),
+          [
+            t('features.pipelineRemote.runPanel.submitted'),
+            `${formatNotebookDateTime(job.submitted_at, { zone: false })} · ${formatLimit(job.limit_minutes)}`,
+          ],
+          [
+            t('features.pipelineRemote.runPanel.deadline'),
+            formatNotebookDateTime(job.deadline_at, { zone: false }),
+          ],
+          ...(job.result_rows !== null
+            ? [
+                [
+                  t('features.pipelineRemote.runPanel.rows'),
+                  <span key="rows" className="num">
+                    {job.result_rows}
+                  </span>,
+                ] satisfies [React.ReactNode, React.ReactNode],
+              ]
+            : []),
+        ]}
+      />
+    </Card>
   )
 }

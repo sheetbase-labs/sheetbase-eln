@@ -15,6 +15,7 @@ import type {
   PipelineRunDeliveryStatus,
   PipelineRunDeliveryWire,
 } from './pipelines-data'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const DELIVERY_STATUS: Record<
   PipelineRunDeliveryStatus,
@@ -161,9 +162,9 @@ export function RunDeliveriesPanel({
 
   return (
     <section>
-      <h2 className="mb-1.5 font-sans text-label font-semibold">
+      <SectionHeading level="small" className="mb-1.5">
         {t('data.runDeliveries.notifications')}
-      </h2>
+      </SectionHeading>
       {isLoading ? (
         <Muted>{t('data.runDeliveries.loadingDeliveries')}</Muted>
       ) : deliveries.length === 0 ? (

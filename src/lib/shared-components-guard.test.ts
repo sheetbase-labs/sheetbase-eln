@@ -1,214 +1,118 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+// SAFETY: plain JavaScript modules shared with the editor and commit hooks.
+import { scan } from '../../scripts/check-ui.mjs'
+import { INDEX, RULES, findings } from '../../scripts/lib/ui-rules.mjs'
+
 /**
- * Hand-rolled UI where a shared component exists fails CI unless the file is
- * listed in `shared-components-allowlist.json` with a reason a reviewer
- * accepted. The list can only shrink: a file that no longer offends must be
- * removed from it, and a new entry is a visible, reviewed change.
- *
- * Each rule carries a `pastCase`: real code that went wrong before. The rule
- * must flag it, which proves the check would have caught the mistake.
+ * Hand-rolled UI where a shared piece exists fails CI. The rules live in
+ * scripts/lib/ui-rules.mjs so the same check runs in the editor hook, the
+ * pre-commit hook and here. Each rule must flag the real code that slipped
+ * through before (`pastCases`), which proves it would have caught it.
  */
 
 const ROOT = process.cwd()
-const ALLOWLIST = join(ROOT, 'src/lib/shared-components-allowlist.json')
 
-const EXEMPT = ['src/components/ui/', 'src/components/reui/', 'src/stories/']
+type Counts = Partial<Record<string, Partial<Record<string, number>>>>
 
-type Rule = {
-  id: string
-  use: string
-  offends: (text: string) => boolean
-  pastCase: string
-}
+type Reasons = Partial<Record<string, Partial<Record<string, string>>>>
 
-const INPUT_OK =
-  /type=["'{]+(file|hidden|color|checkbox|radio|range|date|datetime-local|time)/
-
-function handRolledTextInput(text: string): boolean {
-  for (const match of text.matchAll(/<input\b/g)) {
-    const tag = text.slice(match.index, match.index + 600).split('/>')[0] ?? ''
-
-    if (!INPUT_OK.test(tag)) return true
-  }
-
-  return false
-}
-
-/** A raw <button> styled to look like a Button or Chip: border or fill, rounding and padding. */
-function looksLikeButton(text: string): boolean {
-  for (const match of text.matchAll(
-    /<button\b[^>]*?className=(?:"[^"]*"|\{[^}]*\})/g,
-  )) {
-    const classes = match[0]
-
-    if (
-      /rounded/.test(classes) &&
-      /\bp[xy]-/.test(classes) &&
-      /(border(?!-0)|bg-primary|bg-surface)/.test(classes) &&
-      !/bg-transparent/.test(classes)
-    )
-      return true
-  }
-
-  return false
-}
-
-const RULES: Rule[] = [
-  {
-    id: 'select',
-    use: 'Select or SearchableSelect',
-    offends: (text) => /<select[\s>]/.test(text),
-    pastCase: '<select className="rounded border" onChange={pick}>',
-  },
-  {
-    id: 'table',
-    use: 'Table (ui/table) or SheetGrid',
-    offends: (text) => /(?<!["'`])<table[\s>]/.test(text),
-    pastCase: '<table className="w-full text-sm"><thead>',
-  },
-  {
-    id: 'textarea',
-    use: 'Textarea (ui/textarea)',
-    offends: (text) => /<textarea[\s>]/.test(text),
-    pastCase:
-      '<textarea value={text} rows={5} className="w-full resize-y rounded-md border border-border bg-surface px-2 py-1.5">',
-  },
-  {
-    id: 'text-input',
-    use: 'Input (ui/input)',
-    offends: handRolledTextInput,
-    pastCase:
-      '<input value={summary} onChange={(e) => setSummary(e.target.value)} />',
-  },
-  {
-    id: 'choice-input',
-    use: 'Checkbox, RadioGroup or DateField',
-    offends: (text) =>
-      /<input[^>]*type=["'{]+(checkbox|radio|date|datetime-local|time|range)/.test(
-        text,
-      ),
-    pastCase: '<input type="date" value={day} />',
-  },
-  {
-    id: 'button',
-    use: 'Button, IconButton or Chip',
-    offends: looksLikeButton,
-    pastCase:
-      '<button type="button" className="cursor-pointer rounded-full border border-border bg-surface px-2.5 py-0.5 text-label">',
-  },
-  {
-    id: 'dialog',
-    use: 'Dialog or ConfirmDialog',
-    offends: (text) => /role="dialog"|<dialog[\s>]/.test(text),
-    pastCase: '<div role="dialog" aria-modal="true" className="fixed inset-0">',
-  },
-  {
-    id: 'menu',
-    use: 'DropdownMenu, Select or Command',
-    offends: (text) => /role="(menu|listbox)"/.test(text),
-    pastCase: '<ul role="listbox" className="absolute">',
-  },
-  {
-    id: 'tabs',
-    use: 'Tabs or OverflowTabs',
-    offends: (text) => /role="tablist"/.test(text),
-    pastCase: '<div role="tablist" className="flex gap-2">',
-  },
-  {
-    id: 'progress',
-    use: 'Progress',
-    offends: (text) => /role="progressbar"/.test(text),
-    pastCase: '<div role="progressbar" aria-valuenow={40}>',
-  },
-  {
-    id: 'browser-dialogs',
-    use: 'ConfirmDialog or toast',
-    offends: (text) => /\bwindow\.(alert|confirm|prompt)\(/.test(text),
-    pastCase: 'if (!window.confirm("Delete?")) return',
-  },
-  {
-    id: 'dates',
-    use: 'formatDate, formatDay or formatTime (lib/format-date)',
-    offends: (text) => /\.toLocale(Date|Time)String\(/.test(text),
-    pastCase: 'new Date(row.createdAt).toLocaleDateString()',
-  },
-]
+const readJson = <T>(path: string): T =>
+  // SAFETY: both lists are JSON of these shapes, checked entry by entry below.
+  (existsSync(join(ROOT, path))
+    ? JSON.parse(readFileSync(join(ROOT, path), 'utf8'))
+    : {}) as T
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry)
 
     if (statSync(path).isDirectory()) walk(path, out)
-    else if (entry.endsWith('.tsx') && !/\.(test|stories)\./.test(entry))
-      out.push(path)
+    else if (/\.(tsx|css)$/.test(entry)) out.push(relative(ROOT, path))
   }
 
   return out
 }
 
-const files = walk(join(ROOT, 'src'))
-  .map((file) => relative(ROOT, file))
-  .filter((file) => !EXEMPT.some((prefix) => file.startsWith(prefix)))
+const found: Partial<Record<string, Partial<Record<string, number[]>>>> = scan(
+  walk(join(ROOT, 'src')),
+)
 
-function offenders(rule: Rule): string[] {
-  return files.filter((file) =>
-    rule.offends(readFileSync(join(ROOT, file), 'utf8')),
-  )
-}
+const exceptions = readJson<Reasons>('src/lib/ui-exceptions.json')
+const baseline = readJson<Counts>('src/lib/ui-baseline.json')
 
-type Allowlist = Record<string, Record<string, string>>
-
-function readAllowlist(): Allowlist {
-  // SAFETY: the file is JSON of this shape, guarded by the stale-entry test.
-  return JSON.parse(readFileSync(ALLOWLIST, 'utf8')) as Allowlist
-}
-
-if (process.env.WRITE_SHARED_ALLOWLIST) {
-  const previous = readAllowlist()
-  const next: Allowlist = {}
-
-  for (const rule of RULES) {
-    next[rule.id] = {}
-
-    for (const file of offenders(rule))
-      next[rule.id][file] =
-        previous[rule.id]?.[file] ??
-        `Predates this rule. Move to ${rule.use}, or write the reason here.`
-  }
-
-  writeFileSync(ALLOWLIST, `${JSON.stringify(next, null, 2)}\n`)
-}
-
-describe.each(RULES)('shared components: $id', (rule) => {
-  const allowed = readAllowlist()[rule.id] ?? {}
-
-  it(`would have caught the past case (use ${rule.use})`, () => {
-    expect(rule.offends(rule.pastCase)).toBe(true)
+describe.each(RULES)('shared UI: $id', (rule) => {
+  it(`flags the code that slipped through before (use ${rule.use})`, () => {
+    for (const pastCase of rule.pastCases)
+      expect(findings(rule, pastCase).length, pastCase).toBeGreaterThan(0)
   })
 
-  it(`only the justified files hand-roll it; everything else uses ${rule.use}`, () => {
-    const unjustified = offenders(rule).filter((file) => !allowed[file])
+  it(`every other file uses ${rule.use}`, () => {
+    const unexcused = Object.entries(found[rule.id] ?? {})
+      .filter(
+        ([file, lines]) =>
+          !exceptions[rule.id]?.[file] &&
+          (lines ?? []).length > (baseline[rule.id]?.[file] ?? 0),
+      )
+      .map(([file, lines]) => `${file}:${(lines ?? []).join(',')}`)
 
     expect(
-      unjustified,
-      `Use ${rule.use}. If a shared component truly can't do this, add the file to src/lib/shared-components-allowlist.json under "${rule.id}" with the reason.`,
+      unexcused,
+      `Use ${rule.use}. docs/ui-components.md lists every shared piece. Only the person may add an exception.`,
     ).toEqual([])
   })
 
-  it('has no stale or unexplained allowlist entries', () => {
-    const live = new Set(offenders(rule))
+  it('has no stale exceptions, and each says why the shared piece cannot do it', () => {
+    const entries = Object.entries(exceptions[rule.id] ?? {})
 
-    const stale = Object.keys(allowed).filter((file) => !live.has(file))
-
-    expect(stale, 'No longer hand-rolls it: remove the entry.').toEqual([])
     expect(
-      Object.entries(allowed)
-        .filter(([, reason]) => reason.trim().length < 12)
-        .map(([file]) => file),
+      entries.filter(([file]) => !found[rule.id]?.[file]).map(([f]) => f),
+      'No longer hand-rolls it: remove the exception.',
+    ).toEqual([])
+    expect(
+      entries
+        .filter(([, reason]) => (reason ?? '').trim().length < 40)
+        .map(([f]) => f),
+      'Write why the shared piece cannot do this, in a sentence.',
+    ).toEqual([])
+  })
+
+  it('the waiting list only shrinks: fixed files leave it', () => {
+    const stale = Object.entries(baseline[rule.id] ?? {})
+      .filter(
+        ([file, count]) => (found[rule.id]?.[file]?.length ?? 0) < (count ?? 0),
+      )
+      .map(([file]) => file)
+
+    expect(
+      stale,
+      'Fixed, so run `node scripts/check-ui.mjs --shrink` to take it off src/lib/ui-baseline.json.',
+    ).toEqual([])
+  })
+})
+
+describe('shared UI index', () => {
+  it('names pieces that exist where it says', () => {
+    const missing = INDEX.filter(
+      ([, name, path]: string[]) =>
+        !new RegExp(`export (function|const) ${name}\\b`).test(
+          readFileSync(join(ROOT, path), 'utf8'),
+        ),
+    ).map(([, name, path]: string[]) => `${name} in ${path}`)
+
+    expect(missing).toEqual([])
+  })
+
+  it('every rule and every exception names a known rule', () => {
+    const ids = new Set(RULES.map((r: { id: string }) => r.id))
+
+    expect(
+      [...Object.keys(exceptions), ...Object.keys(baseline)].filter(
+        (id) => !ids.has(id),
+      ),
     ).toEqual([])
   })
 })

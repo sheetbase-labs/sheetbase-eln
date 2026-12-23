@@ -1,0 +1,41 @@
+{
+  "select": {
+    "src/components/dev-toolbar/dev-toolbar.tsx": "Development-only toolbar, never shown to lab users.",
+    "src/components/pipelines/simple/token.tsx": "An invisible native select laid over a sentence token so phones get the native picker; Select can't sit inside running text."
+  },
+  "table": {
+    "src/components/scheduler/instrument-timeline.tsx": "A booking timeline laid out by time slots, not rows of data; Table has no time axis."
+  },
+  "textarea": {
+    "src/components/assist/chat/prompt-box.tsx": "The chat composer: grows with the text and sends on Enter, which Textarea does not do. It is itself the shared composer.",
+    "src/components/comments/mention-textarea.tsx": "The shared comment field itself: wraps the textarea to anchor mention suggestions at the caret.",
+    "src/components/notebook/block-editor.tsx": "Notebook text edited in place inside the block; the form Textarea border and padding would break the document.",
+    "src/components/pipelines/python-editor.tsx": "Code editor: a transparent textarea laid over highlighted code, which Textarea can't be.",
+    "src/routes/records/$recordId/-notebook-page.tsx": "The notebook title, edited in place at heading size; a form Textarea would show a field box over the title."
+  },
+  "text-input": {
+    "src/components/notebook/block-editor.tsx": "Borderless fields edited in place inside a notebook block; the form Input border and height do not fit.",
+    "src/components/notebook/notebook-block.tsx": "Block title edited in place in the block header, sized to the text.",
+    "src/components/pipelines/simple/token.tsx": "A token input sized to its characters inside a sentence-style step.",
+    "src/components/record-picker/entity-picker.tsx": "The search box inside the shared record picker itself.",
+    "src/components/sheet/formula-reference-editor.tsx": "In-cell formula editor: must fill the grid cell exactly, so it cannot carry the Input box.",
+    "src/components/sheet/sheet-bench-entry.tsx": "Bench entry cell inside the grid: fills the cell box exactly.",
+    "src/components/sheet/typed-text-editor.tsx": "In-cell editor: must fill the grid cell exactly, so it cannot carry the Input box.",
+    "src/components/workspace/workspace-tabs.tsx": "Inline rename on a pane tab, sized to the tab label; Input would resize the tab."
+  },
+  "choice-input": {
+    "src/components/dev-toolbar/dev-toolbar.tsx": "Development-only toolbar, never shown to lab users."
+  },
+  "dialog": {
+    "src/components/workspace/peek-card.tsx": "A non-modal hover peek; Dialog is modal and traps focus, which would block reading the page under it."
+  },
+  "menu": {
+    "src/components/comments/mention-textarea.tsx": "Mention suggestions anchored to the caret; focus must stay in the textarea, which DropdownMenu moves.",
+    "src/components/notebook/slash-command-menu.tsx": "Slash menu anchored in the editor; the editor owns the keyboard, so DropdownMenu can't take focus.",
+    "src/components/samples/position-picker.tsx": "A box chooser with grid selection and filtering, not a menu of actions; no shared piece picks grid positions.",
+    "src/components/sheet/function-autocomplete.tsx": "Formula autocomplete anchored to the cell editor; focus must stay in the cell, which DropdownMenu moves."
+  },
+  "tabs": {
+    "src/components/workspace/workspace-tabs.tsx": "Draggable, closable pane tabs; Tabs can't be dragged or closed."
+  }
+}

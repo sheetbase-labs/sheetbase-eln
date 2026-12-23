@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   datasetCellKey,
   placeSheetCellChanges,
+  unitChanges,
   valuesBeforeToday,
 } from './sheet-cell-history'
 import type { SheetCellChange } from './sheet-cell-history'
@@ -110,5 +111,29 @@ describe('valuesBeforeToday', () => {
     )
 
     expect(valuesBeforeToday(placed, NOW).size).toBe(0)
+  })
+})
+
+describe('a change of a column’s unit', () => {
+  const relabel = change({
+    source: 'unit',
+    rowKey: null,
+    fieldId: 'load',
+    before: 'mg/mL',
+    after: 'µg/mL',
+  })
+
+  it('is listed apart from the cell edits', () => {
+    expect(unitChanges([change({}), relabel])).toEqual([relabel])
+  })
+
+  it('belongs to the column, so it is not placed on a cell', () => {
+    expect(
+      placeSheetCellChanges([relabel], {
+        columnIds: new Set(['load']),
+        rowKeys: new Set(['row-9']),
+        datasetCells: new Map(),
+      }),
+    ).toEqual([])
   })
 })

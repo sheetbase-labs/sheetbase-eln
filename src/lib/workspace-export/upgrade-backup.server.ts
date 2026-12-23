@@ -65,6 +65,17 @@ export async function backupBeforeUpgrade(
     workspaces: rows.length,
   })
 
+  // An upgrade runs with the old release stopped. A backup that release was
+  // in the middle of (a scheduled one, or one someone started) died with it
+  // but still reads as running, and would stop this upgrade for hours as
+  // "another backup is still running". Close those out first.
+  await deps.pool.query(
+    `UPDATE internal.workspace_backups
+        SET status = 'failed', finished_at = now(),
+            error = 'The release stopped for an upgrade before this finished.'
+      WHERE status = 'running'`,
+  )
+
   for (const { id } of rows) {
     const outcome = await runBackup(deps, {
       workspaceId: id,

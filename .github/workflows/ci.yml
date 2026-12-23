@@ -533,6 +533,7 @@ jobs:
         tests/browser/journeys/backups.test.ts
         tests/browser/journeys/plugin-install.test.ts
         tests/browser/journeys/plugin-remote.test.ts
+        tests/browser/journeys/plugin-places.test.ts
         tests/browser/journeys/context-new-button.test.ts
         tests/browser/journeys/edit-and-retire.test.ts
         tests/browser/journeys/units-and-storage-types.test.ts

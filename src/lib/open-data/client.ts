@@ -420,8 +420,11 @@ pipeline.run(
     )
 )
 
-# In a Phlo project use the same source as an ingestion asset, or the
-# "sheetbase" source connector Phlo finds once phlo-sheetbase is installed.`
+# Into Phlo's own Iceberg tables (Trino then reads them, units and descriptions
+# as column comments):
+#   from phlo_sheetbase import SheetbaseLake
+#   from phlo_sheetbase.phlo_load import load_into_phlo
+#   load_into_phlo(SheetbaseLake(url, workspace_id, token))`
 
   return { duckdb, polars, spark, iceberg, phlo, filesUrl, catalogueUrl }
 }

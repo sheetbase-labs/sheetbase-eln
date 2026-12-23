@@ -87,7 +87,9 @@ version, loads only tables whose snapshot changed, and adds `sheetbase_columns`
 and `sheetbase_tables` so the meaning lands beside the data. Each Iceberg table
 carries `sheetbase.kind` (`model_view`, `dataset` or `dataset_live`) and
 `sheetbase.primary-key` so a loader knows how to treat it. The Settings > Open
-data connection snippets include it. See `sdks/phlo/README.md`.
+data connection snippets include it. See `sdks/phlo/README.md`. `load_into_phlo` writes into Phlo's own Iceberg tables
+(deletions follow, column comments carry units and descriptions) so Trino reads
+them.
 
 Iceberg history covers the table as it is now: when a dataset's columns change,
 the table starts a new history, as in DuckLake.

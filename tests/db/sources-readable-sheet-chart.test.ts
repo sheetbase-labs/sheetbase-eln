@@ -32,7 +32,11 @@ async function actor(user: string, workspace: string) {
   clients.push(client)
   await client.query('set role authenticated')
   await client.query(`select set_config('request.jwt.claims',$1,false)`, [
-    JSON.stringify({ sub: user, workspace_id: workspace, role: 'authenticated' }),
+    JSON.stringify({
+      sub: user,
+      workspace_id: workspace,
+      role: 'authenticated',
+    }),
   ])
   return client
 }
@@ -45,15 +49,15 @@ async function sheetId(client: Client, workspace: string) {
   return rows[0]!.id
 }
 
-async function readable(
-  user: string,
-  workspace: string,
-  payload: unknown,
-) {
+async function readable(user: string, workspace: string, payload: unknown) {
   await migrator.query('begin')
   try {
     await migrator.query(`select set_config('request.jwt.claims',$1,true)`, [
-      JSON.stringify({ sub: user, workspace_id: workspace, role: 'authenticated' }),
+      JSON.stringify({
+        sub: user,
+        workspace_id: workspace,
+        role: 'authenticated',
+      }),
     ])
     const { rows } = await migrator.query<{ ok: boolean }>(
       `select internal.sources_readable($1::jsonb) as ok`,
@@ -120,7 +124,11 @@ describe('a chart that reads a sheet', () => {
     const client = await actor(OWNER, WS)
 
     expect(
-      await readable(OWNER, WS, chart('00000000-0000-4000-8000-0000000099ff', 'sheet')),
+      await readable(
+        OWNER,
+        WS,
+        chart('00000000-0000-4000-8000-0000000099ff', 'sheet'),
+      ),
     ).toBe(false)
   })
 

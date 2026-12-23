@@ -1,5 +1,4 @@
 import { PickerSelect } from '#/components/record-picker/entity-picker'
-import { Checkbox } from '#/components/ui/checkbox'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { recordOption } from '#/components/record-picker/entity-options'
 import { useMemo, useState } from 'react'
@@ -122,6 +121,9 @@ import type { MilestoneRisk, StudyTask } from '#/lib/planner'
 import { cn } from '#/lib/utils'
 import { now as appNow } from '#/lib/clock'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Card } from '#/components/ui/card'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export const Route = createFileRoute('/projects/$projectId/milestones')({
   validateSearch: (search): MilestonesSearch => ({
@@ -1385,9 +1387,13 @@ function MilestoneDetails({
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-label font-medium text-fg-muted">
+        <SectionHeading
+          as="h3"
+          level="small"
+          className="font-medium text-fg-muted"
+        >
           {t('projects.projectMilestones.columns.doneWhen')}
-        </h3>
+        </SectionHeading>
         {deliverablesFor(selected.id).length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {deliverablesFor(selected.id).map((d, index, all) => (
@@ -1462,45 +1468,50 @@ function MilestoneDetails({
       />
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-label font-medium text-fg-muted">
+        <SectionHeading
+          as="h3"
+          level="small"
+          className="font-medium text-fg-muted"
+        >
           {t('projects.projectMilestones.clientPortal')}
-        </h3>
-        <label className="flex items-start gap-2 text-body">
-          <Checkbox
-            aria-label={t('projects.projectMilestones.showTo', {
-              client: clientLabel,
-            })}
-            disabled={denied || setVisibility.isPending}
-            checked={selected.clientVisible}
-            onCheckedChange={(nextChecked) => {
-              if (nextChecked)
-                setVisibility.mutate({
-                  task: selected,
-                  clientVisible: true,
-                  reason: '',
-                })
-              else setHideOpen(true)
-            }}
-          />
-          <span>
-            {t('projects.projectMilestones.showTo', {
-              client: clientLabel,
-            })}
-            {selected.clientVisible && selected.sharedSince ? (
-              <span className="block text-label text-fg-muted">
-                {t('projects.projectMilestones.sharedSince', {
-                  date: formatDay(selected.sharedSince, selected.timezone),
-                })}
-              </span>
-            ) : null}
-          </span>
-        </label>
+        </SectionHeading>
+        <ChoiceCheckbox
+          title={t('projects.projectMilestones.showTo', {
+            client: clientLabel,
+          })}
+          aria-label={t('projects.projectMilestones.showTo', {
+            client: clientLabel,
+          })}
+          disabled={denied || setVisibility.isPending}
+          checked={selected.clientVisible}
+          onCheckedChange={(nextChecked) => {
+            if (nextChecked)
+              setVisibility.mutate({
+                task: selected,
+                clientVisible: true,
+                reason: '',
+              })
+            else setHideOpen(true)
+          }}
+        >
+          {selected.clientVisible && selected.sharedSince ? (
+            <span className="block text-label text-fg-muted">
+              {t('projects.projectMilestones.sharedSince', {
+                date: formatDay(selected.sharedSince, selected.timezone),
+              })}
+            </span>
+          ) : null}
+        </ChoiceCheckbox>
       </div>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-label font-medium text-fg-muted">
+        <SectionHeading
+          as="h3"
+          level="small"
+          className="font-medium text-fg-muted"
+        >
           {t('projects.projectMilestones.dateHistory')}
-        </h3>
+        </SectionHeading>
         {dueChanges.data?.length ? (
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
             {dueChanges.data.map((c) => (
@@ -1642,18 +1653,19 @@ function MilestoneTemplates({
 }) {
   return (
     <div className="mt-4 flex flex-col gap-2">
-      <h3 className="text-label font-medium text-fg-muted">
+      <SectionHeading
+        as="h3"
+        level="small"
+        className="font-medium text-fg-muted"
+      >
         {t('projects.projectMilestones.template.title')}
-      </h3>
+      </SectionHeading>
       {candidates.length ? (
         <>
           <Muted>{t('projects.projectMilestones.template.explain')}</Muted>
           <div className="flex flex-wrap gap-2">
             {candidates.slice(0, MAX_TEMPLATE_CARDS).map((candidate) => (
-              <div
-                key={candidate.id}
-                className="w-[240px] rounded-md border border-border bg-surface p-3"
-              >
+              <Card key={candidate.id} className="w-[240px]">
                 <div className="text-body font-medium">{candidate.title}</div>
                 <div className="text-label text-fg-muted">
                   {sourceKindLabel(candidate)} ·{' '}
@@ -1675,7 +1687,7 @@ function MilestoneTemplates({
                 >
                   {t('projects.projectMilestones.template.use')}
                 </Button>
-              </div>
+              </Card>
             ))}
           </div>
         </>
@@ -2142,7 +2154,7 @@ function ConditionItem({
             aria-label={t('projects.projectMilestones.condition.evidenceFor', {
               name: condition.name,
             })}
-            className="h-8 min-w-0 flex-1 text-xs"
+            className="h-8 min-w-0 flex-1 text-caption"
             value={identifier}
             onChange={(id) => setIdentifier(id)}
             placeholder={t('projects.projectMilestones.condition.choose')}
@@ -2182,7 +2194,7 @@ function AddConditionForm({
     <div className="flex items-center gap-1.5">
       <Input
         aria-label={t('projects.projectMilestones.condition.new')}
-        className="h-8 text-xs"
+        className="h-8 text-caption"
         placeholder={t('projects.projectMilestones.condition.newPlaceholder')}
         value={name}
         onChange={(e) => setName(e.target.value)}

@@ -5,6 +5,7 @@ import { t } from '#/copy'
 import { NO_PROJECT_ACCESS_BODY, noProjectAccessTitle } from './project-access'
 import { createDisabledBodyText, tabLabel } from './projects-page-model'
 import type { ArchivedMode, ProjectsTab } from './projects-page-model'
+import { EmptyState } from '#/components/ui/empty-state'
 
 export function ProjectsLoading() {
   return (
@@ -23,13 +24,15 @@ export function ProjectsLoadFailure({
   onRetry?: () => void
 }) {
   return (
-    <div
-      role="alert"
-      className="flex flex-col items-center gap-3 px-4 py-14 text-center"
-    >
-      <h2 className="text-doc">{t('projects.projectsPage.loadFailed')}</h2>
-      <p className="m-0 text-fg-muted">{error}</p>
-      <Button onClick={onRetry}>{t('common.actions.tryAgain')}</Button>
+    <div role="alert">
+      <EmptyState
+        icon="warn"
+        title={t('projects.projectsPage.loadFailed')}
+        description={error}
+        action={
+          <Button onClick={onRetry}>{t('common.actions.tryAgain')}</Button>
+        }
+      />
     </div>
   )
 }
@@ -44,28 +47,30 @@ export function ProjectsEmptyState({
   canCreate: boolean
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-4 py-14 text-center md:px-6">
-      <h2 className="text-doc">
-        {noAccess
+    <EmptyState
+      title={
+        noAccess
           ? noProjectAccessTitle('projects')
-          : t('projects.projectsPage.empty.title')}
-      </h2>
-      <p className="m-0 max-w-[460px] leading-[19px] text-fg-muted">
-        {noAccess
-          ? NO_PROJECT_ACCESS_BODY
-          : t('projects.projectsPage.empty.body')}
-      </p>
-      {!noAccess && !canCreate ? (
-        <p className="m-0 max-w-[460px] leading-[19px] text-fg-muted">
-          {createDisabledBodyText()}
-        </p>
-      ) : null}
-      <div className="mt-2 flex gap-1.5">
+          : t('projects.projectsPage.empty.title')
+      }
+      description={
+        <>
+          <span>
+            {noAccess
+              ? NO_PROJECT_ACCESS_BODY
+              : t('projects.projectsPage.empty.body')}
+          </span>
+          {!noAccess && !canCreate ? (
+            <span className="mt-2 block">{createDisabledBodyText()}</span>
+          ) : null}
+        </>
+      }
+      action={
         <Button variant="primary" disabled={!canCreate} onClick={onNew}>
           {t('projects.projectsPage.newProject')}
         </Button>
-      </div>
-    </div>
+      }
+    />
   )
 }
 

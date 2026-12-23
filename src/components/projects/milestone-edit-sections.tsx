@@ -36,11 +36,10 @@ import {
   unassignTaskResource,
 } from '#/lib/planner'
 import type { StudyTask, StudyTaskDependency } from '#/lib/planner'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const failed = (what: string) => (error: Error) =>
   toast(what, { description: describePlannerError(error) })
-
-const heading = 'text-label font-medium text-fg-muted'
 
 /** The milestone's name, saved when the field loses focus or on Enter. */
 export function MilestoneNameField({
@@ -245,7 +244,13 @@ export function MilestoneLinks({
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className={heading}>{t('projects.projectMilestones.dependsOn')}</h3>
+      <SectionHeading
+        as="h3"
+        level="small"
+        className="font-medium text-fg-muted"
+      >
+        {t('projects.projectMilestones.dependsOn')}
+      </SectionHeading>
       {waitsFor.length ? (
         list(
           waitsFor,
@@ -285,7 +290,13 @@ export function MilestoneLinks({
           </Button>
         </div>
       )}
-      <h3 className={heading}>{t('projects.projectMilestones.neededFor')}</h3>
+      <SectionHeading
+        as="h3"
+        level="small"
+        className="font-medium text-fg-muted"
+      >
+        {t('projects.projectMilestones.neededFor')}
+      </SectionHeading>
       {neededFor.length ? (
         list(
           neededFor,
@@ -368,9 +379,13 @@ export function MilestoneInstruments({
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className={heading}>
+      <SectionHeading
+        as="h3"
+        level="small"
+        className="font-medium text-fg-muted"
+      >
         {t('projects.projectMilestones.edit.instruments')}
-      </h3>
+      </SectionHeading>
       {bookings.data?.length ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0 text-body">
           {bookings.data.map((b) => (

@@ -13,6 +13,7 @@ import { IconButton } from '#/components/ui/icon-button'
 import { Field, FieldRow, Input } from '#/components/ui/input'
 import { Muted } from '#/components/ui/layout'
 import { t } from '#/copy'
+import { Card } from '#/components/ui/card'
 
 export interface PhaseItem {
   id: string
@@ -176,7 +177,12 @@ function PhaseRow({
 
   if (confirming)
     return (
-      <li className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-muted px-2 py-1.5 text-body">
+      <Card
+        render={<li />}
+        tone="muted"
+        padding="sm"
+        className="flex flex-wrap items-center gap-2 text-body"
+      >
         <span className="min-w-0 flex-1">
           {t('projects.projectMilestones.phases.deleteConfirm', {
             name: phase.name,
@@ -188,7 +194,7 @@ function PhaseRow({
         <Button size="sm" variant="danger" disabled={busy} onClick={onDelete}>
           {t('projects.projectMilestones.phases.delete')}
         </Button>
-      </li>
+      </Card>
     )
 
   return (

@@ -545,7 +545,7 @@ describe('project milestones plan', () => {
     ])
     renderRoute()
     expect(
-      await screen.findByRole('radiogroup', { name: 'Timeline scale' }),
+      await screen.findByRole('tablist', { name: 'Timeline scale' }),
     ).toBeTruthy()
     // The rule shows its first sentence; the rest sits behind the info button.
     expect(

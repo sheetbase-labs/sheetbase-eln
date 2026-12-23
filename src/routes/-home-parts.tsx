@@ -43,6 +43,8 @@ import type { RecentItem } from '#/lib/recents'
 import { TodayBookingsList } from '#/components/home/today-bookings-list'
 import type { TodayBooking } from '#/components/home/today-bookings-list'
 import { formatTime } from '#/lib/format-date'
+import { Card } from '#/components/ui/card'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 function datasetIssuePath(issue: {
   id: string
@@ -418,15 +420,14 @@ export function HomeFirstRunSections({
       ) : null}
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-section">
-            {t('projects.home.firstRun.getSetUp')}
-          </h2>
-          <span className="num text-label text-fg-muted">
-            {t('projects.home.firstRun.progress', {
+          <SectionHeading
+            count={t('projects.home.firstRun.progress', {
               done: progress.done,
               total: progress.total,
             })}
-          </span>
+          >
+            {t('projects.home.firstRun.getSetUp')}
+          </SectionHeading>
         </div>
         <ul className="m-0 flex list-none flex-col p-0">
           {setupSteps.map((step, index) => (
@@ -436,7 +437,7 @@ export function HomeFirstRunSections({
             >
               <span
                 className={cn(
-                  'flex size-[22px] items-center justify-center rounded-full border text-[11px] font-semibold',
+                  'flex size-[22px] items-center justify-center rounded-full border text-caption font-semibold',
                   step.done
                     ? 'border-success bg-success-wash text-success-text'
                     : 'border-border-strong text-fg-muted',
@@ -466,9 +467,13 @@ export function HomeFirstRunSections({
       </section>
 
       <Section title={t('projects.home.sections.continueWorking')}>
-        <div className="rounded-md border border-dashed border-border-strong px-4 py-5 text-label text-fg-muted">
+        <Card
+          tone="plain"
+          padding="lg"
+          className="border-dashed border-border-strong py-5 text-label text-fg-muted"
+        >
           {t('projects.home.firstRun.continueEmpty')}
-        </div>
+        </Card>
       </Section>
     </div>
   )
@@ -838,12 +843,18 @@ export function HomeUnavailable({
   onRetry: () => void
 }): React.ReactElement {
   return (
-    <div className="flex flex-1 flex-col gap-3 p-6" role="alert">
-      <h1 className="text-section">
-        {t('projects.home.unavailable.pageTitle')}
-      </h1>
-      <p>{t('projects.home.unavailable.pageBody')}</p>
-      <Button onClick={onRetry}>{t('common.actions.tryAgain')}</Button>
+    <div className="flex min-w-0 flex-1 flex-col">
+      <PageHeader title={t('projects.home.unavailable.pageTitle')} />
+      <div className="p-4 md:px-6">
+        <Notice
+          tone="bad"
+          action={
+            <Button onClick={onRetry}>{t('common.actions.tryAgain')}</Button>
+          }
+        >
+          {t('projects.home.unavailable.pageBody')}
+        </Notice>
+      </div>
     </div>
   )
 }

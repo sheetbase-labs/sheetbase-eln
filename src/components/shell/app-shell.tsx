@@ -582,7 +582,7 @@ function ShellNavigation({
             className="hidden xl:flex"
           />
         )}
-        <main id="main" className="flex min-w-0 flex-1 bg-background">
+        <main id="main" className="flex min-w-0 flex-1 bg-bg">
           {children}
         </main>
       </div>
@@ -694,7 +694,7 @@ function TopBar({
   return (
     <header
       data-print-hide
-      className="flex h-topbar shrink-0 standalone:box-content standalone:pt-[env(safe-area-inset-top)] items-center gap-2 border-b border-border bg-surface px-2 max-md:border-transparent max-md:bg-background md:gap-3 md:px-3"
+      className="flex h-topbar shrink-0 standalone:box-content standalone:pt-[env(safe-area-inset-top)] items-center gap-2 border-b border-border bg-surface px-2 max-md:border-transparent max-md:bg-bg md:gap-3 md:px-3"
     >
       <IconButton
         variant="quiet"
@@ -727,7 +727,7 @@ function TopBar({
           to. */}
       <Link
         to="/"
-        className="flex shrink-0 items-center gap-2 xl:w-[208px] font-display text-[15px] leading-[normal] font-semibold text-fg no-underline hover:text-fg hover:no-underline"
+        className="flex shrink-0 items-center gap-2 xl:w-[208px] text-heading text-fg no-underline hover:text-fg hover:no-underline"
       >
         <BrandMark size={22} />
         <span className="max-md:sr-only">
@@ -1234,7 +1234,7 @@ function Notifications({
       </PopoverTrigger>
       <PopoverContent className="w-[380px]">
         <div className="flex items-center border-b border-border px-3 py-2.5">
-          <PopoverTitle className="flex-1 font-heading text-[14px] font-semibold">
+          <PopoverTitle className="flex-1 text-heading">
             {t('settings.shell.appShell.notifications')}
           </PopoverTitle>
           <Button
@@ -1455,7 +1455,7 @@ function AccountMenu({
         </div>
         <DropdownMenuSeparator />
         <div className="px-2 py-1.5">
-          <div className="mb-1 text-[11px] font-medium text-fg-muted">
+          <div className="mb-1 text-caption font-medium text-fg-muted">
             {t('settings.shell.appShell.appearance')}
           </div>
           <div

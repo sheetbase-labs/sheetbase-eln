@@ -6,6 +6,7 @@ import { Row, RowList } from '#/components/ui/row'
 import type { OfflineEdit } from '#/lib/offline/store'
 import { describeOfflineEdit, formatClockTime } from './offline-edit-model'
 import type { OfflineEditDescription } from './offline-edit-model'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function UnsyncedMark({
   label = t('notebook.unsyncedChanges.notSyncedYet'),
@@ -52,12 +53,9 @@ export function UnsyncedChangesList({
       aria-label={t('notebook.unsyncedChanges.ariaLabel')}
       className={cn('space-y-2', className)}
     >
-      <h3 className="flex items-baseline gap-1.5 text-label font-medium text-fg">
+      <SectionHeading as="h3" level="small" count={edits.length}>
         {t('notebook.unsyncedChanges.ariaLabel')}
-        <span className="tabular-nums font-normal text-fg-muted">
-          {edits.length}
-        </span>
-      </h3>
+      </SectionHeading>
       {edits.length === 0 ? (
         <p className="text-label text-fg-muted">
           {t('notebook.unsyncedChanges.nothingIsWaitingEvery')}

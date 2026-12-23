@@ -6,6 +6,7 @@ import { fetchPeekSummary, humanise } from '#/lib/peek-summary'
 import { currentPlatform, formatShortcut } from '#/lib/shortcuts'
 import { paneKind } from '#/lib/workspace-state'
 import { t } from '#/copy'
+import { DescriptionList } from '#/components/ui/layout'
 
 export interface PeekTarget {
   href: string
@@ -188,14 +189,11 @@ export function PeekCard({
           <p className="mx-peek-desc">{data.description}</p>
         ) : null}
         {data && data.facts.length > 0 ? (
-          <dl className="mx-peek-facts">
-            {data.facts.map((entry) => (
-              <div key={entry.label}>
-                <dt>{entry.label}</dt>
-                <dd>{entry.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <DescriptionList
+            labelWidth={88}
+            className="mx-peek-facts"
+            items={data.facts.map((entry) => [entry.label, entry.value])}
+          />
         ) : summary.isPending ? (
           <span className="mx-peek-note">{t('projects.peek.reading')}</span>
         ) : (

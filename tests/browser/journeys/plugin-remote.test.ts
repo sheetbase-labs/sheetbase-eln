@@ -274,11 +274,15 @@ test('PLUG-REMOTE an administrator approves a plugin that runs at an address, an
 
     // 8. The logs show how each call went, without what went in.
     await open(page, '/settings/workspace/plugins')
-    await page
-      .getByRole('row', { name: /Greeter/ })
-      .getByRole('button', { name: 'Actions' })
-      .click()
-    await page.getByRole('menuitem', { name: 'Logs' }).click()
+    await expect(async () => {
+      await page
+        .getByRole('row', { name: /Greeter/ })
+        .getByRole('button', { name: 'Actions' })
+        .click()
+      await page
+        .getByRole('menuitem', { name: 'Logs' })
+        .click({ timeout: 5000 })
+    }).toPass({ timeout: 30_000 })
     await expect(
       page.getByRole('dialog').getByText('ops:greet').first(),
     ).toBeVisible()

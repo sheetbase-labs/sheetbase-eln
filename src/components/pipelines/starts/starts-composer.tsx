@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { Card } from '#/components/ui/card'
 import { t } from '#/copy'
 import { useAutoSave } from '#/components/settings/use-autosave'
 import { ScheduleDialog } from '#/components/pipelines/schedule-dialog'
@@ -87,7 +88,7 @@ export function StartsComposer({
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div className="cmp">
+        <Card padding="none">
           <StartsGroup
             pipelineId={pipelineId}
             workspaceId={workspaceId}
@@ -112,7 +113,7 @@ export function StartsComposer({
             waitText={waitText}
             setWaitText={setWaitText}
           />
-        </div>
+        </Card>
       </div>
 
       <ScheduleDialog

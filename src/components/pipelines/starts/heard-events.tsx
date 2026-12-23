@@ -9,6 +9,7 @@ import {
   TableCell,
   TableRow,
 } from '#/components/ui/table'
+import { SectionHeading } from '#/components/ui/section-heading'
 import { dateTimeFormat } from '#/lib/intl-cache'
 import type { PipelineScheduleActivityWire } from '#/lib/pipelines/types'
 
@@ -58,21 +59,24 @@ export function HeardEvents({
 
   return (
     <section>
-      <div className="h3row">
-        <h3>
-          {shown.length === 0
-            ? t('features.pipelineStarts.heard.titleNone')
-            : t('features.pipelineStarts.heard.title', { count: shown.length })}
-        </h3>
-        <span style={{ flexGrow: 1 }} />
-        <Link
-          to="/pipelines/$pipelineId/activity"
-          params={{ pipelineId }}
-          style={{ fontSize: 12 }}
-        >
-          {t('features.pipelineStarts.heard.allActivity')}
-        </Link>
-      </div>
+      <SectionHeading
+        as="h3"
+        level="small"
+        className="mb-0.5"
+        action={
+          <Link
+            to="/pipelines/$pipelineId/activity"
+            params={{ pipelineId }}
+            className="text-label"
+          >
+            {t('features.pipelineStarts.heard.allActivity')}
+          </Link>
+        }
+      >
+        {shown.length === 0
+          ? t('features.pipelineStarts.heard.titleNone')
+          : t('features.pipelineStarts.heard.title', { count: shown.length })}
+      </SectionHeading>
       {shown.length === 0 ? (
         <div className="muted" style={{ fontSize: 12 }}>
           {t('features.pipelineStarts.heard.none')}

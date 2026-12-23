@@ -29,14 +29,16 @@ export function RowButton({
   label,
   icon,
   ...rest
-}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+}: Omit<React.ComponentProps<typeof BoardButton>, 'children' | 'icon'> & {
   label: string
   icon: IconName
 }) {
   return (
     <BoardButton
       variant="quiet"
+      size="sm"
       iconOnly
+      className="w-6 text-fg-muted"
       icon={icon}
       aria-label={label}
       title={label}

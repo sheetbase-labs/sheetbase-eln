@@ -7,6 +7,7 @@ export const DATA_CHECKS = [
   'unit_in_name',
   'no_description',
   'text_should_link',
+  'share_choices',
 ] as const
 
 export type DataCheckKey = (typeof DATA_CHECKS)[number]
@@ -26,6 +27,7 @@ const findingSchema = z.object({
   known_unit: z.boolean().nullable(),
   draft_version: z.number().int().nullable(),
   goes_to_draft: z.boolean(),
+  field_type: z.string().nullable().default(null),
   dismissed: z.boolean(),
 })
 

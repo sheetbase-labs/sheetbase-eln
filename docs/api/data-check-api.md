@@ -2,8 +2,9 @@
 
 The data check looks at a lab's record fields and dataset columns and lists what
 could be set up better: a unit written only in a number field's name
-(`IC50 (nM)`), a field that never says what it means, and a text field named
-after a record type (`Sample`) that could be a link. Each finding has a one-step fix. A fix only fills
+(`IC50 (nM)`), a field that never says what it means, a text field named
+after a record type (`Sample`) that could be a link, and a species, tissue, cell
+type, cell line, strain or organism field that could use a shared list. Each finding has a one-step fix. A fix only fills
 in what is empty, records what it changed, and can be undone. A finding someone
 dismisses stays dismissed until it is restored.
 
@@ -25,6 +26,14 @@ The actions behind them are `data_check_report`, `apply_data_check_fix`,
 A link fix (`text_should_link`) adds a link field beside the text one, to the
 record type in its name; the text and its values stay. Undoing it takes the new
 field out of a draft, or retires it, so nothing entered is lost.
+
+A shared-list fix (`share_choices`) makes a field use a shared term list. A field
+that already has choices gets a list made from them and starts to use it, and every
+choice stays. A text field keeps its text: a new choice field using the list comes
+beside it, the list holds the values already typed, and on a built-in kind the
+matching choice is filled in. Undoing it takes the new field out (or retires it),
+clears only the choices the fix filled in, or points the field back at its own
+choices. The list stays in the lab's term lists. Findings carry `field_type`.
 
 ## Where a fix lands
 

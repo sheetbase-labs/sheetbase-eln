@@ -675,3 +675,228 @@ describe('who may', () => {
     ])
   })
 })
+
+describe('species, tissue and cell type', () => {
+  let species: string
+  let cellLine: string
+
+  const open = async (check: string, id: string) =>
+    (await report(await actor(OWNER))).findings.find(
+      (f) => f.check === check && f.subject_id === id,
+    )
+
+  beforeAll(async () => {
+    species = await addField('Species', 'text', {
+      description: 'Where the cells come from.',
+    })
+    cellLine = await addField('Cell line', 'category', {
+      description: 'The line.',
+    })
+    const options = [
+      ['hek293', 'HEK293'],
+      ['cho_k1', 'CHO-K1'],
+    ]
+
+    for (const [index, [key, label]] of options.entries())
+      await migrator.query(
+        `insert into api.model_field_options(definition_id,key,label,display_order) values ($1,$2,$3,$4)`,
+        [cellLine, key, label, index + 1],
+      )
+    const values = [
+      ['Human', 'hek293'],
+      ['human', 'cho_k1'],
+      ['Hamster', 'cho_k1'],
+    ]
+
+    for (const [index, [value, option]] of values.entries())
+      await migrator.query(
+        `insert into api.records(workspace_id,kind,identifier,title,created_by_user_id,custom_fields)
+         values ($1,'sample',$2,$3,$4,$5)`,
+        [
+          WS,
+          `SH-${index}`,
+          `Sample ${index}`,
+          OWNER,
+          JSON.stringify({ species: value, cell_line: option }),
+        ],
+      )
+  })
+
+  it('offers a list for a typed species and a field whose choices live only on it', async () => {
+    const found = await open('share_choices', species)
+
+    expect(found).toMatchObject({ suggestion: 'species', field_type: 'text' })
+    expect(await open('share_choices', cellLine)).toMatchObject({
+      suggestion: 'cell line',
+      field_type: 'category',
+    })
+  })
+
+  it('makes a list from the typed values, adds a choice field beside the text and undoes it', async () => {
+    const owner = await actor(OWNER)
+
+    const fix = (
+      await owner.query(
+        `select * from api.apply_data_check_fix('share_choices',$1)`,
+        [species],
+      )
+    ).rows[0]
+
+    expect(fix.after.share).toMatchObject({
+      mode: 'new_field',
+      list_key: 'species',
+      list_created: true,
+      field_name: 'species_list',
+    })
+    const terms = (
+      await migrator.query(
+        `select t.key, t.label from api.term_list_terms t join api.term_lists l on l.id=t.term_list_id
+          where l.workspace_id=$1 and l.key='species' order by t.key`,
+        [WS],
+      )
+    ).rows
+
+    expect(terms.map((t) => t.key)).toEqual(['hamster', 'human'])
+    const values = (
+      await migrator.query(
+        `select custom_fields->>'species' as text, custom_fields->>'species_list' as picked
+           from api.records where workspace_id=$1 and kind='sample' and identifier like 'SH-%' order by identifier`,
+        [WS],
+      )
+    ).rows
+
+    expect(values.map((v) => [v.text, v.picked])).toEqual([
+      ['Human', 'human'],
+      ['human', 'human'],
+      ['Hamster', 'hamster'],
+    ])
+    expect(await open('share_choices', species)).toBeUndefined()
+
+    await owner.query(`select api.undo_data_check_fix($1)`, [fix.id])
+    const after = (
+      await migrator.query(
+        `select custom_fields->>'species' as text, custom_fields ? 'species_list' as has_list
+           from api.records where workspace_id=$1 and kind='sample' and identifier like 'SH-%' order by identifier`,
+        [WS],
+      )
+    ).rows
+
+    expect(after.map((v) => [v.text, v.has_list])).toEqual([
+      ['Human', false],
+      ['human', false],
+      ['Hamster', false],
+    ])
+    expect(await open('share_choices', species)).toBeDefined()
+  })
+
+  it('moves a field’s own choices to a list without changing a choice, and undoes it', async () => {
+    const owner = await actor(OWNER)
+
+    const fix = (
+      await owner.query(
+        `select * from api.apply_data_check_fix('share_choices',$1)`,
+        [cellLine],
+      )
+    ).rows[0]
+
+    expect(fix.after.share).toMatchObject({
+      mode: 'use_list',
+      list_key: 'cell_line',
+    })
+    const row = (
+      await migrator.query(
+        `select category_source, (select count(*) from api.model_field_options where definition_id=$1 and lifecycle='active') as n
+           from api.record_field_definitions where id=$1`,
+        [cellLine],
+      )
+    ).rows[0]
+
+    expect(row.category_source).toMatchObject({
+      kind: 'vocabulary',
+      vocabularyId: fix.after.share.list_id,
+    })
+    expect(Number(row.n)).toBe(2)
+    expect(await open('share_choices', cellLine)).toBeUndefined()
+
+    await owner.query(`select api.undo_data_check_fix($1)`, [fix.id])
+    expect(
+      (
+        await migrator.query(
+          `select category_source from api.record_field_definitions where id=$1`,
+          [cellLine],
+        )
+      ).rows[0].category_source,
+    ).toMatchObject({ kind: 'embedded' })
+    expect(await open('share_choices', cellLine)).toBeDefined()
+  })
+  it('puts the list for a record type the lab made in a draft and leaves the published version alone', async () => {
+    const owner = await actor(OWNER)
+    const id = '15000000-0000-4000-8000-0000000000a1'
+
+    const model = (
+      await migrator.query(
+        `insert into api.record_models(workspace_id,key,name,identifier_prefix,lifecycle,created_by_user_id)
+         values ($1,'panel','Panel','PNL','published',$2) returning id`,
+        [WS, OWNER],
+      )
+    ).rows[0].id as string
+
+    const field = {
+      id,
+      field_name: 'tissue',
+      label: 'Tissue',
+      logical_type: 'text',
+      nullable: true,
+      display_order: 1,
+      lifecycle: 'active',
+      validation: {},
+      cardinality: 'one',
+      description: 'Where it was taken.',
+    }
+
+    await migrator.query(
+      `insert into api.record_model_versions(workspace_id,model_id,version,revision,lifecycle,definition,reason,published_at,created_by_user_id)
+       values ($1,$2,1,1,'published',$3,'First version',now(),$4)`,
+      [WS, model, JSON.stringify({ fields: [field] }), OWNER],
+    )
+    await migrator.query(
+      `insert into api.record_field_definitions(id,workspace_id,kind,field_name,label,description,display_order,logical_type,lifecycle,created_by_user_id)
+       values ($1,$2,'panel','tissue','Tissue','Where it was taken.',1,'text','active',$3)`,
+      [id, WS, OWNER],
+    )
+
+    const fix = (
+      await owner.query(
+        `select * from api.apply_data_check_fix('share_choices',$1)`,
+        [id],
+      )
+    ).rows[0]
+
+    expect(fix.model_version).toBe(2)
+    const versions = (
+      await migrator.query(
+        `select version, lifecycle, definition from api.record_model_versions where model_id=$1 order by version`,
+        [model],
+      )
+    ).rows
+
+    expect(versions[0].definition.fields).toHaveLength(1)
+    expect(versions[1]).toMatchObject({ lifecycle: 'draft' })
+    expect(versions[1].definition.fields[1]).toMatchObject({
+      field_name: 'tissue_list',
+      logical_type: 'category',
+      category_source: { kind: 'vocabulary' },
+    })
+    expect((await open('share_choices', id))?.draft_version).toBe(2)
+
+    await owner.query(`select api.undo_data_check_fix($1)`, [fix.id])
+    expect(
+      (
+        await migrator.query(
+          `select definition from api.record_model_versions where model_id=$1 and version=2`,
+          [model],
+        )
+      ).rows[0].definition.fields,
+    ).toHaveLength(1)
+  })
+})

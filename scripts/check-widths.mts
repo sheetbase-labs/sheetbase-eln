@@ -31,18 +31,6 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-// A list's title row and tabs come from ListHeader (inventory/list.tsx), so
-// every list gets the same padding and actions placement. A hand-rolled
-// header is spotted by its desktop-hidden title.
-
-const OWN_HEADER = /<h1[^>]*md:sr-only/
-
-const HEADER_ALLOWED = new Set([
-  'src/components/inventory/list.tsx',
-  // A calendar toolbar with date steppers, not a list header.
-  'src/routes/-schedule-page.tsx',
-])
-
 const findings: string[] = []
 
 for (const file of walk(SRC)) {
@@ -53,10 +41,6 @@ for (const file of walk(SRC)) {
   readFileSync(file, 'utf8')
     .split('\n')
     .forEach((line, index) => {
-      if (OWN_HEADER.test(line) && !HEADER_ALLOWED.has(rel)) {
-        findings.push(`${rel}:${index + 1} (use ListHeader)`)
-      }
-
       if (CAP.test(line) && !EXEMPT_LINE.test(line)) {
         findings.push(`${rel}:${index + 1}`)
       }

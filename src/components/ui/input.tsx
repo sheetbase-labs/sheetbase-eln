@@ -2,12 +2,22 @@ import { HelpText } from './help-text'
 import { Input as InputPrimitive } from '@base-ui/react/input'
 import { cn } from '#/lib/utils'
 
-export function Input({ className, ...props }: InputPrimitive.Props) {
+/**
+ * `size="sm"` matches `Select size="sm"` and `Button size="sm"` for dense
+ * boards (pipeline and sheet boards, toolbars). Forms keep the default.
+ */
+export function Input({
+  className,
+  size = 'md',
+  ...props
+}: Omit<InputPrimitive.Props, 'size'> & { size?: 'md' | 'sm' }) {
   return (
     <InputPrimitive
       data-slot="input"
+      data-size={size}
       className={cn(
-        'h-[30px] w-full rounded-md border border-border bg-surface px-2 text-body text-fg transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus aria-invalid:border-danger aria-invalid:shadow-[0_0_0_1px_var(--danger)]',
+        size === 'sm' ? 'h-[26px] text-label' : 'h-[30px] text-body',
+        'w-full rounded-md border border-border bg-surface px-2 text-fg transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus aria-invalid:border-danger aria-invalid:shadow-[0_0_0_1px_var(--danger)]',
         className,
       )}
       {...props}

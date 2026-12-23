@@ -36,6 +36,7 @@ function walk(dir: string, out: string[] = []): string[] {
 // header is spotted by its desktop-hidden title.
 
 const OWN_HEADER = /<h1[^>]*md:sr-only/
+
 const HEADER_ALLOWED = new Set([
   'src/components/inventory/list.tsx',
   // A calendar toolbar with date steppers, not a list header.

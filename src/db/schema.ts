@@ -8631,6 +8631,24 @@ export const extensionPackages = internal.table('extension_packages', {
   }),
 })
 
+export const extensionSetupState = internal.table('extension_setup_state', {
+  extensionId: uuid('extension_id')
+    .primaryKey()
+    .references(() => extensions.id, { onDelete: 'cascade' }),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  appliedVersion: text('applied_version').notNull(),
+  appliedHash: text('applied_hash').notNull(),
+  appliedAt: timestamp('applied_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .defaultNow(),
+  appliedByUserId: text('applied_by_user_id'),
+  counts: jsonb('counts')
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+})
+
 export const pluginDevLinks = internal.table(
   'plugin_dev_links',
   {

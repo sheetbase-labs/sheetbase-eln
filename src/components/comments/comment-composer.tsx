@@ -47,7 +47,7 @@ export function CommentComposer({
     <>
       <form onSubmit={onSubmit} className="space-y-2 border-t pt-3">
         <MentionTextarea
-          className="min-h-[70px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+          className="min-h-[70px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-caption leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           placeholder={placeholder}
           value={newBody}
           onChange={onChange}
@@ -62,13 +62,13 @@ export function CommentComposer({
               : t('notebook.commentPanel.addComment')}
           </Button>
           {pending ? (
-            <span className="text-xs text-fg-muted">
+            <span className="text-caption text-fg-muted">
               {t('notebook.commentPanel.sending')}
             </span>
           ) : null}
         </div>
         {draft ? (
-          <p className="text-xs text-fg-muted">
+          <p className="text-caption text-fg-muted">
             {t('notebook.commentPanel.draftNotSentTo')}
           </p>
         ) : null}

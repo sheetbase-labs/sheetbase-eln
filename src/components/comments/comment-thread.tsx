@@ -12,6 +12,7 @@ import { SuggestionBody } from './suggestion-body'
 import { MentionTextarea } from './mention-textarea'
 import { ConfirmPrompt } from '#/components/ui/confirm-prompt'
 import { formatAgo } from '#/lib/format-date'
+import { Card } from '#/components/ui/card'
 
 export interface CommentThreadProps {
   root: CommentWire
@@ -129,7 +130,7 @@ function CommentEditForm({
   return (
     <form onSubmit={save} className="mt-2 space-y-2">
       <MentionTextarea
-        className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+        className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-caption leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
         value={draft}
         onChange={setDraft}
         candidates={mentionCandidates}
@@ -211,9 +212,9 @@ function CommentHeader({
           size="sm"
           className={deletedUser ? 'bg-surface-muted text-fg-muted' : undefined}
         />
-        <span className="text-xs font-medium">{label}</span>
+        <span className="text-caption font-medium">{label}</span>
       </span>
-      <span className="text-xs text-fg-muted">
+      <span className="text-caption text-fg-muted">
         {formatAgo(comment.created_at)}
         {comment.edited_at && !removed
           ? ` · ${t('notebook.commentThread.edited')}`
@@ -234,8 +235,8 @@ function CommentBody({
     <p
       className={
         removed
-          ? 'mt-2 break-words text-sm leading-6 text-fg-muted italic'
-          : 'mt-2 break-words text-sm leading-6 text-fg whitespace-pre-wrap'
+          ? 'mt-2 break-words text-prose leading-6 text-fg-muted italic'
+          : 'mt-2 break-words text-prose leading-6 text-fg whitespace-pre-wrap'
       }
     >
       {removed ? (
@@ -282,10 +283,11 @@ function CommentRow({
     !removed
 
   return (
-    <article
+    <Card
+      render={<article />}
       data-comment-id={comment.id}
       tabIndex={-1}
-      className="rounded-lg border bg-surface p-3 focus-visible:outline-2 focus-visible:outline-ring"
+      className="focus-visible:outline-2 focus-visible:outline-ring"
     >
       <CommentHeader
         comment={comment}
@@ -309,7 +311,7 @@ function CommentRow({
           onDelete={onDelete ? () => onDelete(comment.id) : undefined}
         />
       ) : null}
-    </article>
+    </Card>
   )
 }
 
@@ -360,12 +362,12 @@ export function CommentThread({
             </>
           )}
         </Badge>
-        <span className="text-xs text-fg-muted">
+        <span className="text-caption text-fg-muted">
           {t('notebook.commentThread.anchoredToTargetlabel', { targetLabel })}
         </span>
       </div>
       {targetUnavailable ? (
-        <p className="text-xs text-fg-muted">
+        <p className="text-caption text-fg-muted">
           {t('notebook.commentThread.originalTargetUnavailableIn')}
         </p>
       ) : null}
@@ -443,7 +445,7 @@ export function CommentThread({
       {showReply && canComment ? (
         <form onSubmit={handleReply} className="space-y-2 pl-5">
           <MentionTextarea
-            className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="min-h-[60px] w-full rounded-md border border-border bg-surface px-3 py-2 placeholder:text-fg-faint text-caption leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
             placeholder={t('notebook.commentThread.placeholder')}
             value={replyBody}
             onChange={setReplyBody}

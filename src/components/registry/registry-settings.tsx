@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
   Dialog,
   DialogBody,
@@ -31,6 +30,7 @@ import {
 import type { ExtensionField } from '#/lib/extensions/points'
 import type { ModelFieldDefinition } from '#/lib/model-fields'
 import type { WorkspaceRecordModel } from '#/components/models/models-data'
+import { CheckRow } from '#/components/settings/settings-page'
 
 const MAX_KEY_FIELDS = 4
 
@@ -62,19 +62,15 @@ function KeyFieldsPicker({
         const on = chosen.has(field.fieldName)
 
         return (
-          <label
+          <CheckRow
             key={field.fieldName}
-            className="flex items-center gap-2 text-body"
-          >
-            <Checkbox
-              checked={on}
-              disabled={!on && keyFields.length >= MAX_KEY_FIELDS}
-              onCheckedChange={(checked) =>
-                onToggle(field.fieldName, checked === true)
-              }
-            />
-            {field.label}
-          </label>
+            checked={on}
+            disabled={!on && keyFields.length >= MAX_KEY_FIELDS}
+            onCheckedChange={(checked) =>
+              onToggle(field.fieldName, checked === true)
+            }
+            title={field.label}
+          />
         )
       })}
     </span>
@@ -247,21 +243,16 @@ export function RegistrySettingsDialog({
         <DialogHeader title={t('registry.settings.title')} />
         <DialogBody>
           <div className="flex flex-col gap-4">
-            <label className="flex items-start gap-2 text-body">
-              <Checkbox
-                checked={isRegistry}
-                onCheckedChange={(checked) => setIsRegistry(checked === true)}
-                className="mt-0.5"
-              />
-              <span className="flex flex-col">
+            <CheckRow
+              checked={isRegistry}
+              onCheckedChange={(checked) => setIsRegistry(checked === true)}
+              title={
                 <span className="font-medium">
                   {t('registry.settings.tick')}
                 </span>
-                <span className="text-label text-fg-muted">
-                  {t('registry.settings.tickHint')}
-                </span>
-              </span>
-            </label>
+              }
+              body={t('registry.settings.tickHint')}
+            />
             {isRegistry ? (
               <>
                 <Field

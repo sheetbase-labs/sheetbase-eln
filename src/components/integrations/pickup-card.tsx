@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AgentDownload } from '#/components/instruments/agent-download'
 import { useWritableProjects } from '#/components/projects/use-writable-projects'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { Section } from '#/components/ui/layout'
@@ -23,6 +22,7 @@ import {
 import type { PickupFormValues } from '#/lib/connectors/pickup-config'
 import type { ConnectorWire } from '#/lib/connectors/types'
 import { t } from '#/copy'
+import { CheckRow } from '#/components/settings/settings-page'
 
 const dataClient = createDataClient()
 
@@ -230,18 +230,19 @@ export function PickupCard({
               ))}
             </SearchableSelect>
           </Field>
-          <label className="flex items-center gap-2 text-label sm:col-span-2">
-            <Checkbox
-              checked={values.autoDetect}
-              onCheckedChange={(checked) => set('autoDetect', Boolean(checked))}
-            />
-            <span>
-              {t('settings.integrations.pickupCard.detectFileFormat')}
-              <span className="text-fg-muted">
-                {t('settings.integrations.pickupCard.otherwiseEveryFile')}
-              </span>
-            </span>
-          </label>
+          <CheckRow
+            checked={values.autoDetect}
+            onCheckedChange={(checked) => set('autoDetect', Boolean(checked))}
+            className="text-label sm:col-span-2"
+            title={
+              <>
+                {t('settings.integrations.pickupCard.detectFileFormat')}
+                <span className="text-fg-muted">
+                  {t('settings.integrations.pickupCard.otherwiseEveryFile')}
+                </span>
+              </>
+            }
+          />
           <div className="flex items-center gap-3 sm:col-span-2">
             <Button type="submit" disabled={save.isPending}>
               {t('settings.integrations.pickupCard.savePickupSettings')}

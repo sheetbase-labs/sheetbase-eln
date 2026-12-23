@@ -40,3 +40,14 @@ def test_the_plugin_is_named_after_its_folder(tmp_path):
     assert manifest["id"] == "local.retest-tracker"
     assert manifest["name"] == "Retest Tracker"
     assert manifest["$schema"].endswith("plugin.schema.json")
+
+
+@pytest.mark.parametrize("point", starters.POINTS)
+def test_each_starter_runs_its_example_and_covers_itself(point, tmp_path, capsys):
+    target = str(tmp_path / "my-plugin")
+    assert cli.main(["init", target, "--kind", point]) == 0
+    capsys.readouterr()
+    assert cli.main(["test", target]) == 0
+    out = capsys.readouterr().out
+    assert "1 passed, 0 failed" in out
+    assert "no example runs" not in out

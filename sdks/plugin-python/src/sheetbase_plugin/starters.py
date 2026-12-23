@@ -191,16 +191,16 @@ def _analysis(title):
         "result": {"columns": [{"name": "statistic", "type": "text"}, {"name": "value", "type": "number"}]},
         "run": "analysis:summarise",
     }
-    code = '''def summarise(rows):
-    """An analysis gets the rows (a dictionary per row, keyed by the declared inputs) and answers with rows."""
-    values = [row["value"] for row in rows if row.get("value") is not None]
-    if not values:
+    code = '''def summarise(data):
+    """An analysis gets the dataset as a pandas DataFrame (a column per declared input) and answers with rows."""
+    values = data["value"].dropna()
+    if values.empty:
         return []
     return [
-        {"statistic": "count", "value": len(values)},
-        {"statistic": "mean", "value": round(sum(values) / len(values), 4)},
-        {"statistic": "min", "value": min(values)},
-        {"statistic": "max", "value": max(values)},
+        {"statistic": "count", "value": int(values.count())},
+        {"statistic": "mean", "value": round(float(values.mean()), 4)},
+        {"statistic": "min", "value": float(values.min())},
+        {"statistic": "max", "value": float(values.max())},
     ]
 '''
     return entry, {"analysis.py": code}, {}
@@ -878,6 +878,78 @@ box.addEventListener('input', () => {
     return _screen("report-sections", "note", "Note", "Adds a note to a report.", ts, js)
 
 
+# One example per starter, so ``sheetbase-plugin test`` runs it the moment it is made.
+# Each is the input Sheetbase gives that kind of item and a part of the answer to expect.
+_SAMPLE_RECORD = {"id": "r1", "kind": "experiment", "title": "Cell count", "status": "draft", "tags": [], "properties": {}, "custom_fields": {}}
+EXAMPLES = {
+    "analysis-kinds": {"input": {"rows": [{"value": 2}, {"value": 4}]}, "expect": [{"statistic": "count", "value": 2}, {"statistic": "mean", "value": 3.0}, {"statistic": "min", "value": 2.0}, {"statistic": "max", "value": 4.0}]},
+    "pipeline-steps": {"input": {"tables": {"readings": [{"label": "a", "value": 2}]}, "parameters": {"factor": 3}}},
+    "checks": {"input": {"rows": [{"value": 1.5}, {"value": 2.5}]}, "expect": {"status": "pass"}},
+    "search-providers": {
+        "input": {"query": "cell", "documents": [{"id": "d1", "type": "record", "title": "Cell count", "text": ""}]},
+        "expect": {"hits": [{"id": "d1", "score": 1.0, "snippet": "Every word is in the title"}]},
+    },
+    "connectors": {
+        "input": {"parameters": {"name": "alpha"}},
+        "responses": [{"url": "https://api.example.org/things/alpha", "status": 200, "json": {"name": "alpha", "value": 3}}],
+        "expect": {"rows": [{"name": "alpha", "value": 3}]},
+    },
+    "publishers": {
+        "input": {"rows": [{"id": 1}], "name": "Batch", "parameters": {"project": "P1"}, "settings": {"token": "example-token"}},
+        "responses": [{"url": "https://api.example.org/projects/P1/batches", "status": 200, "json": {"url": "https://example.org/b/1"}}],
+        "expect": {"answer": {"message": "Sent the rows."}},
+    },
+    "notification-channels": {
+        "input": {
+            "notification": {"event": "sample.released", "title": "Released", "body": "S-1 was released", "link": "", "at": "2026-01-01T00:00:00Z"},
+            "destination": "U01ABCDEF",
+            "settings": {"token": "example-token"},
+        },
+        "responses": [{"url": "https://api.example.org/messages", "status": 200, "json": {"ok": True}}],
+        "expect": {"delivered": True},
+    },
+    "importers": {"input": {"filename": "run.kv", "content": "a=1\nb=2\n"}, "expect": [{"key": "a", "value": "1"}, {"key": "b", "value": "2"}]},
+    "exporters": {"input": {"rows": [{"key": "a", "value": "1"}], "parameters": {}}, "expect": {"content": "a=1\n"}},
+    "previews": {"input": {"filename": "run.kv", "content": "a=1\n"}, "expect": {"kind": "table"}},
+    "sameness-keys": {"input": {"values": {"name": "Alpha 1"}}, "expect": {"key": "alpha1"}},
+    "event-hooks": {"input": {"event": {"name": "sample.released", "entityType": "sample", "entityId": "s1", "data": {}}}},
+    "record-hooks": {
+        "input": {"when": "created", "record": {**_SAMPLE_RECORD, "title": "Hi"}},
+        "expect": {"refuse": "Give the experiment a title of at least five characters."},
+    },
+    "instrument-parsers": {
+        "input": {"filename": "plate.csv", "content": "Plate reader\nWell,Value\nA1,0.5\n"},
+        "expect": [{"Well": "A1", "Value": "0.5"}],
+    },
+    "label-formats": {"input": {"kind": "sample", "record": {"identifier": "S-1", "sampleType": "Serum"}}, "expect": {"lines": [{"text": "S-1", "bold": True}, {"text": "Serum"}]}},
+    "barcode-formats": {"input": {"value": "S-1"}},
+    "storage-rules": {
+        "input": {
+            "sample": {"identifier": "S-1", "properties": {"holdCondition": "-80 C"}},
+            "to": {"path": "Freezer A", "temperatureC": {"max": -20}},
+        },
+        "expect": {"status": "refuse"},
+    },
+    "blocks": {"input": {"context": {}, "state": {"count": 1}, "event": {"action": "add", "values": {}}}},
+    "panels": {"input": {"context": {"kind": "sample"}}},
+    "table-cells": {"input": {}},
+    "columns": {"input": {"rows": [{"viability": 95}, {"viability": 75}, {"viability": 10}]}, "expect": {"values": ["Pass", "Retest", "Fail"]}},
+    "row-actions": {"input": {"rows": [{"a": 1}, {"a": 2}]}},
+    "field-types": {"input": {"value": "AB-0042"}},
+    "pages": {"input": {}},
+    "settings-pages": {"input": {}},
+    "dashboard-widgets": {"input": {}},
+    "report-sections": {"input": {}},
+}
+
+
+def _example_for(point, ident):
+    given = EXAMPLES.get(point)
+    if given is None:
+        return None
+    return {"point": point, "id": ident, **given}
+
+
 BUILDERS = {
     "operations": _operations,
     "analysis-kinds": _analysis,
@@ -963,6 +1035,10 @@ def starter_files(kind, folder, plugin_ui=None, schema=None):
         manifest["permissions"] = extras.pop("permissions")
     manifest["provides"] = {point: [entry]}
     manifest.update(extras)
+    if "examples" not in manifest:
+        example = _example_for(point, entry["id"])
+        if example:
+            manifest["examples"] = [example]
     files = {"plugin.json": json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"}
     for filename, source in python.items():
         files[f"python/{filename}"] = source
@@ -998,6 +1074,7 @@ def _readme(name, point, screens, python):
         "",
         "```sh",
         "sheetbase-plugin validate .   # check plugin.json and the files it points at",
+        "sheetbase-plugin test .       # run the example in plugin.json on your machine",
         "sheetbase-plugin dev .        # check again on every save",
     ]
     if screens:

@@ -3,6 +3,7 @@ import { PluginHitsTable } from '#/components/search/plugin-hits'
 import type { SemanticHit } from '#/lib/ai-embeddings'
 import type { PluginSearchHit } from '#/lib/extensions/plugin-search.server'
 import { t } from '#/copy'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 export function MeaningSection({
   pending,
@@ -22,9 +23,9 @@ export function MeaningSection({
       data-testid="search-by-meaning"
     >
       <div className="flex items-baseline gap-2 px-4 md:px-6">
-        <h2 className="m-0 text-body font-medium text-fg">
+        <SectionHeading level="small" className="text-body font-medium">
           {t('projects.searchMeaning.heading')}
-        </h2>
+        </SectionHeading>
         <span className="text-label text-fg-muted">
           {t('projects.searchMeaning.headingNote')}
         </span>
@@ -66,9 +67,9 @@ export function PluginsSection({
       data-testid="search-by-plugins"
     >
       <div className="flex items-baseline gap-2 px-4 md:px-6">
-        <h2 className="m-0 text-body font-medium text-fg">
+        <SectionHeading level="small" className="text-body font-medium">
           {t('plugins.search.heading')}
-        </h2>
+        </SectionHeading>
         <span className="text-label text-fg-muted">
           {t('plugins.search.headingNote')}
         </span>

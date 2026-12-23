@@ -16,7 +16,7 @@ export function Highlight({ text, q }: { text: string; q?: string }) {
           p.startsWith('[[') ? (
             <mark
               key={`${start}:${p}`}
-              className="rounded-[2px] bg-highlight px-px text-fg"
+              className="rounded-sm bg-highlight px-px text-fg"
             >
               {p.slice(2, -2)}
             </mark>
@@ -38,7 +38,7 @@ export function Highlight({ text, q }: { text: string; q?: string }) {
   return (
     <>
       {text.slice(0, i)}
-      <mark className="rounded-[2px] bg-highlight px-px text-fg">
+      <mark className="rounded-sm bg-highlight px-px text-fg">
         {text.slice(i, i + needle.length)}
       </mark>
       {text.slice(i + needle.length)}

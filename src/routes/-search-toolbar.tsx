@@ -20,6 +20,7 @@ import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
 import type { SearchPageSearch } from './-search-page-model'
+import { Toolbar } from '#/components/ui/toolbar'
 
 const SORT_LABELS = {
   relevance: 'projects.searchFilter.sortRelevance',
@@ -79,76 +80,74 @@ export function SearchToolbar({
   onAskAi: () => void
 }) {
   return (
-    <div
-      role="group"
-      aria-label={t('projects.searchFilter.filtersLabel')}
-      className="flex flex-wrap items-center gap-1 border-b border-border-subtle px-4 py-2 md:px-6"
-    >
-      <SearchForm
-        draft={draft}
-        onDraftChange={setDraft}
-        treeFilter={treeFilter}
-        filterFields={filterFields}
-        setSearch={setSearch}
-      />
-      <div className={PHONE_SCROLL_ROW}>
-        {ai.live && draft.trim().split(/\s+/).length > 2 ? (
+    <div role="group" aria-label={t('projects.searchFilter.filtersLabel')}>
+      <Toolbar className="max-md:flex-wrap">
+        <SearchForm
+          draft={draft}
+          onDraftChange={setDraft}
+          treeFilter={treeFilter}
+          filterFields={filterFields}
+          setSearch={setSearch}
+        />
+        <div className={PHONE_SCROLL_ROW}>
+          {ai.live && draft.trim().split(/\s+/).length > 2 ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="spark"
+              disabled={aiPhase === 'running'}
+              data-testid="search-ai-ask"
+              title={t('projects.searchAi.hint')}
+              onClick={onAskAi}
+            >
+              {aiPhase === 'running'
+                ? t('projects.searchAi.working')
+                : t('projects.searchAi.button')}
+            </Button>
+          ) : null}
+          {active ? (
+            <SearchFacetMenus
+              search={search}
+              setSearch={setSearch}
+              sort={sort}
+              facets={facets}
+              projectFilter={projectFilter}
+              projectNames={projectNames}
+              partial={partial}
+              updatedFilter={updatedFilter}
+              members={members}
+            />
+          ) : null}
+          {meaningAvailable ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              aria-pressed={meaningOn}
+              icon={meaningOn ? 'check' : undefined}
+              title={t('projects.searchMeaning.toggleTip')}
+              className={cn(meaningOn && 'bg-selection hover:bg-selection')}
+              onClick={() => onMeaningChange(!meaningOn)}
+            >
+              {t('projects.searchMeaning.toggle')}
+            </Button>
+          ) : null}
           <Button
-            variant="secondary"
             size="sm"
-            icon="spark"
-            disabled={aiPhase === 'running'}
-            data-testid="search-ai-ask"
-            title={t('projects.searchAi.hint')}
-            onClick={onAskAi}
+            variant={builderOpen ? 'secondary' : 'quiet'}
+            icon={builderOpen ? 'chevronDown' : 'filter'}
+            aria-expanded={builderOpen}
+            aria-controls="search-filter-builder"
+            onClick={onBuilderToggle}
           >
-            {aiPhase === 'running'
-              ? t('projects.searchAi.working')
-              : t('projects.searchAi.button')}
+            {builderOpen
+              ? t('projects.searchFilter.hideFilters')
+              : treeFilter
+                ? t('projects.searchFilter.editFilters')
+                : t('projects.searchFilter.addFilter')}
           </Button>
-        ) : null}
-        {active ? (
-          <SearchFacetMenus
-            search={search}
-            setSearch={setSearch}
-            sort={sort}
-            facets={facets}
-            projectFilter={projectFilter}
-            projectNames={projectNames}
-            partial={partial}
-            updatedFilter={updatedFilter}
-            members={members}
-          />
-        ) : null}
-        {meaningAvailable ? (
-          <Button
-            variant="quiet"
-            size="sm"
-            aria-pressed={meaningOn}
-            icon={meaningOn ? 'check' : undefined}
-            title={t('projects.searchMeaning.toggleTip')}
-            className={cn(meaningOn && 'bg-selection hover:bg-selection')}
-            onClick={() => onMeaningChange(!meaningOn)}
-          >
-            {t('projects.searchMeaning.toggle')}
-          </Button>
-        ) : null}
-        <Button
-          size="sm"
-          variant={builderOpen ? 'secondary' : 'quiet'}
-          icon={builderOpen ? 'chevronDown' : 'filter'}
-          aria-expanded={builderOpen}
-          aria-controls="search-filter-builder"
-          onClick={onBuilderToggle}
-        >
-          {builderOpen
-            ? t('projects.searchFilter.hideFilters')
-            : treeFilter
-              ? t('projects.searchFilter.editFilters')
-              : t('projects.searchFilter.addFilter')}
-        </Button>
-        {saved}
-      </div>
+          {saved}
+        </div>
+      </Toolbar>
     </div>
   )
 }

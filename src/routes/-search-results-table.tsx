@@ -36,7 +36,7 @@ function MatchText({ result }: { result: SearchResult }) {
       {parentLine ? <span>{parentLine} · </span> : null}
       {context.map((segment, i) =>
         segment.highlighted ? (
-          <mark key={i} className="rounded-[2px] bg-highlight px-px text-fg">
+          <mark key={i} className="rounded-sm bg-highlight px-px text-fg">
             {segment.text}
           </mark>
         ) : (
@@ -98,7 +98,7 @@ export function SearchResultsTable({
                 <Highlight text={row.original.title} q={q} />
               </span>
             </Link>
-            <span className="mono block text-[11px] text-fg-muted xl:hidden">
+            <span className="mono block text-caption text-fg-muted xl:hidden">
               {searchResultLabel(row.original)}
             </span>
           </>

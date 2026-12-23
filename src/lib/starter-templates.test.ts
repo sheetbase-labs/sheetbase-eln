@@ -64,18 +64,20 @@ describe('starter templates', () => {
       updated_by_user_id: null,
     })
 
-    const rpc = vi.fn(async (name: string, args: { p_key?: string }) => {
-      if (name === 'create_notebook_template') {
-        created.push(args.p_key ?? '')
+    const rpc = vi
+      .fn()
+      .mockImplementation(async (name: string, args: { p_key?: string }) => {
+        if (name === 'create_notebook_template') {
+          created.push(args.p_key ?? '')
 
-        return {
-          template: wireTemplate(args.p_key ?? '', 1),
-          version: version(1),
+          return {
+            template: wireTemplate(args.p_key ?? '', 1),
+            version: version(1),
+          }
         }
-      }
 
-      return { ...version(1), lifecycle: 'published' }
-    })
+        return { ...version(1), lifecycle: 'published' }
+      })
 
     const client: DataClient = {
       ...createDataClient(),

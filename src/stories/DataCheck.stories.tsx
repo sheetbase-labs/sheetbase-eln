@@ -10,7 +10,8 @@ import { screenRoutes } from './screen-stories'
 
 const finding = (
   id: string,
-  check: 'unit_in_name' | 'no_description' | 'text_should_link',
+  check:
+    'unit_in_name' | 'no_description' | 'text_should_link' | 'share_choices',
   label: string,
   suggestion: string,
 ) => ({
@@ -28,6 +29,7 @@ const finding = (
   known_unit: true,
   draft_version: null,
   goes_to_draft: true,
+  field_type: check === 'share_choices' ? 'text' : 'decimal',
   dismissed: false,
 })
 
@@ -45,8 +47,14 @@ const REPORT = {
       'Target',
       'The target the compound was made for.',
     ),
+    finding(
+      '33333333-3333-4333-8333-333333333333',
+      'share_choices',
+      'Species',
+      'species',
+    ),
   ],
-  open: 2,
+  open: 3,
   in_draft: 0,
   dismissed: 0,
   summary: {

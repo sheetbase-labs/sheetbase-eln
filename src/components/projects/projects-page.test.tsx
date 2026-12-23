@@ -504,28 +504,22 @@ describe('ProjectsPage', () => {
   })
 })
 
-describe('projects header reflows at 400 % zoom (QA4-zoom-projects)', () => {
-  it('wraps the title row and the phone tab row', async () => {
+describe('projects header uses the shared list header', () => {
+  it('puts Import in the list header actions beside the tabs', async () => {
     await renderPage([row()])
 
-    const titleRow = screen.getByText('Projects', {
-      selector: 'h1',
-    }).parentElement
+    const header = document.querySelector('[data-list-header]')
 
-    expect(titleRow).not.toBeNull()
-    expect(titleRow!.className).toContain('max-md:flex-wrap')
+    expect(header).not.toBeNull()
 
-    const tabRows = screen
-      .getAllByRole('navigation', { name: 'Project views' })
-      .map((nav) => nav.parentElement)
+    const actions = header!.querySelector('[data-list-actions]')
 
-    expect(tabRows).toHaveLength(2)
-
-    const phoneRow = tabRows.find((el) =>
-      el!.className.split(' ').includes('lg:hidden'),
-    )
-
-    expect(phoneRow).toBeDefined()
-    expect(phoneRow!.className).toContain('flex-wrap')
+    expect(actions).not.toBeNull()
+    expect(actions!.textContent).toContain('Import')
+    expect(
+      within(header as HTMLElement).getByRole('navigation', {
+        name: 'Project views',
+      }),
+    ).toBeTruthy()
   })
 })

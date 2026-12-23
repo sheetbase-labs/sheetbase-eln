@@ -138,7 +138,6 @@ export function ProjectsPage({
           canCreate={canCreate}
           createDisabledReason={createDisabledReason}
           onImport={() => setImporting(true)}
-          onTab={(next) => setSearch({ tab: next })}
           tab={tab}
           counts={counts}
           search={search}

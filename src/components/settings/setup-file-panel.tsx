@@ -97,7 +97,8 @@ function changeLine(change: SetupChange): string {
 
   const path = change.path.replaceAll('.', ' › ')
 
-  if (change.effect === 'add') return t('settings.setupFile.changeAdd', { path })
+  if (change.effect === 'add')
+    return t('settings.setupFile.changeAdd', { path })
 
   if (change.effect === 'update') {
     return t('settings.setupFile.changeUpdate', { path })
@@ -310,9 +311,7 @@ function whatHappens(item: SetupPlanItem): string {
     return item.changes
       .slice(0, 3)
       .map(changeLine)
-      .concat(
-        item.changes.length > 3 ? [`+${item.changes.length - 3}`] : [],
-      )
+      .concat(item.changes.length > 3 ? [`+${item.changes.length - 3}`] : [])
       .join('; ')
   }
 

@@ -27,6 +27,7 @@ import {
   SettingsTwoFactor,
   twoFactorQueryKey,
 } from '#/components/settings/settings-two-factor'
+import { SetupFilePanel } from '#/components/settings/setup-file-panel'
 import { SqlLogins } from '#/components/settings/sql-logins'
 import { WorkspaceAdminsLine } from '#/components/settings/workspace-admins-line'
 import { auditVerificationKeys } from '#/lib/audit-verification-status'
@@ -85,6 +86,13 @@ function provider(data: ReadSeed[]) {
       <Story />
     </QueryClientProvider>
   )
+}
+
+export const SetupFile: Story = {
+  decorators: [provider([])],
+  render: () => (
+    <SetupFilePanel labName="Process Development" client={stubDataClient()} />
+  ),
 }
 
 export const ApiTokenExample: Story = { render: () => <ApiExample /> }

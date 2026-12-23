@@ -23,7 +23,8 @@ export const LAB_SETUP_OPERATIONS = defineOperations([
   {
     name: 'export_lab_setup',
     label: 'Export the lab setup',
-    summary: 'Export record types, sheet layouts, workflows, templates and pipelines as one file',
+    summary:
+      'Export record types, sheet layouts, workflows, templates and pipelines as one file',
     description: `Returns what the lab built on top of Sheetbase as one setup document: sheet layouts, record types with their fields, rules and link rules, record workflows, notebook templates and pipelines. It never includes lab data, people, secrets or connections. Save it as JSON to import into another workspace or install, or to keep a copy of the setup. ${FORMAT} ${WHO} Changes nothing.`,
     kind: 'read',
     scope: 'schema:read',
@@ -65,7 +66,8 @@ export const LAB_SETUP_OPERATIONS = defineOperations([
   {
     name: 'apply_lab_setup_import',
     label: 'Import a lab setup',
-    summary: 'Import a setup file: create what is missing, change what the admin chose',
+    summary:
+      'Import a setup file: create what is missing, change what the admin chose',
     description: `Imports a setup document. Items the lab lacks are created; items that differ are left alone unless \`p_decisions\` chooses otherwise. Nothing is deleted, a field never changes type, and each item stands alone: one that fails is reported and does not stop the others. A record type is saved as a draft version when the lab needs its publication approved, and the result says so. Preview first with \`preview_lab_setup_import\`. \`p_decisions\` maps \`"<section>/<key>"\` to \`create\`, \`add\`, \`update\` or \`skip\` (the \`choices\` the preview gave). Returns \`{ counts, items }\` with each item's \`status\` (\`created\`, \`updated\`, \`same\`, \`skipped\`, \`pending\`, \`blocked\` or \`failed\`) and \`message\`. ${FORMAT} ${WHO} Sends \`lab_setup.imported\`.`,
     kind: 'write',
     scope: 'schema:write',

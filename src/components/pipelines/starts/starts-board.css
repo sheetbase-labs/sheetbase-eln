@@ -3,6 +3,23 @@
  * scoped under `.pb-scope` so it sits beside the shared board CSS in `src/features/pipelines/board`.
  * Source of truth: /mnt/project-files/pipelines-system/board-html/. Change a value only when the board changes.
  */
+.pb-scope .sh {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.pb-scope .notice {
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.pb-scope .notice.info {
+  background: var(--surface-muted);
+}
+.pb-scope .notice.bad {
+  background: var(--danger-wash);
+}
 .pb-scope .linklike {
   border: 0;
   background: none;
@@ -15,6 +32,11 @@
 .pb-scope .linklike:hover {
   color: var(--accent-strong-hover);
   text-decoration: underline;
+}
+.pb-scope .cmp {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
 }
 .pb-scope .cg {
   padding: 10px 12px 8px;
@@ -199,6 +221,25 @@
   margin-right: 5px;
   vertical-align: -1px;
 }
+.pb-scope .rp {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.pb-scope .mf {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  row-gap: 5px;
+  column-gap: 8px;
+  font-size: 12px;
+  margin: 0;
+}
+.pb-scope .mf dt {
+  color: var(--text-muted);
+}
+.pb-scope .mf dd {
+  margin: 0;
+}
 .pb-scope .pol {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -259,6 +300,7 @@
     padding-left: 24px;
   }
 }
+
 .pb-scope .addl.bad {
   color: var(--danger-text);
   font-size: 11px;
@@ -276,11 +318,17 @@
     grid-row: 1;
   }
 }
+
 .pb-scope .h3row {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin-bottom: 2px;
+}
+.pb-scope .h3row h3 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
 }
 /* The legend marks are the board's inline styles, named once here. */
 .pb-scope .lg .lgi.ok {
@@ -333,6 +381,15 @@
   gap: 8px;
   margin-bottom: 8px;
 }
+.pb-scope .rp .mh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  height: 24px;
+  margin: 0 0 8px;
+}
 .pb-scope .rp-actions {
   display: flex;
   flex-direction: column;
@@ -348,6 +405,7 @@
     flex-wrap: wrap;
   }
 }
+
 /* The page body, laid out as the board's inline styles do. */
 .pb-scope .starts-main {
   flex-grow: 1;
@@ -371,6 +429,11 @@
   gap: 12px;
   min-width: 0;
 }
+.pb-scope .h3plain {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
 .pb-scope .starts-runs {
   display: flex;
   flex-direction: column;
@@ -383,11 +446,13 @@
     grid-template-columns: 1fr;
   }
 }
+
 @media (max-width: 767px) {
   .pb-scope .starts-main {
     padding: 16px;
   }
 }
+
 @media (max-width: 1023px) {
   .pb-scope.starts-root {
     flex-direction: column;
@@ -403,17 +468,19 @@
     overflow: visible;
   }
 }
+
 /* Something global sets `.muted` to 10px; the board's muted text keeps its parent's size. */
 .pb-scope .starts-main .muted,
 .pb-scope .pb-insp .muted {
   font-size: inherit;
 }
+/* A native select needs room for its arrow; the board's are drawn text. */
 /* Our fields are real, so a line may need a second row where the board's fit on one. */
 .pb-scope .cr .fl {
   flex-wrap: wrap;
   row-gap: 4px;
 }
-.pb-scope .cr .fl > span:first-child:not(.muted, :has(> select)) {
+.pb-scope .cr .fl > span:first-child:not(.muted) {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;

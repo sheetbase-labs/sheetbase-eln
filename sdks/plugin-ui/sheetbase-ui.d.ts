@@ -84,7 +84,10 @@ interface SheetbaseUi {
    * plugin declares the matching `permissions` in plugin.json (`projects:read`
    * for `blocks.list`, `projects:write` for `blocks.insertBelow` and
    * `registry.create`, `files:read` for `files.list` and `files.read`,
-   * `models:read` for `registry.models` and `registry.findDuplicates`). A change
+   * `models:read` for `registry.models` and `registry.findDuplicates`). Any app
+   * tool works by its name, such as `sheetbase.search`; `docs/plugin-reference.md`
+   * in the developer kit says which scope each needs, and a tool that lists things
+   * answers `{ result: [...] }`. A change
    * asks the person first. Rejects with an Error; `code` is `duplicate` when a
    * registry already holds the entry.
    */

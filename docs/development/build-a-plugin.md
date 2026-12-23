@@ -340,7 +340,8 @@ sheetbase.onContext(async (context) => {
 })
 ```
 
-Then run `node sdks/plugin-ui/bin/sheetbase-plugin-ui.mjs build <plugin folder>`.
+Then run `node sdks/plugin-ui/bin/sheetbase-plugin-ui.mjs build <plugin folder>`
+(a starter's `ui-src/` has this as `npm install && npm run build`).
 It type checks the sources first (when `ui-src/` has a `tsconfig.json` and TypeScript
 is installed there, as the starters arrange) and stops on an error;
 `--no-typecheck` skips that. A call a screen makes that is refused, such as a

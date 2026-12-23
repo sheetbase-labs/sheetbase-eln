@@ -15,7 +15,11 @@ import { findCallable } from './callables'
 import type { CallableItem } from './callables'
 import { parseExtensionManifest } from './manifest'
 import type { ExtensionManifest } from './manifest'
-import { resolveLimits, runnerLimits } from './runtime-config'
+import {
+  resolveLimits,
+  runnerLimits,
+  validateLimitOverrides,
+} from './runtime-config'
 import type { PluginLimits } from './runtime-config'
 import type {
   ExtensionAnalysisKindDeclaration,
@@ -23,7 +27,15 @@ import type {
   ExtensionRunnerPoint,
   ExtensionValue,
 } from './points'
+import type { PythonResultRow } from '../pipelines/python'
 import { pluginStatement } from './python-host.server'
+import { REMOTE_DEFAULT_TIMEOUT_SECONDS } from './remote-config'
+import {
+  RemoteCallError,
+  callRemote,
+  openRemoteSecret,
+} from './remote-runtime.server'
+import type { RemoteKind } from './remote-runtime.server'
 import { parseActionResult, parseScreenResult } from './screens'
 import type { ActionResult, ScreenResult } from './screens'
 import type {
@@ -96,6 +108,9 @@ export interface ExtensionRuntimeDeps {
     row: PluginRuntimeRow,
   ) => Promise<PluginRuntimeRow>
   executePython: typeof executePythonTransform
+
+  /** Runs a plugin that lives at an outside address. Tests give their own. */
+  callRemote?: typeof callRemote
 
   invoke?: typeof invokeExtension
 
@@ -311,6 +326,9 @@ export async function runPackage(
   const limits = resolveLimits(runtime?.limitOverrides)
   let environment: string | undefined
 
+  if (runtime?.remoteUrl)
+    return runRemote(deps, workspaceId, resolved, runtime, job, limits)
+
   if (runtime && runtime.requirements.length > 0) {
     if (runtime.environmentState !== 'ready' || !runtime.environmentId)
       runtime =
@@ -394,6 +412,123 @@ export async function runPackage(
         })
         .catch(() => undefined)
     throw pythonMessage(error)
+  }
+}
+
+const remoteKindSchema = z.enum([
+  'analysis',
+  'screen',
+  'column',
+  'action',
+  'step',
+  'rows',
+  'file-rows',
+  'file-value',
+  'export',
+  'check',
+])
+
+/** What the runner is asked to do, in the words an outside address is sent. Anything else is an operation. */
+const remoteKind = (kind: string): RemoteKind =>
+  remoteKindSchema.safeParse(kind).data ?? 'operation'
+
+async function runRemote(
+  deps: ExtensionRuntimeDeps,
+  workspaceId: string,
+  resolved: ResolvedInstall,
+  runtime: PluginRuntimeRow,
+  job: Parameters<typeof runPackage>[3],
+  limits: PluginLimits,
+): Promise<{ rows: PythonResultRow[]; logs: string[]; runtime: string }> {
+  const parameters = pythonInputRowSchema.safeParse(job.parameters)
+
+  if (!parameters.success || !runtime.remoteUrl)
+    throw new ExtensionRunError(
+      'bad_input',
+      'The call could not be read as finite JSON values.',
+    )
+
+  const secret = runtime.remoteSecret
+    ? openRemoteSecret(runtime.remoteSecret)
+    : null
+
+  if (!secret)
+    throw new ExtensionRunError(
+      'not_set_up',
+      'This plugin has no signing key. An administrator makes one in Settings › Workspace › Plugins.',
+    )
+
+  const asked = z
+    .looseObject({
+      kind: z.string(),
+      entry: z.string(),
+      input: pythonInputRowSchema.optional(),
+    })
+    .safeParse(parameters.data)
+
+  const tables = pythonInputsSchema.safeParse(job.inputs)
+
+  if (!asked.success || !tables.success)
+    throw new ExtensionRunError(
+      'bad_input',
+      'The call could not be read as finite JSON values.',
+    )
+
+  const explicit = validateLimitOverrides(runtime.limitOverrides).value
+  const hidden = settingValues(parameters.data)
+  const started = deps.now()
+
+  const call = deps.callRemote ?? callRemote
+
+  try {
+    const result = await call(
+      {
+        url: runtime.remoteUrl,
+        secret,
+        allowPrivate: runtime.remoteAllowPrivate === true,
+      },
+      {
+        plugin: resolved.install.key,
+        workspaceId,
+        kind: remoteKind(asked.data.kind),
+        entry: asked.data.entry,
+        input: asked.data.input ?? {},
+        inputs: tables.data,
+        ...(job.contract !== undefined && { contract: job.contract }),
+      },
+      {
+        timeoutMs:
+          (explicit.timeoutSeconds ?? REMOTE_DEFAULT_TIMEOUT_SECONDS) * 1000,
+        maxBytes: Math.round(limits.dataMb * 1024 * 1024),
+        maxRows: limits.rows,
+      },
+    )
+
+    await keepRun(deps, workspaceId, resolved, parameters.data, {
+      ok: true,
+      durationMs: deps.now() - started,
+      error: null,
+      output: result.logs,
+      hidden,
+    })
+
+    return { rows: result.rows, logs: result.logs, runtime: 'remote' }
+  } catch (failure) {
+    await keepRun(deps, workspaceId, resolved, parameters.data, {
+      ok: false,
+      durationMs: deps.now() - started,
+      error: failureText(failure),
+      output: [],
+      hidden,
+    })
+
+    if (failure instanceof RemoteCallError)
+      throw new ExtensionRunError(
+        failure.code === 'remote_refused' ? 'plugin_refused' : failure.code,
+        hideSecrets(failure.message, hidden),
+      )
+
+    throw failure
   }
 }
 

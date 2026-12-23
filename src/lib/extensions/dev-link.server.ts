@@ -365,11 +365,15 @@ export async function handlePluginDevInstall(
 
   const summary = describePlugin(pkg, existing)
   let installed: ExtensionWire
+  let remoteSecret: string | null = null
 
   try {
     installed = await installPluginPackage(deps.install, client, context, pkg, {
       existing,
       taken: new Set(installs.map((install) => install.key)),
+      onRemoteSecret: (secret) => {
+        remoteSecret = secret
+      },
     })
     await deps.store.markDevLinked(installed.id)
     installed = await enableExtension(client, {
@@ -390,6 +394,7 @@ export async function handlePluginDevInstall(
     plugin: summary,
     extension: installed,
     link: { expiresAt: link.expiresAt },
+    remoteSecret,
   })
 }
 

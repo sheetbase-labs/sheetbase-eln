@@ -8609,6 +8609,10 @@ export const extensionPackages = internal.table('extension_packages', {
 
   devLinked: boolean('dev_linked').notNull().default(false),
 
+  remoteUrl: text('remote_url'),
+  remoteSecret: text('remote_secret'),
+  remoteAllowPrivate: boolean('remote_allow_private').notNull().default(false),
+
   environmentId: text('environment_id'),
   environmentState: text('environment_state').notNull().default('none'),
   environmentError: text('environment_error'),

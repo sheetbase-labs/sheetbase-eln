@@ -32,6 +32,15 @@ const bodySchema = z.discriminatedUnion('action', [
     action: z.literal('reinstall-packages'),
     extensionId: z.string().uuid(),
   }),
+  z.strictObject({
+    action: z.literal('set-remote-private'),
+    extensionId: z.string().uuid(),
+    allow: z.boolean(),
+  }),
+  z.strictObject({
+    action: z.literal('rotate-remote-secret'),
+    extensionId: z.string().uuid(),
+  }),
 ])
 
 export interface PluginRuntimeRouteDeps {
@@ -50,6 +59,8 @@ export interface PluginRuntimeRouteDeps {
     } & (
       | { setting: 'limits'; overrides: PluginLimitOverrides }
       | { setting: 'packages' }
+      | { setting: 'remote'; allowPrivate: boolean }
+      | { setting: 'remote'; rotated: true }
       | {
           setting: 'connection'
           point: SettingsPoint
@@ -160,6 +171,65 @@ export async function handlePluginRuntime(
 
     return Response.json({
       runtime: describeRuntime({ ...row, limitOverrides: checked.value }),
+    })
+  }
+
+  if (
+    body.action === 'set-remote-private' ||
+    body.action === 'rotate-remote-secret'
+  ) {
+    if (!row.remoteUrl)
+      return requestErrorResponse(
+        409,
+        'not_remote',
+        'That plugin runs in the sandbox, not at an address of its own.',
+      )
+
+    if (body.action === 'set-remote-private') {
+      await deps.store.saveRemote(context.workspaceId, body.extensionId, {
+        allowPrivate: body.allow,
+      })
+      await deps.audit({
+        workspaceId: context.workspaceId,
+        actorUserId: context.userId,
+        extensionId: body.extensionId,
+        payload: {
+          change: 'settings_changed',
+          extensionKey: install.key,
+          setting: 'remote',
+          allowPrivate: body.allow,
+        },
+      })
+
+      return Response.json({
+        runtime: describeRuntime({ ...row, remoteAllowPrivate: body.allow }),
+      })
+    }
+
+    const { generateRemoteSecret, sealRemoteSecret } =
+      await import('./remote-runtime.server')
+
+    const secret = generateRemoteSecret()
+
+    await deps.store.saveRemote(context.workspaceId, body.extensionId, {
+      secret: sealRemoteSecret(secret),
+    })
+    await deps.audit({
+      workspaceId: context.workspaceId,
+      actorUserId: context.userId,
+      extensionId: body.extensionId,
+      payload: {
+        change: 'settings_changed',
+        extensionKey: install.key,
+        setting: 'remote',
+        rotated: true,
+      },
+    })
+
+    // The key is shown once, here; only the sealed copy is kept.
+    return Response.json({
+      runtime: describeRuntime(row),
+      remoteSecret: secret,
     })
   }
 

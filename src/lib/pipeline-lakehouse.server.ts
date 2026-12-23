@@ -15,6 +15,7 @@ export interface LakeQueryable {
 
 interface LakeTableAnswer {
   tableName: string
+  dir?: string
   snapshotId: number | string | null
   rowCount: number | string
   columns: LakeColumn[]
@@ -110,7 +111,7 @@ export async function loadLakeTables(args: {
         bytes = await readAll(
           (
             await storage.getStream(
-              `lake/${workspaceId}/main/${name}/${file.path}`,
+              `lake/${workspaceId}/main/${answer.dir ?? answer.tableName}/${file.path}`,
             )
           ).stream,
         )

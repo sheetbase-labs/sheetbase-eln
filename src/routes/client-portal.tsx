@@ -1,3 +1,5 @@
+import { SectionHeading } from '#/components/ui/section-heading'
+import { Card } from '#/components/ui/card'
 import { useState } from 'react'
 import { LoadingBlock, SectionSkeleton } from '#/components/ui/page-skeleton'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -453,7 +455,7 @@ function PortalMessages({ isClient }: { isClient: boolean }) {
         ) : (messages.data ?? []).length ? (
           <div className="flex flex-col gap-3 text-body">
             {(messages.data ?? []).map((m) => (
-              <div key={m.id} className="rounded-md border border-border p-3">
+              <Card key={m.id}>
                 <b className="font-medium">
                   {m.authorKind === 'team'
                     ? (m.authorName ?? t('projects.clientPortal.team'))
@@ -463,7 +465,7 @@ function PortalMessages({ isClient }: { isClient: boolean }) {
                   {formatPortalDay(m.createdAt)}
                 </span>
                 <div className="mt-1 whitespace-pre-wrap">{m.body}</div>
-              </div>
+              </Card>
             ))}
           </div>
         ) : (
@@ -630,9 +632,9 @@ function PortalAside({
   return (
     <aside className="hidden w-[300px] shrink-0 flex-col gap-4 overflow-auto border-l border-border bg-surface p-4 xl:flex">
       <section>
-        <h3 className="mb-1.5 font-sans text-label font-semibold">
+        <SectionHeading as="h3" level="small" className="mb-1.5 font-sans">
           {t('projects.clientPortal.messageFrom')}
-        </h3>
+        </SectionHeading>
         {latestTeamMessage ? (
           <div className="text-label leading-[18px]">
             <b className="font-medium">
@@ -655,11 +657,11 @@ function PortalAside({
         ) : null}
       </section>
       <section>
-        <h3 className="mb-1.5 font-sans text-label font-semibold">
+        <SectionHeading as="h3" level="small" className="mb-1.5 font-sans">
           {isClientAccount
             ? t('projects.clientPortal.access.title')
             : t('projects.clientPortal.previewFull')}
-        </h3>
+        </SectionHeading>
         {isClientAccount ? (
           <DescriptionList
             items={[

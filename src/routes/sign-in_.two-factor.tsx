@@ -1,9 +1,10 @@
+import { Card } from '#/components/ui/card'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { parseTwoFactorSearch } from './-sign-in-search'
 
-import { Input } from '#/components/ui/input'
+import { Field, Input } from '#/components/ui/input'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { authClient } from '#/lib/auth-client'
@@ -61,9 +62,10 @@ export function TwoFactorSurface({
   return (
     <div className="flex min-h-dvh flex-col items-center bg-surface-muted px-4 pt-[12vh] max-md:pt-8">
       <main id="main" className="flex w-full max-w-[400px] flex-col gap-5">
-        <form
-          onSubmit={(event) => void submit(event)}
-          className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6 max-md:p-5"
+        <Card
+          render={<form onSubmit={(event) => void submit(event)} />}
+          padding="lg"
+          className="flex flex-col gap-4 p-6 max-md:p-5"
         >
           <div className="flex flex-col gap-1">
             <span className="text-label text-fg-muted">
@@ -79,15 +81,14 @@ export function TwoFactorSurface({
               : t('settings.signIn.twoFactor.enter6Digit')}
           </p>
           {error ? <Notice tone="bad">{error}</Notice> : null}
-          <label
-            htmlFor="two-factor-code"
-            className="flex flex-col gap-1 text-label font-medium"
+          <Field
+            label={
+              backup
+                ? t('settings.signIn.twoFactor.backupCode')
+                : '6-digit code'
+            }
           >
-            {backup
-              ? t('settings.signIn.twoFactor.backupCode')
-              : '6-digit code'}
             <Input
-              id="two-factor-code"
               name="code"
               ref={codeInput}
               inputMode={backup ? 'text' : 'numeric'}
@@ -96,7 +97,7 @@ export function TwoFactorSurface({
               value={code}
               onChange={(event) => setCode(event.target.value)}
             />
-          </label>
+          </Field>
           <Button
             type="submit"
             variant="primary"
@@ -128,7 +129,7 @@ export function TwoFactorSurface({
           >
             {t('settings.signIn.twoFactor.startAgain')}
           </Link>
-        </form>
+        </Card>
       </main>
     </div>
   )

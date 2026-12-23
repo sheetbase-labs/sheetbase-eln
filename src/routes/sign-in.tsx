@@ -1,4 +1,5 @@
-import { Input } from '#/components/ui/input'
+import { Card } from '#/components/ui/card'
+import { Field, Input } from '#/components/ui/input'
 import { LabLogo } from '#/components/ui/lab-logo'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -238,7 +239,11 @@ export function SignInSurface({
             <LabLogo height={26} />
             {t('settings.signIn.sheetbase')}
           </div>
-          <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-[0_1px_2px_var(--color-border-subtle)] max-md:p-5">
+          <Card
+            render={<section />}
+            padding="lg"
+            className="flex flex-col gap-4 p-6 shadow-[0_1px_2px_var(--color-border-subtle)] max-md:p-5"
+          >
             <div className="flex flex-col gap-1">
               <span className="text-label text-fg-muted">
                 {t('settings.signIn.sheetbase')}
@@ -291,7 +296,7 @@ export function SignInSurface({
                 {t('settings.signIn.signMethodConfigured')}
               </p>
             )}
-          </section>
+          </Card>
           <p className="m-0 text-label leading-[18px] text-fg-muted">
             {t('settings.signIn.signingOutEnds')}
           </p>
@@ -431,18 +436,23 @@ function EmailLinkForm({
       className="flex flex-col gap-2 border-t border-border-subtle pt-3"
       onSubmit={(event) => void actions.sendLink(event)}
     >
-      <label htmlFor="sign-in-email" className="text-label text-fg-muted">
-        {t('settings.signIn.signEmailedLink')}
-      </label>
-      <Input
-        id="sign-in-email"
-        type="email"
-        name="email"
-        autoComplete="email"
-        required
-        value={actions.email}
-        onChange={(event) => actions.setEmail(event.target.value)}
-      />
+      <Field
+        className="gap-2"
+        label={
+          <span className="text-fg-muted">
+            {t('settings.signIn.signEmailedLink')}
+          </span>
+        }
+      >
+        <Input
+          type="email"
+          name="email"
+          autoComplete="email"
+          required
+          value={actions.email}
+          onChange={(event) => actions.setEmail(event.target.value)}
+        />
+      </Field>
       <Button
         type="submit"
         variant="secondary"

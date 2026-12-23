@@ -1,0 +1,214 @@
+import type { Client } from 'pg'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { prepareTestDatabase, setActorJwt } from './helpers'
+
+const WS = '15000000-0000-4000-8000-0000000000b1'
+const OWNER = 'terms-owner'
+const MEMBER = 'terms-member'
+
+let migrator: Client
+let asRole: (role: 'authenticator') => Promise<Client>
+const clients: Client[] = []
+
+async function actor(user: string) {
+  const client = await asRole('authenticator')
+
+  clients.push(client)
+  await client.query('set role authenticated')
+  await setActorJwt(client, user, WS)
+
+  return client
+}
+
+beforeAll(async () => {
+  ;({ migrator, asRole } = await prepareTestDatabase())
+  for (const [id, role] of [
+    [OWNER, 'owner'],
+    [MEMBER, 'viewer'],
+  ]) {
+    await migrator.query(
+      `insert into internal."user"(id,name,email,"emailVerified") values ($1,$1,$2,true)`,
+      [id, `${id}@test.invalid`],
+    )
+    if (id === OWNER)
+      await migrator.query(
+        `insert into api.workspaces(id,slug,name) values ($1,'terms','Terms')`,
+        [WS],
+      )
+    await migrator.query(
+      `insert into api.workspace_memberships(workspace_id,user_id,role) values ($1,$2,$3)`,
+      [WS, id, role],
+    )
+  }
+})
+
+afterAll(async () => {
+  await Promise.all(clients.map((client) => client.end()))
+  await migrator?.end()
+})
+
+describe('shared term lists', () => {
+  it('lets an editor build a list and link terms to public terms', async () => {
+    const owner = await actor(OWNER)
+
+    const list = (
+      await owner.query(
+        `select * from api.create_term_list('species','Species','Where the sample came from')`,
+      )
+    ).rows[0]
+
+    expect(list.key).toBe('species')
+    expect(list.lifecycle).toBe('active')
+
+    const human = (
+      await owner.query(
+        `select * from api.add_term($1,'human','Human',null,'NCBITaxon','NCBITaxon_9606','http://purl.obolibrary.org/obo/NCBITaxon_9606','Homo sapiens')`,
+        [list.id],
+      )
+    ).rows[0]
+
+    const mouse = (
+      await owner.query(`select * from api.add_term($1,'mouse','Mouse')`, [
+        list.id,
+      ])
+    ).rows[0]
+
+    expect(human.ontology).toBe('ncbitaxon')
+    expect(human.display_order).toBe(0)
+    expect(mouse.display_order).toBe(1)
+    expect(mouse.iri).toBeNull()
+
+    const linked = (
+      await owner.query(
+        `select * from api.update_term($1,null,null,null,'ncbitaxon',null,'http://purl.obolibrary.org/obo/NCBITaxon_10090','Mus musculus')`,
+        [mouse.id],
+      )
+    ).rows[0]
+
+    expect(linked.short_form).toBeNull()
+    expect(linked.ontology_label).toBe('Mus musculus')
+
+    const cleared = (
+      await owner.query(
+        `select * from api.update_term($1,'Mouse (lab)',null,null,null,null,null,null,true)`,
+        [mouse.id],
+      )
+    ).rows[0]
+
+    expect(cleared.label).toBe('Mouse (lab)')
+    expect(cleared.iri).toBeNull()
+    expect(cleared.ontology).toBeNull()
+  })
+
+  it('keeps retired terms, refuses a half link and a duplicate key', async () => {
+    const owner = await actor(OWNER)
+
+    const list = (
+      await owner.query(`select * from api.create_term_list('tissue','Tissue')`)
+    ).rows[0]
+
+    const t = (
+      await owner.query(`select * from api.add_term($1,'liver','Liver')`, [
+        list.id,
+      ])
+    ).rows[0]
+
+    await expect(
+      owner.query(`select * from api.add_term($1,'liver','Again')`, [list.id]),
+    ).rejects.toThrow()
+    await expect(
+      owner.query(
+        `select * from api.add_term($1,'lung','Lung',null,'uberon')`,
+        [list.id],
+      ),
+    ).rejects.toThrow(/both its source/)
+
+    const retired = (
+      await owner.query(`select * from api.set_term_retired($1)`, [t.id])
+    ).rows[0]
+
+    expect(retired.lifecycle).toBe('retired')
+    expect(
+      (
+        await owner.query(`select * from api.set_term_retired($1,false)`, [
+          t.id,
+        ])
+      ).rows[0].lifecycle,
+    ).toBe('active')
+    expect(
+      (
+        await owner.query(`select * from api.set_term_list_archived($1)`, [
+          list.id,
+        ])
+      ).rows[0].lifecycle,
+    ).toBe('archived')
+    expect(
+      (
+        await owner.query(
+          `select * from api.set_term_list_archived($1,false)`,
+          [list.id],
+        )
+      ).rows[0].lifecycle,
+    ).toBe('active')
+  })
+
+  it('lets members read lists but not change them', async () => {
+    const member = await actor(MEMBER)
+
+    expect(
+      (await member.query(`select key from api.term_lists order by key`)).rows
+        .length,
+    ).toBeGreaterThan(0)
+    await expect(
+      member.query(`select * from api.create_term_list('nope','Nope')`),
+    ).rejects.toThrow(/capability required/)
+  })
+
+  it('reads what a field means, with the terms of its shared list', async () => {
+    const owner = await actor(OWNER)
+
+    const list = (
+      await migrator.query(
+        `select id from api.term_lists where workspace_id=$1 and key='species'`,
+        [WS],
+      )
+    ).rows[0]
+
+    await migrator.query(
+      `insert into api.record_field_definitions(workspace_id,kind,field_name,label,description,logical_type,nullable,category_source,section,display_order,created_by_user_id,lifecycle)
+       values ($1,'sample','species','Species','Where it came from','category',true,$2::jsonb,'main',1,'terms-owner','active'),
+              ($1,'sample','conc','Concentration',null,'decimal',true,null,'main',2,'terms-owner','active')`,
+      [WS, JSON.stringify({ kind: 'vocabulary', vocabularyId: list.id })],
+    )
+    await migrator.query(
+      `update api.record_field_definitions set unit='{"symbol":"µg/mL"}'::jsonb where workspace_id=$1 and field_name='conc'`,
+      [WS],
+    )
+
+    await owner.query('begin')
+    await setActorJwt(owner, OWNER, WS)
+
+    const meanings = (
+      await owner.query(`select api.list_field_meanings($1) as m`, [WS])
+    ).rows[0].m as {
+      fieldKey: string
+      description: string | null
+      unit: { text: string; ucum: string | null } | null
+      termList: { key: string } | null
+      terms: { key: string; ontology: string | null }[]
+    }[]
+
+    await owner.query('commit')
+
+    const species = meanings.find((m) => m.fieldKey === 'species')
+    const conc = meanings.find((m) => m.fieldKey === 'conc')
+
+    expect(species?.description).toBe('Where it came from')
+    expect(species?.termList?.key).toBe('species')
+    expect(species?.terms.map((t) => t.key)).toEqual(['human', 'mouse'])
+    expect(species?.terms[0]?.ontology).toBe('ncbitaxon')
+    expect(conc?.unit).toEqual({ text: 'µg/mL', ucum: 'ug/mL', quantity: null })
+    expect(conc?.termList).toBeNull()
+  })
+})

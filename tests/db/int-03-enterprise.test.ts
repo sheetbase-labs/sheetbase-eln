@@ -195,11 +195,23 @@ function pgDataClient(owner: Client): DataClient {
       ).rows[0]
     },
     list: async <T>(resource: string, query: string): Promise<T[]> => {
+      const params = new URLSearchParams(query.replace(/^\?/, ''))
+
+      if (resource === 'dataset_schema_version_fields') {
+        const version = params.get('schema_version_id')?.replace(/^eq\./, '')
+
+        return (
+          await owner.query(
+            'select * from api.dataset_schema_version_fields where schema_version_id = $1 order by display_order',
+            [version],
+          )
+        ).rows as T[]
+      }
+
       if (resource !== 'connector_runs') {
         throw new Error(`unexpected list resource ${resource}`)
       }
 
-      const params = new URLSearchParams(query.replace(/^\?/, ''))
       const conditions: string[] = []
       const values: unknown[] = []
       for (const column of [

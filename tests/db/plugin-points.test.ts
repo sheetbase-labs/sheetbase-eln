@@ -135,6 +135,7 @@ describe('the data and search points in SQL', () => {
   const packageOnly = new Set([
     'connectors: a parse function that does not exist',
     'barcode-formats: parse points at nothing',
+    'record-actions: missing function',
   ])
   const stored = (provides: Record<string, unknown>) => ({
     id: 'acme.demo',
@@ -146,7 +147,8 @@ describe('the data and search points in SQL', () => {
     contributions: Object.fromEntries(
       Object.entries(provides).map(([point, entries]) => [
         point,
-        toStored(entries),
+        // A note has no code to run, so it keeps no runner.
+        point === 'assistant-knowledge' ? entries : toStored(entries),
       ]),
     ),
   })

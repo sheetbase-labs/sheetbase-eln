@@ -174,11 +174,18 @@ test('NEW-01 a newcomer goes from an empty workspace to a reviewed, searchable e
     page.getByRole('button', { name: 'Start experiment' }),
   ).toHaveCount(0)
 
-  await page
-    .getByRole('button', { name: 'Submit for review', exact: true })
-    .click()
+  // The click can land just before the button's handler is attached after
+  // Start re-renders the page, so ask again until the dialog is open.
   const submit = page.getByRole('dialog')
-  await expect(submit.getByText('Sheets are saved')).toBeVisible()
+  await expect(async () => {
+    if (!(await submit.isVisible()))
+      await page
+        .getByRole('button', { name: 'Submit for review', exact: true })
+        .click({ timeout: 2_000 })
+    await expect(submit.getByText('Sheets are saved')).toBeVisible({
+      timeout: 4_000,
+    })
+  }).toPass({ timeout: 30_000 })
   // The reviewer list settles as the dialog loads; tick until it holds.
   await expect(async () => {
     await submit

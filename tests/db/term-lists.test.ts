@@ -211,4 +211,123 @@ describe('shared term lists', () => {
     expect(conc?.unit).toEqual({ text: 'µg/mL', ucum: 'ug/mL', quantity: null })
     expect(conc?.termList).toBeNull()
   })
+
+  it('moves a field’s own choices to a list without losing a stored value', async () => {
+    const owner = await actor(OWNER)
+
+    const field = (
+      await migrator.query(
+        `insert into api.record_field_definitions(workspace_id,kind,field_name,label,logical_type,nullable,section,display_order,created_by_user_id,lifecycle)
+         values ($1,'sample','cell_line','Cell line','category',true,'main',3,'terms-owner','active') returning id`,
+        [WS],
+      )
+    ).rows[0]
+
+    for (const [i, key] of ['hek293', 'cho_k1', 'sf9'].entries())
+      await migrator.query(
+        `insert into api.model_field_options(definition_id,key,label,display_order) values ($1,$2,$3,$4)`,
+        [field.id, key, key.toUpperCase(), i + 1],
+      )
+
+    const list = (
+      await owner.query(
+        `select * from api.create_term_list_from_options($1,'cell-lines','Cell lines')`,
+        [field.id],
+      )
+    ).rows[0]
+
+    const terms = (
+      await migrator.query(
+        `select key,label,display_order from api.term_list_terms where term_list_id=$1 order by display_order`,
+        [list.id],
+      )
+    ).rows
+
+    expect(terms.map((t) => t.key)).toEqual(['hek293', 'cho_k1', 'sf9'])
+
+    const options = async () =>
+      (
+        await migrator.query(
+          `select key,label,lifecycle,display_order from api.model_field_options where definition_id=$1 order by display_order,key`,
+          [field.id],
+        )
+      ).rows as { key: string; label: string; lifecycle: string }[]
+
+    // The field starts to use the list: nothing it held is lost or changed.
+    await migrator.query(
+      `update api.record_field_definitions set category_source=$2::jsonb where id=$1`,
+      [field.id, JSON.stringify({ kind: 'vocabulary', vocabularyId: list.id })],
+    )
+    expect((await options()).map((o) => o.key)).toEqual([
+      'hek293',
+      'cho_k1',
+      'sf9',
+    ])
+    expect((await options()).every((o) => o.lifecycle === 'active')).toBe(true)
+
+    // The list changes and the field follows.
+    await owner.query(`select * from api.add_term($1,'vero','Vero')`, [list.id])
+    const hek = (
+      await migrator.query(
+        `select id from api.term_list_terms where term_list_id=$1 and key='hek293'`,
+        [list.id],
+      )
+    ).rows[0].id
+
+    await owner.query(`select * from api.update_term($1,'HEK-293 (human)')`, [
+      hek,
+    ])
+
+    const afterEdit = await options()
+
+    expect(afterEdit.map((o) => o.key)).toContain('vero')
+    expect(afterEdit.find((o) => o.key === 'hek293')?.label).toBe(
+      'HEK-293 (human)',
+    )
+
+    const sf9 = (
+      await migrator.query(
+        `select id from api.term_list_terms where term_list_id=$1 and key='sf9'`,
+        [list.id],
+      )
+    ).rows[0].id
+
+    await owner.query(`select * from api.set_term_retired($1)`, [sf9])
+    expect((await options()).find((o) => o.key === 'sf9')?.lifecycle).toBe(
+      'retired',
+    )
+    await owner.query(`select * from api.set_term_retired($1,false)`, [sf9])
+    expect((await options()).find((o) => o.key === 'sf9')?.lifecycle).toBe(
+      'active',
+    )
+
+    // A choice the list lacks is retired, never deleted.
+    await migrator.query(
+      `insert into api.model_field_options(definition_id,key,label,display_order) values ($1,'legacy','Legacy',9)`,
+      [field.id],
+    )
+    await migrator.query(
+      `update api.record_field_definitions set category_source=$2::jsonb where id=$1`,
+      [field.id, JSON.stringify({ kind: 'vocabulary', vocabularyId: list.id })],
+    )
+    expect((await options()).find((o) => o.key === 'legacy')?.lifecycle).toBe(
+      'retired',
+    )
+  })
+
+  it('refuses a field that names a list that does not exist', async () => {
+    await expect(
+      migrator.query(
+        `insert into api.record_field_definitions(workspace_id,kind,field_name,label,logical_type,nullable,category_source,section,display_order,created_by_user_id,lifecycle)
+         values ($1,'sample','tissue','Tissue','category',true,$2::jsonb,'main',4,'terms-owner','draft')`,
+        [
+          WS,
+          JSON.stringify({
+            kind: 'vocabulary',
+            vocabularyId: '00000000-0000-4000-8000-00000000dead',
+          }),
+        ],
+      ),
+    ).rejects.toThrow(/unknown shared list/)
+  })
 })

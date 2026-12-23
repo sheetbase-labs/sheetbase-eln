@@ -496,7 +496,13 @@ const EXPIRY = [
   { value: '', label: t('openData.logins.never') },
 ] as const
 
-const SNIPPET_ENGINES = ['duckdb', 'polars', 'spark', 'iceberg'] as const
+const SNIPPET_ENGINES = [
+  'duckdb',
+  'polars',
+  'spark',
+  'iceberg',
+  'phlo',
+] as const
 
 type SnippetEngine = (typeof SNIPPET_ENGINES)[number]
 
@@ -536,6 +542,8 @@ function ConnectSnippets({
           { key: 'spark', label: t('openData.logins.engines.spark') },
 
           { key: 'iceberg', label: t('openData.logins.engines.iceberg') },
+
+          { key: 'phlo', label: t('openData.logins.engines.phlo') },
         ]}
       />
       <CodeBlock

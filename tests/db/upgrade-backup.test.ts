@@ -121,6 +121,21 @@ describe('backup before an upgrade', () => {
     expect(rows.map((r) => r.status)).toEqual(['succeeded', 'succeeded'])
   })
 
+  it('is not stopped by a backup the stopped release left running', async () => {
+    await migrator.query(
+      `INSERT INTO internal.workspace_backups
+         (id, workspace_id, trigger, status, started_at, destination, storage_key)
+       VALUES (gen_random_uuid(), '${WS_1}', 'scheduled', 'running', now(), 'database', 'backups/left-running.zip')`,
+    )
+    const { store } = storage()
+    const outcome = await backupBeforeUpgrade(deps(store), withNewerMigration)
+    expect(outcome).toEqual({ status: 'backed_up', workspaces: 2 })
+    const { rows } = await migrator.query(
+      `SELECT error FROM internal.workspace_backups WHERE storage_key = 'backups/left-running.zip'`,
+    )
+    expect(rows[0].error).toContain('stopped for an upgrade')
+  })
+
   it('stops, naming the workspace, when a backup cannot be made', async () => {
     const { store } = storage(true)
     const outcome = await backupBeforeUpgrade(deps(store), withNewerMigration)

@@ -1,10 +1,10 @@
 import { Textarea } from '#/components/ui/textarea'
-import { Checkbox } from '#/components/ui/checkbox'
 import { Field } from '#/components/ui/input'
 import { t } from '#/copy'
 import type { PlateFormat } from '#/lib/plate-map'
 
 import { PlateLayoutTemplates } from './plate-layout-templates'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 
 export function PlateTextFields({
   data,
@@ -61,21 +61,17 @@ export function PlateTextFields({
         onLayout={onLayout}
       />
       <div className="flex flex-col gap-1.5">
-        <label className="flex items-center gap-2 text-label">
-          <Checkbox
-            checked={analyseNow}
-            onCheckedChange={(v) => onAnalyseNow(v === true)}
-          />
-          {t('plates.form.analyseNow')}
-        </label>
+        <ChoiceCheckbox
+          title={t('plates.form.analyseNow')}
+          checked={analyseNow}
+          onCheckedChange={(v) => onAnalyseNow(v === true)}
+        />
         {showNotebook ? (
-          <label className="flex items-center gap-2 text-label">
-            <Checkbox
-              checked={addToNotebook}
-              onCheckedChange={(v) => onAddToNotebook(v === true)}
-            />
-            {t('features.plateRuns.form.addToNotebook')}
-          </label>
+          <ChoiceCheckbox
+            title={t('features.plateRuns.form.addToNotebook')}
+            checked={addToNotebook}
+            onCheckedChange={(v) => onAddToNotebook(v === true)}
+          />
         ) : null}
       </div>
     </>

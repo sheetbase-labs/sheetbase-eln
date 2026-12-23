@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { Checkbox } from '#/components/ui/checkbox'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
@@ -13,6 +12,9 @@ import { plateRunReference } from '#/lib/plate-runs'
 import type { PlateRunRow } from '#/lib/plate-runs'
 
 import { fmt, qcTone } from './plates-shared'
+import { SectionHeading } from '#/components/ui/section-heading'
+import { ChoiceCheckbox } from '#/components/ui/choice'
+import { Field } from '#/components/ui/input'
 
 function unitLabel(s: PotencySummary): string {
   return s.molar ? t('plates.potency.molarUnit') : (s.unit ?? '')
@@ -144,61 +146,58 @@ export function PotencyPanel({ runs }: { runs: PlateRunRow[] }) {
         aria-label={t('plates.potency.pick')}
         className="flex flex-col gap-2"
       >
-        <h2 className="font-heading text-[15px] font-semibold">
+        <SectionHeading level="group">
           {t('plates.potency.pick')}
-        </h2>
+        </SectionHeading>
         <p className="text-label text-fg-muted">
           {t('plates.potency.pickHint')}
         </p>
         <ul className="grid gap-1 md:grid-cols-2 xl:grid-cols-3">
           {analysed.map((r) => (
             <li key={r.id}>
-              <label className="flex items-center gap-2 rounded-md px-2 py-1 text-label hover:bg-muted">
-                <Checkbox
-                  checked={picked.has(r.id)}
-                  onCheckedChange={(v) =>
-                    setPicked((cur) => {
-                      const next = new Set(cur)
+              <ChoiceCheckbox
+                title={r.name}
+                checked={picked.has(r.id)}
+                onCheckedChange={(v) =>
+                  setPicked((cur) => {
+                    const next = new Set(cur)
 
-                      if (v === true) next.add(r.id)
-                      else next.delete(r.id)
+                    if (v === true) next.add(r.id)
+                    else next.delete(r.id)
 
-                      return next
-                    })
-                  }
-                />
-                <span className="mono text-fg-muted">
-                  {plateRunReference(r.number)}
+                    return next
+                  })
+                }
+              >
+                <span className="flex items-center gap-2">
+                  <span className="mono">{plateRunReference(r.number)}</span>
+                  <Status tone={qcTone(r.qc_status)}>
+                    {t(`plates.quality.${r.qc_status ?? 'not_checked'}`)}
+                  </Status>
                 </span>
-                <span className="flex-1 truncate">{r.name}</span>
-                <Status tone={qcTone(r.qc_status)}>
-                  {t(`plates.quality.${r.qc_status ?? 'not_checked'}`)}
-                </Status>
-              </label>
+              </ChoiceCheckbox>
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap items-center gap-4 text-label">
-          <label className="flex items-center gap-2">
-            <Checkbox
-              checked={includeFailed}
-              onCheckedChange={(v) => setIncludeFailed(v === true)}
-            />
-            {t('plates.potency.includeFailed')}
-          </label>
-          <label className="flex items-center gap-2">
-            <Checkbox
-              checked={onlyReliable}
-              onCheckedChange={(v) => setOnlyReliable(v === true)}
-            />
-            {t('plates.potency.onlyReliable')}
-          </label>
+          <ChoiceCheckbox
+            title={t('plates.potency.includeFailed')}
+            checked={includeFailed}
+            onCheckedChange={(v) => setIncludeFailed(v === true)}
+          />
+          <ChoiceCheckbox
+            title={t('plates.potency.onlyReliable')}
+            checked={onlyReliable}
+            onCheckedChange={(v) => setOnlyReliable(v === true)}
+          />
           <span className="text-fg-muted">
             {t('plates.potency.selected', { count: picked.size })}
           </span>
           <span className="flex-1" />
-          <label className="flex items-center gap-2">
-            {t('plates.potency.reference')}
+          <Field
+            label={t('plates.potency.reference')}
+            className="flex-row items-center gap-2"
+          >
             <Select
               size="sm"
               value={reference}
@@ -211,7 +210,7 @@ export function PotencyPanel({ runs }: { runs: PlateRunRow[] }) {
                 </option>
               ))}
             </Select>
-          </label>
+          </Field>
         </div>
       </section>
       {picked.size === 0 ? (

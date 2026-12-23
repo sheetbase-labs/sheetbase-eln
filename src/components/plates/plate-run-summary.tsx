@@ -24,6 +24,7 @@ import { PLATE_RUN_BLOCK_VIEWS } from '#/lib/blocks/validators'
 
 import { fmt, mapModel, qcTone, qualityLabel } from './plates-shared'
 import type { MapView } from './plates-shared'
+import { SectionHeading } from '#/components/ui/section-heading'
 
 const LISTED = 6
 
@@ -46,9 +47,7 @@ export function Stat({
     <div className="flex min-w-0 flex-col gap-0.5" title={hint}>
       <dt className="truncate text-label text-fg-muted">{label}</dt>
       <dd className="m-0 flex items-baseline gap-1.5">
-        <span className="num font-heading text-[22px] font-semibold leading-none">
-          {value || '—'}
-        </span>
+        <span className="num text-title leading-none">{value || '—'}</span>
         {tone ? (
           <span
             aria-hidden="true"
@@ -299,9 +298,9 @@ export function PlateFindings({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <h3 className="m-0 font-heading text-[14px] font-semibold">
+        <SectionHeading as="h3" level="group">
           {t('features.plateRuns.summary.hitsTitle')}
-        </h3>
+        </SectionHeading>
         {shown.length > 0 ? (
           <TableBox>
             <RegistryGrid
@@ -320,9 +319,9 @@ export function PlateFindings({
       </div>
       {curves.length > 0 ? (
         <div className="flex flex-col gap-1.5">
-          <h3 className="m-0 font-heading text-[14px] font-semibold">
+          <SectionHeading as="h3" level="group">
             {t('features.plateRuns.summary.curvesTitle')}
-          </h3>
+          </SectionHeading>
           <TableBox>
             <RegistryGrid
               label={t('plates.curves.label')}
@@ -363,9 +362,7 @@ export function PlateRunHeading({ run }: { run: PlateRunRow }) {
       >
         {plateRunReference(run.number)}
       </Link>
-      <span className="min-w-0 truncate font-heading text-[15px] font-semibold">
-        {run.name}
-      </span>
+      <span className="min-w-0 truncate text-heading">{run.name}</span>
       <span className="text-label text-fg-muted">
         {t(`plates.formats.${run.format}`)}
         {run.analysed_at

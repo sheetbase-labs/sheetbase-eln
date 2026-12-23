@@ -79,6 +79,15 @@ test('PLUG-01 an administrator adds a plugin that brings a screen and one that b
       await dialog.getByRole('checkbox').click()
       await dialog.getByRole('button', { name: 'Add plugin' }).click()
 
+      // A plugin that brings its own setup opens the setup review next;
+      // this journey is about the switch, so put that off.
+      if (example === 'cell-count') {
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Not now' })
+          .click()
+      }
+
       const row = page.getByRole('row', { name })
 
       await expect(row).toBeVisible()

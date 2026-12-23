@@ -738,7 +738,13 @@ export type HookAnswer = AfterAnswer
 export async function runExtensionEventHook(
   args: Caller & {
     hookId: string
-    event: { name: string; entityType: string; entityId: string; data: unknown }
+    event: {
+      name: string
+      entityType: string
+      entityId: string
+      data: unknown
+      occurredAt?: string | null
+    }
 
     record?: RecordSnapshot | null
 

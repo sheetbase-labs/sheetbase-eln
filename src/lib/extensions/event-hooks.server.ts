@@ -26,6 +26,10 @@ export interface HookEvent {
   data: unknown
 
   clientId?: string | null
+
+  // When the change was made, as an ISO time. A reaction can build on it and
+  // stay the same on a retry (a clock read in the plugin would not).
+  occurredAt?: string | null
 }
 
 export interface EventHookDeps {
@@ -154,6 +158,7 @@ export async function runEventHooks(
               entityType: event.entityType,
               entityId: event.entityId,
               data: event.data,
+              occurredAt: event.occurredAt ?? null,
             },
             record,
             host: async (calls) =>

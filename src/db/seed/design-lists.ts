@@ -267,29 +267,88 @@ const SAMPLES: SampleRow[] = [
   },
 ]
 
-export async function seedDesignListData(db: Db): Promise<void> {
-  const triggers = [
-    'set_updated_at',
-    'prevent_locked_record_mutation',
-    'change_event_records',
-    'assert_record_project_active',
-  ]
+const RECORD_TRIGGERS = [
+  'set_updated_at',
+  'prevent_locked_record_mutation',
+  'change_event_records',
+  'assert_record_project_active',
+]
 
-  for (const trigger of triggers)
+async function withRecordTriggersOff(
+  db: Db,
+  run: () => Promise<void>,
+): Promise<void> {
+  for (const trigger of RECORD_TRIGGERS)
     await db.execute(
       sql.raw(`alter table api.records disable trigger ${trigger}`),
     )
 
   try {
-    await correctExperiments(db)
-    await correctProtocols(db)
-    await correctSamples(db)
+    await run()
   } finally {
-    for (const trigger of triggers)
+    for (const trigger of RECORD_TRIGGERS)
       await db.execute(
         sql.raw(`alter table api.records enable trigger ${trigger}`),
       )
   }
+}
+
+// What a reviewer reads: the experiments' final titles and protocol links.
+// This runs before the notebook reviews, so each submitted version already
+// carries them and the live notebook still matches it after the seed.
+export async function seedDesignExperimentContent(db: Db): Promise<void> {
+  await withRecordTriggersOff(db, async () => {
+    for (const e of EXPERIMENTS) {
+      if (e.title)
+        await db.execute(sql`
+          update api.records
+             set title = ${e.title}
+           where workspace_id = ${PROCESS} and kind = 'experiment'
+             and identifier = ${e.identifier}
+             and title is distinct from ${e.title}`)
+
+      await setProtocolLink(db, e)
+    }
+  })
+}
+
+// Owners, projects and dates. None of it is part of what was submitted.
+export async function seedDesignListData(db: Db): Promise<void> {
+  await withRecordTriggersOff(db, async () => {
+    await correctExperiments(db)
+    await correctProtocols(db)
+    await correctSamples(db)
+  })
+}
+
+// Leaves a link that is already right alone, so its id does not change.
+async function setProtocolLink(db: Db, e: ExperimentRow): Promise<void> {
+  const [protocol, version] = e.protocol ?? [null, null]
+  const metadata = version === null ? null : JSON.stringify({ version })
+
+  await db.execute(sql`
+    delete from api.record_links l
+     using api.records r
+     where l.source_record_id = r.id and l.link_type = 'protocol'
+       and r.workspace_id = ${PROCESS} and r.kind = 'experiment'
+       and r.identifier = ${e.identifier}
+       and (${protocol}::text is null
+            or l.target_identifier is distinct from ${protocol}::text
+            or l.link_metadata is distinct from ${metadata}::jsonb)`)
+
+  if (!protocol) return
+  await db.execute(sql`
+    insert into api.record_links
+      (source_record_id, target_record_id, target_kind, target_identifier,
+       link_type, link_metadata, created_by_user_id)
+    select exp.id, prt.id, 'protocol_template', prt.identifier, 'protocol',
+           ${metadata}::jsonb, ${USERS.gareth}
+      from api.records exp, api.records prt
+     where exp.workspace_id = ${PROCESS} and exp.identifier = ${e.identifier}
+       and exp.kind = 'experiment'
+       and prt.workspace_id = ${PROCESS} and prt.identifier = ${protocol}
+       and prt.kind = 'protocol_template'
+    on conflict do nothing`)
 }
 
 async function correctExperiments(db: Db): Promise<void> {
@@ -311,33 +370,11 @@ async function correctExperiments(db: Db): Promise<void> {
              project_id = (select id from api.projects
                             where workspace_id = ${PROCESS}
                               and key = ${PROJECTS[e.project]}),
-             title = ${e.title ?? sql`r.title`},
              created_at = coalesce(${e.started}::timestamptz, r.created_at),
              updated_at = ${e.updated}
        where r.workspace_id = ${PROCESS}
          and r.kind = 'experiment'
          and r.identifier = ${e.identifier}`)
-
-    await db.execute(sql`
-      delete from api.record_links l
-       using api.records r
-       where l.source_record_id = r.id and l.link_type = 'protocol'
-         and r.workspace_id = ${PROCESS} and r.identifier = ${e.identifier}`)
-
-    if (!e.protocol) continue
-    const [protocol, version] = e.protocol
-    await db.execute(sql`
-      insert into api.record_links
-        (source_record_id, target_record_id, target_kind, target_identifier,
-         link_type, link_metadata, created_by_user_id)
-      select exp.id, prt.id, 'protocol_template', prt.identifier, 'protocol',
-             ${JSON.stringify({ version })}::jsonb, ${USERS.gareth}
-        from api.records exp, api.records prt
-       where exp.workspace_id = ${PROCESS} and exp.identifier = ${e.identifier}
-         and exp.kind = 'experiment'
-         and prt.workspace_id = ${PROCESS} and prt.identifier = ${protocol}
-         and prt.kind = 'protocol_template'
-      on conflict do nothing`)
   }
 }
 

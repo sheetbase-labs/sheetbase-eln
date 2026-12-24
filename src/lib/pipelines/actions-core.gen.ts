@@ -3424,6 +3424,135 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'start_background_task',
+    rpc: 'start_background_task',
+    label: 'Change many records in the background',
+    description:
+      'Queues one change for up to 50,000 records and returns `{ id, total, state }` at once. A background worker then does it record by record in short batches, so the lab keeps working and nobody\'s saves wait. `p_kind` is `archive`, `restore`, `move_project` (`{ "project_id" }`), `assign` (`{ "assignee_user_id" }`, null clears it), `set_field` (`{ "field", "value" }`) or `move_location` (`{ "location" }`, samples only). `archive` and `restore` take an optional `{ "notes" }` for samples. `p_items` is `[{ id, version? }]`; `version` is the `metadata_version` the caller saw, and a record that has changed since is refused as `stale_version` instead of overwritten (leave it out to use the current one). Every record goes through the same function a single save uses, so locks, workflows and the audit trail apply to each. One that fails is listed with a reason and the rest carry on. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to. Sends `background_task.started`.',
+    arguments: [
+      {
+        name: 'p_kind',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_items',
+        type: 'jsonb',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_params',
+        type: 'jsonb',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_subject',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'run_background_task_batch',
+    rpc: 'run_background_task_batch',
+    label: 'Run the next batch of a background task',
+    description:
+      'Does the next records of a queued or running task in one short transaction (at most about 0.4 s of work). The background worker calls this by itself until nothing is left; call it to drive a task from a script or pipeline instead. Returns `{ id, state, total, done, failed, remaining }`. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to. Sends `background_task.finished` at the end.',
+    arguments: [
+      {
+        name: 'p_task_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_limit',
+        type: 'integer',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'stop_background_task',
+    rpc: 'stop_background_task',
+    label: 'Stop a background task',
+    description:
+      'Stops a queued or running task after the batch it is on. Records already changed stay changed (`undo_background_task` puts them back); the rest are left as they were. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to.',
+    arguments: [
+      {
+        name: 'p_task_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'undo_background_task',
+    rpc: 'undo_background_task',
+    label: 'Undo a background task',
+    description:
+      "Starts a second task that puts back what the first one changed, for archive, restore, move to project, assign and set field. Each record is put back only if nobody has changed it since; one that has is refused as `stale_version` and left as it is. Moving to a storage location can't be undone this way. Returns `{ id, total, state }` of the new task. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to.",
+    arguments: [
+      {
+        name: 'p_task_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'retry_background_task',
+    rpc: 'retry_background_task',
+    label: 'Try a background task’s failures again',
+    description:
+      'Starts a new task over the records that failed as `stale_version` (somebody changed them after the caller picked them), this time against their current version. Other failures (archived, locked, no permission) would fail again and are not included. Returns `{ id, total, state }`. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to.',
+    arguments: [
+      {
+        name: 'p_task_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'get_background_task',
+    rpc: 'get_background_task',
+    label: 'See how a background task is going',
+    description:
+      'Returns the task: `state` (`queued`, `running`, `stopping`, `stopped` or `done`), `total`, `done`, `failed`, `undone`, and up to 500 `failures` of `{ recordId, identifier, category, message, canRetry }`. `category` is one of `stale_version`, `invalid_state`, `locked`, `draft_only`, `permission_denied`, `not_found`, `invalid_value` or `other`. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to. Changes nothing.',
+    arguments: [
+      {
+        name: 'p_task_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'list_background_tasks',
+    rpc: 'list_background_tasks',
+    label: 'List background tasks',
+    description:
+      "Returns the caller's tasks that are still running, and those that started in the last two days, newest first, with the same fields as `get_background_task` except `failures`. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to. Changes nothing.",
+    arguments: [
+      {
+        name: 'p_limit',
+        type: 'integer',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
     operation: 'set_backup_settings',
     rpc: 'set_backup_settings',
     label: 'Change the backup schedule',

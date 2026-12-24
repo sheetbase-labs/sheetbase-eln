@@ -16,6 +16,7 @@ import type { MoveDraft, ValueRow } from '#/lib/move-in/draft'
 import type { MoveTarget } from '#/lib/move-in/kinds'
 import { formatCount } from '#/lib/move-in/format'
 import { valueKey } from '#/lib/move-in/values'
+import { usePhone } from '#/lib/use-phone'
 import { choiceToValue, optionsFor, valueToChoice } from './move-options'
 import type { MoveOptions } from './move-options'
 
@@ -51,6 +52,58 @@ function movedValues(draft: MoveDraft): ReadonlySet<string> {
 
 const fieldName = (target: MoveTarget) => FIELD[target]?.() ?? target
 
+function BecomesSelect({
+  row,
+  draft,
+  options,
+  moved,
+  onChoose,
+}: {
+  row: ValueRow
+  draft: MoveDraft
+  options: MoveOptions
+  moved: ReadonlySet<string>
+  onChoose: (row: ValueRow, value: string) => void
+}) {
+  const label = row.spellings[0] ?? ''
+
+  return (
+    <Select
+      size="sm"
+      aria-label={`${fieldName(row.target)}: ${label}`}
+      value={
+        choiceToValue(draft.choices.get(valueRowKey(row))) ||
+        (moved.has(`${row.target}:${row.key}`) ? 'moved' : '')
+      }
+      onChange={(e) => onChoose(row, e.target.value)}
+    >
+      <option value="" disabled>
+        —
+      </option>
+      {moved.has(`${row.target}:${row.key}`) ? (
+        <option value="moved">{t('moveIn.values.moved')}</option>
+      ) : null}
+      {optionsFor(row.target, options).map((o) => (
+        <option key={o.id} value={`e:${o.id}`}>
+          {row.target === 'firstMadeBy'
+            ? t('moveIn.values.member', { label: o.label })
+            : t('moveIn.values.existing', { label: o.label })}
+        </option>
+      ))}
+      {row.target === 'firstMadeBy' ? (
+        <option value="former">{t('moveIn.values.former', { label })}</option>
+      ) : (
+        <option value="new">
+          {row.target === 'type'
+            ? t('moveIn.values.newTerm', { label })
+            : t('moveIn.values.newItem', { label })}
+        </option>
+      )}
+      <option value="empty">{t('moveIn.values.leaveEmpty')}</option>
+    </Select>
+  )
+}
+
 export function ValuesStep({
   draft,
   rows,
@@ -61,6 +114,7 @@ export function ValuesStep({
   options: MoveOptions
 }) {
   const moved = movedValues(draft)
+  const phone = usePhone()
 
   const choose = (row: ValueRow, value: string) =>
     updateDraft((d) => {
@@ -81,6 +135,29 @@ export function ValuesStep({
 
       {rows.length === 0 ? (
         <EmptyState title={t('moveIn.values.none')} />
+      ) : phone ? (
+        <TableBox>
+          <ul className="flex flex-col divide-y divide-border">
+            {rows.map((row) => (
+              <li key={valueRowKey(row)} className="flex flex-col gap-2 p-3">
+                <p className="text-prose">{row.spellings.join(', ')}</p>
+                <p className="text-caption text-fg-muted">
+                  {t('moveIn.values.fieldRows', {
+                    field: fieldName(row.target),
+                    count: formatCount(row.rows),
+                  })}
+                </p>
+                <BecomesSelect
+                  row={row}
+                  draft={draft}
+                  options={options}
+                  moved={moved}
+                  onChoose={choose}
+                />
+              </li>
+            ))}
+          </ul>
+        </TableBox>
       ) : (
         <TableBox>
           <Table caption={t('moveIn.steps.values')}>
@@ -94,8 +171,6 @@ export function ValuesStep({
             </TableHeader>
             <TableBody>
               {rows.map((row) => {
-                const label = row.spellings[0] ?? ''
-
                 return (
                   <TableRow key={valueRowKey(row)}>
                     <TableCell className="text-fg-muted">
@@ -106,45 +181,13 @@ export function ValuesStep({
                     </TableCell>
                     <TableCell align="right">{formatCount(row.rows)}</TableCell>
                     <TableCell>
-                      <Select
-                        size="sm"
-                        aria-label={`${fieldName(row.target)}: ${label}`}
-                        value={
-                          choiceToValue(draft.choices.get(valueRowKey(row))) ||
-                          (moved.has(`${row.target}:${row.key}`) ? 'moved' : '')
-                        }
-                        onChange={(e) => choose(row, e.target.value)}
-                      >
-                        <option value="" disabled>
-                          —
-                        </option>
-                        {moved.has(`${row.target}:${row.key}`) ? (
-                          <option value="moved">
-                            {t('moveIn.values.moved')}
-                          </option>
-                        ) : null}
-                        {optionsFor(row.target, options).map((o) => (
-                          <option key={o.id} value={`e:${o.id}`}>
-                            {row.target === 'firstMadeBy'
-                              ? t('moveIn.values.member', { label: o.label })
-                              : t('moveIn.values.existing', { label: o.label })}
-                          </option>
-                        ))}
-                        {row.target === 'firstMadeBy' ? (
-                          <option value="former">
-                            {t('moveIn.values.former', { label })}
-                          </option>
-                        ) : (
-                          <option value="new">
-                            {row.target === 'type'
-                              ? t('moveIn.values.newTerm', { label })
-                              : t('moveIn.values.newItem', { label })}
-                          </option>
-                        )}
-                        <option value="empty">
-                          {t('moveIn.values.leaveEmpty')}
-                        </option>
-                      </Select>
+                      <BecomesSelect
+                        row={row}
+                        draft={draft}
+                        options={options}
+                        moved={moved}
+                        onChoose={choose}
+                      />
                     </TableCell>
                   </TableRow>
                 )

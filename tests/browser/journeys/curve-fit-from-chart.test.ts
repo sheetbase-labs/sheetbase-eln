@@ -308,6 +308,13 @@ test('CURVE-02 a notebook with a fitted curve is submitted, read and approved', 
     await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
     await expect.poll(() => submissionState(id)).toBe('submitted')
 
+    // While it waits for review the author's own page is read-only and shows
+    // the stored numbers, the same as the review will.
+    await open(page, `/experiments/${id}/notebook`)
+    await expect(page.getByText(/Numbers recorded at submission/)).toBeVisible({
+      timeout: 30_000,
+    })
+
     const reviewer = signer.page
 
     await open(reviewer, '/inbox')

@@ -265,6 +265,29 @@ const apiCsrfMiddleware = createMiddleware().server(
   },
 )
 
+// A record's address is a page for a person and the record as JSON or JSON-LD
+// for a tool that asks for data. Same address, chosen by the Accept header.
+const recordAddressMiddleware = createMiddleware().server(
+  async ({ request, next }) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return next()
+
+    const { dataFormatFromAccept, recordIdFromAddressPath } =
+      await import('#/lib/record-address')
+
+    const recordId = recordIdFromAddressPath(new URL(request.url).pathname)
+
+    const format = recordId
+      ? dataFormatFromAccept(request.headers.get('accept'))
+      : null
+
+    if (!recordId || !format) return next()
+
+    const { handleRecordAddress } = await import('#/lib/record-address.server')
+
+    return handleRecordAddress(request, recordId, format)
+  },
+)
+
 const failureContextMiddleware = createMiddleware().server(
   async ({ request, next }) => {
     const [result, { annotateFailure, annotateSummary }] = await Promise.all([
@@ -349,5 +372,6 @@ export const startInstance = createStart(() => ({
     webhookDeliveryMiddleware,
     csrfMiddleware,
     apiCsrfMiddleware,
+    recordAddressMiddleware,
   ],
 }))

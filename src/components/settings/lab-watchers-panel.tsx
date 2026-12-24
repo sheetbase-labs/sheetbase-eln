@@ -37,6 +37,9 @@ import { notebookDataClient } from '#/lib/notebook-data'
 
 const client = notebookDataClient
 
+// Ids of rows drawn before the server has made them.
+const PROVISIONAL = 'provisional-'
+
 function messageOf(error: Error, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
@@ -66,22 +69,44 @@ export function LabWatchersPanel({ workspaceId }: { workspaceId: string }) {
     }
   >({
     queryKey: watcherKeys.watchers,
-    // A lab-wide watcher that exists changes on the click; one that has never
-    // been saved appears when the server returns it.
-    apply: (rows, input) =>
-      rows.map((row) =>
+    // A watcher that has never been saved is drawn as a provisional row, which
+    // the server's own row replaces when it answers.
+    apply: (rows, input) => {
+      const params =
+        input.meta.param && input.param !== null
+          ? { [input.meta.param.key]: input.param }
+          : {}
+
+      const exists = rows.some(
+        (row) => row.project_id === null && row.kind === input.meta.kind,
+      )
+
+      if (!exists)
+        return [
+          ...rows,
+          {
+            id: `${PROVISIONAL}${input.meta.kind}`,
+            workspace_id: workspaceId,
+            kind: input.meta.kind,
+            enabled: input.enabled,
+            project_id: null,
+            schedule: input.schedule,
+            params,
+            owner_user_id: '',
+            last_run_at: null,
+            last_found: null,
+            next_run_at: '',
+            created_at: '',
+            updated_at: '',
+          },
+        ]
+
+      return rows.map((row) =>
         row.project_id === null && row.kind === input.meta.kind
-          ? {
-              ...row,
-              enabled: input.enabled,
-              schedule: input.schedule,
-              params:
-                input.meta.param && input.param !== null
-                  ? { [input.meta.param.key]: input.param }
-                  : {},
-            }
+          ? { ...row, enabled: input.enabled, schedule: input.schedule, params }
           : row,
-      ),
+      )
+    },
     save: (input) =>
       setLabWatcher(client, {
         workspaceId,
@@ -321,7 +346,9 @@ function watcherColumnsFor({
       cell: ({ row }) => {
         const watcher = row.original.row
 
-        return watcher && watcher.enabled ? (
+        return watcher &&
+          watcher.enabled &&
+          !watcher.id.startsWith(PROVISIONAL) ? (
           <Button
             size="sm"
             disabled={looking}

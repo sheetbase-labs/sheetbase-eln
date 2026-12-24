@@ -1,3 +1,4 @@
+import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { usePageCreate } from '#/components/shell/page-create'
 import { useEffect, useMemo, useState } from 'react'
 import { ListLoadError } from '#/components/ui/list-load-error'
@@ -740,7 +741,7 @@ function SamplesList() {
     [shown, projects.data, context.user.id],
   )
 
-  const visible = rows
+  const visible = useWithoutHeld(rows, (r) => r.uuid)
   const hasProjectAccess = useHasProjectAccess()
 
   const recordsById = useMemo(

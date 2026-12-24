@@ -1,3 +1,4 @@
+import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { ListLoadError } from '#/components/ui/list-load-error'
 import { MoveInImportMenu } from '#/components/move-in/move-in-entry'
 import { listFailed } from '#/lib/list-failed'
@@ -296,7 +297,8 @@ export function MaterialsBody({
   onBulkChanged: () => void
   onOpenMaterial: (row: MaterialListRow, event?: React.MouseEvent) => void
 }): React.ReactElement | null {
-  const { filter, rows: visible } = useRowFilter(allVisible)
+  const unheld = useWithoutHeld(allVisible, (m) => m.uuid)
+  const { filter, rows: visible } = useRowFilter(unheld)
   const arrange = useListArrange({ rows: visible, columns, view })
 
   if (panelTab) return null

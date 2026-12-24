@@ -30,6 +30,9 @@ export interface BulkFailure {
 export interface BulkOutcome {
   doneIds: string[]
 
+  /** Set when the change was handed to the background worker instead. */
+  queued?: { taskId: string; count: number; subject: string }
+
   done: string[]
   failed: BulkFailure[]
 }

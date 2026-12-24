@@ -1,5 +1,6 @@
 import { Choice } from '#/components/ui/choice'
 import { RadioGroup } from '#/components/ui/radio-group'
+import { useHydrated } from '#/lib/use-hydrated'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import type { PickerOption } from '#/components/record-picker/entity-picker'
@@ -655,6 +656,8 @@ function UploadFileStep({
     startHeld,
   } = upload
 
+  const hydrated = useHydrated()
+
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto">
       <PageHeader
@@ -706,6 +709,7 @@ function UploadFileStep({
               '.csv,.tsv,.tab,.txt,.json,.xlsx,.parquet,text/csv,text/tab-separated-values,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
               ...pluginExtensions,
             ].join(',')}
+            disabled={!hydrated}
             onFile={pick}
           />
           {pluginImporterExtensions.length > 0 ? (
@@ -783,6 +787,8 @@ function UploadTargetFields({
     setMode,
   } = upload
 
+  const hydrated = useHydrated()
+
   return (
     <>
       <div className="grid gap-1.5 text-label text-fg-muted">
@@ -803,6 +809,7 @@ function UploadTargetFields({
           </Banner>
         ) : null}
         <RadioGroup
+          disabled={!hydrated}
           value={effectiveMode ?? ''}
           onValueChange={(next) => {
             if (next === 'file' || next === 'new' || next === 'append')

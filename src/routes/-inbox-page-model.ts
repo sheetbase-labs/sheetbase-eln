@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { useNavigate, useRouter } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { InfiniteData } from '@tanstack/react-query'
 
 import { toast } from '#/components/ui/sonner'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { groupWorkItems, useInboxPage } from '#/lib/work-items/data'
 import { isWaitingOnReview } from '#/lib/review-next-step'
-import type { WorkItem } from '#/lib/work-items/data'
+import type { InboxPage, WorkItem } from '#/lib/work-items/data'
+import { withItemsSeen } from '#/lib/work-items/mark-seen'
 import {
   itemLink,
   moveListSelection,
@@ -376,16 +378,39 @@ export function useMarkInboxSeen({
   return useMutation({
     mutationFn: (keys: string[]) =>
       notebookDataClient.rpc('mark_work_items_seen', { p_item_keys: keys }),
-    onSuccess: () => {
+    // The items leave "Needs action" at once; the server catches up behind.
+    onMutate: async (keys: string[]) => {
+      await queryClient.cancelQueries({ queryKey: PAGES })
+
+      const before = queryClient.getQueriesData<InfiniteData<InboxPage>>({
+        queryKey: PAGES,
+      })
+
+      const seen = new Set(keys)
+
+      for (const [queryKey, data] of before)
+        if (data && queryKey[2] === 'needs-action')
+          queryClient.setQueryData(queryKey, withItemsSeen(data, seen))
+
       toast(t('projects.inbox.markedSeen'))
+
+      return { before }
+    },
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['work-items'] })
 
       void router.invalidate()
     },
 
-    onError: (cause: unknown) =>
+    onError: (cause: unknown, _keys, context) => {
+      for (const [queryKey, data] of context?.before ?? [])
+        queryClient.setQueryData(queryKey, data)
+
       toast.error(
         cause instanceof Error ? cause.message : t('projects.inbox.markFailed'),
-      ),
+      )
+    },
   })
 }
+
+const PAGES = ['work-items', 'page'] as const

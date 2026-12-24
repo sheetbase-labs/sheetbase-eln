@@ -39,7 +39,7 @@ export function Stepper({
             key={s}
             aria-current={n === current ? 'step' : undefined}
             className={cn(
-              'flex items-center gap-1.5 text-fg-muted [&+&]:before:mr-0.5 [&+&]:before:h-px [&+&]:before:w-6 [&+&]:before:bg-border-strong [&+&]:before:content-[""]',
+              'flex items-center gap-1.5 text-fg-muted [&+&]:before:mr-0.5 [&+&]:before:h-px [&+&]:before:w-6 max-md:[&+&]:before:w-3 [&+&]:before:bg-border-strong [&+&]:before:content-[""]',
               state === 'now' && 'font-medium text-fg',
             )}
           >
@@ -60,7 +60,7 @@ export function Stepper({
                 n
               )}
             </span>
-            {s}
+            <span className={cn(state !== 'now' && 'max-md:sr-only')}>{s}</span>
           </li>
         )
       })}

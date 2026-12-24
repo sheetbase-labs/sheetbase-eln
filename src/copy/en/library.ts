@@ -3337,13 +3337,13 @@ export const library = {
       description:
         'Use a list your lab shares, or keep choices of its own. This publishes a new version of the sheet and points this draft at it; notebooks already made keep theirs.',
       behind: {
-        one: '{count} choice this column has is not in the list. It stays, marked retired, so nothing already recorded changes.',
+        one: '{count} choice this column has isn’t in the list. It stays, marked retired, so nothing already recorded changes.',
         other:
-          '{count} choices this column has are not in the list. They stay, marked retired, so nothing already recorded changes.',
+          '{count} choices this column has aren’t in the list. They stay, marked retired, so nothing already recorded changes.',
       },
       save: 'Save choices',
       saved: 'Changed the choices of {name} in {section}',
-      failed: 'Could not change the choices',
+      failed: 'Couldn’t change the choices',
     },
     addSheetColumn: {
       button: 'Add column',

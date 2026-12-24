@@ -577,3 +577,52 @@ describe('registry native cell ordering', () => {
     expect(order).toEqual(['left', 'throw'])
   })
 })
+
+describe('RegistryGrid cells', () => {
+  it('keeps a cell mounted when the column list is replaced', async () => {
+    const page = (cells: RegistryColumn<Row>[]) => (
+      <PaneContext.Provider
+        value={{
+          paneId: 'p',
+          readOnly: false,
+          reportNewer: () => {},
+          reportFrozen: () => {},
+          reportSelection: () => {},
+          followedSelection: undefined,
+        }}
+      >
+        <RegistryGrid
+          label="Rows"
+          rows={rows}
+          columns={cells}
+          getRowId={(row) => row.id}
+          rowSelection={{}}
+        />
+      </PaneContext.Provider>
+    )
+
+    const make = (suffix: string): RegistryColumn<Row>[] => [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => (
+          <a href={`/${row.original.id}`}>{row.original.name}</a>
+        ),
+      },
+      { id: 'owner', header: 'Owner', cell: () => suffix },
+    ]
+
+    const view = render(page(make('')))
+    const link = (await view.findByText('Alpha')).closest('a')
+
+    link?.focus()
+    expect(document.activeElement).toBe(link)
+
+    // Late data (an owner name arriving) hands the grid a new column list.
+    view.rerender(page(make('Dana')))
+
+    await waitFor(() => expect(view.getAllByText('Dana')).toHaveLength(2))
+    expect(view.getByText('Alpha').closest('a')).toBe(link)
+    expect(document.activeElement).toBe(link)
+  })
+})

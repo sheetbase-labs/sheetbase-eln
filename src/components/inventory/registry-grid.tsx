@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { Icon } from '#/components/icons'
 import { useFittedColumns } from './registry-fit'
+import { GridColumns, cellFor } from './registry-grid-cells'
 import { ListViewMenu } from './list-view-menu'
 import { useLocalListView } from '#/lib/list-views'
 import type { ListView } from '#/lib/list-views'
@@ -376,68 +377,18 @@ export function RegistryGrid<T extends RowData>({
 
   const decorated = useMemo<RegistryColumn<RegistryRow<T>>[]>(
     () =>
-      allColumns.map((column, index): RegistryColumn<RegistryRow<T>> => {
+      allColumns.map((column): RegistryColumn<RegistryRow<T>> => {
         const result = { ...column }
         Object.assign(result, sortingFor(column, sortable))
 
         if (growId !== undefined && column.id === growId)
           result.meta = { ...result.meta, grow: true }
-        result.cell = (context) => {
-          const original = context.row.original
-
-          if (!isBand(original)) {
-            const cell = column.cell
-
-            return isFunction(cell)
-              ? cell(context)
-              : (context.getValue<ReactNode>() ?? null)
-          }
-
-          const left = index === 0 ? '-ml-6 pl-6' : '-ml-2.5'
-
-          const right = index === allColumns.length - 1 ? '-mr-6' : '-mr-2.5'
-
-          const paint = `block h-[33px] bg-surface-muted ${left} ${right}`
-
-          const reach =
-            index === 0
-              ? 'min-w-[calc(100%+2.125rem)]'
-              : 'min-w-[calc(100%+1.25rem)]'
-
-          if (index === labelIndex) {
-            return (
-              <span
-                data-band=""
-
-                className={`${paint} ${reach} relative flex w-max items-center gap-1.5 whitespace-nowrap font-sans text-label font-medium text-fg-muted`}
-              >
-                {original.__lead}
-                {original.__band}
-                {original.__count !== undefined ? (
-                  <span className="num -ml-0.5 font-normal">
-                    {original.__count}
-                  </span>
-                ) : null}
-              </span>
-            )
-          }
-
-          if (index === allColumns.length - 1 && original.__action) {
-            return (
-              <span
-                className={`${paint} flex items-center justify-end pr-6 text-label`}
-              >
-                {original.__action}
-              </span>
-            )
-          }
-
-          return <span className={paint} />
-        }
+        // SAFETY: A cell reads its own row from the context, so the row type of the grid is not needed here.
+        result.cell = cellFor(column.id ?? '') as typeof result.cell
 
         return result
       }),
-    [allColumns, labelIndex, sortable, growId],
+    [allColumns, sortable, growId],
   )
 
   const { columnPinning, dropped, visibility } = useFittedColumns({
@@ -495,21 +446,32 @@ export function RegistryGrid<T extends RowData>({
     [exportName, label, view, dropped, rowById, rowLabel],
   )
 
+  const inGrid = useMemo(
+    () => ({
+      // SAFETY: The cells only read their own row, so the grid's row type is not needed in the context.
+      columns: allColumns as RegistryColumn<RegistryRow<RowData>>[],
+      labelAt: labelIndex,
+    }),
+    [allColumns, labelIndex],
+  )
+
   return (
     <RegistryRenderContext value={renderContext}>
-      <RegistryTable
-        table={table}
-        gridRef={gridRef}
-        rowHeight={rowHeight}
-        className={className}
-        recordCount={rows.length}
-        isLoading={isLoading}
-        stableWidths={stableWidths}
-        empty={empty}
-        label={label}
-        onRowClick={events.onRowClick}
-        menu={hasView}
-      />
+      <GridColumns value={inGrid}>
+        <RegistryTable
+          table={table}
+          gridRef={gridRef}
+          rowHeight={rowHeight}
+          className={className}
+          recordCount={rows.length}
+          isLoading={isLoading}
+          stableWidths={stableWidths}
+          empty={empty}
+          label={label}
+          onRowClick={events.onRowClick}
+          menu={hasView}
+        />
+      </GridColumns>
     </RegistryRenderContext>
   )
 }

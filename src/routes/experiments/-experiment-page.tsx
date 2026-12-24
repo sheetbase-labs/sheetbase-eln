@@ -131,30 +131,7 @@ export function ExperimentLayout() {
     enabled: Boolean(e?.project_id),
   })
 
-  if (!e) {
-    return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={experimentUnavailableTrail(record.isLoading)}
-          title={
-            record.isLoading ? (
-              <TitleSkeleton label={t('projects.experimentPage.loading')} />
-            ) : (
-              t('projects.experimentPage.notFound')
-            )
-          }
-        />
-        <RecordUnavailable
-          query={record}
-          what={t('settings.uiKit.recordUnavailable.experiment')}
-          back={{
-            to: '/experiments',
-            label: t('settings.uiKit.recordUnavailable.backToExperiments'),
-          }}
-        />
-      </div>
-    )
-  }
+  if (!e) return <ExperimentUnavailable record={record} />
 
   const rows = links.data ?? []
 
@@ -269,4 +246,33 @@ function experimentLock(
     canAmend: canWrite && !e.archived_at,
     onAmended,
   }
+}
+
+function ExperimentUnavailable({
+  record,
+}: {
+  record: ReturnType<typeof useExperimentRecord>
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <PageHeader
+        trail={experimentUnavailableTrail(record.isLoading)}
+        title={
+          record.isLoading ? (
+            <TitleSkeleton label={t('projects.experimentPage.loading')} />
+          ) : (
+            t('projects.experimentPage.notFound')
+          )
+        }
+      />
+      <RecordUnavailable
+        query={record}
+        what={t('settings.uiKit.recordUnavailable.experiment')}
+        back={{
+          to: '/experiments',
+          label: t('settings.uiKit.recordUnavailable.backToExperiments'),
+        }}
+      />
+    </div>
+  )
 }

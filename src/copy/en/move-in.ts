@@ -31,9 +31,7 @@ export const moveIn = {
       'Sheetbase works out what each file holds and brings them in the order that lets links resolve. Nothing is saved until you press Move in.',
     dropLabel: 'Drop exports here, or choose files',
     dropHint:
-      'People, storage, projects, registry entries, samples and materials as CSV, TSV, Excel or JSON. Up to 50,000 items in one move.',
-    notYet:
-      'Notebooks (.eln) and data files don’t come in with a move yet. Bring them in afterwards: a project’s “Import from another ELN” and Datasets, Import.',
+      'People, storage, projects, registry entries, samples and materials as CSV, TSV, Excel or JSON, and notebooks as .eln. A data file can have up to 3,000 rows. Up to 50,000 items in one move.',
     source: 'Where from',
     sourcePlaceholder: 'LabGuru',
     sourceHint: 'The system these files came from, such as LabGuru.',
@@ -51,7 +49,11 @@ export const moveIn = {
       registry: 'Registry entries',
       samples: 'Samples',
       materials: 'Materials',
+      notebooks: 'Notebook',
+      datafiles: 'Data file',
     },
+    dataRows: '{count} rows',
+    notebookSize: '{size} MB',
     kindLabel: 'What {file} holds',
     remove: 'Remove {file}',
     addMore: 'Add more files',
@@ -170,6 +172,8 @@ export const moveIn = {
       'same-name': 'Rows share a name and have no old ID to tell them apart',
       'match-unclear':
         'Already in Sheetbase more than once, so it’s unclear which',
+      'file-too-big': 'The data file has too many rows to move in',
+      'file-unreadable': 'The file couldn’t be read',
     },
     fixes: {
       'use-old-id-as-name': 'Use the old ID as the name',
@@ -186,6 +190,8 @@ export const moveIn = {
     saving: 'Saving the plan…',
     failed: 'The move couldn’t be started: {reason}',
     nothing: 'There is nothing to move in yet.',
+    uploadRefused: 'A file couldn’t be sent.',
+    uploadFailed: 'A file couldn’t be uploaded.',
   },
   run: {
     notice:
@@ -202,6 +208,8 @@ export const moveIn = {
       registry: 'Registry entries',
       samples: 'Samples',
       materials: 'Materials',
+      notebooks: 'Notebooks',
+      datafiles: 'Data files',
     },
     progress: '{done} of {total}',
     progressLabel: '{kind}: {done} of {total}',

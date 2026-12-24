@@ -111,11 +111,22 @@ export function readLabMove(raw: JsonValue): LabMove {
 }
 
 /** The items as plain JSON, the way the database takes them. */
-function toJson(items: readonly PlannedItem[]): JsonValue {
+function toJson(items: readonly object[]): JsonValue {
   return z.json().parse(JSON.parse(JSON.stringify(items)))
 }
 
 const addedSchema = z.object({ added: z.number(), total: z.number() })
+
+/** A notebook or data file as the database takes it, once it is uploaded. */
+export interface MoveFileItem {
+  kind: 'notebooks' | 'datafiles'
+  key: string
+  name: string
+  sha256: string
+  fileRecordId?: string
+  importFileId?: string
+  project?: { kind: 'existing'; id: string }
+}
 
 export const moveQueryKeys = {
   move: (id: string) => ['lab-move', id] as const,
@@ -147,7 +158,7 @@ export async function createLabMove(
 export async function addLabMoveItems(
   client: DataClient,
   moveId: string,
-  items: readonly PlannedItem[],
+  items: readonly (PlannedItem | MoveFileItem)[],
   onProgress?: (sent: number) => void,
 ): Promise<number> {
   const starts = Array.from(

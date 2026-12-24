@@ -130,3 +130,8 @@ export const MOVE_BATCH_SIZE = 500
  * lakehouse or a connector: bigger tables stay in the lakehouse.
  */
 export const MOVE_DATA_FILE_ROWS = 3_000
+
+/** Files that come in whole, each as one item, after every other kind. */
+export const FILE_KINDS = ['notebooks', 'datafiles'] as const
+
+export type FileKind = (typeof FILE_KINDS)[number]

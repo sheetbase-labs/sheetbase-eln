@@ -9,6 +9,8 @@ import type {
   ProblemFix,
   ValueChoice,
 } from './check'
+import { checkAttachments } from './attachments'
+import type { MoveAttachment } from './attachments'
 import { distinctValues } from './values'
 import { MATCHED_TARGETS } from './kinds'
 import type { MoveTarget } from './kinds'
@@ -31,6 +33,8 @@ export type MoveStep = (typeof MOVE_STEPS)[number]
 export interface MoveDraft {
   source: string
   files: readonly MoveFile[]
+  /** Notebooks and data files, each kept whole. */
+  attachments: readonly MoveAttachment[]
   choices: ReadonlyMap<string, ValueChoice>
   fixes: ReadonlyMap<string, ProblemFix>
   projectId: string | null
@@ -41,6 +45,7 @@ export interface MoveDraft {
 export const EMPTY_DRAFT: MoveDraft = {
   source: '',
   files: [],
+  attachments: [],
   choices: new Map(),
   fixes: new Map(),
   projectId: null,
@@ -82,8 +87,10 @@ export function useDraft(): MoveDraft {
   )
 }
 
-export const draftItemCount = (files: readonly MoveFile[]) =>
-  files.reduce((sum, f) => sum + f.rows.length, 0)
+export const draftItemCount = (
+  files: readonly MoveFile[],
+  attachments: readonly MoveAttachment[] = [],
+) => files.reduce((sum, f) => sum + f.rows.length, 0) + attachments.length
 
 /** One row of "match values": a value spelled a few ways, used by many rows. */
 export interface ValueRow {
@@ -118,11 +125,26 @@ export function valueRows(files: readonly MoveFile[]): ValueRow[] {
 export const valueRowKey = (row: ValueRow) => choiceKey(row.target, row.key)
 
 export function runCheck(current: MoveDraft, alreadyIn: KnownItems): MoveCheck {
-  return checkMove(current.files, {
+  const rows = checkMove(current.files, {
     choices: current.choices,
     fixes: current.fixes,
     alreadyIn,
   })
+
+  const files = checkAttachments(current.attachments, {
+    fixes: current.fixes,
+    alreadyIn,
+    projectId: current.projectId,
+  })
+
+  return {
+    ...rows,
+    files: files.files,
+    problems: [...rows.problems, ...files.problems],
+    alreadyIn: rows.alreadyIn + files.alreadyIn,
+    leftOut: rows.leftOut + files.leftOut,
+    needYou: rows.needYou + files.needYou,
+  }
 }
 
 export function withFix(
@@ -141,11 +163,17 @@ export function withFix(
 const NEEDS_PROJECT: readonly string[] = ['registry', 'samples', 'materials']
 
 /** Samples, materials and registry entries belong to a project. */
-export function needsProject(files: readonly MoveFile[]): boolean {
-  return files.some(
-    (f) =>
-      NEEDS_PROJECT.includes(f.kind) &&
-      !f.columns.some((c) => c.target === 'project'),
+export function needsProject(
+  files: readonly MoveFile[],
+  attachments: readonly MoveAttachment[] = [],
+): boolean {
+  return (
+    attachments.length > 0 ||
+    files.some(
+      (f) =>
+        NEEDS_PROJECT.includes(f.kind) &&
+        !f.columns.some((c) => c.target === 'project'),
+    )
   )
 }
 

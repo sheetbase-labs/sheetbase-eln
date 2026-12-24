@@ -40,7 +40,7 @@ export function MoveInPage({ workspaceId }: { workspaceId: string }) {
   })
 
   const rows = useMemo(() => valueRows(draft.files), [draft.files])
-  const total = draftItemCount(draft.files)
+  const total = draftItemCount(draft.files, draft.attachments)
 
   const checkError = useCheckRun(step, draft)
 

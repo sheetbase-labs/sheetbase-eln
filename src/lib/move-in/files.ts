@@ -5,7 +5,7 @@ import { KIND_TARGETS } from './kinds'
 import type { MoveKind, MoveTarget } from './kinds'
 import type { MoveFile } from './check'
 
-export const MOVE_FILE_ACCEPT = '.csv,.tsv,.xlsx,.json'
+export const MOVE_FILE_ACCEPT = '.csv,.tsv,.xlsx,.json,.eln'
 
 /** A file that cannot be moved in, with the reason in plain words. */
 export class MoveFileError extends Error {}
@@ -39,6 +39,7 @@ export async function readMoveFile(file: File): Promise<MoveFile> {
   return {
     id: `f${counter}`,
     name: file.name,
+    source: file,
     kind,
     headers,
     rows,

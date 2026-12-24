@@ -22,6 +22,7 @@ import {
 import type { MoveDraft, MoveStep } from '#/lib/move-in/draft'
 import { formatCount } from '#/lib/move-in/format'
 import { MOVE_ITEM_LIMIT } from '#/lib/move-in/kinds'
+import { uploadMoveFiles } from '#/lib/move-in/upload'
 
 const client = createDataClient()
 
@@ -46,7 +47,12 @@ export function useCheckRun(step: MoveStep, draft: MoveDraft): string | null {
         const known = await labMoveAlreadyIn(
           client,
           draft.source.trim() || t('moveIn.title'),
-          [...new Set(draft.files.map((f) => f.kind))],
+          [
+            ...new Set([
+              ...draft.files.map((f) => f.kind),
+              ...draft.attachments.map((a) => a.kind),
+            ]),
+          ],
         )
 
         if (!run.cancelled) setCheck(runCheck(draft, known))
@@ -82,7 +88,20 @@ export function useStartMove(draft: MoveDraft) {
         alreadyIn: check.alreadyIn,
       })
 
-      await addLabMoveItems(client, id, check.items)
+      const files =
+        check.files.length > 0 && draft.projectId
+          ? await uploadMoveFiles(
+              check.files,
+              draft.attachments,
+              draft.projectId,
+              {
+                authorize: t('moveIn.start.uploadRefused'),
+                upload: t('moveIn.start.uploadFailed'),
+              },
+            )
+          : []
+
+      await addLabMoveItems(client, id, [...check.items, ...files])
       await startLabMove(client, id)
 
       return id
@@ -119,7 +138,7 @@ type PrimaryInput = {
 
 function checkAction(input: PrimaryInput): PrimaryAction {
   const check = input.draft.check
-  const ready = check?.items.length ?? 0
+  const ready = (check?.items.length ?? 0) + (check?.files.length ?? 0)
 
   return {
     label: input.pending
@@ -146,11 +165,11 @@ export function primaryAction(
     return {
       label: t('moveIn.next.files'),
       disabled:
-        draft.files.length === 0 ||
+        (draft.files.length === 0 && draft.attachments.length === 0) ||
         input.total > MOVE_ITEM_LIMIT ||
         input.loading ||
         (needsRoom(draft.files) && !draft.storageRoomId) ||
-        (needsProject(draft.files) && !draft.projectId),
+        (needsProject(draft.files, draft.attachments) && !draft.projectId),
       onClick: () => input.go('columns'),
     }
 

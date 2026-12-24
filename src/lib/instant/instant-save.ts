@@ -2,7 +2,7 @@ import { createTransaction } from '@tanstack/db'
 import { useLiveQuery } from '@tanstack/react-db'
 import { useQueryClient } from '@tanstack/react-query'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 
 import type { InstantEntity, InstantStore } from './instant-entity'
 import { toast } from '#/components/ui/sonner'
@@ -172,7 +172,10 @@ export function useInstantSave<T extends object, TInput, TResult>(
   const queryClient = useQueryClient()
   // The latest options, so callers can pass inline functions.
   const latest = useRef(options)
-  latest.current = options
+
+  useLayoutEffect(() => {
+    latest.current = options
+  })
 
   return useMemo(
     () =>

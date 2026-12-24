@@ -10,6 +10,11 @@ export interface AnalysisPlace {
   source: DatasetListRow | null
   projectId: string | null
   projectTitle: string | null
+
+  // False while the dataset or its project's name is still being read. The
+  // trail is drawn whole once this is true: drawn earlier with a stand-in name,
+  // it moves every link after it when the name arrives, under a click.
+  ready: boolean
 }
 
 export function useAnalysisPlace(datasetId: string | null): AnalysisPlace {
@@ -24,7 +29,14 @@ export function useAnalysisPlace(datasetId: string | null): AnalysisPlace {
     enabled: Boolean(projectId),
   })
 
-  return { source, projectId, projectTitle: project.data?.title ?? null }
+  return {
+    source,
+    projectId,
+    projectTitle: project.data?.title ?? null,
+    ready:
+      datasetId === null ||
+      (!summaries.isLoading && (!projectId || !project.isPending)),
+  }
 }
 
 export function analysisTrail({
@@ -36,6 +48,8 @@ export function analysisTrail({
   label: string
 }): Crumb[] {
   const { source, projectId, projectTitle } = place
+
+  if (!place.ready) return []
 
   const fromAnalysis: Crumb = {
     label: t('data.analysisPage.analysis'),

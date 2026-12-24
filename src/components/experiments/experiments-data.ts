@@ -383,7 +383,7 @@ export function useExperimentRecords(
         'records',
         `?${experimentListFilters(filter).join('&')}&${EXPERIMENT_SELECT}&order=${
           sort === 'id'
-            ? 'created_at.desc,identifier.desc'
+            ? 'created_at.desc,identifier_sort.desc'
             : 'updated_at.desc,id.asc'
         }&limit=${limit}`,
       ),

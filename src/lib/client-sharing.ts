@@ -142,7 +142,7 @@ export async function fetchShareableRecords(
 ): Promise<ShareableRecord[]> {
   const rows = await client.list<ShareableRecord>(
     'records',
-    `?workspace_id=eq.${encodeURIComponent(workspaceId)}&deleted_at=is.null&projects.client_id=eq.${encodeURIComponent(clientId)}&select=id,identifier,title,kind,status,projects!inner(client_id)&order=identifier.asc&limit=500`,
+    `?workspace_id=eq.${encodeURIComponent(workspaceId)}&deleted_at=is.null&projects.client_id=eq.${encodeURIComponent(clientId)}&select=id,identifier,title,kind,status,projects!inner(client_id)&order=identifier_sort.asc&limit=500`,
   )
 
   return rows.filter((r) => isShareableStatus(r.kind, r.status))

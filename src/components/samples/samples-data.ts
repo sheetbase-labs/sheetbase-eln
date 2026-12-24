@@ -213,7 +213,7 @@ export const SAMPLE_FILTER_COLUMNS: PostgrestColumns = {
 
 const SAMPLE_SORT_COLUMNS = Object.fromEntries<string>(
   Object.entries({
-    identifier: 'identifier',
+    identifier: 'identifier_sort',
     name: 'title',
     type: 'properties->>sampleType',
     location: 'properties->>storageLocation',
@@ -227,10 +227,10 @@ Object.setPrototypeOf(SAMPLE_SORT_COLUMNS, null)
 export function sampleOrder(sorting: SortingState | undefined): string {
   const first = sorting?.find((entry) => SAMPLE_SORT_COLUMNS[entry.id])
 
-  if (!first) return 'created_at.desc,identifier.desc'
+  if (!first) return 'created_at.desc,identifier_sort.desc'
   const direction = first.desc ? 'desc' : 'asc'
 
-  return `${SAMPLE_SORT_COLUMNS[first.id]}.${direction}.nullslast,identifier.${direction}`
+  return `${SAMPLE_SORT_COLUMNS[first.id]}.${direction}.nullslast,identifier_sort.${direction}`
 }
 
 export function useSampleList(

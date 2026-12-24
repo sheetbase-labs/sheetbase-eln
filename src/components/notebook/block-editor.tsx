@@ -1616,7 +1616,7 @@ function LinkedRecordSearch({
 
       const rows = await notebookDataClient.list<RecordWire>(
         'records',
-        `?${filters.join('&')}&order=identifier.asc&limit=8`,
+        `?${filters.join('&')}&order=identifier_sort.asc&limit=8`,
       )
 
       return rows.map(

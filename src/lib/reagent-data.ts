@@ -259,7 +259,7 @@ export interface ReagentAttentionSummary {
 }
 
 const SORTABLE_COLUMNS: ReadonlyMap<string, string> = new Map<string, string>([
-  ['identifier', 'identifier'],
+  ['identifier', 'identifier_sort'],
   ['title', 'title'],
   ['status', 'status'],
   ['expiry', 'properties->>expiry'],
@@ -400,7 +400,7 @@ export function reagentListQuery(query: RegistryQuery): string {
     }
   }
 
-  order.push('identifier.asc')
+  order.push('identifier_sort.asc')
   parts.push(`order=${order.join(',')}`)
 
   const offset = query.pageIndex * query.pageSize

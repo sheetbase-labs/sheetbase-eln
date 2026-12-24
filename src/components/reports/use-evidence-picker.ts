@@ -37,7 +37,7 @@ export function useEvidencePicker({
         'records',
         `?select=id,identifier,title,kind,revisions!revisions_record_id_records_id_fk!inner(id)&revisions.limit=1&kind=neq.report&deleted_at=is.null${
           projectId ? `&project_id=eq.${projectId}` : ''
-        }&order=identifier.asc&limit=200`,
+        }&order=identifier_sort.asc&limit=200`,
       ),
   })
 

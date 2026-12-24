@@ -8,7 +8,7 @@ const ROUTES = new Map([
 ])
 
 export function linkifyIdentifiers(text: string): React.ReactNode {
-  const parts = text.split(/\b((?:EXP|DS|PRT|SMP)-\d{4})\b/)
+  const parts = text.split(/\b((?:EXP|DS|PRT|SMP)-\d{4,})\b/)
   let offset = 0
 
   return parts.map((part, index) => {

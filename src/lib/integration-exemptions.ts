@@ -60,6 +60,8 @@ export function notExposedReason(name: string): string | undefined {
 export const NOT_EXPOSED = {
   ...featureNotExposed(),
 
+  identifier_sort:
+    'A column on records, not a call: order a list by ID number with ?order=identifier_sort.asc on records (SMP-10000 after SMP-9999).',
   validate_scientific_block:
     'Database trigger that checks notebook blocks as they are saved.',
   pipeline_config_errors:

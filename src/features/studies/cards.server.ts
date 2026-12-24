@@ -829,7 +829,7 @@ export async function buildStudiesProposal(
         select: 'id,identifier,title',
         what: 'record',
         extra: '&deleted_at=is.null',
-        order: 'identifier.asc',
+        order: 'identifier_sort.asc',
         label,
         names: (row) => [row.identifier, row.title],
       })

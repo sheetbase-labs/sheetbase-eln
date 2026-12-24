@@ -244,7 +244,7 @@ describe('buildSamplesFilter', () => {
 
 describe('buildSamplesOrder and buildSamplesQuery', () => {
   it('orders by identifier by default and adds a stable tiebreaker', () => {
-    expect(buildSamplesOrder(baseQuery)).toBe('order=identifier.asc')
+    expect(buildSamplesOrder(baseQuery)).toBe('order=identifier_sort.asc')
   })
 
   it('respects sort and grouping fields, grouping first', () => {
@@ -255,7 +255,7 @@ describe('buildSamplesOrder and buildSamplesQuery', () => {
     }
 
     expect(buildSamplesOrder(q)).toBe(
-      'order=status.asc,(properties->>quantity)::numeric.desc,identifier.asc',
+      'order=status.asc,(properties->>quantity)::numeric.desc,identifier_sort.asc',
     )
   })
 
@@ -267,7 +267,7 @@ describe('buildSamplesOrder and buildSamplesQuery', () => {
         sorting: [{ id: 'custom:assay_name', desc: true }],
       }),
     ).toBe(
-      'order=custom_fields->study_arm.asc,custom_fields->assay_name.desc,identifier.asc',
+      'order=custom_fields->study_arm.asc,custom_fields->assay_name.desc,identifier_sort.asc',
     )
   })
 
@@ -284,7 +284,7 @@ describe('buildSamplesOrder and buildSamplesQuery', () => {
     expect(built.startsWith('?')).toBe(true)
     expect(built).toContain('kind=eq.sample')
     expect(built).toContain('status=eq.available')
-    expect(built).toContain('order=title.asc,identifier.asc')
+    expect(built).toContain('order=title.asc,identifier_sort.asc')
     expect(built).toContain('limit=50')
     expect(built).toContain('offset=100')
     expect(built).toContain('select=id,workspace_id')

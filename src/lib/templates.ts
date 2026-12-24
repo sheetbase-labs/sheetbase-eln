@@ -133,7 +133,7 @@ export function fetchTemplates(
   const parts: string[] = [
     'kind=eq.protocol_template',
     'deleted_at=is.null',
-    'order=archived_at.asc,identifier.asc',
+    'order=archived_at.asc,identifier_sort.asc',
   ]
 
   if (opts.kind) {

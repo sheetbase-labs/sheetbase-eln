@@ -374,7 +374,7 @@ describe('reagentListQuery / reagentCountQuery', () => {
     expect(q).toContain('kind=eq.material')
     expect(q).toContain('deleted_at=is.null')
     expect(q).toContain('archived_at=is.null')
-    expect(q).toContain('order=identifier.asc')
+    expect(q).toContain('order=identifier_sort.asc')
     expect(q).toContain('limit=25')
     expect(q).toContain('offset=0')
   })
@@ -428,7 +428,7 @@ describe('reagentListQuery / reagentCountQuery', () => {
       sorting: [{ id: 'expiry', desc: true }],
     })
 
-    expect(q).toContain('order=properties->>expiry.desc,identifier.asc')
+    expect(q).toContain('order=properties->>expiry.desc,identifier_sort.asc')
   })
 
   it('orders server pages by the active grouping before row sorting', () => {
@@ -438,7 +438,9 @@ describe('reagentListQuery / reagentCountQuery', () => {
       sorting: [{ id: 'updatedAt', desc: true }],
     })
 
-    expect(q).toContain('order=tags->>0.asc,updated_at.desc,identifier.asc')
+    expect(q).toContain(
+      'order=tags->>0.asc,updated_at.desc,identifier_sort.asc',
+    )
   })
 
   it('paginates with limit and offset', () => {

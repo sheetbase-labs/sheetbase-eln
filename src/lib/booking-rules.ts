@@ -66,7 +66,7 @@ export async function fetchProtocolOptions(
 ): Promise<ProtocolOption[]> {
   return client.list<ProtocolWire>(
     'records',
-    '?kind=eq.protocol_template&deleted_at=is.null&archived_at=is.null&order=identifier.asc&limit=500&select=id,identifier,title',
+    '?kind=eq.protocol_template&deleted_at=is.null&archived_at=is.null&order=identifier_sort.asc&limit=500&select=id,identifier,title',
   )
 }
 
@@ -92,7 +92,7 @@ export async function fetchBookingRules(
   if (required.length > 0) {
     const protocols = await client.list<ProtocolWire>(
       'records',
-      `?id=in.(${required.map((r) => r.protocol_record_id).join(',')})&select=id,identifier,title&order=identifier.asc`,
+      `?id=in.(${required.map((r) => r.protocol_record_id).join(',')})&select=id,identifier,title&order=identifier_sort.asc`,
     )
 
     training = protocols.map((p) => ({

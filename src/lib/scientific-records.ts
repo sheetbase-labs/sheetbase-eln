@@ -343,7 +343,7 @@ export function searchRecords(
     filters.push(`(identifier=ilike.${enc},title=ilike.${enc})`)
   }
 
-  filters.push('order=archived_at.asc,identifier.asc')
+  filters.push('order=archived_at.asc,identifier_sort.asc')
 
   if (!opts.includeArchived) {
     filters.splice(filters.length - 1, 0, 'archived_at=is.null')

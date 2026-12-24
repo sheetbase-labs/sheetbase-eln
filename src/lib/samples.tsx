@@ -299,7 +299,7 @@ export const SAMPLE_FILTER_IDS = [
 ] as const
 
 export const SAMPLE_SORT_FIELDS = new Map([
-  ['identifier', 'identifier'],
+  ['identifier', 'identifier_sort'],
   ['title', 'title'],
   ['status', 'status'],
   ['updatedAt', 'updated_at'],
@@ -421,9 +421,9 @@ export function buildSamplesOrder(query: RegistryQuery): string {
     if (field) parts.push(`${field}.${sort.desc ? 'desc' : 'asc'}`)
   }
 
-  if (parts.length === 0) parts.push('identifier.asc')
-  else if (!parts.some((p) => p.startsWith('identifier.'))) {
-    parts.push('identifier.asc')
+  if (parts.length === 0) parts.push('identifier_sort.asc')
+  else if (!parts.some((p) => p.startsWith('identifier_sort.'))) {
+    parts.push('identifier_sort.asc')
   }
 
   return `order=${parts.join(',')}`

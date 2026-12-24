@@ -183,6 +183,10 @@ afterAll(async () => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   vi.useRealTimers()
+  // TanStack Query hands its notifications to a zero-delay timer. One still
+  // pending when the file ends would run after jsdom is gone and throw
+  // "window is not defined", which fails the whole shard. Let it run first.
+  await new Promise<void>((resolve) => setTimeout(resolve, 0))
   if (typeof localStorage !== 'undefined') localStorage.clear()
   if (typeof sessionStorage !== 'undefined') sessionStorage.clear()
   if (typeof document !== 'undefined') {

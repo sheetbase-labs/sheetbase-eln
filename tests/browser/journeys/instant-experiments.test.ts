@@ -1,0 +1,226 @@
+import { expect, test } from 'playwright/test'
+import type { Page } from 'playwright/test'
+
+import {
+  createExperiment,
+  createProject,
+  open,
+  signIn,
+  uniqueName,
+  withAdminDb,
+} from './helpers'
+
+// Experiment page saves on the shared instant path (src/lib/instant): starting,
+// putting on hold, archiving and moving show at once and the server confirms
+// behind them; a refusal is taken back with the reason shown.
+
+test.setTimeout(150_000)
+
+test.use({ viewport: { width: 1400, height: 900 } })
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
+})
+
+const STATUS = '[data-workflow-status-trigger]'
+
+async function newDraft(page: Page, label: string): Promise<string> {
+  const project = await createProject(page, uniqueName(`${label} project`))
+  const id = await createExperiment(page, project, uniqueName(label))
+  await open(page, `/experiments/${id}/notebook`)
+  await expect(page.locator(STATUS).first()).toBeVisible()
+
+  return id
+}
+
+async function slow(page: Page, pattern: RegExp, ms: number): Promise<void> {
+  await page.route(pattern, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, ms))
+    await route.fulfill({ response: await route.fetch() })
+  })
+}
+
+async function startNow(page: Page) {
+  await page.getByRole('button', { name: 'Start experiment' }).first().click()
+  const dialog = page.getByRole('dialog')
+
+  if (await dialog.count())
+    await dialog.getByRole('button', { name: /^start/i }).click()
+}
+
+test('INSTANT-EXP01 starting, putting on hold and resuming show at once', async ({
+  page,
+}) => {
+  await newDraft(page, 'Instant start')
+  const status = page.locator(STATUS).first()
+  await expect(status).toContainText(/draft|not started/i)
+
+  await slow(page, /\/rpc\/start_experiment/, 2500)
+  const started = page.waitForResponse(/\/rpc\/start_experiment/)
+  await startNow(page)
+
+  // Shown well before the server answers (it takes 2.5 s here).
+  await expect(status).toContainText('In progress', { timeout: 1000 })
+  expect((await started).ok()).toBe(true)
+  await expect(status).toContainText('In progress')
+
+  await slow(page, /\/rpc\/set_experiment_status/, 2500)
+  const held = page.waitForResponse(/\/rpc\/set_experiment_status/)
+  await page.getByRole('button', { name: 'More experiment actions' }).click()
+  await page.getByRole('menuitem', { name: 'Put on hold' }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('Waiting on reagent')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Put on hold' })
+    .click()
+  await expect(status).toContainText('On hold', { timeout: 1000 })
+  expect((await held).ok()).toBe(true)
+  await expect(status).toContainText('On hold')
+})
+
+test('INSTANT-EXP02 a refused hold is taken back, says why and keeps the typing', async ({
+  page,
+}) => {
+  await newDraft(page, 'Instant refused')
+  const status = page.locator(STATUS).first()
+  await startNow(page)
+  await expect(status).toContainText('In progress')
+
+  await page.route(/\/rpc\/set_experiment_status/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: {
+          category: 'permission_denied',
+          message: 'You can’t put this experiment on hold.',
+        },
+      }),
+    })
+  })
+
+  await page.getByRole('button', { name: 'More experiment actions' }).click()
+  await page.getByRole('menuitem', { name: 'Put on hold' }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('A reason I typed')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Put on hold' })
+    .click()
+
+  await expect(status).toContainText('On hold', { timeout: 1000 })
+  await expect(
+    page.getByText('You can’t put this experiment on hold.'),
+  ).toBeVisible()
+  await expect(status).toContainText('In progress')
+  await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue(
+    'A reason I typed',
+  )
+})
+
+test('INSTANT-EXP03 archiving shows at once and Undo brings it back', async ({
+  page,
+}) => {
+  const id = await newDraft(page, 'Instant archive')
+  await slow(page, /\/rpc\/(archive|restore)_record/, 2000)
+
+  const archived = page.waitForResponse(/\/rpc\/archive_record/)
+  await page.getByRole('button', { name: 'More experiment actions' }).click()
+  await page.getByRole('menuitem', { name: 'Archive' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Archive' })
+    .click()
+
+  // The header loses its edit actions at once, before the server answers.
+  await expect(
+    page.getByRole('button', { name: 'Start experiment' }),
+  ).toHaveCount(0, { timeout: 1000 })
+  expect((await archived).ok()).toBe(true)
+
+  const restored = page.waitForResponse(/\/rpc\/restore_record/)
+  await page
+    .locator('[data-sonner-toast]')
+    .getByRole('button', { name: 'Undo' })
+    .click()
+  await expect(
+    page.getByRole('button', { name: 'Start experiment' }).first(),
+  ).toBeVisible({ timeout: 1000 })
+  expect((await restored).ok()).toBe(true)
+
+  await open(page, `/experiments/${id}/notebook`)
+  await expect(
+    page.getByRole('button', { name: 'Start experiment' }).first(),
+  ).toBeVisible()
+})
+
+test('INSTANT-EXP04 marking a step done moves on at once, and a refusal puts it back', async ({
+  page,
+}) => {
+  const experiment = 'EXP-0142'
+  await open(page, '/experiments')
+  await page
+    .getByRole('row')
+    .filter({ hasText: experiment })
+    .getByRole('link', { name: experiment })
+    .first()
+    .click()
+  const card = page.getByTestId('current-step-card')
+  await expect(card).toBeVisible()
+  const id = new URL(page.url()).pathname.split('/')[2] ?? ''
+
+  const before = await withAdminDb((db) =>
+    db.query<{ id: string; payload: unknown }>(
+      `select id, payload from api.blocks where record_id = $1`,
+      [id],
+    ),
+  )
+
+  try {
+    const position = (await card.textContent()) ?? ''
+
+    // Refused: the step shows done, then goes back and says why.
+    await page.route(/\/rpc\/set_step_done/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: { category: 'permission_denied', message: 'Not allowed' },
+        }),
+      })
+    })
+    await card.getByRole('button', { name: 'Mark done' }).click()
+    await expect
+      .poll(async () => (await card.textContent()) ?? '', { timeout: 1000 })
+      .not.toBe(position)
+    await expect(page.getByText('Could not mark the step done')).toBeVisible()
+    await expect
+      .poll(async () => (await card.textContent()) ?? '')
+      .toBe(position)
+    await page.unroute(/\/rpc\/set_step_done/)
+
+    // Accepted: it moves on at once and stays.
+    await page.route(/\/rpc\/set_step_done/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      await route.fulfill({ response: await route.fetch() })
+    })
+    const saved = page.waitForResponse(/\/rpc\/set_step_done/)
+    await card.getByRole('button', { name: 'Mark done' }).click()
+    await expect
+      .poll(async () => (await card.textContent()) ?? '', { timeout: 1000 })
+      .not.toBe(position)
+    expect((await saved).ok()).toBe(true)
+    await expect
+      .poll(async () => (await card.textContent()) ?? '')
+      .not.toBe(position)
+  } finally {
+    await withAdminDb(async (db) => {
+      for (const row of before.rows)
+        await db.query(`update api.blocks set payload = $2 where id = $1`, [
+          row.id,
+          JSON.stringify(row.payload),
+        ])
+    })
+  }
+})

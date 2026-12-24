@@ -88,6 +88,10 @@ export function StartsGroup({
     onError: failed,
   })
 
+  // The save is only finished once the new starts have been read back. A row
+  // is drawn again when its saved timing changes, so the boxes stay disabled
+  // until then; otherwise a value typed between the save and the read-back is
+  // lost when the row is drawn again.
   const edit = useMutation({
     scope,
     mutationFn: (input: { scheduleId: string } & StartWrite) =>
@@ -97,8 +101,8 @@ export function StartsGroup({
         kind: input.kind,
         spec: input.spec,
       }),
-    onSuccess: () => {
-      void refresh()
+    onSuccess: async () => {
+      await refresh()
       toast(t('features.pipelineStarts.composer.scheduleSaved'))
     },
     onError: failed,

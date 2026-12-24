@@ -2981,7 +2981,9 @@ export const settings = {
     reading: 'Reading the file…',
     notSetupFile: 'This isn’t a Sheetbase setup file.',
     previewFailed:
-      'The file couldn’t be compared with your lab. Try again in a moment. Only owners and admins can import a setup.',
+      'The file couldn’t be compared with your lab. Try choosing it again.',
+    previewBusy: 'Too many tries. Wait a moment, then choose the file again.',
+    previewNotAllowed: 'Only owners and admins can import a setup.',
     summaryCreate: {
       one: '{count} item will be added',
       other: '{count} items will be added',

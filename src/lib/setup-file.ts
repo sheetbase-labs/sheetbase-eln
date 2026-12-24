@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { DataClientError } from './data-client'
 import type { DataClient } from './data-client'
 import type { JsonObject } from './workspace-admin'
 
@@ -276,4 +277,19 @@ export function itemCount(setup: JsonObject): number {
     (sum, items) => sum + (Array.isArray(items) ? items.length : 0),
     0,
   )
+}
+
+export type PreviewFailure = 'not-allowed' | 'busy' | 'failed'
+
+/** Which reason applies when the preview could not be loaded. */
+export function previewFailure(error: Error): PreviewFailure {
+  if (!(error instanceof DataClientError)) return 'failed'
+
+  if (error.code === 'permission_denied' || error.status === 403) {
+    return 'not-allowed'
+  }
+
+  if (error.code === 'rate_limited' || error.status === 429) return 'busy'
+
+  return 'failed'
 }

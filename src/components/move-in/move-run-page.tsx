@@ -14,31 +14,23 @@ import {
   ConfirmDialogTitle,
   ConfirmDialogTrigger,
 } from '#/components/ui/confirm-dialog'
-import { DescriptionList } from '#/components/ui/layout'
-import { Progress } from '#/components/ui/progress'
-import { SectionHeading } from '#/components/ui/section-heading'
 import { Skeleton } from '#/components/ui/skeleton'
-import { Stat, StatList } from '#/components/ui/stat-list'
 import { Stepper } from '#/components/ui/stepper'
 import { toast } from '#/components/ui/sonner'
-import {
-  Table,
-  TableBody,
-  TableBox,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '#/components/ui/table'
 import { createDataClient } from '#/lib/data-client'
 import { downloadTextFile } from '#/lib/download'
-import { formatDay } from '#/lib/format-date'
 import { formatCount } from '#/lib/move-in/format'
+import {
+  DoneStats,
+  FailureTable,
+  KindProgress,
+  ShownOnRecords,
+} from './move-run-parts'
+import { reportText } from '#/lib/move-in/report'
 import { t } from '#/copy'
 import {
   getLabMove,
   isMoveBusy,
-  moveProgress,
   moveQueryKeys,
   resumeLabMove,
   stopLabMove,
@@ -54,56 +46,6 @@ const POLL_MS = 2_000
 
 const messageOf = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause)
-
-function kindName(kind: string): string {
-  switch (kind) {
-    case 'people':
-      return t('moveIn.run.kinds.people')
-    case 'storage':
-      return t('moveIn.run.kinds.storage')
-    case 'projects':
-      return t('moveIn.run.kinds.projects')
-    case 'registry':
-      return t('moveIn.run.kinds.registry')
-    case 'samples':
-      return t('moveIn.run.kinds.samples')
-    case 'materials':
-      return t('moveIn.run.kinds.materials')
-    default:
-      return kind
-  }
-}
-
-function took(move: LabMove): string | null {
-  if (!move.startedAt || !move.finishedAt) return null
-
-  const seconds = Math.max(
-    1,
-    Math.round(
-      (Date.parse(move.finishedAt) - Date.parse(move.startedAt)) / 1000,
-    ),
-  )
-
-  return seconds < 90
-    ? t('moveIn.done.seconds', { count: seconds })
-    : t('moveIn.done.minutes', { count: Math.round(seconds / 60) })
-}
-
-export function reportText(move: LabMove): string {
-  const lines = [
-    `${t('moveIn.title')}: ${move.source}`,
-    ...move.counts.map(
-      (c) => `${kindName(c.kind)}: ${c.done} / ${c.total} (${c.failed} failed)`,
-    ),
-    '',
-    ...move.failed.map(
-      (f) =>
-        `${kindName(f.kind)}\t${f.row ?? ''}\t${f.oldId ?? ''}\t${f.name ?? ''}\t${f.error ?? ''}`,
-    ),
-  ]
-
-  return lines.join('\n')
-}
 
 function title(status: MoveStatus): string {
   if (status === 'done') return t('moveIn.doneTitle')
@@ -179,7 +121,6 @@ export function MoveRunPage({ moveId }: { moveId: string }) {
     )
   }
 
-  const { total } = moveProgress(move)
   const finished = move.status === 'done' || move.status === 'undone'
 
   const actions = (
@@ -253,32 +194,7 @@ export function MoveRunPage({ moveId }: { moveId: string }) {
           <Notice tone="warn">{t('moveIn.run.unreachable')}</Notice>
         ) : null}
 
-        {finished ? (
-          <StatList columns={4}>
-            <Stat
-              label={t('moveIn.done.broughtIn')}
-              value={formatCount(move.status === 'undone' ? 0 : move.done)}
-              tone="ok"
-              size="title"
-            />
-            <Stat
-              label={t('moveIn.done.failed')}
-              value={formatCount(move.failedCount)}
-              size="title"
-            />
-            <Stat
-              label={t('moveIn.done.took')}
-              value={took(move) ?? '—'}
-              size="title"
-            />
-            <Stat
-              label={t('moveIn.done.undoPossible')}
-              value={t('moveIn.done.untilEdited')}
-              detail={t('moveIn.done.undoDetail')}
-              size="title"
-            />
-          </StatList>
-        ) : null}
+        {finished ? <DoneStats move={move} /> : null}
 
         {move.status === 'undone' ? (
           <Notice tone="info">
@@ -289,99 +205,11 @@ export function MoveRunPage({ moveId }: { moveId: string }) {
           </Notice>
         ) : null}
 
-        <div className="flex flex-col gap-4" data-testid="move-progress">
-          {move.counts.map((c) => (
-            <div key={c.kind} className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-2 text-body">
-                <span>{kindName(c.kind)}</span>
-                <span className="num text-label text-fg-muted">
-                  {t('moveIn.run.progress', {
-                    done: formatCount(c.done),
-                    total: formatCount(c.total),
-                  })}
-                </span>
-              </div>
-              <Progress
-                label={t('moveIn.run.progressLabel', {
-                  kind: kindName(c.kind),
-                  done: formatCount(c.done),
-                  total: formatCount(c.total),
-                })}
-                value={c.done}
-                max={Math.max(c.total, 1)}
-                tone={
-                  c.failed > 0
-                    ? 'warning'
-                    : c.done >= c.total
-                      ? 'success'
-                      : 'accent'
-                }
-              />
-            </div>
-          ))}
-          {total === 0 ? <Skeleton className="h-6 w-full" /> : null}
-        </div>
+        <KindProgress move={move} />
 
-        {move.failed.length > 0 ? (
-          <div className="flex flex-col gap-3">
-            <SectionHeading description={t('moveIn.done.failuresHint')}>
-              {t('moveIn.done.failures')}
-            </SectionHeading>
-            <TableBox>
-              <Table caption={t('moveIn.done.failures')}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('moveIn.done.failKind')}</TableHead>
-                    <TableHead>{t('moveIn.done.failItem')}</TableHead>
-                    <TableHead>{t('moveIn.done.failReason')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {move.failed.map((f, i) => (
-                    <TableRow key={`${f.kind}-${f.row}-${i}`}>
-                      <TableCell>{kindName(f.kind)}</TableCell>
-                      <TableCell>
-                        {f.name ??
-                          f.oldId ??
-                          t('moveIn.done.row', { row: f.row ?? '' })}
-                      </TableCell>
-                      <TableCell className="whitespace-normal">
-                        {f.error}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableBox>
-            {move.status === 'done' ? (
-              <div>
-                <Button onClick={() => resume.mutate()}>
-                  {t('moveIn.done.tryAgain')}
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        <FailureTable move={move} onTryAgain={() => resume.mutate()} />
 
-        {move.status === 'done' ? (
-          <div className="flex flex-col gap-3">
-            <SectionHeading>{t('moveIn.done.showTitle')}</SectionHeading>
-            <DescriptionList
-              labelWidth={140}
-              items={[
-                [t('moveIn.done.showId'), t('moveIn.done.exampleId')],
-                [
-                  t('moveIn.done.showCreated'),
-                  `${move.createdAt ? formatDay(move.createdAt) : ''}, ${t('moveIn.done.exampleCreated', { source: move.source })}`,
-                ],
-                [
-                  t('moveIn.done.showFirst'),
-                  t('moveIn.done.exampleFirst', { source: move.source }),
-                ],
-              ]}
-            />
-          </div>
-        ) : null}
+        {move.status === 'done' ? <ShownOnRecords move={move} /> : null}
       </div>
     </>
   )

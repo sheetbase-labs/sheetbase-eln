@@ -22,9 +22,8 @@ import type { MoveDraft } from '#/lib/move-in/draft'
 import { LINK_TARGETS, MOVE_KINDS, MOVE_ITEM_LIMIT } from '#/lib/move-in/kinds'
 import type { MoveKind } from '#/lib/move-in/kinds'
 import { formatCount } from '#/lib/move-in/format'
+import { kindLabel } from '#/lib/move-in/report'
 import type { MoveOptions } from './move-options'
-
-export const kindLabel = (kind: MoveKind) => t(`moveIn.files.kind.${kind}`)
 
 /** The kinds a file links to, from the columns it was matched to. */
 function linksTo(file: MoveFile): MoveKind[] {

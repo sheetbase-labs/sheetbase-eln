@@ -2912,7 +2912,6 @@ export const library = {
       isLinkedTo: '{identifier} is linked to {identifier2}.',
       samples: 'Samples',
       scanLabel: 'Scan',
-      importFromFile: 'Import a file',
       registerFromList: 'Paste a list',
       registerSample: 'Register sample',
       noPermission:

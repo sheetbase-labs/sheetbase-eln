@@ -10,6 +10,7 @@ import { folders } from './folders'
 import { studies } from './studies'
 import { plugins } from './plugins'
 import { library } from './library'
+import { moveIn } from './move-in'
 import { notebook } from './notebook'
 import { openData } from './open-data'
 import { people } from './people'
@@ -47,6 +48,7 @@ export const en = {
   studies,
   library,
   settings,
+  moveIn,
   projects,
   registry,
   quality,

@@ -92,6 +92,14 @@ export const settingsLabNav: SettingsNavItem[] = [
   },
   {
     place: 'lab',
+    label: 'Move your lab in',
+    icon: 'upload',
+    link: { to: '/settings/lab/move-in' },
+    match: (p) => p.startsWith('/settings/lab/move-in'),
+    area: 'general',
+  },
+  {
+    place: 'lab',
     label: 'Term lists',
     icon: 'list',
     link: { to: '/settings/lab/term-lists' },

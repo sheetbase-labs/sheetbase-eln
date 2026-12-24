@@ -16,6 +16,7 @@ import {
  * its value once the record is locked.
  */
 test.setTimeout(240_000)
+
 test.use({ viewport: { width: 1280, height: 900 } })
 
 const field = (name: string, order: number, extra: object = {}) => ({
@@ -40,6 +41,7 @@ async function asOwner<T>(
   const db = new Client({ connectionString: process.env.DATABASE_URL })
 
   await db.connect()
+
   try {
     await db.query('SET ROLE authenticated')
     await db.query(`SELECT set_config('request.jwt.claims', $1, false)`, [
@@ -185,11 +187,14 @@ test('FORM-01 a calculated field is worked out, read-only, explains itself and s
       `select internal.build_revision_envelope($1) as e`,
       [recordId],
     )
+
     const canonical = JSON.stringify(envelope.rows[0].e)
+
     const digest = await db.query(
       `select internal.revision_integrity_digest($1::jsonb) as d`,
       [canonical],
     )
+
     const revision = await db.query(
       `insert into api.revisions(record_id, workspace_id, structure_version, metadata_version, metadata_snapshot, block_snapshot, canonical_snapshot, reason, created_by_user_id, integrity_digest)
        values ($1, $2, 1, 1, '{}'::jsonb, '[]'::jsonb, $3::jsonb, 'submit', $4, $5) returning id`,
@@ -208,4 +213,83 @@ test('FORM-01 a calculated field is worked out, read-only, explains itself and s
     page.locator('[data-record-page]').getByText('2.5').first(),
   ).toBeVisible({ timeout: 60_000 })
   expect((await storedFields(recordId)).per_well).toBe(2.5)
+})
+
+test('FORM-02 a field is made calculated on the Edit fields screen', async ({
+  page,
+}) => {
+  const user = await createUser('Formula Gus')
+  const workspaceId = await createWorkspace(user, 'Gus Labs', { setUp: true })
+
+  await asOwner(user.id, workspaceId, (db) =>
+    db.query(`select * from api.create_workspace_model($1,$2,$3,$4,$5)`, [
+      workspaceId,
+      'culture',
+      'Culture',
+      'CU',
+      null,
+    ]),
+  )
+  await withAdminDb(async (db) => {
+    await db.query(
+      `insert into api.record_model_versions(workspace_id, model_id, version, revision, lifecycle, definition, published_at)
+       select m.workspace_id, m.id, 1, 1, 'published', $3::jsonb, now()
+         from api.record_models m where m.workspace_id = $1 and m.key = $2`,
+      [
+        workspaceId,
+        'culture',
+        JSON.stringify({
+          fields: [field('cells', 1), field('wells', 2), field('per_well', 3)],
+        }),
+      ],
+    )
+    await db.query(
+      `update api.record_models set lifecycle = 'published' where workspace_id = $1 and key = 'culture'`,
+      [workspaceId],
+    )
+  })
+
+  await signInAs(page, user)
+  await page.goto('/models/culture/edit')
+  await waitForHydration(page)
+  await page.getByLabel('Reason for draft').fill('Add cells per well')
+  await page.getByRole('button', { name: 'Start draft v2' }).click()
+
+  await page.getByRole('row', { name: /per_well/ }).click()
+
+  const calculated = page
+    .getByLabel('Calculated from a formula')
+    .locator('visible=true')
+
+  if (!(await calculated.isVisible()))
+    await page.getByRole('button', { name: 'Field editor' }).click()
+  await calculated.check()
+  await page
+    .getByLabel('Formula', { exact: true })
+    .locator('visible=true')
+    .fill('=[cells]/[wells]')
+
+  await expect(page.getByLabel('Minimum').locator('visible=true')).toHaveCount(
+    0,
+  )
+
+  await expect
+    .poll(
+      async () =>
+        withAdminDb(async (db) => {
+          const { rows } = await db.query(
+            `select definition from api.record_model_versions
+              where lifecycle = 'draft' and workspace_id = $1`,
+            [workspaceId],
+          )
+
+          const fields = rows[0]?.definition?.fields ?? []
+
+          return fields.find(
+            (item: { field_name: string }) => item.field_name === 'per_well',
+          )?.validation?.formula
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe('=[cells]/[wells]')
 })

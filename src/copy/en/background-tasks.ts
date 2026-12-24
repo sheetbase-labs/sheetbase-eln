@@ -1,0 +1,103 @@
+export const backgroundTasks = {
+  section: {
+    title: 'Background work',
+    onlyYours: 'Only yours',
+    empty:
+      'Nothing running. Big changes show up here while they work, and for two days after.',
+  },
+  title: {
+    archive: 'Archive {count} {subject}',
+    restore: 'Restore {count} {subject}',
+    move_project: 'Move {count} {subject} to a project',
+    move_location: 'Move {count} {subject} to a storage location',
+    assign: 'Assign {count} {subject}',
+    set_field: 'Set a field on {count} {subject}',
+    revert: 'Put back {count} {subject}',
+  },
+  status: {
+    queued: 'Waiting to start',
+    stopping: 'Stopping after this batch',
+    running: '{done} of {total}',
+    runningLeft: '{done} of {total} · {left}',
+    done: 'Done · {when}',
+    doneFailed: '{done} done · {failed} couldn’t be changed · {when}',
+    stopped: 'Stopped · {done} of {total} done · {when}',
+    undone: 'Undone',
+    left: {
+      seconds: 'less than a minute left',
+      minutes: {
+        one: 'about {count} minute left',
+        other: 'about {count} minutes left',
+      },
+    },
+  },
+  actions: {
+    stop: 'Stop',
+    undo: 'Undo',
+    seeFailed: 'See what failed',
+    download: 'Download',
+  },
+  stop: {
+    title: 'Stop {title}?',
+    body: '{done} of {total} are already changed and stay changed. The other {left} stay as they are. You can undo the {done} now or later from Background work.',
+    bodyNone: 'Nothing is changed yet. Everything stays as it is.',
+    keep: 'Keep going',
+    stopAndUndo: 'Stop and undo the {done}',
+    stop: 'Stop',
+  },
+  failed: {
+    title: {
+      one: '{count} record couldn’t be changed',
+      other: '{count} records couldn’t be changed',
+    },
+    description: '{title} · {done} done',
+    more: 'Showing the first {shown} of {count}. Download the list for all of them.',
+    canTryAgain: 'Can try again',
+    open: 'Open',
+    download: 'Download list',
+    tryAgain: {
+      one: 'Try {count} again',
+      other: 'Try {count} again',
+    },
+    done: 'Done',
+    loading: 'Loading what failed',
+    fileName: 'records-not-changed.csv',
+    csvHead: 'ID,Why it wasn’t changed',
+  },
+  reasons: {
+    stale_version: 'Someone changed it after you picked it.',
+    permission_denied: 'You can’t change it.',
+    locked: 'It’s locked.',
+  },
+  toast: {
+    started: {
+      one: 'Working on {count} {subject} in the background',
+      other: 'Working on {count} {subject} in the background',
+    },
+    startedBody:
+      'You can keep working or close the tab. Progress is in the bell.',
+    showProgress: 'Show progress',
+    finished: '{title}: done',
+    finishedFailed: '{title}: {failed} couldn’t be changed',
+    stopped: '{title}: stopped',
+    couldNotStart: 'Couldn’t start the change',
+    undoStarted: 'Putting back the changes in the background',
+    retryStarted: 'Trying again in the background',
+    couldNotUndo: 'Couldn’t undo it',
+  },
+  subject: {
+    sample: 'sample',
+    sampleMany: 'samples',
+    experiment: 'experiment',
+    experimentMany: 'experiments',
+    protocol: 'protocol',
+    protocolMany: 'protocols',
+    material: 'material',
+    materialMany: 'materials',
+    record: 'record',
+    recordMany: 'records',
+  },
+  bell: {
+    working: '{count} running in the background',
+  },
+} as const

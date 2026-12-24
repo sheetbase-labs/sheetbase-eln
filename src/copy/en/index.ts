@@ -1,6 +1,7 @@
 import { account } from './account'
 import { agentRequests, agents } from './agents'
 import { automation } from './automation'
+import { backgroundTasks } from './background-tasks'
 import { calculators } from './calculators'
 import { calendarFeed } from './calendar-feed'
 import { common } from './common'
@@ -36,6 +37,7 @@ export const en = {
   agents,
   agentRequests,
   automation,
+  backgroundTasks,
   planner,
   plugins,
   people,

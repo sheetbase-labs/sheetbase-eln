@@ -1,6 +1,7 @@
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { getPool } from '#/db/pool.server'
 import { readChangeEvents, subscribeToChangeEvents } from '#/lib/sse-subscribe'
 import type { ChangeEventWire } from '#/lib/sse-events'
 
@@ -184,6 +185,51 @@ describe('LIVE-002 subscribeToChangeEvents — live delivery', () => {
     expect(received.length).toBeGreaterThan(0)
     expect(received.every((e) => e.workspaceId === WS)).toBe(true)
   })
+
+  it('delivers a burst of thousands of events in order without queueing for connections', async () => {
+    const received: ChangeEventWire[] = []
+    const unsub = await subscribeToChangeEvents(
+      WS_B,
+      OWNER_B,
+      (e) => {
+        received.push(e)
+      },
+      migratorUrl(),
+    )
+    const pool = getPool(migratorUrl())
+    let mostWaiting = 0
+    const sampler = setInterval(() => {
+      mostWaiting = Math.max(mostWaiting, pool.waitingCount)
+    }, 2)
+
+    await new Promise((r) => setTimeout(r, 100))
+    // One transaction, so every notification goes out at the commit, as a
+    // bulk import does.
+    await migrator.query('BEGIN')
+    await migrator.query("SELECT set_config('request.jwt.claims', $1, true)", [
+      claims(OWNER_B, WS_B),
+    ])
+    await migrator.query(
+      `SELECT internal.emit_change_event($1::uuid, 'project', $2::uuid, 'update', NULL, $2::uuid, '{"burst":true}'::jsonb)
+         FROM generate_series(1, 2000)`,
+      [WS_B, PROJ_B],
+    )
+    await migrator.query('COMMIT')
+
+    for (let i = 0; i < 200 && received.length < 2000; i++) {
+      await new Promise((r) => setTimeout(r, 50))
+    }
+    clearInterval(sampler)
+    await unsub()
+
+    const burst = received.filter(
+      (e) => (e.payload as { burst?: boolean }).burst === true,
+    )
+    expect(burst).toHaveLength(2000)
+    const seqs = burst.map((e) => e.sequence)
+    expect(seqs).toEqual([...seqs].sort((a, b) => a - b))
+    expect(mostWaiting).toBeLessThanOrEqual(2)
+  }, 30_000)
 
   it('does not deliver notifications from another workspace', async () => {
     const owner = await asAuthenticated(OWNER, WS)

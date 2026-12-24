@@ -157,57 +157,70 @@ interface Listener {
   client: Client | null
   connecting: Promise<void> | null
   retry: ReturnType<typeof setTimeout> | null
+  pending: NotificationPayload[]
+  flushing: boolean
 }
 
 const listeners = new Map<string, Listener>()
 const RECONNECT_DELAY_MS = 2_000
 
-async function deliver(
+const DELIVERY_ID_CHUNK = 500
+
+/**
+ * Hand a burst of change notifications to the people watching, reading the
+ * events in as few queries as possible. A bulk write commits thousands of
+ * events at once; one connection per event per watcher used up the whole
+ * connection pool and made every other request fail until it drained.
+ */
+async function deliverBatch(
   listener: Listener,
   connectionString: string,
-  payload: NotificationPayload,
+  batch: NotificationPayload[],
 ): Promise<void> {
-  const callbacksByUser = new Map<string, Array<(e: ChangeEventWire) => void>>()
+  const idsByWorkspace = new Map<string, string[]>()
 
-  for (const subscriber of listener.subscribers) {
-    if (subscriber.workspaceId !== payload.workspace_id) continue
-
-    if (subscriber.kind === 'wake') {
-      try {
-        subscriber.onWake()
-      } catch (error) {
-        logger.warn('live event wakeup failed', {
-          message: error instanceof Error ? error.message : String(error),
-        })
-      }
-
-      continue
-    }
-
-    const callbacks = callbacksByUser.get(subscriber.userId) ?? []
-    callbacks.push(subscriber.onEvent)
-    callbacksByUser.set(subscriber.userId, callbacks)
+  for (const payload of batch) {
+    const ids = idsByWorkspace.get(payload.workspace_id) ?? []
+    ids.push(payload.id)
+    idsByWorkspace.set(payload.workspace_id, ids)
   }
 
-  const results = await Promise.allSettled(
-    [...callbacksByUser].map(async ([userId, callbacks]) => {
-      const { rows } = await withAuthenticatedUser(
-        connectionString,
-        payload.workspace_id,
-        userId,
-        (client) =>
-          client.query<ChangeEventRow>(
-            `SELECT * FROM api.change_events WHERE id = $1`,
-            [payload.id],
-          ),
+  const jobs: Array<Promise<void>> = []
+
+  for (const [workspaceId, ids] of idsByWorkspace) {
+    const callbacksByUser = new Map<
+      string,
+      Array<(e: ChangeEventWire) => void>
+    >()
+
+    for (const subscriber of listener.subscribers) {
+      if (subscriber.workspaceId !== workspaceId) continue
+
+      if (subscriber.kind === 'wake') {
+        try {
+          subscriber.onWake()
+        } catch (error) {
+          logger.warn('live event wakeup failed', {
+            message: error instanceof Error ? error.message : String(error),
+          })
+        }
+
+        continue
+      }
+
+      const callbacks = callbacksByUser.get(subscriber.userId) ?? []
+      callbacks.push(subscriber.onEvent)
+      callbacksByUser.set(subscriber.userId, callbacks)
+    }
+
+    for (const [userId, callbacks] of callbacksByUser) {
+      jobs.push(
+        deliverToUser(connectionString, workspaceId, userId, ids, callbacks),
       )
+    }
+  }
 
-      if (!rows[0]) return
-      const event = mapChangeEventRow(rows[0])
-
-      for (const callback of callbacks) callback(event)
-    }),
-  )
+  const results = await Promise.allSettled(jobs)
 
   for (const result of results) {
     if (result.status === 'rejected') {
@@ -218,6 +231,62 @@ async function deliver(
             : String(result.reason),
       })
     }
+  }
+}
+
+async function deliverToUser(
+  connectionString: string,
+  workspaceId: string,
+  userId: string,
+  ids: string[],
+  callbacks: Array<(e: ChangeEventWire) => void>,
+): Promise<void> {
+  for (let start = 0; start < ids.length; start += DELIVERY_ID_CHUNK) {
+    const chunk = ids.slice(start, start + DELIVERY_ID_CHUNK)
+
+    const { rows } = await withAuthenticatedUser(
+      connectionString,
+      workspaceId,
+      userId,
+      (client) =>
+        client.query<ChangeEventRow>(
+          `SELECT * FROM api.change_events WHERE id = ANY($1::uuid[]) ORDER BY sequence ASC`,
+          [chunk],
+        ),
+    )
+
+    for (const row of rows) {
+      const event = mapChangeEventRow(row)
+
+      for (const callback of callbacks) callback(event)
+    }
+  }
+}
+
+/**
+ * One delivery runs at a time per listener. Notifications that arrive while
+ * it reads are kept and sent together in the next round, so a burst costs a
+ * few queries, not one per event.
+ */
+async function flushPending(
+  listener: Listener,
+  connectionString: string,
+): Promise<void> {
+  if (listener.flushing) return
+  listener.flushing = true
+
+  try {
+    while (listener.pending.length > 0) {
+      const batch = listener.pending.splice(0)
+
+      await deliverBatch(listener, connectionString, batch).catch((error) =>
+        logger.warn('live event delivery failed', {
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      )
+    }
+  } finally {
+    listener.flushing = false
   }
 }
 
@@ -246,11 +315,8 @@ function ensureConnected(
 
       try {
         const payload = notificationPayloadSchema.parse(JSON.parse(msg.payload))
-        void deliver(listener, connectionString, payload).catch((error) =>
-          logger.warn('live event delivery failed', {
-            message: error instanceof Error ? error.message : String(error),
-          }),
-        )
+        listener.pending.push(payload)
+        void flushPending(listener, connectionString)
       } catch {
         /* malformed payload: ignore */
       }
@@ -300,6 +366,8 @@ async function register(
       client: null,
       connecting: null,
       retry: null,
+      pending: [],
+      flushing: false,
     }
     listeners.set(connectionString, listener)
   }

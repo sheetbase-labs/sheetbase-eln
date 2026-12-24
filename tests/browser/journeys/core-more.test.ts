@@ -99,6 +99,12 @@ test('CORE-24 a dataset names the experiment that used it, and the link opens it
   page,
 }) => {
   await open(page, `/datasets/00000000-0000-4000-8000-000000000381`)
+  await expect(
+    page.getByRole('heading', {
+      name: 'ELISA capsid titre and turbidity',
+      level: 1,
+    }),
+  ).toBeVisible()
   await page.getByRole('link', { name: 'EXP-0142' }).first().click()
   await expect(page).toHaveURL(
     /\/experiments\/00000000-0000-4000-8000-000000000351/,

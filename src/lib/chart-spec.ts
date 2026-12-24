@@ -1700,6 +1700,33 @@ function isCategoricalColumn(col: ChartColumn | null): boolean {
   return ['category', 'text', 'boolean'].includes(col.logicalType)
 }
 
+/**
+ * Groups come out in the order rows first show them, which is fine for names
+ * but scrambles a numeric grouping such as dose (10, 1, 3). A numeric column
+ * orders its groups by value; text keeps the order it has.
+ */
+function inSeriesOrder<Value>(
+  groups: Map<string, Value>,
+  seriesCol: ChartColumn | null,
+): Map<string, Value> {
+  if (!seriesCol || !['decimal', 'integer'].includes(seriesCol.logicalType))
+    return groups
+
+  const numbered = Array.from(groups, ([key, value]) => ({
+    key,
+    value,
+    number: Number(key),
+  }))
+
+  if (numbered.some((entry) => !Number.isFinite(entry.number))) return groups
+
+  return new Map(
+    numbered
+      .sort((a, b) => a.number - b.number)
+      .map((entry) => [entry.key, entry.value]),
+  )
+}
+
 function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -2209,7 +2236,7 @@ function materialiseViolin(
   }
 
   const series: MaterialisedSeries[] = Array.from(
-    groups,
+    inSeriesOrder(groups, seriesCol),
     ([key, values], i) => {
       const { color, label } = paletteFor(spec, key, i)
       const stats = boxStats(values)
@@ -2264,32 +2291,35 @@ function materialiseStrip(
   let droppedPoints = 0
   const jitter = spec.typeParams.strip?.jitter ?? 0.18
 
-  const series: MaterialisedSeries[] = Array.from(groups, ([key, group], i) => {
-    const { color, label } = paletteFor(spec, key, i)
-    const points: FrozenChartPoint[] = []
+  const series: MaterialisedSeries[] = Array.from(
+    inSeriesOrder(groups, seriesCol),
+    ([key, group], i) => {
+      const { color, label } = paletteFor(spec, key, i)
+      const points: FrozenChartPoint[] = []
 
-    for (const row of group) {
-      const y = toNumber(row[yCol.id])
+      for (const row of group) {
+        const y = toNumber(row[yCol.id])
 
-      if (y === null) {
-        droppedPoints++
-        continue
+        if (y === null) {
+          droppedPoints++
+          continue
+        }
+
+        const seed = `${key}:${chartCellLabel(row[CHART_ROW_ID_KEY] ?? y)}`
+        points.push({
+          x: i + 1 + jitterOffset(seed, jitter),
+          y,
+          yError: null,
+          label: key,
+          rowId: isString(row[CHART_ROW_ID_KEY])
+            ? String(row[CHART_ROW_ID_KEY])
+            : undefined,
+        })
       }
 
-      const seed = `${key}:${chartCellLabel(row[CHART_ROW_ID_KEY] ?? y)}`
-      points.push({
-        x: i + 1 + jitterOffset(seed, jitter),
-        y,
-        yError: null,
-        label: key,
-        rowId: isString(row[CHART_ROW_ID_KEY])
-          ? String(row[CHART_ROW_ID_KEY])
-          : undefined,
-      })
-    }
-
-    return { identifier: key, label, color, points }
-  })
+      return { identifier: key, label, color, points }
+    },
+  )
 
   return {
     state: { kind: 'ok' },
@@ -2446,32 +2476,35 @@ function materialiseHistogram(
 
   let droppedPoints = 0
 
-  const series: MaterialisedSeries[] = Array.from(groups, ([key, group], i) => {
-    const { color, label } = paletteFor(spec, key, i)
-    const points: FrozenChartPoint[] = []
+  const series: MaterialisedSeries[] = Array.from(
+    inSeriesOrder(groups, seriesCol),
+    ([key, group], i) => {
+      const { color, label } = paletteFor(spec, key, i)
+      const points: FrozenChartPoint[] = []
 
-    for (let b = 0; b < edges.length - 1; b++) {
-      points.push({ x: edges[b], y: 0, yError: null, label: key })
-    }
-
-    for (const row of group) {
-      const v = toNumber(row[yCol.id])
-
-      if (v === null) {
-        droppedPoints++
-        continue
+      for (let b = 0; b < edges.length - 1; b++) {
+        points.push({ x: edges[b], y: 0, yError: null, label: key })
       }
 
-      let idx = Math.floor((v - edges[0]) / width)
+      for (const row of group) {
+        const v = toNumber(row[yCol.id])
 
-      if (idx >= edges.length - 1) idx = edges.length - 2
+        if (v === null) {
+          droppedPoints++
+          continue
+        }
 
-      if (idx < 0) idx = 0
-      points[idx].y = (points[idx].y ?? 0) + 1
-    }
+        let idx = Math.floor((v - edges[0]) / width)
 
-    return { identifier: key, label, color, points }
-  })
+        if (idx >= edges.length - 1) idx = edges.length - 2
+
+        if (idx < 0) idx = 0
+        points[idx].y = (points[idx].y ?? 0) + 1
+      }
+
+      return { identifier: key, label, color, points }
+    },
+  )
 
   return {
     state: { kind: 'ok' },
@@ -2502,34 +2535,37 @@ function materialiseBoxPlot(
 
   let droppedPoints = 0
 
-  const series: MaterialisedSeries[] = Array.from(groups, ([key, group], i) => {
-    const { color, label } = paletteFor(spec, key, i)
-    const values: number[] = []
+  const series: MaterialisedSeries[] = Array.from(
+    inSeriesOrder(groups, seriesCol),
+    ([key, group], i) => {
+      const { color, label } = paletteFor(spec, key, i)
+      const values: number[] = []
 
-    for (const row of group) {
-      const v = toNumber(row[yCol.id])
+      for (const row of group) {
+        const v = toNumber(row[yCol.id])
 
-      if (v === null) droppedPoints++
-      else values.push(v)
-    }
+        if (v === null) droppedPoints++
+        else values.push(v)
+      }
 
-    const stats = boxStats(values)
+      const stats = boxStats(values)
 
-    const points: FrozenChartPoint[] =
-      stats === null
-        ? []
-        : [
-            {
-              x: i + 1,
-              y: stats.median,
-              yError: null,
-              label: key,
-              box: stats,
-            },
-          ]
+      const points: FrozenChartPoint[] =
+        stats === null
+          ? []
+          : [
+              {
+                x: i + 1,
+                y: stats.median,
+                yError: null,
+                label: key,
+                box: stats,
+              },
+            ]
 
-    return { identifier: key, label, color, points }
-  })
+      return { identifier: key, label, color, points }
+    },
+  )
 
   return {
     state: { kind: 'ok' },

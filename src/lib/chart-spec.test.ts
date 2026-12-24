@@ -888,6 +888,33 @@ describe('SCI-01 distribution chart types', () => {
     expect(m.droppedPoints).toBe(2)
   })
 
+  it('orders box groups by value when the grouping column is a number, and leaves text groups as they come', () => {
+    const rows = [
+      { [COL_DAYS]: 10, [COL_GCN]: 5, [COL_REP]: 'b' },
+      { [COL_DAYS]: 1, [COL_GCN]: 4, [COL_REP]: 'a' },
+      { [COL_DAYS]: 3, [COL_GCN]: 6, [COL_REP]: 'b' },
+      { [COL_DAYS]: 10, [COL_GCN]: 7, [COL_REP]: 'a' },
+    ]
+
+    const boxBy = (seriesId: string) =>
+      materialiseChart(
+        distSpec({
+          type: 'box',
+          fields: {
+            ...baseSpec().fields,
+            x: null,
+            series: { fieldId: seriesId },
+          },
+          typeParams: { box: { showOutliers: true } },
+        }),
+        DIST_COLUMNS,
+        rows.map((row) => ({ ...row, [COL_GCN]: row[COL_GCN] })),
+      ).series.map((s) => s.identifier)
+
+    expect(boxBy(COL_DAYS)).toEqual(['1', '3', '10'])
+    expect(boxBy(COL_REP)).toEqual(['b', 'a'])
+  })
+
   it('computes Tukey box statistics with linear-interpolation quartiles', () => {
     const spec = distSpec({
       type: 'box',

@@ -638,6 +638,36 @@ removing the plugin later leaves what it added. When you ship a new version, the
 administrator sees what changed against their lab. The details are in the
 [plugin setup API](../api/plugin-setup-api.md).
 
+## Signed plugins
+
+A plugin can carry a signature, so an administrator sees who made it and that
+no file changed since. Unsigned plugins work as always and are marked "Not
+signed" in the install review. A lab's own plugin needs no signature.
+
+- `node scripts/plugin-signing.mjs keygen <name>` makes a key pair. The public
+  entry it prints goes in `plugins/trusted-keys.json` (or the
+  `SHEETBASE_PLUGIN_TRUSTED_KEYS` setting, the same JSON), which lists the
+  signers an install trusts. The private key (`<name>.private.pem`) stays
+  outside the repository.
+- `node scripts/plugin-signing.mjs sign <folder> <private.pem>` writes
+  `<folder>/plugin.sig`. Sign last: any later change to any file, or a file
+  added or removed, makes the install refuse the plugin.
+- At install, a signature from a trusted key shows "Signed by <name>". A key
+  the install doesn't trust, a signature that doesn't match its key, and files
+  that changed after signing are each refused with a plain message.
+
+Ed25519 over a SHA-256 of every file except `plugin.sig`.
+
+## The catalogue
+
+Settings → Plugins → Add plugin also lists the plugins the install can add: the
+ones that come with Sheetbase and the examples in the repository. Each shows
+what it adds, how much access it asks for and who signed it, and opens the same
+review as an uploaded file before anything is installed. The list is read from
+the install's own folders (`plugins/` and `sdks/plugin-python/examples/`,
+overridable with `SHEETBASE_PLUGINS_DIR` and `SHEETBASE_PLUGIN_EXAMPLES_DIR`);
+nothing is fetched from outside.
+
 ## Updating
 
 Pack a new version (change `version`) and add it the same way. Sheetbase

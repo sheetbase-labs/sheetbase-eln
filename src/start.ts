@@ -76,6 +76,17 @@ const pluginDevLinkSweepMiddleware = createMiddleware().server(
   },
 )
 
+const recordFormulaSweepMiddleware = createMiddleware().server(
+  async ({ next }) => {
+    const { startRecordFormulaSweep } =
+      await import('#/lib/record-formula-sweep.server')
+
+    startRecordFormulaSweep()
+
+    return next()
+  },
+)
+
 const fileTextBackfillMiddleware = createMiddleware().server(
   async ({ next }) => {
     const { startFileTextBackfill } =
@@ -353,6 +364,7 @@ export const startInstance = createStart(() => ({
     channelSchedulerMiddleware,
     datasetRetentionSchedulerMiddleware,
     pluginDevLinkSweepMiddleware,
+    recordFormulaSweepMiddleware,
     fileTextBackfillMiddleware,
     embeddingIndexerMiddleware,
     sampleHoldSchedulerMiddleware,

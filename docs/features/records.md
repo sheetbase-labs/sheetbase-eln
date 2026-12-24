@@ -10,6 +10,7 @@ search:
     - schema
     - models
     - data-check
+    - record-formulas
 ---
 
 # Records

@@ -354,4 +354,80 @@ describe('lab setup file', () => {
       'go',
     ])
   })
+
+  it('carries a calculated field, with its formula, and refuses one that reads another calculated field', async () => {
+    const dst = await actor(ADMIN, DST)
+
+    const type = (fields: unknown[]) => ({
+      format: 'sheetbase-setup',
+      formatVersion: 1,
+      contents: {
+        recordTypes: [
+          { key: 'calc_stock', name: 'Calc stock', prefix: 'CLC', fields },
+        ],
+      },
+    })
+
+    await dst.query('SELECT api.apply_lab_setup_import($1, $2)', [
+      type([
+        { name: 'vials', label: 'Vials', type: 'integer' },
+        {
+          name: 'doubled',
+          label: 'Doubled',
+          type: 'integer',
+          validation: { formula: '=[vials]*2' },
+        },
+      ]),
+      {},
+    ])
+
+    const kept = await migrator.query<{ fields: Array<Record<string, any>> }>(
+      `SELECT v.definition->'fields' AS fields
+         FROM api.record_model_versions v JOIN api.record_models m ON m.id = v.model_id
+        WHERE m.workspace_id = $1 AND m.key = 'calc_stock'`,
+      [DST],
+    )
+
+    expect(
+      kept.rows[0].fields.find((f) => f.field_name === 'doubled')?.validation,
+    ).toEqual({ formula: '=[vials]*2' })
+
+    const chained = await dst.query<{
+      r: { items: Array<{ status: string; message: string }> }
+    }>('SELECT api.apply_lab_setup_import($1, $2) AS r', [
+      {
+        ...type([]),
+        contents: {
+          recordTypes: [
+            {
+              key: 'calc_chain',
+              name: 'Calc chain',
+              prefix: 'CCH',
+              fields: [
+                { name: 'a', label: 'A', type: 'integer' },
+                {
+                  name: 'b',
+                  label: 'B',
+                  type: 'integer',
+                  validation: { formula: '=[a]*2' },
+                },
+                {
+                  name: 'c',
+                  label: 'C',
+                  type: 'integer',
+                  validation: { formula: '=[b]+1' },
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {},
+    ])
+
+    expect(chained.rows[0].r.items[0]).toMatchObject({
+      status: 'failed',
+      message: 'A calculated field cannot read another calculated field.',
+    })
+  })
 })

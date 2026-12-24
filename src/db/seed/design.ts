@@ -68,6 +68,15 @@ import { seedUrl } from './url'
 
 export const DESIGN_CLOCK = new Date('2026-09-25T09:40:00+01:00')
 
+/**
+ * The fixture sessions must still be signed in whenever the seed runs. They once
+ * expired 90 days after the design clock, which stopped every seed on the day that
+ * passed, so they now run 90 days from the real now.
+ */
+function designSessionExpiry(): Date {
+  return new Date(Date.now() + 90 * 86_400_000)
+}
+
 export const DESIGN_WORKSPACE_IDS = {
   processDevelopment: '00000000-0000-4000-8000-000000000300',
   analyticalDevelopment: '00000000-0000-4000-8000-000000000301',
@@ -5146,7 +5155,7 @@ async function designSigningFixture(db: Parameters<SeedStep['run']>[0]) {
       id: verifierSession,
       token: verifierSession,
       userId: FIXTURE_USER_ID,
-      expiresAt: new Date(DESIGN_CLOCK.getTime() + 90 * 86_400_000),
+      expiresAt: designSessionExpiry(),
     })
     .onConflictDoNothing()
   const secret = process.env.BETTER_AUTH_SECRET
@@ -7207,7 +7216,7 @@ async function seedDesignSessions(
     { id: DESIGN_SESSION_IDS.tom, userId: DESIGN_USER_IDS.tom },
   ]
 
-  const expiresAt = new Date(DESIGN_CLOCK.getTime() + 90 * 86_400_000)
+  const expiresAt = designSessionExpiry()
 
   for (const session of sessions) {
     await db

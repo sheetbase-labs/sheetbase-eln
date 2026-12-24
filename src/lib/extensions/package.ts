@@ -5,7 +5,7 @@ import { isValidScope } from '../api-credential-scopes'
 import type { Scope } from '../api-credential-scopes'
 import { validateExtensionManifest } from './manifest'
 import type { ExtensionManifest } from './manifest'
-import { EXTENSION_ENTRY_RE, EXTENSION_SWITCH_POINTS, isRecord } from './points'
+import { EXTENSION_ENTRY_RE, EXTENSION_PLACES, isRecord } from './points'
 import { PLUGIN_UI_ENTRY_RE } from './hooks'
 import { pluginLimit } from './limits'
 import { parsePythonDeclaration } from './runtime-config'
@@ -41,6 +41,7 @@ const TOP_LEVEL = [
   'version',
   'description',
   'author',
+  'icon',
   'compatibleWith',
   'permissions',
   'provides',
@@ -50,7 +51,7 @@ const TOP_LEVEL = [
   'remote',
 ]
 
-const PROVIDES: readonly string[] = EXTENSION_SWITCH_POINTS
+const PROVIDES: readonly string[] = EXTENSION_PLACES
 
 const HOOK_POINTS: readonly string[] = [
   'blocks',
@@ -495,7 +496,7 @@ export function buildPluginPackage(
   }
 
   const optional: Partial<
-    Pick<PackageInputObject, 'compatibleWith' | 'author'>
+    Pick<PackageInputObject, 'compatibleWith' | 'author' | 'icon'>
   > & {
     python?: typeof python.value
     remote?: typeof remoteDeclaration.value
@@ -505,6 +506,8 @@ export function buildPluginPackage(
     optional.compatibleWith = raw.compatibleWith
 
   if (raw.author !== undefined) optional.author = raw.author
+
+  if (raw.icon !== undefined) optional.icon = raw.icon
 
   if (raw.python !== undefined) optional.python = python.value
 

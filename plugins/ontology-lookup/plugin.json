@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Find standard terms (OBI, ChEBI, Cell Ontology, UBERON, NCBI Taxonomy, units and more) in the EBI Ontology Lookup Service, so a field or a vocabulary term can name what it means.",
   "author": "Sheetbase",
+  "icon": "tag",
   "python": {
     "network": ["www.ebi.ac.uk"]
   },

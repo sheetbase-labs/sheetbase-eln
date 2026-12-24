@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Draw a structure in any field, catch a compound that is already registered (salts and solvents set aside), and find compounds by substructure or similarity.",
   "author": "Sheetbase",
+  "icon": "flask",
   "python": {
     "requirements": ["rdkit>=2024.3"]
   },

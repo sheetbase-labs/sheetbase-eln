@@ -6,7 +6,7 @@ import {
   POINT_SUMMARIES,
   buildPluginJsonSchema,
 } from './plugin-schema'
-import { EXTENSION_SWITCH_POINTS } from './points'
+import { EXTENSION_PLACES } from './points'
 
 // The text of the plugin reference, with no formatter in it so the app server
 // can build it too. plugin-reference.ts formats the committed copy.
@@ -35,7 +35,7 @@ function pointRows(): string[] {
   const points = manifestSchemaProvides.parse(buildPluginJsonSchema())
     .properties.provides.properties
 
-  return EXTENSION_SWITCH_POINTS.map((point) => {
+  return EXTENSION_PLACES.map((point) => {
     const { required, properties } = points[point].items
 
     const needed = new Set(required)
@@ -74,7 +74,7 @@ export function referenceLines(withTools: ReferenceTools | null): string[] {
     '',
     '## Points',
     '',
-    `${EXTENSION_SWITCH_POINTS.length} places take a plugin. Each is a list under \`provides\` in plugin.json.`,
+    `${EXTENSION_PLACES.length} places take a plugin. Each is a list under \`provides\` in plugin.json.`,
     'Every entry also has `id` and `title`; a `run` is a Python function written `module:function`.',
     '',
     '| Point | What it adds | Your function | Required keys | Optional keys |',

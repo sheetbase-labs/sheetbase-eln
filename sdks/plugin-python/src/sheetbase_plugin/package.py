@@ -64,10 +64,11 @@ FILE_EXTENSION_PATTERN = re.compile(r"^\.[a-z0-9]{1,12}$")
 RECORD_TYPE_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
 MIME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]{0,60}/[a-z0-9][a-z0-9!#$&^_.+-]{0,100}$")
 STATUS_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
+ICON_PATTERN = re.compile(r"^[a-zA-Z][a-zA-Z0-9]{0,39}$")
 RECORD_HOOK_WHEN = ("created", "edited", "uploaded", "status-changed")
 MAX_LIST_ITEMS = 10
 TOP_LEVEL = (
-    "id", "name", "version", "description", "author", "compatibleWith",
+    "id", "name", "version", "description", "author", "icon", "compatibleWith",
     "permissions", "provides", "examples", "python", "remote", "$schema",
 )
 
@@ -1133,6 +1134,10 @@ def validate_manifest(manifest, files):
         errors.append("description must be 1-600 characters")
     if "author" in manifest and not _text(manifest["author"], 1, 200):
         errors.append("author must be 1-200 characters")
+    if "icon" in manifest and not (
+        isinstance(manifest["icon"], str) and ICON_PATTERN.match(manifest["icon"])
+    ):
+        errors.append("icon must be the name of an icon, such as flask")
     if "compatibleWith" in manifest and not _text(manifest["compatibleWith"], 1, 200):
         errors.append("compatibleWith must be a version range string")
     permissions = manifest.get("permissions", [])

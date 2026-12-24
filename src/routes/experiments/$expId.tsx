@@ -155,12 +155,18 @@ function ExperimentLayout() {
     return (
       <div className="flex min-w-0 flex-1 flex-col">
         <PageHeader
-          trail={[
-            {
-              label: t('projects.experimentPage.experiments'),
-              link: { to: '/experiments' },
-            },
-          ]}
+          // No links while it loads: the loaded trail starts with the
+          // project, so a link drawn here is replaced under the pointer.
+          trail={
+            record.isLoading
+              ? []
+              : [
+                  {
+                    label: t('projects.experimentPage.experiments'),
+                    link: { to: '/experiments' },
+                  },
+                ]
+          }
           title={
             record.isLoading ? (
               <TitleSkeleton label={t('projects.experimentPage.loading')} />
@@ -210,7 +216,13 @@ function ExperimentLayout() {
         recordId={e.id}
         compact
         fill
-        trail={experimentTrail(e, project.data?.title)}
+        // Shown whole or not at all: drawn first with a stand-in project
+        // name, the trail moves its links when the name arrives.
+        trail={
+          e.project_id && project.isPending
+            ? []
+            : experimentTrail(e, project.data?.title)
+        }
         title={<ExperimentTitle experiment={e} />}
         paneTitle={e.title}
         identifier={e.identifier}

@@ -94,7 +94,7 @@ test('LAB-J08 a sample is quarantined with a reason and released again', async (
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox').first().fill('Mycoplasma test pending')
   await dialog.getByRole('button', { name: 'Confirm' }).click()
-  await expect(page.getByText(/quarantined/i).first()).toBeVisible()
+  await expect(page.getByText(/^In quarantine since/).first()).toBeVisible()
   await page.getByRole('button', { name: /^release/i }).click()
   await page
     .getByRole('dialog')

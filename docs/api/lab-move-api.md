@@ -24,6 +24,12 @@ Settings, Lab setup, Move your lab in does the same for a person: drop every
 export at once, match columns and values, see the full check, then move in.
 The assistant answers "how is my move going" from `get_lab_move`.
 
+| Table              | Holds                                                                       |
+| ------------------ | --------------------------------------------------------------------------- |
+| `lab_moves`        | Each move: its source, status and counts. Admins only.                      |
+| `lab_move_items`   | Each checked item in save order, its state and what it became. Admins only. |
+| `moved_in_origins` | Where a moved-in record or project came from. Every member can read it.     |
+
 ## The order items are saved in
 
 Items are saved in the order they were added, so add them so that every link

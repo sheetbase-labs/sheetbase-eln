@@ -1,83 +1,14 @@
-import { PooledClient } from '#/db/pool.server'
+import { z } from 'zod'
+
+import { PooledClient, getPool } from '#/db/pool.server'
 import { env } from '#/env.server'
 import { getObjectStorage } from '../file-storage'
+import { defineJob } from '../jobs/define'
+import { sendJob } from '../jobs/queue.server'
 import { logger } from '../logger'
-import { refreshWorkspaceLake } from './lake-export.server'
 import type { LakeRefreshDeps } from './lake-export.server'
 
 export const LAKE_SWEEP_INTERVAL_MS = 60_000
-
-const running = new Set<string>()
-
-export async function sweepLakes(
-  deps: LakeRefreshDeps,
-): Promise<{ workspaces: number; written: number; failed: number }> {
-  const conn = await deps.connect()
-  let due: Array<{ workspace_id: string; exporter_user_id: string }> = []
-
-  try {
-    await conn.query(`SELECT internal.lake_revoke_orphaned_credentials()`)
-    due = (
-      await conn.query<{ workspace_id: string; exporter_user_id: string }>(
-        `SELECT workspace_id, exporter_user_id FROM internal.lake_due_workspaces()`,
-      )
-    ).rows
-  } finally {
-    await conn.end()
-  }
-
-  const total = { workspaces: 0, written: 0, failed: 0 }
-
-  const pending = due.filter((row) => !running.has(row.workspace_id))
-
-  await Promise.all(
-    pending.map(async (row) => {
-      running.add(row.workspace_id)
-
-      try {
-        const result = await refreshWorkspaceLake(deps, {
-          workspaceId: row.workspace_id,
-          exporterUserId: row.exporter_user_id,
-        })
-
-        total.workspaces++
-        total.written += result.written
-        total.failed += result.failed
-      } catch (error) {
-        total.failed++
-        logger.warn('open tables pass failed', {
-          workspaceId: row.workspace_id,
-          error: error instanceof Error ? error.message : String(error),
-        })
-      } finally {
-        running.delete(row.workspace_id)
-      }
-    }),
-  )
-
-  return total
-}
-
-let timer: ReturnType<typeof setInterval> | null = null
-let bootTimer: ReturnType<typeof setTimeout> | null = null
-const startedGlobalKey = '__sheetbaseLakeSchedulerStarted'
-
-interface SchedulerGlobal {
-  [startedGlobalKey]?: boolean
-}
-
-function schedulerGlobal(): SchedulerGlobal & typeof globalThis {
-  return globalThis
-}
-
-function schedulerDisabled(): boolean {
-  if (process.env.SHEETBASE_SCHEDULER_ENABLED === 'false') return true
-
-  const inTest =
-    process.env.NODE_ENV === 'test' || process.env.VITEST === 'true'
-
-  return inTest && process.env.SHEETBASE_SCHEDULER_ENABLED !== 'true'
-}
 
 export function realLakeDeps(): LakeRefreshDeps {
   return {
@@ -92,25 +23,79 @@ export function realLakeDeps(): LakeRefreshDeps {
   }
 }
 
-export function startLakeScheduler(
-  options: { deps?: LakeRefreshDeps; intervalMs?: number } = {},
-): void {
-  if (typeof window !== 'undefined') return
+/**
+ * Writes one workspace's open tables. At most one runs and one waits per
+ * workspace (`stately` with the workspace as key), and one at a time per
+ * worker, because a refresh holds a table's rows in memory while it writes.
+ * A refresh is safe to repeat: tables whose source has not changed are
+ * skipped, so a run cut short by a restart only redoes the rest. A failed
+ * refresh is not retried by the queue: the workspace stays due, so the next
+ * sweep queues it again.
+ */
+export const lakeRefreshJob = defineJob({
+  name: 'lake-refresh',
+  kind: 'system',
+  payload: z.object({ workspaceId: z.uuid(), exporterUserId: z.uuid() }),
+  policy: 'stately',
+  retryLimit: 0,
+  expireInSeconds: 60 * 60,
+  concurrency: 1,
+  run: async (payload, context) => {
+    // Loaded here, so a process that only queues jobs never loads the writer.
+    const { refreshWorkspaceLake } = await import('./lake-export.server')
 
-  if (schedulerDisabled()) return
+    const result = await refreshWorkspaceLake(realLakeDeps(), {
+      ...payload,
+      signal: context.signal,
+    })
 
-  const g = schedulerGlobal()
+    if (result.written || result.failed || result.retired) {
+      logger.info('open tables swept', { ...result, ...payload })
+    }
+  },
+})
 
-  if (g[startedGlobalKey]) return
-  g[startedGlobalKey] = true
+/**
+ * Revokes reading keys whose owner left, then queues a refresh for each
+ * workspace that is due (its data changed, or someone asked). Light: two
+ * queries. The refresh itself runs on the job queue.
+ */
+export async function sweepLakes(): Promise<number> {
+  const pool = getPool(env.DATABASE_URL)
+
+  await pool.query('SELECT internal.lake_revoke_orphaned_credentials()')
+
+  const { rows } = await pool.query<{
+    workspace_id: string
+    exporter_user_id: string
+  }>(
+    'SELECT workspace_id, exporter_user_id FROM internal.lake_due_workspaces()',
+  )
+
+  const queued = await Promise.all(
+    rows.map((row) =>
+      sendJob(
+        lakeRefreshJob,
+        { workspaceId: row.workspace_id, exporterUserId: row.exporter_user_id },
+        { singletonKey: row.workspace_id },
+      ),
+    ),
+  )
+
+  return queued.filter(Boolean).length
+}
+
+let timer: ReturnType<typeof setInterval> | null = null
+let bootTimer: ReturnType<typeof setTimeout> | null = null
+
+export function startLakeScheduler(intervalMs = LAKE_SWEEP_INTERVAL_MS): void {
+  if (typeof window !== 'undefined' || timer) return
 
   const tick = async () => {
     try {
-      const result = await sweepLakes(options.deps ?? realLakeDeps())
+      const queued = await sweepLakes()
 
-      if (result.written || result.failed) {
-        logger.info('open tables swept', result)
-      }
+      if (queued) logger.info('open tables refresh queued', { queued })
     } catch (error) {
       logger.warn('open tables sweep failed', {
         error: error instanceof Error ? error.message : String(error),
@@ -120,10 +105,7 @@ export function startLakeScheduler(
 
   bootTimer = setTimeout(() => void tick(), 20_000)
   bootTimer.unref()
-  timer = setInterval(
-    () => void tick(),
-    options.intervalMs ?? LAKE_SWEEP_INTERVAL_MS,
-  )
+  timer = setInterval(() => void tick(), intervalMs)
   timer.unref()
 }
 
@@ -133,5 +115,4 @@ export function stopLakeScheduler(): void {
   if (timer) clearInterval(timer)
   bootTimer = null
   timer = null
-  schedulerGlobal()[startedGlobalKey] = undefined
 }

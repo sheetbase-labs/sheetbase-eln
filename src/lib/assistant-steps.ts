@@ -302,6 +302,11 @@ const READ_SPECS = {
   'sheetbase.setup.export': plain('read', 'the lab setup file'),
   'sheetbase.setup.preview': plain('read', 'what a setup file would change'),
   'sheetbase.plugin_setup.list': plain('read', 'which plugins bring a setup'),
+  'sheetbase.plugin_trust.keys': plain(
+    'read',
+    'the keys trusted to sign plugins',
+  ),
+  'sheetbase.plugin_trust.read': plain('read', 'who signed the plugins'),
   'sheetbase.plugin_setup.preview': plain(
     'read',
     'what a plugin’s setup would change',

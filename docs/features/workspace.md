@@ -8,6 +8,7 @@ search:
     - backups
     - setup-file
     - plugin-setup
+    - plugin-trust
     - plugin-store
 ---
 

@@ -8649,6 +8649,23 @@ export const extensionSetupState = internal.table('extension_setup_state', {
     .default(sql`'{}'::jsonb`),
 })
 
+export const pluginTrustedKeys = internal.table(
+  'plugin_trusted_keys',
+  {
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    keyId: text('key_id').notNull(),
+    name: text('name').notNull(),
+    publicKey: text('public_key').notNull(),
+    addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    addedByUserId: text('added_by_user_id'),
+  },
+  (table) => [primaryKey({ columns: [table.workspaceId, table.keyId] })],
+)
+
 export const pluginDevLinks = internal.table(
   'plugin_dev_links',
   {

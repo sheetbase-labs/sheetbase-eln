@@ -50,6 +50,11 @@ import {
   pluginSearchMcpTool,
   runPluginSearch,
 } from './plugin-search'
+import {
+  PLUGIN_TRUST_TOOL,
+  pluginTrustMcpTool,
+  runPluginTrust,
+} from './plugin-trust'
 import { isLookupTool, lookupMcpTools, runLookup } from './lookups'
 import type { AiFeatureFlagKey, AiFeatureFlags } from '../ai-feature-flags'
 import {
@@ -288,6 +293,11 @@ function listTools(context: McpContext): McpTool[] {
         ]
       : []
 
+  const trust =
+    context.flags.mcp_read && context.scopes.includes('lab:read')
+      ? [pluginTrustMcpTool()]
+      : []
+
   const files =
     context.actor.kind === 'user' && context.token
       ? fileMcpTools(
@@ -308,6 +318,7 @@ function listTools(context: McpContext): McpTool[] {
       : []),
     ...canonical,
     ...meaning,
+    ...trust,
     ...lab,
     ...eln,
     ...files,
@@ -813,6 +824,22 @@ async function callTool(
       ...context,
       actorUserId: context.actor.kind === 'user' ? context.actor.id : undefined,
     })
+
+    return outcome.isError
+      ? toolError(outcome.text)
+      : { content: [{ type: 'text', text: outcome.text }] }
+  }
+
+  if (name === PLUGIN_TRUST_TOOL) {
+    if (!context.flags.mcp_read) {
+      return toolError('MCP read access is disabled by a workspace flag.')
+    }
+
+    if (!context.scopes.includes('lab:read')) {
+      return toolError('This credential lacks the required scope: lab:read.')
+    }
+
+    const outcome = await runPluginTrust(args, context)
 
     return outcome.isError
       ? toolError(outcome.text)

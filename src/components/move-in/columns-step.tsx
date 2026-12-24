@@ -22,6 +22,7 @@ import { updateDraft } from '#/lib/move-in/draft'
 import type { MoveDraft } from '#/lib/move-in/draft'
 import { formatCount } from '#/lib/move-in/format'
 import type { DateOrder } from '#/lib/move-in/values'
+import { usePhone } from '#/lib/use-phone'
 import { kindLabel } from '#/lib/move-in/report'
 
 const targetLabel = (target: MoveTarget) =>
@@ -49,9 +50,43 @@ function headerKeys(headers: readonly string[]) {
   })
 }
 
+function GoesTo({
+  file,
+  header,
+  index,
+  onChange,
+}: {
+  file: MoveFile
+  header: string
+  index: number
+  onChange: (next: MoveFile) => void
+}) {
+  return (
+    <Select
+      size="sm"
+      aria-label={header}
+      value={file.columns[index]?.target ?? 'skip'}
+      onChange={(e) => {
+        const target = targetsFor(file).find((item) => item === e.target.value)
+
+        if (target) onChange(withTarget(file, index, target))
+      }}
+    >
+      {targetsFor(file).map((target) => (
+        <option key={target} value={target}>
+          {target === 'skip' && isEmpty(file, index)
+            ? t('moveIn.columns.skipEmpty')
+            : targetLabel(target)}
+        </option>
+      ))}
+    </Select>
+  )
+}
+
 export function ColumnsStep({ draft }: { draft: MoveDraft }) {
   const [pick, setPick] = useState(draft.files[0]?.id ?? '')
   const file = draft.files.find((f) => f.id === pick) ?? draft.files.at(0)
+  const phone = usePhone()
 
   if (!file) return null
 
@@ -87,49 +122,56 @@ export function ColumnsStep({ draft }: { draft: MoveDraft }) {
         })}
       </SectionHeading>
 
-      <TableBox>
-        <Table caption={t('moveIn.steps.columns')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('moveIn.columns.column')}</TableHead>
-              <TableHead>{t('moveIn.columns.example')}</TableHead>
-              <TableHead>{t('moveIn.columns.goesTo')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      {phone ? (
+        <TableBox>
+          <ul className="flex flex-col divide-y divide-border">
             {headerKeys(file.headers).map(({ key, header, index }) => (
-              <TableRow key={key}>
-                <TableCell className="font-medium">{header}</TableCell>
-                <TableCell className="max-w-64 truncate text-fg-muted">
+              <li key={key} className="flex flex-col gap-2 p-3">
+                <p className="font-medium">{header}</p>
+                <p className="truncate text-caption text-fg-muted">
                   {example(file, index)}
-                </TableCell>
-                <TableCell>
-                  <Select
-                    size="sm"
-                    aria-label={header}
-                    value={file.columns[index]?.target ?? 'skip'}
-                    onChange={(e) => {
-                      const target = targetsFor(file).find(
-                        (item) => item === e.target.value,
-                      )
-
-                      if (target) replace(withTarget(file, index, target))
-                    }}
-                  >
-                    {targetsFor(file).map((target) => (
-                      <option key={target} value={target}>
-                        {target === 'skip' && isEmpty(file, index)
-                          ? t('moveIn.columns.skipEmpty')
-                          : targetLabel(target)}
-                      </option>
-                    ))}
-                  </Select>
-                </TableCell>
-              </TableRow>
+                </p>
+                <GoesTo
+                  file={file}
+                  header={header}
+                  index={index}
+                  onChange={replace}
+                />
+              </li>
             ))}
-          </TableBody>
-        </Table>
-      </TableBox>
+          </ul>
+        </TableBox>
+      ) : (
+        <TableBox>
+          <Table caption={t('moveIn.steps.columns')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('moveIn.columns.column')}</TableHead>
+                <TableHead>{t('moveIn.columns.example')}</TableHead>
+                <TableHead>{t('moveIn.columns.goesTo')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {headerKeys(file.headers).map(({ key, header, index }) => (
+                <TableRow key={key}>
+                  <TableCell className="font-medium">{header}</TableCell>
+                  <TableCell className="max-w-64 truncate text-fg-muted">
+                    {example(file, index)}
+                  </TableCell>
+                  <TableCell>
+                    <GoesTo
+                      file={file}
+                      header={header}
+                      index={index}
+                      onChange={replace}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableBox>
+      )}
 
       {hasDates ? (
         <div className="max-w-xs">

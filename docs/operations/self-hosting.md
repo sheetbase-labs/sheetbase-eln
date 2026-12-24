@@ -8,11 +8,11 @@ restores are covered. Each step links to the page with the detail.
 
 Three services, all in containers:
 
-| Service    | What it is                                                                                    |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| PostgreSQL | Version 18. Holds every record, file (by default) and the audit trail.                        |
+| Service    | What it is                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| PostgreSQL | Version 18. Holds every record, file (by default) and the audit trail.                         |
 | PostgREST  | Version 14.18. Serves the data API; Postgres row-level security decides what each person sees. |
-| The app    | Node 26. The web app, file handling and scheduled jobs.                                       |
+| The app    | Node 26. The web app, file handling and scheduled jobs.                                        |
 
 Only the app is reachable by people. Postgres and PostgREST stay on a private
 network. `compose.deploy.yaml` describes exactly this; the end-to-end

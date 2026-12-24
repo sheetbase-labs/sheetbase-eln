@@ -776,6 +776,7 @@ jobs:
         env:
           E2E_SERVER: ${{ !matrix.dev && 'build' || '' }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: journey-timings.json
+          E2E_APP_LOG: ${{ github.workspace }}/server-logs/app.log
           PIPELINE_PYTHON_RUNNER_URL: http://127.0.0.1:8080
           PIPELINE_PYTHON_RUNNER_TOKEN: ci-runner-token-0123456789abcdef0123456789
         run: >-
@@ -786,6 +787,11 @@ jobs:
       - name: Native signing acceptance
         if: ${{ matrix.signing }}
         run: pnpm exec playwright test --config playwright.signatures.config.ts --workers=1
+      - name: Save the service logs
+        if: failure()
+        run: |
+          mkdir -p server-logs
+          docker compose --env-file .env.ci-compose logs --no-color --timestamps > server-logs/services.log 2>&1 || true
       - name: Upload acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -795,6 +801,7 @@ jobs:
             test-results/
             playwright-report/
             journey-timings.json
+            server-logs/
           if-no-files-found: ignore
       - name: Service diagnostics
         if: failure()

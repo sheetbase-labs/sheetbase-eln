@@ -170,6 +170,55 @@ describe('extension calculation result boundary', () => {
     ])
   })
 
+  it('draws box, histogram and heatmap results through the app charts', () => {
+    const columns: ExtensionAnalysisOutcome['columns'] = [
+      { name: 'arm', type: 'text' },
+      { name: 'dose', type: 'number' },
+      { name: 'value', type: 'number' },
+    ]
+
+    const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+      arm: n % 2 ? 'a' : 'b',
+      dose: n,
+      value: n * 1.5,
+    }))
+
+    const box = buildExtensionChart({
+      ...result,
+      columns,
+      rows,
+      chart: { type: 'box', y: 'value', group: 'arm' },
+    })
+
+    expect(box?.spec.type).toBe('box')
+    expect(box?.materialised.state.kind).toBe('ok')
+    expect(box?.materialised.series.map((s) => s.identifier)).toEqual([
+      'a',
+      'b',
+    ])
+    expect(box?.materialised.series[0]?.points[0]?.box?.n).toBe(4)
+
+    const histogram = buildExtensionChart({
+      ...result,
+      columns,
+      rows,
+      chart: { type: 'histogram', y: 'value' },
+    })
+
+    expect(histogram?.materialised.state.kind).toBe('ok')
+    expect(histogram?.materialised.bins?.edges.length).toBeGreaterThan(1)
+
+    const heatmap = buildExtensionChart({
+      ...result,
+      columns,
+      rows,
+      chart: { type: 'heatmap', x: 'dose', y: 'value' },
+    })
+
+    expect(heatmap?.materialised.state.kind).toBe('ok')
+    expect(heatmap?.materialised.heatmap?.cells.length).toBeGreaterThan(0)
+  })
+
   it('rejects malformed successful responses and preserves HTTP refusal text', async () => {
     await expect(
       readExtensionAnalysisResult(

@@ -1040,7 +1040,7 @@ describe('declaration boundaries', () => {
       ),
     ).toBeNull()
     expect(chart).toEqual([
-      'contributions.analysis-kinds.x chart needs a type (line, scatter or bar), an x column, a numeric y column and an optional group column, all from the result columns',
+      'contributions.analysis-kinds.x chart needs a type (line, scatter, bar, box, histogram or heatmap), an x column (box and histogram can leave it out), a numeric y column and an optional group column, all from the result columns',
     ])
     const selectors: string[] = []
     expect(

@@ -262,9 +262,18 @@
                   },
                   "chart": {
                     "type": "object",
-                    "required": ["type", "x", "y"],
+                    "required": ["type", "y"],
                     "properties": {
-                      "type": { "enum": ["line", "scatter", "bar"] },
+                      "type": {
+                        "enum": [
+                          "line",
+                          "scatter",
+                          "bar",
+                          "box",
+                          "histogram",
+                          "heatmap"
+                        ]
+                      },
                       "x": { "type": "string" },
                       "y": { "type": "string" },
                       "group": { "type": "string" }

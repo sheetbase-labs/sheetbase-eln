@@ -171,7 +171,7 @@ describe('checking a whole move', () => {
     const check = checkMove([samples, people], {
       choices,
       fixes: new Map(),
-      alreadyIn: new Set(),
+      alreadyIn: new Map(),
     })
 
     const order = check.items.map((i) => i.oldId ?? i.name)
@@ -198,7 +198,7 @@ describe('checking a whole move', () => {
     const check = checkMove([samples, people], {
       choices,
       fixes: new Map(),
-      alreadyIn: new Set(),
+      alreadyIn: new Map(),
     })
 
     const codes = Object.fromEntries(
@@ -226,7 +226,7 @@ describe('checking a whole move', () => {
     const check = checkMove([samples, people], {
       choices,
       fixes,
-      alreadyIn: new Set(),
+      alreadyIn: new Map(),
     })
 
     const nameless = check.items.find((i) => i.oldId === 'LG-00016')
@@ -240,14 +240,126 @@ describe('checking a whole move', () => {
   })
 
   it('skips what an earlier run already brought in, so a re-run makes no duplicates', () => {
-    const check = checkMove([samples], {
+    const parent = { kind: 'existing', id: 'r12', label: 'pellet' } as const
+
+    const check = checkMove([samples, people], {
       choices,
       fixes: new Map(),
-      alreadyIn: new Set(['samples:lg 00012', 'samples:lg 00013']),
+      alreadyIn: new Map([
+        ['samples:id:lg 00012', [parent]],
+        [
+          'samples:id:lg 00014',
+          [{ kind: 'existing', id: 'r14', label: 'pUC19' } as const],
+        ],
+      ]),
     })
 
     expect(check.alreadyIn).toBe(2)
     expect(check.items.map((i) => i.oldId)).not.toContain('LG-00012')
+    // A sample made from one already here links to it.
+    expect(check.items.find((i) => i.oldId === 'LG-00013')?.madeFrom).toEqual(
+      parent,
+    )
+  })
+
+  it('matches people by email, then by name, and links to them', () => {
+    const jane = { kind: 'existing', id: 'u1', label: 'Jane Smith' } as const
+    const mo = { kind: 'former-member', label: 'Mo Okafor' } as const
+
+    const check = checkMove([samples, people], {
+      choices,
+      fixes: new Map(),
+      alreadyIn: new Map([
+        ['people:email:j.smith@uni.ac.uk', [jane]],
+        ['people:name:mo okafor', [mo]],
+      ]),
+    })
+
+    expect(check.alreadyIn).toBe(2)
+    expect(check.items.filter((i) => i.kind === 'people')).toEqual([])
+    expect(
+      check.items.find((i) => i.oldId === 'LG-00013')?.firstMadeBy,
+    ).toEqual(jane)
+    expect(
+      check.items.find((i) => i.oldId === 'LG-00014')?.firstMadeBy,
+    ).toEqual(mo)
+  })
+
+  it('matches projects and entries without an old ID by name', () => {
+    const projects = fileFrom(
+      'j',
+      'projects.csv',
+      'Project\nAntibodies\nCRISPR screen',
+      'projects',
+    )
+
+    const check = checkMove([projects], {
+      choices: new Map(),
+      fixes: new Map(),
+      alreadyIn: new Map([
+        [
+          'projects:name:antibodies',
+          [{ kind: 'existing', id: 'pr1', label: 'Antibodies' } as const],
+        ],
+      ]),
+    })
+
+    expect(check.alreadyIn).toBe(1)
+    expect(check.items.map((i) => i.name)).toEqual(['CRISPR screen'])
+  })
+
+  it('asks rather than guesses when a row could be more than one thing', () => {
+    const people2 = fileFrom('q', 'users.csv', 'Full name\nSam Lee\nAl Ray')
+
+    const known = new Map([
+      [
+        'people:name:sam lee',
+        [
+          { kind: 'existing', id: 'u7', label: 'Sam Lee' } as const,
+          { kind: 'former-member', label: 'Sam Lee' } as const,
+        ],
+      ],
+    ])
+
+    const check = checkMove([people2], {
+      choices: new Map(),
+      fixes: new Map(),
+      alreadyIn: known,
+    })
+
+    expect(check.problems).toMatchObject([
+      { code: 'match-unclear', rows: [1], examples: ['Sam Lee'] },
+    ])
+    expect(check.items.map((i) => i.name)).toEqual(['Al Ray'])
+    expect(check.needYou).toBe(1)
+
+    const added = checkMove([people2], {
+      choices: new Map(),
+      fixes: new Map([[fixKey('q', 'match-unclear'), 'add-as-new' as const]]),
+      alreadyIn: known,
+    })
+
+    expect(added.items.map((i) => i.name)).toEqual(['Sam Lee', 'Al Ray'])
+  })
+
+  it('says so when rows of one file can’t be told apart', () => {
+    const twins = fileFrom(
+      'm',
+      'materials.csv',
+      'Name\nTrypsin\nTrypsin\nPBS',
+      'materials',
+    )
+
+    const check = checkMove([twins], {
+      choices: new Map(),
+      fixes: new Map(),
+      alreadyIn: new Map(),
+    })
+
+    expect(check.problems).toMatchObject([
+      { code: 'same-name', rows: [1, 2], examples: ['Trypsin'] },
+    ])
+    expect(check.items.map((i) => i.name)).toEqual(['PBS'])
   })
 
   it('asks which way round dates are when every date could be either', () => {
@@ -260,7 +372,7 @@ describe('checking a whole move', () => {
     const check = checkMove([file], {
       choices: new Map(),
       fixes: new Map(),
-      alreadyIn: new Set(),
+      alreadyIn: new Map(),
     })
 
     expect(check.problems.map((p) => p.code)).toEqual(['dates-ambiguous'])
@@ -269,7 +381,7 @@ describe('checking a whole move', () => {
     const chosen = checkMove([{ ...file, dateOrder: 'day-first' }], {
       choices: new Map(),
       fixes: new Map(),
-      alreadyIn: new Set(),
+      alreadyIn: new Map(),
     })
 
     expect(chosen.items.map((i) => i.firstMadeOn)).toEqual([
@@ -282,7 +394,7 @@ describe('checking a whole move', () => {
     const check = checkMove([samples], {
       choices: new Map(),
       fixes: new Map(),
-      alreadyIn: new Set(),
+      alreadyIn: new Map(),
     })
 
     expect(
@@ -297,7 +409,7 @@ describe('checking a whole move', () => {
     const check = checkMove([file], {
       choices: new Map(),
       fixes: new Map(),
-      alreadyIn: new Set(),
+      alreadyIn: new Map(),
     })
 
     expect(check.problems).toMatchObject([

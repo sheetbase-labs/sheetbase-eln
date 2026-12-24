@@ -56,6 +56,8 @@ export type ProblemCode =
   | 'dates-mixed'
   | 'place-taken'
   | 'value-unmatched'
+  | 'same-name'
+  | 'match-unclear'
 
 /** A bulk fix the person can apply to every row with one problem. */
 export type ProblemFix =
@@ -63,6 +65,7 @@ export type ProblemFix =
   | 'keep-parent-as-note'
   | 'leave-out-rows'
   | 'leave-empty'
+  | 'add-as-new'
 
 export const PROBLEM_FIXES: Readonly<
   Record<ProblemCode, readonly ProblemFix[]>
@@ -78,6 +81,8 @@ export const PROBLEM_FIXES: Readonly<
   'dates-mixed': ['leave-empty'],
   'place-taken': ['leave-out-rows'],
   'value-unmatched': [],
+  'same-name': ['add-as-new', 'leave-out-rows'],
+  'match-unclear': ['leave-out-rows', 'add-as-new'],
 }
 
 /** Fixes keyed by `${fileId}:${code}`, applied to every row with that problem. */
@@ -112,8 +117,11 @@ export interface PlannedItem {
   description?: string
   notes?: string
   project?: ValueChoice | { kind: 'moved'; key: string }
-  /** The parent moved in with this move, by item key. */
-  madeFrom?: { kind: 'moved'; key: string } | { kind: 'note'; text: string }
+  /** The parent: moved in with this move, by item key, or already here. */
+  madeFrom?:
+    | { kind: 'moved'; key: string }
+    | { kind: 'existing'; id: string; label: string }
+    | { kind: 'note'; text: string }
   firstMadeOn?: string
   firstMadeBy?: ValueChoice | { kind: 'moved'; key: string }
 }
@@ -132,11 +140,59 @@ export interface MoveCheck {
   tooMany: boolean
 }
 
+/** Something already in Sheetbase that a row may be. */
+export type KnownTarget = Extract<
+  ValueChoice,
+  { kind: 'existing' } | { kind: 'former-member' }
+>
+
+/**
+ * What is already in Sheetbase, from `lab_move_already_in`: keyed
+ * `<kind>:id:<old id>`, `<kind>:name:<name>`, `people:email:<email>` or
+ * `people:name:<name>` (values as valueKey makes them). More than one target
+ * under one key means they can't be told apart.
+ */
+export type KnownItems = ReadonlyMap<string, readonly KnownTarget[]>
+
 interface Context {
   choices: ValueChoices
   fixes: ProblemFixes
-  /** Old IDs already brought in, keyed `${kind}:${valueKey(oldId)}`. */
-  alreadyIn: ReadonlySet<string>
+  alreadyIn: KnownItems
+}
+
+/** Keys a row is looked up by, best first. */
+function knownKeys(
+  kind: MoveKind,
+  oldId: string | null,
+  name: string | undefined,
+  email: string | undefined,
+): string[] {
+  if (oldId) return [`${kind}:id:${valueKey(oldId)}`]
+
+  if (kind === 'storage') return []
+
+  if (kind === 'people')
+    return [
+      ...(email ? [`people:email:${valueKey(email)}`] : []),
+      ...(name ? [`people:name:${valueKey(name)}`] : []),
+    ]
+
+  return name ? [`${kind}:name:${valueKey(name)}`] : []
+}
+
+const targetId = (t: KnownTarget) =>
+  t.kind === 'existing' ? `id:${t.id}` : `name:${valueKey(t.label)}`
+
+/** The one thing a row already is, every thing it could be, or nothing. */
+function lookUp(known: KnownItems, keys: readonly string[]): KnownTarget[] {
+  for (const key of keys) {
+    const targets = known.get(key)
+
+    if (targets?.length)
+      return [...new Map(targets.map((t) => [targetId(t), t])).values()]
+  }
+
+  return []
 }
 
 const cell = (file: MoveFile, row: readonly string[], target: MoveTarget) =>
@@ -200,15 +256,34 @@ export function checkMove(
   // Old IDs of everything in this move, so links across files resolve.
   const movedIds = new Map<string, string>()
   const namesByKind = new Map<string, string>()
+  // What each row may already be, and rows of one file without an old ID
+  // that share a name (or a person's email), so can't be told apart.
+  const matches = new Map<string, KnownTarget[]>()
+  const sameName = new Set<string>()
 
   for (const file of sorted) {
     const seen = new Map<string, number>()
+    const identities = new Map<string, string[]>()
     file.rows.forEach((row, i) => {
       const oldId = cell(file, row, 'oldId').at(0)
 
       const key = oldId
         ? `${file.id}:${valueKey(oldId)}`
         : `${file.id}:#${i + 1}`
+
+      const keys = knownKeys(
+        file.kind,
+        oldId ?? null,
+        cell(file, row, 'name').at(0),
+        cell(file, row, 'email').at(0),
+      )
+
+      matches.set(key, lookUp(context.alreadyIn, keys))
+
+      const identity = oldId ? undefined : keys.at(0)
+
+      if (identity)
+        identities.set(identity, [...(identities.get(identity) ?? []), key])
 
       if (oldId) {
         const k = oldIdKey(file.kind, oldId)
@@ -226,13 +301,35 @@ export function checkMove(
       for (const name of [
         ...cell(file, row, 'name'),
         ...cell(file, row, 'email'),
-      ])
-        namesByKind.set(oldIdKey(file.kind, name), key)
+      ]) {
+        const k = oldIdKey(file.kind, name)
+
+        if (!namesByKind.has(k)) namesByKind.set(k, key)
+      }
     })
+
+    for (const keys of identities.values())
+      if (keys.length > 1) for (const key of keys) sameName.add(key)
+  }
+
+  /** The one thing a row already is, unless it must be asked about. */
+  const knownAs = (key: string): KnownTarget | undefined => {
+    const found = matches.get(key) ?? []
+
+    return found.length === 1 && !sameName.has(key) ? found[0] : undefined
   }
 
   const resolveMoved = (kind: MoveKind, text: string) =>
     movedIds.get(oldIdKey(kind, text)) ?? namesByKind.get(oldIdKey(kind, text))
+
+  /** A link to another row: to what it already is, or to the row itself. */
+  const resolveLink = (kind: MoveKind, text: string) => {
+    const key = resolveMoved(kind, text)
+
+    if (!key) return undefined
+
+    return knownAs(key) ?? { kind: 'moved' as const, key }
+  }
 
   const items: PlannedItem[] = []
 
@@ -259,11 +356,19 @@ export function checkMove(
 
       if (oldId && movedIds.get(oldIdKey(file.kind, oldId)) !== key) return
 
-      if (oldId && context.alreadyIn.has(oldIdKey(file.kind, oldId))) {
+      if (knownAs(key)) {
         alreadyIn += 1
 
         return
       }
+
+      // Not guessed: the row waits for the person, who adds it as new or
+      // leaves it out.
+      const label = oldId ?? cell(file, row, 'name').at(0) ?? ''
+
+      if (sameName.has(key)) report(file, 'same-name', n, label)
+      else if ((matches.get(key)?.length ?? 0) > 1)
+        report(file, 'match-unclear', n, label)
 
       let name =
         cell(file, row, 'name').at(0) ??
@@ -304,13 +409,13 @@ export function checkMove(
         if (!value) continue
         const linkKind = LINK_TARGETS[target]
         const choice = context.choices.get(choiceKey(target, value))
-        const moved = linkKind ? resolveMoved(linkKind, value) : undefined
+        const moved = linkKind ? resolveLink(linkKind, value) : undefined
 
         if (choice && choice.kind !== 'leave-empty') {
           item[target] = choice
           links += 1
         } else if (!choice && moved) {
-          item[target] = { kind: 'moved', key: moved }
+          item[target] = moved
           links += 1
         } else if (!choice) report(file, 'value-unmatched', n, value)
       }
@@ -365,10 +470,12 @@ export function checkMove(
       const parent = cell(file, row, 'madeFrom').at(0)
 
       if (parent) {
-        const moved = resolveMoved('samples', parent)
+        const moved = resolveLink('samples', parent)
 
-        if (moved) {
-          item.madeFrom = { kind: 'moved', key: moved }
+        if (moved?.kind === 'former-member') {
+          report(file, 'parent-missing', n, parent)
+        } else if (moved) {
+          item.madeFrom = moved
           links += 1
         } else {
           const fix = report(file, 'parent-missing', n, parent)

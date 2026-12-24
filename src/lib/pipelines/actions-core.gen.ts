@@ -5023,6 +5023,18 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
         required: false,
         nullable: true,
       },
+      {
+        name: 'p_left_out',
+        type: 'integer',
+        required: false,
+        nullable: true,
+      },
+      {
+        name: 'p_already_in',
+        type: 'integer',
+        required: false,
+        nullable: true,
+      },
     ],
   },
   {
@@ -5130,10 +5142,16 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
   {
     operation: 'lab_move_already_in',
     rpc: 'lab_move_already_in',
-    label: 'Old IDs already moved in',
+    label: 'What is already moved in',
     description:
-      'Returns the old IDs earlier moves brought in that are still here, as `"<kind>:<old id in lower case, spaces for dashes and underscores>"`. A move that is checked against these never makes a second copy. For owners and admins. A token acts as the person it belongs to. Changes nothing.',
+      'Returns `[{ key, target }]`: what a new move\'s rows may already be. `key` is `<kind>:id:<old id>` for anything an earlier move saved with an old ID; `<kind>:name:<name>` for a project, sample, material or registry entry without one that an earlier move from the same `p_source` saved; and `people:email:<email>` or `people:name:<name>` for a member or a person an earlier move named. Values are in lower case with spaces for dashes and underscores. `target` is `{ kind: "existing", id, label }` or, for a person without an account, `{ kind: "former-member", label }`. A key with more than one target can\'t be told apart, so the check asks. For owners and admins. A token acts as the person it belongs to. Changes nothing.',
     arguments: [
+      {
+        name: 'p_source',
+        type: 'text',
+        required: false,
+        nullable: true,
+      },
       {
         name: 'p_kinds',
         type: 'text[]',

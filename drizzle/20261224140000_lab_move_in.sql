@@ -36,6 +36,10 @@ CREATE TABLE api.lab_moves (
     failed_count integer DEFAULT 0 NOT NULL,
     undone_count integer DEFAULT 0 NOT NULL,
     kept_count integer DEFAULT 0 NOT NULL,
+    -- Rows the check didn't plan: left out on purpose with a fix, and
+    -- matched to something already in Sheetbase. Neither is a failure.
+    left_out_count integer DEFAULT 0 NOT NULL,
+    already_in_count integer DEFAULT 0 NOT NULL,
     last_progress_at_count integer DEFAULT 0 NOT NULL,
     created_by_user_id text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
@@ -45,7 +49,8 @@ CREATE TABLE api.lab_moves (
     undone_at timestamp with time zone,
     CONSTRAINT chk_lab_moves_source CHECK (length(btrim(source)) BETWEEN 1 AND 80),
     CONSTRAINT chk_lab_moves_status CHECK (status IN ('draft', 'running', 'stopped', 'done', 'undone')),
-    CONSTRAINT chk_lab_moves_items CHECK (item_count BETWEEN 0 AND 50000)
+    CONSTRAINT chk_lab_moves_items CHECK (item_count BETWEEN 0 AND 50000),
+    CONSTRAINT chk_lab_moves_skipped CHECK (left_out_count >= 0 AND already_in_count >= 0)
 );
 --> statement-breakpoint
 ALTER TABLE api.lab_moves OWNER TO migrator;
@@ -237,7 +242,8 @@ ALTER FUNCTION internal.lab_move_emit(api.lab_moves, text, jsonb) OWNER TO migra
 REVOKE ALL ON FUNCTION internal.lab_move_emit(api.lab_moves, text, jsonb) FROM PUBLIC;
 --> statement-breakpoint
 
-CREATE FUNCTION api.create_lab_move(p_source text, p_project_id uuid DEFAULT NULL, p_storage_room_id uuid DEFAULT NULL)
+CREATE FUNCTION api.create_lab_move(p_source text, p_project_id uuid DEFAULT NULL, p_storage_room_id uuid DEFAULT NULL,
+                                    p_left_out integer DEFAULT 0, p_already_in integer DEFAULT 0)
  RETURNS api.lab_moves
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -254,17 +260,19 @@ BEGIN
   IF p_storage_room_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM api.storage_rooms WHERE id = p_storage_room_id AND workspace_id = v_ws) THEN
     RAISE EXCEPTION 'room not found in active workspace' USING ERRCODE = '42501';
   END IF;
-  INSERT INTO api.lab_moves (workspace_id, source, project_id, storage_room_id, created_by_user_id)
-    VALUES (v_ws, btrim(coalesce(p_source, '')), p_project_id, p_storage_room_id, api.current_user_id())
+  INSERT INTO api.lab_moves (workspace_id, source, project_id, storage_room_id, created_by_user_id,
+                             left_out_count, already_in_count)
+    VALUES (v_ws, btrim(coalesce(p_source, '')), p_project_id, p_storage_room_id, api.current_user_id(),
+            greatest(coalesce(p_left_out, 0), 0), greatest(coalesce(p_already_in, 0), 0))
     RETURNING * INTO v_move;
   RETURN v_move;
 END $function$;
 --> statement-breakpoint
-ALTER FUNCTION api.create_lab_move(text, uuid, uuid) OWNER TO migrator;
+ALTER FUNCTION api.create_lab_move(text, uuid, uuid, integer, integer) OWNER TO migrator;
 --> statement-breakpoint
-REVOKE ALL ON FUNCTION api.create_lab_move(text, uuid, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION api.create_lab_move(text, uuid, uuid, integer, integer) FROM PUBLIC;
 --> statement-breakpoint
-GRANT EXECUTE ON FUNCTION api.create_lab_move(text, uuid, uuid) TO authenticated, api_client;
+GRANT EXECUTE ON FUNCTION api.create_lab_move(text, uuid, uuid, integer, integer) TO authenticated, api_client;
 --> statement-breakpoint
 
 CREATE FUNCTION api.add_lab_move_items(p_move_id uuid, p_items jsonb)
@@ -316,27 +324,118 @@ GRANT EXECUTE ON FUNCTION api.add_lab_move_items(uuid, jsonb) TO authenticated, 
 
 -- Old IDs that earlier moves brought in and that are still here, as the
 -- engine's "<kind>:<valueKey>" so a re-run skips them.
-CREATE FUNCTION api.lab_move_already_in(p_kinds text[] DEFAULT NULL)
- RETURNS text[]
+-- The key two spellings of one value share, as src/lib/move-in/values.ts
+-- valueKey makes it: case, spaces, underscores and dashes aside.
+CREATE FUNCTION internal.lab_move_key(p_text text)
+ RETURNS text
  LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  SELECT btrim(regexp_replace(lower(coalesce(p_text, '')), '[\s_\-]+', ' ', 'g'))
+$function$;
+--> statement-breakpoint
+ALTER FUNCTION internal.lab_move_key(text) OWNER TO migrator;
+--> statement-breakpoint
+
+-- What an item an earlier move saved became, as a value choice the check can
+-- put in a reference: a record or project, a member, or a name only.
+CREATE FUNCTION internal.lab_move_target(p_item api.lab_move_items)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT CASE
+    WHEN p_item.created_record_id IS NOT NULL THEN
+      jsonb_build_object('kind', 'existing', 'id', p_item.created_record_id, 'label', btrim(p_item.payload->>'name'))
+    WHEN p_item.created_project_id IS NOT NULL THEN
+      jsonb_build_object('kind', 'existing', 'id', p_item.created_project_id, 'label', btrim(p_item.payload->>'name'))
+    WHEN p_item.user_id IS NOT NULL THEN
+      jsonb_build_object('kind', 'existing', 'id', p_item.user_id,
+                         'label', coalesce((SELECT u.name FROM internal."user" u WHERE u.id = p_item.user_id), btrim(p_item.payload->>'name')))
+    WHEN p_item.person_name IS NOT NULL THEN
+      jsonb_build_object('kind', 'former-member', 'label', p_item.person_name)
+  END
+$function$;
+--> statement-breakpoint
+ALTER FUNCTION internal.lab_move_target(api.lab_move_items) OWNER TO migrator;
+--> statement-breakpoint
+
+-- What is already in Sheetbase that a new move's rows may be, so a re-run
+-- never makes a second copy. Each match is `{ key, target }`:
+--   `<kind>:id:<old id>`      anything an earlier move saved with that old ID
+--   `<kind>:name:<name>`      a project or record without an old ID that an
+--                             earlier move from the same source saved
+--   `people:email:<email>`    a member, or a person an earlier move named
+--   `people:name:<name>`      the same, by name
+-- A key with more than one target can't be told apart: the check asks.
+CREATE FUNCTION api.lab_move_already_in(p_source text DEFAULT NULL, p_kinds text[] DEFAULT NULL)
+ RETURNS jsonb
+ LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  SELECT coalesce(array_agg(DISTINCT i.kind || ':' || btrim(regexp_replace(lower(i.payload->>'oldId'), '[\s_\-]+', ' ', 'g'))), '{}')
-    FROM api.lab_move_items i
-    JOIN api.lab_moves m ON m.id = i.move_id
-   WHERE m.workspace_id = api.current_workspace_id()
-     AND api.has_capability(m.workspace_id, 'workspace.admin')
-     AND i.state IN ('done', 'kept')
-     AND coalesce(i.payload->>'oldId', '') <> ''
-     AND (p_kinds IS NULL OR i.kind = ANY (p_kinds))
-$function$;
+DECLARE
+  v_ws uuid := api.current_workspace_id();
+  v_result jsonb;
+BEGIN
+  PERFORM api.require_capability(v_ws, 'workspace.admin');
+
+  WITH earlier AS (
+    SELECT i AS item, m.source AS move_source
+      FROM api.lab_move_items i
+      JOIN api.lab_moves m ON m.id = i.move_id
+     WHERE m.workspace_id = v_ws
+       AND i.state IN ('done', 'kept')
+  ), matches AS (
+    SELECT (e.item).kind || ':id:' || internal.lab_move_key((e.item).payload->>'oldId') AS key,
+           internal.lab_move_target(e.item) AS target
+      FROM earlier e
+     WHERE internal.lab_move_key((e.item).payload->>'oldId') <> ''
+    UNION ALL
+    SELECT (e.item).kind || ':name:' || internal.lab_move_key((e.item).payload->>'name'),
+           internal.lab_move_target(e.item)
+      FROM earlier e
+     WHERE (e.item).kind IN ('projects', 'registry', 'samples', 'materials')
+       AND internal.lab_move_key((e.item).payload->>'oldId') = ''
+       AND internal.lab_move_key((e.item).payload->>'name') <> ''
+       AND internal.lab_move_key(e.move_source) = internal.lab_move_key(p_source)
+    UNION ALL
+    SELECT 'people:email:' || internal.lab_move_key((e.item).payload->>'email'), internal.lab_move_target(e.item)
+      FROM earlier e
+     WHERE (e.item).kind = 'people' AND internal.lab_move_key((e.item).payload->>'email') <> ''
+    UNION ALL
+    SELECT 'people:name:' || internal.lab_move_key((e.item).payload->>'name'), internal.lab_move_target(e.item)
+      FROM earlier e
+     WHERE (e.item).kind = 'people' AND internal.lab_move_key((e.item).payload->>'name') <> ''
+    UNION ALL
+    SELECT 'people:email:' || internal.lab_move_key(u.email),
+           jsonb_build_object('kind', 'existing', 'id', u.id, 'label', u.name)
+      FROM api.workspace_memberships wm
+      JOIN internal."user" u ON u.id = wm.user_id
+     WHERE wm.workspace_id = v_ws AND internal.lab_move_key(u.email) <> ''
+    UNION ALL
+    SELECT 'people:name:' || internal.lab_move_key(u.name),
+           jsonb_build_object('kind', 'existing', 'id', u.id, 'label', u.name)
+      FROM api.workspace_memberships wm
+      JOIN internal."user" u ON u.id = wm.user_id
+     WHERE wm.workspace_id = v_ws AND internal.lab_move_key(u.name) <> ''
+  )
+  SELECT coalesce(jsonb_agg(DISTINCT jsonb_build_object('key', x.key, 'target', x.target)), '[]'::jsonb)
+    INTO v_result
+    FROM matches x
+   WHERE x.target IS NOT NULL
+     AND (p_kinds IS NULL OR split_part(x.key, ':', 1) = ANY (p_kinds));
+
+  RETURN v_result;
+END $function$;
 --> statement-breakpoint
-ALTER FUNCTION api.lab_move_already_in(text[]) OWNER TO migrator;
+ALTER FUNCTION api.lab_move_already_in(text, text[]) OWNER TO migrator;
 --> statement-breakpoint
-REVOKE ALL ON FUNCTION api.lab_move_already_in(text[]) FROM PUBLIC;
+REVOKE ALL ON FUNCTION api.lab_move_already_in(text, text[]) FROM PUBLIC;
 --> statement-breakpoint
-GRANT EXECUTE ON FUNCTION api.lab_move_already_in(text[]) TO authenticated, api_client;
+GRANT EXECUTE ON FUNCTION api.lab_move_already_in(text, text[]) TO authenticated, api_client;
 --> statement-breakpoint
 
 -- The item a moved-in reference points at, by its item key in this move.
@@ -621,9 +720,15 @@ BEGIN
             (p->>'firstMadeOn')::date, v_maker_name, v_maker_user, nullif(p->>'recordedApprovals', ''));
 
   -- Made from another sample in this move: an upstream link.
-  IF p->'madeFrom'->>'kind' = 'moved' THEN
-    v_ref := internal.lab_move_ref(p_move.id, p->'madeFrom'->>'key');
-    v_parent := v_ref.created_record_id;
+  IF p->'madeFrom'->>'kind' IN ('moved', 'existing') THEN
+    IF p->'madeFrom'->>'kind' = 'moved' THEN
+      v_ref := internal.lab_move_ref(p_move.id, p->'madeFrom'->>'key');
+      v_parent := v_ref.created_record_id;
+    ELSE
+      -- A parent an earlier move brought in.
+      SELECT id INTO v_parent FROM api.records
+       WHERE id = (p->'madeFrom'->>'id')::uuid AND workspace_id = p_move.workspace_id;
+    END IF;
     IF v_parent IS NOT NULL THEN
       PERFORM api.create_record_link(v_record.id, 'sample',
         (SELECT identifier FROM api.records WHERE id = v_parent), 'upstream', v_parent, NULL);
@@ -885,7 +990,7 @@ REVOKE ALL ON FUNCTION api.get_lab_move(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION api.get_lab_move(uuid) TO authenticated, api_client;
 --> statement-breakpoint
 INSERT INTO internal.pipeline_actions (operation, definition) VALUES
-  ('create_lab_move', '{"operation":"create_lab_move","rpc":"create_lab_move","label":"Start moving a lab in","description":"Opens a move in `draft`. Add the checked items with `add_lab_move_items`, then `start_lab_move`. `p_project_id` is the project for items that name none; `p_storage_room_id` is the room new freezers go in. Nothing is saved until the move starts. For owners and admins. A token acts as the person it belongs to.","arguments":[{"name":"p_source","type":"text","required":true,"nullable":false},{"name":"p_project_id","type":"uuid","required":false,"nullable":true},{"name":"p_storage_room_id","type":"uuid","required":false,"nullable":true}]}'::jsonb)
+  ('create_lab_move', '{"operation":"create_lab_move","rpc":"create_lab_move","label":"Start moving a lab in","description":"Opens a move in `draft`. Add the checked items with `add_lab_move_items`, then `start_lab_move`. `p_project_id` is the project for items that name none; `p_storage_room_id` is the room new freezers go in. Nothing is saved until the move starts. For owners and admins. A token acts as the person it belongs to.","arguments":[{"name":"p_source","type":"text","required":true,"nullable":false},{"name":"p_project_id","type":"uuid","required":false,"nullable":true},{"name":"p_storage_room_id","type":"uuid","required":false,"nullable":true},{"name":"p_left_out","type":"integer","required":false,"nullable":true},{"name":"p_already_in","type":"integer","required":false,"nullable":true}]}'::jsonb)
 ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
 --> statement-breakpoint
 INSERT INTO internal.pipeline_actions (operation, definition) VALUES
@@ -913,5 +1018,5 @@ INSERT INTO internal.pipeline_actions (operation, definition) VALUES
 ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
 --> statement-breakpoint
 INSERT INTO internal.pipeline_actions (operation, definition) VALUES
-  ('lab_move_already_in', '{"operation":"lab_move_already_in","rpc":"lab_move_already_in","label":"Old IDs already moved in","description":"Returns the old IDs earlier moves brought in that are still here, as `\"<kind>:<old id in lower case, spaces for dashes and underscores>\"`. A move that is checked against these never makes a second copy. For owners and admins. A token acts as the person it belongs to. Changes nothing.","arguments":[{"name":"p_kinds","type":"text[]","required":false,"nullable":true}]}'::jsonb)
+  ('lab_move_already_in', '{"operation":"lab_move_already_in","rpc":"lab_move_already_in","label":"What is already moved in","description":"Returns `[{ key, target }]`: what a new move''s rows may already be. `key` is `<kind>:id:<old id>` for anything an earlier move saved with an old ID; `<kind>:name:<name>` for a project, sample, material or registry entry without one that an earlier move from the same `p_source` saved; and `people:email:<email>` or `people:name:<name>` for a member or a person an earlier move named. Values are in lower case with spaces for dashes and underscores. `target` is `{ kind: \"existing\", id, label }` or, for a person without an account, `{ kind: \"former-member\", label }`. A key with more than one target can''t be told apart, so the check asks. For owners and admins. A token acts as the person it belongs to. Changes nothing.","arguments":[{"name":"p_source","type":"text","required":false,"nullable":true},{"name":"p_kinds","type":"text[]","required":false,"nullable":true}]}'::jsonb)
 ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;

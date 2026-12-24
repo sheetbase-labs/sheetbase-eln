@@ -140,13 +140,24 @@ describe('moving a lab in', () => {
   it('takes checked items while it is a draft, in order', async () => {
     const owner = await asUser(OWNER)
 
-    const { rows } = await owner.query<{ id: string; status: string }>(
-      `SELECT (m).id, (m).status FROM (SELECT api.create_lab_move('LabGuru', NULL, $1) m) x`,
+    const { rows } = await owner.query<{
+      id: string
+      status: string
+      left_out_count: number
+      already_in_count: number
+    }>(
+      `SELECT (m).id, (m).status, (m).left_out_count, (m).already_in_count
+         FROM (SELECT api.create_lab_move('LabGuru', NULL, $1, 2, 1) m) x`,
       [ROOM],
     )
 
     moveId = rows[0].id
-    expect(rows[0].status).toBe('draft')
+    // Rows the check left out on purpose are kept apart from failures.
+    expect(rows[0]).toMatchObject({
+      status: 'draft',
+      left_out_count: 2,
+      already_in_count: 1,
+    })
 
     const added = await owner.query<{ r: { added: number; total: number } }>(
       `SELECT api.add_lab_move_items($1, $2::jsonb) r`,
@@ -284,14 +295,91 @@ describe('moving a lab in', () => {
     ])
   })
 
-  it('tells a re-run what is already in', async () => {
+  it('tells a re-run what is already in, by old ID, email and name', async () => {
     const owner = await asUser(OWNER)
 
-    const { rows } = await owner.query<{ r: string[] }>(
-      `SELECT api.lab_move_already_in(ARRAY['samples']) r`,
+    const { rows } = await owner.query<{
+      r: Array<{
+        key: string
+        target: { kind: string; id?: string; label: string }
+      }>
+    }>(`SELECT api.lab_move_already_in('LabGuru', NULL) r`)
+
+    const known = new Map<
+      string,
+      Array<{ kind: string; id?: string; label: string }>
+    >()
+
+    for (const { key, target } of rows[0].r)
+      known.set(key, [...(known.get(key) ?? []), target])
+
+    expect(known.get('samples:id:lg 00012')).toMatchObject([
+      { kind: 'existing', label: 'HEK293 p12 pellet' },
+    ])
+    expect(known.get('projects:id:prj 7')).toMatchObject([
+      { kind: 'existing', label: 'HEK expression' },
+    ])
+    // A member, by email and by name, however the export spelled the email.
+    expect(known.get('people:email:j.smith@uni.example')).toEqual([
+      { kind: 'existing', id: JANE, label: 'Jane Smith' },
+    ])
+    expect(known.get('people:name:move owner')).toEqual([
+      { kind: 'existing', id: OWNER, label: 'Move Owner' },
+    ])
+    // A person without an account stays a name.
+    expect(known.get('people:name:a. patel')).toEqual([
+      { kind: 'former-member', label: 'A. Patel' },
+    ])
+    // Items with an old ID are found by it, not by name.
+    expect(known.has('samples:name:hek293 p12 pellet')).toBe(false)
+
+    const samples = await owner.query<{ r: Array<{ key: string }> }>(
+      `SELECT api.lab_move_already_in('LabGuru', ARRAY['samples']) r`,
     )
 
-    expect(rows[0].r.sort()).toEqual(['samples:lg 00012', 'samples:lg 00013'])
+    expect(samples.rows[0].r.map((m) => m.key).sort()).toEqual([
+      'samples:id:lg 00012',
+      'samples:id:lg 00013',
+    ])
+  })
+
+  it('matches an item without an old ID by name, only from the same source', async () => {
+    const owner = await asUser(OWNER)
+
+    const { rows } = await owner.query<{ id: string }>(
+      `SELECT (m).id FROM (SELECT api.create_lab_move('LabGuru', NULL, $1) m) x`,
+      [ROOM],
+    )
+
+    const second = rows[0].id
+
+    await owner.query(`SELECT api.add_lab_move_items($1, $2::jsonb)`, [
+      second,
+      JSON.stringify([
+        { kind: 'projects', key: 'pr:#1', name: 'Antibody panel' },
+      ]),
+    ])
+    await owner.query(`SELECT api.start_lab_move($1)`, [second])
+    await owner.query(`SELECT api.run_lab_move_batch($1)`, [second])
+
+    const same = await owner.query<{ r: Array<{ key: string }> }>(
+      `SELECT api.lab_move_already_in('labguru', ARRAY['projects']) r`,
+    )
+
+    expect(same.rows[0].r.map((m) => m.key)).toContain(
+      'projects:name:antibody panel',
+    )
+
+    const other = await owner.query<{ r: Array<{ key: string }> }>(
+      `SELECT api.lab_move_already_in('Benchling', ARRAY['projects']) r`,
+    )
+
+    expect(other.rows[0].r.map((m) => m.key)).not.toContain(
+      'projects:name:antibody panel',
+    )
+
+    // Undo this one so the rest of the file sees only the first move.
+    await owner.query(`SELECT api.undo_lab_move($1)`, [second])
   })
 
   it('undoes by archiving, keeps what someone changed, and keeps every audit entry', async () => {
@@ -349,8 +437,8 @@ describe('moving a lab in', () => {
 
     expect(after.rows[0].n).toBeGreaterThan(before.rows[0].n)
 
-    const again = await owner.query<{ r: string[] }>(
-      `SELECT api.lab_move_already_in(ARRAY['samples']) r`,
+    const again = await owner.query<{ r: unknown[] }>(
+      `SELECT api.lab_move_already_in('LabGuru', ARRAY['samples']) r`,
     )
 
     expect(again.rows[0].r).toEqual([])

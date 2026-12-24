@@ -68,9 +68,11 @@ export function MoveInPage({ workspaceId }: { workspaceId: string }) {
     setCheckError(null)
     void (async () => {
       try {
-        const known = await labMoveAlreadyIn(client, [
-          ...new Set(draft.files.map((f) => f.kind)),
-        ])
+        const known = await labMoveAlreadyIn(
+          client,
+          draft.source.trim() || t('moveIn.title'),
+          [...new Set(draft.files.map((f) => f.kind))],
+        )
 
         if (!cancelled) setCheck(runCheck(draft, known))
       } catch (cause) {
@@ -93,6 +95,8 @@ export function MoveInPage({ workspaceId }: { workspaceId: string }) {
         source: draft.source.trim() || t('moveIn.title'),
         projectId: draft.projectId,
         storageRoomId: draft.storageRoomId,
+        leftOut: check.leftOut,
+        alreadyIn: check.alreadyIn,
       })
 
       await addLabMoveItems(client, id, check.items)

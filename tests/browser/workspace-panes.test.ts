@@ -49,6 +49,9 @@ test('splits compose a grid of real pages and survive a reload', async ({
     onlyHeader.getByRole('button', { name: /^Close .* pane$/ }),
   ).toHaveCount(0)
   await onlyHeader.getByRole('button', { name: /^More actions for/ }).click()
+  await expect(
+    page.getByRole('menuitem', { name: /^Split right/ }),
+  ).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Close pane' })).toHaveCount(
     0,
   )

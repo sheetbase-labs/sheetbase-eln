@@ -1733,9 +1733,12 @@ export function describeSampleError<Cause>(error: Cause): string {
         return t('library.samples.errors.aLocationIsRequiredFor')
       case 'SB009':
         return t('library.samples.errors.thatRecordIsNotA')
+      // The data proxy sends some codes as categories (src/lib/errors.ts).
       case 'SB004':
+      case 'invalid_transition':
         return t('library.samples.errors.thisOperationIsNotAllowed')
       case 'SB001':
+      case 'stale_version':
         return t('library.samples.errors.thisSampleWasEditedBy')
       case 'SB093': {
         const failed = releaseFailedChecks(error)
@@ -1749,6 +1752,7 @@ export function describeSampleError<Cause>(error: Cause): string {
       }
 
       case '42501':
+      case 'permission_denied':
         return t('library.samples.errors.youDoNotHaveAccess')
       default:
         return error.message

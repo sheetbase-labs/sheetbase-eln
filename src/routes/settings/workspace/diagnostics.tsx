@@ -1,4 +1,5 @@
 import { t } from '#/copy'
+import type { CopyKey } from '#/copy'
 import { useState } from 'react'
 import { WorkspaceAdminRefusal } from './-admin-refusal'
 import { Link, createFileRoute } from '@tanstack/react-router'
@@ -473,6 +474,21 @@ function DeploymentDetails({
   )
 }
 
+const WORKER_DETAIL = {
+  child: 'settings.diagnostics.workerOwnProcess',
+  inline: 'settings.diagnostics.workerInServer',
+  external: 'settings.diagnostics.workerElsewhere',
+  'on-demand': 'settings.diagnostics.workerOnDemand',
+} satisfies Record<DiagnosticsResult['worker']['mode'], CopyKey>
+
+function workerStatusLabel(worker: DiagnosticsResult['worker']): string {
+  if (worker.unavailable) return 'Not installed'
+
+  if (worker.running) return 'Running'
+
+  return worker.mode === 'on-demand' ? 'Waiting for work' : 'Not running'
+}
+
 function buildChecks(
   d: DiagnosticsResult,
   runHealth: RunHealthResult | undefined,
@@ -542,19 +558,16 @@ function buildChecks(
     {
       key: 'worker',
       name: t('settings.diagnostics.backgroundWorker'),
-      status: d.worker.unavailable
-        ? 'Not installed'
-        : d.worker.running
-          ? 'Running'
-          : 'Not running',
-      tone: d.worker.running ? 'ok' : 'bad',
+      status: workerStatusLabel(d.worker),
+      // A worker that only runs when needed is stopped most of the time.
+      tone:
+        d.worker.running ||
+        (d.worker.mode === 'on-demand' && !d.worker.unavailable)
+          ? 'ok'
+          : 'bad',
       detail: d.worker.unavailable
         ? t('settings.diagnostics.workerNotInstalled')
-        : d.worker.mode === 'child'
-          ? t('settings.diagnostics.workerOwnProcess')
-          : d.worker.mode === 'inline'
-            ? t('settings.diagnostics.workerInServer')
-            : t('settings.diagnostics.workerElsewhere'),
+        : t(WORKER_DETAIL[d.worker.mode]),
       lastRunAt: d.worker.lastSeenAt,
       lastRunKind: 'checked',
     },

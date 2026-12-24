@@ -8857,7 +8857,7 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     rpc: 'replace_record_model_version_definition',
     label: 'Change a draft version of a record type',
     description:
-      'Replaces what a draft version holds (its fields, sections and layout) with `p_definition`. Returns the version.',
+      'Replaces what a draft version holds (its fields, sections and layout) with `p_definition`. A number or text field can be calculated: put `formula` in its `validation`, such as `{ "formula": "=[cells]/[wells]" }`, reading other fields by key in square brackets; the app works the value out, the field is read-only and a signed record keeps its value. Returns the version.',
     arguments: [
       {
         name: 'p_version_id',

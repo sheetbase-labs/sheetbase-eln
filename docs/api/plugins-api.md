@@ -48,6 +48,9 @@ Record actions, block actions and slash commands run the plugin's function with
 `{ "query": "..." }` for a slash command, and answer like a row action
 (`notice`, `view`, `download`). Only a slash command may also answer `insert`, up
 to 20,000 characters, which Sheetbase puts into the page where the `/` was. A
+place is not told who the person is: it gets the record, the block or the query
+and nothing about the person using it, so a slash command cannot write their name
+into the page. Text it inserts is the same for everyone who types the command. A
 record action also runs from outside the app as `POST /api/plugins/<key>/<id>`
 with `{ "record_id": "..." }` (read-only; the plugin sees the record as the
 person calling may see it), as an assistant or MCP tool, and as a pipeline plugin

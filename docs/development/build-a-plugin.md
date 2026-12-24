@@ -465,6 +465,16 @@ URLs it needs (only the hosts it declared), Sheetbase fetches them, and `parse`
 turns the answers into rows. What a person types for a connector's settings is
 used for that pull only and is not stored.
 
+**Instrument parsers** (and importers) answer a list of rows: each row is an
+object whose keys are the column names. Values can be text, numbers, `true`/`false`
+or `null`, as JSON; return numbers as numbers (`{"well": "A1", "value": 0.512}`)
+and let the column mapping and checks do the rest. The function gets the file's
+text and its name, and raises `PluginError("…")` to refuse a file with words the
+person will read. An example for a parser or importer gives the file inline
+(`"input": {"filename": "run.csv", "content": "well,value\nA1,0.5"}`) or from your
+folder (`"input": {"file": "tests/run.csv"}`; `tests/` is never packed);
+`plugin-dev-loop.md` in the kit lists the input of every kind.
+
 **Exporters** appear in a dataset's menu as "Download as FASTA (.fasta)" and are
 also available at `GET /api/export/dataset/{id}?format=plugin.<key>.<id>`.
 Every download is recorded like a built-in export.

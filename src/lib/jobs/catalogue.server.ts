@@ -1,5 +1,6 @@
 import { catalogued } from './define'
 import type { CataloguedJob } from './define'
+import { pluginReindexJob } from '#/lib/extensions/reindex-job.server'
 import { lakeRefreshJob } from '#/lib/lake/lake-scheduler.server'
 import { reagentExpiryJob } from '#/lib/reagent-expiry.server'
 
@@ -10,6 +11,7 @@ import { reagentExpiryJob } from '#/lib/reagent-expiry.server'
 const libraryJobs: readonly CataloguedJob[] = [
   catalogued(reagentExpiryJob),
   catalogued(lakeRefreshJob),
+  catalogued(pluginReindexJob),
 ]
 
 const featureModules = import.meta.glob<{

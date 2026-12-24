@@ -130,7 +130,7 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
   const [filing, setFiling] = useState(false)
 
   const latestVersionId = latestVersion(versions.data)
-  const projectTitle = useDatasetProjectTitle(dataset.projectId)
+  const project = useDatasetProjectTitle(dataset.projectId)
 
   const { userLabel } = useUserNames(
     dataset.createdByUserId ? [dataset.createdByUserId] : [],
@@ -159,7 +159,10 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
     <RecordPage
       recordId={null}
 
-      trail={datasetTrail(dataset, projectTitle)}
+      // Shown whole or not at all: a trail drawn first with a stand-in
+      // project name moves every link after it when the name arrives, and a
+      // click on one of them lands on the wrong place or is lost.
+      trail={project.ready ? datasetTrail(dataset, project.title) : []}
       title={dataset.name}
       identifier={dataset.id}
       status={datasetValidation(dataset)}
@@ -247,7 +250,7 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
   )
 }
 
-function useDatasetProjectTitle(projectId: string | null): string | null {
+function useDatasetProjectTitle(projectId: string | null) {
   const project = useQuery({
     queryKey: ['ui-port', 'dataset-project', projectId ?? ''],
     queryFn: () =>
@@ -255,7 +258,10 @@ function useDatasetProjectTitle(projectId: string | null): string | null {
     enabled: Boolean(projectId),
   })
 
-  return project.data?.title ?? null
+  return {
+    title: project.data?.title ?? null,
+    ready: !projectId || !project.isPending,
+  }
 }
 
 function latestVersion(versions: DatasetVersion[] | undefined): string | null {
@@ -615,9 +621,16 @@ function DatasetUnavailable({
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        trail={[
-          { label: t('data.datasetPage.datasets'), link: { to: '/datasets' } },
-        ]}
+        trail={
+          summaries.isLoading
+            ? []
+            : [
+                {
+                  label: t('data.datasetPage.datasets'),
+                  link: { to: '/datasets' },
+                },
+              ]
+        }
         title={
           summaries.isLoading
             ? t('data.datasetPage.loadingDataset')

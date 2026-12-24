@@ -95,6 +95,37 @@ test('CORE-23 samples are linked to an experiment from its Samples tab', async (
   await expect(page.getByText('Sample linked')).toBeVisible()
 })
 
+test('CORE-24b a dataset page shows its trail whole, so a click on it never lands on a link that moves', async ({
+  page,
+}) => {
+  // The project's name is read apart from the dataset and arrives late. The
+  // trail used to be drawn first with a stand-in name and again when the name
+  // came, moving every link after it under the pointer.
+  await page.route('**/api/db-batch', async (route) => {
+    if ((route.request().postData() ?? '').includes('projects'))
+      await new Promise((resolve) => setTimeout(resolve, 3_000))
+    await route.continue().catch(() => undefined)
+  })
+  await open(page, `/datasets/00000000-0000-4000-8000-000000000381`)
+
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' })
+  const link = trail.getByRole('link', { name: 'EXP-0142' })
+
+  await expect(link).toBeVisible({ timeout: 20_000 })
+
+  const first = await trail.innerText()
+  const box = await link.boundingBox()
+
+  await page.waitForTimeout(4_000)
+  expect(await trail.innerText()).toBe(first)
+  expect(await link.boundingBox()).toEqual(box)
+
+  await link.click()
+  await expect(page).toHaveURL(
+    /\/experiments\/00000000-0000-4000-8000-000000000351/,
+  )
+})
+
 test('CORE-24 a dataset names the experiment that used it, and the link opens it', async ({
   page,
 }) => {

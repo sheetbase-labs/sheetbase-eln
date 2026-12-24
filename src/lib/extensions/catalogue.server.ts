@@ -11,7 +11,7 @@ import { listExtensions } from './client'
 import { describeRunnerAdds } from './runner-points'
 import type { ExtensionAdds } from './runner-points'
 import { checkPluginSignature } from './signing'
-import type { PluginTrust } from './signing'
+import type { PluginTrust, TrustedSigner } from './signing'
 import { trustedSigners } from './trusted-signers.server'
 import type { PluginPackage } from './package'
 
@@ -94,9 +94,9 @@ export async function listCatalogue(
   client: DataClient,
   plugins?: string,
   examples: string = examplesDirectory(),
+  signers: readonly TrustedSigner[] = trustedSigners(),
 ): Promise<CatalogueEntry[]> {
   const installs = await listExtensions(client)
-  const signers = trustedSigners()
   const folders = await folderList(plugins ?? pluginsDirectory(), examples)
 
   const entries = await Promise.all(

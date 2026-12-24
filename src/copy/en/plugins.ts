@@ -363,6 +363,36 @@ export const plugins = {
     enabled: '{name} switched on',
     disabled: '{name} switched off',
     couldNotChange: 'That could not be changed.',
+    signers: {
+      button: 'Signers',
+      title: 'Who you trust to sign plugins',
+      intro:
+        'A plugin signed by one of these shows who made it and is refused if its files changed. Add your own signer or a supplier’s.',
+      none: 'No signers yet.',
+      lab: 'Added by your lab',
+      app: 'Comes with Sheetbase',
+      remove: 'Remove',
+      removeTitle: 'Stop trusting {name}?',
+      removeBody:
+        'Plugins they signed stay on. They show as signed by a key you no longer trust until you trust it again.',
+      removeConfirm: 'Stop trusting',
+      removed: 'Signer removed.',
+      removeFailed: 'The signer couldn’t be removed.',
+      addTitle: 'Trust another signer',
+      name: 'Name',
+      publicKey: 'Public key',
+      publicKeyHint:
+        'The 44-character key the signer gives you (base64). Never a private key.',
+      add: 'Trust this signer',
+      added: 'Signer added.',
+      addFailed:
+        'The signer couldn’t be added. Check the key is the 44-character public key and isn’t already trusted.',
+      close: 'Close',
+      signedBy: 'Signed by {signer}',
+      keyNotTrusted: 'Signed by a key you no longer trust',
+      changed: 'Changed since it was signed',
+      invalid: 'Its signature can’t be read',
+    },
     catalogue: {
       failed: 'The catalogue couldn’t be read.',
       adds: 'Adds {count}',

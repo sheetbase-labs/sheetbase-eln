@@ -36,6 +36,12 @@ import { PluginRemoteKeyDialog } from '#/components/settings/plugin-remote-key-d
 import type { RemoteKey } from '#/components/settings/plugin-remote-key-dialog'
 import { PluginSetupDialog } from '#/components/settings/plugin-setup-dialog'
 import type { PluginSetupTarget } from '#/components/settings/plugin-setup-dialog'
+import { PluginSignersDialog } from '#/components/settings/plugin-signers-dialog'
+import {
+  loadPluginTrust,
+  pluginTrustQueryKey,
+} from '#/lib/extensions/trust-client'
+import type { InstalledTrustView } from '#/lib/extensions/trust-client'
 import { PluginCatalogue } from '#/components/settings/plugin-catalogue'
 import { pluginCatalogueQueryKey } from '#/lib/extensions/catalogue-client'
 import type { CatalogueEntryView } from '#/lib/extensions/catalogue-client'
@@ -296,6 +302,7 @@ function Plugins() {
     context.workspace?.role === 'owner' || context.workspace?.role === 'admin'
 
   const [installOpen, setInstallOpen] = useState(false)
+  const [signersOpen, setSignersOpen] = useState(false)
   const [devLinkOpen, setDevLinkOpen] = useState(false)
   const [removing, setRemoving] = useState<ExtensionWire | null>(null)
   const [settingsFor, setSettingsFor] = useState<ExtensionWire | null>(null)
@@ -317,10 +324,12 @@ function Plugins() {
     enabled: Boolean(workspaceId) && canManage,
   })
 
-  const { runtime, connectionsOf, runtimeOf } = usePluginConfiguration({
-    workspaceId,
-    canManage,
-  })
+  const { runtime, connectionsOf, runtimeOf, trustOf } = usePluginConfiguration(
+    {
+      workspaceId,
+      canManage,
+    },
+  )
 
   const { toggle, togglePoint, remove, refresh } = usePluginActions({
     workspaceId,
@@ -338,6 +347,7 @@ function Plugins() {
       pluginColumns({
         runtimeOf,
         connectionsOf,
+        trustOf,
         busy,
         setupOf,
         onSetup: setSetupFor,
@@ -351,6 +361,7 @@ function Plugins() {
     [
       runtimeOf,
       connectionsOf,
+      trustOf,
       busy,
       setupOf,
       setSetupFor,
@@ -406,6 +417,13 @@ function Plugins() {
                 {t('plugins.admin.kit')}
               </Button>
             </Tooltip>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setSignersOpen(true)}
+            >
+              {t('plugins.admin.signers.button')}
+            </Button>
             <Button type="button" onClick={() => setInstallOpen(true)}>
               {t('plugins.admin.add')}
             </Button>
@@ -430,6 +448,8 @@ function Plugins() {
       ) : null}
 
       <PluginDevLinkDialog open={devLinkOpen} onOpenChange={setDevLinkOpen} />
+
+      <PluginSignersDialog open={signersOpen} onOpenChange={setSignersOpen} />
 
       <PluginLogsDialog target={logsFor} onClose={() => setLogsFor(null)} />
 
@@ -467,9 +487,22 @@ function Plugins() {
   )
 }
 
+function trustLabel(trust: InstalledTrustView): string {
+  if (trust.state === 'verified')
+    return t('plugins.admin.signers.signedBy', { signer: trust.signer })
+
+  if (trust.state === 'key-not-trusted')
+    return t('plugins.admin.signers.keyNotTrusted')
+
+  if (trust.state === 'changed') return t('plugins.admin.signers.changed')
+
+  return t('plugins.admin.signers.invalid')
+}
+
 function pluginColumns({
   runtimeOf,
   connectionsOf,
+  trustOf,
   setupOf,
   onSetup,
   busy,
@@ -482,6 +515,7 @@ function pluginColumns({
 }: {
   runtimeOf: (install: ExtensionWire) => PluginRuntimeInfo | undefined
   connectionsOf: (install: ExtensionWire) => ConnectionWire[]
+  trustOf: (install: ExtensionWire) => InstalledTrustView | undefined
   setupOf: (install: ExtensionWire) => PluginSetupInfo | undefined
   onSetup: (setup: PluginSetupInfo) => void
   busy: boolean
@@ -505,9 +539,11 @@ function pluginColumns({
         const install = row.original
         const { description, author } = install.manifest
 
+        const trust = trustOf(install)
+
         return (
           <span
-            className="flex max-w-[28rem] items-baseline gap-2"
+            className="flex max-w-[28rem] flex-wrap items-baseline gap-x-2"
             title={description || undefined}
           >
             <span className="truncate font-medium text-fg">{install.name}</span>
@@ -515,6 +551,11 @@ function pluginColumns({
               {install.version}
               {author ? ` · ${t('plugins.admin.by', { author })}` : ''}
             </span>
+            {trust && trust.state !== 'unsigned' ? (
+              <Status tone={trust.state === 'verified' ? 'ok' : 'warn'}>
+                {trustLabel(trust)}
+              </Status>
+            ) : null}
           </span>
         )
       },
@@ -954,6 +995,7 @@ function InstallDialog({
       await queryClient.invalidateQueries({
         queryKey: pluginCatalogueQueryKey,
       })
+      await queryClient.invalidateQueries({ queryKey: pluginTrustQueryKey })
       await queryClient.invalidateQueries({ queryKey: pluginSetupQueryKey })
       onInstalled(
         plugin.existing
@@ -1088,6 +1130,13 @@ function usePluginConfiguration({
     enabled: Boolean(workspaceId) && canManage,
   })
 
+  const trust = useQuery({
+    queryKey: [...pluginTrustQueryKey, workspaceId],
+    queryFn: loadPluginTrust,
+    enabled: Boolean(workspaceId),
+  })
+
+  const trustList = trust.data?.installed
   const connectionList = connections.data
   const runtimeList = runtime.data
 
@@ -1103,7 +1152,13 @@ function usePluginConfiguration({
     [runtimeList],
   )
 
-  return { runtime, connectionsOf, runtimeOf }
+  const trustOf = useCallback(
+    (install: ExtensionWire): InstalledTrustView | undefined =>
+      trustList?.find((entry) => entry.key === install.key)?.trust,
+    [trustList],
+  )
+
+  return { runtime, connectionsOf, runtimeOf, trustOf }
 }
 
 function PluginContributions({ adds }: Pick<PluginCheckResult, 'adds'>) {

@@ -231,8 +231,10 @@ signature that is wrong, from a key the install doesn't trust, or made for
 different files is `400` with `{ "error": { "code": "signature_refused",
 "message", "problems" } }`, and nothing is stored.
 
-`/api/plugins/catalogue` (same people and tokens as install: `admin:read` to
-list, `admin:write` to check or add). `GET` answers `{ "plugins": [...] }`, one
+`/api/plugins/catalogue` (`GET`: anyone who can see plugins, a session or a
+personal token with `lab:read`; `POST` to check or add: owners and admins, as
+install, `admin:write`). `GET /api/plugins/trust` says who signed what (see
+`plugin-trust-api.md`). `GET` answers `{ "plugins": [...] }`, one
 entry per plugin the install can add: those that come with Sheetbase and the
 examples in the repository. Each has `entry` (such as `plugins/chemistry`),
 `source` (`included` or `example`), `id`, `name`, `version`, `description`,

@@ -644,10 +644,12 @@ A plugin can carry a signature, so an administrator sees who made it and that
 no file changed since. Unsigned plugins work as always and are marked "Not
 signed" in the install review. A lab's own plugin needs no signature.
 
-- `node scripts/plugin-signing.mjs keygen <name>` makes a key pair. The public
-  entry it prints goes in `plugins/trusted-keys.json` (or the
-  `SHEETBASE_PLUGIN_TRUSTED_KEYS` setting, the same JSON), which lists the
-  signers an install trusts. The private key (`<name>.private.pem`) stays
+- `node scripts/plugin-signing.mjs keygen <name>` makes a key pair. An
+  administrator trusts the public half in Settings → Plugins → Signers (name and
+  the 44-character key), which is recorded in the audit trail; removing it marks
+  the plugins it signed as signed by a key no longer trusted and leaves them on.
+  Keys can also ship with the install in `plugins/trusted-keys.json` or the
+  `SHEETBASE_PLUGIN_TRUSTED_KEYS` setting (the same JSON). The private key (`<name>.private.pem`) stays
   outside the repository.
 - `node scripts/plugin-signing.mjs sign <folder> <private.pem>` writes
   `<folder>/plugin.sig`. Sign last: any later change to any file, or a file

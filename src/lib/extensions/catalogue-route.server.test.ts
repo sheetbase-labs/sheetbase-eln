@@ -37,7 +37,11 @@ function client(allowed: boolean) {
     if (url.includes('/rpc/require_capability') && !allowed)
       return Response.json({ message: 'no' }, { status: 403 })
 
-    return Response.json(url.includes('/rpc/') ? null : [])
+    return Response.json(
+      url.includes('/rpc/') && !url.includes('list_plugin_trusted_keys')
+        ? null
+        : [],
+    )
   })
 }
 
@@ -116,10 +120,19 @@ describe('the plugin catalogue', () => {
     ).toBe('example')
   })
 
-  it('refuses someone who cannot manage plugins', async () => {
+  it('lets anyone who can see plugins read it, and refuses adding for someone who cannot manage them', async () => {
     expect((await handlePluginCatalogue(call(''), deps(false))).status).toBe(
-      403,
+      200,
     )
+
+    expect(
+      (
+        await handlePluginCatalogue(
+          call('?entry=examples/cell-count&mode=check', 'POST'),
+          deps(false),
+        )
+      ).status,
+    ).toBe(403)
   })
 
   it('shows one plugin before install, with what it adds and its signer state', async () => {

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { defineInstantEntity } from '#/lib/instant'
+import type { NotebookRecord } from '#/lib/notebook-data'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
 import { recordModelDetailQueryKeys } from './models-data'
@@ -26,6 +27,15 @@ export const recordEntity = defineInstantEntity<RecordModelRecord>({
       ['ui-port', 'record-models', 'records'],
     ],
   },
+})
+
+// The record as the shared record page's shell fetches it (title, state
+// line, ⋯ menu), a different shape from the details above. Live changes
+// already refresh its query (notebookQueryKeys.record) in live-events.ts.
+export const shellRecordEntity = defineInstantEntity<NotebookRecord>({
+  name: 'shell-record',
+  getKey: (row) => row.id,
+  version: (row) => row.metadataVersion,
 })
 
 type JsonObject = NonNullable<RecordModelRecord['custom_fields']>

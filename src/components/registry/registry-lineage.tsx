@@ -396,12 +396,17 @@ export function RegistryRetireDialog({
   metadataVersion,
   open,
   onOpenChange,
+  onConfirm,
 }: {
   recordId: string
   identifier: string
   metadataVersion: number
   open: boolean
   onOpenChange: (open: boolean) => void
+
+  // Retire some other way (the record page saves it at once); without it the
+  // dialog saves and waits for the server.
+  onConfirm?: () => void
 }) {
   const change = useRetireEntry({
     recordId,
@@ -426,7 +431,7 @@ export function RegistryRetireDialog({
           <Button
             variant="primary"
             disabled={change.isPending}
-            onClick={() => change.mutate()}
+            onClick={() => (onConfirm ? onConfirm() : change.mutate())}
           >
             {t('registry.entry.retireConfirm')}
           </Button>

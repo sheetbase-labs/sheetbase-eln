@@ -413,6 +413,7 @@ export const plugins = {
       failed: 'The catalogue couldn’t be read.',
       adds: 'Adds {count}',
       noPermissions: 'Asks for no access',
+      permissionsOne: 'Asks for 1 kind of access',
       permissions: 'Asks for {count} kinds of access',
       signedBy: 'Signed by {signer}',
       unsigned: 'Not signed',

@@ -257,7 +257,7 @@ function ProjectOverview() {
                             },
                           )
                         })
-                        .catch((error: unknown) =>
+                        .catch((error: Error) =>
                           toast.error(
                             error instanceof Error
                               ? error.message

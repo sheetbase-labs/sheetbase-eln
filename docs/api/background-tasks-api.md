@@ -13,15 +13,19 @@ each one. A record someone else changed after the caller picked it is refused
 with a reason and the rest carry on. Tasks are private to the person who
 started them; a token acts as the person it belongs to.
 
-| Operation                   | Scope       | Does                                                        |
-| --------------------------- | ----------- | ----------------------------------------------------------- |
-| `start_background_task`     | `lab:write` | Queues a change for up to 50,000 records.                   |
-| `run_background_task_batch` | `lab:write` | Does the next records now (the worker does this by itself). |
-| `stop_background_task`      | `lab:write` | Stops after the batch it is on.                             |
-| `undo_background_task`      | `lab:write` | Puts back what a finished or stopped task changed.          |
-| `retry_background_task`     | `lab:write` | Tries again the records someone else had changed first.     |
-| `get_background_task`       | `lab:read`  | The task, its counts and up to 500 failed records.          |
-| `list_background_tasks`     | `lab:read`  | Your running tasks and those of the last two days.          |
+| Operation                   | Scope       | Does                                                         |
+| --------------------------- | ----------- | ------------------------------------------------------------ |
+| `start_background_task`     | `lab:write` | Queues a change for up to 50,000 records.                    |
+| `run_background_task_batch` | `lab:write` | Does the next records now (the worker does this by itself).  |
+| `stop_background_task`      | `lab:write` | Stops after the batch it is on.                              |
+| `undo_background_task`      | `lab:write` | Puts back what a finished or stopped task changed.           |
+| `retry_background_task`     | `lab:write` | Tries again the records someone else had changed first.      |
+| `get_background_task`       | `lab:read`  | The task, its counts and up to 500 failed records.           |
+| `list_background_tasks`     | `lab:read`  | Your running tasks and those of the last two days.           |
+| `start_background_export`   | `lab:write` | Queues a project's `.eln` archive, however many experiments. |
+| `report_background_export`  | `lab:write` | The worker says how many experiments it has read.            |
+| `finish_background_export`  | `lab:write` | The worker stores the finished file, or why it failed.       |
+| `background_export_file`    | `lab:read`  | Where a finished export's file is kept.                      |
 
 `background_tasks` and `background_task_items` are not tables a token reads
 directly; use `get_background_task` and `list_background_tasks`.
@@ -128,3 +132,50 @@ Scope: `lab:read`. Returns `json`.
 | Parameter | Type | Required | Notes                                 |
 | --------- | ---- | -------- | ------------------------------------- |
 | `p_limit` | int  | no       | Most tasks, 1 to 100. Defaults to 20. |
+
+### `start_background_export`
+
+Export a project in the background
+
+Queues an `.eln` archive of every live experiment in a project, however many, and returns `{ id, total, state }` at once. The background worker reads them one at a time as the person who asked, so only what they can see is exported, and keeps the file. `get_background_task` then reports `result.ready`, and the file downloads from `GET /api/background-tasks/{id}/file` (signed in as the person who started it). The project download route still refuses above 200 experiments. Sends `background_task.started`.
+
+Scope: `lab:write`. Returns `json`.
+
+| Parameter      | Type | Required | Notes                  |
+| -------------- | ---- | -------- | ---------------------- |
+| `p_project_id` | uuid | yes      | The project to export. |
+
+### `report_background_export`
+
+Used by the background worker while it builds an export. Records how many experiments are read and returns `{ state, done, total }`, so a stop shows up between experiments.
+
+Scope: `lab:write`. Returns `json`.
+
+| Parameter   | Type | Required | Notes                    |
+| ----------- | ---- | -------- | ------------------------ |
+| `p_task_id` | uuid | yes      | The export.              |
+| `p_done`    | int  | yes      | Experiments read so far. |
+
+### `finish_background_export`
+
+Used by the background worker to end an export with the stored file (`p_key`, `p_name`, `p_bytes`), with an error (`p_error`), or, after a stop, with neither. Sends `background_task.finished`.
+
+Scope: `lab:write`. Returns `json`.
+
+| Parameter   | Type | Required | Notes                            |
+| ----------- | ---- | -------- | -------------------------------- |
+| `p_task_id` | uuid | yes      | The export.                      |
+| `p_key`     | text | no       | Where the file is kept.          |
+| `p_name`    | text | no       | The file name without extension. |
+| `p_bytes`   | int  | no       | The file size in bytes.          |
+| `p_error`   | text | no       | Why it failed.                   |
+
+### `background_export_file`
+
+Returns `{ key, name, bytes }` for a finished export. The download route uses it; people download from the bell.
+
+Scope: `lab:read`. Returns `json`.
+
+| Parameter   | Type | Required | Notes       |
+| ----------- | ---- | -------- | ----------- |
+| `p_task_id` | uuid | yes      | The export. |

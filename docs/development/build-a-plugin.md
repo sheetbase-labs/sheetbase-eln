@@ -548,7 +548,10 @@ of the fields that changed and, for an upload, the file's name, type, size and
 project_id}`. `kind` is the key of the record type (such as `experiment`; `kinds`
 filters on it), `identifier` is its ID as people see it, `properties` holds the
 built-in fields and `custom_fields` the fields a lab added to that type, each under
-its own key. `id` is `null` on a first save. Only things stored as records run these
+its own key. A field's key is its label in lower case with every run of other
+characters turned into `_` ("Protocol note" is `protocol_note`; a second field
+with the same label gets `_2`), so a hook reads it as
+`record["custom_fields"].get("protocol_note")`. `id` is `null` on a first save. Only things stored as records run these
 hooks: a physical sample or a storage place is not one. To check where a sample goes,
 use a `storage-rules` item; to react to a release, an `event-hooks` item for
 `sample.released`.

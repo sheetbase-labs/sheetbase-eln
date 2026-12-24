@@ -144,6 +144,11 @@ export const INDEX = [
     'src/components/ui/object-link.tsx',
   ],
   [
+    'A ring turning around a control while something runs behind it',
+    'ProgressRing',
+    'src/components/ui/progress-ring.tsx',
+  ],
+  [
     'A floating box anchored to a control',
     'Popover',
     'src/components/ui/popover.tsx',

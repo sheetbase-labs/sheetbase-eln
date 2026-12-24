@@ -11,6 +11,7 @@ search:
     - models
     - data-check
     - record-formulas
+    - background-tasks
 ---
 
 # Records
@@ -32,10 +33,17 @@ another store.
 - The record board is a view of records by workflow status, not a new record
   collection.
 - Archiving a record is reversible; deleting one is not a normal operation.
+- Bulk actions on more than 50 records run as a background task on the worker:
+  as the person who started it, one record at a time through the same function
+  as a single change (so each keeps its own audit entry), in short batches so
+  others' saves don't wait. A task can be stopped, undone or retried; a record
+  changed since is refused, never overwritten.
 
 ## Where the code is
 
 - `src/features/records/` — assistant record cards and reads.
+- `src/features/background-tasks/`, `src/lib/background-tasks/` — bulk actions
+  in the background; API reference `docs/api/background-tasks-api.md`.
 - `src/features/record-board/`, `record-results/`, `record-workflows/`.
 - `src/features/schema/` and `models/` — record types, fields and rules.
 - `src/lib/model-fields*`, `src/lib/record-workflows*` — validation and status.

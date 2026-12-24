@@ -72,6 +72,11 @@ test.describe('Map columns on a phone', () => {
     page,
   }) => {
     await signIn(page)
+    // A slow connection: the dataset list arrives after the person has chosen.
+    await page.route(/\/datasets(\?|\/|$)/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2_500))
+      await route.continue()
+    })
     await page.goto('/import')
     await waitForHydration(page)
     await page

@@ -315,6 +315,7 @@ function useUploadTarget({
     datasetId,
     schemaVersionId,
     newName,
+    loading: datasets.isLoading || schemas.isLoading,
   })
 
   const latestCalibration = instrumentId
@@ -802,7 +803,7 @@ function UploadTargetFields({
           </Banner>
         ) : null}
         <RadioGroup
-          value={effectiveMode}
+          value={effectiveMode ?? ''}
           onValueChange={(next) => {
             if (next === 'file' || next === 'new' || next === 'append')
               setMode(next)
@@ -859,7 +860,8 @@ function UploadDatasetFields({
 
   return (
     <>
-      {effectiveMode === 'file' ? null : effectiveMode === 'append' ? (
+      {effectiveMode === 'file' ||
+      effectiveMode === null ? null : effectiveMode === 'append' ? (
         <Field label={t('data.importFlow.dataset')} className="max-w-[420px]">
           <PickerSelect
             noun="dataset"

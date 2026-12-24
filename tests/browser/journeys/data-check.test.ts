@@ -291,6 +291,14 @@ test('a typed species gets a shared list and a choice field beside it, filled in
     picked: [null, null],
   })
   await expect(page.getByRole('row').filter({ hasText: label })).toBeVisible()
+
+  // The records were only there for this test; keep them out of the lists.
+  await withAdminDb((db) =>
+    db.query(
+      `delete from api.records where workspace_id = $1 and identifier like $2`,
+      [WORKSPACE, `DC-${stamp}-%`],
+    ),
+  )
 })
 
 test('a dataset column is fixed in a draft of its schema and the published one stays', async ({

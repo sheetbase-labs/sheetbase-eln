@@ -6,14 +6,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { useInstantRows } from '#/lib/instant'
 import type { RequestRow } from '#/lib/requests'
 
-const decideRequest = vi.hoisted(() => vi.fn())
+import { requestEntity, useDecideRequest } from './request-instant'
 
-vi.mock('#/lib/requests', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#/lib/requests')>()),
-  decideRequest,
-}))
-
-const { requestEntity, useDecideRequest } = await import('./request-instant')
+const decideRequest = vi.fn()
 
 const row: RequestRow = {
   id: 'r-1',
@@ -43,7 +38,7 @@ function setup(onFailed = vi.fn()) {
   const view = renderHook(
     () => ({
       shown: useInstantRows(requestEntity, rows),
-      decide: useDecideRequest({ onFailed }),
+      decide: useDecideRequest({ onFailed, decide: decideRequest }),
     }),
     { wrapper },
   )

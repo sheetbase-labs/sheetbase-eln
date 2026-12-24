@@ -143,6 +143,25 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
     restore: setDraft,
     message: t('projects.projectSettings.saved'),
     save: async (next) => {
+      // The header and list show the new name at once; a refusal puts them back.
+      const summaryKey = [...PROJECTS_KEY, 'summary']
+      const before = queryClient.getQueryData<ProjectSummary[]>(summaryKey)
+
+      queryClient.setQueryData<ProjectSummary[]>(summaryKey, (rows) =>
+        rows?.map((row) =>
+          row.id === project.id
+            ? {
+                ...row,
+                title: next.name,
+                modality: next.modality || null,
+                stage: next.stage || null,
+                agreementReference: next.agreement || null,
+                startedOn: next.startedOn || null,
+              }
+            : row,
+        ),
+      )
+
       await updateProjectDetails(project, {
         title: next.name,
         clientId: next.clientId || null,
@@ -152,6 +171,9 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
         defaultReviewerUserId: next.reviewer || null,
         agreementReference: next.agreement || null,
         startedOn: next.startedOn || null,
+      }).catch((error: Error) => {
+        queryClient.setQueryData(summaryKey, before)
+        throw error
       })
       await queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
     },

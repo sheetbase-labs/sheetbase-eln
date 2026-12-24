@@ -98,7 +98,7 @@ export function useStudyTaskSaves(handlers?: {
 
   const setStatus = useInstantSave(studyTaskEntity, {
     ...shared<StudyTaskStatusChange>('status'),
-    onSaved: (_result: unknown, input: StudyTaskStatusChange) =>
+    onSaved: (_result: StudyTaskWire | null, input: StudyTaskStatusChange) =>
       handlers?.onSaved?.('status', input),
     apply: (draft, input: StudyTaskStatusChange) => {
       draft.status = input.status
@@ -114,7 +114,7 @@ export function useStudyTaskSaves(handlers?: {
 
   const rename = useInstantSave(studyTaskEntity, {
     ...shared<StudyTaskRename>('rename'),
-    onSaved: (_result: unknown, input: StudyTaskRename) =>
+    onSaved: (_result: StudyTaskWire | null, input: StudyTaskRename) =>
       handlers?.onSaved?.('rename', input),
     apply: (draft, input: StudyTaskRename) => {
       draft.title = input.title
@@ -130,7 +130,7 @@ export function useStudyTaskSaves(handlers?: {
 
   const moveDue = useInstantSave(studyTaskEntity, {
     ...shared<StudyTaskDueChange>('moveDue'),
-    onSaved: (_result: unknown, input: StudyTaskDueChange) =>
+    onSaved: (_result: StudyTaskWire | null, input: StudyTaskDueChange) =>
       handlers?.onSaved?.('moveDue', input),
     apply: (draft, input: StudyTaskDueChange) => {
       draft.dueAt = input.dueAt
@@ -148,7 +148,7 @@ export function useStudyTaskSaves(handlers?: {
 
   const setVisible = useInstantSave(studyTaskEntity, {
     ...shared<StudyTaskVisibleChange>('visible'),
-    onSaved: (_result: unknown, input: StudyTaskVisibleChange) =>
+    onSaved: (_result: StudyTaskWire | null, input: StudyTaskVisibleChange) =>
       handlers?.onSaved?.('visible', input),
     apply: (draft, input: StudyTaskVisibleChange) => {
       draft.clientVisible = input.clientVisible

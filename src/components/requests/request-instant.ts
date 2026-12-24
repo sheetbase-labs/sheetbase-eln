@@ -31,6 +31,8 @@ export interface RequestDecisionInput {
 }
 
 export function useDecideRequest(handlers: {
+  /** The server call; the tests give their own. */
+  decide?: typeof decideRequest
   onFailed?: (error: Error, input: RequestDecisionInput) => void
   onSaved?: (input: RequestDecisionInput) => void
 }) {
@@ -45,7 +47,7 @@ export function useDecideRequest(handlers: {
       draft.decided_at = new Date().toISOString()
     },
     save: async (input, confirmed): Promise<RequestRow> => {
-      await decideRequest(notebookDataClient, {
+      await (handlers.decide ?? decideRequest)(notebookDataClient, {
         recordId: input.id,
         decision: input.decision,
         note: input.note,

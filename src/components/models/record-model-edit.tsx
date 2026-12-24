@@ -208,6 +208,54 @@ function fieldIssues(fields: ModelVersionField[]): Map<string, string> {
   return issues
 }
 
+const CALCULATED_DECIMALS = 2
+
+/** A key made from the name, with a number after it when another field has it. */
+function keyFor(label: string, fields: ModelVersionField[], id: string) {
+  const base = slug(label) || 'new_field'
+  let key = base
+
+  for (
+    let n = 2;
+    fields.some((f) => f.id !== id && f.field_name === key);
+    n += 1
+  )
+    key = `${base}_${n}`
+
+  return key
+}
+
+/** True while a field's key is still the one its name made, never typed in. */
+function keyFollowsName(field: ModelVersionField): boolean {
+  const base = slug(field.label) || 'new_field'
+
+  return (
+    field.field_name === base ||
+    new RegExp(`^${base}_\\d+$`).test(field.field_name)
+  )
+}
+
+/** Points formulas that read `from` at `to`. */
+function renameInFormulas(
+  fields: ModelVersionField[],
+  from: string,
+  to: string,
+): ModelVersionField[] {
+  return fields.map((f) => {
+    const formula = recordFormulaOf(f)
+
+    if (formula === null || !formula.includes(`[${from}]`)) return f
+
+    return {
+      ...f,
+      validation: {
+        ...f.validation,
+        formula: formula.split(`[${from}]`).join(`[${to}]`),
+      },
+    }
+  })
+}
+
 function reorder(
   fields: ModelVersionField[],
   id: string,
@@ -589,6 +637,32 @@ function useDraftEditor({
     id: string,
     patchFields: ModelMetadataPatch<ModelVersionField>,
   ) {
+    const current = fields.find((f) => f.id === id)
+
+    if (
+      current &&
+      patchFields.label !== undefined &&
+      patchFields.field_name === undefined &&
+      !publishedIds.has(id) &&
+      keyFollowsName(current)
+    ) {
+      const key = keyFor(patchFields.label, fields, id)
+
+      if (key !== current.field_name) {
+        change(
+          renameInFormulas(
+            fields.map((f) =>
+              f.id === id ? { ...f, ...patchFields, field_name: key } : f,
+            ),
+            current.field_name,
+            key,
+          ),
+        )
+
+        return
+      }
+    }
+
     change(fields.map((f) => (f.id === id ? { ...f, ...patchFields } : f)))
   }
 
@@ -607,9 +681,15 @@ function useDraftEditor({
   function setKind(field: ModelVersionField, kind: FieldKind) {
     const base: ModelMetadataPatch<ModelVersionField> = {}
 
-    if (kind === 'number')
-      base.logical_type = decimalPlaces(field) > 0 ? 'decimal' : 'integer'
-    else if (kind === 'choice') base.logical_type = 'category'
+    if (kind === 'number') {
+      const places =
+        decimalPlaces(field) === 0 && recordFormulaOf(field) !== null
+          ? CALCULATED_DECIMALS
+          : decimalPlaces(field)
+
+      base.logical_type = places > 0 ? 'decimal' : 'integer'
+      base.decimal_places = places
+    } else if (kind === 'choice') base.logical_type = 'category'
     else if (kind === 'link') base.logical_type = 'reference'
     else if (kind === 'file') {
       base.logical_type = 'reference'
@@ -1588,15 +1668,27 @@ function FieldInspector({
       <RecordModelFieldFormulaEditor
         field={field}
         siblings={siblings}
-        onChange={(patch) =>
+        onChange={(patch) => {
+          const becomesCalculated =
+            kind === 'number' &&
+            !calculated &&
+            patch.validation !== undefined &&
+            'formula' in patch.validation
+
+          const decimals: ModelMetadataPatch<ModelVersionField> =
+            becomesCalculated && decimalPlaces(field) === 0
+              ? { decimal_places: CALCULATED_DECIMALS, logical_type: 'decimal' }
+              : {}
+
           onPatch({
             ...patch,
+            ...decimals,
             source:
               patch.validation && 'formula' in patch.validation
                 ? t('library.models.recordModelEdit.calculated')
                 : t('library.models.recordModelEdit.byHand'),
           })
-        }
+        }}
       />
       {kind === 'number' ? (
         <FieldNumberSettings

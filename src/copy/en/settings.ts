@@ -398,6 +398,8 @@ export const settings = {
     workerOwnProcess: 'Runs imports and scheduled jobs in its own process',
     workerInServer: 'Runs imports and scheduled jobs inside the web server',
     workerElsewhere: 'Runs imports and scheduled jobs as a separate service',
+    workerOnDemand:
+      'Starts when there is an import or scheduled job, and stops when done',
     workerNotInstalled:
       'The job queue isn’t installed. Run the database upgrade.',
   },

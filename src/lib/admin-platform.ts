@@ -14,7 +14,7 @@ import type { GoLiveStatus } from '#/lib/go-live.server'
 function workerMode(): DiagnosticsResult['worker']['mode'] {
   const raw = process.env.SHEETBASE_WORKER
 
-  if (raw === 'external') return 'external'
+  if (raw === 'external' || raw === 'on-demand') return raw
 
   return raw === 'inline' || process.env.SHEETBASE_PROCESS_ROLE !== 'web'
     ? 'inline'
@@ -66,7 +66,7 @@ export interface DiagnosticsResult {
     running: boolean
     lastSeenAt: string | null
     /** Where it runs: its own process (child), in the server (inline) or elsewhere. */
-    mode: 'child' | 'inline' | 'external'
+    mode: 'child' | 'inline' | 'external' | 'on-demand'
     /** The queue's tables could not be read (not installed, or no access). */
     unavailable: boolean
   }

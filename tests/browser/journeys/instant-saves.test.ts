@@ -234,3 +234,30 @@ test('INSTANT-J05 a save refused after leaving the page offers to open the sampl
     'Leaving',
   )
 })
+
+test('INSTANT-J06 typing in a dialog is kept while an earlier save and its read-back land', async ({
+  page,
+}) => {
+  await newSample(page, uniqueName('Typing'))
+  // The save takes a while, and so does every read after it.
+  await slowSaves(page, 1500)
+  await editName(page, uniqueName('First'), 'One')
+  await page.route(/\/api\/db\/(?!rpc\/)/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.fulfill({ response: await route.fetch() })
+  })
+
+  // Reopened at once, typed into while the first save lands.
+  await page.getByRole('button', { name: 'More sample actions' }).click()
+  await page.getByRole('menuitem', { name: /^Edit details/ }).click()
+  const notes = page.getByRole('dialog').getByLabel(/^Notes/)
+  await notes.click()
+  await notes.pressSequentially('typed across the save landing', {
+    delay: 100,
+  })
+  await page.waitForTimeout(3500)
+
+  await expect(notes).toHaveValue('typed across the save landing')
+  // Reads still held by the slow route would otherwise end after the test.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})

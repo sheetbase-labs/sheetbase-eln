@@ -1,0 +1,89 @@
+{
+  "name": "main queue",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["~DEFAULT_BRANCH"],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [],
+  "rules": [
+    {
+      "type": "merge_queue",
+      "parameters": {
+        "check_response_timeout_minutes": 120,
+        "grouping_strategy": "ALLGREEN",
+        "max_entries_to_build": 5,
+        "max_entries_to_merge": 5,
+        "merge_method": "REBASE",
+        "min_entries_to_merge": 1,
+        "min_entries_to_merge_wait_minutes": 3
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "Scope"
+          },
+          {
+            "context": "Static checks"
+          },
+          {
+            "context": "Unit and component tests (1/4)"
+          },
+          {
+            "context": "Unit and component tests (2/4)"
+          },
+          {
+            "context": "Unit and component tests (3/4)"
+          },
+          {
+            "context": "Unit and component tests (4/4)"
+          },
+          {
+            "context": "Database contract tests (1/4)"
+          },
+          {
+            "context": "Database contract tests (2/4)"
+          },
+          {
+            "context": "Database contract tests (3/4)"
+          },
+          {
+            "context": "Database contract tests (4/4)"
+          },
+          {
+            "context": "API acceptance"
+          },
+          {
+            "context": "Python SDK"
+          },
+          {
+            "context": "TypeScript SDK"
+          },
+          {
+            "context": "Plugin SDK"
+          },
+          {
+            "context": "Company sign-in (Keycloak)"
+          },
+          {
+            "context": "Install and upgrade rehearsal"
+          },
+          {
+            "context": "Python plugin sandbox"
+          },
+          {
+            "context": "Build and scientific workflow"
+          }
+        ]
+      }
+    }
+  ]
+}

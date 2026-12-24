@@ -21,8 +21,10 @@ GitHub builds a temporary commit of main plus the pull requests ahead of it, run
 
 Main's own run is skipped when its file tree is identical to a queue commit that passed in full (`scripts/ci-already-tested.sh`). A commit that did not go through the queue runs everything.
 
-## Required checks
+## The ruleset
 
-The ruleset for `main` requires these checks, which all report in the queue: Static checks, Unit and component tests (1/4 to 4/4), Database contract tests (1/4 to 4/4), API acceptance, Python SDK, TypeScript SDK, Plugin SDK, Company sign-in (Keycloak), Install and upgrade rehearsal, Python plugin sandbox, Build and scientific workflow, Commit rules.
+`.github/rulesets/main-queue.json` is the ruleset for `main`: a merge queue (rebase, groups of up to five, a three-minute wait to group) and the required checks below. To apply it: Settings, Rules, Rulesets, New ruleset, Import a ruleset, pick the file, Create. The bypass list is empty on purpose: the threads merge as an administrator, and an administrator on the list could merge past the queue. In an emergency, switch the ruleset to Disabled for a minute.
 
-"Build and scientific workflow" is the journeys result. On a pull request it passes without running them; in the queue it passes only if every journey passed.
+Required checks, all of which report in the queue: Scope, Static checks, Unit and component tests (1/4 to 4/4), Database contract tests (1/4 to 4/4), API acceptance, Python SDK, TypeScript SDK, Plugin SDK, Company sign-in (Keycloak), Install and upgrade rehearsal, Python plugin sandbox, Build and scientific workflow. Commit rules joins them once it reports in the queue.
+
+GitHub counts a skipped required check as passed. Skips here are deliberate: docs-only changes skip the test jobs, and screen-only changes skip the server-side jobs (see the Scope job). "Build and scientific workflow" is the journeys result and fails if Scope itself failed, so a broken Scope cannot let a merge through. On a pull request it passes without running the journeys; in the queue it passes only if every journey passed.

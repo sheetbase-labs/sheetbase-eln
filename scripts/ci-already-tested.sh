@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # For a push to main: prints "true" when the pushed commit has exactly the file
-# tree of a pull request head whose CI passed in full. A rebase merge of an
-# up-to-date PR produces that case, and running every job again would only
-# repeat it. Any difference (another PR merged first, a conflict fixed by hand)
-# prints "false", so two PRs that break each other are still caught on main.
+# tree of a merge-queue commit whose CI passed in full, journeys included. The
+# queue tests the commit that then lands on main, so running every job again
+# would only repeat it. Anything else (a push that skipped the queue, a hotfix,
+# a tree that differs) prints "false" and main runs everything.
 set -uo pipefail
 repo="$GITHUB_REPOSITORY"
 sha="$GITHUB_SHA"
 tree="$(git rev-parse "$sha^{tree}")"
-pr_head="$(gh api "repos/$repo/commits/$sha/pulls" --jq '[.[]|select(.merged_at!=null)][0].head.sha' 2>/dev/null || true)"
-if [ -z "$pr_head" ] || [ "$pr_head" = null ]; then echo false; exit 0; fi
-pr_tree="$(gh api "repos/$repo/commits/$pr_head" --jq .commit.tree.sha 2>/dev/null || true)"
-if [ "$tree" != "$pr_tree" ]; then echo false; exit 0; fi
-# Every job of the PR's CI run must have finished green (skipped counts).
-run="$(gh api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$pr_head&event=pull_request&per_page=5" --jq '[.workflow_runs[]|select(.status=="completed")]|sort_by(.created_at)|last|.id' 2>/dev/null || true)"
-if [ -z "$run" ] || [ "$run" = null ]; then echo false; exit 0; fi
-bad="$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[]|select(.conclusion!="success" and .conclusion!="skipped")]|length' 2>/dev/null || echo 1)"
-count="$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --jq '.jobs|length' 2>/dev/null || echo 0)"
-if [ "$bad" = 0 ] && [ "${count:-0}" -ge 20 ]; then echo true; else echo false; fi
+runs="$(gh api "repos/$repo/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page=30" --jq '.workflow_runs[]|.id' 2>/dev/null || true)"
+for run in $runs; do
+  head="$(gh api "repos/$repo/actions/runs/$run" --jq .head_sha 2>/dev/null || true)"
+  [ -n "$head" ] || continue
+  run_tree="$(gh api "repos/$repo/commits/$head" --jq .commit.tree.sha 2>/dev/null || true)"
+  [ "$run_tree" = "$tree" ] || continue
+  # The journeys must have run and passed, not been skipped, unless Scope
+  # found nothing to test (the result job then ran and passed anyway).
+  ok="$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[]|select(.name=="Build and scientific workflow")|.conclusion]|first' 2>/dev/null || true)"
+  count="$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --jq '.jobs|length' 2>/dev/null || echo 0)"
+  if [ "$ok" = success ] && [ "${count:-0}" -ge 20 ]; then echo true; exit 0; fi
+done
+echo false

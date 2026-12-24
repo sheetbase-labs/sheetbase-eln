@@ -122,12 +122,10 @@ export function ScheduleDialog({ open, ...props }: ScheduleDialogProps) {
     <Dialog open={open} onOpenChange={props.onOpenChange}>
       <DialogContent className="w-[min(600px,calc(100vw-32px))]">
         <ScheduleForm
-          key={JSON.stringify([
-            open,
-            props.schedule,
-            props.inputs,
-            props.parameters,
-          ])}
+          // A fresh form for each opening and each start. Keying on the start's
+          // contents too would draw the form again, and lose what is being
+          // typed, whenever the starts or inputs are read back while it is open.
+          key={`${open}:${props.schedule?.id ?? 'new'}`}
           open={open}
           {...props}
         />

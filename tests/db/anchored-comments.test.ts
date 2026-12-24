@@ -394,6 +394,10 @@ describe('REV-004 anchored comments contract', () => {
       'Anchored before live drift',
     )
 
+    // The submission was sent back, so the author is editing the draft again.
+    await migrator!.query(
+      `UPDATE api.review_submissions SET state = 'returned' WHERE state = 'submitted'`,
+    )
     await owner.query(`DELETE FROM api.blocks WHERE id = $1`, [BLOCK_A_ID])
 
     const { rows } = await owner.query(

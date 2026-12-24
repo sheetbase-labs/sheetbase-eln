@@ -305,6 +305,10 @@ describe('REV-002 submitted revision contract', () => {
       'submit-separation',
     )
 
+    // The submission was sent back, so the author is editing the draft again.
+    await migrator!.query(
+      `UPDATE api.review_submissions SET state = 'returned' WHERE state = 'submitted'`,
+    )
     await owner.query(
       `UPDATE api.records SET title='Later live draft',metadata_version=metadata_version+1
        WHERE id=$1`,

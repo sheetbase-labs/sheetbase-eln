@@ -1,45 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Status } from '#/components/ui/status'
 import { t } from '#/copy'
-
-const entrySchema = z.object({
-  entry: z.string(),
-  source: z.enum(['included', 'example']),
-  name: z.string(),
-  version: z.string(),
-  description: z.string(),
-  permissions: z.array(z.string()),
-  adds: z.array(
-    z.object({
-      point: z.string(),
-      items: z.array(z.object({ id: z.string() })),
-    }),
-  ),
-  trust: z.discriminatedUnion('state', [
-    z.object({ state: z.literal('unsigned') }),
-    z.object({ state: z.literal('verified'), signer: z.string() }),
-    z.object({ state: z.literal('refused'), message: z.string() }),
-  ]),
-  installed: z.object({ version: z.string(), status: z.string() }).nullable(),
-})
-
-export type CatalogueEntryView = z.infer<typeof entrySchema>
-
-export const pluginCatalogueQueryKey = ['plugin-catalogue'] as const
-
-async function loadCatalogue(): Promise<CatalogueEntryView[]> {
-  const response = await fetch('/api/plugins/catalogue')
-
-  if (!response.ok) throw new Error('catalogue')
-
-  return z
-    .object({ plugins: z.array(entrySchema) })
-    .parse(await response.json()).plugins
-}
+import {
+  loadCatalogue,
+  pluginCatalogueQueryKey,
+} from '#/lib/extensions/catalogue-client'
+import type { CatalogueEntryView } from '#/lib/extensions/catalogue-client'
 
 /** The plugins this install can add, with who signed each, before any is installed. */
 export function PluginCatalogue({
@@ -61,9 +30,20 @@ export function PluginCatalogue({
       </p>
     )
 
+  return <PluginCatalogueList entries={catalogue.data} onChoose={onChoose} />
+}
+
+/** The rows of the catalogue. */
+export function PluginCatalogueList({
+  entries,
+  onChoose,
+}: {
+  entries: CatalogueEntryView[]
+  onChoose: (entry: CatalogueEntryView) => void
+}) {
   return (
     <ul className="flex flex-col divide-y divide-border">
-      {catalogue.data.map((entry) => {
+      {entries.map((entry) => {
         const count = entry.adds.reduce((n, group) => n + group.items.length, 0)
 
         return (

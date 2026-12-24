@@ -27,6 +27,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import type { ChartSelection } from '#/components/viz/chart-renderer'
 import { ChartConfigurator } from '#/components/viz/chart-configurator'
+import { Sheet, SheetContent } from '#/components/ui/sheet'
+import { isPhoneNow, usePhone } from '#/lib/use-phone'
 import { Icon } from '#/components/icons'
 import { ChartRenderer } from '#/components/viz/chart-renderer'
 import { Inspector as InspectorPanel } from '#/components/ui/layout'
@@ -405,7 +407,7 @@ function useAnalysisStudio() {
   )
 
   const [inspectorOpen, setInspectorOpen] = useState(false)
-  const [configOpen, setConfigOpen] = useState(true)
+  const [configOpen, setConfigOpen] = useState(() => !isPhoneNow())
 
   const [chartSelection, setChartSelection] = useState<ChartSelection | null>(
     null,
@@ -631,6 +633,7 @@ type AnalysisStudioState = ReturnType<typeof useAnalysisStudio>
 
 function ChartModeSection({ studio }: { studio: AnalysisStudioState }) {
   const { selectedSource, spec } = studio
+  const phone = usePhone()
 
   if (!selectedSource || !spec) {
     return (
@@ -643,21 +646,35 @@ function ChartModeSection({ studio }: { studio: AnalysisStudioState }) {
     )
   }
 
+  const configurator = (
+    <ChartConfigurator
+      source={selectedSource}
+      spec={spec}
+      onSpecChange={studio.setSpec}
+      idPrefix={studio.instanceId}
+    />
+  )
+
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
-      {studio.configOpen ? (
+      {phone ? (
+        <Sheet open={studio.configOpen} onOpenChange={studio.setConfigOpen}>
+          <SheetContent
+            side="bottom"
+            title={t('data.analysisStudio.chartOptions')}
+          >
+            <div id={studio.chartConfigId} data-analysis-chart-config>
+              {configurator}
+            </div>
+          </SheetContent>
+        </Sheet>
+      ) : studio.configOpen ? (
         <aside
           id={studio.chartConfigId}
           data-analysis-chart-config
-          className="flex w-56 shrink-0 flex-col overflow-y-auto border-r"
+          className="flex w-72 shrink-0 flex-col overflow-y-auto border-r"
         >
-          <ChartConfigurator
-            source={selectedSource}
-            spec={spec}
-            onSpecChange={studio.setSpec}
-            idPrefix={studio.instanceId}
-            layout="rail"
-          />
+          {configurator}
         </aside>
       ) : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

@@ -15,7 +15,12 @@ import {
 } from './move-run-parts'
 import { useMoveActions } from './use-move-actions'
 import { t } from '#/copy'
-import { getLabMove, isMoveBusy, moveQueryKeys } from '#/lib/move-in/client'
+import {
+  getLabMove,
+  isMoveBusy,
+  movedExample,
+  moveQueryKeys,
+} from '#/lib/move-in/client'
 import type { MoveStatus } from '#/lib/move-in/client'
 import { MOVE_STEPS } from '#/lib/move-in/draft'
 
@@ -46,6 +51,12 @@ export function MoveRunPage({ moveId }: { moveId: string }) {
   })
 
   const move = query.data
+
+  const example = useQuery({
+    queryKey: moveQueryKeys.example(moveId),
+    queryFn: () => movedExample(client, moveId),
+    enabled: move?.status === 'done',
+  })
 
   const { stop, resume, undo } = useMoveActions(moveId)
 
@@ -105,7 +116,9 @@ export function MoveRunPage({ moveId }: { moveId: string }) {
 
         <FailureTable move={move} onTryAgain={() => resume.mutate()} />
 
-        {move.status === 'done' ? <ShownOnRecords move={move} /> : null}
+        {move.status === 'done' ? (
+          <ShownOnRecords move={move} example={example.data} />
+        ) : null}
       </div>
     </>
   )

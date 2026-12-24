@@ -140,7 +140,17 @@ export const Parts: Story = {
       <DoneStats move={done} />
       <KindProgress move={running} />
       <FailureTable move={done} onTryAgain={noop} />
-      <ShownOnRecords move={done} />
+      <ShownOnRecords
+        move={done}
+        example={{
+          recordId: 'r1',
+          recordKind: 'sample',
+          identifier: 'SMP-4410',
+          oldId: 'LG-00013',
+          firstMadeOn: '2019-04-03',
+          firstMadeBy: 'Jane Smith',
+        }}
+      />
       <RunActions move={running} onStop={noop} onResume={noop} onUndo={noop} />
     </div>
   ),

@@ -16,6 +16,7 @@ import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { useInstruments } from '#/components/instruments/instruments-data'
 import { useStepTimers } from '#/components/notebook/step-timer'
+import { guessPartDone, guessStepDone } from '#/components/notebook/step-guess'
 import {
   notebookBlockPayloadSchema,
   notebookDataClient,
@@ -229,22 +230,36 @@ function RunningPart({
   const queryClient = useQueryClient()
   const forwardVariant = useForwardVariant()
 
+  // The part shows done at once; if the server refuses, it goes back.
   const done = useMutation({
     mutationFn: () => setPartDone(notebookDataClient, part.id, true),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: partQueryKeys.forRecord(recordId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: notebookQueryKeys.blocks(recordId),
-        }),
-      ])
+    onMutate: async () => {
+      await queryClient.cancelQueries({
+        queryKey: partQueryKeys.forRecord(recordId),
+      })
+
+      return guessPartDone(
+        queryClient,
+        partQueryKeys.forRecord(recordId),
+        part.id,
+        true,
+      )
+    },
+    onSuccess: () => {
       toast.success(
         t('notebook.parts.partDone', { number: String(part.number) }),
       )
+      void queryClient.invalidateQueries({
+        queryKey: partQueryKeys.forRecord(recordId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: notebookQueryKeys.blocks(recordId),
+      })
     },
-    onError: () => toast.error(t('notebook.parts.couldNotChange')),
+    onError: (_error, _input, guessed) => {
+      guessed?.undo()
+      toast.error(t('notebook.parts.couldNotChange'))
+    },
   })
 
   const later = partLaterLine(part, startedAt)
@@ -304,27 +319,40 @@ function RunningStep({
   const [adding, setAdding] = React.useState(false)
   const [addingPlate, setAddingPlate] = React.useState(false)
 
+  // The step shows done at once; if the server refuses, it goes back and the
+  // reason is shown.
   const markDone = useMutation({
     mutationFn: () =>
       notebookDataClient.rpc('set_step_done', {
         p_block_id: step.blockId,
         p_done: true,
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
+    onMutate: async () => {
+      await queryClient.cancelQueries({
         queryKey: notebookQueryKeys.blocks(recordId),
       })
-      await refresh()
+
+      return guessStepDone(
+        queryClient,
+        notebookQueryKeys.blocks(recordId),
+        step.blockId,
+        true,
+      )
+    },
+    onSuccess: () => {
+      void refresh()
       toast.success(
         t('notebook.currentStep.stepDone', {
           number: String(step.partStepIndex ?? step.stepNumber ?? step.index),
         }),
       )
     },
-    onError: (error) =>
+    onError: (error, _input, guessed) => {
+      guessed?.undo()
       toast.error(
         gateRefusal(error)?.message ?? t('notebook.currentStep.couldNotFinish'),
-      ),
+      )
+    },
   })
 
   const position =

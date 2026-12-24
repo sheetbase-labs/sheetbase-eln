@@ -74,14 +74,37 @@ export function StudyPanel({
 function StudyBasics({ study, editable }: { study: Study; editable: boolean }) {
   const queryClient = useQueryClient()
 
+  // A date shows at once and saves behind; if the server refuses, the old
+  // date comes back with the reason.
   const save = useMutation({
     mutationFn: (edit: StudyEdit) => editStudy(study, edit),
-    onSuccess: () => {
+    onMutate: async (edit) => {
+      const key = studyKeys.one(study.id)
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<Study>(key)
+
+      queryClient.setQueryData<Study>(key, (row) =>
+        row
+          ? {
+              ...row,
+              startsOn:
+                edit.startsOn === undefined ? row.startsOn : edit.startsOn,
+              endsOn: edit.endsOn === undefined ? row.endsOn : edit.endsOn,
+            }
+          : row,
+      )
+
+      return { before }
+    },
+    onError: (error, _edit, context) => {
+      if (context?.before)
+        queryClient.setQueryData(studyKeys.one(study.id), context.before)
+
+      toast.error(failure(error, t('studies.panel.saveFailed')))
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: studyKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['records'] })
-    },
-    onError: (error) => {
-      toast.error(failure(error, t('studies.panel.saveFailed')))
     },
   })
 

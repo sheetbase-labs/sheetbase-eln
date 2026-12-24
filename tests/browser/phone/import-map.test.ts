@@ -1,10 +1,11 @@
 import { expect, test } from 'playwright/test'
-import type { Page } from 'playwright/test'
+import type { Locator, Page } from 'playwright/test'
 
 import { pickRecord, signIn, waitForHydration } from '../journeys/helpers'
 import { PHONE, findOverflow } from './phone'
 
 test.use({ ...PHONE })
+
 test.setTimeout(120_000)
 
 const DATASET = '00000000-0000-4000-8000-00000000038a'
@@ -15,11 +16,32 @@ const CSV = [
   'SMP-2232,A2,200,2.5,second',
 ].join('\n')
 
+/**
+ * Waits until React owns this element. The page counts as hydrated as soon as
+ * its first element is, and the import form hydrates later on a busy machine;
+ * a radio ticked before that is reset when React takes over.
+ */
+async function waitForReact(target: Locator): Promise<void> {
+  await expect
+    .poll(() =>
+      target.evaluate((el) =>
+        Object.keys(el).some((key) => key.startsWith('__reactProps')),
+      ),
+    )
+    .toBe(true)
+}
+
 async function openWithCsv(page: Page): Promise<void> {
   await signIn(page)
   await page.goto('/import')
   await waitForHydration(page)
-  await page.getByRole('radio', { name: /Add to an existing dataset/ }).check()
+
+  const existing = page.getByRole('radio', {
+    name: /Add to an existing dataset/,
+  })
+
+  await waitForReact(existing)
+  await existing.check()
   await pickRecord(page, page.getByLabel('Import into dataset'), {
     id: DATASET,
   })
@@ -34,6 +56,7 @@ async function openWithCsv(page: Page): Promise<void> {
 async function readable(page: Page, label: string) {
   return page.getByLabel(label).evaluate((el) => {
     const box = el.getBoundingClientRect()
+    // SAFETY: every control this test reads is an input or a select, both of which have scroll sizes.
     const control = el as HTMLInputElement | HTMLSelectElement
 
     return {
@@ -79,9 +102,13 @@ test.describe('Map columns on a phone', () => {
     })
     await page.goto('/import')
     await waitForHydration(page)
-    await page
-      .getByRole('radio', { name: /Make a new dataset from this file/ })
-      .check()
+
+    const fromFile = page.getByRole('radio', {
+      name: /Make a new dataset from this file/,
+    })
+
+    await waitForReact(fromFile)
+    await fromFile.check()
     await page.getByLabel('Laboratory file').setInputFiles({
       name: 'weights.csv',
       mimeType: 'text/csv',

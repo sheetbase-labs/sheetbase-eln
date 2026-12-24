@@ -109,7 +109,6 @@ export const BACKGROUND_TASK_OPERATIONS = defineOperations([
     kind: 'write',
     inputs: [note('p_project_id', 'uuid', 'The project to export.')],
     result: 'json',
-    assistant: { tool: BACKGROUND_TASK_START_TOOL },
     pipeline: {},
     docsPage: 'background-tasks-api.md',
   },

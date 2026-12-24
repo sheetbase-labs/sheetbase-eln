@@ -193,6 +193,30 @@ test('shows the empty state when nothing has failed', async ({ page }) => {
   transport.assertExpected()
 })
 
+test('shows a worker that only starts for jobs as waiting, not down', async ({
+  page,
+}) => {
+  const transport = await openDiagnostics(page, {
+    ...diagnostics,
+    worker: {
+      running: false,
+      lastSeenAt: null,
+      mode: 'on-demand',
+      unavailable: false,
+    },
+  })
+
+  await expect(
+    checkRow(page, 'Background worker').getByText('Waiting for work'),
+  ).toBeVisible()
+  await expect(
+    checkRow(page, 'Background worker').getByText(
+      'Starts when there is an import or scheduled job, and stops when done',
+    ),
+  ).toBeVisible()
+  transport.assertExpected()
+})
+
 test('hides the connector row it cannot measure and keeps webhooks saying so instead of healthy', async ({
   page,
 }) => {

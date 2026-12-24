@@ -1,6 +1,10 @@
 import { config } from 'dotenv'
 import { Client } from 'pg'
 
+import {
+  applyJobQueueSchema,
+  roleFromConnectionString,
+} from './lib/job-queue-schema.mjs'
 import { applyMigrations } from './lib/migrations.mjs'
 
 config({ path: ['.env.local', '.env'], quiet: true })
@@ -45,11 +49,16 @@ try {
   )
   await applyMigrations(client, './drizzle')
 
+  const jobQueueVersion = await applyJobQueueSchema(client, {
+    appRole: roleFromConnectionString(process.env.DATABASE_URL),
+  })
+
   await client.query(`NOTIFY pgrst, 'reload schema'`)
   process.stdout.write(
     JSON.stringify({
       level: 'info',
       message: 'migrations applied under advisory lock',
+      jobQueueVersion,
     }) + '\n',
   )
 } finally {

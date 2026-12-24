@@ -337,7 +337,7 @@ function Plugins() {
         connectionsOf,
         busy,
         setupOf,
-        onSetup: (setup: PluginSetupInfo) => setSetupFor(setup),
+        onSetup: setSetupFor,
         onConnections: setConnectionsFor,
         onSettings: setSettingsFor,
         onLogs: setLogsFor,
@@ -345,7 +345,15 @@ function Plugins() {
         onPoint: (install, point, on) => pointMutate({ install, point, on }),
         onRemove: setRemoving,
       }),
-    [runtimeOf, connectionsOf, busy, setupOf, toggleMutate, pointMutate],
+    [
+      runtimeOf,
+      connectionsOf,
+      busy,
+      setupOf,
+      setSetupFor,
+      toggleMutate,
+      pointMutate,
+    ],
   )
 
   if (!canManage) {

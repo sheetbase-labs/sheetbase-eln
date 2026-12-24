@@ -1,7 +1,7 @@
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
-import { open, pickRecord, signIn, uniqueName } from './helpers'
+import { open, pickRecord, signIn, uniqueName, withAdminDb } from './helpers'
 
 // Saves on the shared instant path (src/lib/instant): the screen changes the
 // moment someone acts, the save runs behind it, and a refusal is taken back
@@ -260,4 +260,99 @@ test('INSTANT-J06 typing in a dialog is kept while an earlier save and its read-
   await expect(notes).toHaveValue('typed across the save landing')
   // Reads still held by the slow route would otherwise end after the test.
   await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+// A record of a lab-defined kind (AAV vectors in the demo seed), opened on
+// the shared record page.
+async function vectorPath(): Promise<string> {
+  const id = await withAdminDb(
+    async (db) =>
+      (
+        await db.query<{ id: string }>(
+          `SELECT r.id FROM api.records r
+            WHERE r.kind = 'aav_vector' AND r.model_version_id IS NOT NULL
+              AND r.deleted_at IS NULL AND r.archived_at IS NULL
+              AND r.locked_at IS NULL
+            ORDER BY r.identifier DESC LIMIT 1`,
+        )
+      ).rows[0]?.id,
+  )
+
+  expect(id).toBeTruthy()
+
+  return `/records/${id}`
+}
+
+async function editApplication(page: Page, value: string) {
+  await page.getByRole('button', { name: 'Edit details' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel(/^Application/).fill(value)
+  await dialog.getByRole('button', { name: 'Save details' }).click()
+}
+
+test('INSTANT-R01 a record field edit shows at once, lands, and shows live for someone else', async ({
+  page,
+  browser,
+}) => {
+  const path = await vectorPath()
+  const value = uniqueName('Gene therapy')
+
+  const other = await browser.newContext({
+    viewport: { width: 1400, height: 900 },
+  })
+
+  const them = await other.newPage()
+  await signIn(them)
+  await open(them, path)
+  await open(page, path)
+  await page.route(/\/rpc\/update_record_custom_fields/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500))
+    await route.fulfill({ response: await route.fetch() })
+  })
+
+  const saved = page.waitForResponse(/\/rpc\/update_record_custom_fields/)
+  await editApplication(page, value)
+
+  // Shown well before the server answers (it takes 2.5 s here).
+  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 1000 })
+  await expect(page.getByText(value)).toBeVisible({ timeout: 1000 })
+  expect((await saved).ok()).toBe(true)
+  await expect(page.getByText(value)).toBeVisible()
+
+  // Their open page follows without a reload, and a reload keeps it.
+  await expect(them.getByText(value)).toBeVisible()
+  await open(page, path)
+  await expect(page.getByText(value)).toBeVisible()
+  await other.close()
+})
+
+test('INSTANT-R02 a refused record edit is taken back, says why and keeps the typing', async ({
+  page,
+}) => {
+  const path = await vectorPath()
+  const value = uniqueName('Not allowed')
+  await open(page, path)
+  await page.route(/\/rpc\/update_record_custom_fields/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: { category: 'permission_denied', message: 'permission denied' },
+      }),
+    })
+  })
+
+  await editApplication(page, value)
+  await expect(page.getByText(value)).toBeVisible({ timeout: 1000 })
+
+  await expect(
+    page.getByText('You don’t have access to edit this record.'),
+  ).toBeVisible()
+  await expect(page.getByRole('dialog').getByLabel(/^Application/)).toHaveValue(
+    value,
+  )
+  // Closing the dialog drops the typing; the record shows the old value.
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByText(value)).toBeHidden()
 })

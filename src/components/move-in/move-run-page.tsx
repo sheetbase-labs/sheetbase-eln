@@ -52,6 +52,8 @@ function title(status: MoveStatus): string {
 
   if (status === 'undone') return t('moveIn.undoneTitle')
 
+  if (status === 'undoing') return t('moveIn.undoingTitle')
+
   if (status === 'stopped') return t('moveIn.stoppedTitle')
 
   return t('moveIn.movingTitle')
@@ -96,7 +98,7 @@ export function MoveRunPage({ moveId }: { moveId: string }) {
 
   const stop = useMutation(act((id) => stopLabMove(client, id), 'stopped'))
   const resume = useMutation(act((id) => resumeLabMove(client, id), 'running'))
-  const undo = useMutation(act((id) => undoLabMove(client, id), 'undone'))
+  const undo = useMutation(act((id) => undoLabMove(client, id), 'undoing'))
 
   if (query.isError && !move) {
     return (
@@ -186,6 +188,9 @@ export function MoveRunPage({ moveId }: { moveId: string }) {
 
         {move.status === 'running' ? (
           <Notice tone="info">{t('moveIn.run.notice')}</Notice>
+        ) : null}
+        {move.status === 'undoing' ? (
+          <Notice tone="info">{t('moveIn.run.undoingNotice')}</Notice>
         ) : null}
         {move.status === 'stopped' ? (
           <Notice tone="warn">{t('moveIn.run.stoppedNotice')}</Notice>

@@ -1,4 +1,5 @@
 import { ListLoadError } from '#/components/ui/list-load-error'
+import { MoveInImportMenu } from '#/components/move-in/move-in-entry'
 import { listFailed } from '#/lib/list-failed'
 import { Link } from '@tanstack/react-router'
 
@@ -104,6 +105,9 @@ export function MaterialsHeader({
           />
           {canWrite ? (
             <>
+              <span className="max-md:hidden">
+                <MoveInImportMenu />
+              </span>
               <Button
                 className="max-md:hidden"
                 variant="secondary"

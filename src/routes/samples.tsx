@@ -27,7 +27,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLinkItem,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import {
@@ -92,6 +91,10 @@ import { useListFilter } from '#/components/inventory/use-list-filter'
 import { useSampleFilterFields } from '#/components/samples/sample-filter-fields'
 import { linkExperimentToSample } from '#/lib/notebook-create'
 import { hasCapability } from '#/lib/capability'
+import {
+  MoveInMenuItem,
+  useCanMoveIn,
+} from '#/components/move-in/move-in-entry'
 import { createSample, fetchSample } from '#/lib/samples'
 import { moveSampleToPosition } from '#/lib/storage-positions'
 import { soleProjectId } from '#/lib/sole-project'
@@ -438,11 +441,11 @@ function SamplesListActions({
   canWrite: boolean
   onRegisterFromList: () => void
 }) {
+  const canMoveIn = useCanMoveIn()
+
   const importChoices = (
     <DropdownMenuContent align="end" className="w-56">
-      <DropdownMenuLinkItem render={<Link to="/import" />}>
-        {t('library.samples.list.importFromFile')}
-      </DropdownMenuLinkItem>
+      {canMoveIn ? <MoveInMenuItem /> : null}
       <DropdownMenuItem onClick={onRegisterFromList}>
         {t('library.samples.list.registerFromList')}
       </DropdownMenuItem>

@@ -34,7 +34,7 @@ import type { ReagentOrder } from '#/lib/reagent-orders'
 import type {
   CertificateFile,
   ReagentUsageLink,
-  ReplacementLotLink,
+  ReplacementLotLink,Reagent
 } from '#/lib/reagent-data'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
@@ -53,6 +53,11 @@ import {
 } from '#/components/inventory/list'
 import { Tabs } from '#/components/ui/tabs'
 import { RecordBulkBar } from '#/components/inventory/record-bulk-bar'
+import { useBulkInstant } from '#/components/inventory/bulk-instant'
+import {
+  reagentEntity,
+  reagentGuess,
+} from '#/components/materials/material-instant'
 import type { MaterialListRow } from '#/components/materials/materials-data'
 import { t } from '#/copy'
 
@@ -68,6 +73,13 @@ import type { MaterialTab } from './-materials-page-model'
 import type { MaterialsReads } from './-materials-page-data'
 
 type RowFocus = ReturnType<typeof useRowFocus>
+
+// A small selection archived or restored shows at once.
+const reagentBulkSpec = {
+  version: (row: Reagent) => row.metadataVersion,
+  archive: reagentGuess.archive,
+  restore: reagentGuess.unarchive,
+}
 
 export function MaterialsHeader({
   canWrite,
@@ -297,6 +309,7 @@ export function MaterialsBody({
   onBulkChanged: () => void
   onOpenMaterial: (row: MaterialListRow, event?: React.MouseEvent) => void
 }): React.ReactElement | null {
+  const instant = useBulkInstant(reagentEntity, reagentBulkSpec)
   const unheld = useWithoutHeld(allVisible, (m) => m.uuid)
   const { filter, rows: visible } = useRowFilter(unheld)
   const arrange = useListArrange({ rows: visible, columns, view })
@@ -317,6 +330,7 @@ export function MaterialsBody({
       />
       <RecordBulkBar
         selection={bulk}
+        instant={instant}
         kind="material"
         restore={tab === 'archived'}
         canWrite={canWrite}

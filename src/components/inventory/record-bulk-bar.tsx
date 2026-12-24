@@ -57,6 +57,21 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import type { BulkSelection } from './bulk-selection'
 import { Toolbar } from '#/components/ui/toolbar'
 
+// Shows a change to a small selection on every row at once, runs `save`
+// behind it and puts back only the rows the server refused. `save` gets the
+// version of each row as the person saw it. A list passes one of these
+// (built by useBulkInstant) when its rows are on the shared save path.
+export type BulkRun = (
+  keys: readonly string[],
+  save: (versions: ReadonlyMap<string, number>) => Promise<BulkOutcome>,
+) => Promise<BulkOutcome>
+
+export interface BulkInstant {
+  archive: BulkRun
+  restore: BulkRun
+  move?: (location: string) => BulkRun
+}
+
 type DialogName = 'archive' | 'move' | 'assign' | 'field' | 'labels'
 
 type ActionName = 'archive' | 'restore' | 'move' | 'assign' | 'field'
@@ -69,6 +84,7 @@ export function RecordBulkBar({
   restore = false,
   canWrite,
   onChanged,
+  instant,
   client = notebookDataClient,
 }: {
   selection: BulkSelection
@@ -83,6 +99,9 @@ export function RecordBulkBar({
   canWrite: boolean
 
   onChanged: () => void
+
+  // Small selections show the change at once when the list gives this.
+  instant?: BulkInstant
   client?: DataClient
 }) {
   const [dialog, setDialog] = useState<DialogName | null>(null)
@@ -129,6 +148,28 @@ export function RecordBulkBar({
       failed: [],
       queued: { taskId: started.id, count: targets.length, subject },
     }
+  }
+
+  // A small selection: show the change at once and run the server work behind
+  // it, when the list supports that. Anything else waits for the server.
+  const runSmall = async (
+    runner: BulkRun | undefined,
+    change: (targets: readonly BulkTarget[]) => Promise<BulkOutcome>,
+  ): Promise<BulkOutcome> => {
+    if (!runner) return change(await fetchBulkTargets(client, selection.ids))
+
+    setDialog(null)
+
+    return runner(selection.ids, async (versions) => {
+      const fetched = await fetchBulkTargets(client, selection.ids)
+
+      return change(
+        fetched.map((target) => ({
+          ...target,
+          metadataVersion: versions.get(target.id) ?? target.metadataVersion,
+        })),
+      )
+    })
   }
 
   const report = (action: ActionName, outcome: BulkOutcome) => {
@@ -217,13 +258,16 @@ export function RecordBulkBar({
               setRestoring(true)
               void (async () => {
                 try {
-                  const targets = await fetchBulkTargets(client, selection.ids)
-
                   report(
                     'restore',
                     inBackground
-                      ? await queue('restore', targets)
-                      : await bulkRestore(client, targets),
+                      ? await queue(
+                          'restore',
+                          await fetchBulkTargets(client, selection.ids),
+                        )
+                      : await runSmall(instant?.restore, (targets) =>
+                          bulkRestore(client, targets),
+                        ),
                   )
                 } catch (error) {
                   toast.error(
@@ -280,13 +324,13 @@ export function RecordBulkBar({
           open={dialog === 'archive'}
           onOpenChange={close}
           count={selection.count}
-          run={async () => {
-            const targets = await fetchBulkTargets(client, selection.ids)
-
-            return inBackground
-              ? queue('archive', targets)
-              : bulkArchive(client, targets)
-          }}
+          run={async () =>
+            inBackground
+              ? queue('archive', await fetchBulkTargets(client, selection.ids))
+              : runSmall(instant?.archive, (targets) =>
+                  bulkArchive(client, targets),
+                )
+          }
           onDone={(outcome) => report('archive', outcome)}
         />
         <MoveDialog
@@ -296,17 +340,21 @@ export function RecordBulkBar({
           count={selection.count}
           client={client}
           run={async (destination) => {
-            const targets = await fetchBulkTargets(client, selection.ids)
-
             if (inBackground) {
+              const targets = await fetchBulkTargets(client, selection.ids)
+
               return move === 'location'
                 ? queue('move_location', targets, { location: destination })
                 : queue('move_project', targets, { project_id: destination })
             }
 
-            return move === 'location'
-              ? bulkMoveToLocation(client, targets, destination)
-              : bulkMoveToProject(client, targets, destination)
+            return runSmall(
+              move === 'location' ? instant?.move?.(destination) : undefined,
+              (targets) =>
+                move === 'location'
+                  ? bulkMoveToLocation(client, targets, destination)
+                  : bulkMoveToProject(client, targets, destination),
+            )
           }}
           onDone={(outcome) => report('move', outcome)}
         />

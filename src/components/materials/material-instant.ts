@@ -28,6 +28,12 @@ export const reagentGuess = {
   restore: (draft: Reagent) => {
     draft.status = 'available'
   },
+  archive: (draft: Reagent) => {
+    draft.archivedAt = new Date().toISOString()
+  },
+  unarchive: (draft: Reagent) => {
+    draft.archivedAt = null
+  },
   receive: (draft: Reagent, quantity: number) => {
     draft.quantity = (draft.quantity ?? 0) + quantity
     draft.status = 'available'

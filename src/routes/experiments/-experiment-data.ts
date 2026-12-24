@@ -33,6 +33,7 @@ export interface ExperimentRecordRow {
   created_by_user_id: string
   reviewer_user_id: string | null
   planned_end: string | null
+  metadata_version: number
   created_at: string
   updated_at: string
 }
@@ -45,16 +46,21 @@ export const experimentQueryKeys = {
     ['ui-port', 'experiment-revisions', recordId] as const,
 }
 
+export function fetchExperimentRecord(
+  recordId: string,
+): Promise<ExperimentRecordRow | null> {
+  return notebookDataClient
+    .list<ExperimentRecordRow>(
+      'records',
+      `?id=eq.${recordId}&kind=eq.experiment&limit=1&select=id,workspace_id,identifier,title,status,project_id,tags,locked_at,archived_at,created_by_user_id,reviewer_user_id,planned_end,metadata_version,created_at,updated_at`,
+    )
+    .then((rows) => rows[0] ?? null)
+}
+
 export function useExperimentRecord(recordId: string) {
   return useQuery({
     queryKey: experimentQueryKeys.record(recordId),
-    queryFn: () =>
-      notebookDataClient
-        .list<ExperimentRecordRow>(
-          'records',
-          `?id=eq.${recordId}&kind=eq.experiment&limit=1&select=id,workspace_id,identifier,title,status,project_id,tags,locked_at,archived_at,created_by_user_id,reviewer_user_id,planned_end,created_at,updated_at`,
-        )
-        .then((rows) => rows[0] ?? null),
+    queryFn: () => fetchExperimentRecord(recordId),
   })
 }
 

@@ -269,6 +269,8 @@ export const ASSISTANT_EXEMPT = {
     'Adds the rows the Move your lab in page checked in the person’s browser, thousands at a time; there is nothing for a person to confirm item by item.',
   run_lab_move_batch:
     'Called by the background runner while a move runs, not by a person; the assistant starts, stops and reads the move with its own tools.',
+  run_background_task_batch:
+    'The background worker calls this by itself until a task is done; the assistant starts, stops, undoes and reads tasks with its own cards.',
   link_run_record:
     'Called by an instrument, connector or file watcher as a run’s files arrive, not by a person; the assistant can read the run and its linked records with its own tools.',
   record_qc_check:

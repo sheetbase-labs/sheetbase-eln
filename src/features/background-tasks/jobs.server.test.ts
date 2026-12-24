@@ -25,6 +25,7 @@ function contextWith(
           calls.push(values ?? [])
           const reply = replies.shift() ?? { state: 'done', remaining: 0 }
 
+          // SAFETY: the stub returns only the shape the job reads.
           return { rows: [{ r: reply }] } as never
         },
       }),
@@ -64,6 +65,7 @@ describe('the background task job', () => {
 
   it('stops between batches when the worker is stopping', async () => {
     const abort = new AbortController()
+
     const { context, calls } = contextWith(
       [{ state: 'running', remaining: 50 }],
       abort.signal,

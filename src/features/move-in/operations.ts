@@ -163,7 +163,7 @@ export const LAB_MOVE_OPERATIONS = defineOperations([
     name: 'undo_lab_move',
     label: 'Undo a lab move',
     summary: 'Archive what a move brought in, keeping what people have changed',
-    description: `Archives every item the move made that nobody has changed or used since, frees its box position and takes its old ID off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed, and a project with kept work in it stays. Returns \`{ undone, kept }\`. ${WHO} Sends \`lab_move.undone\`.`,
+    description: `Starts taking the move back: the move becomes \`undoing\` and the background runner archives its items in short batches, newest first, so others keep working. Each item nobody has changed or used since is archived, its box position freed and its old ID taken off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed with the reason in \`get_lab_move\`, and a project with kept work in it stays. Returns \`{ status, items }\`; \`get_lab_move\` shows \`undone\` when it has finished. ${WHO} Sends \`lab_move.undone\` when it finishes.`,
     kind: 'write',
     inputs: [MOVE],
     result: 'json',

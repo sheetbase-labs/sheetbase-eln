@@ -33,6 +33,7 @@ export const MOVE_STATUSES = [
   'running',
   'stopped',
   'done',
+  'undoing',
   'undone',
 ] as const
 
@@ -96,9 +97,7 @@ export function readLabMove(raw: JsonValue): LabMove {
     startedAt: m.started_at,
     finishedAt: m.finished_at ?? m.undone_at,
     counts: MOVE_KINDS.flatMap((kind) => {
-      const c = m.counts[kind]
-
-      return c ? [{ kind, ...c }] : []
+      return Object.hasOwn(m.counts, kind) ? [{ kind, ...m.counts[kind] }] : []
     }),
     failed: m.failed,
     kept: m.kept_count,

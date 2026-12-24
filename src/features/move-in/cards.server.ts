@@ -22,7 +22,7 @@ const NOTE =
 const moveSchema = z.object({
   id: z.string(),
   source: z.string(),
-  status: z.enum(['draft', 'running', 'stopped', 'done', 'undone']),
+  status: z.enum(['draft', 'running', 'stopped', 'done', 'undoing', 'undone']),
   item_count: z.number(),
   done_count: z.number(),
   failed_count: z.number(),

@@ -12,6 +12,13 @@ export const LAB_MOVE_INTERVAL_MS = 5_000
 /** How long one tick keeps saving before it lets the next tick carry on. */
 const TICK_BUDGET_MS = 20_000
 
+// Between batches, so a save that waited for one gets the ID counter before
+// the next batch takes it again.
+const BATCH_PAUSE_MS = 100
+
+/** A move the runner works on: saving it, or taking it back. */
+const ACTIVE: ReadonlySet<string> = new Set(['running', 'undoing'])
+
 export interface MoveConnection {
   query: (text: string, values?: unknown[]) => Promise<{ rows: unknown[] }>
   end: () => Promise<void>
@@ -35,13 +42,15 @@ const batchResult = z.object({
 type BatchResult = z.infer<typeof batchResult>['r']
 
 /**
- * Save the next items of every running move, one short transaction per batch
+ * Save (or, when undoing, archive) the next items of every running move, one
+ * short transaction per batch
  * and as the person who started the move, so their rights apply and other
  * people's saves only ever wait for one batch.
  */
 export async function runLabMoves(
   connect: () => Promise<MoveConnection>,
   budgetMs = TICK_BUDGET_MS,
+  pauseMs = BATCH_PAUSE_MS,
 ): Promise<{ batches: number; saved: number }> {
   const conn = await connect()
   const started = Date.now()
@@ -51,7 +60,7 @@ export async function runLabMoves(
   try {
     const moves = await conn.query(
       `SELECT DISTINCT ON (workspace_id) id, workspace_id, created_by_user_id
-         FROM api.lab_moves WHERE status = 'running'
+         FROM api.lab_moves WHERE status IN ('running', 'undoing')
         ORDER BY workspace_id, started_at`,
     )
 
@@ -91,7 +100,10 @@ export async function runLabMoves(
         batches += 1
         saved += result.done
 
-        if (result.status !== 'running' || result.remaining === 0) break
+        if (!ACTIVE.has(result.status) || result.remaining === 0) break
+
+        // Let saves that waited for this batch go first.
+        await new Promise((resolve) => setTimeout(resolve, pauseMs))
       }
     }
   } finally {

@@ -380,6 +380,7 @@ describe('moving a lab in', () => {
 
     // Undo this one so the rest of the file sees only the first move.
     await owner.query(`SELECT api.undo_lab_move($1)`, [second])
+    await owner.query(`SELECT api.run_lab_move_batch($1)`, [second])
   })
 
   it('undoes by archiving, keeps what someone changed, and keeps every audit entry', async () => {
@@ -395,16 +396,46 @@ describe('moving a lab in', () => {
       [WS],
     )
 
+    const started = await owner.query<{ r: { status: string } }>(
+      `SELECT api.undo_lab_move($1) r`,
+      [moveId],
+    )
+
+    // Undo runs in the background in short batches, like saving.
+    expect(started.rows[0].r.status).toBe('undoing')
+
+    const batch = await owner.query<{
+      r: { undone: number; kept: number; remaining: number; status: string }
+    }>(`SELECT api.run_lab_move_batch($1) r`, [moveId])
+
+    expect(batch.rows[0].r).toMatchObject({
+      undone: 2,
+      kept: 2,
+      remaining: 0,
+      status: 'undone',
+    })
+
     const { rows } = await owner.query<{
-      r: { undone: number; kept: Array<{ title: string; reason: string }> }
-    }>(`SELECT api.undo_lab_move($1) r`, [moveId])
+      r: {
+        undone_count: number
+        kept: Array<{ name: string; reason: string }>
+      }
+    }>(`SELECT api.get_lab_move($1) r`, [moveId])
 
     // The project stays too, because the kept material is still in it.
-    expect(rows[0].r.kept).toMatchObject([
-      { title: 'Trypsin-EDTA', reason: 'changed since it moved in' },
-      { title: 'HEK expression', reason: 'has work in it' },
-    ])
-    expect(rows[0].r.undone).toBe(2)
+    expect(rows[0].r.kept).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Trypsin-EDTA',
+          reason: 'changed since it moved in',
+        }),
+        expect.objectContaining({
+          name: 'HEK expression',
+          reason: 'has work in it',
+        }),
+      ]),
+    )
+    expect(rows[0].r.undone_count).toBe(2)
 
     const records = await migrator.query<{
       title: string

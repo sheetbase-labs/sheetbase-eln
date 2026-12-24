@@ -157,15 +157,17 @@ export interface ImportLimits {
 }
 
 /**
- * The most rows one connector import commits. Measured: 10,000 rows take about
- * 90 seconds in one request, so this is the largest size proven to finish
- * before a proxy gives up; a bigger source is refused with a plain message,
- * never cut short.
+ * The most rows one connector import commits. An import is one transaction and
+ * every row writes an audit event, which holds the workspace's change-sequence
+ * lock until the end: other writes in the workspace wait. Measured: a write
+ * waited 13 seconds during a 2,500-row commit (about 5 ms a row), so the limit
+ * is 1,500 rows (about 8 seconds) until that lock is fixed. A bigger source is
+ * refused with a plain message, never cut short.
  */
-export const MAX_CONNECTOR_IMPORT_ROWS = 10_000
+export const MAX_CONNECTOR_IMPORT_ROWS = 1_500
 
 /** What a connector imports when its config sets no `import_rows`. */
-export const DEFAULT_CONNECTOR_IMPORT_ROWS = 5_000
+export const DEFAULT_CONNECTOR_IMPORT_ROWS = 1_500
 
 export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
   previewRows: 100,

@@ -339,3 +339,16 @@ describe('independent reviewer', () => {
     ).toBe('pass')
   })
 })
+
+describe('a regulated lab with only the author as reviewer', () => {
+  it('warns before submitting, without blocking it', () => {
+    const checks = submissionReadinessChecks({
+      ...readyInput(),
+      signerMustBeSomeoneElse: true,
+    })
+
+    expect(check(checks, 'reviewers').state).toBe('warn')
+    expect(check(checks, 'reviewers').detail).toMatch(/someone other than you/)
+    expect(submissionHasBlockingChecks(checks)).toBe(false)
+  })
+})

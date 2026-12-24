@@ -25,6 +25,9 @@ export interface SubmissionReadinessInput {
   /** Reviewers other than the author, when the lab or project asks for an independent reviewer. */
   independentReviewerCount?: number
 
+  /** In a regulated lab with only the author chosen as reviewer: someone else has to sign. */
+  signerMustBeSomeoneElse?: boolean
+
   digest: string | null
   digestPending: boolean
   digestError: string | null
@@ -39,6 +42,19 @@ export interface SubmissionReadinessInput {
     detail: string
     blocking: boolean
   }>
+}
+
+function reviewersState(
+  input: SubmissionReadinessInput,
+  minReviewers: number,
+): SubmissionCheckState {
+  if (
+    input.reviewerCount < minReviewers ||
+    (input.independentReviewerCount ?? 1) < 1
+  )
+    return 'fail'
+
+  return input.signerMustBeSomeoneElse ? 'warn' : 'pass'
 }
 
 export function submissionReadinessChecks(
@@ -82,20 +98,18 @@ export function submissionReadinessChecks(
         minReviewers === 1
           ? 'A reviewer is chosen'
           : `At least ${minReviewers} reviewers are chosen`,
-      state:
-        input.reviewerCount >= minReviewers &&
-        (input.independentReviewerCount ?? 1) >= 1
-          ? 'pass'
-          : 'fail',
+      state: reviewersState(input, minReviewers),
       detail:
         input.reviewerCount >= minReviewers &&
         (input.independentReviewerCount ?? 1) < 1
-          ? 'This lab needs a reviewer other than you. Choose someone else.'
-          : input.reviewerCount >= minReviewers
-            ? 'Reviewers will be asked as soon as you submit.'
-            : minReviewers === 1
-              ? 'Choose someone to review this notebook.'
-              : `Your workspace asks for at least ${minReviewers} reviewers on every submission.`,
+          ? 'This project needs a reviewer other than you. Choose someone else.'
+          : input.signerMustBeSomeoneElse
+            ? 'In a regulated lab someone other than you has to sign this. Choose another reviewer in the list above, or it can’t be finished.'
+            : input.reviewerCount >= minReviewers
+              ? 'Reviewers will be asked as soon as you submit.'
+              : minReviewers === 1
+                ? 'Choose someone to review this notebook.'
+                : `Your workspace asks for at least ${minReviewers} reviewers on every submission.`,
     },
   ]
 

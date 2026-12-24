@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { PublishControl } from '#/components/open-data/publish-control'
 import { Person } from '#/components/ui/person'
+import { Button } from '#/components/ui/button'
+import { WithdrawReviewDialog } from '#/components/notebook/withdraw-review-dialog'
+import type { ReviewSubmissionWire } from '#/lib/reviews'
 import type { NextStep } from '#/components/experiments/next-step'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
@@ -106,6 +110,7 @@ export function ExperimentStateLine({
   revisionId,
   waitingNames,
   locked,
+  needsSomeoneElse = null,
 }: {
   reviewing: boolean
   inReview: boolean
@@ -116,6 +121,9 @@ export function ExperimentStateLine({
   revisionId?: string
   waitingNames: readonly string[]
 
+  /** The submission the author alone would review in a regulated lab, which only someone else can sign. */
+  needsSomeoneElse?: ReviewSubmissionWire | null
+
   locked?: {
     recordId: string
     lockedAt: string
@@ -125,6 +133,9 @@ export function ExperimentStateLine({
 }) {
   if (!reviewing && !inReview)
     return locked ? <RecordLockedLine {...locked} /> : null
+
+  if (!reviewing && needsSomeoneElse && isAuthor)
+    return <NeedsSomeoneElseLine submission={needsSomeoneElse} />
 
   const date = submittedAt ? formatDate(submittedAt) : ''
 
@@ -166,5 +177,45 @@ export function ExperimentStateLine({
               })}
       </span>
     </RecordStateLine>
+  )
+}
+
+/**
+ * In a regulated lab the author can't sign their own work, so a review with
+ * only the author as reviewer can't finish. Say so, and offer to take it back
+ * so it can be submitted again with another reviewer.
+ */
+function NeedsSomeoneElseLine({
+  submission,
+}: {
+  submission: ReviewSubmissionWire
+}) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <RecordStateLine
+        tone="review"
+        action={
+          <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+            {t('projects.experimentPage.reviewBand.withdraw')}
+          </Button>
+        }
+      >
+        <strong className="font-medium">
+          {t('projects.experimentPage.reviewBand.waitingTitle')}
+        </strong>{' '}
+        <span className="text-fg-muted max-md:hidden">
+          {t('projects.experimentPage.reviewBand.needsSomeoneElse')}
+        </span>
+      </RecordStateLine>
+      {open ? (
+        <WithdrawReviewDialog
+          open={open}
+          onOpenChange={setOpen}
+          submission={submission}
+        />
+      ) : null}
+    </>
   )
 }

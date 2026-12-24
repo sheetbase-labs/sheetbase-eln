@@ -109,7 +109,7 @@ export const EXPERIMENT_OPERATIONS = defineOperations([
     label: 'Check an experiment is ready to submit',
     summary: 'What an experiment still needs before it can be submitted',
     description:
-      'The checks an experiment must pass before it can go for review, and which of them still fail: failed record checks, open comment threads, empty required sheet parameters, protocol steps nobody has finished (`openSteps`) and a missing decision (`decisionMissing`). `mode` is the workspace rule for the last two (`off`, `warn` or `block`), and `ready` is false for them only on `block`.',
+      'The checks an experiment must pass before it can go for review, and which of them still fail: failed record checks, open comment threads, empty required sheet parameters, protocol steps nobody has finished (`openSteps`) and a missing decision (`decisionMissing`). `mode` is the workspace rule for the last two (`off`, `warn` or `block`), and `ready` is false for them only on `block`. `independentReviewer` says whether someone other than the author has to review: `project` (the project asks for an independent reviewer, so submitting with only the author as reviewer is refused) or `regulated` (a regulated lab: it can be submitted, but only someone else can sign it), otherwise null.',
     kind: 'read',
     scope: 'projects:read',
     inputs: [EXPERIMENT_ID],

@@ -16,6 +16,11 @@ container, and restarts it if it stops. You don't run anything extra.
 - `child` (default): the worker is a second process in the app's container.
 - `inline`: one process does everything, as Sheetbase did before. It uses less
   memory, but a heavy job slows pages down.
+- `on-demand`: for a small install on a host that bills for memory. The app
+  keeps the light background checks and starts the worker only when the job
+  queue has work: a job someone started, or a timed job that is due. The
+  worker stops after a minute with nothing to do (`SHEETBASE_WORKER_QUIET_MS`).
+  A job waits in the queue while the worker starts, usually a few seconds.
 - `external`: the app only serves people. Run the worker yourself, as its own
   container from the same image, so it has its own CPU and memory:
 
@@ -49,6 +54,13 @@ installs and upgrades those tables, and your database backups include them.
   short steps that are safe to repeat.
 - A schedule fires once per slot however many workers run. A slot missed while
   the worker was stopped runs once when it comes back.
+
+Jobs on the queue today:
+
+| Job              | When                                                          | Notes                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reagent-expiry` | Every 6 hours                                                 | Warns about reagent lots that expire within a week.                                                                                                |
+| `lake-refresh`   | When a workspace's open tables are due (checked every minute) | Writes one workspace's open tables. One runs and one waits per workspace; tables whose data has not changed are skipped, so a repeat run is cheap. |
 
 ## Is it running?
 

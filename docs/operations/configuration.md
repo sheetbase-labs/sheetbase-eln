@@ -28,10 +28,11 @@ same database) run in a worker process, apart from the web server, so a heavy
 job never takes the connections or time that page loads and saves need. See
 [Background worker](background-worker.md).
 
-| Variable              | Default | What it does                                                                                                                                                                  |
-| --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SHEETBASE_WORKER`    | `child` | `child`: the app starts the worker as a second process in its container. `inline`: one process does everything. `external`: you run `node scripts/start-worker.mjs` yourself. |
-| `JOB_WORKER_POOL_MAX` | `4`     | Most database connections the job queue's worker keeps open.                                                                                                                  |
+| Variable                    | Default | What it does                                                                                                                                                                                                                                                           |
+| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SHEETBASE_WORKER`          | `child` | `child`: the app starts the worker as a second process in its container. `inline`: one process does everything. `external`: you run `node scripts/start-worker.mjs` yourself. `on-demand`: the app starts the worker only when there is a job, and it stops when done. |
+| `JOB_WORKER_POOL_MAX`       | `4`     | Most database connections the job queue's worker keeps open.                                                                                                                                                                                                           |
+| `SHEETBASE_WORKER_QUIET_MS` | `60000` | With `on-demand`: how long the worker waits with nothing to do before it stops.                                                                                                                                                                                        |
 
 ## Sign-in
 

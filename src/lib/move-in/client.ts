@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { DataClient } from '#/lib/data-client'
 import type { JsonObject, JsonValue } from '#/lib/workspace-admin'
 
-import { MOVE_KINDS } from './kinds'
+import { FILE_KINDS, MOVE_KINDS } from './kinds'
 import type { KnownItems, KnownTarget, PlannedItem } from './check'
 
 /** Items sent to the database in one call (its limit is 5,000). */
@@ -96,7 +96,7 @@ export function readLabMove(raw: JsonValue): LabMove {
     createdAt: m.created_at,
     startedAt: m.started_at,
     finishedAt: m.finished_at ?? m.undone_at,
-    counts: MOVE_KINDS.flatMap((kind) => {
+    counts: [...MOVE_KINDS, ...FILE_KINDS].flatMap((kind) => {
       return Object.hasOwn(m.counts, kind) ? [{ kind, ...m.counts[kind] }] : []
     }),
     failed: m.failed,

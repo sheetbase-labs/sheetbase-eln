@@ -7,6 +7,11 @@ export const common = {
     you: 'You',
   },
 
+  busy: {
+    waiting:
+      'Sheetbase is busy. Your page will load in about {seconds} seconds.',
+  },
+
   description: {
     label: 'Description',
     placeholder: 'Add a description. Select text to format it.',

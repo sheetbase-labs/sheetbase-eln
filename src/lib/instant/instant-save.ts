@@ -34,8 +34,9 @@ export interface InstantSaveOptions<T extends object, TInput, TResult> {
   save: (input: TInput, confirmed: T) => Promise<TResult>
 
   // The confirmed row in the result, when the server returns one. Without it
-  // the row is fetched again before the guess is dropped.
-  row?: (result: TResult) => T | null
+  // the row is fetched again before the guess is dropped. `confirmed` is the
+  // row the save was made on, for fields the server's answer leaves out.
+  row?: (result: TResult, confirmed: T) => T | null
 
   describeError: (error: Error) => string
 
@@ -104,7 +105,7 @@ export function createInstantSave<T extends object, TInput, TResult>(
         if (!base) throw new Error(`${entity.config.name} ${key} is not loaded`)
 
         const result = await options.save(input, base)
-        const row = options.row?.(result)
+        const row = options.row?.(result, base)
 
         // Written as a synced row while the guess still shows; TanStack DB
         // swaps one for the other when this returns, in the same frame.
@@ -187,7 +188,8 @@ export function useInstantSave<T extends object, TInput, TResult>(
         key: (input) => latest.current.key(input),
         apply: (draft, input) => latest.current.apply(draft, input),
         save: (input, confirmed) => latest.current.save(input, confirmed),
-        row: (result) => latest.current.row?.(result) ?? null,
+        row: (result, confirmed) =>
+          latest.current.row?.(result, confirmed) ?? null,
         describeError: (error) => latest.current.describeError(error),
         report: (message) => (latest.current.report ?? toast.error)(message),
         invalidates: (input) => latest.current.invalidates?.(input) ?? [],

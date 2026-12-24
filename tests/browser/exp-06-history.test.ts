@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { Client } from 'pg'
 import { config } from 'dotenv'
 import { signInAsDesignUser } from '../visual/sign-in'
+import { retryOnDeadlock } from './journeys/helpers'
 import { z } from 'zod'
 
 config({ path: ['.env.local', '.env'] })
@@ -104,22 +105,24 @@ test('real history selection, category/actor counts and server CSV agree', async
       workspaceId,
     ])
 
-    await database.query('BEGIN')
-    try {
-      await database.query(
-        'ALTER TABLE api.change_events DISABLE TRIGGER refuse_change_event_mutation',
-      )
-      await database.query(`DELETE FROM api.workspaces WHERE id=$1`, [
-        workspaceId,
-      ])
-      await database.query(
-        'ALTER TABLE api.change_events ENABLE TRIGGER refuse_change_event_mutation',
-      )
-      await database.query('COMMIT')
-    } catch (error) {
-      await database.query('ROLLBACK')
-      throw error
-    }
+    await retryOnDeadlock(async () => {
+      await database.query('BEGIN')
+      try {
+        await database.query(
+          'ALTER TABLE api.change_events DISABLE TRIGGER refuse_change_event_mutation',
+        )
+        await database.query(`DELETE FROM api.workspaces WHERE id=$1`, [
+          workspaceId,
+        ])
+        await database.query(
+          'ALTER TABLE api.change_events ENABLE TRIGGER refuse_change_event_mutation',
+        )
+        await database.query('COMMIT')
+      } catch (error) {
+        await database.query('ROLLBACK')
+        throw error
+      }
+    })
     await database.query(`DELETE FROM internal.session WHERE "userId"=$1`, [
       userId,
     ])

@@ -7,7 +7,7 @@ import type { Page } from 'playwright/test'
 import { parseSheetInstanceState } from '#/lib/sheet-instance'
 import { createAdHocTextField } from '#/lib/sheet-local-data'
 import { grantFixtureProjectAccess } from '../api/project-fixtures'
-import { waitForHydration } from './journeys/helpers'
+import { retryOnDeadlock, waitForHydration } from './journeys/helpers'
 import { signInAsDesignUser } from '../visual/sign-in'
 
 config({ path: ['.env.local', '.env'] })
@@ -220,55 +220,59 @@ async function clean() {
   await admin.query(`DELETE FROM api.records WHERE workspace_id=$1`, [WS])
   await admin.query(`DELETE FROM api.projects WHERE workspace_id=$1`, [WS])
 
-  await admin.query('BEGIN')
-  try {
-    await admin.query(
-      'ALTER TABLE api.change_events DISABLE TRIGGER refuse_change_event_mutation',
-    )
-    await admin.query(`DELETE FROM api.change_events WHERE workspace_id=$1`, [
-      WS,
-    ])
-    await admin.query(
-      'ALTER TABLE api.change_events ENABLE TRIGGER refuse_change_event_mutation',
-    )
-    await admin.query('COMMIT')
-  } catch (error) {
-    await admin.query('ROLLBACK')
-    throw error
-  }
-  await admin.query(
-    `DELETE FROM api.workspace_change_seq WHERE workspace_id=$1`,
-    [WS],
-  )
-  await admin.query(
-    `DELETE FROM api.workspace_memberships WHERE workspace_id=$1`,
-    [WS],
-  )
-
-  await admin.query('BEGIN')
-  try {
-    await admin.query(
-      'ALTER TABLE api.change_events DISABLE TRIGGER refuse_change_event_mutation',
-    )
-
-    for (const table of ['extensions', 'recently_viewed', 'search_documents'])
-      await admin.query(`DELETE FROM api.${table} WHERE workspace_id=$1`, [WS])
-    await admin.query(`DELETE FROM api.change_events WHERE workspace_id=$1`, [
-      WS,
-    ])
+  await retryOnDeadlock(async () => {
+    await admin.query('BEGIN')
+    try {
+      await admin.query(
+        'ALTER TABLE api.change_events DISABLE TRIGGER refuse_change_event_mutation',
+      )
+      await admin.query(`DELETE FROM api.change_events WHERE workspace_id=$1`, [
+        WS,
+      ])
+      await admin.query(
+        'ALTER TABLE api.change_events ENABLE TRIGGER refuse_change_event_mutation',
+      )
+      await admin.query('COMMIT')
+    } catch (error) {
+      await admin.query('ROLLBACK')
+      throw error
+    }
     await admin.query(
       `DELETE FROM api.workspace_change_seq WHERE workspace_id=$1`,
       [WS],
     )
-    await admin.query(`DELETE FROM api.workspaces WHERE id=$1`, [WS])
     await admin.query(
-      'ALTER TABLE api.change_events ENABLE TRIGGER refuse_change_event_mutation',
+      `DELETE FROM api.workspace_memberships WHERE workspace_id=$1`,
+      [WS],
     )
-    await admin.query('COMMIT')
-  } catch (error) {
-    await admin.query('ROLLBACK')
-    throw error
-  }
+
+    await admin.query('BEGIN')
+    try {
+      await admin.query(
+        'ALTER TABLE api.change_events DISABLE TRIGGER refuse_change_event_mutation',
+      )
+
+      for (const table of ['extensions', 'recently_viewed', 'search_documents'])
+        await admin.query(`DELETE FROM api.${table} WHERE workspace_id=$1`, [
+          WS,
+        ])
+      await admin.query(`DELETE FROM api.change_events WHERE workspace_id=$1`, [
+        WS,
+      ])
+      await admin.query(
+        `DELETE FROM api.workspace_change_seq WHERE workspace_id=$1`,
+        [WS],
+      )
+      await admin.query(`DELETE FROM api.workspaces WHERE id=$1`, [WS])
+      await admin.query(
+        'ALTER TABLE api.change_events ENABLE TRIGGER refuse_change_event_mutation',
+      )
+      await admin.query('COMMIT')
+    } catch (error) {
+      await admin.query('ROLLBACK')
+      throw error
+    }
+  })
   await admin.query(`DELETE FROM internal.session WHERE "userId"=$1`, [USER])
   await admin.query(`DELETE FROM internal."user" WHERE id=$1`, [USER])
   await admin.query(`SELECT pg_notify('pgrst','reload schema')`)

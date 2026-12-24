@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Fit dose-response curves (four-parameter), read samples off a standard curve and compare groups with the right test, from rows of data. Gives the numbers and a plot.",
   "author": "Sheetbase",
+  "icon": "lineChart",
   "provides": {
     "operations": [
       {

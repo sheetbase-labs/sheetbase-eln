@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Sequence maths for the assistant, the API and pipelines, and the sequence block with its workbench: edit and annotate, restriction enzymes and digests with a gel, primers and PCR, cloning plans, guide RNAs, codon tools and Sanger checks.",
   "author": "Sheetbase",
+  "icon": "dna",
   "provides": {
     "operations": [
       {

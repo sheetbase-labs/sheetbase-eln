@@ -20,7 +20,7 @@ import {
   EXTENSION_FIELD_NAME_RE,
   EXTENSION_FIELD_TYPES,
   EXTENSION_ID_RE,
-  EXTENSION_SWITCH_POINTS,
+  EXTENSION_PLACES,
   EXTENSION_CHART_TYPES,
   MAX_EXTENSION_DECLARATIONS,
   MAX_EXTENSION_FIELDS,
@@ -579,7 +579,7 @@ const example: Schema = {
       additionalProperties: false,
       required: ['point', 'id', 'input'],
       properties: {
-        point: { enum: [...EXTENSION_SWITCH_POINTS] },
+        point: { enum: [...EXTENSION_PLACES] },
         id: { type: 'string' },
         input: {},
         expect: {},
@@ -606,7 +606,7 @@ const example: Schema = {
 export function buildPluginJsonSchema(): Schema {
   const provides: Record<string, Schema> = {}
 
-  for (const point of EXTENSION_SWITCH_POINTS)
+  for (const point of EXTENSION_PLACES)
     provides[point] = {
       type: 'array',
       description: POINT_SUMMARIES[point],
@@ -639,6 +639,12 @@ export function buildPluginJsonSchema(): Schema {
       },
       description: { type: 'string', minLength: 1, maxLength: 600 },
       author: { type: 'string' },
+      icon: {
+        type: 'string',
+        pattern: '^[a-zA-Z][a-zA-Z0-9]{0,39}$',
+        description:
+          'An icon from the app’s set, by name, such as flask, dna, chart or plug. Shown beside the plugin in Settings; a puzzle piece when left out or unknown.',
+      },
       compatibleWith: {
         type: 'string',
         description: 'A Sheetbase version range, such as >=1.0.0.',

@@ -13,7 +13,7 @@ import {
 } from './plugin-reference'
 import { renderKitReference } from './plugin-reference-text'
 import { buildPluginJsonSchema, POINT_SUMMARIES } from './plugin-schema'
-import { EXTENSION_SWITCH_POINTS } from './points'
+import { EXTENSION_PLACES } from './points'
 
 vi.hoisted(() => {
   process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
@@ -75,10 +75,10 @@ describe('plugin.json schema', () => {
       .parse(buildPluginJsonSchema())
 
     expect(Object.keys(top.properties.provides.properties).sort()).toEqual(
-      [...EXTENSION_SWITCH_POINTS].sort(),
+      [...EXTENSION_PLACES].sort(),
     )
 
-    for (const point of EXTENSION_SWITCH_POINTS)
+    for (const point of EXTENSION_PLACES)
       expect(POINT_SUMMARIES[point], point).toBeTruthy()
   })
 
@@ -133,7 +133,7 @@ describe('docs/api/plugin-reference.md', () => {
   it('names every point and leaves the tool tables to the kit', async () => {
     const text = await renderPluginReference()
 
-    for (const point of EXTENSION_SWITCH_POINTS)
+    for (const point of EXTENSION_PLACES)
       expect(text, point).toContain(`\`${point}\``)
 
     expect(text).not.toContain('| Tool |')

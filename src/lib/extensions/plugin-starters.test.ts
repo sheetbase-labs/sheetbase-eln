@@ -15,7 +15,7 @@ import { z } from 'zod'
 
 import { buildPluginPackage } from './package'
 import { buildPluginJsonSchema } from './plugin-schema'
-import { EXTENSION_SWITCH_POINTS } from './points'
+import { EXTENSION_PLACES } from './points'
 
 const helper = path.resolve(__dirname, '../../../sdks/plugin-python/src')
 const work = mkdtempSync(path.join(tmpdir(), 'starters-'))
@@ -60,7 +60,7 @@ function readFolder(root: string, dir = ''): Map<string, string> {
 }
 
 describe('the starter for every kind of plugin', () => {
-  it.each([...EXTENSION_SWITCH_POINTS])(
+  it.each([...EXTENSION_PLACES])(
     '%s makes a plugin the app and the schema both accept',
     (point) => {
       const folder = path.join(work, `my-${point}`)

@@ -96,6 +96,8 @@ export interface ExtensionManifest {
 
   description?: string
   author?: string
+  /** An icon from the app's set, by name (`flask`, `dna`); a puzzle piece when left out. */
+  icon?: string
   capabilities: Capability[]
   scopes: Scope[]
   contributions: ExtensionContributions
@@ -421,9 +423,18 @@ function readExtensionManifest(input: ExtensionValue) {
     .optional()
     .safeParse(input.author)
 
+  const icon = z
+    .string()
+    .regex(/^[a-zA-Z][a-zA-Z0-9]{0,39}$/)
+    .optional()
+    .safeParse(input.icon)
+
   if (!description.success) errors.push('description must be 1-600 characters')
 
   if (!author.success) errors.push('author must be 1-200 characters')
+
+  if (!icon.success)
+    errors.push('icon must be the name of an icon, such as flask')
 
   const python =
     input.python === undefined
@@ -617,7 +628,8 @@ function readExtensionManifest(input: ExtensionValue) {
     capabilities === null ||
     scopes === null ||
     !description.success ||
-    !author.success
+    !author.success ||
+    !icon.success
   )
     return { value: null, errors }
 
@@ -636,6 +648,8 @@ function readExtensionManifest(input: ExtensionValue) {
   if (description.data !== undefined) value.description = description.data
 
   if (author.data !== undefined) value.author = author.data
+
+  if (icon.data !== undefined) value.icon = icon.data
 
   if (python?.value !== undefined) value.python = python.value
 

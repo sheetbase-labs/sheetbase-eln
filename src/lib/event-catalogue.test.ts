@@ -27,6 +27,7 @@ import { RECORD_WORKFLOW_EVENT_FIXTURES } from '../features/record-workflows/eve
 import { PLUGIN_SETUP_EVENT_FIXTURES } from '../features/plugin-setup/events.fixture'
 import { PLUGIN_TRUST_EVENT_FIXTURES } from '../features/plugin-trust/events.fixture'
 import { SETUP_FILE_EVENT_FIXTURES } from '../features/setup-file/events.fixture'
+import { MOVE_IN_EVENT_FIXTURES } from '../features/move-in/events.fixture'
 import { RESULTS_ANALYSIS_EVENT_FIXTURES } from '../features/results-analysis/events.fixture'
 
 function producerPayload(
@@ -1298,6 +1299,7 @@ describe('lab feature events', () => {
     ...RECORD_WORKFLOW_EVENT_FIXTURES,
     ...PROJECT_PLAN_EVENT_FIXTURES,
     ...SETUP_FILE_EVENT_FIXTURES,
+    ...MOVE_IN_EVENT_FIXTURES,
     ...PLUGIN_SETUP_EVENT_FIXTURES,
     ...PLUGIN_TRUST_EVENT_FIXTURES,
   ])(
@@ -1322,6 +1324,7 @@ describe('lab feature events', () => {
       ...RECORD_WORKFLOW_EVENT_FIXTURES,
       ...PROJECT_PLAN_EVENT_FIXTURES,
       ...SETUP_FILE_EVENT_FIXTURES,
+      ...MOVE_IN_EVENT_FIXTURES,
       ...PLUGIN_SETUP_EVENT_FIXTURES,
       ...PLUGIN_TRUST_EVENT_FIXTURES,
     ]

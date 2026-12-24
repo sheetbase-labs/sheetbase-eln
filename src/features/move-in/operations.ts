@@ -1,0 +1,208 @@
+import { defineOperations, input } from '#/lib/operations/descriptor'
+import type { OperationInput } from '#/lib/operations/descriptor'
+
+export const LAB_MOVE_GET_TOOL = 'sheetbase.labmove.get'
+export const LAB_MOVE_START_TOOL = 'sheetbase.labmove.start'
+export const LAB_MOVE_STOP_TOOL = 'sheetbase.labmove.stop'
+export const LAB_MOVE_UNDO_TOOL = 'sheetbase.labmove.undo'
+
+const note = (
+  name: string,
+  type: OperationInput['type'],
+  description: string,
+  required = true,
+  nullable = false,
+): OperationInput => ({ ...input(name, type, required, nullable), description })
+
+const WHO = 'For owners and admins. A token acts as the person it belongs to.'
+
+const MOVE = note('p_move_id', 'uuid', 'The move, from `create_lab_move`.')
+
+const EVENT_NOTES =
+  'Payload carries `moveId`, `source` (the old system), `status`, `items`, `done`, `failed` and `undone`.'
+
+export const LAB_MOVE_OPERATIONS = defineOperations([
+  {
+    name: 'create_lab_move',
+    label: 'Start moving a lab in',
+    summary: 'Open a move of a lab’s exports from another system',
+    description: `Opens a move in \`draft\`. Add the checked items with \`add_lab_move_items\`, then \`start_lab_move\`. \`p_project_id\` is the project for items that name none; \`p_storage_room_id\` is the room new freezers go in. Nothing is saved until the move starts. ${WHO}`,
+    kind: 'write',
+    inputs: [
+      note(
+        'p_source',
+        'text',
+        'The system the lab is moving from, such as "LabGuru". Shown on every moved-in item.',
+      ),
+      note(
+        'p_project_id',
+        'uuid',
+        'Project for items that name none.',
+        false,
+        true,
+      ),
+      note(
+        'p_storage_room_id',
+        'uuid',
+        'Room new freezers go in.',
+        false,
+        true,
+      ),
+    ],
+    result: 'json',
+    pipeline: {},
+    docsPage: 'lab-move-api.md',
+  },
+  {
+    name: 'add_lab_move_items',
+    label: 'Add items to a lab move',
+    summary: 'Add checked items to a move, in the order they are saved',
+    description: `Adds up to 5,000 items a call and 50,000 a move, while the move is a draft. Items are saved in the order given, so send people, then storage, projects, registry entries, samples and materials, with a parent before the samples made from it. Each item is \`{ kind, key, name, oldId?, type?, quantity?, storagePlace?, barcode?, email?, description?, notes?, project?, madeFrom?, firstMadeOn?, firstMadeBy?, recordedApprovals?, recordKind? }\`; \`kind\` is \`people\`, \`storage\`, \`projects\`, \`registry\` (needs \`recordKind\`), \`samples\` or \`materials\`. A reference to another item of the move is \`{ "kind": "moved", "key": "<its key>" }\`. Returns \`{ added, total }\`. ${WHO}`,
+    kind: 'write',
+    inputs: [MOVE, note('p_items', 'json', 'The items, as an array.')],
+    result: 'json',
+    pipeline: {},
+    docsPage: 'lab-move-api.md',
+  },
+  {
+    name: 'start_lab_move',
+    label: 'Start a lab move',
+    summary: 'Start saving a move in the background, or resume a stopped one',
+    description: `Starts the move. The items are saved in the background in batches of 500, as the person who started it; one item that fails is listed with the reason and the rest carry on. Starting a stopped or finished move again tries its failed items once more. ${WHO} Sends \`lab_move.started\`.`,
+    kind: 'write',
+    inputs: [MOVE],
+    result: 'json',
+    assistant: { tool: LAB_MOVE_START_TOOL },
+    pipeline: {},
+    docsPage: 'lab-move-api.md',
+    events: [
+      {
+        name: 'lab_move.started',
+        family: 'administration',
+        summary: 'A lab move started saving.',
+        producer: {
+          entityType: 'lab_move',
+          operation: 'update',
+          when: { key: 'effect', equals: 'started' },
+        },
+        notes: EVENT_NOTES,
+      },
+    ],
+  },
+  {
+    name: 'run_lab_move_batch',
+    label: 'Save the next batch of a lab move',
+    summary: 'Save the next items of a running move now',
+    description: `Saves the next items of a running move in one short transaction. The background runner does this by itself; call it to drive a move from a script or pipeline instead. Returns \`{ done, failed, remaining, status }\`. ${WHO} Sends \`lab_move.progress\` about every 2,000 items and \`lab_move.finished\` at the end.`,
+    kind: 'write',
+    inputs: [
+      MOVE,
+      note(
+        'p_limit',
+        'int',
+        'Items in this batch, 1 to 1,000. Defaults to 500.',
+        false,
+        true,
+      ),
+    ],
+    result: 'json',
+    pipeline: {},
+    docsPage: 'lab-move-api.md',
+    events: [
+      {
+        name: 'lab_move.progress',
+        family: 'administration',
+        summary: 'A running lab move saved about 2,000 more items.',
+        producer: {
+          entityType: 'lab_move',
+          operation: 'update',
+          when: { key: 'effect', equals: 'progress' },
+        },
+        notes: `${EVENT_NOTES} Also \`remaining\`.`,
+      },
+      {
+        name: 'lab_move.finished',
+        family: 'administration',
+        summary: 'A lab move saved its last item.',
+        producer: {
+          entityType: 'lab_move',
+          operation: 'update',
+          when: { key: 'effect', equals: 'finished' },
+        },
+        notes: `${EVENT_NOTES} Also \`counts\` per kind (\`total\`, \`done\`, \`failed\`).`,
+      },
+    ],
+  },
+  {
+    name: 'stop_lab_move',
+    label: 'Stop a lab move',
+    summary: 'Stop a running move after the batch it is on',
+    description: `Stops a running move after its current batch. What was saved stays; \`start_lab_move\` carries on from there and \`undo_lab_move\` takes it back. ${WHO}`,
+    kind: 'write',
+    inputs: [MOVE],
+    result: 'json',
+    assistant: { tool: LAB_MOVE_STOP_TOOL },
+    pipeline: {},
+    docsPage: 'lab-move-api.md',
+  },
+  {
+    name: 'undo_lab_move',
+    label: 'Undo a lab move',
+    summary: 'Archive what a move brought in, keeping what people have changed',
+    description: `Archives every item the move made that nobody has changed or used since, frees its box position and takes its old ID off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed, and a project with kept work in it stays. Returns \`{ undone, kept }\`. ${WHO} Sends \`lab_move.undone\`.`,
+    kind: 'write',
+    inputs: [MOVE],
+    result: 'json',
+    assistant: { tool: LAB_MOVE_UNDO_TOOL },
+    pipeline: {},
+    docsPage: 'lab-move-api.md',
+    events: [
+      {
+        name: 'lab_move.undone',
+        family: 'administration',
+        summary: 'A lab move was undone.',
+        producer: {
+          entityType: 'lab_move',
+          operation: 'update',
+          when: { key: 'effect', equals: 'undone' },
+        },
+        notes: `${EVENT_NOTES} Also \`kept\`, how many items stayed because they were changed or used.`,
+      },
+    ],
+  },
+  {
+    name: 'get_lab_move',
+    label: 'See how a lab move is going',
+    summary: 'A move with its counts per kind and any failed or kept items',
+    description: `Returns the move with \`status\` (\`draft\`, \`running\`, \`stopped\`, \`done\` or \`undone\`), \`counts\` per kind (\`total\`, \`done\`, \`failed\`, \`pending\`, \`undone\`, \`kept\`), up to 500 \`failed\` items with their \`error\`, and up to 500 \`kept\` items. ${WHO} Changes nothing.`,
+    kind: 'read',
+    inputs: [MOVE],
+    result: 'json',
+    assistant: {
+      tool: LAB_MOVE_GET_TOOL,
+      presentation: 'answer',
+      vocabulary: 'read',
+    },
+    pipeline: {},
+    docsPage: 'lab-move-api.md',
+  },
+  {
+    name: 'lab_move_already_in',
+    label: 'Old IDs already moved in',
+    summary: 'Old IDs earlier moves brought in, so a re-run skips them',
+    description: `Returns the old IDs earlier moves brought in that are still here, as \`"<kind>:<old id in lower case, spaces for dashes and underscores>"\`. A move that is checked against these never makes a second copy. ${WHO} Changes nothing.`,
+    kind: 'read',
+    inputs: [
+      note(
+        'p_kinds',
+        'text[]',
+        'Only these kinds. Leave out for all.',
+        false,
+        true,
+      ),
+    ],
+    result: 'json',
+    pipeline: {},
+    docsPage: 'lab-move-api.md',
+  },
+])

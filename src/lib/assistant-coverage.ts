@@ -263,6 +263,12 @@ export const ASSISTANT_COVERED = {
 } as const satisfies Readonly<Record<string, string>>
 
 export const ASSISTANT_EXEMPT = {
+  create_lab_move:
+    'A lab move starts from the person’s export files, matched column by column and value by value on the Move your lab in page; the assistant points them there and starts, stops or undoes the move once it is checked.',
+  add_lab_move_items:
+    'Adds the rows the Move your lab in page checked in the person’s browser, thousands at a time; there is nothing for a person to confirm item by item.',
+  run_lab_move_batch:
+    'Called by the background runner while a move runs, not by a person; the assistant starts, stops and reads the move with its own tools.',
   link_run_record:
     'Called by an instrument, connector or file watcher as a run’s files arrive, not by a person; the assistant can read the run and its linked records with its own tools.',
   record_qc_check:

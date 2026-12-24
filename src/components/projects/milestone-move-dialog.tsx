@@ -22,6 +22,7 @@ export function MoveDateDialog({
   onClose,
   onSubmit,
   busy,
+  typed,
 }: {
   task: StudyTask
   /** What the client is called; leave out where the task is never shared with one. */
@@ -33,10 +34,18 @@ export function MoveDateDialog({
     notifyClient: boolean
   }) => void
   busy: boolean
+  /** What was typed when the server refused the move; the dialog reopens with it. */
+  typed?: { dueAt: string; reason: string; notifyClient: boolean } | null
 }) {
-  const [dueAt, setDueAt] = useState(() => task.dueAt?.slice(0, 10) ?? '')
-  const [reason, setReason] = useState('')
-  const [notifyClient, setNotifyClient] = useState(task.clientVisible)
+  const [dueAt, setDueAt] = useState(
+    () => typed?.dueAt ?? task.dueAt?.slice(0, 10) ?? '',
+  )
+
+  const [reason, setReason] = useState(typed?.reason ?? '')
+
+  const [notifyClient, setNotifyClient] = useState(
+    typed?.notifyClient ?? task.clientVisible,
+  )
 
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>

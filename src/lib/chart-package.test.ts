@@ -456,9 +456,11 @@ describe('package figure per chart type', () => {
       '12.7',
     ])
     expect(yBands.map((band) => band.value)).toEqual(['2', '5.38', '8.75'])
-    expect(xBands.map((band) => band.px)).toEqual(
-      xBands.map((band) => band.px).toSorted((a, b) => a - b),
-    )
+    const centres = xBands.map((band) => band.px)
+
+    expect(
+      centres.every((px, i) => i === 0 || px > (centres[i - 1] ?? px)),
+    ).toBe(true)
     expect(figure?.heat).toHaveLength(3)
 
     // Each drawn cell sits in the band of its own x and y label.

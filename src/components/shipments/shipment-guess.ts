@@ -12,11 +12,7 @@ export const shipmentGuess = {
     status: 'in_transit',
     shipped_on: row.shipped_on ?? today,
   }),
-  receive: (
-    row: ShipmentRow,
-    condition: string,
-    now: string,
-  ): ShipmentRow => ({
+  receive: (row: ShipmentRow, condition: string, now: string): ShipmentRow => ({
     ...row,
     status: 'received',
     received_at: now,

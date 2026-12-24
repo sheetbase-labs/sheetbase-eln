@@ -16,6 +16,11 @@ function subscribe(onChange: () => void): () => void {
   return () => query.removeEventListener('change', onChange)
 }
 
+/** Whether the screen is phone sized right now, for a one-off initial value. */
+export function isPhoneNow(): boolean {
+  return phoneQuery()?.matches ?? false
+}
+
 export function usePhone(): boolean {
   return useSyncExternalStore(
     subscribe,

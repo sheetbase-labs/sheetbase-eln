@@ -35,6 +35,8 @@ import { toast } from '#/components/ui/sonner'
 import { hasCapability } from '#/lib/capability'
 import { DataClientError } from '#/lib/data-client'
 import { RecordModelChoices } from './record-model-choices'
+import { RecordModelFieldFormulaEditor } from './record-model-field-formula-editor'
+import { recordFormulaOf } from '#/lib/record-formula'
 import { notebookDataClient, formatNotebookDateTime } from '#/lib/notebook-data'
 import {
   RECORD_MODEL_VERSION_KIND,
@@ -1386,6 +1388,7 @@ function DraftInspector({ state }: { state: DraftEditorState }) {
             usage.data?.reduce((sum, row) => sum + row.record_count, 0) ?? 0
           }
           draftVersion={draft.version}
+          siblings={fields}
           headerFull={
             !selected.show_in_header &&
             headerFieldCount(fields) >= HEADER_FIELD_LIMIT
@@ -1474,6 +1477,7 @@ function FieldInspector({
   recordCount,
   draftVersion,
   headerFull,
+  siblings,
   onPatch,
   onKind,
   onDecimals,
@@ -1484,6 +1488,7 @@ function FieldInspector({
   workspaceId,
 }: {
   workspaceId: string | null
+  siblings: readonly ModelVersionField[]
   field: ModelVersionField
   issue: string | undefined
   sections: string[]
@@ -1504,6 +1509,7 @@ function FieldInspector({
   onRemove: () => void
 }) {
   const kind = kindOf(field)
+  const calculated = recordFormulaOf(field) !== null
 
   const bound = (b: 'min' | 'max') => {
     const v = field.validation[b]
@@ -1585,6 +1591,19 @@ function FieldInspector({
           </Select>
         </Field>
       </div>
+      <RecordModelFieldFormulaEditor
+        field={field}
+        siblings={siblings}
+        onChange={(patch) =>
+          onPatch({
+            ...patch,
+            source:
+              patch.validation && 'formula' in patch.validation
+                ? t('library.models.recordModelEdit.calculated')
+                : t('library.models.recordModelEdit.byHand'),
+          })
+        }
+      />
       {kind === 'number' ? (
         <>
           <div className="grid grid-cols-2 gap-3">
@@ -1599,33 +1618,37 @@ function FieldInspector({
                 }
               />
             </Field>
-            <Field label={t('library.models.recordModelEdit.unit')}>
-              <Input
-                value={fieldUnit(field) ?? ''}
-                onChange={(event) =>
-                  onPatch({
-                    unit: event.target.value || null,
-                  })
-                }
-              />
-            </Field>
+            {calculated ? null : (
+              <Field label={t('library.models.recordModelEdit.unit')}>
+                <Input
+                  value={fieldUnit(field) ?? ''}
+                  onChange={(event) =>
+                    onPatch({
+                      unit: event.target.value || null,
+                    })
+                  }
+                />
+              </Field>
+            )}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t('library.models.recordModelEdit.minimum')}>
-              <Input
-                type="number"
-                value={bound('min')}
-                onChange={(event) => onBound('min', event.target.value)}
-              />
-            </Field>
-            <Field label={t('library.models.recordModelEdit.maximum')}>
-              <Input
-                type="number"
-                value={bound('max')}
-                onChange={(event) => onBound('max', event.target.value)}
-              />
-            </Field>
-          </div>
+          {calculated ? null : (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('library.models.recordModelEdit.minimum')}>
+                <Input
+                  type="number"
+                  value={bound('min')}
+                  onChange={(event) => onBound('min', event.target.value)}
+                />
+              </Field>
+              <Field label={t('library.models.recordModelEdit.maximum')}>
+                <Input
+                  type="number"
+                  value={bound('max')}
+                  onChange={(event) => onBound('max', event.target.value)}
+                />
+              </Field>
+            </div>
+          )}
         </>
       ) : null}
       {kind === 'choice' ? (
@@ -1661,6 +1684,7 @@ function FieldInspector({
       ) : null}
       <FieldRequirementSettings
         field={field}
+        calculated={calculated}
         onRequired={onRequired}
         onPatch={onPatch}
       />
@@ -1711,30 +1735,40 @@ function FieldInspector({
 
 function FieldRequirementSettings({
   field,
+  calculated,
   onRequired,
   onPatch,
 }: {
   field: ModelVersionField
+  calculated: boolean
   onRequired: (value: string) => void
   onPatch: (patch: ModelMetadataPatch<ModelVersionField>) => void
 }) {
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Field label={t('common.states.required')}>
-        <Select
-          aria-label={t('common.states.required')}
-          value={
-            fieldRequiredFor(field) ? 'release' : field.nullable ? 'no' : 'yes'
-          }
-          onChange={(event) => onRequired(event.target.value)}
-        >
-          <option value="yes">{t('library.models.recordModelEdit.yes')}</option>
-          <option value="no">{t('library.models.recordModelEdit.no')}</option>
-          <option value="release">
-            {t('library.models.recordModelEdit.toRelease')}
-          </option>
-        </Select>
-      </Field>
+      {calculated ? null : (
+        <Field label={t('common.states.required')}>
+          <Select
+            aria-label={t('common.states.required')}
+            value={
+              fieldRequiredFor(field)
+                ? 'release'
+                : field.nullable
+                  ? 'no'
+                  : 'yes'
+            }
+            onChange={(event) => onRequired(event.target.value)}
+          >
+            <option value="yes">
+              {t('library.models.recordModelEdit.yes')}
+            </option>
+            <option value="no">{t('library.models.recordModelEdit.no')}</option>
+            <option value="release">
+              {t('library.models.recordModelEdit.toRelease')}
+            </option>
+          </Select>
+        </Field>
+      )}
       <Field label={t('library.models.recordModelEdit.source')}>
         <Select
           aria-label={t('library.models.recordModelEdit.source')}

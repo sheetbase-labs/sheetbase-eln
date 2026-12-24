@@ -4,7 +4,8 @@
 
 * a plugin page (``ui/*.html``) runs in a sandboxed frame exactly as it does in
   Sheetbase, with the same ``sheetbase-ui.js``, a mock host that answers
-  ``sheetbase.call`` by running your operations here, and the same message
+  ``sheetbase.call`` by running your operations here and ``sheetbase.host`` from
+  the answers in ``tests/host.json``, and the same message
   protocol (context, state, notify, resize);
 * a Python screen is run with the event you press and its answer is checked with
   the same rules Sheetbase uses, so a problem shows here before an upload does;
@@ -96,6 +97,46 @@ def run_hook(files, kind, ident, payload):
     raise KeyError(f"unknown hook kind {kind}")
 
 
+def host_stand_in(files, name, value, folder=None):
+    """Answer a screen's ``sheetbase.host(name, input)`` from answers you wrote down.
+
+    Nothing here reaches a real Sheetbase. The answers come from ``tests/host.json``
+    (``{"sheetbase.search": {"result": [...]}}``) and from the ``host`` of every
+    example in plugin.json, so what a page shows is what you decided it gets.
+    Returns ``{"output": ...}`` or ``{"error", "code"}``.
+    """
+    fakes = {}
+    try:
+        manifest = _manifest(files)
+    except (KeyError, ValueError):
+        manifest = {}
+    for example in manifest.get("examples") or []:
+        if isinstance(example, dict) and isinstance(example.get("host"), dict):
+            fakes.update(example["host"])
+    path = os.path.join(folder, "tests", "host.json") if folder else None
+    if path and os.path.exists(path):  # tests/ is never packed, so read it from the folder
+        try:
+            with open(path, encoding="utf-8") as handle:
+                given = json.load(handle)
+        except ValueError as error:
+            return {"error": f"tests/host.json is not valid JSON: {error}", "code": "bad_stand_in"}
+        if isinstance(given, dict):
+            fakes.update(given)
+    bare = name[len("sheetbase.") :] if name.startswith("sheetbase.") else name
+    action = (value or {}).get("action") if isinstance(value, dict) else None
+    for key in (f"{name}:{action}" if action else None, f"{bare}:{action}" if action else None, name, bare):
+        if key and key in fakes:
+            given = fakes[key]
+            if isinstance(given, dict) and "error" in given and len(given) <= 2:
+                return {"error": str(given["error"]), "code": given.get("code") or "refused"}
+            return {"output": given}
+    return {
+        "error": f"No stand-in answer for {name}. Add it to tests/host.json, for example "
+        f'{{"{name}": {{"result": []}}}}. Sheetbase would also refuse it unless plugin.json lists the permission it needs.',
+        "code": "no_example_answer",
+    }
+
+
 def run_call(files, operation, value):
     from .cli import run_operation
 
@@ -129,6 +170,7 @@ for (const item of items) {
       else if (m.type === 'resize') f.style.height = Math.min(Math.max(m.height, 40), 800) + 'px';
       else if (m.type === 'state') { state = m.state; }
       else if (m.type === 'notify') toast(m.text);
+      else if (m.type === 'host') { const r = await post('/api/host', {name: m.name, input: m.input}); f.contentWindow.postMessage(r.error ? {sb:1,type:'result',id:m.id,ok:false,error:r.error,code:r.code} : {sb:1,type:'result',id:m.id,ok:true,output:r.output}, '*'); }
       else if (m.type === 'call') { const r = await post('/api/call', {operation: m.operation, input: m.input}); f.contentWindow.postMessage(r.error ? {sb:1,type:'result',id:m.id,ok:false,error:r.error} : {sb:1,type:'result',id:m.id,ok:true,output:r.output}, '*'); }
     });
   } else {
@@ -211,6 +253,8 @@ def make_handler(folder):
             try:
                 if self.path == "/api/call":
                     answer = {"output": run_call(files, body["operation"], body["input"])}
+                elif self.path == "/api/host":
+                    answer = host_stand_in(files, body["name"], body.get("input"), folder)
                 elif self.path == "/api/hook":
                     answer = run_hook(files, body["kind"], body["id"], body["payload"])
                 else:

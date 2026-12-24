@@ -69,3 +69,28 @@ def test_a_screen_starter_copies_the_build_tool_so_its_packages_install(tmp_path
     target = tmp_path / "w"
     assert cli.main(["init", str(target), "--kind", "widget"]) == 0
     assert (target / "ui-src" / ".npmrc").read_text().strip() == "install-links=true"
+
+
+def test_page_starter_previews_with_host_answers(tmp_path):
+    import json as _json
+
+    from sheetbase_plugin.preview import host_stand_in
+    from sheetbase_plugin.package import read_folder
+
+    folder = tmp_path / "search-page"
+    for path, text in starters.starter_files("page", str(folder)).items():
+        target = folder / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    files = read_folder(str(folder))
+    got = host_stand_in(files, "sheetbase.search", {"query": "x"}, str(folder))
+    assert got["output"]["result"][0]["identifier"] == "EXP-1"
+    missing = host_stand_in(files, "sheetbase.list_projects", {}, str(folder))
+    assert missing["code"] == "no_example_answer" and "tests/host.json" in missing["error"]
+    assert "tests" not in _json.dumps(sorted(files))  # never packed
+
+
+def test_starter_schema_sits_beside_plugin_json(tmp_path):
+    files = starters.starter_files("calculator", str(tmp_path / "x"), schema=str(pathlib.Path(starters.__file__).parent / "plugin.schema.json"))
+    assert json.loads(files["plugin.json"])["$schema"] == "./plugin.schema.json"
+    assert json.loads(files["plugin.schema.json"])["type"] == "object"

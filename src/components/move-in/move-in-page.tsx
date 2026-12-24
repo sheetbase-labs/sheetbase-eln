@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 
 import { Notice } from '#/components/ui/alert'
 
@@ -8,30 +8,18 @@ import { SettingsHeader } from '#/components/settings/settings-page'
 import { Button } from '#/components/ui/button'
 import { Stepper } from '#/components/ui/stepper'
 import { createDataClient } from '#/lib/data-client'
+import { primaryAction, useCheckRun, useStartMove } from './move-in-actions'
 import { t } from '#/copy'
-import { REQUIRED_TARGETS, MOVE_ITEM_LIMIT } from '#/lib/move-in/kinds'
-import {
-  addLabMoveItems,
-  createLabMove,
-  labMoveAlreadyIn,
-  openLabMoves,
-  startLabMove,
-} from '#/lib/move-in/client'
+import { REQUIRED_TARGETS } from '#/lib/move-in/kinds'
+import { openLabMoves } from '#/lib/move-in/client'
 import {
   MOVE_STEPS,
   draftItemCount,
-  needsProject,
-  needsRoom,
-  resetDraft,
-  runCheck,
-  setCheck,
   updateDraft,
   useDraft,
   valueRows,
 } from '#/lib/move-in/draft'
 import type { MoveStep } from '#/lib/move-in/draft'
-import { formatCount } from '#/lib/move-in/format'
-import { toast } from '#/components/ui/sonner'
 import { CheckStep } from './check-step'
 import { ColumnsStep } from './columns-step'
 import { FilesStep } from './files-step'
@@ -40,15 +28,10 @@ import { ValuesStep } from './values-step'
 
 const client = createDataClient()
 
-const messageOf = (cause: unknown) =>
-  cause instanceof Error ? cause.message : String(cause)
-
 export function MoveInPage({ workspaceId }: { workspaceId: string }) {
   const draft = useDraft()
-  const navigate = useNavigate()
   const options = useMoveOptions(workspaceId)
   const [step, setStep] = useState<MoveStep>('files')
-  const [checkError, setCheckError] = useState<string | null>(null)
   const index = MOVE_STEPS.indexOf(step)
 
   const open = useQuery({
@@ -59,61 +42,9 @@ export function MoveInPage({ workspaceId }: { workspaceId: string }) {
   const rows = useMemo(() => valueRows(draft.files), [draft.files])
   const total = draftItemCount(draft.files)
 
-  // The check runs on the whole set of files, so it runs again whenever
-  // anything it depends on changes while the Check step is open.
-  useEffect(() => {
-    if (step !== 'check' || draft.check) return
-    let cancelled = false
+  const checkError = useCheckRun(step, draft)
 
-    setCheckError(null)
-    void (async () => {
-      try {
-        const known = await labMoveAlreadyIn(
-          client,
-          draft.source.trim() || t('moveIn.title'),
-          [...new Set(draft.files.map((f) => f.kind))],
-        )
-
-        if (!cancelled) setCheck(runCheck(draft, known))
-      } catch (cause) {
-        if (!cancelled) setCheckError(messageOf(cause))
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [step, draft])
-
-  const start = useMutation({
-    mutationFn: async () => {
-      const check = draft.check
-
-      if (!check) throw new Error(t('moveIn.start.nothing'))
-
-      const id = await createLabMove(client, {
-        source: draft.source.trim() || t('moveIn.title'),
-        projectId: draft.projectId,
-        storageRoomId: draft.storageRoomId,
-        leftOut: check.leftOut,
-        alreadyIn: check.alreadyIn,
-      })
-
-      await addLabMoveItems(client, id, check.items)
-      await startLabMove(client, id)
-
-      return id
-    },
-    onSuccess: (id) => {
-      resetDraft()
-      void navigate({
-        to: '/settings/lab/move-in/$moveId',
-        params: { moveId: id },
-      })
-    },
-    onError: (cause) =>
-      toast.error(t('moveIn.start.failed', { reason: messageOf(cause) })),
-  })
+  const start = useStartMove(draft)
 
   const missingName = draft.files.some((file) =>
     REQUIRED_TARGETS[file.kind].every(
@@ -146,48 +77,16 @@ export function MoveInPage({ workspaceId }: { workspaceId: string }) {
   }
 
   const check = draft.check
-  const readyCount = check?.items.length ?? 0
 
-  const primary: Record<
-    MoveStep,
-    { label: string; disabled: boolean; onClick: () => void } | null
-  > = {
-    files: {
-      label: t('moveIn.next.files'),
-      disabled:
-        draft.files.length === 0 ||
-        total > MOVE_ITEM_LIMIT ||
-        options.loading ||
-        (needsRoom(draft.files) && !draft.storageRoomId) ||
-        (needsProject(draft.files) && !draft.projectId),
-      onClick: () => go('columns'),
-    },
-    columns: {
-      label: t('moveIn.next.columns'),
-      disabled: missingName,
-      onClick: () => go('values'),
-    },
-    values: {
-      label: t('moveIn.next.values'),
-      disabled: false,
-      onClick: () => go('check'),
-    },
-    check: {
-      label: start.isPending
-        ? t('moveIn.start.saving')
-        : t('moveIn.next.check', { count: formatCount(readyCount) }),
-      disabled:
-        !check ||
-        check.tooMany ||
-        check.needYou > 0 ||
-        readyCount === 0 ||
-        start.isPending,
-      onClick: () => start.mutate(),
-    },
-    move: null,
-  }
-
-  const action = primary[step]
+  const action = primaryAction(step, {
+    draft,
+    total,
+    loading: options.loading,
+    missingName,
+    pending: start.isPending,
+    go,
+    start: () => start.mutate(),
+  })
 
   return (
     <>

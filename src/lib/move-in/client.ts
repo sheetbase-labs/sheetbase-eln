@@ -151,21 +151,28 @@ export async function addLabMoveItems(
   items: readonly PlannedItem[],
   onProgress?: (sent: number) => void,
 ): Promise<number> {
-  let total = 0
+  const starts = Array.from(
+    { length: Math.ceil(items.length / ADD_ITEMS_CHUNK) },
+    (_, n) => n * ADD_ITEMS_CHUNK,
+  )
 
-  for (let at = 0; at < items.length; at += ADD_ITEMS_CHUNK) {
-    const result = addedSchema.parse(
-      await client.rpc('add_lab_move_items', {
-        p_move_id: moveId,
-        p_items: toJson(items.slice(at, at + ADD_ITEMS_CHUNK)),
+  // The order of the items matters, so each chunk waits for the one before.
+  return starts.reduce(
+    (previous, at) =>
+      previous.then(async () => {
+        const result = addedSchema.parse(
+          await client.rpc('add_lab_move_items', {
+            p_move_id: moveId,
+            p_items: toJson(items.slice(at, at + ADD_ITEMS_CHUNK)),
+          }),
+        )
+
+        onProgress?.(Math.min(items.length, at + ADD_ITEMS_CHUNK))
+
+        return result.total
       }),
-    )
-
-    total = result.total
-    onProgress?.(Math.min(items.length, at + ADD_ITEMS_CHUNK))
-  }
-
-  return total
+    Promise.resolve(0),
+  )
 }
 
 const KNOWN_TARGET = z.union([

@@ -22,7 +22,7 @@ import { updateDraft } from '#/lib/move-in/draft'
 import type { MoveDraft } from '#/lib/move-in/draft'
 import { formatCount } from '#/lib/move-in/format'
 import type { DateOrder } from '#/lib/move-in/values'
-import { kindLabel } from './files-step'
+import { kindLabel } from '#/lib/move-in/report'
 
 const targetLabel = (target: MoveTarget) =>
   t(`moveIn.columns.targets.${target}` as const)
@@ -36,9 +36,22 @@ const DATE_ORDERS: readonly DateOrder[] = ['day-first', 'month-first']
 const isEmpty = (file: MoveFile, index: number) =>
   file.rows.every((r) => !(r[index] ?? '').trim())
 
+/** A key for each header; two columns can share a name. */
+function headerKeys(headers: readonly string[]) {
+  const seen = new Map<string, number>()
+
+  return headers.map((header, index) => {
+    const times = (seen.get(header) ?? 0) + 1
+
+    seen.set(header, times)
+
+    return { key: `${header}#${times}`, header, index }
+  })
+}
+
 export function ColumnsStep({ draft }: { draft: MoveDraft }) {
   const [pick, setPick] = useState(draft.files[0]?.id ?? '')
-  const file = draft.files.find((f) => f.id === pick) ?? draft.files[0]
+  const file = draft.files.find((f) => f.id === pick) ?? draft.files.at(0)
 
   if (!file) return null
 
@@ -84,8 +97,8 @@ export function ColumnsStep({ draft }: { draft: MoveDraft }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {file.headers.map((header, index) => (
-              <TableRow key={`${header}-${index}`}>
+            {headerKeys(file.headers).map(({ key, header, index }) => (
+              <TableRow key={key}>
                 <TableCell className="font-medium">{header}</TableCell>
                 <TableCell className="max-w-64 truncate text-fg-muted">
                   {example(file, index)}

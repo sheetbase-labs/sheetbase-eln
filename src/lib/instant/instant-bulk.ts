@@ -99,6 +99,7 @@ export function createInstantBulk<T extends object>(
       }
 
       const refused: string[] = []
+      const refusedKeys = new Set<string>()
       const failures: Error[] = []
 
       await Promise.all(
@@ -113,6 +114,7 @@ export function createInstantBulk<T extends object>(
 
               if (why !== undefined) {
                 refused.push(key)
+                refusedKeys.add(key)
                 throw new Error(why)
               }
             },
@@ -135,7 +137,7 @@ export function createInstantBulk<T extends object>(
 
           return done
             .catch((cause: Error | string) => {
-              if (!refused.includes(key))
+              if (!refusedKeys.has(key))
                 failures.push(cause instanceof Error ? cause : new Error(cause))
             })
             .finally(() => store.touch(key, false))

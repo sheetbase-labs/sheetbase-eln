@@ -224,6 +224,25 @@ adds, fileCount, size, sha256, existing, changes } }` without storing anything.
   that runs at an address the answer also holds `remoteSecret`, the signing key,
   shown **once** (a reinstall of the same address keeps the key and omits it).
 
+Both modes check the plugin's signature first (see "Signed plugins" in
+`docs/development/build-a-plugin.md`). The answer's `plugin.trust` is
+`{ "state": "unsigned" }` or `{ "state": "verified", "signer", "keyId" }`. A
+signature that is wrong, from a key the install doesn't trust, or made for
+different files is `400` with `{ "error": { "code": "signature_refused",
+"message", "problems" } }`, and nothing is stored.
+
+`/api/plugins/catalogue` (same people and tokens as install: `admin:read` to
+list, `admin:write` to check or add). `GET` answers `{ "plugins": [...] }`, one
+entry per plugin the install can add: those that come with Sheetbase and the
+examples in the repository. Each has `entry` (such as `plugins/chemistry`),
+`source` (`included` or `example`), `id`, `name`, `version`, `description`,
+`author`, `permissions`, `adds`, `trust` (as above, or `refused` with a
+`message`) and `installed` (`{ version, status }` or `null`).
+`POST ?entry=<entry>&mode=check` answers like install's check, and
+`POST ?entry=<entry>&mode=install&acknowledge=1` installs it the same way,
+signature check included. An unknown `entry` is `404`. Nothing is fetched from
+outside the install.
+
 `POST /api/plugins/dev` (the live link; a personal token with the `plugins:dev`
 scope only, never a browser session; the token's owner must be able to manage
 plugins) takes the same zip body as install, then installs or updates the plugin

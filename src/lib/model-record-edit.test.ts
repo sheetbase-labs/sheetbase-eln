@@ -82,6 +82,12 @@ describe('model record edit', () => {
   it('names a concurrent edit and a locked record', () => {
     expect(describeFieldEditError({ code: 'SB001' })).toMatch(/Someone else/)
     expect(describeFieldEditError({ code: 'SB011' })).toMatch(/locked/)
+    expect(describeFieldEditError({ code: 'stale_version' })).toMatch(
+      /Someone else/,
+    )
+    expect(describeFieldEditError({ code: 'permission_denied' })).toMatch(
+      /access/,
+    )
     expect(describeFieldEditError({ code: { nested: 'SB011' } })).toBe(
       'Could not save the changes.',
     )

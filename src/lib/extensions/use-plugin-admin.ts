@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
 import { createDataClient } from '#/lib/data-client'
@@ -114,24 +115,32 @@ export function usePluginAdmin(workspaceId: string, canManage: boolean) {
     })
   }, [queryClient])
 
-  const toggle = useMutation({
-    mutationFn: (input: { install: ExtensionWire; on: boolean }) =>
+  // The switch moves on the click; a refusal puts it back with the reason.
+  const toggle = useInstantSetting<
+    ExtensionWire[],
+    { install: ExtensionWire; on: boolean },
+    unknown
+  >({
+    queryKey: [...extensionQueryKeys.extensions, 'admin', workspaceId],
+    apply: (rows, input) =>
+      rows.map((row) =>
+        row.id === input.install.id
+          ? { ...row, status: input.on ? 'enabled' : 'disabled' }
+          : row,
+      ),
+    save: (input) =>
       (input.on ? enableExtension : disableExtension)(client, {
         workspaceId,
         extensionId: input.install.id,
       }),
-    onSuccess: (_row, input) => {
+    onSaved: (_row, input) =>
       toast(
         t(input.on ? 'plugins.admin.enabled' : 'plugins.admin.disabled', {
           name: input.install.name,
         }),
-      )
-      void queryClient.invalidateQueries({
-        queryKey: extensionQueryKeys.extensions,
-      })
-      void queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
-    },
-    onError: () => toast.error(t('plugins.admin.couldNotChange')),
+      ),
+    invalidates: () => [extensionQueryKeys.extensions, pluginRuntimeQueryKey],
+    describeError: () => t('plugins.admin.couldNotChange'),
   })
 
   const remove = useMutation({

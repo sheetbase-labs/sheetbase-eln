@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
@@ -556,6 +557,7 @@ function TemplateActions({
         </Button>
         {template ? (
           <TemplateArchiveButton
+            workspaceId={workspaceId}
             template={template}
             client={client}
             onArchived={onArchived}
@@ -575,20 +577,25 @@ function TemplateActions({
 
 function TemplateArchiveButton({
   template,
+  workspaceId,
   client,
   onArchived,
 }: {
   template: LabelTemplate
+  workspaceId: string
   client: DataClient
   onArchived: () => void
 }) {
-  const queryClient = useQueryClient()
-
-  const archive = useMutation({
-    mutationFn: (archived: boolean) =>
-      setLabelTemplateArchived(client, template.id, archived),
-    onSuccess: (_, archived) => {
-      void queryClient.invalidateQueries({ queryKey: ['label-templates'] })
+  const archive = useInstantSetting<LabelTemplate[], boolean>({
+    queryKey: labelTemplateKeys.all(workspaceId),
+    apply: (all, archived) =>
+      all.map((row) =>
+        row.id === template.id
+          ? { ...row, archivedAt: archived ? new Date().toISOString() : null }
+          : row,
+      ),
+    save: (archived) => setLabelTemplateArchived(client, template.id, archived),
+    onSaved: (_, archived) => {
       toast(
         archived
           ? t('settings.labelTemplatesPanel.templateArchived')
@@ -596,15 +603,14 @@ function TemplateArchiveButton({
       )
       onArchived()
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    describeError: errorMessage,
   })
 
   return (
     <Button
       variant={template.archivedAt ? 'secondary' : 'danger'}
       icon={template.archivedAt ? undefined : 'archive'}
-      disabled={archive.isPending}
-      onClick={() => archive.mutate(!template.archivedAt)}
+      onClick={() => archive.run(!template.archivedAt)}
     >
       {template.archivedAt ? 'Restore' : 'Archive'}
     </Button>

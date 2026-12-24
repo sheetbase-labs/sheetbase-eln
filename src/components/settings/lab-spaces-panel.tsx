@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
@@ -47,7 +48,6 @@ export function LabSpacesPanel({
   workspaceId: string
   canManage: boolean
 }) {
-  const queryClient = useQueryClient()
   const [editing, setEditing] = useState<CalendarResource | 'new' | null>(null)
 
   const resources = useQuery({
@@ -60,16 +60,26 @@ export function LabSpacesPanel({
     (r) => r.resourceType !== 'instrument',
   )
 
-  const archive = useMutation({
-    mutationFn: (row: CalendarResource) =>
+  const archive = useInstantSetting<
+    CalendarResource[],
+    CalendarResource,
+    CalendarResource
+  >({
+    queryKey: spacesKey(workspaceId),
+    apply: (all, row) =>
+      all.map((r) =>
+        r.id === row.id
+          ? { ...r, status: row.status === 'active' ? 'inactive' : 'active' }
+          : r,
+      ),
+    save: (row) =>
       setCalendarResourceArchived(
         notebookDataClient,
         row.id,
         row.status === 'active',
       ),
-    onSuccess: (row) => {
-      void queryClient.invalidateQueries({ queryKey: spacesKey(workspaceId) })
-      void queryClient.invalidateQueries({ queryKey: ['schedule'] })
+    invalidates: () => [['schedule']],
+    onSaved: (row) =>
       toast.success(
         t(
           row.status === 'active'
@@ -77,10 +87,9 @@ export function LabSpacesPanel({
             : 'settings.instruments.spaces.archivedToast',
           { name: row.name },
         ),
-      )
-    },
-    onError: (e: Error) =>
-      toast.error(e.message || t('settings.instruments.spaces.couldNotSave')),
+      ),
+    describeError: (e) =>
+      e.message || t('settings.instruments.spaces.couldNotSave'),
   })
 
   const columns: RegistryColumn<CalendarResource>[] = [
@@ -142,7 +151,7 @@ export function LabSpacesPanel({
             <DropdownMenuItem onClick={() => setEditing(row.original)}>
               {t('settings.instruments.spaces.edit')}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => archive.mutate(row.original)}>
+            <DropdownMenuItem onClick={() => archive.run(row.original)}>
               {row.original.status === 'active'
                 ? t('settings.instruments.spaces.archive')
                 : t('settings.instruments.spaces.restore')}

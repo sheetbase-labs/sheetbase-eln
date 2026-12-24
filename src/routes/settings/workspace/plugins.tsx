@@ -158,14 +158,12 @@ function Plugins() {
     refresh,
   } = usePluginAdmin(workspaceId, canManage)
 
-  const busy = toggle.isPending
-  const toggleMutate = toggle.mutate
+  const toggleMutate = toggle.run
 
   // Memoised: a new column list makes the table rebuild every cell.
   const columns = useMemo(
     () =>
       pluginColumns({
-        busy,
         problemOf: (install) =>
           pluginProblem({
             install,
@@ -176,7 +174,7 @@ function Plugins() {
         trustOf,
         onToggle: (install, on) => toggleMutate({ install, on }),
       }),
-    [busy, runtimeOf, connectionsOf, setupOf, trustOf, toggleMutate],
+    [runtimeOf, connectionsOf, setupOf, trustOf, toggleMutate],
   )
 
   if (!canManage) {
@@ -346,12 +344,10 @@ function PluginStatusCell({
 }
 
 function pluginColumns({
-  busy,
   problemOf,
   trustOf,
   onToggle,
 }: {
-  busy: boolean
   problemOf: (install: ExtensionWire) => PluginProblem | null
   trustOf: (install: ExtensionWire) => InstalledTrustView | undefined
   onToggle: (install: ExtensionWire, on: boolean) => void
@@ -399,7 +395,6 @@ function pluginColumns({
               name: row.original.name,
             })}
             checked={row.original.status === 'enabled'}
-            disabled={busy}
             onClick={(event) => event.stopPropagation()}
             onCheckedChange={(next) => onToggle(row.original, next)}
           />

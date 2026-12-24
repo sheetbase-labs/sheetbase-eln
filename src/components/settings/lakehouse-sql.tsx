@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { Section } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
 import { CheckRow } from '#/components/settings/settings-page'
+import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { createDataClient } from '#/lib/data-client'
 import { describeConnectorsError } from '#/lib/connectors/client'
 import {
@@ -10,6 +11,7 @@ import {
   remoteKeys,
   setLakehouseSql,
 } from '#/lib/pipelines/remote/client'
+import type { LakehouseSettings } from '#/lib/pipelines/remote/client'
 import { t } from '#/copy'
 
 const dataClient = createDataClient()
@@ -23,21 +25,17 @@ export function LakehouseSqlSection({
   canManage: boolean
   dataAccess: boolean
 }) {
-  const queryClient = useQueryClient()
-
   const settings = useQuery({
     queryKey: [...remoteKeys.lakehouse, workspaceId],
     queryFn: () => fetchLakehouseSettings(dataClient, workspaceId),
   })
 
-  const toggle = useMutation({
-    mutationFn: (enabled: boolean) =>
-      setLakehouseSql(dataClient, workspaceId, enabled),
-    onSuccess: () => {
-      toast(t('features.pipelineRemote.settings.lakeSaved'))
-      void queryClient.invalidateQueries({ queryKey: remoteKeys.lakehouse })
-    },
-    onError: (cause) => toast(describeConnectorsError(cause)),
+  const toggle = useInstantSetting<LakehouseSettings, boolean>({
+    queryKey: [...remoteKeys.lakehouse, workspaceId],
+    apply: (data, enabled) => ({ ...data, enabled }),
+    save: (enabled) => setLakehouseSql(dataClient, workspaceId, enabled),
+    onSaved: () => toast(t('features.pipelineRemote.settings.lakeSaved')),
+    describeError: describeConnectorsError,
   })
 
   const editable = canManage && dataAccess
@@ -59,8 +57,8 @@ export function LakehouseSqlSection({
               : ''
         }
         checked={settings.data?.enabled === true}
-        disabled={!editable || settings.isPending || toggle.isPending}
-        onCheckedChange={(v) => toggle.mutate(v)}
+        disabled={!editable || settings.isPending}
+        onCheckedChange={(v) => toggle.run(v)}
       />
     </Section>
   )

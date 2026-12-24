@@ -7,6 +7,16 @@ export const sampleEntity = defineInstantEntity<SampleRecord>({
   name: 'sample',
   getKey: (row) => row.id,
   version: (row) => row.metadataVersion,
+  // Sample pages and the samples list (only refetched while open). The tab
+  // counts are left to their own refresh: counting is slow at scale.
+  live: {
+    entityTypes: ['record'],
+    keys: (event) => [
+      ['ui-port', 'sample', event.entityUuid],
+      ['ui-port', 'sample-events', event.entityUuid],
+      ['ui-port', 'samples', 'page', 'rows'],
+    ],
+  },
 })
 
 const now = () => new Date().toISOString()

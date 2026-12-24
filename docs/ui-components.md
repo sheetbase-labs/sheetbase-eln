@@ -27,6 +27,7 @@ Find the piece here before writing any layout. If it falls short, extend it in i
 | A checkbox with its label (variant="plain" in forms and settings)          | `ChoiceCheckbox`   | `src/components/ui/choice.tsx`               |
 | Figures with their label above (QC, totals, fit statistics)                | `StatList`         | `src/components/ui/stat-list.tsx`            |
 | A slider for one value                                                     | `Slider`           | `src/components/ui/slider.tsx`               |
+| An on/off switch that saves at once (a plugin on or off)                   | `Switch`           | `src/components/ui/switch.tsx`               |
 | A text box (size="sm" only on dense boards, beside sm buttons and selects) | `Input`            | `src/components/ui/input.tsx`                |
 | Nothing to show yet                                                        | `EmptyState`       | `src/components/ui/empty-state.tsx`          |
 | A list that failed to load                                                 | `ListLoadError`    | `src/components/ui/list-load-error.tsx`      |

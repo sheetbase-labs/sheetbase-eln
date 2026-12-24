@@ -8,6 +8,7 @@ import { open, pickRecord, signIn, uniqueName } from './helpers'
 // with the reason shown and the typing kept. Samples are the pilot area.
 
 test.setTimeout(150_000)
+
 test.use({ viewport: { width: 1400, height: 900 } })
 
 test.beforeEach(async ({ page }) => {
@@ -125,9 +126,11 @@ test('INSTANT-J03 another person’s edit shows live, and a clash keeps their ch
   browser,
 }) => {
   const path = await newSample(page, uniqueName('Shared'))
+
   const other = await browser.newContext({
     viewport: { width: 1400, height: 900 },
   })
+
   const them = await other.newPage()
   await signIn(them)
   await open(them, path)
@@ -163,4 +166,71 @@ test('INSTANT-J03 another person’s edit shows live, and a clash keeps their ch
     'My slow change',
   )
   await other.close()
+})
+
+test('INSTANT-J04 Undo after archiving brings the row back to the list at once', async ({
+  page,
+}) => {
+  const name = uniqueName('Undo me')
+  const path = await newSample(page, name)
+  const id = path.split('/').pop() ?? ''
+  await slowSaves(page, 2000)
+
+  await page.getByRole('button', { name: 'More sample actions' }).click()
+  await page.getByRole('menuitem', { name: /^Archive/ }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('Try undo')
+  // A double click saves once.
+  const archived = page.waitForResponse(/\/rpc\/archive_sample/)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Confirm' })
+    .dblclick()
+
+  // Back on the list while the server is still saving: the row has left.
+  await page.goBack()
+  const row = page.locator(`a[href*="${id}"]:visible`)
+  await expect(row).toHaveCount(0, { timeout: 1000 })
+  await archived
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(1)
+
+  // Undo puts it back before the server answers, and it stays.
+  await page
+    .locator('[data-sonner-toast]')
+    .getByRole('button', { name: 'Undo' })
+    .click()
+  await expect(row.first()).toBeVisible({ timeout: 1000 })
+  await page.waitForResponse(/\/rpc\/restore_sample/)
+  await page.waitForTimeout(1000)
+  await expect(row.first()).toBeVisible()
+})
+
+test('INSTANT-J05 a save refused after leaving the page offers to open the sample, with the typing kept', async ({
+  page,
+}) => {
+  await newSample(page, uniqueName('Left'))
+  await page.route(/\/rpc\/edit_sample/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: { category: 'permission_denied', message: 'permission denied' },
+      }),
+    })
+  })
+
+  await editName(page, 'Typed before leaving', 'Leaving')
+  await page.getByRole('link', { name: 'Home' }).first().click()
+  await expect(page).not.toHaveURL(/\/samples\//)
+
+  const toast = page.locator('[data-sonner-toast]', {
+    hasText: 'You don’t have access to that sample.',
+  })
+
+  await toast.getByRole('button', { name: 'Open sample' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel(/^Name/)).toHaveValue('Typed before leaving')
+  await expect(dialog.getByLabel(/^Reason for the change/)).toHaveValue(
+    'Leaving',
+  )
 })

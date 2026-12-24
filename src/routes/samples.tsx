@@ -82,7 +82,8 @@ import {
   sampleInTab,
 } from '#/components/samples/samples-data'
 import type { SampleListRow } from '#/components/samples/samples-data'
-import { sampleEntity } from '#/components/samples/sample-instant'
+import { sampleEntity, sampleGuess } from '#/components/samples/sample-instant'
+import { useBulkInstant } from '#/components/inventory/bulk-instant'
 import { useInstantRows } from '#/lib/instant'
 import { parseCreateContext } from '#/lib/create-context-search'
 import { filterSearch, filterToPostgrest } from '#/lib/list-filter'
@@ -899,6 +900,14 @@ function SamplesList() {
   )
 }
 
+// A small selection archived, restored or moved shows at once.
+const sampleBulkSpec = {
+  version: (row: SampleRecordValue) => row.metadataVersion,
+  archive: sampleGuess.archive,
+  restore: sampleGuess.restore,
+  move: sampleGuess.move,
+}
+
 function SamplesListBody({
   filter,
   page,
@@ -940,6 +949,8 @@ function SamplesListBody({
   onScrollLoad: ReturnType<typeof useScrollLoad>
   canWrite: boolean
 }) {
+  const instant = useBulkInstant(sampleEntity, sampleBulkSpec)
+
   return (
     <>
       <ListToolbar
@@ -952,6 +963,7 @@ function SamplesListBody({
       />
       <RecordBulkBar
         selection={bulk}
+        instant={instant}
         kind="sample"
         move="location"
         restore={tab === 'archived'}

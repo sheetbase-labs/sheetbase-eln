@@ -132,6 +132,29 @@ export interface EditHoldValue {
   reason: string
 }
 
+// The form values the hold dialog opens with: what was typed last time, else
+// the sample's own.
+function holdStart(sample: SampleRecord, initial: EditHoldValue | undefined) {
+  const from = initial
+    ? {
+        holdCondition: initial.holdCondition ?? null,
+        holdStartedAt: initial.holdStartedAt ?? null,
+        holdDurationDays: initial.holdDurationDays ?? null,
+        holdUntil: initial.holdUntil ?? null,
+        allowedUseExperimentIds: initial.allowedUseExperimentIds,
+      }
+    : sample
+
+  return {
+    condition: from.holdCondition ?? '',
+    started: dayInput(from.holdStartedAt),
+    days: from.holdDurationDays != null ? String(from.holdDurationDays) : '',
+    until: dayInput(from.holdUntil),
+    allowed: from.allowedUseExperimentIds ?? [],
+    reason: initial?.reason ?? '',
+  }
+}
+
 export function EditHoldDialog({
   sample,
   busy,
@@ -146,30 +169,14 @@ export function EditHoldDialog({
   onClose: () => void
   onSubmit: (value: EditHoldValue) => void
 }) {
-  const from = initial
-    ? {
-        holdCondition: initial.holdCondition ?? null,
-        holdStartedAt: initial.holdStartedAt ?? null,
-        holdDurationDays: initial.holdDurationDays ?? null,
-        holdUntil: initial.holdUntil ?? null,
-        allowedUseExperimentIds: initial.allowedUseExperimentIds,
-      }
-    : sample
+  const [start] = useState(() => holdStart(sample, initial))
 
-  const [condition, setCondition] = useState(from.holdCondition ?? '')
-  const [started, setStarted] = useState(() => dayInput(from.holdStartedAt))
-
-  const [days, setDays] = useState(
-    from.holdDurationDays != null ? String(from.holdDurationDays) : '',
-  )
-
-  const [until, setUntil] = useState(() => dayInput(from.holdUntil))
-
-  const [allowed, setAllowed] = useState<string[]>(
-    from.allowedUseExperimentIds ?? [],
-  )
-
-  const [reason, setReason] = useState(initial?.reason ?? '')
+  const [condition, setCondition] = useState(start.condition)
+  const [started, setStarted] = useState(start.started)
+  const [days, setDays] = useState(start.days)
+  const [until, setUntil] = useState(start.until)
+  const [allowed, setAllowed] = useState<string[]>(start.allowed)
+  const [reason, setReason] = useState(start.reason)
 
   const [picked, setPicked] = useState<Map<string, PickerOption>>(new Map())
 

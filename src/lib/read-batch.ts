@@ -23,6 +23,7 @@ const batchResponse = z.object({
       status: z.number().int(),
       body: z.string(),
       contentRange: z.string().nullable(),
+      retryAfter: z.string().nullable().optional(),
     }),
   ),
 })
@@ -60,10 +61,12 @@ function responseFor(
   status: number,
   body: string,
   contentRange: string | null,
+  retryAfter?: string | null,
 ): Response {
   const headers = new Headers({ 'content-type': 'application/json' })
 
   if (contentRange) headers.set('content-range', contentRange)
+  if (retryAfter) headers.set('retry-after', retryAfter)
 
   const bodyless = status === 204 || status === 205 || status === 304
 
@@ -106,6 +109,7 @@ async function flushGroup(
             response.status,
             text,
             response.headers.get('content-range'),
+            response.headers.get('retry-after'),
           ),
         ),
       )
@@ -125,7 +129,12 @@ async function flushGroup(
 
     parsed.data.results.forEach((result, index) =>
       group[index].settle(
-        responseFor(result.status, result.body, result.contentRange),
+        responseFor(
+          result.status,
+          result.body,
+          result.contentRange,
+          result.retryAfter,
+        ),
       ),
     )
   } catch (error) {

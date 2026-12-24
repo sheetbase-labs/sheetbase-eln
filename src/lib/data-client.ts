@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import type { JsonObject, JsonValue } from './workspace-admin'
 import { markSessionExpired } from './session-expiry'
+import { waitOutRateLimit } from './rate-limit-wait'
 import { CLIENT_ID_HEADER, getOrCreateClientId } from './client-identity'
 import { isBatchableRead } from './batchable-reads'
 import { devFetch } from './dev-network'
@@ -342,6 +343,11 @@ export function createDataClient(fetchImpl: typeof fetch = fetch): DataClient {
     )
 
     let response = await (queued ?? sendAlone())
+
+    if (response.status === 429 && !changesRows(path, init.method)) {
+      await waitOutRateLimit(response.headers.get('retry-after'))
+      response = await sendAlone()
+    }
 
     if (!response.ok && writes && !headers.has(CHANGE_REASON_HEADER)) {
       const refusal = await parseError(response.clone())

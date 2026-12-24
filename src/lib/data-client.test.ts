@@ -481,3 +481,55 @@ describe('createDataClient shared reads', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('a read turned away by the rate limit', () => {
+  const busy = () =>
+    Response.json(
+      { error: { category: 'rate_limited', message: 'Too many requests.' } },
+      { status: 429, headers: { 'retry-after': '3' } },
+    )
+
+  it('waits for retry-after, asks once more and returns the rows', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    const answers = [busy(), Response.json([{ id: '1' }])]
+    const fetchImpl = vi.fn<typeof fetch>(async () => answers.shift()!)
+    const client = createDataClient(fetchImpl)
+
+    const rows = client.list<{ id: string }>('projects')
+
+    await vi.advanceTimersByTimeAsync(2_900)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(await rows).toEqual([{ id: '1' }])
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
+
+  it('gives up after one retry', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    const fetchImpl = vi.fn<typeof fetch>(async () => busy())
+    const client = createDataClient(fetchImpl)
+
+    const rows = client.list('projects')
+    const failed = expect(rows).rejects.toBeInstanceOf(DataClientError)
+
+    await vi.advanceTimersByTimeAsync(10_000)
+    await failed
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
+
+  it('does not replay a write', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => busy())
+    const client = createDataClient(fetchImpl)
+
+    await expect(
+      client.insert('projects', { title: 'A' } as JsonObject),
+    ).rejects.toBeInstanceOf(DataClientError)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+})

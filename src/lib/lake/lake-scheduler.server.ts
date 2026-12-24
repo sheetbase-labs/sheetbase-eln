@@ -28,16 +28,16 @@ export function realLakeDeps(): LakeRefreshDeps {
  * workspace (`stately` with the workspace as key), and one at a time per
  * worker, because a refresh holds a table's rows in memory while it writes.
  * A refresh is safe to repeat: tables whose source has not changed are
- * skipped, so a run cut short by a restart only redoes the rest. A failed
- * refresh is not retried by the queue: the workspace stays due, so the next
- * sweep queues it again.
+ * skipped, so a run cut short by a restart only redoes the rest. A refresh
+ * that fails twice waits for the next sweep, which queues it again while the
+ * workspace is still due.
  */
 export const lakeRefreshJob = defineJob({
   name: 'lake-refresh',
   kind: 'system',
   payload: z.object({ workspaceId: z.uuid(), exporterUserId: z.uuid() }),
   policy: 'stately',
-  retryLimit: 0,
+  retryLimit: 1,
   expireInSeconds: 60 * 60,
   concurrency: 1,
   run: async (payload, context) => {

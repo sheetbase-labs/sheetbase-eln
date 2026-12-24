@@ -22,6 +22,13 @@ export const WORKER_INSTANCE_NAME = 'sheetbase-worker'
 
 const POLLING_INTERVAL_SECONDS = 2
 
+/**
+ * A running job's worker checks in this often. A job whose worker stopped
+ * checking in (killed by a deploy, or out of memory) is failed and retried
+ * within this time instead of waiting for its expiry.
+ */
+const JOB_HEARTBEAT_SECONDS = 30
+
 declare global {
   // Set by scripts/serve-production.mjs when the worker only starts when needed.
   var __sheetbaseWakeWorker: (() => void) | undefined
@@ -116,6 +123,7 @@ export async function sendJob<P>(
   const sendOptions: SendOptions = {
     singletonKey: options.singletonKey,
     startAfter: options.startAfter,
+    heartbeatSeconds: JOB_HEARTBEAT_SECONDS,
   }
 
   const client = options.client
@@ -416,7 +424,11 @@ async function registerJob(
       definition.name,
       definition.schedule.cron,
       { actor: null, payload: {} },
-      { tz: definition.schedule.tz ?? 'UTC', missed: 'once' },
+      {
+        tz: definition.schedule.tz ?? 'UTC',
+        missed: 'once',
+        heartbeatSeconds: JOB_HEARTBEAT_SECONDS,
+      },
     )
   } else {
     await boss.unschedule(definition.name)

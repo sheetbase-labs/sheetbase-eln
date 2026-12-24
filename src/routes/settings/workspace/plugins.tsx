@@ -15,7 +15,8 @@ import { PluginInstallDialog } from '#/components/settings/plugin-install-dialog
 import { PluginMark } from '#/components/settings/plugin-mark'
 import { PluginSetupDialog } from '#/components/settings/plugin-setup-dialog'
 import type { PluginSetupTarget } from '#/components/settings/plugin-setup-dialog'
-import { pluginProblem } from '#/components/settings/plugin-status'
+import { PluginSignersDialog } from '#/components/settings/plugin-signers-dialog'
+import { pluginProblem, pluginTrust } from '#/components/settings/plugin-status'
 import type { PluginProblem } from '#/components/settings/plugin-status'
 import {
   SettingsBody,
@@ -33,6 +34,7 @@ import { Tooltip } from '#/components/ui/tooltip'
 import { t } from '#/copy'
 import { cn } from '#/lib/utils'
 import type { ExtensionWire } from '#/lib/extensions/client'
+import type { InstalledTrustView } from '#/lib/extensions/trust-client'
 import { pluginAddsSummary } from '#/lib/extensions/plugin-summary'
 import { usePluginAdmin } from '#/lib/extensions/use-plugin-admin'
 
@@ -95,9 +97,11 @@ function PluginsBody({
 
 function PluginsHeaderActions({
   onDevLink,
+  onSigners,
   onAdd,
 }: {
   onDevLink: () => void
+  onSigners: () => void
   onAdd: () => void
 }) {
   return (
@@ -121,6 +125,9 @@ function PluginsHeaderActions({
           {t('plugins.admin.kit')}
         </Button>
       </Tooltip>
+      <Button type="button" variant="secondary" onClick={onSigners}>
+        {t('plugins.admin.signers.button')}
+      </Button>
       <Button type="button" onClick={onAdd}>
         {t('plugins.admin.add')}
       </Button>
@@ -138,10 +145,18 @@ function Plugins() {
   const navigate = useNavigate()
   const [installOpen, setInstallOpen] = useState(false)
   const [devLinkOpen, setDevLinkOpen] = useState(false)
+  const [signersOpen, setSignersOpen] = useState(false)
   const [setupFor, setSetupFor] = useState<PluginSetupTarget | null>(null)
 
-  const { installs, runtimeOf, connectionsOf, setupOf, toggle, refresh } =
-    usePluginAdmin(workspaceId, canManage)
+  const {
+    installs,
+    runtimeOf,
+    connectionsOf,
+    setupOf,
+    trustOf,
+    toggle,
+    refresh,
+  } = usePluginAdmin(workspaceId, canManage)
 
   const busy = toggle.isPending
   const toggleMutate = toggle.mutate
@@ -158,9 +173,10 @@ function Plugins() {
             connections: connectionsOf(install),
             setup: setupOf(install),
           }),
+        trustOf,
         onToggle: (install, on) => toggleMutate({ install, on }),
       }),
-    [busy, runtimeOf, connectionsOf, setupOf, toggleMutate],
+    [busy, runtimeOf, connectionsOf, setupOf, trustOf, toggleMutate],
   )
 
   if (!canManage) {
@@ -188,6 +204,7 @@ function Plugins() {
         actions={
           <PluginsHeaderActions
             onDevLink={() => setDevLinkOpen(true)}
+            onSigners={() => setSignersOpen(true)}
             onAdd={() => setInstallOpen(true)}
           />
         }
@@ -209,6 +226,8 @@ function Plugins() {
 
       <PluginDevLinkDialog open={devLinkOpen} onOpenChange={setDevLinkOpen} />
 
+      <PluginSignersDialog open={signersOpen} onOpenChange={setSignersOpen} />
+
       <PluginInstallDialog
         open={installOpen}
         onOpenChange={setInstallOpen}
@@ -229,10 +248,13 @@ function Plugins() {
 function PluginNameCell({
   install,
   problem,
+  trust,
 }: {
   install: ExtensionWire
   problem: PluginProblem | null
+  trust: InstalledTrustView | undefined
 }) {
+  const signed = pluginTrust(trust)
   const { author, icon } = install.manifest
   const off = install.status !== 'enabled'
 
@@ -253,6 +275,11 @@ function PluginNameCell({
             {install.version}
             {author ? ` · ${author}` : ''}
           </span>
+          {signed ? (
+            <span className="shrink-0">
+              <Status tone={signed.tone}>{signed.label}</Status>
+            </span>
+          ) : null}
         </span>
         <span
           className={cn(
@@ -321,10 +348,12 @@ function PluginStatusCell({
 function pluginColumns({
   busy,
   problemOf,
+  trustOf,
   onToggle,
 }: {
   busy: boolean
   problemOf: (install: ExtensionWire) => PluginProblem | null
+  trustOf: (install: ExtensionWire) => InstalledTrustView | undefined
   onToggle: (install: ExtensionWire, on: boolean) => void
 }): RegistryColumn<ExtensionWire>[] {
   return [
@@ -337,6 +366,7 @@ function pluginColumns({
         <PluginNameCell
           install={row.original}
           problem={problemOf(row.original)}
+          trust={trustOf(row.original)}
         />
       ),
     },

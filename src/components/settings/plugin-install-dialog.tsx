@@ -18,6 +18,7 @@ import { PluginRemoteKeyDialog } from '#/components/settings/plugin-remote-key-d
 import type { RemoteKey } from '#/components/settings/plugin-remote-key-dialog'
 import type { PluginSetupTarget } from '#/components/settings/plugin-setup-dialog'
 import { PluginInstallSetup } from '#/components/settings/plugin-install-setup'
+import { PluginCatalogue } from '#/components/settings/plugin-catalogue'
 import { t } from '#/copy'
 import { extensionQueryKeys } from '#/lib/extensions/client'
 import type { PluginCheckResult } from '#/lib/extensions/install.server'
@@ -25,6 +26,9 @@ import { EXTENSION_PLACES } from '#/lib/extensions/points'
 import { pluginRuntimeQueryKey } from '#/lib/extensions/runtime-client'
 import type { ExtensionAddDetail } from '#/lib/extensions/runner-points'
 import { pluginSetupQueryKey } from '#/lib/plugin-setup'
+import { pluginCatalogueQueryKey } from '#/lib/extensions/catalogue-client'
+import type { CatalogueEntryView } from '#/lib/extensions/catalogue-client'
+import { pluginTrustQueryKey } from '#/lib/extensions/trust-client'
 import { SETUP_SECTIONS, labSetupPreviewSchema } from '#/lib/setup-file'
 
 const formatSize = (bytes: number) =>
@@ -41,7 +45,10 @@ type InstallStep =
   | { kind: 'choose' }
   | { kind: 'reading'; file: string }
   | { kind: 'problems'; problems: string[] }
-  | { kind: 'review'; file: File; plugin: PluginCheckResult }
+  | { kind: 'review'; source: PluginSource; plugin: PluginCheckResult }
+
+type PluginSource =
+  { kind: 'file'; file: File } | { kind: 'entry'; entry: string }
 
 const pluginCheckSchema = z.object({
   id: z.string(),
@@ -82,6 +89,20 @@ const pluginCheckSchema = z.object({
   }),
   examples: z.number(),
   hasUi: z.boolean(),
+  trust: z.discriminatedUnion('state', [
+    z.object({ state: z.literal('unsigned') }),
+    z.object({
+      state: z.literal('verified'),
+      signer: z.string(),
+      keyId: z.string(),
+    }),
+    z.object({
+      state: z.literal('refused'),
+      reason: z.enum(['changed', 'unknown-key', 'bad-signature', 'unreadable']),
+      message: z.string(),
+      keyId: z.string().nullable(),
+    }),
+  ]),
   setup: z
     .object({
       items: z.array(
@@ -99,7 +120,7 @@ const pluginCheckSchema = z.object({
 type PluginCheck = z.infer<typeof pluginCheckSchema>
 
 async function sendPlugin(
-  file: File,
+  source: PluginSource,
   mode: 'check' | 'install',
 ): Promise<
   | {
@@ -109,14 +130,19 @@ async function sendPlugin(
     }
   | { problems: string[] }
 > {
-  const response = await fetch(
-    `/api/plugins/install?mode=${mode}${mode === 'install' ? '&acknowledge=1' : ''}`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/octet-stream' },
-      body: await file.arrayBuffer(),
-    },
-  )
+  const acknowledge = mode === 'install' ? '&acknowledge=1' : ''
+
+  const response =
+    source.kind === 'file'
+      ? await fetch(`/api/plugins/install?mode=${mode}${acknowledge}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/octet-stream' },
+          body: await source.file.arrayBuffer(),
+        })
+      : await fetch(
+          `/api/plugins/catalogue?entry=${encodeURIComponent(source.entry)}&mode=${mode}${acknowledge}`,
+          { method: 'POST' },
+        )
 
   if (!response.ok) {
     const body = z
@@ -189,9 +215,11 @@ function InstallReview({
 function InstallStepView({
   step,
   onChoose,
+  onEntry,
 }: {
   step: InstallStep
   onChoose: () => void
+  onEntry: (entry: CatalogueEntryView) => void
 }) {
   return (
     <>
@@ -203,6 +231,10 @@ function InstallStepView({
           <p className="text-caption text-fg-muted">
             {t('plugins.admin.install.chooseHint')}
           </p>
+          <SectionHeading as="h3" level="small">
+            {t('plugins.admin.install.catalogueTitle')}
+          </SectionHeading>
+          <PluginCatalogue onChoose={onEntry} />
         </div>
       ) : null}
       {step.kind === 'reading' ? (
@@ -245,25 +277,27 @@ export function PluginInstallDialog({
     if (input.current) input.current.value = ''
   }
 
-  async function pick(file: File | undefined) {
-    if (!file) return
-    setStep({ kind: 'reading', file: file.name })
+  async function pick(source: PluginSource, label: string) {
+    setStep({ kind: 'reading', file: label })
     setTrusted(false)
 
-    const result = await sendPlugin(file, 'check').catch(() => ({
+    const result = await sendPlugin(source, 'check').catch(() => ({
       problems: [t('plugins.admin.install.readFailed')],
     }))
 
     setStep(
       'plugin' in result
-        ? { kind: 'review', file, plugin: result.plugin }
+        ? { kind: 'review', source, plugin: result.plugin }
         : { kind: 'problems', problems: result.problems },
     )
   }
 
+  const pickFile = (file: File | undefined) =>
+    file ? pick({ kind: 'file', file }, file.name) : undefined
+
   const install = useMutation({
-    mutationFn: async (file: File) => {
-      const result = await sendPlugin(file, 'install')
+    mutationFn: async (source: PluginSource) => {
+      const result = await sendPlugin(source, 'install')
 
       if ('problems' in result) throw new Error(result.problems[0])
 
@@ -275,6 +309,10 @@ export function PluginInstallDialog({
         queryKey: extensionQueryKeys.extensions,
       })
       await queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
+      await queryClient.invalidateQueries({
+        queryKey: pluginCatalogueQueryKey,
+      })
+      await queryClient.invalidateQueries({ queryKey: pluginTrustQueryKey })
       await queryClient.invalidateQueries({ queryKey: pluginSetupQueryKey })
       onInstalled(
         plugin.existing
@@ -326,11 +364,14 @@ export function PluginInstallDialog({
               accept=".sbplugin,.zip"
               className="sr-only"
               aria-label={t('plugins.admin.install.choose')}
-              onChange={(event) => void pick(event.target.files?.[0])}
+              onChange={(event) => void pickFile(event.target.files?.[0])}
             />
             <InstallStepView
               step={step}
               onChoose={() => input.current?.click()}
+              onEntry={(entry) =>
+                void pick({ kind: 'entry', entry: entry.entry }, entry.name)
+              }
             />
             {plugin ? (
               <InstallReview
@@ -357,7 +398,7 @@ export function PluginInstallDialog({
               <Button
                 type="button"
                 disabled={!trusted || install.isPending}
-                onClick={() => install.mutate(review.file)}
+                onClick={() => install.mutate(review.source)}
               >
                 {install.isPending
                   ? t('plugins.admin.install.adding')
@@ -435,6 +476,25 @@ function PluginPackageSummary({ plugin }: { plugin: PluginCheckResult }) {
         </div>
         <p className="mt-1 text-body text-fg-muted">{plugin.description}</p>
       </div>
+      {plugin.trust.state === 'verified' ? (
+        <Notice
+          tone="info"
+          title={t('plugins.admin.install.signedTitle', {
+            signer: plugin.trust.signer,
+          })}
+        >
+          <p>
+            {t('plugins.admin.install.signedBody', {
+              signer: plugin.trust.signer,
+              keyId: plugin.trust.keyId,
+            })}
+          </p>
+        </Notice>
+      ) : (
+        <Notice tone="info" title={t('plugins.admin.install.unsignedTitle')}>
+          <p>{t('plugins.admin.install.unsignedBody')}</p>
+        </Notice>
+      )}
       {plugin.existing ? (
         <Notice
           tone="info"

@@ -167,6 +167,7 @@ export async function handleBatchRequest(
         status: response.status,
         body: await response.text(),
         contentRange: response.headers.get('content-range'),
+        retryAfter: response.headers.get('retry-after'),
       }
     }),
   )

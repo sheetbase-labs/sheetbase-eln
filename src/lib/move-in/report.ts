@@ -1,8 +1,9 @@
 import { t } from '#/copy'
 import type { LabMove } from './client'
-import type { MoveKind } from './kinds'
+import type { FileKind, MoveKind } from './kinds'
 
-export const kindLabel = (kind: MoveKind) => t(`moveIn.files.kind.${kind}`)
+export const kindLabel = (kind: MoveKind | FileKind) =>
+  t(`moveIn.files.kind.${kind}`)
 
 export function kindName(kind: string): string {
   switch (kind) {
@@ -18,6 +19,10 @@ export function kindName(kind: string): string {
       return t('moveIn.run.kinds.samples')
     case 'materials':
       return t('moveIn.run.kinds.materials')
+    case 'notebooks':
+      return t('moveIn.run.kinds.notebooks')
+    case 'datafiles':
+      return t('moveIn.run.kinds.datafiles')
     default:
       return kind
   }

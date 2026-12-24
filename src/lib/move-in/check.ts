@@ -4,7 +4,7 @@ import {
   MOVE_ITEM_LIMIT,
   moveOrder,
 } from './kinds'
-import type { MoveKind, MoveTarget } from './kinds'
+import type { FileKind, MoveKind, MoveTarget } from './kinds'
 import {
   dateOrder,
   placePath,
@@ -24,6 +24,8 @@ export interface MoveFile {
   id: string
   name: string
   kind: MoveKind
+  /** The file as dropped, kept so it can be moved in whole as a data file. */
+  source?: File
   headers: readonly string[]
   rows: readonly (readonly string[])[]
   columns: readonly MoveColumn[]
@@ -58,6 +60,8 @@ export type ProblemCode =
   | 'value-unmatched'
   | 'same-name'
   | 'match-unclear'
+  | 'file-too-big'
+  | 'file-unreadable'
 
 /** A bulk fix the person can apply to every row with one problem. */
 export type ProblemFix =
@@ -83,6 +87,8 @@ export const PROBLEM_FIXES: Readonly<
   'value-unmatched': [],
   'same-name': ['add-as-new', 'leave-out-rows'],
   'match-unclear': ['leave-out-rows', 'add-as-new'],
+  'file-too-big': ['leave-out-rows'],
+  'file-unreadable': ['leave-out-rows'],
 }
 
 /** Fixes keyed by `${fileId}:${code}`, applied to every row with that problem. */
@@ -93,7 +99,7 @@ export const fixKey = (fileId: string, code: ProblemCode) => `${fileId}:${code}`
 export interface MoveProblem {
   code: ProblemCode
   fileId: string
-  kind: MoveKind
+  kind: MoveKind | FileKind
   /** 1-based row numbers in the file, header excluded. */
   rows: number[]
   /** A sample of the values behind the problem, for the message. */
@@ -126,9 +132,22 @@ export interface PlannedItem {
   firstMadeBy?: ValueChoice | { kind: 'moved'; key: string }
 }
 
+/** A notebook or data file, kept whole; its upload ids are added when the move starts. */
+export interface PlannedFile {
+  key: string
+  /** The attachment this came from. */
+  fileId: string
+  kind: FileKind
+  name: string
+  sha256: string
+  project?: { kind: 'existing'; id: string }
+}
+
 export interface MoveCheck {
   /** Ready items, in the order a move saves them. */
   items: PlannedItem[]
+  /** Notebooks and data files, each one item, saved after every other kind. */
+  files: PlannedFile[]
   /** Items already brought in by an earlier run of this move, skipped. */
   alreadyIn: number
   problems: MoveProblem[]
@@ -541,6 +560,7 @@ export function checkMove(
 
   return {
     items: ready,
+    files: [],
     alreadyIn,
     problems: [...problems.values()],
     leftOut: leftOutRows.size,

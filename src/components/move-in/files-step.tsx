@@ -29,7 +29,14 @@ import { IconButton } from '#/components/ui/icon-button'
 import { t } from '#/copy'
 import type { MoveCheck, MoveFile } from '#/lib/move-in/check'
 import { MOVE_FILE_ACCEPT, readMoveFile, withKind } from '#/lib/move-in/files'
-import { needsProject, needsRoom, updateDraft } from '#/lib/move-in/draft'
+import {
+  draftItemCount,
+  needsProject,
+  needsRoom,
+  updateDraft,
+} from '#/lib/move-in/draft'
+import { isNotebookName, readAttachment } from '#/lib/move-in/attachments'
+import { AttachmentRows } from './attachment-rows'
 import type { MoveDraft } from '#/lib/move-in/draft'
 import { LINK_TARGETS, MOVE_KINDS, MOVE_ITEM_LIMIT } from '#/lib/move-in/kinds'
 import type { MoveKind } from '#/lib/move-in/kinds'
@@ -54,6 +61,18 @@ function rowCount(file: MoveFile): string {
   const n = formatCount(file.rows.length)
 
   return n
+}
+
+/** Keep a table file whole, as a data file that becomes a dataset. */
+async function becomeDataFile(file: MoveFile) {
+  if (!file.source) return
+  const read = await readAttachment(file.source, 'datafiles')
+
+  updateDraft((d) => ({
+    ...d,
+    files: d.files.filter((f) => f.id !== file.id),
+    attachments: [...d.attachments, read],
+  }))
 }
 
 function FileTools({
@@ -113,7 +132,7 @@ export function FilesStep({
   options: MoveOptions
 }) {
   const dropRef = useRef<HTMLDivElement>(null)
-  const total = draft.files.reduce((sum, f) => sum + f.rows.length, 0)
+  const total = draftItemCount(draft.files, draft.attachments)
 
   const needing = (file: MoveFile) =>
     check?.problems.filter((p) => p.fileId === file.id).length ?? 0
@@ -121,7 +140,7 @@ export function FilesStep({
   return (
     <div className="flex flex-col gap-6 px-4 py-6 md:px-6">
       <Notice tone="info" title={t('moveIn.files.noticeTitle')}>
-        {t('moveIn.files.noticeBody')} {t('moveIn.files.notYet')}
+        {t('moveIn.files.noticeBody')}
       </Notice>
 
       <div className="grid max-w-xl gap-3">
@@ -139,7 +158,7 @@ export function FilesStep({
         </Field>
       </div>
 
-      {draft.files.length > 0 ? (
+      {draft.files.length + draft.attachments.length > 0 ? (
         <TableBox>
           <Table caption={t('moveIn.steps.files')}>
             <TableHeader>
@@ -177,6 +196,12 @@ export function FilesStep({
                         })}
                         value={file.kind}
                         onChange={(e) => {
+                          if (e.target.value === 'datafiles') {
+                            void becomeDataFile(file)
+
+                            return
+                          }
+
                           const kind = MOVE_KINDS.find(
                             (k) => k === e.target.value,
                           )
@@ -195,6 +220,11 @@ export function FilesStep({
                             {kindLabel(kind)}
                           </option>
                         ))}
+                        {file.source ? (
+                          <option value="datafiles">
+                            {kindLabel('datafiles')}
+                          </option>
+                        ) : null}
                       </Select>
                     </TableCell>
                     <TableCell>
@@ -231,6 +261,11 @@ export function FilesStep({
                   </TableRow>
                 )
               })}
+              <AttachmentRows
+                attachments={draft.attachments}
+                check={check}
+                firstNumber={draft.files.length + 1}
+              />
             </TableBody>
           </Table>
         </TableBox>
@@ -247,6 +282,18 @@ export function FilesStep({
           accept={MOVE_FILE_ACCEPT}
           onFile={async (file) => {
             if (!file) return
+
+            if (isNotebookName(file.name)) {
+              const read = await readAttachment(file, 'notebooks')
+
+              updateDraft((d) => ({
+                ...d,
+                attachments: [...d.attachments, read],
+              }))
+
+              return
+            }
+
             const read = await readMoveFile(file)
 
             updateDraft((d) => ({ ...d, files: [...d.files, read] }))
@@ -273,7 +320,7 @@ export function FilesStep({
         </Notice>
       ) : null}
       {draft.files.length > 0 &&
-      needsProject(draft.files) &&
+      needsProject(draft.files, draft.attachments) &&
       !draft.projectId ? (
         <Notice tone="warn">{t('moveIn.files.needProject')}</Notice>
       ) : null}
@@ -302,7 +349,7 @@ export function FilesStep({
             </Select>
           </Field>
         ) : null}
-        {needsProject(draft.files) ? (
+        {needsProject(draft.files, draft.attachments) ? (
           <Field label={t('moveIn.files.project')}>
             <Select
               value={draft.projectId ?? ''}

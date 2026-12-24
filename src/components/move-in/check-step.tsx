@@ -51,14 +51,17 @@ export function CheckStep({
   }
 
   const fileName = (id: string) =>
-    draft.files.find((f) => f.id === id)?.name ?? ''
+    (
+      draft.files.find((f) => f.id === id) ??
+      draft.attachments.find((a) => a.id === id)
+    )?.name ?? ''
 
   return (
     <div className="flex flex-col gap-6 px-4 py-6 md:px-6">
       <StatList columns={4}>
         <Stat
           label={t('moveIn.check.ready')}
-          value={formatCount(check.items.length)}
+          value={formatCount(check.items.length + check.files.length)}
           tone="ok"
           size="title"
         />

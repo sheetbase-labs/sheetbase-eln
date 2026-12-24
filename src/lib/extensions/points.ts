@@ -24,7 +24,8 @@ export const EXTENSION_RUNNER_POINTS = [
   'storage-rules',
 ] as const
 
-export const EXTENSION_SWITCH_POINTS = [
+/** Every place a plugin can add to. */
+export const EXTENSION_PLACES = [
   ...EXTENSION_RUNNER_POINTS,
   'blocks',
   'panels',
@@ -43,10 +44,10 @@ export const EXTENSION_SWITCH_POINTS = [
   'assistant-knowledge',
 ] as const
 
-export type ExtensionRunnerPoint = (typeof EXTENSION_SWITCH_POINTS)[number]
+export type ExtensionRunnerPoint = (typeof EXTENSION_PLACES)[number]
 
 export function isRunnerPoint(value: string): value is ExtensionRunnerPoint {
-  return z.enum(EXTENSION_SWITCH_POINTS).safeParse(value).success
+  return z.enum(EXTENSION_PLACES).safeParse(value).success
 }
 
 export const EXTENSION_FIELD_TYPES = [

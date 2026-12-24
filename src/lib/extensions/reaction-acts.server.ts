@@ -68,7 +68,6 @@ export interface ReactionActDeps {
     key: string
     status: string
     manifest: unknown
-    disabledPoints: string[]
   } | null>
   client: (workspaceId: string, actorUserId: string) => Promise<DataClient>
   now: () => number
@@ -104,7 +103,6 @@ export async function defaultReactionActDeps(): Promise<ReactionActDeps> {
             key: row.key,
             status: row.status,
             manifest: row.manifest,
-            disabledPoints: row.disabledPoints,
           }
         : null
     },
@@ -208,15 +206,8 @@ export async function performReactionAct(
 
   const install = await used.install(context.workspaceId, extensionKey)
 
-  if (
-    !install ||
-    install.status !== 'enabled' ||
-    install.disabledPoints.includes(context.point)
-  )
-    return {
-      status: 'refused',
-      message: 'The plugin, or this part of it, is switched off.',
-    }
+  if (!install || install.status !== 'enabled')
+    return { status: 'refused', message: 'The plugin is switched off.' }
 
   let manifest
 
@@ -422,15 +413,8 @@ export async function performReactionStoreWrite(
 
   const install = await used.install(context.workspaceId, extensionKey)
 
-  if (
-    !install ||
-    install.status !== 'enabled' ||
-    install.disabledPoints.includes(context.point)
-  )
-    return {
-      status: 'refused',
-      message: 'The plugin, or this part of it, is switched off.',
-    }
+  if (!install || install.status !== 'enabled')
+    return { status: 'refused', message: 'The plugin is switched off.' }
 
   const client = await used.client(context.workspaceId, actorUserId)
 

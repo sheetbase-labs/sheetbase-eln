@@ -8553,7 +8553,8 @@ export const extensions = api.table(
       .default(sql`'{}'::jsonb`),
     status: text('status').notNull().default('installed'),
 
-    disabledPoints: text('disabled_points').array().notNull().default([]),
+    /** Why the plugin is off, when the app switched it off: `parts-were-off`. */
+    offReason: text('off_reason'),
 
     credentialId: uuid('credential_id').references(() => apiCredentials.id, {
       onDelete: 'set null',
@@ -8581,8 +8582,8 @@ export const extensions = api.table(
       sql`${table.status} IN ('installed', 'enabled', 'disabled')`,
     ),
     check(
-      'chk_extensions_disabled_points',
-      sql`${table.disabledPoints} <@ ARRAY['operations', 'analysis-kinds', 'blocks', 'panels', 'table-cells', 'columns', 'row-actions', 'field-types']::text[]`,
+      'chk_extensions_off_reason',
+      sql`${table.offReason} IS NULL OR ${table.offReason} = 'parts-were-off'`,
     ),
   ],
 )

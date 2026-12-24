@@ -93,7 +93,6 @@ export const ASSISTANT_COVERED = {
   revoke_user_session: 'sheetbase.session.revoke',
   save_publication_target: 'sheetbase.publication.save_target',
   set_client_archived: 'sheetbase.client.set_archived',
-  set_extension_point_enabled: 'sheetbase.plugin.set_point',
   set_idp_group_mapping: 'sheetbase.group_role.set',
   set_lake_settings: 'sheetbase.open_tables.set',
   set_member_username: 'sheetbase.member.set_username',

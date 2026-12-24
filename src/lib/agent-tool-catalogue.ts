@@ -238,7 +238,6 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.open_tables.refresh',
   'sheetbase.open_tables.revoke_login',
   'sheetbase.ontology.set_lookup',
-  'sheetbase.plugin.set_point',
   'sheetbase.ontology.link',
   'sheetbase.ontology.unlink',
   'sheetbase.publication.save_target',

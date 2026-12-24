@@ -1340,7 +1340,7 @@ const PLAIN_AREAS: Partial<Record<LabArea, PlainArea>> = {
   },
   plugins: {
     table: 'extensions',
-    select: 'id,key,name,version,status,disabled_points,updated_at',
+    select: 'id,key,name,version,status,off_reason,updated_at',
     order: 'name.asc',
     search: ['name', 'key'],
     page: '/settings/workspace/plugins',

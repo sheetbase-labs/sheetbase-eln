@@ -154,7 +154,6 @@ async function loadHooks(workspaceId: string): Promise<RecordHook[]> {
       name: row.name,
       status: row.status,
       manifest: row.manifest,
-      disabled_points: row.disabledPoints,
     })),
   ).data['record-hooks']
 

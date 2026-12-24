@@ -72,7 +72,6 @@ function deps(hooks: Awaited<ReturnType<EventHookDeps['hooksFor']>> = [hook]) {
       key: 'bench-extras',
       name: 'Bench extras',
       status: 'enabled',
-      disabledPoints: [],
       manifest: {
         id: 'bench.extras',
         name: 'Bench extras',

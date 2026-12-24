@@ -51,7 +51,6 @@ describe('resolveRunnerPoints and the generated surfaces', () => {
     key: 'cell-count',
     status: 'enabled',
     manifest: withWriteOperation(),
-    disabled_points: [],
     ...over,
   })
 
@@ -92,18 +91,12 @@ describe('resolveRunnerPoints and the generated surfaces', () => {
     ])
   })
 
-  it('removes work when disabled, removed or switched off', () => {
-    expect(
-      resolveRunnerPoints([install({ status: 'disabled' })]).operations,
-    ).toEqual([])
-    expect(resolveRunnerPoints([]).descriptors).toEqual([])
-
-    const off = resolveRunnerPoints([
-      install({ disabled_points: ['operations'] }),
-    ])
+  it('removes work when disabled or removed', () => {
+    const off = resolveRunnerPoints([install({ status: 'disabled' })])
 
     expect(off.operations).toEqual([])
     expect(off.descriptors).toEqual([])
+    expect(resolveRunnerPoints([]).descriptors).toEqual([])
   })
 
   it('ignores an unreadable manifest instead of failing', () => {
@@ -211,7 +204,6 @@ function deps(over: Partial<ExtensionRuntimeDeps> = {}) {
       name: 'Cell count',
       status: 'enabled',
       manifest: manifest(),
-      disabledPoints: [],
     }),
     loadPackage: async () => files,
     executePython: pythonAvailable
@@ -234,7 +226,6 @@ const base = { workspaceId: 'w', actorUserId: 'u', extensionKey: 'cell-count' }
 describe('the gate', () => {
   it.each([
     [{ status: 'disabled' }, 'not_enabled'],
-    [{ disabledPoints: ['operations'] }, 'point_off'],
     [{ manifest: { bad: true } }, 'bad_manifest'],
   ])('refuses %j', async (over, code) => {
     const { d } = deps({
@@ -244,21 +235,18 @@ describe('the gate', () => {
         name: 'C',
         status: 'enabled',
         manifest: manifest(),
-        disabledPoints: [],
         ...over,
       }),
     })
 
     await expect(
-      openExtensionPoint(d, 'w', 'cell-count', 'operations'),
+      openExtensionPoint(d, 'w', 'cell-count'),
     ).rejects.toMatchObject({ code })
   })
 
   it('refuses a removed plugin', async () => {
     const { d } = deps({ loadInstall: async () => null })
-    await expect(
-      openExtensionPoint(d, 'w', 'x', 'operations'),
-    ).rejects.toMatchObject({
+    await expect(openExtensionPoint(d, 'w', 'x')).rejects.toMatchObject({
       code: 'not_installed',
     })
   })
@@ -294,12 +282,7 @@ describe('the Python step', () => {
 
     const { d } = deps({ executePython })
 
-    const resolved = await openExtensionPoint(
-      d,
-      'w',
-      'cell-count',
-      'operations',
-    )
+    const resolved = await openExtensionPoint(d, 'w', 'cell-count')
 
     const at = new Date('2026-11-10T12:34:56Z')
     const bytes = Buffer.from([0, 127, 255])
@@ -346,12 +329,7 @@ describe('the Python step', () => {
 
       const { d } = deps({ executePython })
 
-      const resolved = await openExtensionPoint(
-        d,
-        'w',
-        'cell-count',
-        'operations',
-      )
+      const resolved = await openExtensionPoint(d, 'w', 'cell-count')
 
       await expect(
         runPackage(d, 'w', resolved, {
@@ -520,7 +498,6 @@ describe.skipIf(!pythonAvailable)('analysis kinds', () => {
         name: 'C',
         status: 'enabled',
         manifest: m,
-        disabledPoints: [],
       }),
       loadPackage: async () => analysisFiles,
     })

@@ -103,7 +103,7 @@ export const PIPELINE_LAB_TABLES = {
   },
   extensions: {
     summary:
-      'The plugins installed in the workspace. `key` is its name here, `status` is `installed`, `enabled` or `disabled`, `manifest` is what it declares (its parts, permissions and the hosts it may reach) and `disabled_points` the parts an administrator switched off. The code itself is never readable.',
+      'The plugins installed in the workspace. `key` is its name here, `status` is `installed`, `enabled` or `disabled`, `manifest` is what it declares (its parts, permissions and the hosts it may reach) and `off_reason` says why the app switched it off (`parts-were-off`), when it did. The code itself is never readable.',
     scope: 'admin:read',
     columns: [
       ['id', 'uuid', 1],
@@ -114,7 +114,7 @@ export const PIPELINE_LAB_TABLES = {
       ['source', 'text', 1],
       ['manifest', 'json', 1],
       ['status', 'text', 1],
-      ['disabled_points', 'text[]', 1],
+      ['off_reason', 'text', 0],
       ['credential_id', 'uuid', 0],
       ['created_by_user_id', 'text', 0],
       ['updated_by_user_id', 'text', 0],

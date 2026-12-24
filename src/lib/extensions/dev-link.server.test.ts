@@ -42,7 +42,7 @@ const wire = (id: string, status: string, files: Record<string, string>) => ({
   source: 'upload',
   manifest: JSON.parse(files['plugin.json']),
   status,
-  disabled_points: [],
+  off_reason: null,
   credential_id: null,
   created_at: '2026-12-23T00:00:00Z',
   updated_at: '2026-12-23T00:00:00Z',

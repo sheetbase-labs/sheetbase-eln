@@ -37,7 +37,6 @@ function setup(onlyKinds?: string[]) {
       name: NAME,
       status: 'enabled',
       manifest,
-      disabledPoints: [],
     }),
     loadPackage: async () => files,
     executePython: localPython,

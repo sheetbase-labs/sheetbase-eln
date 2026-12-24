@@ -2441,38 +2441,6 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     notes: 'Payload carries `requestId`, `actionKey`, `status` and `error`.',
   },
   {
-    name: 'extension.point.enabled',
-    family: 'administration',
-    summary:
-      'An administrator switched one part of a plugin (operations or analysis kinds) on.',
-    producer: {
-      entityType: 'extension',
-      operation: 'update',
-      when: { key: 'change', equals: 'point_enabled' },
-    },
-    wireName: 'extension.point.enabled',
-    status: 'stable',
-    introducedIn: 'extensions-05',
-    consumers: webhookSse,
-    notes: 'Payload carries `extensionKey` and `point`.',
-  },
-  {
-    name: 'extension.point.disabled',
-    family: 'administration',
-    summary:
-      'An administrator switched one part of a plugin (operations or analysis kinds) off.',
-    producer: {
-      entityType: 'extension',
-      operation: 'update',
-      when: { key: 'change', equals: 'point_disabled' },
-    },
-    wireName: 'extension.point.disabled',
-    status: 'stable',
-    introducedIn: 'extensions-05',
-    consumers: webhookSse,
-    notes: 'Payload carries `extensionKey` and `point`.',
-  },
-  {
     name: 'extension.field_type.applied',
     family: 'administration',
     summary: 'A model field was given a plugin’s field type.',

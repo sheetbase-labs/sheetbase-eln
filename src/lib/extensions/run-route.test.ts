@@ -38,7 +38,6 @@ function setup(overrides: PluginLimitOverrides = {}, role = 'member') {
         name: 'Cell count',
         status: 'enabled',
         manifest: structuredClone(pkg.manifest),
-        disabledPoints: [],
       }),
       loadPackage: async () => pkg.files,
       loadRuntime: async () => ({

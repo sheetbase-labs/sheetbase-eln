@@ -38,7 +38,6 @@ export interface RunnerInstallLike {
   name?: string
   status: string
   manifest: unknown
-  disabled_points?: readonly string[] | null
 }
 
 export interface RunnerItem<TDeclaration> {
@@ -165,8 +164,6 @@ export function resolveRunnerPoints(
       continue
     }
 
-    const off = new Set(install.disabled_points ?? [])
-
     const base = {
       extensionId: install.id,
       extensionKey: install.key,
@@ -175,7 +172,7 @@ export function resolveRunnerPoints(
       manifestVersion: manifest.version,
     }
 
-    const live = callableItems(manifest).filter((item) => !off.has(item.point))
+    const live = callableItems(manifest)
 
     for (const item of live) {
       const name = pluginOperationName(install.key, item.id)
@@ -200,25 +197,20 @@ export function resolveRunnerPoints(
       )
     }
 
-    if (!off.has('analysis-kinds')) {
-      for (const declaration of manifest.contributions['analysis-kinds'] ??
-        []) {
-        out.analysisKinds.push({
-          ...base,
-          point: 'analysis-kinds',
-          id: declaration.id,
-          name: pluginOperationName(install.key, declaration.id),
-          declaration,
-        })
-      }
+    for (const declaration of manifest.contributions['analysis-kinds'] ?? []) {
+      out.analysisKinds.push({
+        ...base,
+        point: 'analysis-kinds',
+        id: declaration.id,
+        name: pluginOperationName(install.key, declaration.id),
+        declaration,
+      })
     }
 
     const resolve = <T extends { id: string }>(
       point: ExtensionRunnerPoint,
       declarations: T[] | undefined,
     ): Array<RunnerItem<T>> => {
-      if (off.has(point)) return []
-
       return (declarations ?? [])
         .filter((declaration) => {
           return (

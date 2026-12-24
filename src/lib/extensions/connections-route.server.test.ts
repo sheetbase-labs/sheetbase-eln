@@ -76,7 +76,7 @@ const dataClient: DataClient = {
         id: EXT,
         key: 'lookup',
         name: 'Lookup',
-        disabled_points: [],
+        off_reason: null,
         manifest: buildPluginPackage(files).manifest,
       },
     ] as T[],

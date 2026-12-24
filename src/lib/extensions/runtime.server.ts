@@ -66,7 +66,6 @@ export interface ExtensionInstallRow {
   name: string
   status: string
   manifest: unknown
-  disabledPoints: string[]
 }
 
 export interface PluginRunRecord {
@@ -546,28 +545,13 @@ export interface ResolvedInstall {
   manifest: ExtensionManifest
 }
 
+/** The plugin's install and manifest, when it is on. */
 export async function openExtensionPoint(
   deps: Pick<ExtensionRuntimeDeps, 'loadInstall'>,
   workspaceId: string,
   key: string,
-  point: ExtensionRunnerPoint,
 ): Promise<ResolvedInstall> {
-  const resolved = await openInstall(deps, workspaceId, key)
-  assertPointOn(resolved.install, point)
-
-  return resolved
-}
-
-function assertPointOn(
-  install: ExtensionInstallRow,
-  point: ExtensionRunnerPoint,
-) {
-  if (install.disabledPoints.includes(point)) {
-    throw new ExtensionRunError(
-      'point_off',
-      'An administrator has switched this part of the plugin off.',
-    )
-  }
+  return openInstall(deps, workspaceId, key)
 }
 
 async function openInstall(
@@ -620,8 +604,6 @@ export async function openCallable(
       'That plugin doesn’t offer this any more.',
     )
   }
-
-  assertPointOn(resolved.install, callable.point)
 
   return { ...resolved, callable }
 }
@@ -1035,7 +1017,6 @@ export async function runExtensionAnalysis(
     deps,
     args.workspaceId,
     args.extensionKey,
-    'analysis-kinds',
   )
 
   const declaration = resolved.manifest.contributions['analysis-kinds']?.find(
@@ -1275,7 +1256,6 @@ export async function runExtensionHook(
     deps,
     args.workspaceId,
     args.extensionKey,
-    point,
   )
 
   const limits = await pluginLimits(deps, args.workspaceId, resolved.install.id)
@@ -1498,7 +1478,6 @@ export function defaultDeps(): ExtensionRuntimeDeps {
           name: extensions.name,
           status: extensions.status,
           manifest: extensions.manifest,
-          disabledPoints: extensions.disabledPoints,
         })
         .from(extensions)
         .where(

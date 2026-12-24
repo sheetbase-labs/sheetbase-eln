@@ -13,8 +13,8 @@ export interface ExtensionWire {
   source: string
   manifest: ExtensionManifest
   status: ExtensionStatus
-
-  disabled_points: string[]
+  /** Set when the app switched the plugin off, and why. */
+  off_reason: 'parts-were-off' | null
   credential_id: string | null
   created_at: string
   updated_at: string
@@ -66,23 +66,6 @@ export async function disableExtension(
   })
 }
 
-export async function setExtensionPointEnabled(
-  client: DataClient,
-  input: {
-    workspaceId: string
-    extensionId: string
-    point: string
-    enabled: boolean
-  },
-): Promise<ExtensionWire> {
-  return client.rpc('set_extension_point_enabled', {
-    p_workspace_id: input.workspaceId,
-    p_extension_id: input.extensionId,
-    p_point: input.point,
-    p_enabled: input.enabled,
-  })
-}
-
 export interface UpdateExtensionInput {
   workspaceId: string
   extensionId: string
@@ -119,7 +102,7 @@ export async function removeExtension(
 }
 
 const EXTENSION_FIELDS =
-  'id,workspace_id,key,name,version,source,manifest,status,disabled_points,credential_id,created_at,updated_at'
+  'id,workspace_id,key,name,version,source,manifest,status,off_reason,credential_id,created_at,updated_at'
 
 export async function listExtensions(
   client: DataClient,

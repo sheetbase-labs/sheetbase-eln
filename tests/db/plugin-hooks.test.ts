@@ -276,14 +276,14 @@ describe('field type rules on record writes', () => {
     })
   })
 
-  it('stops applying when the plugin is switched off, or the point is', async () => {
+  it('stops applying when the plugin is switched off', async () => {
     await migrator.query(
-      `update api.extensions set disabled_points=array['field-types'] where workspace_id=$1 and key='cell-looks'`,
+      `update api.extensions set status='disabled' where workspace_id=$1 and key='cell-looks'`,
       [WS],
     )
     expect((await check('ab-12')).rows[0].v).toEqual({ batch: 'ab-12' })
     await migrator.query(
-      `update api.extensions set disabled_points='{}' where workspace_id=$1 and key='cell-looks'`,
+      `update api.extensions set status='enabled' where workspace_id=$1 and key='cell-looks'`,
       [WS],
     )
     await expect(check('ab-12')).rejects.toMatchObject({ code: 'SB071' })

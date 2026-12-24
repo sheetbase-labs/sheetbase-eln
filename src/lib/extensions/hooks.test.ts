@@ -156,7 +156,6 @@ describe('sample plugins', () => {
           name,
           status: 'enabled',
           manifest,
-          disabled_points: [],
         },
       ])
 
@@ -173,7 +172,7 @@ describe('sample plugins', () => {
     })
   }
 
-  it('a switched-off point resolves to nothing', () => {
+  it('a plugin that is off resolves to nothing', () => {
     const { manifest } = buildPluginPackage(readExample('plate-tools'))
 
     const points = resolveRunnerPoints([
@@ -181,14 +180,13 @@ describe('sample plugins', () => {
         id: 'e',
         key: 'plate-tools',
         name: 'x',
-        status: 'enabled',
+        status: 'disabled',
         manifest,
-        disabled_points: ['columns'],
       },
     ])
 
     expect(points.columns).toHaveLength(0)
-    expect(points.rowActions).toHaveLength(2)
+    expect(points.rowActions).toHaveLength(0)
   })
 })
 
@@ -1184,7 +1182,6 @@ describe('column answer boundary', () => {
         key: 'plate-tools',
         name: 'Plate tools',
         status: 'enabled',
-        disabledPoints: [],
         manifest,
       }),
       loadPackage: async () => files,
@@ -1231,7 +1228,6 @@ describe.skipIf(!pythonAvailable)('running the hooks', () => {
         name,
         status: 'enabled',
         manifest: manifest,
-        disabledPoints: [],
       }),
       loadPackage: async () => files,
       executePython: localPython,

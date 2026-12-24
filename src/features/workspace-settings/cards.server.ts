@@ -5,7 +5,7 @@ import {
   fail,
   onOff,
 } from '#/lib/assistant-admin-cards.server'
-import { invalid, likeValue, toolDef } from '#/lib/assistant-lab-tools.server'
+import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProposalChange } from '#/lib/assistant-proposals'
 import { pick } from '#/lib/assistant-upkeep.server'
@@ -17,7 +17,6 @@ import {
   ONTOLOGY_LOOKUP_TOOL,
   OPEN_TABLES_REFRESH_TOOL,
   OPEN_TABLES_REVOKE_TOOL,
-  PLUGIN_POINT_TOOL,
   SCHEDULER_HOURS_TOOL,
   SETTINGS_ACCESS_TOOL,
   WEEKDAYS,
@@ -31,7 +30,6 @@ import {
   proposeOntologyLookupSchema,
   proposeOpenTablesRefreshSchema,
   proposeOpenTablesRevokeSchema,
-  proposePluginPointSchema,
   proposeSchedulerHoursSchema,
   proposeSettingsAccessSchema,
   proposeWorkspaceAiSchema,
@@ -104,11 +102,6 @@ export function workspaceSettingsProposalDefs(): ProviderToolDef[] {
       ONTOLOGY_LOOKUP_TOOL,
       `Propose turning ontology term lookup on or off, and which ontologies it searches. ${NOTE}`,
       proposeOntologyLookupSchema,
-    ),
-    toolDef(
-      PLUGIN_POINT_TOOL,
-      `Propose switching one runner point of a plugin on or off: its pipeline and assistant actions, or its analysis kinds. ${NOTE}`,
-      proposePluginPointSchema,
     ),
   ]
 }
@@ -656,68 +649,6 @@ export async function buildWorkspaceSettingsProposal(
             p_ontologies: ontologies ?? null,
           },
           openHref: `${SETTINGS_HREF}/open-data`,
-        },
-      })
-    }
-
-    case PLUGIN_POINT_TOOL: {
-      const parsed = proposePluginPointSchema.safeParse(args)
-
-      if (!parsed.success) return fail(invalid(parsed.error))
-      const input = parsed.data
-      const like = likeValue(input.plugin)
-
-      const rows = await client.list<{
-        id: string
-        key: string
-        name: string
-        disabled_points: string[] | null
-      }>(
-        'extensions',
-        `?or=(name.ilike.${like},key.ilike.${like})&select=id,key,name,disabled_points&order=name.asc&limit=6`,
-      )
-
-      const lower = input.plugin.trim().toLowerCase()
-
-      const found = pick(
-        rows,
-        input.plugin,
-        'plugin',
-        (row) => row.name,
-        (row) =>
-          row.name.toLowerCase() === lower || row.key.toLowerCase() === lower,
-      )
-
-      if (!found.ok) return fail(found.message)
-
-      const wasOn = !(found.value.disabled_points ?? []).includes(input.point)
-
-      if (wasOn === input.enabled) {
-        return fail(
-          `${found.value.name} already has ${input.point} ${input.enabled ? 'on' : 'off'}.`,
-        )
-      }
-
-      return adminCard(input, {
-        tool: name,
-        target: found.value.name,
-        deepLink: `${SETTINGS_HREF}/plugins`,
-        changes: [
-          {
-            label: input.point,
-            before: onOff(wasOn),
-            after: input.enabled ? 'On' : 'Off',
-          },
-        ],
-        action: {
-          kind: 'workspace_settings.plugin_point',
-          params: {
-            p_workspace_id: workspaceId,
-            p_extension_id: found.value.id,
-            p_point: input.point,
-            p_enabled: input.enabled,
-          },
-          openHref: `${SETTINGS_HREF}/plugins`,
         },
       })
     }

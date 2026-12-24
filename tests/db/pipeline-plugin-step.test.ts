@@ -43,7 +43,6 @@ const pluginDeps: ExtensionRuntimeDeps = {
           name: 'Bench extras',
           status: 'enabled',
           manifest: plugin,
-          disabledPoints: [],
         }
       : null,
   loadPackage: async () => files,

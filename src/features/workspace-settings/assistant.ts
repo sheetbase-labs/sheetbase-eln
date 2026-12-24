@@ -29,6 +29,5 @@ export const assistant = defineAssistant<
     'workspace_settings.refresh_tables': words('refreshTables'),
     'workspace_settings.revoke_login': words('revokeLogin'),
     'workspace_settings.ontology': words('save'),
-    'workspace_settings.plugin_point': words('save'),
   },
 })

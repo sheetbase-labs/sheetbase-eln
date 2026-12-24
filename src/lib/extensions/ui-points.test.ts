@@ -7,7 +7,7 @@ import { parseFieldTypes, parseTableCells } from './hooks'
 import { parseExtensionManifest, validateExtensionManifest } from './manifest'
 import type { ExtensionContributions } from './manifest'
 import { buildPluginPackage } from './package'
-import { EXTENSION_SWITCH_POINTS } from './points'
+import { EXTENSION_PLACES } from './points'
 import { describeRunnerAdds, resolveRunnerPoints } from './runner-points'
 import { readExample } from './testing/local-python'
 import { buildPluginFrame, PLUGIN_FRAME_CSP } from './ui-frame'
@@ -36,7 +36,7 @@ const manifest = (contributions: ExtensionContributions) => ({
 describe('screens a plugin draws itself', () => {
   it('every UI point has an administrator switch', () => {
     for (const point of EXTENSION_UI_POINTS)
-      expect(EXTENSION_SWITCH_POINTS).toContain(point)
+      expect(EXTENSION_PLACES).toContain(point)
   })
 
   it('accepts a page, a settings page, a wide widget and a report section', () => {
@@ -146,19 +146,16 @@ describe('screens a plugin draws itself', () => {
       name: 'Tools',
       status: 'enabled',
       manifest: m,
-      disabled_points: [],
     }
 
     const on = resolveRunnerPoints([install])
     expect(on.pages.map((p) => p.id)).toEqual(['lib'])
     expect(on.dashboardWidgets.map((p) => p.id)).toEqual(['w'])
 
-    const off = resolveRunnerPoints([
-      { ...install, disabled_points: ['pages'] },
-    ])
+    const off = resolveRunnerPoints([{ ...install, status: 'disabled' }])
 
     expect(off.pages).toEqual([])
-    expect(off.dashboardWidgets).toHaveLength(1)
+    expect(off.dashboardWidgets).toEqual([])
     expect(
       describeRunnerAdds(m).map((a) => [a.point, a.items.map((i) => i.detail)]),
     ).toEqual([

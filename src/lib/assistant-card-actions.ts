@@ -153,7 +153,6 @@ export const CARD_ACTIONS = {
   'sheetbase.open_tables.refresh': 'refresh the open tables',
   'sheetbase.open_tables.revoke_login': 'revoke a SQL login',
   'sheetbase.ontology.set_lookup': 'change ontology lookup',
-  'sheetbase.plugin.set_point': 'switch a plugin’s runner point',
   'sheetbase.ontology.link': 'link a field to an ontology term',
   'sheetbase.ontology.unlink': 'unlink an ontology term',
   'sheetbase.publication.save_target': 'save a publishing repository',

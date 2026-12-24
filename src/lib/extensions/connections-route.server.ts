@@ -43,8 +43,6 @@ export interface ConnectionWire {
   itemId: string
   title: string
   hosts: string[]
-
-  off: boolean
   settings: ReturnType<typeof describeSettings>
 }
 
@@ -89,7 +87,6 @@ export async function handlePluginConnections(
 
     const stored = await deps.store.list(context.workspaceId, install.id)
     const out: ConnectionWire[] = []
-    const disabled = new Set(install.disabled_points)
 
     for (const point of SETTINGS_POINTS) {
       if (point === 'operations') continue
@@ -106,7 +103,6 @@ export async function handlePluginConnections(
           itemId: declaration.id,
           title: declaration.title,
           hosts: declaration.hosts,
-          off: disabled.has(point),
           settings: describeSettings(
             { settings },
             stored.filter(
@@ -134,7 +130,6 @@ export async function handlePluginConnections(
         title: install.name,
 
         hosts: [],
-        off: disabled.has('operations'),
         settings: describeSettings(
           { settings: [...shared.values()] },
           stored.filter((row) => row.scope === settingsScope('operations', '')),

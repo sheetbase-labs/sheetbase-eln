@@ -43,7 +43,7 @@ function installRow(
     source: 'package:sheetbase.chemistry',
     manifest: parseExtensionManifest(manifest(scopes)),
     status,
-    disabled_points: [],
+    off_reason: null,
     credential_id: null,
     created_at: '',
     updated_at: '',

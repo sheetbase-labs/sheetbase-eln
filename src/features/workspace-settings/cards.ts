@@ -15,7 +15,6 @@ export const GROUP_ROLE_ADOPT_TOOL = 'sheetbase.group_role.adopt'
 export const OPEN_TABLES_REFRESH_TOOL = 'sheetbase.open_tables.refresh'
 export const OPEN_TABLES_REVOKE_TOOL = 'sheetbase.open_tables.revoke_login'
 export const ONTOLOGY_LOOKUP_TOOL = 'sheetbase.ontology.set_lookup'
-export const PLUGIN_POINT_TOOL = 'sheetbase.plugin.set_point'
 
 export const WORKSPACE_SETTINGS_PROPOSE_TOOL_NAMES: readonly string[] = [
   WORKSPACE_RULES_TOOL,
@@ -29,7 +28,6 @@ export const WORKSPACE_SETTINGS_PROPOSE_TOOL_NAMES: readonly string[] = [
   OPEN_TABLES_REFRESH_TOOL,
   OPEN_TABLES_REVOKE_TOOL,
   ONTOLOGY_LOOKUP_TOOL,
-  PLUGIN_POINT_TOOL,
 ]
 
 export type WorkspaceSettingsProposeToolName =
@@ -44,7 +42,6 @@ export type WorkspaceSettingsProposeToolName =
   | typeof OPEN_TABLES_REFRESH_TOOL
   | typeof OPEN_TABLES_REVOKE_TOOL
   | typeof ONTOLOGY_LOOKUP_TOOL
-  | typeof PLUGIN_POINT_TOOL
 
 export const WORKSPACE_SETTINGS_RPC = {
   'workspace_settings.rules': 'update_workspace_settings',
@@ -58,7 +55,6 @@ export const WORKSPACE_SETTINGS_RPC = {
   'workspace_settings.refresh_tables': 'request_lake_refresh',
   'workspace_settings.revoke_login': 'revoke_lake_credential',
   'workspace_settings.ontology': 'set_ontology_settings',
-  'workspace_settings.plugin_point': 'set_extension_point_enabled',
 } as const
 
 export type WorkspaceSettingsAction = RpcCardAction<
@@ -250,16 +246,4 @@ export const proposeOntologyLookupSchema = z.strictObject({
     .describe(
       'Which ontologies to search, by id (obi, chebi). Keeps the current list if left out.',
     ),
-})
-
-export const proposePluginPointSchema = z.strictObject({
-  title,
-  summary,
-  plugin: z.string().min(1).max(200).describe('The plugin, by name or key.'),
-  point: z
-    .enum(['operations', 'analysis-kinds'])
-    .describe(
-      'The runner point: its pipeline and assistant actions, or its analysis kinds.',
-    ),
-  enabled: z.boolean(),
 })

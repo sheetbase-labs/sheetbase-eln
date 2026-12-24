@@ -236,26 +236,6 @@ export const PIPELINES_EXTENSIONS_OPERATIONS = defineOperations([
     result: 'row:extensions',
   },
   {
-    name: 'set_extension_point_enabled',
-    label: 'Switch part of a plugin on or off',
-    summary: 'Switch part of a plugin on or off',
-    description:
-      'Switches one part of a plugin (`p_point`, such as `operations`, `pipeline-steps` or `analysis-kinds`; its parts are the keys of `manifest.contributions`) on or off, leaving the rest as it is. Owners and admins. Returns the plugin. Sends `extension.point.enabled` or `extension.point.disabled`.',
-    kind: 'write',
-    scope: 'admin:write',
-    inputs: [
-      workspace(),
-      extensionId(),
-      described(
-        'p_point',
-        'text',
-        'The part, such as `operations` or `pipeline-steps`.',
-      ),
-      described('p_enabled', 'bool', '`true` switches it on, `false` off.'),
-    ],
-    result: 'row:extensions',
-  },
-  {
     name: 'remove_extension',
     label: 'Remove a plugin',
     summary: 'Remove a plugin',

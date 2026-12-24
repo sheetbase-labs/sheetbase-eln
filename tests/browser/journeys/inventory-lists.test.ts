@@ -103,9 +103,8 @@ test('INV-02 Samples: one Import door with two ways in, labels print from the se
   )
 
   await page.getByRole('button', { name: 'Import', exact: true }).click()
-  await expect(
-    page.getByRole('menuitem', { name: 'Import a file' }),
-  ).toBeVisible()
+  // A file of samples comes in through the lab move-in page (admins see it
+  // here); a short list is pasted.
   await page.getByRole('menuitem', { name: 'Paste a list' }).click()
   await expect(page).toHaveURL(/bulk=true/)
   await expect(page.getByRole('dialog')).toBeVisible()

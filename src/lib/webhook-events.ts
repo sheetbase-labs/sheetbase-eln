@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 
+import { recordAddress } from './record-address'
 import { EVENT_CATALOGUE, resolveEventAlias } from './event-catalogue'
 import type { PayloadCondition } from './event-catalogue'
 
@@ -115,6 +116,9 @@ export interface WebhookEventPayload {
 
   recordId: string | null
 
+  /** The record's lasting web address; null when the event has no record. */
+  recordAddress: string | null
+
   projectId: string | null
 
   actorUserId: string | null
@@ -128,6 +132,7 @@ export interface WebhookEventPayload {
 export function buildEventPayload(
   event: ChangeEventInput,
   eventType: string,
+  publicUrl?: string,
 ): WebhookEventPayload {
   return {
     schemaVersion: '1',
@@ -139,6 +144,10 @@ export function buildEventPayload(
     entityType: event.entityType,
     operation: event.operation,
     recordId: event.recordId,
+    recordAddress:
+      publicUrl && event.recordId
+        ? recordAddress(publicUrl, event.recordId)
+        : null,
     projectId: event.projectId,
     actorUserId: event.actorUserId,
     actorCredentialId: event.actorCredentialId,

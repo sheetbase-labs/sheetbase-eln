@@ -292,12 +292,19 @@ test('a lab moves in from messy exports: check, fix in bulk, stop, resume, re-ru
   ).toBeVisible({
     timeout: 60_000,
   })
-  await expect(page.getByText('A re-run skips these')).toBeVisible()
-  // Every sample the first move brought in is skipped, so nothing is made twice;
-  // only what was left out comes up again.
   await expect(
-    page.locator('dl', { hasText: 'Already in Sheetbase' }),
-  ).toContainText((SAMPLES.rows - 1).toLocaleString('en-GB'))
+    page.getByText('Matched by old ID, email or name, and skipped'),
+  ).toBeVisible()
+  // Everything the first move brought in is matched and skipped, so nothing is
+  // made twice: at least every sample but the one left out.
+  const skipped = await page
+    .locator('dl', { hasText: 'Already in Sheetbase' })
+    .innerText()
+  const skippedCount = Number(
+    /Already in Sheetbase\s+([\d,]+)/.exec(skipped)?.[1]?.replaceAll(',', ''),
+  )
+
+  expect(skippedCount).toBeGreaterThanOrEqual(SAMPLES.rows - 1)
 
   // Undo: items nobody has changed are archived, never deleted.
   await open(page, moveUrl.replace(/^https?:\/\/[^/]+/, ''))

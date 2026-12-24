@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { checkMove, choiceKey, fixKey } from './check'
 import type {
+  KnownItems,
   MoveCheck,
   MoveFile,
   ProblemCode,
@@ -116,10 +117,7 @@ export function valueRows(files: readonly MoveFile[]): ValueRow[] {
 
 export const valueRowKey = (row: ValueRow) => choiceKey(row.target, row.key)
 
-export function runCheck(
-  current: MoveDraft,
-  alreadyIn: ReadonlySet<string>,
-): MoveCheck {
+export function runCheck(current: MoveDraft, alreadyIn: KnownItems): MoveCheck {
   return checkMove(current.files, {
     choices: current.choices,
     fixes: current.fixes,

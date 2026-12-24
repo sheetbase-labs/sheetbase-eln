@@ -62,7 +62,7 @@ export function FilesStep({
   return (
     <div className="flex flex-col gap-6 px-4 py-6 md:px-6">
       <Notice tone="info" title={t('moveIn.files.noticeTitle')}>
-        {t('moveIn.files.noticeBody')}
+        {t('moveIn.files.noticeBody')} {t('moveIn.files.notYet')}
       </Notice>
 
       <div className="grid max-w-xl gap-3">

@@ -48,6 +48,20 @@ export const LAB_MOVE_OPERATIONS = defineOperations([
         false,
         true,
       ),
+      note(
+        'p_left_out',
+        'int',
+        'Rows the check left out on purpose, kept apart from failures.',
+        false,
+        true,
+      ),
+      note(
+        'p_already_in',
+        'int',
+        'Rows the check matched to something already in Sheetbase.',
+        false,
+        true,
+      ),
     ],
     result: 'json',
     pipeline: {},
@@ -196,11 +210,19 @@ export const LAB_MOVE_OPERATIONS = defineOperations([
   },
   {
     name: 'lab_move_already_in',
-    label: 'Old IDs already moved in',
-    summary: 'Old IDs earlier moves brought in, so a re-run skips them',
-    description: `Returns the old IDs earlier moves brought in that are still here, as \`"<kind>:<old id in lower case, spaces for dashes and underscores>"\`. A move that is checked against these never makes a second copy. ${WHO} Changes nothing.`,
+    label: 'What is already moved in',
+    summary:
+      'What earlier moves and the lab already hold, so a re-run skips it',
+    description: `Returns \`[{ key, target }]\`: what a new move's rows may already be. \`key\` is \`<kind>:id:<old id>\` for anything an earlier move saved with an old ID; \`<kind>:name:<name>\` for a project, sample, material or registry entry without one that an earlier move from the same \`p_source\` saved; and \`people:email:<email>\` or \`people:name:<name>\` for a member or a person an earlier move named. Values are in lower case with spaces for dashes and underscores. \`target\` is \`{ kind: "existing", id, label }\` or, for a person without an account, \`{ kind: "former-member", label }\`. A key with more than one target can't be told apart, so the check asks. ${WHO} Changes nothing.`,
     kind: 'read',
     inputs: [
+      note(
+        'p_source',
+        'text',
+        'The old system, as given to `create_lab_move`. Names match only items moved in from it.',
+        false,
+        true,
+      ),
       note(
         'p_kinds',
         'text[]',

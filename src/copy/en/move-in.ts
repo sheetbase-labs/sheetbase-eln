@@ -29,7 +29,10 @@ export const moveIn = {
     noticeBody:
       'Sheetbase works out what each file holds and brings them in the order that lets links resolve. Nothing is saved until you press Move in.',
     dropLabel: 'Drop exports here, or choose files',
-    dropHint: 'CSV, TSV, Excel or JSON. Up to 50,000 items in one move.',
+    dropHint:
+      'People, storage, projects, registry entries, samples and materials as CSV, TSV, Excel or JSON. Up to 50,000 items in one move.',
+    notYet:
+      'Notebooks (.eln) and data files don’t come in with a move yet. Bring them in afterwards: a project’s “Import from another ELN” and Datasets, Import.',
     source: 'Where from',
     sourcePlaceholder: 'LabGuru',
     sourceHint: 'The system these files came from, such as LabGuru.',
@@ -131,7 +134,7 @@ export const moveIn = {
     needYou: 'Need you',
     links: 'Links resolved',
     alreadyIn: 'Already in Sheetbase',
-    alreadyInDetail: 'A re-run skips these',
+    alreadyInDetail: 'Matched by old ID, email or name, and skipped',
     leftOut: 'Left out by you',
     full: 'This was a full check of every row in every file. Nothing has been saved yet.',
     checking: 'Checking every row…',
@@ -160,12 +163,16 @@ export const moveIn = {
       'dates-mixed': 'Dates are written both ways',
       'place-taken': 'A box position is used twice',
       'value-unmatched': 'A value has no match yet',
+      'same-name': 'Rows share a name and have no old ID to tell them apart',
+      'match-unclear':
+        'Already in Sheetbase more than once, so it’s unclear which',
     },
     fixes: {
       'use-old-id-as-name': 'Use the old ID as the name',
       'keep-parent-as-note': 'Keep the old ID as text, no link',
       'leave-out-rows': 'Leave these out',
       'leave-empty': 'Leave it empty',
+      'add-as-new': 'Add each as new',
     },
     tooMany: 'Too many items for one move. Remove some files and check again.',
     failed: 'The check couldn’t run: {reason}',

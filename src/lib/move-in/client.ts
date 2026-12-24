@@ -4,7 +4,7 @@ import type { DataClient } from '#/lib/data-client'
 import type { JsonObject, JsonValue } from '#/lib/workspace-admin'
 
 import { MOVE_KINDS } from './kinds'
-import type { PlannedItem } from './check'
+import type { KnownItems, KnownTarget, PlannedItem } from './check'
 
 /** Items sent to the database in one call (its limit is 5,000). */
 export const ADD_ITEMS_CHUNK = 2_000
@@ -47,6 +47,8 @@ const rawMoveSchema = z.object({
   failed_count: z.number().catch(0),
   undone_count: z.number().catch(0),
   kept_count: z.number().catch(0),
+  left_out_count: z.number().catch(0),
+  already_in_count: z.number().catch(0),
   created_by_user_id: z.string().nullable().catch(null),
   created_at: z.string().nullable().catch(null),
   started_at: z.string().nullable().catch(null),
@@ -75,6 +77,10 @@ export interface LabMove {
   done: number
   failedCount: number
   undone: number
+  /** Rows left out on purpose in the check: not failures. */
+  leftOut: number
+  /** Rows matched to something already in Sheetbase and skipped. */
+  alreadyIn: number
 }
 
 export type MoveFailure = z.infer<typeof failedItemSchema>
@@ -100,6 +106,8 @@ export function readLabMove(raw: JsonValue): LabMove {
     done: m.done_count,
     failedCount: m.failed_count,
     undone: m.undone_count,
+    leftOut: m.left_out_count,
+    alreadyIn: m.already_in_count,
   }
 }
 
@@ -121,12 +129,16 @@ export async function createLabMove(
     source: string
     projectId: string | null
     storageRoomId: string | null
+    leftOut: number
+    alreadyIn: number
   },
 ): Promise<string> {
   const row = await client.rpc<{ id: string }>('create_lab_move', {
     p_source: input.source,
     p_project_id: input.projectId,
     p_storage_room_id: input.storageRoomId,
+    p_left_out: input.leftOut,
+    p_already_in: input.alreadyIn,
   })
 
   return row.id
@@ -156,16 +168,33 @@ export async function addLabMoveItems(
   return total
 }
 
-/** Old IDs already moved in, as `<kind>:<valueKey>`, for the check. */
+const KNOWN_TARGET = z.union([
+  z.object({ kind: z.literal('existing'), id: z.string(), label: z.string() }),
+  z.object({ kind: z.literal('former-member'), label: z.string() }),
+])
+
+/** What earlier moves and the lab already hold, for the check. */
 export async function labMoveAlreadyIn(
   client: DataClient,
+  source: string,
   kinds: readonly string[],
-): Promise<Set<string>> {
+): Promise<KnownItems> {
   const raw = await client.rpc<JsonValue>('lab_move_already_in', {
+    p_source: source,
     p_kinds: [...kinds],
   })
 
-  return new Set(z.array(z.string()).catch([]).parse(raw))
+  const rows = z
+    .array(z.object({ key: z.string(), target: KNOWN_TARGET }))
+    .catch([])
+    .parse(raw)
+
+  const known = new Map<string, KnownTarget[]>()
+
+  for (const row of rows)
+    known.set(row.key, [...(known.get(row.key) ?? []), row.target])
+
+  return known
 }
 
 const act = (name: string) => (client: DataClient, moveId: string) =>

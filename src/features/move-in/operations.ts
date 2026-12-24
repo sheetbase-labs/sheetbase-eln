@@ -71,7 +71,7 @@ export const LAB_MOVE_OPERATIONS = defineOperations([
     name: 'add_lab_move_items',
     label: 'Add items to a lab move',
     summary: 'Add checked items to a move, in the order they are saved',
-    description: `Adds up to 5,000 items a call and 50,000 a move, while the move is a draft. Items are saved in the order given, so send people, then storage, projects, registry entries, samples and materials, with a parent before the samples made from it. Each item is \`{ kind, key, name, oldId?, type?, quantity?, storagePlace?, barcode?, email?, description?, notes?, project?, madeFrom?, firstMadeOn?, firstMadeBy?, recordedApprovals?, recordKind? }\`; \`kind\` is \`people\`, \`storage\`, \`projects\`, \`registry\` (needs \`recordKind\`), \`samples\` or \`materials\`. A reference to another item of the move is \`{ "kind": "moved", "key": "<its key>" }\`. Returns \`{ added, total }\`. ${WHO}`,
+    description: `Adds up to 5,000 items a call and 50,000 a move, while the move is a draft. Items are saved in the order given, so send people, then storage, projects, registry entries, samples and materials, with a parent before the samples made from it. Notebooks and data files are saved last, whatever the order. Each item is \`{ kind, key, name, oldId?, type?, quantity?, storagePlace?, barcode?, email?, description?, notes?, project?, madeFrom?, firstMadeOn?, firstMadeBy?, recordedApprovals?, recordKind? }\`; \`kind\` is \`people\`, \`storage\`, \`projects\`, \`registry\` (needs \`recordKind\`), \`samples\`, \`materials\`, \`notebooks\` (an .eln archive stored as a project file, named by \`fileRecordId\`; its experiments arrive as drafts) or \`datafiles\` (a CSV, TSV or Excel file of up to 3,000 rows uploaded through the data import, named by \`importFileId\`; it becomes a dataset in the project, with old IDs swapped for the records they moved in as). Give a file's \`sha256\` so a re-run knows it. A reference to another item of the move is \`{ "kind": "moved", "key": "<its key>" }\`. Returns \`{ added, total }\`. ${WHO}`,
     kind: 'write',
     inputs: [MOVE, note('p_items', 'json', 'The items, as an array.')],
     result: 'json',
@@ -107,7 +107,7 @@ export const LAB_MOVE_OPERATIONS = defineOperations([
     name: 'run_lab_move_batch',
     label: 'Save the next batch of a lab move',
     summary: 'Save the next items of a running move now',
-    description: `Saves the next items of a running move in one short transaction. The background runner does this by itself; call it to drive a move from a script or pipeline instead. Returns \`{ done, failed, remaining, status }\`. ${WHO} Sends \`lab_move.progress\` about every 2,000 items and \`lab_move.finished\` at the end.`,
+    description: `Saves the next items of a running move in one short transaction. The background runner does this by itself; call it to drive a move from a script or pipeline instead. Returns \`{ done, failed, remaining, status, files }\`; \`files\` is the notebooks and data files still waiting, which only the background runner brings in. ${WHO} Sends \`lab_move.progress\` about every 2,000 items and \`lab_move.finished\` at the end.`,
     kind: 'write',
     inputs: [
       MOVE,
@@ -163,7 +163,7 @@ export const LAB_MOVE_OPERATIONS = defineOperations([
     name: 'undo_lab_move',
     label: 'Undo a lab move',
     summary: 'Archive what a move brought in, keeping what people have changed',
-    description: `Starts taking the move back: the move becomes \`undoing\` and the background runner archives its items in short batches, newest first, so others keep working. Each item nobody has changed or used since is archived, its box position freed and its old ID taken off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed with the reason in \`get_lab_move\`, and a project with kept work in it stays. Returns \`{ status, items }\`; \`get_lab_move\` shows \`undone\` when it has finished. ${WHO} Sends \`lab_move.undone\` when it finishes.`,
+    description: `Starts taking the move back: the move becomes \`undoing\` and the background runner archives its items in short batches, newest first, so others keep working. Each item nobody has changed or used since is archived (for a notebook its experiments, for a data file its dataset), its box position freed and its old ID taken off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed with the reason in \`get_lab_move\`, and a project with kept work in it stays. Returns \`{ status, items }\`; \`get_lab_move\` shows \`undone\` when it has finished. ${WHO} Sends \`lab_move.undone\` when it finishes.`,
     kind: 'write',
     inputs: [MOVE],
     result: 'json',
@@ -213,7 +213,7 @@ export const LAB_MOVE_OPERATIONS = defineOperations([
     label: 'What is already moved in',
     summary:
       'What earlier moves and the lab already hold, so a re-run skips it',
-    description: `Returns \`[{ key, target }]\`: what a new move's rows may already be. \`key\` is \`<kind>:id:<old id>\` for anything an earlier move saved with an old ID; \`<kind>:name:<name>\` for a project, sample, material or registry entry without one that an earlier move from the same \`p_source\` saved; and \`people:email:<email>\` or \`people:name:<name>\` for a member or a person an earlier move named. Values are in lower case with spaces for dashes and underscores. \`target\` is \`{ kind: "existing", id, label }\` or, for a person without an account, \`{ kind: "former-member", label }\`. A key with more than one target can't be told apart, so the check asks. ${WHO} Changes nothing.`,
+    description: `Returns \`[{ key, target }]\`: what a new move's rows may already be. \`key\` is \`<kind>:id:<old id>\` for anything an earlier move saved with an old ID; \`<kind>:name:<name>\` for a project, sample, material or registry entry without one that an earlier move from the same \`p_source\` saved; \`people:email:<email>\` or \`people:name:<name>\` for a member or a person an earlier move named; and \`<kind>:file:<name>:<sha256>\` for a notebook or data file an earlier move brought in. Values are in lower case with spaces for dashes and underscores. \`target\` is \`{ kind: "existing", id, label }\` or, for a person without an account, \`{ kind: "former-member", label }\`. A key with more than one target can't be told apart, so the check asks. ${WHO} Changes nothing.`,
     kind: 'read',
     inputs: [
       note(

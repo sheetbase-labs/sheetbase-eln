@@ -42,6 +42,11 @@ export const NOT_EXPOSED_PATTERNS: readonly {
       'Written by the pipeline worker while it runs a job, so a run always carries what really ran; people and scripts start, cancel and read runs.',
   },
   {
+    pattern: /^(lab_move_next_file|lab_move_old_ids|finish_lab_move_file)$/,
+    reason:
+      'Used by the move runner while it brings a moved notebook or data file in through the usual importers, as the person who started the move; people and scripts start, stop, undo and read moves.',
+  },
+  {
     pattern:
       /^(create_sheet_instance_core0311|create_sheet_instance_from_definition_core0311|update_sheet_instance_core0311|query_sheet_instance_rows_core036|query_sheet_instance_rows_core037|submit_record_revision_core067)$/,
     reason:

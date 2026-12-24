@@ -1511,12 +1511,6 @@ function FieldInspector({
   const kind = kindOf(field)
   const calculated = recordFormulaOf(field) !== null
 
-  const bound = (b: 'min' | 'max') => {
-    const v = field.validation[b]
-
-    return v === undefined ? '' : String(v)
-  }
-
   return (
     <fieldset
       disabled={locked}
@@ -1605,51 +1599,13 @@ function FieldInspector({
         }
       />
       {kind === 'number' ? (
-        <>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t('library.models.recordModelEdit.decimalPlaces')}>
-              <Input
-                type="number"
-                min={0}
-                max={6}
-                value={decimalPlaces(field)}
-                onChange={(event) =>
-                  onDecimals(Math.max(0, Number(event.target.value) || 0))
-                }
-              />
-            </Field>
-            {calculated ? null : (
-              <Field label={t('library.models.recordModelEdit.unit')}>
-                <Input
-                  value={fieldUnit(field) ?? ''}
-                  onChange={(event) =>
-                    onPatch({
-                      unit: event.target.value || null,
-                    })
-                  }
-                />
-              </Field>
-            )}
-          </div>
-          {calculated ? null : (
-            <div className="grid grid-cols-2 gap-3">
-              <Field label={t('library.models.recordModelEdit.minimum')}>
-                <Input
-                  type="number"
-                  value={bound('min')}
-                  onChange={(event) => onBound('min', event.target.value)}
-                />
-              </Field>
-              <Field label={t('library.models.recordModelEdit.maximum')}>
-                <Input
-                  type="number"
-                  value={bound('max')}
-                  onChange={(event) => onBound('max', event.target.value)}
-                />
-              </Field>
-            </div>
-          )}
-        </>
+        <FieldNumberSettings
+          field={field}
+          calculated={calculated}
+          onDecimals={onDecimals}
+          onPatch={onPatch}
+          onBound={onBound}
+        />
       ) : null}
       {kind === 'choice' ? (
         <RecordModelChoices
@@ -1730,6 +1686,74 @@ function FieldInspector({
         </Button>
       </div>
     </fieldset>
+  )
+}
+
+function boundOf(field: ModelVersionField, b: 'min' | 'max'): string {
+  const v = field.validation[b]
+
+  return v === undefined ? '' : String(v)
+}
+
+function FieldNumberSettings({
+  field,
+  calculated,
+  onDecimals,
+  onPatch,
+  onBound,
+}: {
+  field: ModelVersionField
+  calculated: boolean
+  onDecimals: (places: number) => void
+  onPatch: (patch: ModelMetadataPatch<ModelVersionField>) => void
+  onBound: (bound: 'min' | 'max', raw: string) => void
+}) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t('library.models.recordModelEdit.decimalPlaces')}>
+          <Input
+            type="number"
+            min={0}
+            max={6}
+            value={decimalPlaces(field)}
+            onChange={(event) =>
+              onDecimals(Math.max(0, Number(event.target.value) || 0))
+            }
+          />
+        </Field>
+        {calculated ? null : (
+          <Field label={t('library.models.recordModelEdit.unit')}>
+            <Input
+              value={fieldUnit(field) ?? ''}
+              onChange={(event) =>
+                onPatch({
+                  unit: event.target.value || null,
+                })
+              }
+            />
+          </Field>
+        )}
+      </div>
+      {calculated ? null : (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('library.models.recordModelEdit.minimum')}>
+            <Input
+              type="number"
+              value={boundOf(field, 'min')}
+              onChange={(event) => onBound('min', event.target.value)}
+            />
+          </Field>
+          <Field label={t('library.models.recordModelEdit.maximum')}>
+            <Input
+              type="number"
+              value={boundOf(field, 'max')}
+              onChange={(event) => onBound('max', event.target.value)}
+            />
+          </Field>
+        </div>
+      )}
+    </>
   )
 }
 

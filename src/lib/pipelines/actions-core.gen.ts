@@ -5122,8 +5122,8 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
       {
         name: 'p_move_id',
         type: 'uuid',
-        required: true,
-        nullable: false,
+        required: false,
+        nullable: true,
       },
     ],
   },

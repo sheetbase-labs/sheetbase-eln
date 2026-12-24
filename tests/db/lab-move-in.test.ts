@@ -197,6 +197,12 @@ describe('moving a lab in', () => {
 
     expect(move.rows[0].r.failed).toMatchObject([{ oldId: 'LG-00099' }])
     expect(move.rows[0].r.failed[0].error).toMatch(/outside box/)
+
+    const latest = await owner.query<{ r: { id: string } }>(
+      `SELECT api.get_lab_move(NULL) r`,
+    )
+
+    expect(latest.rows[0].r.id).toBe(moveId)
   })
 
   it('keeps old IDs findable and the old system’s history as history', async () => {

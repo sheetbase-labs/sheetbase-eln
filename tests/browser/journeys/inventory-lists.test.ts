@@ -113,11 +113,13 @@ test('INV-02 Samples: one Import door with two ways in, labels print from the se
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page).not.toHaveURL(/bulk=true/)
 
-  // Name the row by its id, so a list that re-orders as its saved sort
-  // arrives can't move the click or the check to another row.
-  const id = (await page.getByRole('row').nth(1).innerText()).match(
-    /SMP-\d+/,
-  )?.[0]
+  // Name the row by its id, so a list that re-orders (a saved sort arriving,
+  // another journey adding a sample) can't move the click or the check to
+  // another row.
+  const first = page.getByRole('row').filter({ hasText: /SMP-\d+/ }).first()
+
+  await expect(first).toBeVisible()
+  const id = (await first.innerText()).match(/SMP-\d+/)?.[0]
 
   expect(id).toBeTruthy()
   await page

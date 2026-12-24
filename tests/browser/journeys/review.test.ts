@@ -433,6 +433,114 @@ test('REV-17 comment, send back, resubmit, approve and sign: the status is right
   }
 })
 
+test('REV-20 a review only the author would give is flagged on the page, taken back, and finished by someone else', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const password = 'review-journey-signing-password-2026'
+  const signer = await createCertifiedSigner(
+    page,
+    browser,
+    baseURL,
+    uniqueName('Second reviewer'),
+    password,
+  )
+
+  try {
+    await signIn(page)
+    await open(page, `${AAV9_PROJECT}/settings`)
+    await page.getByRole('button', { name: 'Add people', exact: true }).click()
+    const people = page.getByRole('dialog')
+    await pickRecord(page, people.getByLabel('Person'), { id: signer.user.id })
+    await people.getByLabel('Project access').selectOption('reviewer')
+    await people.getByRole('button', { name: 'Add to project' }).click()
+    await expect(page.getByText('Added to project')).toBeVisible()
+
+    const title = uniqueName('Only me')
+    const id = await createExperiment(page, AAV9_PROJECT, title)
+    await waitForHydration(page)
+    await page.getByRole('button', { name: 'Start experiment' }).click()
+    const starting = page.getByRole('dialog')
+    if (await starting.count()) {
+      await starting.getByRole('button', { name: /^start/i }).click()
+    }
+    await page.locator('[contenteditable="true"]').first().click()
+    await page.keyboard.type('Only the author reviewed this.')
+
+    // The dialog only offers yourself when nobody else can review, which this
+    // seeded lab is not. So submit to someone else, then make the author the
+    // only reviewer in the database, as it would be in a one-person lab.
+    await page
+      .getByRole('button', { name: 'Submit for review', exact: true })
+      .click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('checkbox', { name: /Mei/ }).check()
+    await dialog.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+    expect(await submissionState(id)).toBe('submitted')
+    await withAdminDb((client) =>
+      client.query(
+        `update api.review_submissions s set assigned_reviewer_user_ids = array[r.created_by_user_id]
+         from api.records r where r.id = s.record_id and s.record_id = $1`,
+        [id],
+      ),
+    )
+
+    // The page says why nobody can finish it, and offers to take it back.
+    await open(page, `/experiments/${id}/notebook`)
+    await expect(
+      page.getByText('Waiting for review', { exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByText(/someone other than you has to sign this/),
+    ).toBeVisible()
+    await page
+      .getByRole('button', { name: 'Withdraw', exact: true })
+      .first()
+      .click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: /^Withdraw/ })
+      .click()
+    await expect.poll(() => submissionState(id)).toBe('withdrawn')
+
+    // Submit again with the other person, who approves and signs.
+    await open(page, `/experiments/${id}/notebook`)
+    await page
+      .getByRole('button', { name: 'Submit for review', exact: true })
+      .click()
+    const again = page.getByRole('dialog')
+    await again
+      .getByRole('checkbox', { name: new RegExp(signer.user.name) })
+      .check()
+    for (const other of await again
+      .getByRole('checkbox', { name: /^You|Mei/ })
+      .all()) {
+      if (await other.isChecked()) await other.uncheck()
+    }
+    await expect(
+      again.getByText(/someone other than you has to sign/),
+    ).toHaveCount(0)
+    await again.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect.poll(() => submissionState(id)).toBe('submitted')
+
+    const reviewer = signer.page
+    await open(reviewer, '/inbox')
+    await reviewer.getByText(title).first().click()
+    await expect(reviewer).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+    await reviewer
+      .getByRole('button', { name: 'Approve and sign', exact: true })
+      .click()
+    await reviewer.getByLabel('Signing password').fill(password)
+    await reviewer.getByLabel(/Type your name/).fill(signer.user.name)
+    await reviewer.getByRole('button', { name: 'Sign', exact: true }).click()
+    await expect.poll(() => submissionState(id)).toBe('approved')
+  } finally {
+    await signer.close()
+  }
+})
+
 test('REV-15 the reviewer suggests an edit to the text and the author sees the old words struck beside the new', async ({
   page,
 }) => {

@@ -60,3 +60,31 @@ export function independentReviewerCount(
 
   return reviewerIds.filter((id) => id !== authorId).length
 }
+
+/** In a regulated lab the author can't sign their own work, so a review only they would give can't finish. */
+export function onlyTheAuthorReviews(input: {
+  regulated: boolean
+  authorId: string
+  reviewerIds: readonly string[]
+}) {
+  return (
+    input.regulated &&
+    input.reviewerIds.length > 0 &&
+    input.reviewerIds.every((id) => id === input.authorId)
+  )
+}
+
+/** The submission to offer taking back, when only the author would review it in a regulated lab. */
+export function submissionNeedingSomeoneElse<
+  T extends { assigned_reviewer_user_ids: readonly string[] },
+>(input: { submission: T | null; regulated: boolean; authorId: string }) {
+  if (!input.submission) return null
+
+  const only = onlyTheAuthorReviews({
+    regulated: input.regulated,
+    authorId: input.authorId,
+    reviewerIds: input.submission.assigned_reviewer_user_ids,
+  })
+
+  return only ? input.submission : null
+}

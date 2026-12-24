@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   independentReviewerCount,
+  onlyTheAuthorReviews,
   reviewsThisRecord,
 } from './independent-review'
 
@@ -48,5 +49,23 @@ describe('reviewers other than the author', () => {
     expect(independentReviewerCount(false, ['a'], 'a')).toBeUndefined()
     expect(independentReviewerCount(true, ['a'], 'a')).toBe(0)
     expect(independentReviewerCount(true, ['a', 'b'], 'a')).toBe(1)
+  })
+})
+
+describe('a review only the author would give', () => {
+  it('is flagged in a regulated lab, and only when nobody else is a reviewer', () => {
+    const regulated = (reviewerIds: string[]) =>
+      onlyTheAuthorReviews({ regulated: true, authorId: 'a', reviewerIds })
+
+    expect(regulated(['a'])).toBe(true)
+    expect(regulated(['a', 'b'])).toBe(false)
+    expect(regulated([])).toBe(false)
+    expect(
+      onlyTheAuthorReviews({
+        regulated: false,
+        authorId: 'a',
+        reviewerIds: ['a'],
+      }),
+    ).toBe(false)
   })
 })

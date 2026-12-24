@@ -384,6 +384,7 @@ function PreviewTable({
       id: 'state',
       header: t('settings.setupFile.colWhat'),
       accessorFn: (item) => item.action,
+      meta: { cellClassName: 'min-w-[200px] max-w-[360px] whitespace-normal' },
       cell: ({ row }) => (
         <span className="flex flex-col gap-0.5">
           <Status tone={ACTION_TONE[row.original.action]}>

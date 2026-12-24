@@ -15,7 +15,7 @@ const DESIGN_USER = '00000000-0000-4000-8000-000000000310'
 const SCHEMA_NAME = 'Bench ELISA reading'
 
 // More rows than the old 1,000-row default, and links, units and numbers that must survive.
-const ROWS = Number(process.env.LAKE_ROWS ?? 1500)
+const ROWS = Number(process.env.LAKE_ROWS ?? 3000)
 const SAMPLES = ['SMP-2231', 'SMP-2232', 'SMP-2233', 'SMP-2234', 'SMP-2235']
 const UNIT = '×10¹⁰ vg/mL'
 
@@ -23,7 +23,9 @@ const sample = (i: number) => SAMPLES[i % SAMPLES.length]!
 const titre = (i: number) => Math.round(((i % 97) / 10 + 0.5) * 10) / 10
 const dilution = (i: number) => 400 * (1 + (i % 3))
 
-const expectedTitreSum = Array.from({ length: ROWS }, (_, i) => titre(i)).reduce((a, b) => a + b, 0)
+const expectedTitreSum = Array.from({ length: ROWS }, (_, i) =>
+  titre(i),
+).reduce((a, b) => a + b, 0)
 
 test.use({ viewport: { width: 1600, height: 1100 }, deviceScaleFactor: 1 })
 
@@ -33,10 +35,19 @@ let trino: FakeTrino | null = null
 async function cleanUp() {
   await admin.query('set session_replication_role = replica')
   const mine = `select id from api.connectors where workspace_id = '${WORKSPACE}' and key in ('lake-pg', 'lake-trino')`
-  await admin.query(`delete from api.dataset_imports where connector_run_id in (select id from api.connector_runs where connector_id in (${mine}))`)
-  await admin.query(`delete from api.connector_run_logs where run_id in (select id from api.connector_runs where connector_id in (${mine}))`)
-  await admin.query(`delete from api.connector_runs where connector_id in (${mine})`)
-  await admin.query(`delete from api.connectors where workspace_id = $1 and key in ('lake-pg', 'lake-trino')`, [WORKSPACE])
+  await admin.query(
+    `delete from api.dataset_imports where connector_run_id in (select id from api.connector_runs where connector_id in (${mine}))`,
+  )
+  await admin.query(
+    `delete from api.connector_run_logs where run_id in (select id from api.connector_runs where connector_id in (${mine}))`,
+  )
+  await admin.query(
+    `delete from api.connector_runs where connector_id in (${mine})`,
+  )
+  await admin.query(
+    `delete from api.connectors where workspace_id = $1 and key in ('lake-pg', 'lake-trino')`,
+    [WORKSPACE],
+  )
   await admin.query('drop schema if exists lakesrc cascade')
 
   const datasets = await admin.query<{ id: string }>(
@@ -45,16 +56,44 @@ async function cleanUp() {
   )
 
   for (const { id } of datasets.rows) {
-    await admin.query(`delete from api.dataset_row_values where row_id in (select id from api.dataset_rows where dataset_id = $1)`, [id])
-    await admin.query(`delete from api.dataset_version_values where dataset_version_id in (select id from api.dataset_versions where dataset_id = $1)`, [id])
-    await admin.query(`delete from api.dataset_version_rows where dataset_version_id in (select id from api.dataset_versions where dataset_id = $1)`, [id])
-    await admin.query(`delete from api.dataset_cell_search where dataset_id = $1`, [id])
-    await admin.query(`delete from api.dataset_version_flags where dataset_version_id in (select id from api.dataset_versions where dataset_id = $1)`, [id])
-    await admin.query(`delete from api.dataset_value_flags where dataset_id = $1`, [id])
-    await admin.query(`delete from api.dataset_versions where dataset_id = $1`, [id])
-    await admin.query(`delete from api.dataset_imports where dataset_id = $1`, [id])
-    await admin.query(`delete from api.dataset_bulk_commits where dataset_id = $1`, [id])
-    await admin.query(`delete from api.dataset_rows where dataset_id = $1`, [id])
+    await admin.query(
+      `delete from api.dataset_row_values where row_id in (select id from api.dataset_rows where dataset_id = $1)`,
+      [id],
+    )
+    await admin.query(
+      `delete from api.dataset_version_values where dataset_version_id in (select id from api.dataset_versions where dataset_id = $1)`,
+      [id],
+    )
+    await admin.query(
+      `delete from api.dataset_version_rows where dataset_version_id in (select id from api.dataset_versions where dataset_id = $1)`,
+      [id],
+    )
+    await admin.query(
+      `delete from api.dataset_cell_search where dataset_id = $1`,
+      [id],
+    )
+    await admin.query(
+      `delete from api.dataset_version_flags where dataset_version_id in (select id from api.dataset_versions where dataset_id = $1)`,
+      [id],
+    )
+    await admin.query(
+      `delete from api.dataset_value_flags where dataset_id = $1`,
+      [id],
+    )
+    await admin.query(
+      `delete from api.dataset_versions where dataset_id = $1`,
+      [id],
+    )
+    await admin.query(`delete from api.dataset_imports where dataset_id = $1`, [
+      id,
+    ])
+    await admin.query(
+      `delete from api.dataset_bulk_commits where dataset_id = $1`,
+      [id],
+    )
+    await admin.query(`delete from api.dataset_rows where dataset_id = $1`, [
+      id,
+    ])
     await admin.query(`delete from api.datasets where id = $1`, [id])
   }
 
@@ -75,7 +114,11 @@ test.afterAll(async () => {
   await admin.end()
 })
 
-async function addConnector(key: string, name: string, configJson: Record<string, unknown>) {
+async function addConnector(
+  key: string,
+  name: string,
+  configJson: Record<string, unknown>,
+) {
   const result = await admin.query<{ id: string }>(
     `insert into api.connectors(workspace_id, key, name, connector_type, direction, config)
      values ($1, $2, $3, 'database', 'inbound', $4) returning id`,
@@ -92,7 +135,12 @@ async function setSecret(page: Page, name: string, value: string) {
   await expect(page.locator('.mono', { hasText: name }).first()).toBeVisible()
 }
 
-async function importThroughPanel(page: Page, datasetName: string, schemaLabel: string, tableLabel: string) {
+async function importThroughPanel(
+  page: Page,
+  datasetName: string,
+  schemaLabel: string,
+  tableLabel: string,
+) {
   await page.getByRole('button', { name: 'List schemas' }).click()
   await page
     .locator('select')
@@ -107,7 +155,10 @@ async function importThroughPanel(page: Page, datasetName: string, schemaLabel: 
 
   await pickRecord(
     page,
-    page.getByText('Target dataset structure', { exact: true }).locator('..').getByRole('button'),
+    page
+      .getByText('Target dataset structure', { exact: true })
+      .locator('..')
+      .getByRole('button'),
     new RegExp(SCHEMA_NAME),
   )
   await page.getByPlaceholder('Import — source data').fill(datasetName)
@@ -115,14 +166,25 @@ async function importThroughPanel(page: Page, datasetName: string, schemaLabel: 
 }
 
 async function expectStored(datasetName: string) {
-  const dataset = await admin.query<{ id: string }>(`select id from api.datasets where workspace_id = $1 and name = $2`, [WORKSPACE, datasetName])
+  const dataset = await admin.query<{ id: string }>(
+    `select id from api.datasets where workspace_id = $1 and name = $2`,
+    [WORKSPACE, datasetName],
+  )
   expect(dataset.rows).toHaveLength(1)
   const id = dataset.rows[0]!.id
 
-  const rows = await admin.query<{ n: string }>(`select count(*) n from api.dataset_rows where dataset_id = $1`, [id])
+  const rows = await admin.query<{ n: string }>(
+    `select count(*) n from api.dataset_rows where dataset_id = $1`,
+    [id],
+  )
   expect(Number(rows.rows[0]!.n)).toBe(ROWS)
 
-  const stats = await admin.query<{ total: string; linked: string; sum: string; dil: string }>(
+  const stats = await admin.query<{
+    total: string
+    linked: string
+    sum: string
+    dil: string
+  }>(
     `select
        count(*) filter (where f.key = 'capsid_titre') total,
        count(*) filter (where f.key = 'sample' and v.reference_id is not null) linked,
@@ -137,7 +199,9 @@ async function expectStored(datasetName: string) {
 
   expect(Number(stats.rows[0]!.total)).toBe(ROWS)
   expect(Number(stats.rows[0]!.linked)).toBe(ROWS)
-  expect(Math.abs(Number(stats.rows[0]!.sum) - expectedTitreSum)).toBeLessThan(0.01)
+  expect(Math.abs(Number(stats.rows[0]!.sum) - expectedTitreSum)).toBeLessThan(
+    0.01,
+  )
 
   const links = await admin.query<{ identifier: string; n: string }>(
     `select rec.identifier, count(*) n
@@ -149,7 +213,9 @@ async function expectStored(datasetName: string) {
     [id],
   )
 
-  expect(links.rows.map((row) => [row.identifier, Number(row.n)])).toEqual(SAMPLES.map((s) => [s, ROWS / SAMPLES.length]))
+  expect(links.rows.map((row) => [row.identifier, Number(row.n)])).toEqual(
+    SAMPLES.map((s) => [s, ROWS / SAMPLES.length]),
+  )
 }
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 })
@@ -159,7 +225,9 @@ test.describe('Lakehouse data back in', () => {
     await signInAsDesignUser(page, DESIGN_USER)
   })
 
-  test('a Postgres table of 2,500 rows lands whole, with its unit and links checked', async ({ page }) => {
+  test('a Postgres table of 3,000 rows lands whole, with its unit and links checked', async ({
+    page,
+  }) => {
     await admin.query('create schema lakesrc')
     await admin.query(
       `create table lakesrc.weights (sample text, well text, dilution int, capsid_titre numeric, note text)`,
@@ -171,70 +239,152 @@ test.describe('Lakehouse data back in', () => {
          from generate_series(0, $1::int - 1) as i`,
       [ROWS],
     )
-    await admin.query(`comment on column lakesrc.weights.capsid_titre is 'Capsid titre | unit: ${UNIT} | read on the plate reader'`)
+    await admin.query(
+      `comment on column lakesrc.weights.capsid_titre is 'Capsid titre | unit: ${UNIT} | read on the plate reader'`,
+    )
 
     const id = await addConnector('lake-pg', 'Lab source DB', {
-      adapter: 'postgres', import_rows: ROWS, host: '127.0.0.1', port: 5432, database: 'sheetbase', sslMode: 'disable', allowedSchemas: ['lakesrc'],
+      adapter: 'postgres',
+      import_rows: ROWS,
+      host: '127.0.0.1',
+      port: 5432,
+      database: 'sheetbase',
+      sslMode: 'disable',
+      allowedSchemas: ['lakesrc'],
     })
 
     await page.goto(`/settings/workspace/integrations/${id}`)
-    await expect(page.getByText('Missing required: username, password.')).toBeVisible({ timeout: 60_000 })
+    await expect(
+      page.getByText('Missing required: username, password.'),
+    ).toBeVisible({ timeout: 60_000 })
     await setSecret(page, 'username', process.env.POSTGRES_USER ?? 'sheetbase')
-    await setSecret(page, 'password', process.env.POSTGRES_PASSWORD ?? 'sheetbase')
+    await setSecret(
+      page,
+      'password',
+      process.env.POSTGRES_PASSWORD ?? 'sheetbase',
+    )
 
-    await importThroughPanel(page, 'Lake source Postgres', 'lakesrc', 'weights (table)')
-    await expect(page.getByText(new RegExp(`${ROWS.toLocaleString("en-US")} rows landed`))).toBeVisible({ timeout: 120_000 })
-    await page.screenshot({ path: 'test-results/lakehouse-postgres-light.png', fullPage: true })
+    await importThroughPanel(
+      page,
+      'Lake source Postgres',
+      'lakesrc',
+      'weights (table)',
+    )
+    await expect(
+      page.getByText(new RegExp(`${ROWS.toLocaleString('en-US')} rows landed`)),
+    ).toBeVisible({ timeout: 120_000 })
+    await page.screenshot({
+      path: 'test-results/lakehouse-postgres-light.png',
+      fullPage: true,
+    })
 
     await expectStored('Lake source Postgres')
 
-    const run = await admin.query<{ status: string; result: { rowCount?: number } }>(
-      `select status, result from api.connector_runs where connector_id = $1 order by started_at desc limit 1`, [id],
+    const run = await admin.query<{
+      status: string
+      result: { rowCount?: number }
+    }>(
+      `select status, result from api.connector_runs where connector_id = $1 order by started_at desc limit 1`,
+      [id],
     )
     expect(run.rows[0]!.status).toBe('succeeded')
   })
 
-  test('a lakehouse table read through Trino lands whole, with the unit from its column comment', async ({ page }) => {
+  test('a lakehouse table read through Trino lands whole, with the unit from its column comment', async ({
+    page,
+  }) => {
     trino = await startFakeTrino({
       columns: [
-        { name: 'sample', type: 'varchar', comment: 'Sample | id of the linked record' },
+        {
+          name: 'sample',
+          type: 'varchar',
+          comment: 'Sample | id of the linked record',
+        },
         { name: 'well', type: 'varchar', comment: '' },
         { name: 'dilution', type: 'integer', comment: '' },
-        { name: 'capsid_titre', type: 'double', comment: `Capsid titre | unit: ${UNIT} (UCUM 10*10.{vg}/mL) | read on the plate reader` },
+        {
+          name: 'capsid_titre',
+          type: 'double',
+          comment: `Capsid titre | unit: ${UNIT} (UCUM 10*10.{vg}/mL) | read on the plate reader`,
+        },
         { name: 'note', type: 'varchar', comment: '' },
       ],
-      rows: Array.from({ length: ROWS }, (_, i) => [sample(i), `A${1 + (i % 12)}`, dilution(i), titre(i), null]),
+      rows: Array.from({ length: ROWS }, (_, i) => [
+        sample(i),
+        `A${1 + (i % 12)}`,
+        dilution(i),
+        titre(i),
+        null,
+      ]),
     })
 
     const id = await addConnector('lake-trino', 'Phlo lakehouse', {
-      adapter: 'trino', import_rows: ROWS, host: '127.0.0.1', port: trino.port, catalog: 'iceberg', tls: false,
+      adapter: 'trino',
+      import_rows: ROWS,
+      host: '127.0.0.1',
+      port: trino.port,
+      catalog: 'iceberg',
+      tls: false,
     })
 
     await page.goto(`/settings/workspace/integrations/${id}`)
-    await expect(page.getByText('Missing required: username.')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText('Missing required: username.')).toBeVisible({
+      timeout: 60_000,
+    })
     await setSecret(page, 'username', 'sheetbase')
 
-    await importThroughPanel(page, 'Lake source Trino', 'lab', 'weights (table)')
-    await expect(page.getByText(new RegExp(`${ROWS.toLocaleString("en-US")} rows landed`))).toBeVisible({ timeout: 120_000 })
-    await page.screenshot({ path: 'test-results/lakehouse-trino-light.png', fullPage: true })
+    await importThroughPanel(
+      page,
+      'Lake source Trino',
+      'lab',
+      'weights (table)',
+    )
+    await expect(
+      page.getByText(new RegExp(`${ROWS.toLocaleString('en-US')} rows landed`)),
+    ).toBeVisible({ timeout: 120_000 })
+    await page.screenshot({
+      path: 'test-results/lakehouse-trino-light.png',
+      fullPage: true,
+    })
 
     await expectStored('Lake source Trino')
-    expect(trino.statements.some((sql) => /FROM "iceberg"\."lab"\."weights"/.test(sql))).toBe(true)
+    expect(
+      trino.statements.some((sql) =>
+        /FROM "iceberg"\."lab"\."weights"/.test(sql),
+      ),
+    ).toBe(true)
   })
 
-  test('a link to a record that is not there is explained and nothing is imported', async ({ page }) => {
+  test('a link to a record that is not there is explained and nothing is imported', async ({
+    page,
+  }) => {
     await admin.query(`create schema if not exists lakesrc`)
-    await admin.query(`create table lakesrc.weights_bad (sample text, well text, dilution int, capsid_titre numeric)`)
+    await admin.query(
+      `create table lakesrc.weights_bad (sample text, well text, dilution int, capsid_titre numeric)`,
+    )
     await admin.query(
       `insert into lakesrc.weights_bad values ('SMP-2231', 'A1', 400, 1.5), ('SMP-9999', 'A2', 400, 2.5), ('SMP-8888', 'A3', 400, 3.5)`,
     )
-    await admin.query(`comment on column lakesrc.weights_bad.capsid_titre is 'unit: ${UNIT}'`)
+    await admin.query(
+      `comment on column lakesrc.weights_bad.capsid_titre is 'unit: ${UNIT}'`,
+    )
 
-    const [{ id }] = (await admin.query<{ id: string }>(`select id from api.connectors where key = 'lake-pg'`)).rows
+    const [{ id }] = (
+      await admin.query<{ id: string }>(
+        `select id from api.connectors where key = 'lake-pg'`,
+      )
+    ).rows
 
     await page.goto(`/settings/workspace/integrations/${id}`)
-    await expect(page.getByRole('button', { name: 'List schemas' })).toBeVisible({ timeout: 60_000 })
-    await importThroughPanel(page, 'Lake source Broken', 'lakesrc', 'weights_bad (table)')
+    await expect(
+      page.getByRole('button', { name: 'List schemas' }),
+    ).toBeVisible({ timeout: 60_000 })
+    await importThroughPanel(
+      page,
+      'Lake source Broken',
+      'lakesrc',
+      'weights_bad (table)',
+    )
 
     const failure = page.getByText(/SMP-9999 is not a record you can link to/)
     await expect(failure).toBeVisible({ timeout: 60_000 })

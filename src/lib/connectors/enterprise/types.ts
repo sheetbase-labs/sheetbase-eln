@@ -158,16 +158,16 @@ export interface ImportLimits {
 
 /**
  * The most rows one connector import commits. An import is one transaction and
- * every row writes an audit event, which holds the workspace's change-sequence
- * lock until the end: other writes in the workspace wait. Measured: a write
- * waited 13 seconds during a 2,500-row commit (about 5 ms a row), so the limit
- * is 1,500 rows (about 8 seconds) until that lock is fixed. A bigger source is
- * refused with a plain message, never cut short.
+ * its change events are written together at the end, holding the workspace's
+ * change-sequence lock only then (see docs/subsystems/performance.md). Measured:
+ * another write waits about 1 second at 3,000 rows and about 3 seconds at 5,000,
+ * so the limit is 3,000. A bigger source is refused with a plain message, never
+ * cut short.
  */
-export const MAX_CONNECTOR_IMPORT_ROWS = 1_500
+export const MAX_CONNECTOR_IMPORT_ROWS = 3_000
 
 /** What a connector imports when its config sets no `import_rows`. */
-export const DEFAULT_CONNECTOR_IMPORT_ROWS = 1_500
+export const DEFAULT_CONNECTOR_IMPORT_ROWS = 3_000
 
 export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
   previewRows: 100,

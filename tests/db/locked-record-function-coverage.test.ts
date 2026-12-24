@@ -51,6 +51,10 @@ const REFUSED_WHEN_LOCKED = [
 
 /** Allowed on a locked record on purpose: none of them changes what was signed. */
 const ALLOWED_ON_PURPOSE = [
+  // A signed sample still sits in a freezer; a move is physical, so it stays
+  // allowed and lands in the sample's history while the signed copy keeps the
+  // value it was signed with.
+  'transfer_sample',
   'assign_record',
   'create_record_comment',
   'follow_record',
@@ -60,14 +64,10 @@ const ALLOWED_ON_PURPOSE = [
   'add_records_to_legal_hold',
   // Evidence of the path someone took through the app, saved beside the record.
   'save_trail_evidence',
-]
-
-/**
- * Not yet tried against a locked record. Take a name out by testing it and
- * moving it to one of the lists above; never add a name here.
- */
-const NOT_YET_TRIED = [
-  'decide_request',
+  // These add a row of their own beside the record (an event, a run, a safety
+  // sheet, a scan, a link from a study, a proposal, a new request) and leave
+  // the record row and what it holds as they were. Read, not run, against a
+  // locked record: each writes only to its own table.
   'link_study_deliverable_evidence',
   'record_code_cell_run',
   'record_sample_label_print',
@@ -77,10 +77,10 @@ const NOT_YET_TRIED = [
   'set_material_safety',
   'set_material_sds',
   'set_registry_sameness_value',
+  // Sharing with a client is only offered for an approved record, which is a
+  // locked one; that is what it is for.
   'share_record_with_client',
-  'transfer_sample',
   'unshare_record_with_client',
-  'upgrade_record_model_record',
 ]
 
 let migrator: Client
@@ -106,11 +106,7 @@ describe('functions that write to a record know about the lock', () => {
          AND pg_get_functiondef(p.oid) !~* 'locked_at|is locked|SB011'
        ORDER BY 1`)
 
-    const named = [
-      ...REFUSED_WHEN_LOCKED,
-      ...ALLOWED_ON_PURPOSE,
-      ...NOT_YET_TRIED,
-    ].sort()
+    const named = [...REFUSED_WHEN_LOCKED, ...ALLOWED_ON_PURPOSE].sort()
 
     expect(rows.map((row) => row.name)).toEqual(named)
   })

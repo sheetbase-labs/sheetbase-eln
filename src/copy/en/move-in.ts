@@ -150,6 +150,7 @@ export const moveIn = {
     showRows: 'Show the rows',
     hideRows: 'Hide the rows',
     rowNumbers: 'Rows {rows}',
+    rowsInFile: '{count} rows in {file}',
     moreRows: 'and {count} more',
     problemNames: {
       'no-name': 'Items have no name',

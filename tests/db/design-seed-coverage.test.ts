@@ -17,6 +17,8 @@ import { migratorUrl, prepareTestDatabase, setActorJwt } from './helpers'
 
 const execute = promisify(execFile)
 
+// A full design seed takes 130 to 155 s on a busy runner, so it needs room.
+
 it('rejects unrelated identities, title citations and unmatched screen identifiers after a real seed', async () => {
   const { migrator, asRole } = await prepareTestDatabase()
   const env = { ...process.env, DATABASE_URL: migratorUrl() }
@@ -244,4 +246,4 @@ it('rejects unrelated identities, title citations and unmatched screen identifie
     await actor.end()
     await migrator.end()
   }
-}, 180_000)
+}, 300_000)

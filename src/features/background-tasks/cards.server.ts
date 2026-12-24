@@ -39,6 +39,7 @@ const KIND_WORDS = {
   assign: 'assign',
   set_field: 'set a field on',
   revert: 'put back',
+  export_project: 'export as an .eln archive',
 } as const satisfies Record<string, string>
 
 const kindWord = (kind: string): string =>
@@ -155,6 +156,12 @@ async function buildStart(
 
   const input = parsed.data
 
+  if (input.kind === 'export_project') return buildExport(input, context)
+
+  if (input.records.length === 0) {
+    return { ok: false, message: 'Name the records to change.' }
+  }
+
   if (input.kind === 'move_project' && !input.project) {
     return { ok: false, message: 'Moving to a project needs the project.' }
   }
@@ -226,6 +233,55 @@ async function buildStart(
         })),
         params,
         subject,
+      } satisfies BackgroundTaskAction,
+    },
+  }
+}
+
+async function buildExport(
+  input: z.infer<typeof proposeStartSchema>,
+  context: LabToolContext,
+): Promise<FeatureProposalOutcome> {
+  if (!input.project) {
+    return { ok: false, message: 'Exporting needs the project.' }
+  }
+
+  const projects = z
+    .array(z.object({ id: z.string(), key: z.string(), title: z.string() }))
+    .parse(
+      await context.client.list<unknown>(
+        'projects',
+        `?id=eq.${input.project}&select=id,key,title`,
+      ),
+    )
+
+  const project = projects.at(0)
+
+  if (!project) {
+    return { ok: false, message: "That project isn't one you can see." }
+  }
+
+  return {
+    ok: true,
+    proposal: {
+      tool: BACKGROUND_TASK_START_TOOL,
+      title: input.title,
+      summary: input.summary,
+      target: `${project.key} ${project.title}`,
+      deepLink: null,
+      changes: [
+        {
+          label: 'Does',
+          before: null,
+          after: `Builds an .eln archive of the project's experiments in the background; the file is in the bell when it's ready`,
+        },
+      ],
+      action: {
+        kind: 'background_task.start',
+        taskKind: 'export_project',
+        items: [],
+        params: { project_id: project.id },
+        subject: 'experiment',
       } satisfies BackgroundTaskAction,
     },
   }

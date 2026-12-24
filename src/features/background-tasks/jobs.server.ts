@@ -39,13 +39,24 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 export const backgroundTaskJob = defineJob({
   name: 'background-task',
   kind: 'person',
-  payload: z.object({ taskId: z.string().uuid() }),
+  payload: z.object({
+    taskId: z.string().uuid(),
+    kind: z.string().optional(),
+  }),
   policy: 'singleton',
   retryLimit: 5,
   retryDelaySeconds: 10,
   expireInSeconds: 2 * 60 * 60,
   concurrency: 3,
-  run: async ({ taskId }, context) => {
+  run: async ({ taskId, kind }, context) => {
+    if (kind === 'export_project') {
+      const { runProjectExport } = await import('./export.server')
+
+      await runProjectExport(taskId, context)
+
+      return
+    }
+
     while (!context.signal.aborted) {
       const reply = await context.asActor(async (client) => {
         const { rows } = await client.query(

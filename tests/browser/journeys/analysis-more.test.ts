@@ -198,7 +198,5 @@ test('ANA-10 a comparison is promoted to a chart without leaving the studio', as
   await expect(
     page.getByRole('tab', { name: 'Chart builder' }),
   ).toHaveAttribute('aria-selected', 'true')
-  await expect(
-    page.getByRole('radiogroup', { name: 'Chart type' }),
-  ).toBeVisible()
+  await expect(page.getByLabel('Chart type')).toBeVisible()
 })

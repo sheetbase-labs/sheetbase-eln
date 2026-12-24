@@ -511,7 +511,7 @@ test('an imported plate analysis remains reconstructable after independent revie
     // ask for the 96-sample legend this check is about.
     await pickRecord(
       page,
-      studioPanes.nth(1).getByLabel('Group by series'),
+      studioPanes.nth(1).getByLabel('Group by', { exact: true }),
       'Sample label',
     )
     const legend = studioPanes.nth(1).getByRole('region', {

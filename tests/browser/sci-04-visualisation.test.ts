@@ -129,14 +129,11 @@ test.describe('SCI-04 visualisation builder', () => {
     await expect(page.getByRole('tab', { name: 'Chart builder' })).toBeVisible({
       timeout: 15_000,
     })
-    await expect(
-      page.getByRole('radiogroup', { name: 'Chart type' }),
-    ).toBeVisible({
-      timeout: 15_000,
-    })
-    await expect(
-      page.getByRole('radio', { name: /scatter/i }).first(),
-    ).toBeVisible()
+    const chartType = page.getByLabel('Chart type')
+    await expect(chartType).toBeVisible({ timeout: 15_000 })
+    await chartType.selectOption('scatter')
+    await expect(page.getByLabel('Linear fit')).toBeHidden()
+    await page.getByRole('button', { name: /Lines and bands/ }).click()
     await expect(page.getByLabel('Linear fit')).toBeVisible()
     await expect(page.getByLabel('Horizontal reference')).toBeVisible()
     const plot = page.locator('[data-analysis-chart]')

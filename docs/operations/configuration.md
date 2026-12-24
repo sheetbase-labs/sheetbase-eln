@@ -21,6 +21,18 @@ manager in staging and production; never commit them.
 | `POSTGREST_URL`, `POSTGREST_ADMIN_URL` | `http://localhost:3001`, `:3002` | Where the app finds PostgREST. Server side only.                                          |
 | `DB_POOL_MAX`                          | `10`                             | Most connections the app keeps open per login.                                            |
 
+## Background work
+
+Sweeps, schedulers and the job queue (pg-boss, in the `pgboss` schema of the
+same database) run in a worker process, apart from the web server, so a heavy
+job never takes the connections or time that page loads and saves need. See
+[Background worker](background-worker.md).
+
+| Variable              | Default | What it does                                                                                                                                                                  |
+| --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SHEETBASE_WORKER`    | `child` | `child`: the app starts the worker as a second process in its container. `inline`: one process does everything. `external`: you run `node scripts/start-worker.mjs` yourself. |
+| `JOB_WORKER_POOL_MAX` | `4`     | Most database connections the job queue's worker keeps open.                                                                                                                  |
+
 ## Sign-in
 
 | Variable                                                                        | Default                 | What it does                                                                                                 |

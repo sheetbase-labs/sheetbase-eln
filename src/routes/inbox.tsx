@@ -103,11 +103,10 @@ export function InboxPage({
           typeCount={(name) => page?.types[name] ?? 0}
           selectedCount={selectedCount}
           marking={markSeen.isPending}
-          onMarkSelected={() =>
-            markSeen.mutate(selectedSeenKeys, {
-              onSuccess: () => view.setSelection(new Set()),
-            })
-          }
+          onMarkSelected={() => {
+            markSeen.mutate(selectedSeenKeys)
+            view.setSelection(new Set())
+          }}
           onClearSelection={() => view.setSelection(new Set())}
         />
 

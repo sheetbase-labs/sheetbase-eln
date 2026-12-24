@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -221,6 +221,77 @@ test('PLUG-03 a screen started with init calls an app tool and shows what came b
     await frame.getByLabel('Words to find').fill(title)
     await frame.getByLabel('Words to find').press('Tab')
     await expect(frame.getByText('1 found.')).toBeVisible()
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+})
+
+test('PLUG-SIGN-01 an administrator adds a plugin from the catalogue after seeing who signed it, and a signed plugin whose key is not trusted is refused', async ({
+  page,
+}) => {
+  const work = mkdtempSync(path.join(tmpdir(), 'plugin-catalogue-'))
+
+  try {
+    const owner = await createUser(uniqueName('Catalogue owner'))
+    await createWorkspace(owner, uniqueName('Catalogue lab'), { setUp: true })
+    await signInAs(page, owner)
+    await open(page, '/settings/workspace/plugins')
+
+    await page.getByRole('button', { name: 'Add a plugin' }).click()
+
+    const dialog = page.getByRole('dialog')
+    const entry = dialog.getByRole('listitem').filter({ hasText: 'Cell count' })
+
+    // The list says what it adds, how much access it asks for and who signed
+    // it, before anything is installed.
+    await expect(entry.getByText('Not signed')).toBeVisible()
+    await expect(entry.getByText(/^Adds \d+$/)).toBeVisible()
+    await entry.getByRole('button', { name: 'Review' }).click()
+
+    await expect(dialog.getByText('What it adds')).toBeVisible()
+    await expect(dialog.getByText('Not signed').first()).toBeVisible()
+    await dialog.getByRole('checkbox').click()
+    await dialog.getByRole('button', { name: 'Add plugin' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Not now' })
+      .click()
+
+    const row = page.getByRole('row', { name: 'Cell count' })
+
+    await expect(row.getByText('Added, not on')).toBeVisible()
+
+    // A plugin signed with a key this install has never heard of is refused
+    // with a plain message, and nothing is added.
+    const folder = path.join(work, 'dilution-block')
+
+    cpSync(path.join(examples, 'examples', 'dilution-block'), folder, {
+      recursive: true,
+    })
+
+    const tool = fileURLToPath(
+      new URL('../../../scripts/plugin-signing.mjs', import.meta.url),
+    )
+
+    execFileSync('node', [tool, 'keygen', path.join(work, 'stranger')])
+    const out = path.join(work, 'signed.sbplugin')
+
+    helper('pack', folder, '-o', out)
+    execFileSync('node', [
+      tool,
+      'sign',
+      out,
+      path.join(work, 'stranger.private.pem'),
+    ])
+
+    await page.getByRole('button', { name: 'Add a plugin' }).click()
+    await page.getByLabel('Choose a plugin file').setInputFiles(out)
+    await expect(
+      page.getByRole('dialog').getByText(/doesn’t trust/),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('dialog').getByText('What it adds'),
+    ).toHaveCount(0)
   } finally {
     rmSync(work, { recursive: true, force: true })
   }

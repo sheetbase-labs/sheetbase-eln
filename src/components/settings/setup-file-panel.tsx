@@ -26,6 +26,7 @@ import {
   decisionKey,
   exportLabSetup,
   parseSetupText,
+  previewFailure,
   previewLabSetup,
   setupFileName,
   submitNote,
@@ -73,6 +74,12 @@ const KIND_WORDS: Record<SetupPlanItem['section'], () => string> = {
   templates: () => t('settings.setupFile.kinds.templates'),
   pipelines: () => t('settings.setupFile.kinds.pipelines'),
 }
+
+const PREVIEW_FAILURE_COPY = {
+  'not-allowed': 'settings.setupFile.previewNotAllowed',
+  busy: 'settings.setupFile.previewBusy',
+  failed: 'settings.setupFile.previewFailed',
+} as const
 
 const ACTION_WORDS: Record<SetupAction, () => string> = {
   create: () => t('settings.setupFile.actions.create'),
@@ -246,7 +253,11 @@ function ImportSection({ client }: { client: DataClient }) {
           (error.message === 'This is not a Sheetbase setup file.' ||
             error.message === 'This file is not valid JSON.')
           ? t('settings.setupFile.notSetupFile')
-          : t('settings.setupFile.previewFailed'),
+          : t(
+              PREVIEW_FAILURE_COPY[
+                error instanceof Error ? previewFailure(error) : 'failed'
+              ],
+            ),
       )
     } finally {
       setReading(false)

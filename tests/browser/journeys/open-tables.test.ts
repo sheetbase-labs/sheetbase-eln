@@ -36,18 +36,27 @@ test('a steward switches open tables on and the built app writes them', async ({
     )
     .toMatchObject({ failed: '0', ready: expect.stringMatching(/^[1-9]/) })
 
-  // A written table has Iceberg metadata a reader can follow.
-  const withMetadata = await withAdminDb(
-    async (db) =>
-      (
-        await db.query<{ n: string }>(
-          `select count(*)::text as n from api.lake_tables
-            where workspace_id = $1 and status = 'ready' and iceberg_metadata is not null`,
-          [WORKSPACE],
-        )
-      ).rows[0].n,
-  )
-  expect(Number(withMetadata)).toBeGreaterThan(0)
+  // A written table has Iceberg metadata a reader can follow. A table is
+  // marked ready when its data is written; the metadata is published a moment
+  // later, so wait for it rather than reading once.
+  await expect
+    .poll(
+      async () =>
+        Number(
+          await withAdminDb(
+            async (db) =>
+              (
+                await db.query<{ n: string }>(
+                  `select count(*)::text as n from api.lake_tables
+                    where workspace_id = $1 and status = 'ready' and iceberg_metadata is not null`,
+                  [WORKSPACE],
+                )
+              ).rows[0].n,
+          ),
+        ),
+      { timeout: 60_000, intervals: [2_000] },
+    )
+    .toBeGreaterThan(0)
 
   await open(page, '/settings/workspace/open-data')
   await expect(page.getByText('No tables yet')).toBeHidden()

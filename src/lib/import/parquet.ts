@@ -171,7 +171,7 @@ export async function readParquetSheet(
 
   if (table.numRows > limits.rows)
     throw fail(
-      `The file has ${table.numRows.toLocaleString()} rows; one import takes up to ${limits.rows.toLocaleString()}. Split the file or load it through a data connector.`,
+      `The file has ${table.numRows.toLocaleString()} rows; one import takes up to ${limits.rows.toLocaleString()}. Filter the file to the rows you need first and import that.`,
     )
 
   const fields = table.schema.fields

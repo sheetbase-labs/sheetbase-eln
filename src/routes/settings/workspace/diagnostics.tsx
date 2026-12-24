@@ -540,6 +540,25 @@ function buildChecks(
       lastRunKind: 'ran',
     },
     {
+      key: 'worker',
+      name: t('settings.diagnostics.backgroundWorker'),
+      status: d.worker.unavailable
+        ? 'Not installed'
+        : d.worker.running
+          ? 'Running'
+          : 'Not running',
+      tone: d.worker.running ? 'ok' : 'bad',
+      detail: d.worker.unavailable
+        ? t('settings.diagnostics.workerNotInstalled')
+        : d.worker.mode === 'child'
+          ? t('settings.diagnostics.workerOwnProcess')
+          : d.worker.mode === 'inline'
+            ? t('settings.diagnostics.workerInServer')
+            : t('settings.diagnostics.workerElsewhere'),
+      lastRunAt: d.worker.lastSeenAt,
+      lastRunKind: 'checked',
+    },
+    {
       key: 'executor',
       name: 'Pipeline executor',
       status: d.pipelineExecutor.recentFailures ? 'Failures' : 'Healthy',

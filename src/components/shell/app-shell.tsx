@@ -52,6 +52,7 @@ import {
 import { clearOfflinePages } from '#/lib/offline/service-worker'
 import { BackgroundWork } from '#/components/background-tasks/background-work'
 import { ProgressRing } from '#/components/ui/progress-ring'
+import { isMoveBusy } from '#/lib/move-in/client'
 import { isOpen as isTaskOpen } from '#/lib/background-tasks/client'
 import { useBackgroundTasks } from '#/lib/background-tasks/use-background-tasks'
 import { createDataClient } from '#/lib/data-client'
@@ -1195,7 +1196,9 @@ function Notifications({
   const [error, setError] = useState<string | null>(null)
   const unread = unreadIds.size
   const work = useBackgroundTasks(client)
-  const running = work.tasks.filter(isTaskOpen).length
+
+  const running =
+    work.tasks.filter(isTaskOpen).length + work.moves.filter(isMoveBusy).length
 
   async function markRead(ids: string[]): Promise<boolean> {
     setError(null)
@@ -1259,6 +1262,7 @@ function Notifications({
             tasks={work.tasks}
             client={client}
             startedAt={work.startedAt}
+            moves={work.moves}
           />
         </div>
         <div className="flex items-center border-b border-border px-3 py-2.5">

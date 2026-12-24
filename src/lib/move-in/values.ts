@@ -97,16 +97,21 @@ export function dateOrder(
 ): DateOrder | 'ambiguous' | 'mixed' {
   let dayFirst = false
   let monthFirst = false
+  let slashed = false
 
   for (const value of values) {
     const m = SLASHED.exec(value.trim())
 
     if (!m) continue
+    slashed = true
 
     if (Number(m[1]) > 12) dayFirst = true
 
     if (Number(m[2]) > 12) monthFirst = true
   }
+
+  // Year-first dates (2024-03-15) read the same either way round.
+  if (!slashed) return 'day-first'
 
   if (dayFirst && monthFirst) return 'mixed'
 

@@ -79,8 +79,11 @@ import {
   useSampleTabCounts,
   useStorageLocations,
   SAMPLE_FILTER_COLUMNS,
+  sampleInTab,
 } from '#/components/samples/samples-data'
 import type { SampleListRow } from '#/components/samples/samples-data'
+import { sampleEntity } from '#/components/samples/sample-instant'
+import { useInstantRows } from '#/lib/instant'
 import { parseCreateContext } from '#/lib/create-context-search'
 import { filterSearch, filterToPostgrest } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
@@ -717,20 +720,29 @@ function SamplesList() {
     onLoad: () => setLimit((current) => current + SAMPLE_LIST_PAGE_SIZE),
   })
 
+  // Rows as shown now: the server's page with saves still in flight drawn
+  // over it. Paging, sorting and filtering stay on the server.
+  const keep = useMemo(
+    () => sampleInTab(tab, context.user.id),
+    [tab, context.user.id],
+  )
+
+  const shown = useInstantRows(sampleEntity, page.data, keep)
+
   const rows = useMemo(
     () =>
-      (page.data ?? []).map((r) =>
+      (shown ?? []).map((r) =>
         toSampleListRow(r, projects.data ?? new Map(), context.user.id),
       ),
-    [page.data, projects.data, context.user.id],
+    [shown, projects.data, context.user.id],
   )
 
   const visible = rows
   const hasProjectAccess = useHasProjectAccess()
 
   const recordsById = useMemo(
-    () => new Map((page.data ?? []).map((r) => [r.id, r])),
-    [page.data],
+    () => new Map((shown ?? []).map((r) => [r.id, r])),
+    [shown],
   )
 
   const addedFields = useBuiltInModelFields('sample')

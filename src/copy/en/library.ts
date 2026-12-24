@@ -3146,6 +3146,8 @@ export const library = {
         'This operation isn’t allowed for the sample lifecycle state.',
       thisSampleWasEditedBy:
         'This sample was edited by someone else. Refresh and try again.',
+      changedWhileSaving:
+        'Someone else changed this sample first. Their change is showing, and what you typed is kept to try again.',
       theReleaseQuarantineOrDisposal:
         'The release, quarantine or disposal couldn’t be recorded. Check the required details.',
       youDoNotHaveAccess: 'You don’t have access to that sample.',

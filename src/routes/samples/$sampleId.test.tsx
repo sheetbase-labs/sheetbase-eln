@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { choose } from '../../../tests/unit/picker'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -31,7 +32,7 @@ import type {
   SampleReleaseCheckStatus,
 } from '#/lib/samples'
 
-import { SampleLayout } from './$sampleId'
+import { SampleLayout } from './-sample-page'
 
 const PROJECT_ID = '0e010000-0000-4000-8000-000000000401'
 const WORKSPACE_ID = '0e010000-0000-4000-8000-000000000402'
@@ -268,6 +269,20 @@ function fakeClient(): DataClient {
         derivedSampleId: null,
         derivedSample: null,
       }))
+
+    // The server writes the disposal and bumps the version, as
+    // api.dispose_sample does, so the page keeps showing it after the save.
+    if (name === 'dispose_sample' && state.sample) {
+      state.sample = {
+        ...state.sample,
+        status: 'disposed',
+        disposalReason: z.string().parse(args.p_reason),
+        disposedAt: '2026-09-25T09:00:00.000Z',
+        metadataVersion: state.sample.metadataVersion + 1,
+      }
+
+      return asValue<T>(() => sampleRow())
+    }
 
     if (name === 'aliquot_sample') {
       const count = 'p_count' in args ? Number(args.p_count) : 2
@@ -528,7 +543,9 @@ describe('sample detail state banner', () => {
         p_reason: 'Hold limit passed',
       }),
     )
-    expect(await screen.findByText('Sample disposed')).toBeTruthy()
+    // The page shows the disposal straight away, without a "done" toast.
+    expect(await screen.findByText(/^Disposed on /)).toBeTruthy()
+    expect(screen.queryByText('Sample disposed')).toBeNull()
   })
 
   it('surfaces a refused release as an error toast', async () => {

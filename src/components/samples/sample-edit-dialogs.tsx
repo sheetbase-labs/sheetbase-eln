@@ -43,18 +43,26 @@ export interface EditDetailsValue {
 export function EditDetailsDialog({
   sample,
   busy,
+  initial,
   onClose,
   onSubmit,
 }: {
   sample: SampleRecord
   busy: boolean
+  // What was typed last time, when the server refused that save.
+  initial?: EditDetailsValue
   onClose: () => void
   onSubmit: (value: EditDetailsValue) => void
 }) {
-  const [title, setTitle] = useState(sample.title)
-  const [notes, setNotes] = useState(sample.notes ?? '')
-  const [tags, setTags] = useState(() => sample.tags.join(', '))
-  const [reason, setReason] = useState('')
+  const [title, setTitle] = useState(initial?.title ?? sample.title)
+
+  const [notes, setNotes] = useState(initial?.notes ?? sample.notes ?? '')
+
+  const [tags, setTags] = useState(() =>
+    (initial?.tags ?? sample.tags).join(', '),
+  )
+
+  const [reason, setReason] = useState(initial?.reason ?? '')
   const valid = title.trim() !== '' && reason.trim() !== ''
 
   return (
@@ -127,28 +135,41 @@ export interface EditHoldValue {
 export function EditHoldDialog({
   sample,
   busy,
+  initial,
   onClose,
   onSubmit,
 }: {
   sample: SampleRecord
   busy: boolean
+  // What was typed last time, when the server refused that save.
+  initial?: EditHoldValue
   onClose: () => void
   onSubmit: (value: EditHoldValue) => void
 }) {
-  const [condition, setCondition] = useState(sample.holdCondition ?? '')
-  const [started, setStarted] = useState(() => dayInput(sample.holdStartedAt))
+  const from = initial
+    ? {
+        holdCondition: initial.holdCondition ?? null,
+        holdStartedAt: initial.holdStartedAt ?? null,
+        holdDurationDays: initial.holdDurationDays ?? null,
+        holdUntil: initial.holdUntil ?? null,
+        allowedUseExperimentIds: initial.allowedUseExperimentIds,
+      }
+    : sample
+
+  const [condition, setCondition] = useState(from.holdCondition ?? '')
+  const [started, setStarted] = useState(() => dayInput(from.holdStartedAt))
 
   const [days, setDays] = useState(
-    sample.holdDurationDays != null ? String(sample.holdDurationDays) : '',
+    from.holdDurationDays != null ? String(from.holdDurationDays) : '',
   )
 
-  const [until, setUntil] = useState(() => dayInput(sample.holdUntil))
+  const [until, setUntil] = useState(() => dayInput(from.holdUntil))
 
   const [allowed, setAllowed] = useState<string[]>(
-    sample.allowedUseExperimentIds ?? [],
+    from.allowedUseExperimentIds ?? [],
   )
 
-  const [reason, setReason] = useState('')
+  const [reason, setReason] = useState(initial?.reason ?? '')
 
   const [picked, setPicked] = useState<Map<string, PickerOption>>(new Map())
 

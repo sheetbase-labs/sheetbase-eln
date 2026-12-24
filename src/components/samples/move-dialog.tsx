@@ -23,6 +23,7 @@ export function MoveSampleDialog({
   onOpenChange,
   sample,
   busy,
+  initial,
   onSubmit,
   locations,
   canManageStorage,
@@ -32,13 +33,15 @@ export function MoveSampleDialog({
   onOpenChange: (open: boolean) => void
   sample: { id: string; identifier: string; storageLocation: string | null }
   busy: boolean
+  // The place picked last time, when the server refused that move.
+  initial?: PlaceChoice
   onSubmit: (choice: PlaceChoice) => void
 
   locations?: readonly string[]
   canManageStorage?: boolean
   client?: DataClient
 }) {
-  const [choice, setChoice] = useState<PlaceChoice | null>(null)
+  const [choice, setChoice] = useState<PlaceChoice | null>(initial ?? null)
 
   const current = useQuery({
     queryKey: ['storage-positions', 'sample', sample.id],

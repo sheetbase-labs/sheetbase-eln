@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { SequencePanel } from '#/components/sequence'
 import { hasCapability } from '#/lib/capability'
-import { useSampleRecord } from '../$sampleId'
+import { useSampleRecord } from '../-sample-record'
 
 export const Route = createFileRoute('/samples/$sampleId/sequences')({
   component: SampleSequences,

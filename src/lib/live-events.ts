@@ -353,6 +353,17 @@ export function createLiveEventCoordinator(
         void qc.invalidateQueries({
           queryKey: keys.record(event.entityUuid),
         })
+        // Sample pages and the samples list (only refetched while open). The
+        // tab counts are left to their own refresh: counting is slow at scale.
+        void qc.invalidateQueries({
+          queryKey: ['ui-port', 'sample', event.entityUuid],
+        })
+        void qc.invalidateQueries({
+          queryKey: ['ui-port', 'sample-events', event.entityUuid],
+        })
+        void qc.invalidateQueries({
+          queryKey: ['ui-port', 'samples', 'page', 'rows'],
+        })
 
         if (event.projectId) {
           void qc.invalidateQueries({

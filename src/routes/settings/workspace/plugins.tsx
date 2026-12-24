@@ -36,11 +36,9 @@ import { PluginRemoteKeyDialog } from '#/components/settings/plugin-remote-key-d
 import type { RemoteKey } from '#/components/settings/plugin-remote-key-dialog'
 import { PluginSetupDialog } from '#/components/settings/plugin-setup-dialog'
 import type { PluginSetupTarget } from '#/components/settings/plugin-setup-dialog'
-import {
-  PluginCatalogue,
-  pluginCatalogueQueryKey,
-} from '#/components/settings/plugin-catalogue'
-import type { CatalogueEntryView } from '#/components/settings/plugin-catalogue'
+import { PluginCatalogue } from '#/components/settings/plugin-catalogue'
+import { pluginCatalogueQueryKey } from '#/lib/extensions/catalogue-client'
+import type { CatalogueEntryView } from '#/lib/extensions/catalogue-client'
 import { PluginInstallSetup } from '#/components/settings/plugin-install-setup'
 import {
   listPluginSetups,

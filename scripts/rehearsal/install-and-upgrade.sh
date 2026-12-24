@@ -218,6 +218,13 @@ say "Load the lab's data (the design workspace seed)"
   cd "$OLD_DIR"
   node_modules/.bin/tsx src/db/seed/run.ts --design 2>&1 | tail -n 2
 )
+# The seed's waiting prompt expires a day after its run starts, and the seed
+# puts that run on today's date, so after a certain hour of the day it is already
+# expired. The older release's sweep then answers it and deletes it a minute
+# later, and the count after the upgrade is one short. Keep it open while the
+# rehearsal counts, so the table is still compared.
+PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -p "$PGPORT" -U sheetbase -d sheetbase -qAt \
+  -c "update api.pipeline_run_prompts set expires_at = now() + interval '30 days' where answer is null and expires_at is not null"
 snapshot "$REHEARSAL_DIR/before.txt"
 echo "tables counted: $(wc -l < "$REHEARSAL_DIR/before.txt")"
 

@@ -200,6 +200,26 @@ describe('ScheduleDialog', () => {
     ).toBe('9')
   })
 
+  it('keeps what is typed when the same start is read back with changed contents', () => {
+    const view = show({ schedule })
+    fireEvent.change(screen.getByLabelText('Parameter dose'), {
+      target: { value: '11' },
+    })
+    view.rerender({
+      schedule: {
+        ...schedule,
+        updated_at: '2026-10-02T00:00:00Z',
+        spec: { ...schedule.spec, parameters: { dose: 12 } },
+      },
+      parameters: [
+        { name: 'dose', type: 'integer', required: false, default: 6 },
+      ],
+    })
+    expect(
+      screen.getByLabelText<HTMLInputElement>('Parameter dose').value,
+    ).toBe('11')
+  })
+
   it('creates an interval with incremental and pinned inputs and typed parameters', async () => {
     const transport = vi.fn<typeof fetch>(async () => Response.json(schedule))
     vi.stubGlobal('fetch', transport)

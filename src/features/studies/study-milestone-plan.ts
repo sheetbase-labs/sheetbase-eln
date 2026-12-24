@@ -17,18 +17,19 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import {
   createStudyTask,
   describePlannerError,
-  editStudyTask,
   fetchMilestoneRisks,
   fetchStudyDependencies,
   fetchStudyTaskAssignments,
-  moveStudyTaskDue,
 } from '#/lib/planner'
 import type { MilestoneRisk, StudyTask } from '#/lib/planner'
 
+import { useInstantRows } from '#/lib/instant'
+import { studyTaskEntity, useStudyTaskSaves } from './study-task-instant'
 import { studyKeys, useStudyMilestones } from './study-data'
 import type { Study } from './study-data'
 
 const STALE = 'SB001'
+const NONE: StudyTask[] = []
 
 /** What a study's Milestones tab reads, and every change it can make. */
 export function useStudyMilestonePlan(
@@ -38,7 +39,7 @@ export function useStudyMilestonePlan(
 ) {
   const queryClient = useQueryClient()
   const tasks = useStudyMilestones(study.id)
-  const milestones = useMemo(() => tasks.data ?? [], [tasks.data])
+  const milestones = useInstantRows(studyTaskEntity, tasks.data) ?? NONE
   const hasMilestones = milestones.length > 0
 
   const risks = useQuery({
@@ -101,48 +102,39 @@ export function useStudyMilestonePlan(
     onError: failed(t('projects.projectMilestones.errors.add')),
   })
 
-  const setStatus = useMutation({
-    mutationFn: (input: { task: StudyTask; done: boolean }) =>
-      editStudyTask(notebookDataClient, {
-        taskId: input.task.id,
-        status: input.done ? 'completed' : 'not_started',
-        expectedMetadataVersion: input.task.metadataVersion,
-      }),
-    onSuccess: async (_row, input) => {
-      await refresh()
-      toast(
-        input.done
-          ? t('projects.projectMilestones.toasts.markedDone')
-          : t('studies.milestones.reopened'),
-      )
+  // Mark done, reopen and move a date show at once; the save runs behind.
+  const saves = useStudyTaskSaves({
+    onFailed: () => onMoved(),
+    onSaved: (what, input) => {
+      if (what === 'moveDue')
+        toast(t('projects.projectMilestones.toasts.dateChanged'))
+      else if ('status' in input && input.status === 'completed')
+        toast(t('projects.projectMilestones.toasts.markedDone'))
+      else toast(t('studies.milestones.reopened'))
     },
-    onError: (error, input) =>
-      failed(
-        input.done
-          ? t('projects.projectMilestones.errors.markDone')
-          : t('studies.milestones.reopenError'),
-      )(error),
   })
 
-  const move = useMutation({
-    mutationFn: (input: { task: StudyTask; dueAt: string; reason: string }) =>
-      moveStudyTaskDue(notebookDataClient, {
+  const setStatus = {
+    isPending: false,
+    mutate: (input: { task: StudyTask; done: boolean }) =>
+      void saves.setStatus.run({
+        taskId: input.task.id,
+        status: input.done ? 'completed' : 'not_started',
+      }),
+  }
+
+  const move = {
+    isPending: false,
+    mutate: (input: { task: StudyTask; dueAt: string; reason: string }) => {
+      onMoved()
+      void saves.moveDue.run({
         taskId: input.task.id,
         dueAt: input.dueAt,
         reason: input.reason,
         notifyClient: false,
-        expectedMetadataVersion: input.task.metadataVersion,
-      }),
-    onSuccess: async () => {
-      await refresh()
-      onMoved()
-      toast(t('projects.projectMilestones.toasts.dateChanged'))
+      })
     },
-    onError: (error) => {
-      onMoved()
-      failed(t('projects.projectMilestones.errors.move'))(error)
-    },
-  })
+  }
 
   const riskByTask = useMemo(
     () =>

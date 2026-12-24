@@ -391,7 +391,12 @@ jobs:
   acceptance:
     name: Browser journeys (${{ matrix.name }})
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true'
+    # Browser journeys are about 60% of a run, so a pull request does not run
+    # them on every push: they run once in the merge queue, on the exact commit
+    # that would land, then again on main only if that commit was not tested
+    # (see the Scope job). Authors run the ones that matter before pushing
+    # (`pnpm journeys:local`, AGENTS.md).
+    if: needs.scope.outputs.code == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -733,16 +738,30 @@ jobs:
         if: always()
         run: docker compose --env-file .env.ci-compose down -v
 
-  # One stable check for the sharded browser journeys.
+  # One stable check for the sharded browser journeys. It is the check the
+  # merge queue requires. On a pull request the journeys do not run, so it
+  # passes; in the queue, on main and by hand it passes only when every
+  # journey job succeeded, and a skipped job counts as a pass only when Scope
+  # decided nothing here could be affected (docs only) or main's commit was
+  # already tested in the queue.
   acceptance-result:
     name: Build and scientific workflow
     if: always()
-    needs: acceptance
+    needs: [scope, acceptance]
     runs-on: ubuntu-latest
     steps:
-      # Skipped when only documentation changed, or when Static checks failed
-      # (which already fails the PR).
-      - run: test "${{ needs.acceptance.result }}" = "success" -o "${{ needs.acceptance.result }}" = "skipped"
+      - env:
+          EVENT: ${{ github.event_name }}
+          CODE: ${{ needs.scope.outputs.code }}
+          RESULT: ${{ needs.acceptance.result }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            test "$RESULT" = skipped || test "$RESULT" = success
+          elif [ "$CODE" = true ]; then
+            test "$RESULT" = success
+          else
+            test "$RESULT" = skipped
+          fi
 
   # Company sign-in against a real identity provider: Keycloak in a container,
   # OpenID Connect and SAML, the whole path from the admin's first sign-in to a

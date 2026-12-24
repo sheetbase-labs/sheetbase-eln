@@ -18,7 +18,7 @@ Internet → Cloudflare Tunnel → localhost:3000 (VPS)
                     │            │            │
               ┌─────▼─────┐ ┌───▼──────┐ ┌───▼──────┐
               │ PostgREST │ │ Postgres │ │ (migrate │
-              │   v14.5   │ │   18     │ │  one-shot)│
+              │  v14.18   │ │   18     │ │  one-shot)│
               └───────────┘ └──────────┘ └──────────┘
 ```
 
@@ -268,8 +268,8 @@ set -a
 set +a
 
 # Build the PostgREST image locally (first time only).
-docker build --build-arg POSTGREST_VERSION=v14.5 \
-  -t sheetbase/postgrest:v14.5 docker/postgrest
+docker build --build-arg POSTGREST_VERSION=v14.18 \
+  -t sheetbase/postgrest:v14.18 docker/postgrest
 
 # Build the app image locally.
 export SHEETBASE_NODE_IMAGE=node:26-alpine
@@ -279,7 +279,7 @@ pnpm artifact:build
 
 # Set image references (use local tags for first deploy).
 export SHEETBASE_APP_IMAGE=sheetbase-eln:initial
-export SHEETBASE_POSTGREST_IMAGE=sheetbase/postgrest:v14.5
+export SHEETBASE_POSTGREST_IMAGE=sheetbase/postgrest:v14.18
 export SHEETBASE_ARTIFACT_DIGEST="$(docker inspect --format '{{.Id}}' sheetbase-eln:initial)"
 
 pnpm deploy:plan

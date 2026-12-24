@@ -12,7 +12,7 @@ can iterate visually without waiting for a hosted development deploy.
 
 - Node.js 26, pnpm 11
 - PostgreSQL 18 cluster + roles + migrations
-- PostgREST v14.5 binary
+- PostgREST v14.18 binary
 - `.env.local` with `SHEETBASE_DEV_AUTH_FREE=true` and `PGRST_DB_URI` pointed
   at `localhost` (not the Docker hostname `postgres`)
 - Demo seed data

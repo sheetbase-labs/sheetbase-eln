@@ -211,19 +211,19 @@ jobs:
           SHEETBASE_ARTIFACT_TAG: ${{ env.REGISTRY }}/${{ env.APP_IMAGE_NAME }}:${{ steps.version.outputs.version }}
         run: pnpm artifact:build
 
-      # Build and push the PostgREST image (postgrest/postgrest:v14.5 + curl).
+      # Build and push the PostgREST image (postgrest/postgrest:v14.18 + curl).
       - name: Build PostgREST image
         run: |
           docker build \
-            --build-arg POSTGREST_VERSION=v14.5 \
-            --tag ${{ env.REGISTRY }}/${{ env.POSTGREST_IMAGE_NAME }}:v14.5 \
+            --build-arg POSTGREST_VERSION=v14.18 \
+            --tag ${{ env.REGISTRY }}/${{ env.POSTGREST_IMAGE_NAME }}:v14.18 \
             docker/postgrest
 
       - name: Export built images
         run: |
           docker save \
             "${{ env.REGISTRY }}/${{ env.APP_IMAGE_NAME }}:${{ steps.version.outputs.version }}" \
-            "${{ env.REGISTRY }}/${{ env.POSTGREST_IMAGE_NAME }}:v14.5" \
+            "${{ env.REGISTRY }}/${{ env.POSTGREST_IMAGE_NAME }}:v14.18" \
             -o "$RUNNER_TEMP/production-images.tar"
 
       - name: Transfer images to the isolated publisher
@@ -273,7 +273,7 @@ jobs:
       - name: Push PostgREST image to GHCR
         id: postgrest_digest
         run: |
-          TAG="${{ env.REGISTRY }}/${{ env.POSTGREST_IMAGE_NAME }}:v14.5"
+          TAG="${{ env.REGISTRY }}/${{ env.POSTGREST_IMAGE_NAME }}:v14.18"
           docker push "$TAG"
           REF="$(docker inspect --format '{{index .RepoDigests 0}}' "$TAG")"
           echo "ref=${REF}" >> "$GITHUB_OUTPUT"

@@ -256,3 +256,20 @@ BEGIN
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, api_client', f);
   END LOOP;
 END $$;
+--> statement-breakpoint
+
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('start_background_export', '{"operation":"start_background_export","rpc":"start_background_export","label":"Export a project in the background","description":"Queues an `.eln` archive of every live experiment in a project, however many, and returns `{ id, total, state }` at once. The background worker reads them one at a time as the person who asked (so only what they can see is exported) and keeps the file; `get_background_task` then reports `result.ready` and the file is downloaded from `GET /api/background-tasks/{id}/file`. The same project''s download route still refuses above 200 experiments. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to. Sends `background_task.started`.","arguments":[{"name":"p_project_id","type":"uuid","required":true,"nullable":false}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('report_background_export', '{"operation":"report_background_export","rpc":"report_background_export","label":"Report how far a background export is","description":"Used by the background worker while it builds an export: records how many experiments are read and returns `{ state, done, total }`, so a stop shows up between experiments. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to.","arguments":[{"name":"p_task_id","type":"uuid","required":true,"nullable":false},{"name":"p_done","type":"integer","required":true,"nullable":false}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('finish_background_export', '{"operation":"finish_background_export","rpc":"finish_background_export","label":"End a background export","description":"Used by the background worker to end an export with the stored file (`p_key`, `p_name`, `p_bytes`), with an error (`p_error`), or, after a stop, with neither. Sends `background_task.finished`. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to.","arguments":[{"name":"p_task_id","type":"uuid","required":true,"nullable":false},{"name":"p_key","type":"text","required":false,"nullable":true},{"name":"p_name","type":"text","required":false,"nullable":true},{"name":"p_bytes","type":"integer","required":false,"nullable":true},{"name":"p_error","type":"text","required":false,"nullable":true}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('background_export_file', '{"operation":"background_export_file","rpc":"background_export_file","label":"Find a finished export''s file","description":"Returns `{ key, name, bytes }` for a finished export. The download route uses it; people download from the bell. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to.","arguments":[{"name":"p_task_id","type":"uuid","required":true,"nullable":false}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;

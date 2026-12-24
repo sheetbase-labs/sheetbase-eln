@@ -193,7 +193,12 @@ export async function startApiTestStack() {
           PGRST_SERVER_PORT: String(port),
           PGRST_ADMIN_SERVER_PORT: String(adminPort),
         },
-        stdio: 'ignore',
+        stdio: ['ignore', 'ignore', 'pipe'],
+      })
+      let output = ''
+
+      postgrest.stderr?.on('data', (chunk: Buffer) => {
+        output += chunk.toString()
       })
       postgrest.on('error', (error) => {
         failure = error
@@ -220,8 +225,15 @@ export async function startApiTestStack() {
 
       if (!exited) break
 
-      if (start >= 4)
-        throw new Error(`PostgREST exited with ${postgrest.exitCode}`)
+      // Only a taken port is worth another go; anything else fails at once
+      // with PostgREST's own message.
+      const portTaken =
+        /address already in use|EADDRINUSE|Address in use/i.test(output)
+
+      if (!portTaken || start >= 4)
+        throw new Error(
+          `PostgREST exited with ${postgrest.exitCode}: ${output.trim().slice(-500)}`,
+        )
     }
 
     throw new Error('Isolated PostgREST did not become ready')

@@ -15,8 +15,12 @@ import { mintPostgrestToken } from '#/lib/postgrest-token'
 const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
 
 const taskParams = z.object({
+  state: z.string(),
+  done: z.number(),
   params: z.object({ project_id: z.string().uuid() }),
 })
+
+const HEARTBEAT_MS = 10_000
 
 const reportReply = z.object({ state: z.string() })
 
@@ -76,12 +80,29 @@ export async function runProjectExport(
       reportReply,
     )
 
+  let beat: ReturnType<typeof setInterval> | undefined
+
   try {
-    const { params } = await call(
+    const { params, state, done } = await call(
       'SELECT api.get_background_task($1) AS r',
       [taskId],
       taskParams,
     )
+
+    // A second job for a task that is going on or has ended has nothing to do.
+    if (state !== 'queued' && state !== 'running') return
+
+    // The archive is built and kept after the last experiment is read; this
+    // keeps the dispatcher from taking a slow build for a lost task.
+    let progress = done
+
+    beat = setInterval(() => {
+      void call(
+        'SELECT api.report_background_export($1, $2) AS r',
+        [taskId, progress],
+        reportReply,
+      ).catch(() => undefined)
+    }, HEARTBEAT_MS)
 
     const built = await buildProjectArchive({
       projectId: params.project_id,
@@ -94,10 +115,12 @@ export async function runProjectExport(
       storage: getObjectStorage(),
       io: realElnRoutesIo,
       token,
-      onProgress: async (done) => {
+      onProgress: async (count) => {
+        progress = count
+
         const reply = await call(
           'SELECT api.report_background_export($1, $2) AS r',
-          [taskId, done],
+          [taskId, count],
           reportReply,
         )
 
@@ -149,5 +172,7 @@ export async function runProjectExport(
       null,
       error instanceof Error ? error.message : 'The export failed.',
     )
+  } finally {
+    clearInterval(beat)
   }
 }

@@ -2216,7 +2216,7 @@ export const projects = {
       open: 'Open the review',
       authorTitle: 'Waiting for {reviewers}',
       authorBody:
-        'You submitted this version on {date}. The notebook stays read-only until they decide, and you get an inbox item when they do.',
+        'You submitted this version on {date}. The notebook stays read-only until they decide, and you get an inbox item when they do. Withdraw it if you need to edit.',
       body: 'You’re reading the version {name} submitted on {date}. Comment on any block, then approve it or send it back.',
       othersBody:
         '{name} submitted this version on {date}. The notebook stays read-only until the reviewers decide.',

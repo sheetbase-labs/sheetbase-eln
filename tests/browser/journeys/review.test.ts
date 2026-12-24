@@ -252,6 +252,54 @@ test('REV-16 comment twice, send it back: it stays not approved, the comments ar
   expect(await submissionState(id)).toBe('returned')
 })
 
+test('REV-19 a notebook waiting for review is held still, and withdrawing it opens it for editing again', async ({
+  page,
+}) => {
+  await signIn(page)
+  const title = uniqueName('Hold me')
+  const id = await submitFor(page, title)
+
+  expect(await submissionState(id)).toBe('submitted')
+  await open(page, `/experiments/${id}/notebook`)
+  await expect(page.getByText(/Waiting for/).first()).toBeVisible()
+  await expect(page.getByText('Titre doubled at 72 h.').first()).toBeVisible()
+
+  // The page says read-only, and it is: clicking the words opens no editor.
+  await page.getByText('Titre doubled at 72 h.').first().click()
+  await expect(page.locator('[contenteditable="true"]')).toHaveCount(0)
+
+  // The database holds it too, so the API, the assistant and co-editing follow.
+  const edit = await page.evaluate(async (recordId) => {
+    const sent = await fetch(`/api/db/blocks?record_id=eq.${recordId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ payload: { type: 'doc', content: [] } }),
+    })
+
+    return { ok: sent.ok, text: await sent.text() }
+  }, id)
+
+  expect(edit.ok).toBe(false)
+  expect(edit.text).toContain('waiting for review')
+
+  // The author takes the submission back, and the notebook can be edited again.
+  await page.getByRole('button', { name: 'More experiment actions' }).click()
+  await page.getByRole('menuitem', { name: 'Withdraw from review…' }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /^Withdraw/ })
+    .click()
+  await expect.poll(() => submissionState(id)).toBe('withdrawn')
+  await open(page, `/experiments/${id}/notebook`)
+  await page.getByText('Titre doubled at 72 h.').first().click()
+  await expect(page.locator('[contenteditable="true"]').first()).toBeVisible({
+    timeout: 30_000,
+  })
+  await page.keyboard.press('End')
+  await page.keyboard.type(' Then the plate was re-read.')
+  await expect(page.getByText(/Then the plate was re-read/)).toBeVisible()
+})
+
 test('REV-17 comment, send back, resubmit, approve and sign: the status is right at every step', async ({
   page,
   browser,

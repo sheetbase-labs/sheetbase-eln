@@ -235,6 +235,7 @@ import {
   fetchNotebookReviewContext,
   inspectorEvidenceFromRevision,
   notebookLifecycleLabel,
+  notebookReviewRevisionId,
   notebookReviewActivity,
   recordFromRevisionSnapshot,
   updateExperimentMetadata,
@@ -1225,8 +1226,13 @@ function notebookReadyPage(
                     outline={outlineControls}
                     collaborationRole={context.workspace?.role}
 
+                    submittedRevisionId={notebookReviewRevisionId({
+                      lockedByRevisionId: record.lockedByRevisionId,
+                      review,
+                    })}
                     viewOnly={
                       !canWrite ||
+                      notebookReviewActivity(review) === 'submitted' ||
                       statusIsIn(record.kind, record.status, 'done', [
                         'approved',
                       ]) ||
@@ -2496,6 +2502,7 @@ export function NotebookCanvas({
   collaborationRole = 'viewer',
   outline,
   viewOnly = false,
+  submittedRevisionId,
   partLocked = false,
   onCellSelectionChange,
   onUnsavedWorkChange,
@@ -2518,6 +2525,9 @@ export function NotebookCanvas({
   outline?: NotebookOutlineControls
 
   viewOnly?: boolean
+
+  /** The submitted version this page is showing, when there is one. */
+  submittedRevisionId?: string
 
   partLocked?: boolean
 
@@ -2576,7 +2586,7 @@ export function NotebookCanvas({
       )
     }
 
-    return (
+    const readOnlyDocument = (
       <RoutedNotebookDocument
         record={record}
         blocks={blocks}
@@ -2590,6 +2600,14 @@ export function NotebookCanvas({
         collaborationRole={collaborationRole}
         onCellSelectionChange={onCellSelectionChange}
       />
+    )
+
+    return submittedRevisionId ? (
+      <SubmittedNumbers revisionId={submittedRevisionId}>
+        {readOnlyDocument}
+      </SubmittedNumbers>
+    ) : (
+      readOnlyDocument
     )
   }
 
@@ -3449,6 +3467,23 @@ function EditableNotebook(props: Parameters<typeof useEditableNotebook>[0]) {
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+/** Gives the analyses below the numbers stored for the submitted version. */
+function SubmittedNumbers({
+  revisionId,
+  children,
+}: {
+  revisionId: string
+  children: React.ReactNode
+}) {
+  const recorded = useRecordedAnalyses(revisionId)
+
+  return (
+    <RecordedAnalysesContext.Provider value={recorded}>
+      {children}
+    </RecordedAnalysesContext.Provider>
   )
 }
 

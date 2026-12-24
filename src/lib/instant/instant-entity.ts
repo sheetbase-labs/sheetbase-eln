@@ -33,6 +33,16 @@ export interface InstantStore<T extends object> {
   confirmed: (key: string) => T | undefined
   ingest: (rows: readonly T[]) => void
   remove: (key: string) => void
+
+  // Our own saves, so a list fetched before one landed can still show its
+  // row (an Undo brings back a row the last fetch no longer had). `touch`
+  // marks the row at the start and end of a save; `busy` is true while one
+  // is in flight; `touchedAt` is the mark of its last save, compared with
+  // `now()` taken when a list's rows arrived.
+  touch: (key: string, busy: boolean) => void
+  busy: (key: string) => boolean
+  touchedAt: (key: string) => number
+  now: () => number
 }
 
 export interface InstantEntity<T extends object> {
@@ -145,11 +155,27 @@ function createStore<T extends object>(
     })
   }
 
+  let clock = 0
+  const touched = new Map<string, number>()
+  const inFlight = new Map<string, number>()
+
+  const touch = (key: string, busy: boolean) => {
+    touched.set(key, ++clock)
+    const count = (inFlight.get(key) ?? 0) + (busy ? 1 : -1)
+
+    if (count > 0) inFlight.set(key, count)
+    else inFlight.delete(key)
+  }
+
   return {
     collection,
     confirmed: (key) => confirmed.get(key),
     ingest,
     remove,
+    touch,
+    busy: (key) => inFlight.has(key),
+    touchedAt: (key) => touched.get(key) ?? 0,
+    now: () => ++clock,
   }
 }
 

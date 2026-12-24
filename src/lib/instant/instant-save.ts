@@ -2,7 +2,7 @@ import { createTransaction } from '@tanstack/db'
 import { useLiveQuery } from '@tanstack/react-db'
 import { useQueryClient } from '@tanstack/react-query'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import type { InstantEntity, InstantStore } from './instant-entity'
 import { toast } from '#/components/ui/sonner'
@@ -136,7 +136,9 @@ export function createInstantSave<T extends object, TInput, TResult>(
 
   return {
     run: (input) => {
-      const seen = store.confirmed(options.key(input))
+      const key = options.key(input)
+      const seen = store.confirmed(key)
+      store.touch(key, true)
 
       const tx = createTransaction({
         autoCommit: false,
@@ -144,7 +146,7 @@ export function createInstantSave<T extends object, TInput, TResult>(
       })
 
       tx.mutate(() => {
-        store.collection.update(options.key(input), (draft) =>
+        store.collection.update(key, (draft) =>
           // SAFETY: the draft is a proxy of a row of this collection, whose
           // rows are all T.
           options.apply(draft as T, input),
@@ -158,9 +160,11 @@ export function createInstantSave<T extends object, TInput, TResult>(
           ? tx.commit().then(() => undefined)
           : (tx.rollback(), persist(input, seen))
 
-      return done.catch((cause: Error | string) =>
-        failed(cause instanceof Error ? cause : new Error(cause), input),
-      )
+      return done
+        .catch((cause: Error | string) =>
+          failed(cause instanceof Error ? cause : new Error(cause), input),
+        )
+        .finally(() => store.touch(key, false))
     },
   }
 }
@@ -225,7 +229,9 @@ export function useInstantRow<T extends object>(
 
 // A page of rows, fetched and paged by the server as before. `keep` drops a
 // row whose change in flight takes it out of this list (archived out of "In
-// stock", say) without waiting for the list to be fetched again.
+// stock", say) without waiting for the list to be fetched again. A row that
+// was in this list, left it, and that a save of ours has since changed (an
+// Undo) comes back at its old place until the list is fetched again.
 export function useInstantRows<T extends object>(
   entity: InstantEntity<T>,
   rows: readonly T[] | undefined,
@@ -235,14 +241,43 @@ export function useInstantRows<T extends object>(
   const store = entity.store(queryClient)
   useIngest(store, rows)
   const shown = useShownRows(store)
+  const placed = usePlaces(store, entity, rows)
 
   return useMemo(() => {
     if (!rows) return undefined
 
-    const out = rows.map((row) => shown?.get(entity.config.getKey(row)) ?? row)
+    const { getKey } = entity.config
+    const out = rows.map((row) => shown?.get(getKey(row)) ?? row)
+    const present = new Set(rows.map(getKey))
+
+    for (const [key, at] of placed.at) {
+      const row = shown?.get(key)
+      const ours = store.busy(key) || store.touchedAt(key) > placed.fetchedAt
+
+      if (row && ours && !present.has(key)) out.splice(at, 0, row)
+    }
 
     return keep ? out.filter(keep) : out
-  }, [rows, shown, keep, entity])
+  }, [rows, shown, keep, entity, store, placed])
+}
+
+// Where each row of this list last sat, and when the current rows arrived.
+function usePlaces<T extends object>(
+  store: InstantStore<T>,
+  entity: InstantEntity<T>,
+  rows: readonly T[] | undefined,
+) {
+  const [at] = useState(() => new Map<string, number>())
+
+  return useMemo(() => {
+    for (const [index, row] of (rows ?? []).entries())
+      at.set(entity.config.getKey(row), index)
+
+    return {
+      at: [...at].sort((a, b) => a[1] - b[1]),
+      fetchedAt: store.now(),
+    }
+  }, [rows, store, entity, at])
 }
 
 // Copy fetched rows into the store after each fetch. Until then the screen

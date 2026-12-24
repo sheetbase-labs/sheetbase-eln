@@ -139,7 +139,7 @@ END $function$;
 
 -- Ends an export: with the stored file, with an error, or (stopped) with neither.
 CREATE FUNCTION api.finish_background_export(
-  p_task_id uuid, p_key text, p_name text, p_bytes bigint, p_error text DEFAULT NULL)
+  p_task_id uuid, p_key text DEFAULT NULL, p_name text DEFAULT NULL, p_bytes bigint DEFAULT NULL, p_error text DEFAULT NULL)
  RETURNS json
  LANGUAGE plpgsql
  SECURITY DEFINER

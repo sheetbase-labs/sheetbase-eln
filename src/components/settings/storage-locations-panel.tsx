@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Icon } from '#/components/icons'
@@ -49,6 +50,7 @@ import {
   unitTypeLabel,
   suggestCode,
   updateStorageNode,
+  withStorageNode,
   validateNodeInput,
 } from '#/lib/storage-locations'
 import type {
@@ -660,25 +662,43 @@ function LocationActions({
   const dirty = JSON.stringify(input) !== JSON.stringify(inputFromNode(node))
   const problem = validateNodeInput(node.level, input, true)
 
-  const save = useMutation({
-    mutationFn: () => updateStorageNode(client, node, input),
-    onSuccess: () => {
+  // Both answer on the click; a refusal puts the tree back and says why.
+  const save = useInstantSetting<StorageTree, NodeInput>({
+    queryKey: ['storage-locations'],
+    apply: (tree, next) =>
+      withStorageNode(tree, node.id, {
+        name: next.name.trim(),
+        code: next.code.trim() || null,
+        unitType: node.level === 'unit' ? next.unitType : node.unitType,
+        temperatureMinC: next.temperatureMinC.trim()
+          ? Number(next.temperatureMinC)
+          : null,
+        temperatureMaxC: next.temperatureMaxC.trim()
+          ? Number(next.temperatureMaxC)
+          : null,
+      }),
+    save: (next) => updateStorageNode(client, node, next),
+    onSaved: () => {
       toast(
         t('settings.storageLocationsPanel.savedToast', { label: meta.label }),
       )
       onChanged()
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    describeError: errorMessage,
   })
 
-  const archive = useMutation({
-    mutationFn: (archived: boolean) =>
-      setStorageNodeArchived(client, node, archived),
-    onSuccess: (_, archived) => {
+  const archive = useInstantSetting<StorageTree, boolean>({
+    queryKey: ['storage-locations'],
+    apply: (tree, archived) =>
+      withStorageNode(tree, node.id, {
+        archivedAt: archived ? new Date().toISOString() : null,
+      }),
+    save: (archived) => setStorageNodeArchived(client, node, archived),
+    onSaved: (_, archived) => {
       toast(archived ? `${node.name} archived` : `${node.name} restored`)
       onChanged()
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    describeError: errorMessage,
   })
 
   return (
@@ -686,12 +706,10 @@ function LocationActions({
       <div className="flex flex-wrap gap-2">
         <Button
           variant="primary"
-          disabled={!dirty || Boolean(problem) || save.isPending}
-          onClick={() => save.mutate()}
+          disabled={!dirty || Boolean(problem)}
+          onClick={() => save.run(input)}
         >
-          {save.isPending
-            ? t('common.states.saving')
-            : t('common.actions.saveChanges')}
+          {t('common.actions.saveChanges')}
         </Button>
         {child && !node.archivedAt ? (
           <Button icon="plus" onClick={() => onAdd(child)}>
@@ -702,10 +720,7 @@ function LocationActions({
         ) : null}
       </div>
       {node.archivedAt ? (
-        <Button
-          disabled={archive.isPending}
-          onClick={() => archive.mutate(false)}
-        >
+        <Button onClick={() => archive.run(false)}>
           {t('common.actions.restore')}
         </Button>
       ) : (
@@ -713,8 +728,8 @@ function LocationActions({
           <Button
             variant="danger"
             icon="archive"
-            disabled={node.held > 0 || archive.isPending}
-            onClick={() => archive.mutate(true)}
+            disabled={node.held > 0}
+            onClick={() => archive.run(true)}
           >
             {t('settings.storageLocationsPanel.archive', {
               label: meta.label.toLowerCase(),

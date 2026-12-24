@@ -296,6 +296,25 @@ export function buildStorageTree(
   }
 }
 
+// The tree as it will be once one node changes, for drawing a save before the
+// server has answered. Boxes keep the held counts they were fetched with.
+export function withStorageNode(
+  tree: StorageTree,
+  id: string,
+  patch: Partial<StorageNode>,
+): StorageTree {
+  if (!tree.byId.has(id)) return tree
+
+  const held = new Map(
+    tree.nodes.filter((n) => n.level === 'box').map((n) => [n.id, n.held]),
+  )
+
+  return buildStorageTree(
+    tree.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)),
+    held,
+  )
+}
+
 export function nodePath(tree: StorageTree, node: StorageNode): string[] {
   const names: string[] = []
   let cursor: StorageNode | undefined = node

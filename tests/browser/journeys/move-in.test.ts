@@ -295,11 +295,13 @@ test('a lab moves in from messy exports: check, fix in bulk, stop, resume, re-ru
   await expect(
     page.getByText('Matched by old ID, email or name, and skipped'),
   ).toBeVisible()
+
   // Everything the first move brought in is matched and skipped, so nothing is
   // made twice: at least every sample but the one left out.
   const skipped = await page
     .locator('dl', { hasText: 'Already in Sheetbase' })
     .innerText()
+
   const skippedCount = Number(
     /Already in Sheetbase\s+([\d,]+)/.exec(skipped)?.[1]?.replaceAll(',', ''),
   )
@@ -342,4 +344,63 @@ test('a lab moves in from messy exports: check, fix in bulk, stop, resume, re-ru
       `select count(*) n from api.record_aliases where workspace_id = $1 and alias = 'LG-00013'`,
     ),
   ).toBe(0)
+})
+
+test('a downloaded template goes straight back in with nothing to fix', async ({
+  page,
+}) => {
+  const owner = await createUser(uniqueName('Template owner'))
+
+  const workspace = await createWorkspace(owner, uniqueName('Template lab'), {
+    setUp: true,
+  })
+
+  await signInAs(page, owner)
+  await open(page, '/settings/lab/move-in')
+  await waitForHydration(page)
+
+  const download = page.waitForEvent('download')
+
+  await page.getByRole('button', { name: 'Download templates' }).click()
+  await page.getByRole('menuitem', { name: 'People' }).click()
+
+  const saved = join(tmpdir(), `move-in-template-${Date.now()}`)
+
+  await mkdir(saved, { recursive: true })
+
+  const file = join(saved, (await download).suggestedFilename())
+
+  await (await download).saveAs(file)
+
+  await expect(async () => {
+    await page.locator('input[type=file]').setInputFiles([file])
+    await expect(
+      page.getByRole('cell', { name: 'people-template.csv', exact: true }),
+    ).toBeVisible({ timeout: 4_000 })
+  }).toPass({ timeout: 60_000 })
+
+  await expect(
+    page.getByRole('button', { name: 'Add more files' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Match columns' }).click()
+  await page.getByRole('button', { name: 'Match values' }).click()
+  await page.getByRole('button', { name: 'Check everything' }).click()
+  await expect(
+    page.getByText(/This was a full check of every row/),
+  ).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Items have no name')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Move in 1 items' }).click()
+
+  await expect(async () => {
+    expect((await moveCounts(workspace)).done).toBe(1)
+  }).toPass({ timeout: 120_000 })
+
+  await expect(async () => {
+    expect(await moveCounts(workspace)).toMatchObject({
+      status: 'done',
+      items: 1,
+      done: 1,
+      failed: 0,
+    })
+  }).toPass({ timeout: 60_000 })
 })

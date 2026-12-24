@@ -62,6 +62,7 @@ export const moveIn = {
     none: '—',
     room: 'Room for new freezers',
     roomHint: 'Freezers in the files that Sheetbase doesn’t know yet go here.',
+    templates: 'Download templates',
     roomNone: 'Choose a room',
     needRoom:
       'The files say where things are kept. Choose the room new freezers go in.',

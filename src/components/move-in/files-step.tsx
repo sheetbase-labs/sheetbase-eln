@@ -1,3 +1,15 @@
+import { useRef } from 'react'
+
+import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { Icon } from '#/components/icons'
+import { downloadTextFile } from '#/lib/download'
+import { templateCsv, templateFileName } from '#/lib/move-in/templates'
 import { FileDrop } from '#/components/ui/file-drop'
 import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
@@ -44,6 +56,53 @@ function rowCount(file: MoveFile): string {
   return n
 }
 
+function FileTools({
+  hasFiles,
+  dropRef,
+}: {
+  hasFiles: boolean
+  dropRef: React.RefObject<HTMLDivElement | null>
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {hasFiles ? (
+        <Button
+          variant="secondary"
+          onClick={() =>
+            dropRef.current
+              ?.querySelector<HTMLInputElement>('input[type=file]')
+              ?.click()
+          }
+        >
+          <Icon name="upload" />
+          {t('moveIn.files.addMore')}
+        </Button>
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="quiet" />}>
+          {t('moveIn.files.templates')}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          {MOVE_KINDS.map((kind) => (
+            <DropdownMenuItem
+              key={kind}
+              onClick={() =>
+                downloadTextFile(
+                  templateFileName(kind),
+                  templateCsv(kind),
+                  'text/csv',
+                )
+              }
+            >
+              {kindLabel(kind)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
 export function FilesStep({
   draft,
   check,
@@ -53,6 +112,7 @@ export function FilesStep({
   check: MoveCheck | null
   options: MoveOptions
 }) {
+  const dropRef = useRef<HTMLDivElement>(null)
   const total = draft.files.reduce((sum, f) => sum + f.rows.length, 0)
 
   const needing = (file: MoveFile) =>
@@ -176,19 +236,23 @@ export function FilesStep({
         </TableBox>
       ) : null}
 
-      <FileDrop
-        multiple
-        hideDone
-        label={t('moveIn.files.dropLabel')}
-        hint={t('moveIn.files.dropHint')}
-        accept={MOVE_FILE_ACCEPT}
-        onFile={async (file) => {
-          if (!file) return
-          const read = await readMoveFile(file)
+      <FileTools hasFiles={draft.files.length > 0} dropRef={dropRef} />
 
-          updateDraft((d) => ({ ...d, files: [...d.files, read] }))
-        }}
-      />
+      <div ref={dropRef}>
+        <FileDrop
+          multiple
+          hideDone
+          label={t('moveIn.files.dropLabel')}
+          hint={t('moveIn.files.dropHint')}
+          accept={MOVE_FILE_ACCEPT}
+          onFile={async (file) => {
+            if (!file) return
+            const read = await readMoveFile(file)
+
+            updateDraft((d) => ({ ...d, files: [...d.files, read] }))
+          }}
+        />
+      </div>
 
       {total > MOVE_ITEM_LIMIT ? (
         <Notice tone="warn">

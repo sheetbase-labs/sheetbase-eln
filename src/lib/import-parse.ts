@@ -289,7 +289,7 @@ function matrixToSheet(
 
   if (usable.length > IMPORT_LIMITS.rows) {
     throw new ImportParseError(
-      `Import exceeds ${IMPORT_LIMITS.rows.toLocaleString()} rows.`,
+      `Import exceeds ${IMPORT_LIMITS.rows.toLocaleString()} rows. Filter to the rows you need first and import that.`,
     )
   }
 
@@ -376,7 +376,7 @@ function recordsToSheet(rows: JsonValue[], name: string): ImportSheet {
 
   if (rows.length > IMPORT_LIMITS.rows) {
     throw new ImportParseError(
-      `Import exceeds ${IMPORT_LIMITS.rows.toLocaleString()} rows.`,
+      `Import exceeds ${IMPORT_LIMITS.rows.toLocaleString()} rows. Filter to the rows you need first and import that.`,
     )
   }
 

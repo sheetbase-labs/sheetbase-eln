@@ -66,6 +66,7 @@ function responseFor(
   const headers = new Headers({ 'content-type': 'application/json' })
 
   if (contentRange) headers.set('content-range', contentRange)
+
   if (retryAfter) headers.set('retry-after', retryAfter)
 
   const bodyless = status === 204 || status === 205 || status === 304

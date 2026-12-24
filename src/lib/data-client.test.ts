@@ -528,7 +528,7 @@ describe('a read turned away by the rate limit', () => {
     const client = createDataClient(fetchImpl)
 
     await expect(
-      client.insert('projects', { title: 'A' } as JsonObject),
+      client.insert('projects', { title: 'A' }),
     ).rejects.toBeInstanceOf(DataClientError)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })

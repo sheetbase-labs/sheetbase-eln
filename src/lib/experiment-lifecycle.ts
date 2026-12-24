@@ -27,7 +27,32 @@ async function currentMetadataVersion(
   return Number(version)
 }
 
-export async function startExperimentRecord(
+const startsInFlight = new Map<string, Promise<void>>()
+
+// Start and Submit both start a draft. One that arrives while the other's call
+// is still running joins it instead of asking again.
+export function startExperimentRecord(
+  client: DataClient,
+  input: {
+    recordId: string
+    protocolVersionId?: string | null
+    reason?: string
+  },
+): Promise<void> {
+  const running = startsInFlight.get(input.recordId)
+
+  if (running) return running
+
+  const started = startDraftExperiment(client, input).finally(() => {
+    startsInFlight.delete(input.recordId)
+  })
+
+  startsInFlight.set(input.recordId, started)
+
+  return started
+}
+
+async function startDraftExperiment(
   client: DataClient,
   input: {
     recordId: string

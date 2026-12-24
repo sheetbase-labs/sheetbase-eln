@@ -112,6 +112,29 @@ describe('status transitions', () => {
     expect(c.rpc).not.toHaveBeenCalled()
   })
 
+  it('joins a start that is still running instead of asking again', async () => {
+    const c = client()
+    c.list.mockResolvedValue([{ metadata_version: 8, status: 'draft' }])
+
+    let release: () => void = () => undefined
+
+    c.rpc.mockImplementation(
+      () =>
+        new Promise<undefined>((resolve) => {
+          release = () => resolve(undefined)
+        }),
+    )
+
+    const first = startExperimentRecord(c, { recordId: 'r1' })
+    const second = startExperimentRecord(c, { recordId: 'r1' })
+
+    await vi.waitFor(() => expect(c.rpc).toHaveBeenCalledTimes(1))
+    release()
+    await Promise.all([first, second])
+    expect(c.rpc).toHaveBeenCalledTimes(1)
+    expect(c.list).toHaveBeenCalledTimes(1)
+  })
+
   it('starts a draft', async () => {
     const c = client()
     c.list.mockResolvedValue([{ metadata_version: 8, status: 'draft' }])

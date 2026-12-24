@@ -1141,6 +1141,18 @@ def _relative(target, folder):
     return os.path.relpath(target, os.path.abspath(folder)).replace(os.sep, "/")
 
 
+# What `sheetbase-plugin preview` answers when a starter's screen calls sheetbase.host.
+HOST_STAND_INS = {
+    "pages": {
+        "sheetbase.search": {
+            "result": [
+                {"record_id": "preview-1", "kind": "experiment", "identifier": "EXP-1", "title": "An experiment", "status": "draft"}
+            ]
+        }
+    }
+}
+
+
 def starter_files(kind, folder, plugin_ui=None, schema=None):
     """The files of a starter, as {path: text}, for ``init``.
 
@@ -1157,9 +1169,9 @@ def starter_files(kind, folder, plugin_ui=None, schema=None):
     more_files = extras.pop("files", {})
     wants_python = extras.pop("python", True)
     manifest = {}
-    schema_path = _relative(schema, folder)
-    if schema_path:
-        manifest["$schema"] = schema_path
+    # A copy beside plugin.json, so the editor finds it wherever the folder is moved to.
+    if schema:
+        manifest["$schema"] = "./plugin.schema.json"
     manifest.update(
         {
             "id": f"local.{slug}",
@@ -1177,6 +1189,9 @@ def starter_files(kind, folder, plugin_ui=None, schema=None):
         if example:
             manifest["examples"] = [example]
     files = {"plugin.json": json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"}
+    if schema:
+        with open(schema, encoding="utf-8") as handle:
+            files["plugin.schema.json"] = handle.read()
     for filename, source in python.items():
         files[f"python/{filename}"] = source
     files.update(more_files)
@@ -1201,6 +1216,9 @@ def starter_files(kind, folder, plugin_ui=None, schema=None):
             )
             + "\n"
         )
+    if more_files:
+        # Answers for sheetbase.host in `sheetbase-plugin preview` (tests/ is never packed).
+        files["tests/host.json"] = json.dumps(HOST_STAND_INS.get(point, {}), indent=2) + "\n"
     files["README.md"] = _readme(name, point, bool(more_files), wants_python)
     return files
 
@@ -1217,7 +1235,10 @@ def _readme(name, point, screens, python):
         "sheetbase-plugin dev .        # check again on every save",
     ]
     if screens:
-        lines += ["(cd ui-src && npm install && npm run build)   # type check, then build ui/ from ui-src/"]
+        lines += [
+            "(cd ui-src && npm install && npm run build)   # type check, then build ui/ from ui-src/",
+            "sheetbase-plugin preview .    # see the screen on your machine; sheetbase.host answers from tests/host.json",
+        ]
     lines += [
         "sheetbase-plugin pack .       # make the .sbplugin to upload in Settings > Workspace > Plugins",
         "```",
@@ -1225,4 +1246,9 @@ def _readme(name, point, screens, python):
         "What each key means: docs/plugin-reference.md in the developer kit. Editors check plugin.json against plugin.schema.json.",
         "",
     ]
+    if screens:
+        lines += [
+            "`tests/host.json` holds the answers `preview` gives when the screen calls `sheetbase.host`, by tool name. It is never packed.",
+            "",
+        ]
     return "\n".join(lines)

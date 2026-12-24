@@ -97,7 +97,7 @@ export function SharedListSelect({
           ))}
         </Select>
       </Field>
-      {chosen && !columnMatchesList(chosen, options) ? (
+      {allowOwn && chosen && !columnMatchesList(chosen, options) ? (
         <div>
           <Button
             size="sm"

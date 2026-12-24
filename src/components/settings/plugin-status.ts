@@ -9,6 +9,7 @@ import type {
 import { setupStateNeedsReview } from '#/lib/plugin-setup'
 import type { PluginSetupInfo } from '#/lib/plugin-setup'
 import type { ConnectionWire } from '#/lib/extensions/outgoing-client'
+import type { InstalledTrustView } from '#/lib/extensions/trust-client'
 
 export const environmentTone: Record<PluginEnvironmentState, Tone> = {
   none: 'none',
@@ -87,5 +88,28 @@ function setupProblem(
         ? t('plugins.admin.setup.statusNew')
         : t('plugins.admin.setup.statusChanged'),
     fix: 'setup',
+  }
+}
+
+/** Who signed a plugin, or why its signature no longer holds; null when unsigned. */
+export function pluginTrust(
+  trust: InstalledTrustView | undefined,
+): { tone: Tone; label: string } | null {
+  if (!trust || trust.state === 'unsigned') return null
+
+  if (trust.state === 'verified')
+    return {
+      tone: 'ok',
+      label: t('plugins.admin.signers.signedBy', { signer: trust.signer }),
+    }
+
+  return {
+    tone: 'warn',
+    label:
+      trust.state === 'key-not-trusted'
+        ? t('plugins.admin.signers.keyNotTrusted')
+        : trust.state === 'changed'
+          ? t('plugins.admin.signers.changed')
+          : t('plugins.admin.signers.invalid'),
   }
 }

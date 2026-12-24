@@ -10,7 +10,7 @@ import { PluginRunList } from '#/components/settings/plugin-run-list'
 import { PluginRemoveDialog } from '#/components/settings/plugin-remove-dialog'
 import { PluginRuntimeDialog } from '#/components/settings/plugin-runtime-dialog'
 import { PluginSetupDialog } from '#/components/settings/plugin-setup-dialog'
-import { pluginProblem } from '#/components/settings/plugin-status'
+import { pluginProblem, pluginTrust } from '#/components/settings/plugin-status'
 import type { PluginProblem } from '#/components/settings/plugin-status'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { Notice } from '#/components/ui/alert'
@@ -35,6 +35,7 @@ import {
   listPluginRunLogs,
   pluginRunLogsQueryKey,
 } from '#/lib/extensions/run-logs-client'
+import type { InstalledTrustView } from '#/lib/extensions/trust-client'
 import { usePluginAdmin } from '#/lib/extensions/use-plugin-admin'
 
 const fixSchema = z.enum(['packages', 'connections', 'setup'])
@@ -111,7 +112,13 @@ function PluginPage() {
           </span>
         }
         paneTitle={install.name}
-        meta={<PluginMeta install={install} remote={runtime?.remote?.url} />}
+        meta={
+          <PluginMeta
+            install={install}
+            remote={runtime?.remote?.url}
+            trust={admin.trustOf(install)}
+          />
+        }
         actionsInline
         actions={
           <>
@@ -232,11 +239,14 @@ function PluginPageFallback({
 function PluginMeta({
   install,
   remote,
+  trust,
 }: {
   install: ExtensionWire
   remote: string | undefined
+  trust: InstalledTrustView | undefined
 }) {
   const { author, python } = install.manifest
+  const signed = pluginTrust(trust)
   const host = remote ? URL.parse(remote)?.host : undefined
 
   return (
@@ -248,6 +258,7 @@ function PluginMeta({
       ) : python ? (
         <span>{t('plugins.admin.runsPython')}</span>
       ) : null}
+      {signed ? <Status tone={signed.tone}>{signed.label}</Status> : null}
     </>
   )
 }

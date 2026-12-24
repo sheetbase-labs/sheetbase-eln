@@ -22,6 +22,11 @@ import {
   pluginRuntimeQueryKey,
 } from '#/lib/extensions/runtime-client'
 import type { PluginRuntimeInfo } from '#/lib/extensions/runtime-config'
+import {
+  loadPluginTrust,
+  pluginTrustQueryKey,
+} from '#/lib/extensions/trust-client'
+import type { InstalledTrustView } from '#/lib/extensions/trust-client'
 import { useBuiltInPlugins } from '#/lib/extensions/use-built-in-plugins'
 import { listPluginSetups, pluginSetupQueryKey } from '#/lib/plugin-setup'
 import type { PluginSetupInfo } from '#/lib/plugin-setup'
@@ -63,6 +68,12 @@ export function usePluginAdmin(workspaceId: string, canManage: boolean) {
     enabled,
   })
 
+  const trust = useQuery({
+    queryKey: [...pluginTrustQueryKey, workspaceId],
+    queryFn: loadPluginTrust,
+    enabled: Boolean(workspaceId),
+  })
+
   const setups = useQuery({
     queryKey: [...pluginSetupQueryKey, workspaceId],
     queryFn: () => listPluginSetups(client),
@@ -82,6 +93,12 @@ export function usePluginAdmin(workspaceId: string, canManage: boolean) {
     [connections.data],
   )
 
+  const trustOf = useCallback(
+    (install: ExtensionWire): InstalledTrustView | undefined =>
+      trust.data?.installed.find((entry) => entry.key === install.key)?.trust,
+    [trust.data],
+  )
+
   const setupOf = useCallback(
     (install: ExtensionWire): PluginSetupInfo | undefined =>
       setups.data?.find((setup) => setup.extensionId === install.id),
@@ -91,6 +108,7 @@ export function usePluginAdmin(workspaceId: string, canManage: boolean) {
   const refresh = useCallback(async (): Promise<void> => {
     void queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
     void queryClient.invalidateQueries({ queryKey: pluginSetupQueryKey })
+    void queryClient.invalidateQueries({ queryKey: pluginTrustQueryKey })
     await queryClient.invalidateQueries({
       queryKey: extensionQueryKeys.extensions,
     })
@@ -135,6 +153,7 @@ export function usePluginAdmin(workspaceId: string, canManage: boolean) {
     runtimeOf,
     connectionsOf,
     setupOf,
+    trustOf,
     toggle,
     remove,
     refresh,

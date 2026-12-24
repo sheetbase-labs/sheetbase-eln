@@ -263,7 +263,9 @@ test('PLUG-SIGN-01 an administrator adds a plugin from the catalogue after seein
 
     const row = page.getByRole('row', { name: 'Cell count' })
 
-    await expect(row.getByText('Added, not on')).toBeVisible()
+    await expect(
+      row.getByText('Added, not on').filter({ visible: true }),
+    ).toBeVisible()
 
     // A plugin signed with a key this install has never heard of is refused
     // with a plain message, and nothing is added.
@@ -356,7 +358,9 @@ test('PLUG-SIGN-01 an administrator adds a plugin from the catalogue after seein
     await expect(
       signed.getByText('Signed by a key you no longer trust'),
     ).toBeVisible()
-    await expect(signed.getByText('Added, not on')).toBeVisible()
+    await expect(
+      signed.getByText('Added, not on').filter({ visible: true }),
+    ).toBeVisible()
   } finally {
     rmSync(work, { recursive: true, force: true })
   }

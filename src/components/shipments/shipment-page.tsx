@@ -112,10 +112,19 @@ function LoadedShipmentPage({
     staleTime: 5_000,
   })
 
-  const moves = useShipmentMoves(shipment, () => {
-    setReceiving(false)
-    setCancelling(false)
-  })
+  const moves = useShipmentMoves(
+    shipment,
+    () => {
+      setReceiving(false)
+      setCancelling(false)
+    },
+    // A refused move opens its dialog again, with what was typed still in it.
+    (move) => {
+      if (move === 'receive') setReceiving(true)
+
+      if (move === 'cancel') setCancelling(true)
+    },
+  )
 
   const today = appNow().toISOString().slice(0, 10)
   const reference = shipmentReference(shipment.number)

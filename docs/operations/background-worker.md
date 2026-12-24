@@ -57,10 +57,11 @@ installs and upgrades those tables, and your database backups include them.
 
 Jobs on the queue today:
 
-| Job              | When                                                          | Notes                                                                                                                                              |
-| ---------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reagent-expiry` | Every 6 hours                                                 | Warns about reagent lots that expire within a week.                                                                                                |
-| `lake-refresh`   | When a workspace's open tables are due (checked every minute) | Writes one workspace's open tables. One runs and one waits per workspace; tables whose data has not changed are skipped, so a repeat run is cheap. |
+| Job              | When                                                          | Notes                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reagent-expiry` | Every 6 hours                                                 | Warns about reagent lots that expire within a week.                                                                                                             |
+| `lake-refresh`   | When a workspace's open tables are due (checked every minute) | Writes one workspace's open tables. One runs and one waits per workspace; tables whose data has not changed are skipped, so a repeat run is cheap.              |
+| `plugin-reindex` | When a plugin is installed or an admin asks                   | Indexes a plugin's records for search, as the person who asked. Stops early with one error on the plugin's run list if its first records all fail the same way. |
 
 ## Is it running?
 

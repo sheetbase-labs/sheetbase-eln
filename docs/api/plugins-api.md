@@ -330,9 +330,11 @@ tools. For example the chemistry plugin's `find` (`mode`: `substructure` or
 calling an MCP tool as the person: `{ extensionKey, point, name, arguments,
 confirmed }`; a change answers `409 confirmation_needed` until `confirmed`) and
 `POST /api/plugins/reindex` (owners and administrators, or their personal token
-with `admin:write`; `{ extensionKey }`
-brings the plugin's search index up to date for records saved before it was
-added) sit beside it.
+with `admin:write`; `{ extensionKey }` queues a background job that brings the
+plugin's search index up to date for records saved before it was added, and
+answers `202 { queued: true, jobId }`; `jobId` is null when one is already
+waiting) sit beside it. If the plugin's first records all fail with the same
+error, indexing stops early and leaves that one error on the plugin's run list.
 
 `POST /api/plugins/run` (session only; what the assistant card and the analysis
 block use)

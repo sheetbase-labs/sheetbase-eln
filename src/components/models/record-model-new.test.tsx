@@ -344,6 +344,7 @@ describe('RecordModelEdit revision-pinned working copy', () => {
         fields: draftVersion.definition.fields.map((field) => ({
           ...field,
           label: 'Edited passage',
+          field_name: 'edited_passage',
         })),
       },
     }

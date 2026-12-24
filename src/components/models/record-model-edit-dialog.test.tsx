@@ -188,6 +188,8 @@ function versionWithLabel(label: string, revision: number): RecordModelVersion {
       fields: initialVersion.definition.fields.map((field) => ({
         ...field,
         label,
+        // The key follows the name while the field is not yet published.
+        field_name: label.toLowerCase().replaceAll(/[^a-z0-9]+/g, '_'),
       })),
     },
   }

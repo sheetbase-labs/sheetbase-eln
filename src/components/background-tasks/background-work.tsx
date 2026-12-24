@@ -122,7 +122,11 @@ export function BackgroundWork({
                 trailing={
                   <TaskAction
                     task={task}
-                    onStop={() => setStopping(task)}
+                    onStop={() =>
+                      task.kind === 'export_project'
+                        ? stop.mutate(task)
+                        : setStopping(task)
+                    }
                     onUndo={() => undo.mutate(task)}
                     onFailed={() => setFailed(task)}
                   />
@@ -181,6 +185,19 @@ function TaskAction({
     )
   }
 
+  if (task.kind === 'export_project' && !isOpen(task)) {
+    return task.result?.ready ? (
+      <Button
+        variant="quiet"
+        size="sm"
+        nativeButton={false}
+        render={<a href={`/api/background-tasks/${task.id}/file`} />}
+      >
+        {t('backgroundTasks.actions.download')}
+      </Button>
+    ) : null
+  }
+
   if (task.failed > 0 && !isOpen(task)) {
     return (
       <Button variant="quiet" size="sm" onClick={onFailed}>
@@ -193,6 +210,7 @@ function TaskAction({
     !isOpen(task) &&
     !task.undone &&
     task.kind !== 'revert' &&
+    task.kind !== 'export_project' &&
     task.kind !== 'move_location' &&
     task.done > 0
   ) {

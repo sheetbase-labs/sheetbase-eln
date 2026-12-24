@@ -368,4 +368,101 @@ describe('background tasks', () => {
       owner.query(`SELECT api.start_background_task('delete', '[{"id":"x"}]')`),
     ).rejects.toMatchObject({ code: '22023' })
   })
+
+  it('keeps an export: progress, a stop, the file for its starter only', async () => {
+    const owner = await asUser(OWNER)
+    const other = await asUser(OTHER)
+
+    await owner.query(
+      `SELECT * FROM api.create_record($1, 'experiment', 'Export me', 'draft', ARRAY[]::text[], '{}'::jsonb)`,
+      [PROJ],
+    )
+
+    const { rows } = await owner.query(
+      `SELECT api.start_background_export($1) AS r`,
+      [PROJ],
+    )
+
+    const id = rows[0].r.id
+
+    expect(rows[0].r).toMatchObject({ state: 'queued' })
+
+    const progress = await owner.query(
+      `SELECT api.report_background_export($1, 1) AS r`,
+      [id],
+    )
+
+    expect(progress.rows[0].r).toMatchObject({ state: 'running', done: 1 })
+
+    await expect(
+      owner.query(`SELECT api.background_export_file($1)`, [id]),
+    ).rejects.toMatchObject({ code: 'SB036' })
+
+    await owner.query(
+      `SELECT api.finish_background_export($1, 'key/1', 'P1 Export', 1234, NULL)`,
+      [id],
+    )
+
+    const got = await owner.query(`SELECT api.get_background_task($1) AS r`, [
+      id,
+    ])
+
+    expect(got.rows[0].r).toMatchObject({
+      state: 'done',
+      result: { ready: true, name: 'P1 Export', bytes: 1234 },
+    })
+
+    const file = await owner.query(
+      `SELECT api.background_export_file($1) AS r`,
+      [id],
+    )
+
+    expect(file.rows[0].r).toMatchObject({ key: 'key/1' })
+
+    await expect(
+      other.query(`SELECT api.background_export_file($1)`, [id]),
+    ).rejects.toMatchObject({ code: 'SB036' })
+    await expect(
+      owner.query(`SELECT api.finish_background_export($1, 'x', 'x', 1)`, [id]),
+    ).rejects.toMatchObject({ code: 'SB004' })
+  })
+
+  it('ends a stopped export with no file and a failed one with its reason', async () => {
+    const owner = await asUser(OWNER)
+
+    const first = (
+      await owner.query(`SELECT api.start_background_export($1) AS r`, [PROJ])
+    ).rows[0].r.id
+
+    await owner.query(`SELECT api.report_background_export($1, 0)`, [first])
+    await owner.query(`SELECT api.stop_background_task($1)`, [first])
+
+    const stopped = await owner.query(
+      `SELECT api.report_background_export($1, 0) AS r`,
+      [first],
+    )
+
+    expect(stopped.rows[0].r.state).toBe('stopping')
+    await owner.query(
+      `SELECT api.finish_background_export($1, NULL, NULL, NULL, NULL)`,
+      [first],
+    )
+    expect(
+      (await owner.query(`SELECT api.get_background_task($1) AS r`, [first]))
+        .rows[0].r,
+    ).toMatchObject({ state: 'stopped', result: null })
+
+    const second = (
+      await owner.query(`SELECT api.start_background_export($1) AS r`, [PROJ])
+    ).rows[0].r.id
+
+    await owner.query(
+      `SELECT api.finish_background_export($1, NULL, NULL, NULL, 'Boom')`,
+      [second],
+    )
+    expect(
+      (await owner.query(`SELECT api.get_background_task($1) AS r`, [second]))
+        .rows[0].r,
+    ).toMatchObject({ state: 'done', result: { ready: false, error: 'Boom' } })
+  })
 })

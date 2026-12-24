@@ -11,6 +11,21 @@ export async function runBackgroundTaskAction(
   client: DataClient,
   action: BackgroundTaskAction,
 ): Promise<FeatureActionResult | undefined> {
+  if (
+    action.kind === 'background_task.start' &&
+    action.taskKind === 'export_project'
+  ) {
+    const reply = started.parse(
+      await client.rpc('start_background_export', {
+        p_project_id: action.params.project_id,
+      }),
+    )
+
+    return {
+      note: `Exporting ${reply.total} experiment(s) in the background. The file is in the bell when it's ready.`,
+    }
+  }
+
   if (action.kind === 'background_task.start') {
     const reply = started.parse(
       await client.rpc('start_background_task', {

@@ -40,6 +40,14 @@ const taskSchema = z.object({
   undone: z.boolean(),
   createdAt: z.string(),
   finishedAt: z.string().nullable(),
+  result: z
+    .object({
+      name: z.string().nullable(),
+      bytes: z.number().nullable(),
+      ready: z.boolean(),
+      error: z.string().nullable(),
+    })
+    .nullish(),
 })
 
 export type BackgroundTask = z.infer<typeof taskSchema>
@@ -101,6 +109,15 @@ export interface StartTaskInput {
   items: readonly { id: string; version: number }[]
   params?: Record<string, JsonValue>
   subject: string
+}
+
+export async function startBackgroundExport(
+  client: DataClient,
+  projectId: string,
+): Promise<z.infer<typeof startedSchema>> {
+  return startedSchema.parse(
+    await client.rpc('start_background_export', { p_project_id: projectId }),
+  )
 }
 
 export async function startBackgroundTask(
@@ -177,6 +194,8 @@ export function taskTitle(
       return t('backgroundTasks.title.assign', values)
     case 'set_field':
       return t('backgroundTasks.title.set_field', values)
+    case 'export_project':
+      return t('backgroundTasks.title.export_project', values)
     default:
       return t('backgroundTasks.title.revert', values)
   }
@@ -210,6 +229,14 @@ export function taskLine(
 
   if (task.state === 'stopped') {
     return t('backgroundTasks.status.stopped', { ...counts, when })
+  }
+
+  if (task.kind === 'export_project') {
+    return task.result?.error
+      ? t('backgroundTasks.status.exportFailed', {
+          error: task.result.error,
+        })
+      : t('backgroundTasks.status.exportReady', { when })
   }
 
   if (task.undone) return t('backgroundTasks.status.undone')

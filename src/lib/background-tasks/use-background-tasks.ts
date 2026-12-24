@@ -64,6 +64,9 @@ export function useBackgroundTasks(client: DataClient) {
 
       if (task.state === 'stopped') {
         toast(t('backgroundTasks.toast.stopped', { title }))
+      } else if (task.kind === 'export_project') {
+        if (task.result?.error) toast.error(task.result.error)
+        else toast(t('backgroundTasks.toast.exportReady', { title }))
       } else if (task.failed > 0) {
         toast.error(
           t('backgroundTasks.toast.finishedFailed', {

@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Person } from '#/components/ui/person'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Section } from '#/components/ui/layout'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Button } from '#/components/ui/button'
+import { toast } from '#/components/ui/sonner'
+import {
+  backgroundTaskKeys,
+  startBackgroundExport,
+} from '#/lib/background-tasks/client'
+import { ELN_EXPORT_MAX_EXPERIMENTS } from '#/lib/eln/limits'
 import { Status } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
 import {
@@ -80,6 +86,7 @@ function milestoneTone(status: string, dueAt: string | null): MilestoneTone {
 function ProjectOverview() {
   const canWrite = useHasCapability('record.create')
   const [importOpen, setImportOpen] = useState(false)
+  const queryClient = useQueryClient()
   const { projectId } = Route.useParams()
   const { project } = useProjectSummary(projectId)
   const { context } = Route.useRouteContext()
@@ -231,19 +238,51 @@ function ProjectOverview() {
                 {canWrite ? (
                   <ElnImportButton onOpen={() => setImportOpen(true)} />
                 ) : null}
-                <Button
-                  nativeButton={false}
-                  render={
-                    <a
-                      href={`/api/export/project/${projectId}/eln`}
-                      aria-label={t(
-                        'projects.projectOverview.experiments.export',
-                      )}
-                    />
-                  }
-                >
-                  {t('projects.projectOverview.experiments.export')}
-                </Button>
+                {project.experimentCount > ELN_EXPORT_MAX_EXPERIMENTS ? (
+                  <Button
+                    onClick={() =>
+                      void startBackgroundExport(notebookDataClient, projectId)
+                        .then((started) => {
+                          void queryClient.invalidateQueries({
+                            queryKey: backgroundTaskKeys.all,
+                          })
+                          toast(
+                            t('backgroundTasks.toast.exportStarted', {
+                              count: started.total,
+                            }),
+                            {
+                              description: t(
+                                'backgroundTasks.toast.startedBody',
+                              ),
+                            },
+                          )
+                        })
+                        .catch((error: unknown) =>
+                          toast.error(
+                            error instanceof Error
+                              ? error.message
+                              : t('backgroundTasks.toast.couldNotStart'),
+                          ),
+                        )
+                    }
+                  >
+                    {t('projects.projectOverview.experiments.export')}
+                  </Button>
+                ) : (
+                  <Button
+                    nativeButton={false}
+                    render={
+                      <a
+                        href={`/api/export/project/${projectId}/eln`}
+                        aria-label={t(
+                          'projects.projectOverview.experiments.export',
+                        )}
+                      />
+                    }
+                  >
+                    {t('projects.projectOverview.experiments.export')}
+                  </Button>
+                )}
               </div>
             }
           >

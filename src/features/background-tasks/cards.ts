@@ -18,6 +18,7 @@ export const TASK_KINDS = [
   'restore',
   'move_project',
   'move_location',
+  'export_project',
 ] as const
 
 export const proposeStartSchema = z.strictObject({
@@ -26,18 +27,22 @@ export const proposeStartSchema = z.strictObject({
   kind: z
     .enum(TASK_KINDS)
     .describe(
-      'archive, restore, move_project (needs project) or move_location (samples only, needs location).',
+      'archive, restore, move_project (needs project), move_location (samples only, needs location) or export_project (needs project; builds its .eln archive in the background, any size).',
     ),
   records: z
     .array(z.string().min(1).max(80))
-    .min(1)
     .max(500)
-    .describe('The IDs of the records, such as SMP-2253.'),
+    .default([])
+    .describe(
+      'The IDs of the records, such as SMP-2253. Leave empty for export_project.',
+    ),
   project: z
     .string()
     .uuid()
     .optional()
-    .describe('For move_project: the project to move them to.'),
+    .describe(
+      'For move_project: the project to move them to. For export_project: the project to export.',
+    ),
   location: z
     .string()
     .min(1)

@@ -13,6 +13,7 @@ export const backgroundTasks = {
     assign: 'Assign {count} {subject}',
     set_field: 'Set a field on {count} {subject}',
     revert: 'Put back {count} {subject}',
+    export_project: 'Export {count} {subject} as .eln',
   },
   status: {
     queued: 'Waiting to start',
@@ -23,6 +24,8 @@ export const backgroundTasks = {
     doneFailed: '{done} done · {failed} couldn’t be changed · {when}',
     stopped: 'Stopped · {done} of {total} done · {when}',
     undone: 'Undone',
+    exportReady: 'Ready to download · {when}',
+    exportFailed: 'Couldn’t export: {error}',
     left: {
       seconds: 'less than a minute left',
       minutes: {
@@ -78,6 +81,8 @@ export const backgroundTasks = {
       'You can keep working or close the tab. Progress is in the bell.',
     showProgress: 'Show progress',
     finished: '{title}: done',
+    exportReady: '{title}: ready to download',
+    exportStarted: 'Exporting {count} experiments in the background',
     finishedFailed: '{title}: {failed} couldn’t be changed',
     stopped: '{title}: stopped',
     couldNotStart: 'Couldn’t start the change',

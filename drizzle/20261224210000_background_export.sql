@@ -1,0 +1,198 @@
+-- A background task can also be an export: a project's .eln archive built on
+-- the worker as the person who asked, kept as a file they download from the bell.
+
+ALTER TABLE api.background_tasks
+  ADD COLUMN result_key text,
+  ADD COLUMN result_name text,
+  ADD COLUMN result_bytes bigint,
+  ADD COLUMN result_error text;
+--> statement-breakpoint
+ALTER TABLE api.background_tasks DROP CONSTRAINT chk_background_tasks_kind;
+--> statement-breakpoint
+ALTER TABLE api.background_tasks ADD CONSTRAINT chk_background_tasks_kind CHECK (kind IN ('archive', 'restore', 'move_project', 'assign', 'set_field', 'move_location', 'revert', 'export_project'));
+--> statement-breakpoint
+
+CREATE FUNCTION internal.bg_task_result(p_task api.background_tasks)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  SELECT CASE WHEN p_task.result_key IS NULL AND p_task.result_error IS NULL THEN NULL
+    ELSE jsonb_build_object('name', p_task.result_name, 'bytes', p_task.result_bytes,
+                            'ready', p_task.result_key IS NOT NULL, 'error', p_task.result_error) END
+$function$;
+--> statement-breakpoint
+
+CREATE OR REPLACE FUNCTION api.get_background_task(p_task_id uuid)
+ RETURNS json
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_task api.background_tasks := internal.bg_task_mine(p_task_id);
+BEGIN
+  RETURN json_build_object(
+    'id', v_task.id, 'kind', v_task.kind, 'subject', v_task.subject, 'state', v_task.state, 'params', v_task.params,
+    'total', v_task.total, 'done', v_task.done_count, 'failed', v_task.failed_count,
+    'undoOfTaskId', v_task.undo_of_task_id, 'undone', v_task.undone_at IS NOT NULL,
+    'result', internal.bg_task_result(v_task),
+    'createdAt', v_task.created_at, 'startedAt', v_task.started_at, 'finishedAt', v_task.finished_at,
+    'failures', coalesce((
+      SELECT json_agg(json_build_object('recordId', f.record_id, 'identifier', r.identifier, 'recordKind', r.kind, 'category', f.category,
+               'message', f.message, 'canRetry', f.category = 'stale_version') ORDER BY f.seq)
+        FROM (SELECT * FROM api.background_task_items WHERE task_id = v_task.id AND state = 'failed' ORDER BY seq LIMIT 500) f
+        LEFT JOIN api.records r ON r.id = f.record_id), '[]'::json));
+END $function$;
+
+--> statement-breakpoint
+
+CREATE OR REPLACE FUNCTION api.list_background_tasks(p_limit integer DEFAULT 20)
+ RETURNS json
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT coalesce(json_agg(json_build_object(
+      'id', t.id, 'kind', t.kind, 'subject', t.subject, 'state', t.state, 'params', t.params,
+      'total', t.total, 'done', t.done_count, 'failed', t.failed_count,
+      'undoOfTaskId', t.undo_of_task_id, 'undone', t.undone_at IS NOT NULL,
+      'result', internal.bg_task_result(t),
+      'createdAt', t.created_at, 'finishedAt', t.finished_at) ORDER BY t.created_at DESC), '[]'::json)
+    FROM (
+      SELECT * FROM api.background_tasks
+       WHERE workspace_id = api.current_workspace_id() AND started_by_user_id = api.current_user_id()
+         AND (state IN ('queued', 'running', 'stopping') OR created_at > now() - interval '2 days')
+       ORDER BY created_at DESC LIMIT greatest(1, least(coalesce(p_limit, 20), 100))
+    ) t
+$function$;
+
+--> statement-breakpoint
+
+-- Starts a project export in the background. The worker builds the archive as
+-- the caller (row security applies to every experiment it reads).
+CREATE FUNCTION api.start_background_export(p_project_id uuid)
+ RETURNS json
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_ws uuid := api.current_workspace_id();
+  v_user text := api.current_user_id();
+  v_project api.projects;
+  v_count integer;
+  v_task api.background_tasks;
+BEGIN
+  IF v_ws IS NULL OR v_user IS NULL OR NOT api.is_workspace_writer(v_ws) THEN
+    RAISE EXCEPTION 'no active workspace membership' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_project FROM api.projects WHERE id = p_project_id AND workspace_id = v_ws;
+  IF v_project.id IS NULL THEN
+    RAISE EXCEPTION 'project not found' USING ERRCODE = 'SB036';
+  END IF;
+  SELECT count(*) INTO v_count FROM api.records
+   WHERE project_id = p_project_id AND kind = 'experiment' AND archived_at IS NULL AND deleted_at IS NULL;
+  IF v_count = 0 THEN
+    RAISE EXCEPTION 'this project has no experiments to export' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO api.background_tasks (workspace_id, kind, params, subject, started_by_user_id, total)
+  VALUES (v_ws, 'export_project', jsonb_build_object('project_id', p_project_id, 'name', v_project.key || ' ' || v_project.title),
+          'experiment', v_user, v_count)
+  RETURNING * INTO v_task;
+  PERFORM internal.bg_task_event(v_task, 'started');
+
+  RETURN json_build_object('id', v_task.id, 'total', v_task.total, 'state', v_task.state);
+END $function$;
+--> statement-breakpoint
+
+-- The worker reports how many experiments it has read. The answer is the
+-- task's state, so a stop shows up between experiments.
+CREATE FUNCTION api.report_background_export(p_task_id uuid, p_done integer)
+ RETURNS json
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_task api.background_tasks := internal.bg_task_mine(p_task_id, true);
+BEGIN
+  IF v_task.kind <> 'export_project' THEN
+    RAISE EXCEPTION 'not an export' USING ERRCODE = '22023';
+  END IF;
+  IF v_task.state IN ('queued', 'running') THEN
+    UPDATE api.background_tasks
+       SET state = 'running', started_at = coalesce(started_at, now()), touched_at = now(),
+           done_count = greatest(done_count, least(coalesce(p_done, 0), total))
+     WHERE id = v_task.id RETURNING * INTO v_task;
+  END IF;
+  RETURN json_build_object('state', v_task.state, 'done', v_task.done_count, 'total', v_task.total);
+END $function$;
+--> statement-breakpoint
+
+-- Ends an export: with the stored file, with an error, or (stopped) with neither.
+CREATE FUNCTION api.finish_background_export(
+  p_task_id uuid, p_key text, p_name text, p_bytes bigint, p_error text DEFAULT NULL)
+ RETURNS json
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_task api.background_tasks := internal.bg_task_mine(p_task_id, true);
+BEGIN
+  IF v_task.kind <> 'export_project' OR v_task.state NOT IN ('queued', 'running', 'stopping') THEN
+    RAISE EXCEPTION 'this export has already ended' USING ERRCODE = 'SB004';
+  END IF;
+  IF v_task.state = 'stopping' OR (p_key IS NULL AND p_error IS NULL) THEN
+    UPDATE api.background_tasks SET state = 'stopped', finished_at = now() WHERE id = v_task.id RETURNING * INTO v_task;
+  ELSIF p_error IS NOT NULL THEN
+    UPDATE api.background_tasks
+       SET state = 'done', finished_at = now(), failed_count = total - done_count,
+           result_error = left(p_error, 500)
+     WHERE id = v_task.id RETURNING * INTO v_task;
+  ELSE
+    UPDATE api.background_tasks
+       SET state = 'done', finished_at = now(), done_count = total,
+           result_key = p_key, result_name = left(p_name, 200), result_bytes = p_bytes
+     WHERE id = v_task.id RETURNING * INTO v_task;
+  END IF;
+  PERFORM internal.bg_task_event(v_task, 'finished');
+
+  RETURN json_build_object('state', v_task.state);
+END $function$;
+--> statement-breakpoint
+
+-- Where a finished export's file is kept, for its starter only.
+CREATE FUNCTION api.background_export_file(p_task_id uuid)
+ RETURNS json
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_task api.background_tasks := internal.bg_task_mine(p_task_id);
+BEGIN
+  IF v_task.result_key IS NULL THEN
+    RAISE EXCEPTION 'there is no file for this task' USING ERRCODE = 'SB036';
+  END IF;
+  RETURN json_build_object('key', v_task.result_key, 'name', v_task.result_name, 'bytes', v_task.result_bytes);
+END $function$;
+--> statement-breakpoint
+
+DO $$
+DECLARE
+  f text;
+BEGIN
+  FOREACH f IN ARRAY ARRAY[
+    'internal.bg_task_result(api.background_tasks)',
+    'api.start_background_export(uuid)', 'api.report_background_export(uuid, integer)',
+    'api.finish_background_export(uuid, text, text, bigint, text)', 'api.background_export_file(uuid)'
+  ] LOOP
+    EXECUTE format('ALTER FUNCTION %s OWNER TO migrator', f);
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, api_client', f);
+  END LOOP;
+END $$;

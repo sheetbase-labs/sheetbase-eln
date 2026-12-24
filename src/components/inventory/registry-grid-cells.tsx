@@ -45,10 +45,11 @@ function GridCell({ id, context }: { id: string; context: Context }) {
   const current = useContext(GridColumns)
   const columns = current?.columns ?? []
   const labelAt = current?.labelAt ?? 0
-  const index = columns.findIndex((entry) => entry.id === id)
-  const column = columns[index]
+  const column = columns.find((entry) => entry.id === id)
 
   if (!column) return null
+
+  const index = columns.indexOf(column)
 
   const original = context.row.original
 

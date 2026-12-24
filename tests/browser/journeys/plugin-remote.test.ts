@@ -193,7 +193,9 @@ test('PLUG-REMOTE an administrator approves a plugin that runs at an address, an
     await expect(keyDialog).toHaveCount(0)
 
     const row = page.getByRole('row', { name: /Greeter/ })
-    await expect(row.getByText('Added, not on')).toBeVisible()
+    await expect(
+      row.getByText('Added, not on').filter({ visible: true }),
+    ).toBeVisible()
     await row.getByRole('switch').click()
     await expect(row.getByRole('switch')).toBeChecked()
 

@@ -150,7 +150,9 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
 
   // 3. Not now: the plugin row says its setup is waiting.
   await setup.getByRole('button', { name: 'Not now' }).click()
-  await expect(cellCount(page).getByText('Setup to review')).toBeVisible()
+  await expect(
+    cellCount(page).getByText('Setup to review').filter({ visible: true }),
+  ).toBeVisible()
   expect(await termsOf(workspace)).toEqual([])
 
   // 4. Taking it adds the term list and the record type, and clears the flag.
@@ -207,7 +209,9 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
     changed.getByRole('button', { name: 'Add to my lab' }),
   ).toBeDisabled()
   await changed.getByRole('button', { name: 'Not now' }).click()
-  await expect(cellCount(page).getByText('Setup changed')).toBeVisible()
+  await expect(
+    cellCount(page).getByText('Setup changed').filter({ visible: true }),
+  ).toBeVisible()
   expect(await termsOf(workspace)).toEqual([
     'dmem=Our DMEM',
     'emem=EMEM',

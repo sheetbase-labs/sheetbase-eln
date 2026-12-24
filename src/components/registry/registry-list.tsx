@@ -1,4 +1,5 @@
 import { toJsonObject } from '#/lib/json'
+import { MoveInImportMenu } from '#/components/move-in/move-in-entry'
 import { usePageCreate } from '#/components/shell/page-create'
 
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
@@ -275,6 +276,7 @@ function RegistryHeaderActions({
 
   return (
     <span className="flex flex-wrap items-center gap-2">
+      <MoveInImportMenu />
       {canEditModels && !hasCompounds ? (
         <Button disabled={settingUpCompounds} onClick={onSetUpCompounds}>
           {settingUpCompounds

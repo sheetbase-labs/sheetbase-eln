@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useRouter } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
@@ -259,6 +259,18 @@ export function LabSetupDialog({
             {demo.isPending
               ? t('settings.sampleData.adding')
               : t('settings.sampleData.setupTitle')}
+          </Button>
+          <Button
+            variant="quiet"
+            disabled={finish.isPending}
+            nativeButton={false}
+            render={<Link to="/settings/lab/move-in" />}
+            onClick={() => {
+              rememberSetupSkipped(workspaceId)
+              onClose()
+            }}
+          >
+            {t('moveIn.entry.setupAction')}
           </Button>
           <Button
             variant="quiet"

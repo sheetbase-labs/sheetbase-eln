@@ -572,6 +572,7 @@ jobs:
         tests/browser/journeys/settings-simplified.test.ts
         tests/browser/journeys/settings-instant.test.ts
         tests/browser/journeys/sheet-fast-typing.test.ts
+        tests/browser/journeys/sheet-queued-saves.test.ts
         tests/browser/journeys/setup-file.test.ts
         tests/browser/journeys/move-in.test.ts
         tests/browser/journeys/plugin-setup.test.ts

@@ -1004,6 +1004,7 @@ box.addEventListener('input', () => {
 # One example per starter, so ``sheetbase-plugin test`` runs it the moment it is made.
 # Each is the input Sheetbase gives that kind of item and a part of the answer to expect.
 _SAMPLE_RECORD = {"id": "r1", "kind": "experiment", "title": "Cell count", "status": "draft", "tags": [], "properties": {}, "custom_fields": {}}
+_PLACE_RECORD = {**_SAMPLE_RECORD, "identifier": "EXP-1"}
 EXAMPLES = {
     "analysis-kinds": {"input": {"rows": [{"value": 2}, {"value": 4}]}, "expect": [{"statistic": "count", "value": 2}, {"statistic": "mean", "value": 3.0}, {"statistic": "min", "value": 2.0}, {"statistic": "max", "value": 4.0}]},
     "pipeline-steps": {"input": {"tables": {"readings": [{"label": "a", "value": 2}]}, "parameters": {"factor": 3}}},
@@ -1063,6 +1064,15 @@ EXAMPLES = {
     "settings-pages": {"input": {}},
     "dashboard-widgets": {"input": {}},
     "report-sections": {"input": {}},
+    "record-actions": {"input": {"record": _PLACE_RECORD}},
+    "block-actions": {
+        "input": {
+            "record": _PLACE_RECORD,
+            "block": {"id": "b1", "type": "rich_text", "order": 0, "payload": {"doc": {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Cells were counted twice"}]}]}}},
+        }
+    },
+    "slash-commands": {"input": {"record": _PLACE_RECORD, "query": "date"}},
+    "assistant-knowledge": {"input": {}},
 }
 
 

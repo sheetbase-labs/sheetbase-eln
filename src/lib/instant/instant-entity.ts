@@ -2,6 +2,9 @@ import { createCollection } from '@tanstack/db'
 import type { Collection, SyncConfig } from '@tanstack/db'
 import type { QueryClient } from '@tanstack/react-query'
 
+import { registerLiveKeys } from '#/lib/live-keys'
+import type { LiveKeys } from '#/lib/live-keys'
+
 // The one place the app touches TanStack DB's collection API. Screens read
 // rows through `useInstantRow` / `useInstantRows` and change them through
 // `useInstantSave`; nothing else imports @tanstack/db, so a change in the
@@ -26,6 +29,11 @@ export interface InstantEntityConfig<T extends object> {
   // A server version that only goes up, so a slow fetch that started before
   // a save can't put older values back on screen after the save lands.
   version: (row: T) => number
+
+  // Someone else's change: which live events touch these rows, and which
+  // queries to refetch for one. Their rows come back through the fetch and
+  // replace ours by version, so a save of ours in flight still shows.
+  live?: { entityTypes: readonly string[]; keys: LiveKeys }
 }
 
 export interface InstantStore<T extends object> {
@@ -55,6 +63,8 @@ export function defineInstantEntity<T extends object>(
 ): InstantEntity<T> {
   // One store per QueryClient: the app has one, and every test gets its own.
   const stores = new WeakMap<QueryClient, InstantStore<T>>()
+
+  if (config.live) registerLiveKeys(config.live.entityTypes, config.live.keys)
 
   return {
     config,

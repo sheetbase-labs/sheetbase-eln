@@ -5,6 +5,7 @@ import { dropSharedReads } from './data-client'
 import { notebookQueryKeys } from './notebook-data'
 import { partQueryKeys } from './experiment-parts'
 import { gateQueryKeys } from './experiment-gates'
+import { liveKeysFor } from './live-keys'
 
 const homeQueriesByEntity = new Map<string, string[]>(
   Object.entries({
@@ -281,6 +282,10 @@ export function createLiveEventCoordinator(
     dropSharedReads()
     const qc = deps.queryClient
 
+    // Keys a screen registered for this kind of change (src/lib/live-keys.ts).
+    for (const queryKey of liveKeysFor(event))
+      void qc.invalidateQueries({ queryKey })
+
     if (
       [
         'create',
@@ -352,17 +357,6 @@ export function createLiveEventCoordinator(
       case 'record': {
         void qc.invalidateQueries({
           queryKey: keys.record(event.entityUuid),
-        })
-        // Sample pages and the samples list (only refetched while open). The
-        // tab counts are left to their own refresh: counting is slow at scale.
-        void qc.invalidateQueries({
-          queryKey: ['ui-port', 'sample', event.entityUuid],
-        })
-        void qc.invalidateQueries({
-          queryKey: ['ui-port', 'sample-events', event.entityUuid],
-        })
-        void qc.invalidateQueries({
-          queryKey: ['ui-port', 'samples', 'page', 'rows'],
         })
 
         if (event.projectId) {

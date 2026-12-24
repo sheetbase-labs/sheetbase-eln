@@ -12,6 +12,7 @@ import { prepareTestDatabase } from './helpers'
 
 const WS = '0d020000-0000-4000-8000-000000000001'
 const OWNER = 'bulk-events-owner'
+const PROJECT = '0d020000-0000-4000-8000-0000000000aa'
 const ROWS = Number(process.env.BULK_EVENT_ROWS ?? 3000)
 
 // The longest another write in the workspace may wait during a commit of ROWS rows.
@@ -154,6 +155,7 @@ beforeAll(async () => {
       ('${OWNER}','Owner','bulk-events-owner@test.invalid',true);
     insert into api.workspaces(id,slug,name) values ('${WS}','bulk-events','Bulk events');
     insert into api.workspace_memberships(workspace_id,user_id,role) values ('${WS}','${OWNER}','owner');
+    insert into api.projects(id,workspace_id,key,title,lead_user_id) values ('${PROJECT}','${WS}','BULK','Bulk events project','${OWNER}');
   `)
 }, 240_000)
 
@@ -238,6 +240,9 @@ describe('bulk Dataset commits and the change event log', () => {
     'a small import into another dataset',
     'adding a room',
     'booking a room',
+    'creating a sample',
+    'creating an experiment',
+    'editing a notebook',
   ])(
     'keeps %s from waiting out the whole commit',
     async (kind) => {
@@ -271,6 +276,51 @@ describe('bulk Dataset commits and the change event log', () => {
           await writer.query(
             `select api.create_calendar_resource($1,$2,$3,'room')`,
             [WS, `Hood ${writes}`, `H${writes}`],
+          )
+        } else if (
+          kind === 'creating a sample' ||
+          kind === 'creating an experiment'
+        ) {
+          await writer.query(`select api.create_model_record($1,$2,$3)`, [
+            PROJECT,
+            kind === 'creating a sample' ? 'sample' : 'experiment',
+            `Concurrent ${writes}`,
+          ])
+        } else if (kind === 'editing a notebook') {
+          const notebook = (
+            await writer.query(
+              `select id from api.create_model_record($1,'experiment',$2)`,
+              [PROJECT, `Notebook ${writes}`],
+            )
+          ).rows[0]
+
+          const block = (
+            await writer.query(
+              `select (api.insert_block($1,'rich_text',$2::jsonb))->'block' as block`,
+              [
+                notebook.id,
+                JSON.stringify({ doc: { type: 'doc', content: [] } }),
+              ],
+            )
+          ).rows[0]
+
+          await writer.query(
+            `select api.update_block_payload($1,$2::jsonb,$3)`,
+            [
+              block.block.id,
+              JSON.stringify({
+                doc: {
+                  type: 'doc',
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: `edit ${writes}` }],
+                    },
+                  ],
+                },
+              }),
+              block.block.version,
+            ],
           )
         } else if (kind === 'booking a room') {
           const room = (
@@ -380,5 +430,72 @@ describe('bulk Dataset commits and the change event log', () => {
     )
 
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('gives datasets created at the same moment different display ids', async () => {
+    const writers = await Promise.all(Array.from({ length: 6 }, () => actor()))
+
+    const fixtures = await Promise.all(
+      writers.map((writer) => createFixture(writer)),
+    )
+
+    const ids = (
+      await migrator.query(
+        `select display_id from api.datasets where id = any($1::uuid[])`,
+        [fixtures.map((fixture) => fixture.datasetId)],
+      )
+    ).rows.map((row) => String(row.display_id))
+
+    expect(new Set(ids).size).toBe(fixtures.length)
+  })
+
+  it('leaves no duplicate or gap when some bookings made at the same moment fail', async () => {
+    const writers = await Promise.all(Array.from({ length: 8 }, () => actor()))
+
+    const room = (
+      await writers[0].query(
+        `select id from api.create_calendar_resource($1,'Failing room','FR1','room')`,
+        [WS],
+      )
+    ).rows[0]
+
+    const results = await Promise.allSettled(
+      writers.map((writer, index) =>
+        writer.query(
+          // Every other booking ends before it starts, so it is refused.
+          `select display_id from api.create_booking($1,$2,$3,now() + make_interval(days => $4),now() + make_interval(days => $4, hours => $5))`,
+          [
+            WS,
+            room.id,
+            `Failing ${index}`,
+            30 + index,
+            index % 2 === 0 ? 1 : -1,
+          ],
+        ),
+      ),
+    )
+
+    const ok = results.filter((result) => result.status === 'fulfilled')
+    expect(ok).toHaveLength(4)
+    expect(
+      results.filter((result) => result.status === 'rejected'),
+    ).toHaveLength(4)
+
+    const ids = ok.map((result) => String(result.value.rows[0].display_id))
+    expect(new Set(ids).size).toBe(4)
+
+    const next = await writers[0].query(
+      `select display_id from api.create_booking($1,$2,'After failures',now() + interval '90 days',now() + interval '90 days 1 hour')`,
+      [WS, room.id],
+    )
+
+    const numbers = [...ids, String(next.rows[0].display_id)].map((id) =>
+      Number(id.replace(/\D/g, '')),
+    )
+
+    expect(new Set(numbers).size).toBe(5)
+    expect(Math.max(...numbers)).toBeGreaterThan(
+      Math.max(...numbers.slice(0, 4)),
+    )
   })
 })

@@ -514,6 +514,12 @@ Before the change a 3,000-row commit made another write wait 6.2 s.
 `tests/db/bulk-change-events.test.ts` keeps this as a test (`BULK_EVENT_ROWS`,
 `BULK_EVENT_MAX_WAIT_MS`).
 
+Giving a booking, dataset, instrument or pipeline its next display id used to lock the
+workspace row, which every transaction that inserts a row in the workspace holds a shared
+lock on until it ends, so booking a room waited out a running import (4.3 s at 3,000
+rows). The numbers are now handed out under a transaction advisory lock per kind and
+workspace, which nothing else takes.
+
 Other writes that emit one event per row through triggers (for example a single
 statement inserting thousands of rows through the API) still hold the lock for
 their whole statement: 2,000 folder inserts in one statement took 3.7 s.

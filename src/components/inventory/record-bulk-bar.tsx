@@ -1,5 +1,5 @@
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { PrintLabelsDialog } from '#/components/samples/sample-label-sheet'
@@ -34,7 +34,17 @@ import {
   fetchBulkLabelRecords,
   fetchBulkTargets,
 } from '#/lib/bulk-records'
-import type { BulkOutcome } from '#/lib/bulk-records'
+import type { BulkOutcome, BulkTarget } from '#/lib/bulk-records'
+import {
+  BACKGROUND_THRESHOLD,
+  backgroundTaskKeys,
+  startBackgroundTask,
+  subjectWord,
+} from '#/lib/background-tasks/client'
+import type { StartTaskInput } from '#/lib/background-tasks/client'
+import { holdRecords } from '#/lib/background-tasks/hold'
+import { formatCount } from '#/lib/format-numbers'
+import type { JsonValue } from '#/lib/workspace-admin'
 import type { DataClient } from '#/lib/data-client'
 import {
   fetchModelFields,
@@ -77,10 +87,65 @@ export function RecordBulkBar({
 }) {
   const [dialog, setDialog] = useState<DialogName | null>(null)
   const [restoring, setRestoring] = useState(false)
+  const queryClient = useQueryClient()
 
   if (selection.count === 0) return null
 
+  // A big selection is handed to the background worker, so the person isn't
+  // held up (or lost if they close the tab) while hundreds of saves run.
+  const inBackground = selection.count > BACKGROUND_THRESHOLD
+
+  const queue = async (
+    action: StartTaskInput['kind'],
+    targets: readonly BulkTarget[],
+    params: Record<string, JsonValue> = {},
+  ): Promise<BulkOutcome> => {
+    const kinds = new Set(targets.map((target) => target.kind))
+    const subject = kinds.size === 1 ? [...kinds][0] : 'record'
+
+    const started = await startBackgroundTask(client, {
+      kind: action,
+      items: targets.map((target) => ({
+        id: target.id,
+        version: target.metadataVersion,
+      })),
+      params,
+      subject,
+    })
+
+    // Archived and restored records leave this list now; the worker catches up.
+    if (action === 'archive' || action === 'restore') {
+      holdRecords(
+        started.id,
+        targets.map((target) => target.id),
+      )
+    }
+
+    void queryClient.invalidateQueries({ queryKey: backgroundTaskKeys.all })
+
+    return {
+      doneIds: [],
+      done: [],
+      failed: [],
+      queued: { taskId: started.id, count: targets.length, subject },
+    }
+  }
+
   const report = (action: ActionName, outcome: BulkOutcome) => {
+    if (outcome.queued) {
+      toast(
+        t('backgroundTasks.toast.started', {
+          count: formatCount(outcome.queued.count),
+          subject: subjectWord(outcome.queued.subject, outcome.queued.count),
+        }),
+        { description: t('backgroundTasks.toast.startedBody') },
+      )
+      selection.clear()
+      setDialog(null)
+
+      return
+    }
+
     if (outcome.failed.length === 0) {
       const message = t(`library.bulk.done.${action}`, {
         count: outcome.done.length,
@@ -152,12 +217,13 @@ export function RecordBulkBar({
               setRestoring(true)
               void (async () => {
                 try {
+                  const targets = await fetchBulkTargets(client, selection.ids)
+
                   report(
                     'restore',
-                    await bulkRestore(
-                      client,
-                      await fetchBulkTargets(client, selection.ids),
-                    ),
+                    inBackground
+                      ? await queue('restore', targets)
+                      : await bulkRestore(client, targets),
                   )
                 } catch (error) {
                   toast.error(
@@ -214,9 +280,13 @@ export function RecordBulkBar({
           open={dialog === 'archive'}
           onOpenChange={close}
           count={selection.count}
-          run={async () =>
-            bulkArchive(client, await fetchBulkTargets(client, selection.ids))
-          }
+          run={async () => {
+            const targets = await fetchBulkTargets(client, selection.ids)
+
+            return inBackground
+              ? queue('archive', targets)
+              : bulkArchive(client, targets)
+          }}
           onDone={(outcome) => report('archive', outcome)}
         />
         <MoveDialog
@@ -228,6 +298,12 @@ export function RecordBulkBar({
           run={async (destination) => {
             const targets = await fetchBulkTargets(client, selection.ids)
 
+            if (inBackground) {
+              return move === 'location'
+                ? queue('move_location', targets, { location: destination })
+                : queue('move_project', targets, { project_id: destination })
+            }
+
             return move === 'location'
               ? bulkMoveToLocation(client, targets, destination)
               : bulkMoveToProject(client, targets, destination)
@@ -238,13 +314,13 @@ export function RecordBulkBar({
           open={dialog === 'assign'}
           onOpenChange={close}
           count={selection.count}
-          run={async (userId) =>
-            bulkAssign(
-              client,
-              await fetchBulkTargets(client, selection.ids),
-              userId,
-            )
-          }
+          run={async (userId) => {
+            const targets = await fetchBulkTargets(client, selection.ids)
+
+            return inBackground
+              ? queue('assign', targets, { assignee_user_id: userId })
+              : bulkAssign(client, targets, userId)
+          }}
           onDone={(outcome) => report('assign', outcome)}
         />
         {kind ? (
@@ -254,14 +330,17 @@ export function RecordBulkBar({
             kind={kind}
             count={selection.count}
             client={client}
-            run={async (fieldName, value) =>
-              bulkSetField(
-                client,
-                await fetchBulkTargets(client, selection.ids),
-                fieldName,
-                value,
-              )
-            }
+            run={async (fieldName, value) => {
+              const targets = await fetchBulkTargets(client, selection.ids)
+
+              return inBackground
+                ? queue('set_field', targets, {
+                    field: fieldName,
+                    // SAFETY: the cell value comes from a JSON-typed field editor.
+                    value: value as JsonValue,
+                  })
+                : bulkSetField(client, targets, fieldName, value)
+            }}
             onDone={(outcome) => report('field', outcome)}
           />
         ) : null}

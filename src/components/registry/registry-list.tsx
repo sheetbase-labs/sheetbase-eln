@@ -1,3 +1,4 @@
+import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { toJsonObject } from '#/lib/json'
 import { MoveInImportMenu } from '#/components/move-in/move-in-entry'
 import { usePageCreate } from '#/components/shell/page-create'
@@ -570,13 +571,15 @@ export function RegistryList({
 
   const showStatus = filtersByStatus(filter.tree)
 
-  const visible = useMemo(
+  const statusRows = useMemo(
     () =>
       showStatus
         ? filtered
         : filtered.filter((e) => entryStatus(e) === 'active'),
     [filtered, showStatus],
   )
+
+  const visible = useWithoutHeld(statusRows, (e) => e.id)
 
   const { setUp, setUpCompounds } = useRegistryStarters()
 

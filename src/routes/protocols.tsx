@@ -1,3 +1,4 @@
+import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { filterSearch } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
 import { useCallback, useMemo, useState } from 'react'
@@ -262,7 +263,8 @@ function ProtocolsList() {
   const q = (search.q ?? '').trim().toLowerCase()
 
   const tabRows = visibleProtocols(rows, tabInput, tab, currentUserId, q)
-  const { filter, rows: visible } = useRowFilter(tabRows, rows, PROTOCOL_FILTER)
+  const unheld = useWithoutHeld(tabRows, (r) => r.id)
+  const { filter, rows: visible } = useRowFilter(unheld, rows, PROTOCOL_FILTER)
 
   const sel =
     visible.find((r) => r.id === selectedId) ??

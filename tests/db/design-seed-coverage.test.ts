@@ -23,6 +23,15 @@ it('rejects unrelated identities, title citations and unmatched screen identifie
   const { migrator, asRole } = await prepareTestDatabase()
   const env = { ...process.env, DATABASE_URL: migratorUrl() }
   await execute('pnpm', ['db:seed:design'], { env })
+
+  // The fixture sessions once expired on a fixed date, which broke every seed on
+  // that day. They must stay valid well past today.
+  const sessions = await migrator.query<{ soonest: boolean }>(
+    `select coalesce(min("expiresAt") < now() + interval '60 days', false) as soonest from internal.session`,
+  )
+
+  expect(sessions.rows).toEqual([{ soonest: false }])
+
   const actor = await asRole('authenticator')
   const previousUrl = process.env.DATABASE_URL
   try {

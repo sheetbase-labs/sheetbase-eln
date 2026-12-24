@@ -14,6 +14,8 @@ import {
 import { undoToast } from '#/lib/undo-toast'
 import { archiveDataset, restoreDataset } from '#/lib/dataset-product'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { datasetListQueryKeys } from './datasets-data'
+import type { DatasetListRow } from './datasets-data'
 
 export function DatasetArchive({
   datasetId,
@@ -54,9 +56,32 @@ export function DatasetArchive({
         ? restoreDataset(client, { datasetId, expectedRevision })
         : archiveDataset(client, { datasetId, expectedRevision })
     },
-    onSuccess: (result) => {
-      setOpen(false)
+    // The dataset moves in the list and on its page at once; if the server
+    // refuses, it goes back and the dialog opens again with the reason.
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: datasetListQueryKeys.page })
 
+      const before = queryClient.getQueryData<DatasetListRow[]>(
+        datasetListQueryKeys.page,
+      )
+
+      queryClient.setQueryData<DatasetListRow[]>(
+        datasetListQueryKeys.page,
+        before?.map((row) =>
+          row.uuid === datasetId ? { ...row, archived: !archived } : row,
+        ),
+      )
+
+      setOpen(false)
+      onDone?.(!archived)
+
+      return { before }
+    },
+    onError: (_error, _input, context) => {
+      queryClient.setQueryData(datasetListQueryKeys.page, context?.before)
+      setOpen(true)
+    },
+    onSuccess: (result) => {
       const refresh = () =>
         void queryClient.invalidateQueries({ queryKey: ['ui-port'] })
 
@@ -80,7 +105,6 @@ export function DatasetArchive({
           onDone?.(archived)
         },
       )
-      onDone?.(!archived)
     },
   })
 

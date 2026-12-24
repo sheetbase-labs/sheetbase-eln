@@ -142,3 +142,20 @@ class TestRecordAddress:
         doc = client.records.get_linked_data(self.RECORD)
         assert doc["title"] == "Liver lysate"
         assert route.calls.last.request.headers["accept"] == "application/ld+json"
+
+def test_plugins_trust_and_catalogue_read_the_signature_answers():
+    from sheetbase.resources.plugins import PluginsResource
+
+    paths = []
+
+    class Fake:
+        def get(self, path, **_):
+            paths.append(path)
+            if path.endswith("/trust"):
+                return {"signers": [], "installed": [], "catalogue": []}
+            return {"plugins": [{"entry": "plugins/chemistry"}]}
+
+    res = PluginsResource(Fake())  # type: ignore[arg-type]
+    assert res.trust()["signers"] == []
+    assert res.catalogue() == [{"entry": "plugins/chemistry"}]
+    assert paths == ["/api/plugins/trust", "/api/plugins/catalogue"]

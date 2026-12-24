@@ -25,4 +25,20 @@ export class PluginsResource {
     )) as { output: Record<string, unknown> }
     return result.output
   }
+
+  /** Who signed the plugins: trusted signers, installed signatures and the catalogue. Read only. */
+  async trust(): Promise<Record<string, unknown>> {
+    return (await this.transport.get('/api/plugins/trust')) as Record<
+      string,
+      unknown
+    >
+  }
+
+  /** The plugins the lab can add, with what each adds, its permissions and its signer. */
+  async catalogue(): Promise<Record<string, unknown>[]> {
+    const result = (await this.transport.get('/api/plugins/catalogue')) as {
+      plugins: Record<string, unknown>[]
+    }
+    return result.plugins
+  }
 }

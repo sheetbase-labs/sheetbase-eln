@@ -124,6 +124,20 @@ describe('values', () => {
     expect(dateOrder(['12/25/2020'])).toBe('month-first')
     expect(dateOrder(['03/04/2019'])).toBe('ambiguous')
     expect(dateOrder(['25/12/2020', '12/25/2020'])).toBe('mixed')
+  })
+
+  it('asks about every separator when the year comes last and nothing settles the order', () => {
+    for (const sep of ['/', '.', '-']) {
+      expect(dateOrder([`03${sep}04${sep}2024`])).toBe('ambiguous')
+      expect(dateOrder([`03${sep}04${sep}24`])).toBe('ambiguous')
+      expect(dateOrder([`03${sep}04${sep}24`, `25${sep}12${sep}24`])).toBe(
+        'day-first',
+      )
+      expect(dateOrder([`12${sep}25${sep}2024`])).toBe('month-first')
+    }
+
+    // Year first reads the same either way round, so nothing is asked.
+    expect(dateOrder(['2024-03-04', '2024-04-03'])).toBe('day-first')
     expect(readDate('03/04/2019', 'day-first')).toBe('2019-04-03')
     expect(readDate('2019-04-03', 'month-first')).toBe('2019-04-03')
     expect(readDate('31/02/2019', 'day-first')).toBeNull()

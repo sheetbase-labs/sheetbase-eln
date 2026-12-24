@@ -141,7 +141,10 @@ bypass it.
 - An operation declares `access`: `read` or `write`. A write never runs on its
   own (see below).
 - An analysis kind declares `result.columns` and an optional `result.chart`
-  (`line`, `scatter` or `bar`, with a numeric `y`).
+  (`line`, `scatter`, `bar`, `box`, `histogram` or `heatmap`, with a numeric `y`).
+  `box` and `histogram` read only `y` (`x` is optional; a `group` column gives one box
+  or histogram per group); `heatmap` bins `x` and `y` and colours each cell by its count.
+  These draw through the app's own charts, in light and dark and on a phone.
 - `permissions` lists scopes (for example `projects:read`). A plugin without a
   network cannot use them yet; a manifest still carries at least one, so an empty
   list becomes `projects:read`.

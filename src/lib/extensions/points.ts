@@ -99,7 +99,20 @@ export interface ExtensionOperationSetting {
 
 export const MAX_OPERATION_SETTINGS = 8
 
-export const EXTENSION_CHART_TYPES = ['line', 'scatter', 'bar'] as const
+export const EXTENSION_CHART_TYPES = [
+  'line',
+  'scatter',
+  'bar',
+  'box',
+  'histogram',
+  'heatmap',
+] as const
+
+/** Chart types that read one number column and need no X column. */
+export const EXTENSION_CHART_TYPES_WITHOUT_X: readonly ExtensionChartType[] = [
+  'box',
+  'histogram',
+]
 
 export type ExtensionChartType = (typeof EXTENSION_CHART_TYPES)[number]
 
@@ -125,7 +138,7 @@ export interface ExtensionAnalysisKindDeclaration {
     columns: ExtensionAnalysisColumn[]
     chart?: {
       type: ExtensionChartType
-      x: string
+      x?: string
       y: string
       group?: string
     }
@@ -603,7 +616,10 @@ export function parseAnalysisKinds(
       const parsed = z
         .object({
           type: z.enum(EXTENSION_CHART_TYPES),
-          x: z.string().refine((column) => columnNames.has(column)),
+          x: z
+            .string()
+            .refine((column) => columnNames.has(column))
+            .optional(),
           y: z.string().refine((column) => numeric.has(column)),
           group: z
             .string()
@@ -612,16 +628,23 @@ export function parseAnalysisKinds(
         })
         .safeParse(result.data.chart)
 
-      if (!parsed.success) {
+      const xMissing =
+        parsed.success &&
+        parsed.data.x === undefined &&
+        !EXTENSION_CHART_TYPES_WITHOUT_X.includes(parsed.data.type)
+
+      if (!parsed.success || xMissing) {
         errors.push(
-          `${name} chart needs a type (line, scatter or bar), an x column, a numeric y column and an optional group column, all from the result columns`,
+          `${name} chart needs a type (line, scatter, bar, box, histogram or heatmap), an x column (box and histogram can leave it out), a numeric y column and an optional group column, all from the result columns`,
         )
 
         return null
       }
 
       const c = parsed.data
-      chart = { type: c.type, x: c.x, y: c.y }
+      chart = { type: c.type, y: c.y }
+
+      if (c.x !== undefined) chart.x = c.x
 
       if (c.group !== undefined) chart.group = c.group
     }

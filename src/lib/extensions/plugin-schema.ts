@@ -185,7 +185,7 @@ const ENTRIES: Record<ExtensionRunnerPoint, Schema> = {
         },
         chart: {
           type: 'object',
-          required: ['type', 'x', 'y'],
+          required: ['type', 'y'],
           properties: {
             type: { enum: [...EXTENSION_CHART_TYPES] },
             x: { type: 'string' },

@@ -36,7 +36,8 @@ SEMVER_PATTERN = re.compile(
 )
 SCOPE_PATTERN = re.compile(r"^[a-z][a-z_]*:[a-z][a-z_]*$")
 FIELD_TYPES = ("text", "number", "integer", "boolean", "date", "json")
-CHART_TYPES = ("line", "scatter", "bar")
+CHART_TYPES = ("line", "scatter", "bar", "box", "histogram", "heatmap")
+CHART_TYPES_WITHOUT_X = ("box", "histogram")
 UI_POINTS = ("pages", "settings-pages", "dashboard-widgets", "report-sections")
 PROVIDES = (
     "operations", "analysis-kinds", "blocks", "panels", "table-cells", "columns",
@@ -544,12 +545,12 @@ def _analysis_kinds(value, files, errors):
             if (
                 not _is_object(chart)
                 or chart.get("type") not in CHART_TYPES
-                or chart.get("x") not in column_names
+                or (chart.get("x") not in column_names and not (chart.get("x") is None and chart.get("type") in CHART_TYPES_WITHOUT_X))
                 or chart.get("y") not in numeric
                 or ("group" in chart and chart["group"] not in column_names)
             ):
                 errors.append(
-                    f"{name} chart needs a type (line, scatter or bar), an x column, a numeric y column "
+                    f"{name} chart needs a type (line, scatter, bar, box, histogram or heatmap), an x column (box and histogram can leave it out), a numeric y column "
                     "and an optional group column, all from the result columns"
                 )
                 return

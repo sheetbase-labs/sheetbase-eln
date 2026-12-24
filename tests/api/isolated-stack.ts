@@ -174,36 +174,56 @@ export async function startApiTestStack() {
     }
     process.env.SHEETBASE_ENV = 'test'
     process.env.SHEETBASE_DEV_AUTH_FREE = 'false'
-    const port = await freePort()
-    const adminPort = await freePort()
-    process.env.POSTGREST_URL = `http://127.0.0.1:${port}`
-    process.env.POSTGREST_ADMIN_URL = `http://127.0.0.1:${adminPort}`
-    let failure: Error | undefined
-    postgrest = spawn('postgrest', [], {
-      env: {
-        ...process.env,
-        PGRST_DB_URI: actorUrl.toString(),
-        PGRST_DB_SCHEMAS: 'api',
-        PGRST_DB_ANON_ROLE: 'anon',
-        PGRST_SERVER_HOST: '127.0.0.1',
-        PGRST_SERVER_PORT: String(port),
-        PGRST_ADMIN_SERVER_PORT: String(adminPort),
-      },
-      stdio: 'ignore',
-    })
-    postgrest.on('error', (error) => {
-      failure = error
-    })
-    for (let attempt = 0; attempt < 100; attempt++) {
-      if (failure) throw failure
-      if (postgrest.exitCode !== null)
+    // A port that was free a moment ago can be taken by another test file's
+    // PostgREST before this one binds it (files start in parallel). PostgREST
+    // then exits at once, so start again on fresh ports instead of failing.
+    for (let start = 1; ; start++) {
+      const port = await freePort()
+      const adminPort = await freePort()
+      process.env.POSTGREST_URL = `http://127.0.0.1:${port}`
+      process.env.POSTGREST_ADMIN_URL = `http://127.0.0.1:${adminPort}`
+      let failure: Error | undefined
+      postgrest = spawn('postgrest', [], {
+        env: {
+          ...process.env,
+          PGRST_DB_URI: actorUrl.toString(),
+          PGRST_DB_SCHEMAS: 'api',
+          PGRST_DB_ANON_ROLE: 'anon',
+          PGRST_SERVER_HOST: '127.0.0.1',
+          PGRST_SERVER_PORT: String(port),
+          PGRST_ADMIN_SERVER_PORT: String(adminPort),
+        },
+        stdio: 'ignore',
+      })
+      postgrest.on('error', (error) => {
+        failure = error
+      })
+
+      let exited = false
+
+      for (let attempt = 0; attempt < 100; attempt++) {
+        if (failure) throw failure
+
+        if (postgrest.exitCode !== null) {
+          exited = true
+          break
+        }
+
+        const ready = await fetch(`${process.env.POSTGREST_ADMIN_URL}/ready`)
+          .then((response) => response.ok)
+          .catch(() => false)
+
+        if (ready) return stop
+
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+
+      if (!exited) break
+
+      if (start >= 4)
         throw new Error(`PostgREST exited with ${postgrest.exitCode}`)
-      const ready = await fetch(`${process.env.POSTGREST_ADMIN_URL}/ready`)
-        .then((response) => response.ok)
-        .catch(() => false)
-      if (ready) return stop
-      await new Promise((resolve) => setTimeout(resolve, 100))
     }
+
     throw new Error('Isolated PostgREST did not become ready')
   } catch (error) {
     await stop()

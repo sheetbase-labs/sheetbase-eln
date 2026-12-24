@@ -287,7 +287,12 @@ function TaskAction({
         variant="quiet"
         size="sm"
         nativeButton={false}
-        render={<a href={`/api/background-tasks/${task.id}/file`} />}
+        render={
+          <a
+            href={`/api/background-tasks/${task.id}/file`}
+            aria-label={t('backgroundTasks.actions.download')}
+          />
+        }
       >
         {t('backgroundTasks.actions.download')}
       </Button>

@@ -750,6 +750,37 @@ describe('PLAT-03 proxy rate limiting', () => {
     expect(body.error.category).toBe('rate_limited')
   })
 
+  it('counts a browser session and an API token against their own caps', async () => {
+    const deps = makeDeps({
+      resolveExternalToken: async () => ({ workspaceId: 'workspace-1' }),
+      rateLimiter: createRateLimiter({ maxRequests: 1, windowSeconds: 60 }),
+      sessionRateLimiter: createRateLimiter({
+        maxRequests: 3,
+        windowSeconds: 60,
+      }),
+    })
+
+    for (let i = 0; i < 3; i += 1) {
+      const ok = await handleProxyRequest(req('projects'), 'projects', deps)
+      expect(ok.status).toBe(200)
+    }
+
+    expect(
+      (await handleProxyRequest(req('projects'), 'projects', deps)).status,
+    ).toBe(429)
+
+    const token = () =>
+      handleProxyRequest(
+        req('projects', { headers: { authorization: 'Bearer external-jwt' } }),
+        'projects',
+        deps,
+      )
+
+    const first = await token()
+    expect(first.status).not.toBe(429)
+    expect((await token()).status).toBe(429)
+  })
+
   it('keys sessions independently and counts the rejection in metrics', async () => {
     const deps = limitedDeps(1)
     const first = await handleProxyRequest(req('projects'), 'projects', deps)

@@ -66,3 +66,27 @@ export function defaultRateLimitOptions(envSource: {
     windowSeconds: envSource.SHEETBASE_RATE_LIMIT_WINDOW_SECONDS ?? 60,
   }
 }
+
+// A person in the browser makes far more calls than a script with a token: one
+// page open is 20 to 70 reads (a dataset page is about 68), and every pane
+// loads its own page. 3,000 a minute is about 40 dataset pages a minute, more
+// than anyone clicks, and still stops a loop that hammers the API.
+export const SESSION_RATE_LIMIT_DEFAULT = 3_000
+
+export function sessionRateLimitOptions(envSource: {
+  SHEETBASE_RATE_LIMIT_MAX?: number
+  SHEETBASE_RATE_LIMIT_SESSION_MAX?: number
+  SHEETBASE_RATE_LIMIT_WINDOW_SECONDS?: number
+}): RateLimitOptions {
+  // An installer who raised the general cap (the journeys run at 100,000)
+  // never meant sessions to stay lower than that.
+  const floor = Math.max(
+    SESSION_RATE_LIMIT_DEFAULT,
+    envSource.SHEETBASE_RATE_LIMIT_MAX ?? 0,
+  )
+
+  return {
+    maxRequests: envSource.SHEETBASE_RATE_LIMIT_SESSION_MAX ?? floor,
+    windowSeconds: envSource.SHEETBASE_RATE_LIMIT_WINDOW_SECONDS ?? 60,
+  }
+}

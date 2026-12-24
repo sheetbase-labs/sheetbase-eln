@@ -125,6 +125,7 @@ describe('ChartConfigurator error-bar interval', () => {
       />,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: /Lines and bands/ }))
     fireEvent.change(screen.getByLabelText('Error bar interval'), {
       target: { value: 'field' },
     })
@@ -145,38 +146,29 @@ describe('ChartConfigurator error-bar interval', () => {
       />,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: /Lines and bands/ }))
     expect(screen.queryByRole('option', { name: 'Explicit field' })).toBeNull()
   })
 })
 
 describe('ChartConfigurator chart-type switching', () => {
-  it.each(['wrap', 'rail'] as const)(
-    'labels the %s type group without labeling a radio as the group',
-    (layout) => {
-      const datasetSource = errorSource(false)
-      render(
-        <ChartConfigurator
-          source={datasetSource}
-          spec={specFor(datasetSource)}
-          onSpecChange={() => {}}
-          layout={layout}
-        />,
-      )
+  it('labels the chart type picker with its visible label', () => {
+    const datasetSource = errorSource(false)
+    render(
+      <ChartConfigurator
+        source={datasetSource}
+        spec={specFor(datasetSource)}
+        onSpecChange={() => {}}
+      />,
+    )
 
-      const group = screen.getByRole('radiogroup', { name: 'Chart type' })
-      expect(screen.getByLabelText('Chart type')).toBe(group)
-      const labelId = group.getAttribute('aria-labelledby')
-
-      if (!labelId)
-        throw new Error('Chart type group must reference its visible label')
-      expect(document.getElementById(labelId)?.textContent).toBe('Chart type')
-      expect(
-        screen
-          .getByRole('radio', { name: 'heatmap' })
-          .getAttribute('aria-labelledby'),
-      ).toBeNull()
-    },
-  )
+    const picker = screen.getByLabelText('Chart type')
+    expect(picker.tagName).toBe('SELECT')
+    expect(
+      screen.getByRole('option', { name: 'Heatmap' }).closest('optgroup')
+        ?.label,
+    ).toBe('Grid')
+  })
 
   it('restores an X dimension when a heatmap follows a box plot', () => {
     const onSpecChange = vi.fn<(next: ChartSpec) => void>()
@@ -196,7 +188,9 @@ describe('ChartConfigurator chart-type switching', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('radio', { name: 'heatmap' }))
+    fireEvent.change(screen.getByLabelText('Chart type'), {
+      target: { value: 'heatmap' },
+    })
 
     const next = onSpecChange.mock.calls[0][0]
     expect(next.type).toBe('heatmap')
@@ -216,7 +210,9 @@ describe('ChartConfigurator chart-type switching', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('radio', { name: 'heatmap' }))
+    fireEvent.change(screen.getByLabelText('Chart type'), {
+      target: { value: 'heatmap' },
+    })
 
     const next = onSpecChange.mock.calls[0][0]
     expect(next.fields.x).toEqual({ fieldId: X_ID })

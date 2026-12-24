@@ -1,5 +1,4 @@
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
-import type { ReactNode } from 'react'
 
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
@@ -9,19 +8,18 @@ import { Select } from '#/components/ui/select'
 import {
   CARTESIAN_CHART_TYPES,
   CHART_TYPES,
-  CHART_TYPE_LABELS,
   HEATMAP_AGGREGATES,
   MAX_ANNOTATIONS,
   chartStringParameter,
 } from '#/lib/chart-spec'
 import {
-  ROLE_SPEC_KEY,
   columnsForRole,
   isCategoryColumn,
   isMeasuredColumn,
+  roleAvailableForType,
 } from '#/lib/chart-encodings'
-import type { ChartRole } from '#/lib/chart-encodings'
-import { ChartEncodingEditor } from '#/components/viz/chart-encodings'
+import { InspectorSection } from '#/components/ui/layout'
+import { ChartConfigGroup } from './chart-config-group'
 import type { ChartAnnotation, ChartSpec } from '#/lib/chart-spec'
 import type { CanonicalDatasetSource } from '#/lib/chart-data'
 import { AuthoringProposal } from './authoring-proposal'
@@ -33,164 +31,255 @@ export interface ChartConfiguratorProps {
   spec: ChartSpec
   onSpecChange: (spec: ChartSpec) => void
   idPrefix?: string
-
-  layout?: 'wrap' | 'rail'
 }
 
+const CHART_TYPE_GROUPS: readonly {
+  key: 'lines' | 'bars' | 'spread' | 'grid'
+  types: readonly ChartSpec['type'][]
+}[] = [
+  {
+    key: 'lines',
+    types: ['line', 'scatter', 'scatter_line', 'connected_scatter'],
+  },
+  { key: 'bars', types: ['bar', 'grouped_bar', 'stacked_bar', 'summary'] },
+  { key: 'spread', types: ['histogram', 'box', 'violin', 'strip'] },
+  { key: 'grid', types: ['heatmap'] },
+]
+
+const SIZE_CHART_TYPES: readonly ChartSpec['type'][] = [
+  'scatter',
+  'scatter_line',
+  'connected_scatter',
+]
+
+function sentence(label: string): string {
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+function chartTypeLabel(type: ChartSpec['type']): string {
+  return sentence(t(`data.chartTypes.${type}`))
+}
+
+/**
+ * The chart builder's left panel: the chart type, one place to choose each
+ * column, and folded groups for the extras that fit the chosen type.
+ */
 export function ChartConfigurator({
   source,
   spec,
   onSpecChange,
   idPrefix = 'chart',
-  layout = 'wrap',
 }: ChartConfiguratorProps) {
-  function assignRole(role: ChartRole, fieldId: string | null) {
-    onSpecChange(
-      changeAuthoringField(
-        spec,
-        source.columns,
-        ROLE_SPEC_KEY[role],
-        fieldId ?? '',
-      ),
-    )
-  }
+  const cartesian = CARTESIAN_CHART_TYPES.includes(spec.type)
+
+  const hasStatistics = spec.transformations.some(
+    (transformation) =>
+      transformation.kind === 'aggregate' ||
+      transformation.kind === 'normalise',
+  )
+
+  const hasOverlays = Boolean(
+    spec.overlays.fit ||
+    spec.overlays.errorBars ||
+    spec.overlays.references?.length,
+  )
+
+  const annotationCount = (spec.display.annotations ?? []).length
 
   return (
     <div
-      className={
-        layout === 'rail'
-          ? 'space-y-2.5 p-2'
-          : 'shrink-0 space-y-2.5 border-b pb-3'
-      }
+      className="flex flex-col gap-4 p-3"
       aria-labelledby={`${idPrefix}-controls-title`}
     >
       <SectionHeading id={`${idPrefix}-controls-title`} className="sr-only">
         {t('data.chartConfigurator.chartConfiguration')}
       </SectionHeading>
-      <AuthoringProposal source={source} onSpecChange={onSpecChange} />
-      <AuthoringBindings
-        source={source}
-        spec={spec}
-        onSpecChange={onSpecChange}
-        idPrefix={idPrefix}
-        layout={layout}
-      />
-      <AuthoringStatistics
-        source={source}
-        spec={spec}
-        onSpecChange={onSpecChange}
-        idPrefix={idPrefix}
-      />
-      <AuthoringOverlays
-        source={source}
-        spec={spec}
-        onSpecChange={onSpecChange}
-        idPrefix={idPrefix}
-      />
-      <AuthoringTypeParams
-        source={source}
-        spec={spec}
-        onSpecChange={onSpecChange}
-        idPrefix={idPrefix}
-      />
-      <div className="flex flex-wrap items-end gap-3 pt-2.5">
-        <Field
-          label={t('data.chartConfigurator.facetOptional')}
-          className="min-w-40 flex-1"
-        >
-          <SearchableSelect
-            noun="column"
-            id={`${idPrefix}-facet`}
-            aria-label={t('data.chartConfigurator.ariaFacetColumn')}
-            value={spec.fields.facet?.fieldId ?? ''}
-            onValueChange={(value) =>
-              onSpecChange(
-                changeAuthoringField(spec, source.columns, 'facet', value),
-              )
-            }
-            className="h-8 bg-surface"
-          >
-            <option value="">{t('data.chartConfigurator.noFacets')}</option>
-            {columnsForRole('facet', source.columns, spec.type).map(
-              (column) => (
-                <option key={column.id} value={column.id}>
-                  {column.label}
-                </option>
-              ),
-            )}
-          </SearchableSelect>
-        </Field>
-      </div>
-      <div className="pt-2.5">
-        <ChartEncodingEditor
-          idPrefix={`${idPrefix}-enc`}
-          columns={source.columns}
+      <InspectorSection title={t('data.chartConfigurator.chart')}>
+        <div className="flex flex-col gap-2">
+          <ChartTypeSelect
+            spec={spec}
+            source={source}
+            onSpecChange={onSpecChange}
+            idPrefix={idPrefix}
+          />
+          <AuthoringProposal source={source} onSpecChange={onSpecChange} />
+        </div>
+      </InspectorSection>
+      <InspectorSection title={t('data.chartConfigurator.data')}>
+        <AuthoringBindings
+          source={source}
           spec={spec}
-          onAssign={assignRole}
+          onSpecChange={onSpecChange}
+          idPrefix={idPrefix}
         />
+        <AuthoringTypeParams
+          source={source}
+          spec={spec}
+          onSpecChange={onSpecChange}
+          idPrefix={idPrefix}
+        />
+      </InspectorSection>
+      <div className="flex flex-col">
+        {cartesian || hasStatistics ? (
+          <ChartConfigGroup
+            title={t('data.chartConfigurator.summarise')}
+            summary={statisticsSummary(spec)}
+            defaultOpen={hasStatistics}
+          >
+            <AuthoringStatistics
+              source={source}
+              spec={spec}
+              onSpecChange={onSpecChange}
+              idPrefix={idPrefix}
+            />
+          </ChartConfigGroup>
+        ) : null}
+        {cartesian || hasOverlays ? (
+          <ChartConfigGroup
+            title={t('data.chartConfigurator.linesAndBands')}
+            summary={overlaySummary(spec)}
+            defaultOpen={hasOverlays}
+          >
+            <AuthoringOverlays
+              source={source}
+              spec={spec}
+              onSpecChange={onSpecChange}
+              idPrefix={idPrefix}
+            />
+          </ChartConfigGroup>
+        ) : null}
+        {cartesian ? (
+          <ChartConfigGroup
+            title={t('data.chartConfigurator.annotationsTitle')}
+            summary={
+              annotationCount
+                ? String(annotationCount)
+                : t('common.states.none')
+            }
+            defaultOpen={annotationCount > 0}
+          >
+            <AuthoringAnnotations
+              spec={spec}
+              onSpecChange={onSpecChange}
+              idPrefix={idPrefix}
+            />
+          </ChartConfigGroup>
+        ) : null}
       </div>
-      <AuthoringAnnotations
-        spec={spec}
-        onSpecChange={onSpecChange}
-        idPrefix={idPrefix}
-      />
     </div>
   )
 }
+
+function statisticsSummary(spec: ChartSpec): string {
+  const aggregate = spec.transformations.find(
+    (transformation) => transformation.kind === 'aggregate',
+  )
+
+  const normalise = spec.transformations.find(
+    (transformation) => transformation.kind === 'normalise',
+  )
+
+  const parts = [
+    aggregate
+      ? sentence(chartStringParameter(aggregate.params.function))
+      : t('data.chartConfigurator.rawRows'),
+  ]
+
+  const method = chartStringParameter(normalise?.params.method)
+
+  if (method === 'percent_of_max')
+    parts.push(t('data.chartConfigurator.percentMaximum'))
+
+  if (method === 'z_score') parts.push(t('data.chartConfigurator.zScore'))
+
+  return parts.join(' · ')
+}
+
+function overlaySummary(spec: ChartSpec): string {
+  const parts: string[] = []
+
+  if (spec.overlays.fit) parts.push(t('data.chartConfigurator.fit'))
+
+  if (spec.overlays.errorBars) parts.push(t('data.chartConfigurator.errorBars'))
+
+  if (spec.overlays.references?.length)
+    parts.push(t('data.chartConfigurator.reference'))
+
+  return parts.length ? parts.join(' · ') : t('common.states.none')
+}
+
+function ChartTypeSelect({
+  source,
+  spec,
+  onSpecChange,
+  idPrefix = 'chart',
+}: ChartConfiguratorProps) {
+  const numericColumns = source.columns.filter(isMeasuredColumn)
+
+  return (
+    <Field label={t('data.chartConfigurator.chartType')}>
+      <Select
+        id={`${idPrefix}-type`}
+        value={spec.type}
+        onChange={(event) => {
+          const next = CHART_TYPES.find((type) => type === event.target.value)
+
+          if (next)
+            onSpecChange(changeAuthoringType(spec, numericColumns, next))
+        }}
+      >
+        {CHART_TYPE_GROUPS.map((group) => (
+          <optgroup
+            key={group.key}
+            label={t(`data.chartConfigurator.typeGroups.${group.key}`)}
+          >
+            {group.types.map((type) => (
+              <option key={type} value={type}>
+                {chartTypeLabel(type)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </Select>
+    </Field>
+  )
+}
+
+type BindingKey = 'x' | 'y' | 'series' | 'color' | 'size' | 'facet'
 
 function AuthoringBindings({
   source,
   spec,
   onSpecChange,
   idPrefix = 'chart',
-  layout = 'wrap',
 }: ChartConfiguratorProps) {
   const columns = source.columns
-  const numericColumns = columns.filter(isMeasuredColumn)
   const categoryColumns = columns.filter(isCategoryColumn)
 
-  const TYPE_ICONS: Record<ChartSpec['type'], ReactNode> = {
-    line: <Icon name="lineChart" className="size-3.5" aria-hidden />,
-    scatter: <Icon name="scatter" className="size-3.5" aria-hidden />,
-    scatter_line: <Icon name="scatter" className="size-3.5" aria-hidden />,
-    connected_scatter: (
-      <Icon name="lineChart" className="size-3.5" aria-hidden />
-    ),
-    bar: <Icon name="barChart" className="size-3.5" aria-hidden />,
-    grouped_bar: <Icon name="barChart" className="size-3.5" aria-hidden />,
-    stacked_bar: <Icon name="barChart" className="size-3.5" aria-hidden />,
-    histogram: (
-      <Icon name="barChart" className="size-3.5 rotate-90" aria-hidden />
-    ),
-    box: <Icon name="box" className="size-3.5" aria-hidden />,
-    violin: <Icon name="box" className="size-3.5" aria-hidden />,
-    strip: <Icon name="scatter" className="size-3.5" aria-hidden />,
-    summary: <Icon name="barChart" className="size-3.5" aria-hidden />,
-    heatmap: <Icon name="grid" className="size-3.5" aria-hidden />,
-  }
-
-  function setType(next: ChartSpec['type']) {
-    onSpecChange(changeAuthoringType(spec, numericColumns, next))
-  }
-
-  function setField(
-    key: 'x' | 'y' | 'series' | 'color' | 'size' | 'facet',
-    fieldId: string,
-  ) {
+  function setField(key: BindingKey, fieldId: string) {
     onSpecChange(changeAuthoringField(spec, columns, key, fieldId))
   }
 
   const showXField = spec.type !== 'histogram' && spec.type !== 'box'
   const showSeriesField = spec.type !== 'heatmap'
+  const showColour = roleAvailableForType('colour', spec.type).ok
+  const showSize = SIZE_CHART_TYPES.includes(spec.type)
 
   const yLabel =
     spec.type === 'heatmap'
       ? t('data.chartConfigurator.yDimension')
       : spec.type === 'histogram' || spec.type === 'box'
         ? t('data.chartConfigurator.measuredValue')
-        : 'Y-axis'
+        : t('data.chartConfigurator.yAxis')
 
-  const fields = [
+  const fields: {
+    key: BindingKey
+    label: string
+    ariaLabel: string
+    columns: CanonicalDatasetSource['columns']
+    empty?: string
+    value: string
+  }[] = [
     ...(showXField
       ? [
           {
@@ -214,87 +303,58 @@ function AuthoringBindings({
       ? [
           {
             key: 'series' as const,
-            label: t('data.chartConfigurator.series'),
+            label: t('data.chartConfigurator.groupBy'),
             ariaLabel: t('data.chartConfigurator.groupSeries'),
             columns: categoryColumns,
-            empty: t('data.chartConfigurator.noSplit'),
+            empty: t('data.chartConfigurator.noGroups'),
             value: spec.fields.series?.fieldId ?? '',
           },
         ]
       : []),
+    ...(showColour
+      ? [
+          {
+            key: 'color' as const,
+            label: t('data.chartConfigurator.colour'),
+            ariaLabel: t('data.chartConfigurator.colourField'),
+            columns: columnsForRole('colour', columns, spec.type),
+            empty: t('data.chartConfigurator.sameColour'),
+            value: spec.fields.color?.fieldId ?? '',
+          },
+        ]
+      : []),
+    ...(showSize
+      ? [
+          {
+            key: 'size' as const,
+            label: t('data.chartConfigurator.pointSize'),
+            ariaLabel: t('data.chartConfigurator.pointSizeField'),
+            columns: columnsForRole('size', columns, spec.type),
+            empty: t('data.chartConfigurator.sameSize'),
+            value: spec.fields.size?.fieldId ?? '',
+          },
+        ]
+      : []),
+    {
+      key: 'facet' as const,
+      label: t('data.chartConfigurator.splitInto'),
+      ariaLabel: t('data.chartConfigurator.facetField'),
+      columns: columnsForRole('facet', columns, spec.type),
+      empty: t('data.chartConfigurator.noFacets'),
+      value: spec.fields.facet?.fieldId ?? '',
+    },
   ]
 
-  const typeButtons = CHART_TYPES.map((type) => (
-    <Button
-      key={type}
-      type="button"
-      variant={spec.type === type ? 'primary' : 'secondary'}
-      size={layout === 'rail' ? 'icon' : 'sm'}
-      role="radio"
-      aria-checked={spec.type === type}
-      aria-label={CHART_TYPE_LABELS[type]}
-      title={CHART_TYPE_LABELS[type]}
-      onClick={() => setType(type)}
-      className={layout === 'rail' ? undefined : 'gap-1.5'}
-    >
-      {TYPE_ICONS[type]}
-      {layout === 'rail' ? null : CHART_TYPE_LABELS[type]}
-    </Button>
-  ))
-
   return (
-    <div
-      data-chart-encoding-fields
-      className={
-        layout === 'rail'
-          ? 'flex flex-col gap-3'
-          : 'flex flex-wrap items-end gap-3'
-      }
-    >
-      <div className={layout === 'rail' ? 'w-full' : 'min-w-fit shrink-0'}>
-        <span
-          id={`${idPrefix}-type-label`}
-          className="text-label text-fg-muted"
-        >
-          {t('data.chartConfigurator.chartType')}
-        </span>
-        {layout === 'rail' ? (
-          <span className="text-label font-medium text-fg">
-            {' · '}
-            {CHART_TYPE_LABELS[spec.type]}
-          </span>
-        ) : null}
-        {layout === 'rail' ? (
-          <div
-            role="radiogroup"
-            aria-labelledby={`${idPrefix}-type-label`}
-            className="grid grid-cols-4 gap-1"
-          >
-            {typeButtons}
-          </div>
-        ) : (
-          <div
-            role="radiogroup"
-            aria-labelledby={`${idPrefix}-type-label`}
-            className="flex items-center gap-1"
-          >
-            {typeButtons}
-          </div>
-        )}
-      </div>
+    <div data-chart-encoding-fields className="flex flex-col gap-3">
       {fields.map((field) => (
-        <Field
-          label={field.label}
-          key={field.key}
-          className={layout === 'rail' ? 'w-full' : 'min-w-36 flex-1'}
-        >
+        <Field label={field.label} key={field.key}>
           <SearchableSelect
             noun="column"
             id={`${idPrefix}-${field.key}`}
             aria-label={field.ariaLabel}
             value={field.value}
             onValueChange={(value) => setField(field.key, value)}
-            className="h-8 bg-surface"
           >
             {field.empty ? <option value="">{field.empty}</option> : null}
             {field.columns.map((column) => (
@@ -323,13 +383,10 @@ function authoringErrorColumns(
 }
 
 function AuthoringStatistics({
-  source,
   spec,
   onSpecChange,
   idPrefix,
 }: ChartConfiguratorProps) {
-  const errorColumns = authoringErrorColumns(source, spec)
-
   const aggregateTransform = spec.transformations.find(
     (transformation) => transformation.kind === 'aggregate',
   )
@@ -370,18 +427,9 @@ function AuthoringStatistics({
     })
   }
 
-  function setErrorBarColumn(fieldId: string) {
-    const next = changeAuthoringErrorColumn(spec, errorColumns, fieldId)
-
-    if (next !== spec) onSpecChange(next)
-  }
-
   return (
-    <div className="flex flex-wrap items-end gap-3 pt-2.5">
-      <Field
-        label={t('data.chartConfigurator.aggregation')}
-        className="min-w-36 flex-1"
-      >
+    <div className="flex flex-col gap-3">
+      <Field label={t('data.chartConfigurator.aggregation')}>
         <Select
           id={`${idPrefix}-aggregation`}
           aria-label={t('data.chartConfigurator.ariaAggregationFunction')}
@@ -389,7 +437,6 @@ function AuthoringStatistics({
           onChange={(event) =>
             setTransformation('aggregate', event.target.value)
           }
-          className="h-8 bg-surface"
         >
           <option value="">{t('data.chartConfigurator.noneRawRows')}</option>
           <option value="mean">{t('data.chartConfigurator.meanX')}</option>
@@ -399,10 +446,7 @@ function AuthoringStatistics({
           <option value="count">{t('data.chartConfigurator.countX')}</option>
         </Select>
       </Field>
-      <Field
-        label={t('data.chartConfigurator.normalisation')}
-        className="min-w-36 flex-1"
-      >
+      <Field label={t('data.chartConfigurator.normalisation')}>
         <Select
           id={`${idPrefix}-normalisation`}
           aria-label={t('data.chartConfigurator.ariaNormalisationMethod')}
@@ -410,7 +454,6 @@ function AuthoringStatistics({
           onChange={(event) =>
             setTransformation('normalise', event.target.value)
           }
-          className="h-8 bg-surface"
         >
           <option value="">{t('common.states.none')}</option>
           <option value="percent_of_max">
@@ -419,28 +462,6 @@ function AuthoringStatistics({
           <option value="z_score">{t('data.chartConfigurator.zScore')}</option>
         </Select>
       </Field>
-      {errorColumns.length ? (
-        <Field
-          label={t('data.chartConfigurator.errorBars')}
-          className="min-w-40 flex-1"
-        >
-          <SearchableSelect
-            noun="column"
-            id={`${idPrefix}-error-column`}
-            aria-label={t('data.chartConfigurator.ariaErrorBarColumn')}
-            value={spec.overlays.errorBars?.fieldId ?? ''}
-            onValueChange={(value) => setErrorBarColumn(value)}
-            className="h-8 bg-surface"
-          >
-            <option value="">{t('common.states.none')}</option>
-            {errorColumns.map((column) => (
-              <option key={column.id} value={column.id}>
-                {column.label}
-              </option>
-            ))}
-          </SearchableSelect>
-        </Field>
-      ) : null}
     </div>
   )
 }
@@ -486,11 +507,8 @@ function AuthoringOverlays({
 
   return (
     <>
-      <div className="flex flex-wrap items-end gap-3 pt-2.5">
-        <Field
-          label={t('data.chartConfigurator.linearFit')}
-          className="min-w-36 flex-1"
-        >
+      <div className="flex flex-col gap-3">
+        <Field label={t('data.chartConfigurator.linearFit')}>
           <Select
             id={`${idPrefix}-fit`}
             aria-label={t('data.chartConfigurator.linearFit')}
@@ -511,16 +529,12 @@ function AuthoringOverlays({
                 },
               })
             }
-            className="h-8 bg-surface"
           >
             <option value="">{t('common.states.none')}</option>
             <option value="ols">{t('data.chartConfigurator.olsLinear')}</option>
           </Select>
         </Field>
-        <Field
-          label={t('data.chartConfigurator.interval')}
-          className="min-w-36 flex-1"
-        >
+        <Field label={t('data.chartConfigurator.interval')}>
           <Select
             id={`${idPrefix}-error-source`}
             aria-label={t('data.chartConfigurator.ariaErrorBarInterval')}
@@ -562,7 +576,6 @@ function AuthoringOverlays({
                 },
               })
             }}
-            className="h-8 bg-surface"
           >
             <option value="">{t('common.states.none')}</option>
             <option value="sd">{t('data.chartConfigurator.groupedSd')}</option>
@@ -579,12 +592,27 @@ function AuthoringOverlays({
             ) : null}
           </Select>
         </Field>
+        {errorColumns.length ? (
+          <Field label={t('data.chartConfigurator.errorBars')}>
+            <SearchableSelect
+              noun="column"
+              id={`${idPrefix}-error-column`}
+              aria-label={t('data.chartConfigurator.ariaErrorBarColumn')}
+              value={spec.overlays.errorBars?.fieldId ?? ''}
+              onValueChange={(value) => setErrorBarColumn(value)}
+            >
+              <option value="">{t('common.states.none')}</option>
+              {errorColumns.map((column) => (
+                <option key={column.id} value={column.id}>
+                  {column.label}
+                </option>
+              ))}
+            </SearchableSelect>
+          </Field>
+        ) : null}
       </div>
-      <div className="flex flex-wrap items-end gap-3 pt-2.5">
-        <Field
-          label={t('data.chartConfigurator.horizontalReference')}
-          className="min-w-36 flex-1"
-        >
+      <div className="flex flex-col gap-3">
+        <Field label={t('data.chartConfigurator.horizontalReference')}>
           <Input
             id={`${idPrefix}-ref-hline`}
             aria-label={t('data.chartConfigurator.horizontalReference')}
@@ -621,7 +649,6 @@ function AuthoringOverlays({
                 },
               })
             }}
-            className="h-8 bg-surface"
             placeholder={t('common.states.none')}
           />
         </Field>
@@ -670,11 +697,8 @@ function AuthoringTypeParams({
   return (
     <>
       {spec.type === 'histogram' ? (
-        <div className="flex flex-wrap items-end gap-3 pt-2.5">
-          <Field
-            label={t('data.chartConfigurator.bins')}
-            className="min-w-32 flex-1"
-          >
+        <div className="flex flex-col gap-3">
+          <Field label={t('data.chartConfigurator.bins')}>
             <Input
               id={`${idPrefix}-histogram-bins`}
               aria-label={t('data.chartConfigurator.ariaHistogramBinCount')}
@@ -692,13 +716,9 @@ function AuthoringTypeParams({
                   binWidth: undefined,
                 })
               }
-              className="h-8 bg-surface"
             />
           </Field>
-          <Field
-            label={t('data.chartConfigurator.binWidthOverridesBins')}
-            className="min-w-32 flex-1"
-          >
+          <Field label={t('data.chartConfigurator.binWidthOverridesBins')}>
             <Input
               id={`${idPrefix}-histogram-bin-width`}
               aria-label={t('data.chartConfigurator.ariaHistogramBinWidth')}
@@ -714,17 +734,13 @@ function AuthoringTypeParams({
                       : Number(event.target.value),
                 })
               }
-              className="h-8 bg-surface"
             />
           </Field>
         </div>
       ) : null}
       {spec.type === 'heatmap' ? (
-        <div className="flex flex-wrap items-end gap-3 pt-2.5">
-          <Field
-            label={t('data.chartConfigurator.cellValue')}
-            className="min-w-36 flex-1"
-          >
+        <div className="flex flex-col gap-3">
+          <Field label={t('data.chartConfigurator.cellValue')}>
             <Select
               id={`${idPrefix}-heatmap-aggregate`}
               aria-label={t(
@@ -748,7 +764,6 @@ function AuthoringTypeParams({
                       },
                 )
               }}
-              className="h-8 bg-surface"
             >
               {HEATMAP_AGGREGATES.map((a) => (
                 <option key={a} value={a}>
@@ -760,10 +775,7 @@ function AuthoringTypeParams({
             </Select>
           </Field>
           {(spec.typeParams.heatmap?.aggregate ?? 'count') !== 'count' ? (
-            <Field
-              label={t('data.chartConfigurator.valueField2')}
-              className="min-w-36 flex-1"
-            >
+            <Field label={t('data.chartConfigurator.valueField2')}>
               <SearchableSelect
                 noun="column"
                 id={`${idPrefix}-heatmap-value-field`}
@@ -778,7 +790,6 @@ function AuthoringTypeParams({
                     valueField: column ? { fieldId: column.id } : null,
                   })
                 }}
-                className="h-8 bg-surface"
               >
                 <option value="">
                   {t('data.chartConfigurator.selectNumericColumn')}
@@ -791,7 +802,7 @@ function AuthoringTypeParams({
               </SearchableSelect>
             </Field>
           ) : null}
-          <Field label={t('data.chartConfigurator.xBins')} className="min-w-24">
+          <Field label={t('data.chartConfigurator.xBins')}>
             <Input
               id={`${idPrefix}-heatmap-xbins`}
               aria-label={t('data.chartConfigurator.ariaHeatmapXBinCount')}
@@ -804,10 +815,9 @@ function AuthoringTypeParams({
                   xBins: Math.max(2, Number(event.target.value) || 10),
                 })
               }
-              className="h-8 bg-surface"
             />
           </Field>
-          <Field label={t('data.chartConfigurator.yBins')} className="min-w-24">
+          <Field label={t('data.chartConfigurator.yBins')}>
             <Input
               id={`${idPrefix}-heatmap-ybins`}
               aria-label={t('data.chartConfigurator.ariaHeatmapYBinCount')}
@@ -820,7 +830,6 @@ function AuthoringTypeParams({
                   yBins: Math.max(2, Number(event.target.value) || 10),
                 })
               }
-              className="h-8 bg-surface"
             />
           </Field>
         </div>
@@ -871,7 +880,7 @@ function AuthoringAnnotations({
   })
 
   return CARTESIAN_CHART_TYPES.includes(spec.type) ? (
-    <div className="space-y-2 pt-2.5">
+    <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-caption font-medium text-fg-muted">
           {t('data.chartConfigurator.annotations', {
@@ -917,7 +926,6 @@ function AuthoringAnnotations({
                   ),
                 )
               }
-              className="h-8 bg-surface"
             />
           </Field>
           <Field label="Y" className="w-20">
@@ -936,7 +944,6 @@ function AuthoringAnnotations({
                   ),
                 )
               }
-              className="h-8 bg-surface"
             />
           </Field>
           <Field label={t('data.chartConfigurator.label')} className="flex-1">
@@ -953,7 +960,6 @@ function AuthoringAnnotations({
                   ),
                 )
               }
-              className="h-8 bg-surface"
             />
           </Field>
           <Button

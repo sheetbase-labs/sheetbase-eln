@@ -80,14 +80,9 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-export const Wrap: Story = {
-  render: (args) => <Caller {...args} initialSpec={baseSpec} />,
-}
-
-export const Rail: Story = {
-  args: { layout: 'rail' },
+export const Default: Story = {
   render: (args) => (
-    <div className="w-[280px]">
+    <div className="w-72">
       <Caller {...args} initialSpec={baseSpec} />
     </div>
   ),

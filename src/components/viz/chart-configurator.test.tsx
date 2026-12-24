@@ -12,8 +12,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ChartConfigurator } from '#/components/viz/chart-configurator'
 import {
   CHART_ROLES,
-  FIELD_DRAG_TYPE,
-  ROLE_LABEL,
   checkAssignment,
   columnsForRole,
 } from '#/lib/chart-encodings'
@@ -92,49 +90,11 @@ function Harness({
   )
 }
 
-function transfer(fieldId: string) {
-  const store = new Map([[FIELD_DRAG_TYPE, fieldId]])
-
-  return {
-    types: [FIELD_DRAG_TYPE],
-    effectAllowed: 'copy',
-    dropEffect: 'copy',
-    setData: (type: string, value: string) => {
-      store.set(type, value)
-    },
-    getData: (type: string) => store.get(type) ?? '',
-  }
-}
-
 function renderConfigurator(initial = baseSpec()) {
   const emitted: ChartSpec[] = []
   const { container } = render(<Harness initial={initial} emitted={emitted} />)
-  const view = within(container)
 
-  const slotOf = (role: string) => {
-    const slot = container.querySelector(`[data-drop-role="${role}"]`)
-
-    if (!slot) throw new Error(`role slot ${role} is not rendered`)
-
-    return slot
-  }
-
-  return {
-    emitted,
-    view,
-    slotOf,
-    drag: (label: string) => {
-      const row = view
-        .getByRole('button', { name: `Assign ${label} to a role` })
-        .closest('li')
-
-      if (!row) throw new Error(`no field row for ${label}`)
-      const id = COLUMNS.find((column) => column.label === label)?.id ?? ''
-      fireEvent.dragStart(row, { dataTransfer: transfer(id) })
-    },
-    dropOn: (role: string, fieldId: string) =>
-      fireEvent.drop(slotOf(role), { dataTransfer: transfer(fieldId) }),
-  }
+  return { emitted, view: within(container) }
 }
 
 async function pickField(field: HTMLElement, label: string) {
@@ -142,32 +102,65 @@ async function pickField(field: HTMLElement, label: string) {
   await userEvent.click(await screen.findByRole('option', { name: label }))
 }
 
-describe('chart encoding authoring paths', () => {
-  it('produces the same spec by dropping a field and by choosing it', async () => {
-    const byKeyboard = renderConfigurator()
-    await pickField(byKeyboard.view.getByLabelText('X-axis field'), 'pH')
-    const keyboardSpec = byKeyboard.emitted.at(-1)
-    cleanup()
+describe('chart builder left panel', () => {
+  it('names every chart type in one grouped picker', async () => {
+    const { emitted, view } = renderConfigurator()
+    const picker = view.getByLabelText('Chart type')
 
-    const byDrop = renderConfigurator()
-    byDrop.dropOn('x', PH_ID)
+    expect(picker.querySelectorAll('option')).toHaveLength(13)
+    expect(
+      [...picker.querySelectorAll('optgroup')].map((group) => group.label),
+    ).toEqual(['Lines and points', 'Bars', 'Spread of values', 'Grid'])
+    expect(view.queryAllByRole('radio')).toHaveLength(0)
 
-    expect(keyboardSpec?.fields.x?.fieldId).toBe(PH_ID)
-    expect(byDrop.emitted.at(-1)).toEqual(keyboardSpec)
+    await userEvent.selectOptions(picker, 'box')
+
+    expect(emitted.at(-1)?.type).toBe('box')
+    expect(view.queryByLabelText('X axis field')).toBeNull()
   })
 
-  it('refuses a category on a measured role with a stated reason', () => {
-    const { emitted, view, dropOn } = renderConfigurator()
+  it('chooses each column in one place', () => {
+    const { view } = renderConfigurator()
 
-    dropOn('y', BUFFER_ID)
+    for (const label of [
+      'X axis field',
+      'Y axis field',
+      'Group by',
+      'Colour field',
+      'Size field',
+      'Facet field',
+    ])
+      expect(view.getAllByLabelText(label)).toHaveLength(1)
+  })
 
-    const alert = view.getByRole('alert')
-    expect(alert.textContent).toMatch(/measured number/i)
-    expect(alert.textContent).toContain('Buffer')
-    expect(emitted).toHaveLength(0)
-    expect(view.getByLabelText('Y-axis field').getAttribute('data-value')).toBe(
-      PH_ID,
+  it('folds away lines, bands and summaries on charts they do not fit', () => {
+    const { view } = renderConfigurator(baseSpec('box'))
+
+    expect(view.queryByRole('button', { name: /Lines and bands/ })).toBeNull()
+    expect(view.queryByRole('button', { name: /Summarise/ })).toBeNull()
+    expect(view.queryByLabelText('Size field')).toBeNull()
+    cleanup()
+
+    const scatter = renderConfigurator()
+    expect(scatter.view.queryByLabelText('Linear fit')).toBeNull()
+    fireEvent.click(
+      scatter.view.getByRole('button', { name: /Lines and bands/ }),
     )
+    expect(scatter.view.getByLabelText('Linear fit')).toBeTruthy()
+  })
+
+  it('opens a group that already changes the chart and says what it does', () => {
+    const initial = baseSpec()
+    initial.overlays = {
+      errorBars: null,
+      fit: { method: 'ols', degree: 1, showBand: true, showEquation: true },
+    }
+    const { view } = renderConfigurator(initial)
+
+    expect(
+      view.getByRole('button', { name: /Lines and bands/ }).textContent,
+    ).toContain('Fit')
+    expect(view.getByLabelText('Linear fit')).toBeTruthy()
   })
 
   it('keeps the spec unchanged when the role has no such encoding', () => {
@@ -185,8 +178,8 @@ describe('chart encoding authoring paths', () => {
   it('reaches every role through the keyboard-only controls', async () => {
     const { emitted, view } = renderConfigurator()
 
-    await pickField(view.getByLabelText('X-axis field'), 'Time (h)')
-    await pickField(view.getByLabelText('Y-axis field'), 'pH')
+    await pickField(view.getByLabelText('X axis field'), 'Time (h)')
+    await pickField(view.getByLabelText('Y axis field'), 'pH')
     await pickField(view.getByLabelText('Colour field'), 'Buffer')
     await pickField(view.getByLabelText('Size field'), 'Time (h)')
     await pickField(view.getByLabelText('Facet field'), 'Buffer')
@@ -200,77 +193,6 @@ describe('chart encoding authoring paths', () => {
 
     for (const role of CHART_ROLES)
       expect(columnsForRole(role, COLUMNS, 'scatter').length > 0).toBe(true)
-  })
-
-  it('assigns a field from its role menu', async () => {
-    const { emitted, view } = renderConfigurator()
-
-    view.getByRole('button', { name: 'Assign pH to a role' }).focus()
-    await userEvent.keyboard('{ArrowDown}')
-
-    await userEvent.click(
-      await screen.findByRole('menuitem', { name: /size/i }),
-    )
-
-    expect(emitted.at(-1)?.fields.size?.fieldId).toBe(PH_ID)
-  })
-
-  it('announces the drag state, the result and the refusal', () => {
-    const { view, drag, dropOn } = renderConfigurator()
-
-    drag('pH')
-    expect(view.getByRole('status').textContent).toMatch(/Picked up pH/i)
-
-    dropOn('x', PH_ID)
-    expect(view.getByRole('status').textContent).toContain(
-      `pH assigned to ${ROLE_LABEL.x}`,
-    )
-
-    dropOn('y', BUFFER_ID)
-    expect(view.getByRole('alert').textContent).toMatch(/measured number/i)
-  })
-
-  it('lists a draggable row for every column, grouped honestly', () => {
-    const { view } = renderConfigurator()
-
-    const measured = view.getByRole('list', { name: 'Measured fields' })
-    expect(within(measured).getByText('pH')).toBeTruthy()
-    const metadata = view.getByRole('list', { name: 'Run metadata fields' })
-    expect(within(metadata).getByText('Buffer')).toBeTruthy()
-
-    expect(view.queryByRole('list', { name: 'Derived fields' })).toBeNull()
-  })
-
-  it('shows recorded text and symbol units without changing scientific metadata', () => {
-    const columns: ChartColumn[] = [
-      { ...COLUMNS[0], unit: 'h' },
-      {
-        ...COLUMNS[1],
-        unit: {
-          kind: 'quantity',
-          dimension: 'concentration',
-          storageUnit: 'mol/L',
-          symbol: 'M',
-          preferredDisplayUnit: 'mmol/L',
-        },
-      },
-      COLUMNS[2],
-    ]
-
-    const before = structuredClone(columns)
-    render(
-      <ChartConfigurator
-        source={{ ...SOURCE, columns }}
-        spec={baseSpec()}
-        onSpecChange={() => {}}
-      />,
-    )
-
-    const measured = screen.getByRole('list', { name: 'Measured fields' })
-    expect(within(measured).getByText(/^h/)).toBeTruthy()
-    expect(within(measured).getByText(/^M/)).toBeTruthy()
-    expect(within(measured).queryByText(/no unit/i)).toBeNull()
-    expect(columns).toEqual(before)
   })
 
   it('edits and removes annotations through the controlled DOM without changing another annotation', () => {

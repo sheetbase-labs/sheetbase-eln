@@ -172,7 +172,11 @@ describe('ChartConfigurator', () => {
     expect(screen.getByLabelText('Chart type')).toBeTruthy()
     expect(screen.getByLabelText('X axis field')).toBeTruthy()
     expect(screen.getByLabelText('Y axis field')).toBeTruthy()
-    expect(screen.getByLabelText('Group by series')).toBeTruthy()
+    expect(screen.getByLabelText('Group by')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: /Summarise/ }))
+    await userEvent.click(
+      screen.getByRole('button', { name: /Lines and bands/ }),
+    )
     expect(screen.getByLabelText('Aggregation function')).toBeTruthy()
     expect(screen.getByLabelText('Normalisation method')).toBeTruthy()
     expect(screen.getByLabelText('Error bar column')).toBeTruthy()
@@ -184,22 +188,7 @@ describe('ChartConfigurator', () => {
     ).toBeNull()
   })
 
-  it('renders icon-only chart-type controls in the rail layout', async () => {
-    await render(
-      <ChartConfigurator
-        source={source()}
-        spec={spec()}
-        onSpecChange={() => {}}
-        layout="rail"
-      />,
-    )
-    expect(
-      screen.getByRole('radio', { name: /scatter with line/i }),
-    ).toBeTruthy()
-    expect(screen.queryByText('scatter with line')).toBeNull()
-  })
-
-  it('changes the chart type when a type button is clicked', async () => {
+  it('changes the chart type from the named picker', async () => {
     const changed: SpecSink = { spec: null }
     await render(
       <ChartConfigurator
@@ -210,8 +199,7 @@ describe('ChartConfigurator', () => {
         }}
       />,
     )
-    const barButton = screen.getByRole('radio', { name: /^bar$/i })
-    await userEvent.click(barButton)
+    await userEvent.selectOptions(screen.getByLabelText('Chart type'), 'Bar')
     expect(changed.spec?.type).toBe('bar')
   })
 
@@ -226,6 +214,7 @@ describe('ChartConfigurator', () => {
         }}
       />,
     )
+    await userEvent.click(screen.getByRole('button', { name: /Summarise/ }))
     await userEvent.selectOptions(
       screen.getByLabelText('Aggregation function'),
       'mean',
@@ -245,6 +234,9 @@ describe('ChartConfigurator', () => {
           changed.spec = s
         }}
       />,
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: /Lines and bands/ }),
     )
     await userEvent.click(screen.getByLabelText('Error bar column'))
     await userEvent.click(await screen.findByRole('option', { name: 'pH SD' }))

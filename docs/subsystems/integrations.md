@@ -187,7 +187,7 @@ etag, lastModified}`, retained file `fileRecordId` + `fileSha256`, parser
 
 ### Limits (conservative, per release)
 
-Preview ≤ 100 rows (config `preview_rows`), import ≤ 1,500 rows (config `import_rows`, at most 1,500: an import is one transaction that holds the workspace's change-sequence lock, so other writes wait about 5 ms per row, 13 s measured for 2,500 rows; a larger source is refused, never cut short; the limit goes up when that lock is fixed), object
+Preview ≤ 100 rows (config `preview_rows`), import ≤ 3,000 rows (config `import_rows`, at most 3,000: an import is one transaction, and its change events are written together at the end so the workspace's change-sequence lock is held only briefly; another write waited about 1 s at 3,000 rows when measured; a larger source is refused, never cut short), object
 downloads ≤ 100 MiB (config `max_object_bytes`). Exceeding a row cap fails
 the run with `row_limit_exceeded` rather than silently truncating.
 

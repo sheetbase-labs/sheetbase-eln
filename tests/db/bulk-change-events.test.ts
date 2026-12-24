@@ -234,63 +234,75 @@ describe('bulk Dataset commits and the change event log', () => {
     expect(rowsLeft.rows[0].n).toBe(0)
   })
 
-  it('keeps another write in the workspace from waiting out the whole commit', async () => {
-    const importer = await actor()
-    const writer = await actor()
-    const importFixture = await createFixture(importer)
-    const otherFixture = await createFixture(writer)
+  it.each(['a small import into another dataset', 'adding a room'])(
+    'keeps %s from waiting out the whole commit',
+    async (kind) => {
+      const importer = await actor()
+      const writer = await actor()
+      const importFixture = await createFixture(importer)
+      const otherFixture = await createFixture(writer)
 
-    const state = { finished: false }
-    const started = Date.now()
+      const state = { finished: false }
+      const started = Date.now()
 
-    const importing = commitImport(
-      importer,
-      importFixture,
-      rowsFor(importFixture, ROWS, 'wait'),
-      'bulk-wait',
-    ).finally(() => {
-      state.finished = true
-    })
+      const importing = commitImport(
+        importer,
+        importFixture,
+        rowsFor(importFixture, ROWS, 'wait'),
+        `bulk-wait-${kind}`,
+      ).finally(() => {
+        state.finished = true
+      })
 
-    // Write to a different dataset in the same workspace, over and over, while the
-    // import commits. Every write emits a change event.
-    let longest = 0
-    let writes = 0
-    let revision = otherFixture.revision
+      // Save something else in the same workspace, over and over, while the import
+      // commits. Every one of these writes emits a change event.
+      let longest = 0
+      let writes = 0
+      let revision = otherFixture.revision
 
-    while (!state.finished) {
-      const asked = Date.now()
+      while (!state.finished) {
+        const asked = Date.now()
 
-      const result = (
-        await writer.query(
-          `select api.commit_dataset_import($1,$2,$3::jsonb,$4,$5,'{}','{}',$6,$7) result`,
-          [
-            otherFixture.datasetId,
-            revision,
-            JSON.stringify(rowsFor(otherFixture, 1, `w${writes}`)),
-            `bulk-wait-writer-${writes}`,
-            otherFixture.provenance.fileId,
-            otherFixture.provenance.parserId,
-            otherFixture.provenance.parserVersionId,
-          ],
-        )
-      ).rows[0].result
+        if (kind === 'adding a room') {
+          await writer.query(
+            `select api.create_calendar_resource($1,$2,$3,'room')`,
+            [WS, `Hood ${writes}`, `H${writes}`],
+          )
+        } else {
+          const result = (
+            await writer.query(
+              `select api.commit_dataset_import($1,$2,$3::jsonb,$4,$5,'{}','{}',$6,$7) result`,
+              [
+                otherFixture.datasetId,
+                revision,
+                JSON.stringify(rowsFor(otherFixture, 1, `w${writes}`)),
+                `bulk-wait-writer-${writes}`,
+                otherFixture.provenance.fileId,
+                otherFixture.provenance.parserId,
+                otherFixture.provenance.parserVersionId,
+              ],
+            )
+          ).rows[0].result
 
-      longest = Math.max(longest, Date.now() - asked)
-      revision = Number(result.datasetRevision)
-      writes += 1
-      await new Promise((resolve) => setTimeout(resolve, 50))
-    }
+          revision = Number(result.datasetRevision)
+        }
 
-    const done = (await importing).rows[0].result
-    expect(done.ok).toBe(true)
-    const summary = `bulk commit of ${ROWS} rows took ${Date.now() - started} ms; ${writes} other writes, slowest ${longest} ms`
+        longest = Math.max(longest, Date.now() - asked)
+        writes += 1
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
 
-    if (process.env.BULK_EVENT_LOG)
-      appendFileSync(process.env.BULK_EVENT_LOG, `${summary}\n`)
-    expect(writes).toBeGreaterThan(2)
-    expect(longest).toBeLessThan(MAX_WAIT_MS)
-  }, 300_000)
+      const done = (await importing).rows[0].result
+      expect(done.ok).toBe(true)
+      const summary = `${kind}: bulk commit of ${ROWS} rows took ${Date.now() - started} ms; ${writes} other writes, slowest ${longest} ms`
+
+      if (process.env.BULK_EVENT_LOG)
+        appendFileSync(process.env.BULK_EVENT_LOG, `${summary}\n`)
+      expect(writes).toBeGreaterThan(2)
+      expect(longest).toBeLessThan(MAX_WAIT_MS)
+    },
+    300_000,
+  )
 
   it('lets two large imports run at once without deadlock, one block of events each', async () => {
     const a = await actor()

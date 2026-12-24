@@ -206,6 +206,7 @@ jobs:
           --reporter=default --reporter=json --outputFile.json=timings.json
       - name: Upload test timings
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: unit-timings-${{ strategy.job-index }}
@@ -258,6 +259,7 @@ jobs:
           --reporter=default --reporter=json --outputFile.json=timings.json
       - name: Upload test timings
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: db-timings-${{ strategy.job-index }}
@@ -708,6 +710,7 @@ jobs:
           if [ -f "$RUNNER_TEMP/build.log" ]; then node scripts/check-first-load.mjs; fi
       - name: Save the seeded database
         if: steps.seed-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: ~/seeded
@@ -798,6 +801,7 @@ jobs:
           docker compose --env-file .env.ci-compose logs --no-color --timestamps > server-logs/services.log 2>&1 || true
       - name: Upload acceptance evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: browser-evidence-${{ strategy.job-index }}
@@ -912,6 +916,7 @@ jobs:
         run: pnpm exec playwright test --config playwright.sso.config.ts --workers=1
       - name: Upload evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: sso-evidence
@@ -968,6 +973,7 @@ jobs:
             scripts/rehearsal/install-and-upgrade.sh
       - name: Upload the rehearsal logs
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: install-upgrade-logs

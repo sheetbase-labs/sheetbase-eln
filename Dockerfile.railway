@@ -40,10 +40,9 @@ RUN SHEETBASE_ENV=${SHEETBASE_ENV} SHEETBASE_NOW=${SHEETBASE_NOW} \
     NODE_OPTIONS=--max-old-space-size=8192 \
     node_modules/.bin/vite build
 
-# The demo keeps background work inside the web server for now: a separate
-# worker process adds about 225 MB of memory, which costs money on the demo
-# host. Remove this line to give the demo its own worker process.
-ENV NODE_ENV=production PORT=3000 SHEETBASE_WORKER=inline
+# The demo host bills for memory, so its worker only runs while there is a
+# job (about 225 MB while it runs, nothing while it is stopped).
+ENV NODE_ENV=production PORT=3000 SHEETBASE_WORKER=on-demand
 RUN mkdir -p /app/.storage/objects && chown -R node:node /app
 USER node
 EXPOSE 3000

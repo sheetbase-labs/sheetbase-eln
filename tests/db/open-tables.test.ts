@@ -391,6 +391,7 @@ describe('readable, live and Iceberg tables', () => {
 
     const before = await experiments()
     expect(before.columns.map((c) => c.name)).toContain('archived_at')
+    expect(before.columns.map((c) => c.name)).toContain('address')
 
     await migrator.query(
       `UPDATE api.records SET archived_at = now() WHERE workspace_id=$1 AND identifier='EXP-LK1'`,

@@ -107,7 +107,7 @@ test('DATA-CHART-02 a dataset page leads with Chart, and one number column opens
   await page.getByRole('button', { name: 'Chart', exact: true }).click()
 
   await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart/)
-  await expect(page.getByText('Chart type · histogram')).toBeVisible({
+  await expect(page.getByLabel('Chart type')).toHaveValue('histogram', {
     timeout: 30_000,
   })
   await expect(page.getByText('Nothing to plot yet')).toHaveCount(0)
@@ -128,7 +128,7 @@ test('DATA-CHART-03 one number split by a condition column opens as a group-by-g
   await page.getByRole('button', { name: 'Chart this data' }).click()
 
   await expect(page).toHaveURL(/\/analysis\/new\?.*mode=chart/)
-  await expect(page.getByText('Chart type · box')).toBeVisible({
+  await expect(page.getByLabel('Chart type')).toHaveValue('box', {
     timeout: 30_000,
   })
   await expect(page.getByText('Nothing to plot yet')).toHaveCount(0)

@@ -15,6 +15,9 @@ import {
 } from './package'
 import type { PluginPackage } from './package'
 import { looksPrivateHost } from './remote-config'
+import { checkPluginSignature } from './signing'
+import type { PluginTrust } from './signing'
+import { trustedSigners } from './trusted-signers.server'
 import { describeRunnerAdds } from './runner-points'
 import { PLUGIN_SETUP_FILE } from './setup'
 import { SETUP_SECTIONS, previewLabSetup } from '../setup-file'
@@ -75,6 +78,9 @@ export interface PluginCheckResult {
   hasUi: boolean
 
   setup: PluginSetupSummary | null
+
+  /** Who signed it and whether it is unchanged. A refused one never gets here. */
+  trust: PluginTrust
 }
 
 const sum = (adds: ExtensionAdds[]) =>
@@ -83,6 +89,7 @@ const sum = (adds: ExtensionAdds[]) =>
 export function describePlugin(
   pkg: PluginPackage,
   existing: ExtensionWire | undefined,
+  trust: PluginTrust = { state: 'unsigned' },
 ): PluginCheckResult {
   const adds = describeRunnerAdds(pkg.manifest)
   const before = existing ? sum(describeRunnerAdds(existing.manifest)) : []
@@ -126,6 +133,7 @@ export function describePlugin(
     examples: pkg.examples.length,
     hasUi: Object.keys(pkg.files).some((name) => name.startsWith('ui/')),
     setup: describeSetup(pkg),
+    trust,
   }
 }
 
@@ -233,13 +241,47 @@ export async function handlePluginInstall(
     throw error
   }
 
+  return respondToPackage(pkg, { url, mode, deps, client, context })
+}
+
+/** Checks a package, or installs it, and answers as the install route does. */
+export async function respondToPackage(
+  pkg: PluginPackage,
+  {
+    url,
+    mode,
+    deps,
+    client,
+    context,
+  }: {
+    url: URL
+    mode: 'check' | 'install'
+    deps: PluginInstallDeps
+    client: DataClient
+    context: { workspaceId: string; userId: string }
+  },
+): Promise<Response> {
+  const trust = await checkPluginSignature(pkg.files, trustedSigners())
+
+  if (trust.state === 'refused')
+    return Response.json(
+      {
+        error: {
+          code: 'signature_refused',
+          message: trust.message,
+          problems: [trust.message],
+        },
+      },
+      { status: 400 },
+    )
+
   const installs = await listExtensions(client)
 
   const existing = installs.find(
     (install) => install.manifest.id === pkg.manifest.id,
   )
 
-  const summary = describePlugin(pkg, existing)
+  const summary = describePlugin(pkg, existing, trust)
   const setup = packageSetup(pkg)
 
   if (summary.setup && setup) {

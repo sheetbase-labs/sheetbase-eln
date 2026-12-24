@@ -173,6 +173,7 @@ export const PluginInstallBringsSetup: Story = {
         fileCount: 3,
         size: 3000,
         sha256: 'x',
+        trust: { state: 'unsigned' },
         python: { requirements: [], network: [] },
         remote: null,
         existing: { key: 'cell-count', version: '1.0.0', status: 'enabled' },

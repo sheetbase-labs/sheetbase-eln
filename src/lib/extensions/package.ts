@@ -31,6 +31,7 @@ const ROOT_FILES = [
   'LICENSE',
   'LICENSE.md',
   'LICENSE.txt',
+  'plugin.sig',
   PLUGIN_SETUP_FILE,
 ]
 

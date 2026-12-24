@@ -91,7 +91,7 @@ LOGICAL_TYPES = ("text", "integer", "decimal", "boolean", "date", "timestamp", "
 COLUMN_VALUES = ("number", "text", "boolean", "svg")
 FIELD_TYPE_BASES = ("text", "integer", "decimal")
 SETUP_FILE = "setup.json"
-ALLOWED_ROOT_FILES = ("plugin.json", "README.md", "LICENSE", "LICENSE.md", "LICENSE.txt", SETUP_FILE)
+ALLOWED_ROOT_FILES = ("plugin.json", "README.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "plugin.sig", SETUP_FILE)
 SETUP_SECTIONS = ("termLists", "sheetLayouts", "recordTypes", "workflows", "templates", "pipelines")
 SETUP_KEY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$")
 

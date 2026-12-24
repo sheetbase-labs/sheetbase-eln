@@ -3,6 +3,7 @@ import type { CataloguedJob } from './define'
 import { pluginReindexJob } from '#/lib/extensions/reindex-job.server'
 import { lakeRefreshJob } from '#/lib/lake/lake-scheduler.server'
 import { reagentExpiryJob } from '#/lib/reagent-expiry.server'
+import { workspaceBackupJob } from '#/lib/workspace-export/backup-job.server'
 
 /**
  * Every job the worker runs. A feature can also keep its jobs beside it in
@@ -12,6 +13,7 @@ const libraryJobs: readonly CataloguedJob[] = [
   catalogued(reagentExpiryJob),
   catalogued(lakeRefreshJob),
   catalogued(pluginReindexJob),
+  catalogued(workspaceBackupJob),
 ]
 
 const featureModules = import.meta.glob<{

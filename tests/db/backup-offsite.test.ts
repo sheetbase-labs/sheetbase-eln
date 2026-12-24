@@ -437,7 +437,7 @@ describe('back up now through the API', () => {
     const target = memoryStorage()
     const result = await runRequestedBackups(deps(target.storage))
 
-    expect(result).toEqual({ ran: 1, failed: 0 })
+    expect(result).toEqual({ ran: 1, failed: 0, queued: 0 })
     expect(target.objects.size).toBe(1)
 
     const status = await admin.query(

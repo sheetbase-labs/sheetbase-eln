@@ -6,6 +6,12 @@ import {
   sweepBackups,
 } from './backup.server'
 import type { BackupDeps } from './backup.server'
+import { queueBackup } from './backup-job.server'
+
+// The checks run where the timers run; each backup itself runs on the worker.
+function queuedBackupDeps(): BackupDeps {
+  return { ...defaultBackupDeps(), start: queueBackup }
+}
 
 declare global {
   var __sheetbaseBackupSchedulerStarted: boolean | undefined
@@ -14,19 +20,20 @@ declare global {
 export const BACKUP_SWEEP_INTERVAL_MS = 60 * 60 * 1000
 
 export function createBackupTick(
-  makeDeps: () => BackupDeps = defaultBackupDeps,
+  makeDeps: () => BackupDeps = queuedBackupDeps,
 ): () => Promise<void> {
   return async () => {
     const startedAt = Date.now()
 
     try {
-      const { checked, ran, failed } = await sweepBackups(makeDeps())
+      const { checked, ran, failed, queued } = await sweepBackups(makeDeps())
 
-      if (ran > 0 || failed > 0) {
+      if (ran > 0 || failed > 0 || queued > 0) {
         logger.info('workspace backups complete', {
           checked,
           ran,
           failed,
+          queued,
           durationMs: Date.now() - startedAt,
         })
       }
@@ -42,14 +49,14 @@ export function createBackupTick(
 export const BACKUP_REQUEST_INTERVAL_MS = 30 * 1000
 
 export function createRequestTick(
-  makeDeps: () => BackupDeps = defaultBackupDeps,
+  makeDeps: () => BackupDeps = queuedBackupDeps,
 ): () => Promise<void> {
   return async () => {
     try {
-      const { ran, failed } = await runRequestedBackups(makeDeps())
+      const { ran, failed, queued } = await runRequestedBackups(makeDeps())
 
-      if (ran > 0 || failed > 0) {
-        logger.info('requested backups complete', { ran, failed })
+      if (ran > 0 || failed > 0 || queued > 0) {
+        logger.info('requested backups complete', { ran, failed, queued })
       }
     } catch (error) {
       logger.warn('requested backup check failed', {

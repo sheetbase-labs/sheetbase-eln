@@ -95,6 +95,17 @@ export interface BackupDeps {
 
   destinationFor?: (workspaceId: string) => Promise<BackupDestination>
   now: () => Date
+  /**
+   * Hands a due backup to the background worker instead of running it here.
+   * Without it, sweeps run each backup themselves (tests, and one-off tools).
+   */
+  start?: (input: BackupRun) => Promise<void>
+}
+
+export interface BackupRun {
+  workspaceId: string
+  trigger: 'scheduled' | 'manual'
+  userId?: string | null
 }
 
 export function destinationOf(
@@ -539,7 +550,7 @@ export async function pruneBackups(
 
 export async function sweepBackups(
   deps: BackupDeps,
-): Promise<{ checked: number; ran: number; failed: number }> {
+): Promise<{ checked: number; ran: number; failed: number; queued: number }> {
   const { rows } = await deps.pool.query<{
     id: string
     enabled: boolean
@@ -570,6 +581,7 @@ export async function sweepBackups(
 
   let ran = 0
   let failed = 0
+  let queued = 0
 
   for (const row of rows) {
     const due = backupIsDue(
@@ -611,6 +623,12 @@ export async function sweepBackups(
 
     if (!due) continue
 
+    if (deps.start) {
+      await deps.start({ workspaceId: row.id, trigger: 'scheduled' })
+      queued += 1
+      continue
+    }
+
     const outcome = await runBackup(deps, {
       workspaceId: row.id,
       trigger: 'scheduled',
@@ -620,12 +638,12 @@ export async function sweepBackups(
     else if (outcome.reason === 'failed') failed += 1
   }
 
-  return { checked: rows.length, ran, failed }
+  return { checked: rows.length, ran, failed, queued }
 }
 
 export async function runRequestedBackups(
   deps: BackupDeps,
-): Promise<{ ran: number; failed: number }> {
+): Promise<{ ran: number; failed: number; queued: number }> {
   const { rows } = await deps.pool.query<{
     id: string
     workspace_id: string
@@ -639,17 +657,36 @@ export async function runRequestedBackups(
 
   let ran = 0
   let failed = 0
+  let queued = 0
 
   for (const row of rows) {
-    const outcome = await runBackup(deps, {
+    const run: BackupRun = {
       workspaceId: row.workspace_id,
       trigger: 'manual',
       userId: row.requested_by_user_id,
-    })
+    }
+
+    if (deps.start) {
+      try {
+        await deps.start(run)
+        queued += 1
+      } catch (error) {
+        // Not handed over: leave the request waiting for the next check.
+        await deps.pool.query(
+          'UPDATE internal.workspace_backup_requests SET picked_up_at = NULL WHERE id = $1::uuid',
+          [row.id],
+        )
+        throw error
+      }
+
+      continue
+    }
+
+    const outcome = await runBackup(deps, run)
 
     if (outcome.ok) ran += 1
     else if (outcome.reason === 'failed') failed += 1
   }
 
-  return { ran, failed }
+  return { ran, failed, queued }
 }

@@ -668,3 +668,12 @@ ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
 INSERT INTO internal.pipeline_actions (operation, definition) VALUES
   ('list_background_tasks', '{"operation":"list_background_tasks","rpc":"list_background_tasks","label":"List background tasks","description":"Returns the caller''s tasks that are still running, and those that started in the last two days, newest first, with the same fields as `get_background_task` except `failures`. Acts as the person who started it, with their permissions, and only they can see it. A token acts as the person it belongs to. Changes nothing.","arguments":[{"name":"p_limit","type":"integer","required":false,"nullable":true}]}'::jsonb)
 ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+--> statement-breakpoint
+
+INSERT INTO internal.webhook_event_names (name) VALUES
+  ('background_task.started'), ('background_task.finished')
+ON CONFLICT DO NOTHING;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_trigger_events (name) VALUES
+  ('background_task.started'), ('background_task.finished')
+ON CONFLICT DO NOTHING;

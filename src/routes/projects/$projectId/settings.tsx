@@ -378,21 +378,51 @@ function ProjectArchiveSettings({ project }: { project: ProjectSummary }) {
   const router = useRouter()
   const [confirmArchive, setConfirmArchive] = useState(false)
 
+  // Archive and restore show at once, on this page, the header and the
+  // project list; the server confirms behind. A refusal puts the project back
+  // as it was and says why.
+  const summaryKey = [...PROJECTS_KEY, 'summary']
+
   const archive = useMutation({
     mutationFn: (nextArchived: boolean) =>
       projectDataClient.rpc(
         nextArchived ? 'archive_project' : 'unarchive_project',
         { p_project_id: projectId },
       ),
-    onSuccess: (_data, nextArchived) => {
-      void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
-      void router.invalidate()
+    onMutate: async (nextArchived) => {
+      await queryClient.cancelQueries({ queryKey: summaryKey })
+      const before = queryClient.getQueryData<ProjectSummary[]>(summaryKey)
+
+      queryClient.setQueryData<ProjectSummary[]>(summaryKey, (rows) =>
+        rows?.map((row) =>
+          row.id === projectId
+            ? {
+                ...row,
+                archivedAt: nextArchived ? new Date().toISOString() : null,
+              }
+            : row,
+        ),
+      )
+
       setConfirmArchive(false)
+
+      return { before }
+    },
+    onSuccess: (_data, nextArchived) => {
       toast(
         nextArchived
           ? t('projects.projectSettings.archived')
           : t('projects.projectSettings.restored'),
       )
+    },
+    onError: (error, _nextArchived, context) => {
+      if (context?.before) queryClient.setQueryData(summaryKey, context.before)
+
+      toast.error(error.message)
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
+      void router.invalidate()
     },
   })
 

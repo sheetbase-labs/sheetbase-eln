@@ -197,6 +197,8 @@ function useBoardMoves({
     const start =
       !own && isExperimentStart(flow, kind, statusOf(card), column.status.key)
 
+    const from = flow.statuses.find((s) => s.key === statusOf(card))
+
     setGuard(null)
     setMoved((prev) => new Map(prev).set(card.id, column.status.key))
 
@@ -214,6 +216,21 @@ function useBoardMoves({
           start ? 'features.recordBoard.started' : 'features.recordBoard.moved',
           { ref: card.ref, status: column.status.label },
         ),
+        // A plain move can be taken back; a decision on a request, or the
+        // start of an experiment, can't.
+        from && !own && !start
+          ? {
+              action: {
+                label: t('common.actions.undo'),
+                onClick: () =>
+                  void run(
+                    { ...card, status: column.status.key },
+                    { status: from, inWorkflow: true },
+                    null,
+                  ),
+              },
+            }
+          : undefined,
       )
       setAsking(null)
       await invalidateRecordChange(queryClient, {

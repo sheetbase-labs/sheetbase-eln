@@ -634,3 +634,60 @@ describe('project milestones plan', () => {
     )
   })
 })
+
+describe('instant milestone saves', () => {
+  async function moveTo(user: ReturnType<typeof userEvent.setup>, why: string) {
+    await user.click(await screen.findByRole('button', { name: 'Move date…' }))
+
+    await user.type(
+      await screen.findByPlaceholderText(
+        'e.g. Material release slipped a week',
+      ),
+      why,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Move date' }))
+  }
+
+  it('closes the move dialog and tells the client at once, before the server answers', async () => {
+    const user = userEvent.setup()
+    mockSearchState = { m: 'ms-1' }
+    mocks.canEdit = true
+    mocks.fetchStudyTasks.mockResolvedValue([studyTask({})])
+
+    let release: () => void = () => {}
+
+    mocks.moveStudyTaskDue.mockReturnValue(
+      new Promise<void>((resolve) => {
+        release = resolve
+      }),
+    )
+    renderRoute()
+    await moveTo(user, 'Material release slipped a week')
+    // The dialog is gone while the save is still waiting for the server.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Move date' })).toBeNull(),
+    )
+    expect(mocks.moveStudyTaskDue).toHaveBeenCalled()
+    release()
+  })
+
+  it('shows why a refused move failed and gives the dialog back with what was typed', async () => {
+    const user = userEvent.setup()
+    mockSearchState = { m: 'ms-1' }
+    mocks.canEdit = true
+    mocks.fetchStudyTasks.mockResolvedValue([studyTask({})])
+    mocks.moveStudyTaskDue.mockRejectedValue(
+      new DataClientError('SB005', 'bad date', 400),
+    )
+    renderRoute()
+    await moveTo(user, 'Material release slipped a week')
+
+    const reason = await screen.findByDisplayValue(
+      'Material release slipped a week',
+    )
+
+    expect(reason).toBeTruthy()
+    expect(screen.queryByText('This plan changed elsewhere')).toBeNull()
+  })
+})

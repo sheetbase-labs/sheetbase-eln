@@ -43,6 +43,10 @@ function confirmedRow(wire: StudyTaskWire, before: StudyTask): StudyTask {
   }
 }
 
+// The write answers with the task alone. Without an answer the row is read again.
+const wiredRow = (wire: StudyTaskWire | null, confirmed: StudyTask) =>
+  wire ? confirmedRow(wire, confirmed) : null
+
 export function describeStudyTaskError(error: Error): string {
   return error instanceof DataClientError &&
     (error.code === 'stale_version' || error.code === 'SB001')
@@ -94,66 +98,57 @@ export function useStudyTaskSaves(handlers?: {
 
   const setStatus = useInstantSave(studyTaskEntity, {
     ...shared<StudyTaskStatusChange>('status'),
-    onSaved: (_row: StudyTask, input: StudyTaskStatusChange) =>
+    onSaved: (_result: unknown, input: StudyTaskStatusChange) =>
       handlers?.onSaved?.('status', input),
     apply: (draft, input: StudyTaskStatusChange) => {
       draft.status = input.status
     },
-    save: async (input, confirmed) =>
-      confirmedRow(
-        await editStudyTask(notebookDataClient, {
-          taskId: input.taskId,
-          status: input.status,
-          expectedMetadataVersion: confirmed.metadataVersion,
-        }),
-        confirmed,
-      ),
-    row: (row: StudyTask) => row,
+    save: (input, confirmed) =>
+      editStudyTask(notebookDataClient, {
+        taskId: input.taskId,
+        status: input.status,
+        expectedMetadataVersion: confirmed.metadataVersion,
+      }),
+    row: wiredRow,
   })
 
   const rename = useInstantSave(studyTaskEntity, {
     ...shared<StudyTaskRename>('rename'),
-    onSaved: (_row: StudyTask, input: StudyTaskRename) =>
+    onSaved: (_result: unknown, input: StudyTaskRename) =>
       handlers?.onSaved?.('rename', input),
     apply: (draft, input: StudyTaskRename) => {
       draft.title = input.title
     },
-    save: async (input, confirmed) =>
-      confirmedRow(
-        await editStudyTask(notebookDataClient, {
-          taskId: input.taskId,
-          title: input.title,
-          expectedMetadataVersion: confirmed.metadataVersion,
-        }),
-        confirmed,
-      ),
-    row: (row: StudyTask) => row,
+    save: (input, confirmed) =>
+      editStudyTask(notebookDataClient, {
+        taskId: input.taskId,
+        title: input.title,
+        expectedMetadataVersion: confirmed.metadataVersion,
+      }),
+    row: wiredRow,
   })
 
   const moveDue = useInstantSave(studyTaskEntity, {
     ...shared<StudyTaskDueChange>('moveDue'),
-    onSaved: (_row: StudyTask, input: StudyTaskDueChange) =>
+    onSaved: (_result: unknown, input: StudyTaskDueChange) =>
       handlers?.onSaved?.('moveDue', input),
     apply: (draft, input: StudyTaskDueChange) => {
       draft.dueAt = input.dueAt
     },
-    save: async (input, confirmed) =>
-      confirmedRow(
-        await moveStudyTaskDue(notebookDataClient, {
-          taskId: input.taskId,
-          dueAt: input.dueAt,
-          reason: input.reason,
-          notifyClient: input.notifyClient,
-          expectedMetadataVersion: confirmed.metadataVersion,
-        }),
-        confirmed,
-      ),
-    row: (row: StudyTask) => row,
+    save: (input, confirmed) =>
+      moveStudyTaskDue(notebookDataClient, {
+        taskId: input.taskId,
+        dueAt: input.dueAt,
+        reason: input.reason,
+        notifyClient: input.notifyClient,
+        expectedMetadataVersion: confirmed.metadataVersion,
+      }),
+    row: wiredRow,
   })
 
   const setVisible = useInstantSave(studyTaskEntity, {
     ...shared<StudyTaskVisibleChange>('visible'),
-    onSaved: (_row: StudyTask, input: StudyTaskVisibleChange) =>
+    onSaved: (_result: unknown, input: StudyTaskVisibleChange) =>
       handlers?.onSaved?.('visible', input),
     apply: (draft, input: StudyTaskVisibleChange) => {
       draft.clientVisible = input.clientVisible
@@ -161,17 +156,14 @@ export function useStudyTaskSaves(handlers?: {
         ? new Date().toISOString()
         : draft.sharedSince
     },
-    save: async (input, confirmed) =>
-      confirmedRow(
-        await setStudyTaskClientVisible(notebookDataClient, {
-          taskId: input.taskId,
-          clientVisible: input.clientVisible,
-          reason: input.reason,
-          expectedMetadataVersion: confirmed.metadataVersion,
-        }),
-        confirmed,
-      ),
-    row: (row: StudyTask) => row,
+    save: (input, confirmed) =>
+      setStudyTaskClientVisible(notebookDataClient, {
+        taskId: input.taskId,
+        clientVisible: input.clientVisible,
+        reason: input.reason,
+        expectedMetadataVersion: confirmed.metadataVersion,
+      }),
+    row: wiredRow,
   })
 
   return { setStatus, rename, moveDue, setVisible }

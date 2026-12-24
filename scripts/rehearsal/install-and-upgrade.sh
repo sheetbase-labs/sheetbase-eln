@@ -51,11 +51,39 @@ stop_stack() {
   # Only the app and PostgREST: the database and the mail sink keep running.
   for name in app postgrest; do
     if [ -f "$REHEARSAL_DIR/$name.pid" ]; then
-      kill "$(cat "$REHEARSAL_DIR/$name.pid")" 2>/dev/null || true
+      local pid
+      pid="$(cat "$REHEARSAL_DIR/$name.pid")"
+      if [ -n "$pid" ]; then
+        kill "$pid" 2>/dev/null || true
+        # The app lets its background worker finish what it is running first.
+        for _ in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+      fi
       : > "$REHEARSAL_DIR/$name.pid"
     fi
   done
   sleep 1
+}
+
+# The background worker runs in its own process and checks in to the job
+# queue, which the upgrade installed.
+expect_worker() {
+  local label="$1" live=''
+  for _ in $(seq 1 60); do
+    live="$(PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -p "$PGPORT" -U sheetbase -d sheetbase -Atq -c "
+      select count(*) from pgboss.instance
+      where name = 'sheetbase-worker' and stopped_on is null
+        and heartbeat_on > now() - interval '2 minutes'" 2>/dev/null || true)"
+    [ "${live:-0}" -ge 1 ] && break
+    sleep 1
+  done
+  if [ "${live:-0}" -lt 1 ]; then
+    echo "FAIL the $label release's background worker never checked in"
+    tail -n 40 "$REHEARSAL_DIR/logs/$label-app.log"
+    exit 1
+  fi
+  grep -q '"background worker started"' "$REHEARSAL_DIR/logs/$label-app.log" \
+    || { echo "FAIL the $label release did not start its worker process"; exit 1; }
+  echo "background worker running"
 }
 
 say "Prepare a clean working folder"
@@ -243,6 +271,7 @@ say "Build this checkout while the older release is still serving"
 say "Upgrade: stop the old release, back up, migrate, start this one"
 stop_stack
 start_stack "$NEW_DIR" new
+expect_worker new
 grep -h 'before upgrade' "$REHEARSAL_DIR/logs/new-upgrade.log" || { echo "FAIL no backup line in the upgrade output"; exit 1; }
 
 say "The people and their data are still there"
@@ -258,6 +287,11 @@ echo "no table lost rows"
 
 say "A second upgrade has nothing left to do"
 stop_stack
+if pgrep -f 'scripts/start-worker.mjs' >/dev/null; then
+  echo "FAIL the worker outlived the app that started it"
+  exit 1
+fi
 start_stack "$NEW_DIR" again
+expect_worker again
 
 say "Install and upgrade rehearsal passed"

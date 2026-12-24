@@ -629,6 +629,15 @@ beforeAll(async () => {
   const r1RevRows = await r1RevRes.json()
   r1.snapshot = r1RevRows[0].canonical_snapshot
 
+  // A notebook waiting for review is held still, so the author takes it back
+  // before amending the endpoints, then submits the amended version as R2.
+  const withdrawRes = await asOwner('withdraw_review', {
+    p_submission_id: r1.submissionId,
+    p_note: 'Taking it back to amend the endpoints.',
+    p_expected_revision_digest: r1.digest,
+  })
+  expect(withdrawRes.status, await withdrawRes.clone().text()).toBe(200)
+
   const updateRes = await asOwner('update_block_payload', {
     p_block_id: richBlock.id,
     p_payload: richTextDoc(

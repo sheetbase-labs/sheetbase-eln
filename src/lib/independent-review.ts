@@ -34,3 +34,27 @@ export function useIndependentReviewRequired(
     loaded: loaded && (!projectId || project.isSuccess),
   }
 }
+
+/** Whether the viewer reviews this record: an assigned reviewer, and not its author unless the author may review. */
+export function reviewsThisRecord(input: {
+  assigned: boolean
+  isAuthor: boolean
+  independence: { required: boolean; loaded: boolean }
+}) {
+  if (!input.assigned) return false
+
+  if (!input.isAuthor) return true
+
+  return input.independence.loaded && !input.independence.required
+}
+
+/** Reviewers chosen other than the author, or undefined when the lab does not ask for independence. */
+export function independentReviewerCount(
+  required: boolean,
+  reviewerIds: readonly string[],
+  authorId: string,
+) {
+  if (!required) return undefined
+
+  return reviewerIds.filter((id) => id !== authorId).length
+}

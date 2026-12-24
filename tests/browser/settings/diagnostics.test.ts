@@ -39,6 +39,12 @@ const diagnostics: DiagnosticsResult = {
     intervalSeconds: 3600,
     prunedSnapshots24h: 0,
   },
+  worker: {
+    running: true,
+    lastSeenAt: '2026-10-11T10:09:30Z',
+    mode: 'child',
+    unavailable: false,
+  },
   pipelineExecutor: {
     activeRuns: 0,
     recentFailures: 0,
@@ -149,6 +155,9 @@ test('shows per-check last-run timestamps from the real record', async ({
   const transport = await openDiagnostics(page)
   await expect(checkRow(page, 'Database').getByText(/Checked/)).toBeVisible()
   await expect(checkRow(page, 'Scheduler').getByText(/Last ran/)).toBeVisible()
+  await expect(
+    checkRow(page, 'Background worker').getByText('Running'),
+  ).toBeVisible()
   await expect(
     checkRow(page, 'Schema migration').getByText('No record yet'),
   ).toBeVisible()

@@ -1,5 +1,6 @@
 import {
   reviewsThisRecord,
+  submissionNeedingSomeoneElse,
   useIndependentReviewRequired,
 } from '#/lib/independent-review'
 import { Outlet, getRouteApi } from '@tanstack/react-router'
@@ -160,6 +161,12 @@ export function ExperimentLayout() {
     .filter((id) => id !== userId)
     .map((id) => userLabel(id))
 
+  const needsSomeoneElse = submissionNeedingSomeoneElse({
+    submission: review.data?.submission ?? null,
+    regulated: independentReview.regulated,
+    authorId: e.created_by_user_id,
+  })
+
   const runningDay = experimentRunningDay({
     status: e.status,
     startedAt: e.created_at,
@@ -221,6 +228,7 @@ export function ExperimentLayout() {
             submittedAt={review.data?.submission?.submitted_at}
             revisionId={reviewRevisionId}
             waitingNames={waitingNames}
+            needsSomeoneElse={needsSomeoneElse}
             locked={experimentLock(
               e,
               canWrite,

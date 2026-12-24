@@ -1,5 +1,6 @@
 import {
   independentReviewerCount,
+  onlyTheAuthorReviews,
   useIndependentReviewRequired,
 } from '#/lib/independent-review'
 import {
@@ -425,6 +426,11 @@ function useNotebookSubmission({
     lockedAt,
     activeReview,
     reviewerCount: selectedReviewerIds.length,
+    signerMustBeSomeoneElse: onlyTheAuthorReviews({
+      regulated: independentReview.regulated,
+      authorId: reviewerUserId,
+      reviewerIds: selectedReviewerIds,
+    }),
     independentReviewerCount: independentReviewerCount(
       independentReview.required,
       selectedReviewerIds,

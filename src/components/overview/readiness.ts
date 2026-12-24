@@ -130,6 +130,9 @@ export interface ExperimentReadiness {
   emptyRequiredFields: ReadinessRequiredField[]
   openSteps?: ReadinessOpenStep[]
   decisionMissing?: boolean
+
+  /** Who has to review: the project asks for an independent reviewer, or the lab is regulated and someone else has to sign. */
+  independentReviewer?: 'project' | 'regulated' | null
 }
 
 export type ReadinessItemKind =

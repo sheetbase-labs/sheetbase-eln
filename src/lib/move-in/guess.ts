@@ -233,12 +233,13 @@ export function guessColumns(
     used.add(c.target)
   }
 
+  const placeAllowed = allowed.includes('storagePlace')
+
   return headers.map((header, index) => {
     const empty = column(index).every((v) => v.trim() === '')
     let target: MoveTarget = taken.get(index) ?? 'skip'
 
-    if (allowed.includes('storagePlace') && isPlacePart(header))
-      target = 'storagePlace'
+    if (placeAllowed && isPlacePart(header)) target = 'storagePlace'
 
     if (empty) target = 'skip'
 

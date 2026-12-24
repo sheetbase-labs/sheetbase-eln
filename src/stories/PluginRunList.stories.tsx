@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-import { PluginRunList } from '#/components/settings/plugin-logs-dialog'
+import { PluginRunList } from '#/components/settings/plugin-run-list'
 import type { PluginRunLog } from '#/lib/extensions/run-logs-client'
 
 const now = Date.now()

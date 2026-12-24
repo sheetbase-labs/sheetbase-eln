@@ -20,7 +20,6 @@ const connections: ConnectionWire[] = [
     itemId: 'send-to-lims',
     title: 'Lab information system',
     hosts: ['lims.example.org'],
-    off: false,
     settings: [
       {
         name: 'token',
@@ -40,7 +39,6 @@ const connections: ConnectionWire[] = [
     itemId: 'slack',
     title: 'Slack',
     hosts: ['slack.com'],
-    off: false,
     settings: [
       {
         name: 'bot_token',

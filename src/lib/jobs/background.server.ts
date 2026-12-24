@@ -214,6 +214,10 @@ async function startSweeps(): Promise<void> {
       (
         await import('#/lib/workspace-export/backup-scheduler.server')
       ).startBackupScheduler(),
+    async () =>
+      (
+        await import('#/lib/background-tasks/dispatch.server')
+      ).startBackgroundTaskDispatcher(),
     async () => {
       const { startWebhookDeliveryEngine } =
         await import('#/lib/webhook-delivery')

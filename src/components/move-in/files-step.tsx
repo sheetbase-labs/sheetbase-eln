@@ -111,6 +111,7 @@ export function FilesStep({
                     <TableCell>
                       <Select
                         size="sm"
+                        className="min-w-36"
                         aria-label={t('moveIn.files.kindLabel', {
                           file: file.name,
                         })}

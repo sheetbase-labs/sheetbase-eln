@@ -87,6 +87,14 @@ const recordFormulaSweepMiddleware = createMiddleware().server(
   },
 )
 
+const labMoveRunnerMiddleware = createMiddleware().server(async ({ next }) => {
+  const { startLabMoveRunner } = await import('#/lib/move-in/runner.server')
+
+  startLabMoveRunner()
+
+  return next()
+})
+
 const fileTextBackfillMiddleware = createMiddleware().server(
   async ({ next }) => {
     const { startFileTextBackfill } =
@@ -365,6 +373,7 @@ export const startInstance = createStart(() => ({
     datasetRetentionSchedulerMiddleware,
     pluginDevLinkSweepMiddleware,
     recordFormulaSweepMiddleware,
+    labMoveRunnerMiddleware,
     fileTextBackfillMiddleware,
     embeddingIndexerMiddleware,
     sampleHoldSchedulerMiddleware,

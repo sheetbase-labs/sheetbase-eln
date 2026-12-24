@@ -127,6 +127,13 @@ const LAZY_GROUPS = [
     priority: 27,
   },
   {
+    // The notebook calculation engine. Left alone, the bundler puts it in the
+    // shared chunk every first visit loads, and the spreadsheet library with it.
+    name: 'area-workbook',
+    test: /\/src\/lib\/scientific-workbook\.ts$/,
+    priority: 27,
+  },
+  {
     name: 'area-viz',
     test: /\/src\/(components\/viz)|virtual:sheetbase-copy\/data\.analysisPanel/,
     priority: 27,

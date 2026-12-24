@@ -1308,7 +1308,6 @@ export const library = {
         'Records given this type show here, with its own fields.',
     },
     recordModelEditDialog: {
-      detailsSaved: 'Details saved',
       editDetails: 'Edit details',
       changeTheFieldValuesOn:
         'Change the field values on this record. The change is written to its history.',

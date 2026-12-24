@@ -253,6 +253,10 @@ describe('CORE-06.7 / 06.8 / 06.13 frozen Sheet evidence', () => {
     expect(frozen).toHaveLength(1)
     const fieldCountBefore = frozen[0].instanceState.localFields.length
 
+    // The submission was sent back, so the author is editing the draft again.
+    await migrator.query(
+      `update api.review_submissions set state = 'returned' where state = 'submitted'`,
+    )
     const live = (
       await owner.query(
         `select revision, state->'localFields' fields from api.sheet_instances where id=$1`,

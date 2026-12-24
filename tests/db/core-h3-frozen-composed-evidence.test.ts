@@ -346,6 +346,10 @@ describe('H3 frozen composed Sheet evidence', () => {
     ).rows[0].evidence
     expect(envelope[0].composedGrid).toBeUndefined()
 
+    // The submission was sent back, so the author is editing the draft again.
+    await migrator.query(
+      `update api.review_submissions set state = 'returned' where state = 'submitted'`,
+    )
     await migrator.query(
       `update api.dataset_row_values set reference_id=$1 where row_id=$2 and field_id=$3`,
       [SAMPLE_B, datasetRowId, SAMPLE_FIELD],

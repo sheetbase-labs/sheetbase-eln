@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import {
@@ -10,13 +10,9 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { toast } from '#/components/ui/sonner'
 import { isFileField, useRecordProjectId } from '#/lib/file-field'
 import { ModelFieldInput } from '#/components/scientific/model-field-input'
-import {
-  fetchRecordModelFieldValues,
-  updateRecordModelFieldValues,
-} from '#/lib/model-fields'
+import { updateRecordModelFieldValues } from '#/lib/model-fields'
 import type {
   ModelFieldDefinition,
   ModelFieldRecordValues,
@@ -27,12 +23,19 @@ import {
   initialModelFieldValues,
 } from '#/lib/model-record-edit'
 import { isRecordFormulaField } from '#/lib/record-formula'
+import { useInstantSave } from '#/lib/instant'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
   modelFieldErrorMessage,
   modelFieldInputErrors,
   recordModelDetailQueryKeys,
 } from './models-data'
+import {
+  recordEntity,
+  recordFromWrite,
+  recordGuess,
+  recordWriteSchema,
+} from './record-instant'
 import {
   usePluginFieldInputs,
   usePluginFieldTypeErrors,
@@ -46,7 +49,9 @@ export function RecordModelEditDialog({
   modelKey,
   fields: allFields,
   stored,
+  typed,
   onSaved,
+  onFailed,
   client = notebookDataClient,
 }: {
   open: boolean
@@ -56,7 +61,14 @@ export function RecordModelEditDialog({
   modelKey?: string
   fields: ModelFieldDefinition[]
   stored: ModelFieldRecordValues['customFields'] | null | undefined
+
+  // What the person typed before a refused save, to start from again.
+  typed?: Record<string, string | boolean> | null
   onSaved?: () => void
+
+  // The save was refused after the dialog closed: what was typed, so the
+  // screen can open the dialog again with it.
+  onFailed?: (typed: Record<string, string | boolean>) => void
   client?: typeof notebookDataClient
 }) {
   const queryClient = useQueryClient()
@@ -74,8 +86,9 @@ export function RecordModelEditDialog({
     [fields, stored],
   )
 
-  const [values, setValues] =
-    useState<Record<string, string | boolean>>(initial)
+  const [values, setValues] = useState<Record<string, string | boolean>>(
+    () => typed ?? initial,
+  )
 
   const merged = useMemo(() => ({ ...initial, ...values }), [initial, values])
   const pluginErrors = usePluginFieldTypeErrors(modelKey ?? '', fields, merged)
@@ -89,32 +102,30 @@ export function RecordModelEditDialog({
   const changes = changedModelFieldValues(fields, initial, merged)
   const dirty = Object.keys(changes).length > 0
 
-  const save = useMutation({
-    mutationFn: async () => {
-      const current = await fetchRecordModelFieldValues(client, recordId)
-
-      if (current.locked) {
-        throw Object.assign(new Error('locked'), { code: 'SB011' })
-      }
-
-      return updateRecordModelFieldValues(
-        client,
-        recordId,
-        current.metadataVersion,
-        changes,
-      )
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
+  // Shows on the record at once and saves behind it. A refusal puts the old
+  // values back, says why, and hands the typing to `onFailed`.
+  const save = useInstantSave(recordEntity, {
+    key: () => recordId,
+    apply: (draft, input: SaveInput) =>
+      recordGuess.fields(draft, input.changes),
+    save: async (input, confirmed) =>
+      recordWriteSchema.parse(
+        await updateRecordModelFieldValues(
+          client,
+          recordId,
+          confirmed.metadata_version ?? 0,
+          input.changes,
+        ),
+      ),
+    row: recordFromWrite,
+    describeError: describeFieldEditError,
+    invalidates: () => [recordModelDetailQueryKeys.timeline(recordId)],
+    refetch: () =>
+      queryClient.invalidateQueries({
         queryKey: recordModelDetailQueryKeys.record(recordId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: recordModelDetailQueryKeys.timeline(recordId),
-      })
-      onSaved?.()
-      toast(t('library.models.recordModelEditDialog.detailsSaved'))
-      onOpenChange(false)
-    },
+      }),
+    onSaved: () => onSaved?.(),
+    onFailed: (_error, input) => onFailed?.(input.typed),
   })
 
   return (
@@ -149,11 +160,6 @@ export function RecordModelEditDialog({
                 ) : null}
               </div>
             ))}
-            {save.isError ? (
-              <p role="alert" className="m-0 text-label text-danger-text">
-                {describeFieldEditError(save.error)}
-              </p>
-            ) : null}
           </div>
         </DialogBody>
         <DialogFooter>
@@ -162,17 +168,21 @@ export function RecordModelEditDialog({
           </DialogClose>
           <Button
             variant="primary"
-            disabled={
-              !dirty || Object.keys(errors).length > 0 || save.isPending
-            }
-            onClick={() => save.mutate()}
+            disabled={!dirty || Object.keys(errors).length > 0}
+            onClick={() => {
+              void save.run({ changes, typed: merged })
+              onOpenChange(false)
+            }}
           >
-            {save.isPending
-              ? t('common.states.saving')
-              : t('library.models.recordModelEditDialog.saveDetails')}
+            {t('library.models.recordModelEditDialog.saveDetails')}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
+}
+
+interface SaveInput {
+  changes: ModelFieldRecordValues['customFields']
+  typed: Record<string, string | boolean>
 }

@@ -748,25 +748,46 @@ jobs:
   acceptance-result:
     name: Build and scientific workflow
     if: always()
-    needs: [scope, acceptance]
+    needs:
+      - scope
+      - static
+      - unit
+      - database
+      - api
+      - python-sdk
+      - typescript-sdk
+      - plugin-sdk
+      - python-sandbox
+      - sso
+      - install-upgrade
+      - acceptance
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci-gate.sh
+          sparse-checkout-cone-mode: false
+      # GitHub counts a skipped job as passed. A pull request may skip the
+      # deep jobs (the queue runs them); the queue and main may not, unless
+      # Scope found nothing for them to test. See scripts/ci-gate.sh.
       - env:
           EVENT: ${{ github.event_name }}
           CODE: ${{ needs.scope.outputs.code }}
+          SERVER: ${{ needs.scope.outputs.server }}
           SCOPE: ${{ needs.scope.result }}
-          RESULT: ${{ needs.acceptance.result }}
-        run: |
-          # Every other job is skipped when Scope fails, which GitHub counts as
-          # a pass; this check must not.
-          test "$SCOPE" = success
-          if [ "$EVENT" = pull_request ]; then
-            test "$RESULT" = skipped || test "$RESULT" = success
-          elif [ "$CODE" = true ]; then
-            test "$RESULT" = success
-          else
-            test "$RESULT" = skipped
-          fi
+        run: >-
+          scripts/ci-gate.sh
+          static=${{ needs.static.result }}
+          unit=${{ needs.unit.result }}
+          database=${{ needs.database.result }}
+          api=${{ needs.api.result }}
+          python-sdk=${{ needs.python-sdk.result }}
+          typescript-sdk=${{ needs.typescript-sdk.result }}
+          plugin-sdk=${{ needs.plugin-sdk.result }}
+          python-sandbox=${{ needs.python-sandbox.result }}
+          sso=${{ needs.sso.result }}
+          install-upgrade=${{ needs.install-upgrade.result }}
+          acceptance=${{ needs.acceptance.result }}
 
   # Company sign-in against a real identity provider: Keycloak in a container,
   # OpenID Connect and SAML, the whole path from the admin's first sign-in to a

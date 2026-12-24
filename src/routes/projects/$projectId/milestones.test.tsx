@@ -250,6 +250,7 @@ vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
 })
 
 const { Route } = await import('./milestones')
+const { Milestones } = await import('./-milestones-page')
 const { dropSharedReads } = await import('#/lib/data-client')
 
 afterEach(() => {
@@ -313,10 +314,6 @@ function studyTask(overrides: Partial<StudyTask>): StudyTask {
 }
 
 function renderRoute() {
-  const Component = Route.options.component
-
-  if (!Component) throw new Error('Milestones component required')
-
   const root = createRootRoute({
     beforeLoad: () => ({
       context: {
@@ -330,7 +327,7 @@ function renderRoute() {
     getParentRoute: () => root,
     path: '/projects/$projectId/milestones',
     validateSearch: Route.options.validateSearch,
-    component: Component,
+    component: Milestones,
   })
 
   const search = new URLSearchParams()

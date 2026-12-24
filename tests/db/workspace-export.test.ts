@@ -451,6 +451,24 @@ describe('backups', () => {
     const second = await sweepBackups(deps())
     expect(second.ran).toBe(0)
   })
+
+  it('hands due backups to the worker instead of making them in the sweep', async () => {
+    backups = memoryStorage()
+    const pool = getPool(migratorUrl())
+    await admin.query(`delete from internal.workspace_backups`)
+    const started: Array<{ workspaceId: string; trigger: string }> = []
+
+    const result = await sweepBackups({
+      ...deps(),
+      start: async (run) => {
+        started.push(run)
+      },
+    })
+
+    expect(result).toMatchObject({ ran: 0, queued: 1 })
+    expect(started).toEqual([{ workspaceId: WS_A, trigger: 'scheduled' }])
+    expect(await listBackups(pool, WS_A)).toHaveLength(0)
+  })
 })
 
 describe('restoring an archive', () => {

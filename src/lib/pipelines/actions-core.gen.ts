@@ -6953,6 +6953,14 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'list_plugin_trusted_keys',
+    rpc: 'list_plugin_trusted_keys',
+    label: 'List the signers a lab trusts',
+    description:
+      'A plugin can carry a signature. This lists the keys an administrator added to this lab (`keyId`, `name`, `publicKey`, `addedAt`, `addedBy`). Keys that ship with the install are not here; `GET /api/plugins/trust` lists both and says which plugins each signed. Anyone in the lab can read it. Adding and removing a key is a person’s act in Settings, recorded in the audit trail, and is not offered to tokens, agents or pipelines. Changes nothing.',
+    arguments: [],
+  },
+  {
     operation: 'update_study_workstream',
     rpc: 'update_study_workstream',
     label: 'Rename or recolour a phase',

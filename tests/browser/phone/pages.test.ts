@@ -595,6 +595,69 @@ test.describe('phone sweep', () => {
     })
   }
 
+  test('a message during a dialog leaves its buttons free', async ({
+    page,
+  }) => {
+    // A refused save reopens its dialog with a message. On a phone the dialog
+    // is a sheet along the bottom, where messages normally appear.
+    const sample = await withAdminDb(
+      async (db) =>
+        (
+          await db.query<{ id: string }>(
+            `SELECT id FROM api.records WHERE kind = 'sample'
+              AND deleted_at IS NULL AND archived_at IS NULL
+              ORDER BY identifier LIMIT 1`,
+          )
+        ).rows[0]?.id,
+    )
+
+    expect(sample).toBeTruthy()
+    await page.route(/\/rpc\/edit_sample/, (route) =>
+      route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: { category: 'permission_denied', message: 'denied' },
+        }),
+      }),
+    )
+    await openPage(page, `/samples/${sample}`)
+    await page.getByRole('button', { name: 'More sample actions' }).click()
+    await page.getByRole('menuitem', { name: /^Edit details/ }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel(/^Reason for the change/).fill('Phone check')
+    await dialog.getByRole('button', { name: /^Save/ }).click()
+
+    const message = page.locator('[data-sonner-toast]').first()
+    await expect(message).toBeVisible()
+    await expect(dialog.getByRole('button', { name: /^Save/ })).toBeVisible()
+    // Where the message comes to rest, once it has slid in.
+    let box = await message.boundingBox()
+
+    await expect
+      .poll(
+        async () => {
+          const before = box?.y
+          box = await message.boundingBox()
+
+          return box?.y === before
+        },
+        { intervals: [300] },
+      )
+      .toBe(true)
+
+    for (const name of [/^Save/, 'Cancel']) {
+      const button = await dialog.getByRole('button', { name }).boundingBox()
+      const apart =
+        !box ||
+        !button ||
+        box.y + box.height <= button.y ||
+        button.y + button.height <= box.y
+
+      expect(apart, `the message covers ${String(name)}`).toBe(true)
+    }
+  })
+
   test("a list's other actions sit under More and still work", async ({
     page,
   }) => {

@@ -59,6 +59,11 @@ afterEach(async () => {
   clients.splice(0).forEach((client) => client.clear())
   releases.splice(0).forEach((release) => release())
   await Promise.all(pending)
+
+  // The query cache hands its updates to React on a zero-length timer. Let that
+  // timer run now: left over, it fires after the test environment is gone and
+  // fails the whole file with "window is not defined".
+  await new Promise((resolve) => setTimeout(resolve, 0))
   expect(unexpected).toEqual([])
   requests.length = 0
   auditReply = () => Promise.resolve(Response.json(null))

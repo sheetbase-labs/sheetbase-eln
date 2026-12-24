@@ -179,7 +179,11 @@ export async function startApiTestStack() {
     // then exits at once, so start again on fresh ports instead of failing.
     for (let start = 1; ; start++) {
       const port = await freePort()
-      const adminPort = await freePort()
+      let adminPort = await freePort()
+
+      // Two calls can hand back the same free port, which PostgREST refuses.
+      while (adminPort === port) adminPort = await freePort()
+
       process.env.POSTGREST_URL = `http://127.0.0.1:${port}`
       process.env.POSTGREST_ADMIN_URL = `http://127.0.0.1:${adminPort}`
       let failure: Error | undefined

@@ -10,7 +10,11 @@ import type { PipelineViewStep } from '#/lib/pipelines/config-view'
 import type { SeedStep } from './run'
 import { seedDesignExperimentEvidence } from './design-evidence'
 import { seedDesignClockSweep } from './design-clock-sweep'
-import { seedDesignDatasetModels, seedDesignListData } from './design-lists'
+import {
+  seedDesignDatasetModels,
+  seedDesignExperimentContent,
+  seedDesignListData,
+} from './design-lists'
 import { seedDesignImports } from './design-imports'
 import { seedDesignSubtypes } from './design-subtypes'
 import { seedDesignStorage } from './design-storage'
@@ -52,7 +56,10 @@ import {
   seedDesignNotebooks,
 } from './design-notebooks'
 import { seedDesignTemplateStory } from './design-templates'
-import { seedDesignProtocolStory } from './design-protocol'
+import {
+  seedDesignProtocolLinks,
+  seedDesignProtocolStory,
+} from './design-protocol'
 import { seedDesignPipelineRuns } from './design-pipeline-runs'
 import { seedDesignInstruments } from './design-instruments'
 import { seedDesignIntake } from './design-intake'
@@ -1349,7 +1356,15 @@ export const designSteps: Array<SeedStep> = [
     name: 'design notebooks',
     run: (db) => seedDesignNotebooks(db),
   },
-
+  {
+    // Before the reviews, so the submitted versions carry the final titles
+    // and protocol links and the live notebooks still match them.
+    name: 'design experiment content',
+    run: async (db) => {
+      await seedDesignProtocolLinks(db)
+      await seedDesignExperimentContent(db)
+    },
+  },
   {
     name: 'design notebook reviews',
     run: (db) => seedDesignNotebookReviews(db),

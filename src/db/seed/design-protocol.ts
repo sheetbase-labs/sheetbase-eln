@@ -473,6 +473,28 @@ async function seedActiveProtocolVersions(db: Db) {
   }
 }
 
+const PROTOCOL_RUNS = [
+  ['EXP-0142', 3],
+  ['EXP-0145', 3],
+  ['EXP-0139', 2],
+  ['EXP-0137', 2],
+] as const
+
+// The runs' links to the protocol are part of what a reviewer reads, so they
+// go in before the notebook reviews; the versions follow in the story.
+export async function seedDesignProtocolLinks(db: Db) {
+  for (const [identifier] of PROTOCOL_RUNS)
+    await db.execute(
+      sql`insert into api.record_links
+            (source_record_id, target_record_id, target_kind, target_identifier,
+             link_type, created_by_user_id)
+          select r.id, ${PROTOCOL}, 'protocol_template', 'PRT-021', 'protocol', ${GARETH}
+            from api.records r
+           where r.workspace_id = ${PROCESS} and r.identifier = ${identifier}
+          on conflict do nothing`,
+    )
+}
+
 export async function seedDesignProtocolStory(db: Db) {
   await createProtocolVersions(db)
 
@@ -487,27 +509,13 @@ export async function seedDesignProtocolStory(db: Db) {
   const idOf = (version: number) =>
     versionIds.find((v) => v.version === version)?.id
 
-  for (const [identifier, version] of [
-    ['EXP-0142', 3],
-    ['EXP-0145', 3],
-    ['EXP-0139', 2],
-    ['EXP-0137', 2],
-  ] as const) {
+  for (const [identifier, version] of PROTOCOL_RUNS) {
     const protocolVersionId = idOf(version)
 
     if (!protocolVersionId) continue
     await db.execute(
       sql`update api.records set protocol_version_id = ${protocolVersionId}
            where workspace_id = ${PROCESS} and identifier = ${identifier}`,
-    )
-    await db.execute(
-      sql`insert into api.record_links
-            (source_record_id, target_record_id, target_kind, target_identifier,
-             link_type, created_by_user_id)
-          select r.id, ${PROTOCOL}, 'protocol_template', 'PRT-021', 'protocol', ${GARETH}
-            from api.records r
-           where r.workspace_id = ${PROCESS} and r.identifier = ${identifier}
-          on conflict do nothing`,
     )
   }
 

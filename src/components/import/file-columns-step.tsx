@@ -380,11 +380,15 @@ function ColumnsEditor({
           <TableHeader>
             <TableRow>
               <TableHead>{t('data.importFlow.fileColumns.inFile')}</TableHead>
-              <TableHead>{t('data.importFlow.fileColumns.name')}</TableHead>
+              <TableHead className="min-w-[180px]">
+                {t('data.importFlow.fileColumns.name')}
+              </TableHead>
               <TableHead className="min-w-[170px]">
                 {t('data.importFlow.fileColumns.type')}
               </TableHead>
-              <TableHead>{t('data.importFlow.fileColumns.unit')}</TableHead>
+              <TableHead className="min-w-[150px]">
+                {t('data.importFlow.fileColumns.unit')}
+              </TableHead>
               <TableHead>{t('data.importFlow.fileColumns.examples')}</TableHead>
               <TableHead>{t('data.importFlow.fileColumns.keep')}</TableHead>
             </TableRow>
@@ -438,7 +442,7 @@ function ColumnsEditor({
                         })}
                         value={row.unitText}
                         disabled={!row.keep}
-                        className="w-24"
+                        className="w-full"
                         onChange={(event) =>
                           update(row.source, { unitText: event.target.value })
                         }

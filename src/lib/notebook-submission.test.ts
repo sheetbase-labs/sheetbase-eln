@@ -311,3 +311,31 @@ describe('submissionReadinessChecks reviewer minimum', () => {
     expect(two.state).toBe('pass')
   })
 })
+
+describe('independent reviewer', () => {
+  it('blocks a submission the author alone would review when the lab asks for an independent reviewer', () => {
+    const checks = submissionReadinessChecks({
+      ...readyInput(),
+      independentReviewerCount: 0,
+    })
+
+    expect(check(checks, 'reviewers').state).toBe('fail')
+    expect(check(checks, 'reviewers').detail).toMatch(/other than you/)
+    expect(submissionHasBlockingChecks(checks)).toBe(true)
+  })
+
+  it('passes when someone else is chosen, or when the lab does not ask', () => {
+    expect(
+      check(
+        submissionReadinessChecks({
+          ...readyInput(),
+          independentReviewerCount: 1,
+        }),
+        'reviewers',
+      ).state,
+    ).toBe('pass')
+    expect(
+      check(submissionReadinessChecks(readyInput()), 'reviewers').state,
+    ).toBe('pass')
+  })
+})

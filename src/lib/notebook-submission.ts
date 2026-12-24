@@ -22,6 +22,9 @@ export interface SubmissionReadinessInput {
 
   minReviewers?: number
 
+  /** Reviewers other than the author, when the lab or project asks for an independent reviewer. */
+  independentReviewerCount?: number
+
   digest: string | null
   digestPending: boolean
   digestError: string | null
@@ -79,13 +82,20 @@ export function submissionReadinessChecks(
         minReviewers === 1
           ? 'A reviewer is chosen'
           : `At least ${minReviewers} reviewers are chosen`,
-      state: input.reviewerCount >= minReviewers ? 'pass' : 'fail',
+      state:
+        input.reviewerCount >= minReviewers &&
+        (input.independentReviewerCount ?? 1) >= 1
+          ? 'pass'
+          : 'fail',
       detail:
-        input.reviewerCount >= minReviewers
-          ? 'Reviewers will be asked as soon as you submit.'
-          : minReviewers === 1
-            ? 'Choose someone to review this notebook.'
-            : `Your workspace asks for at least ${minReviewers} reviewers on every submission.`,
+        input.reviewerCount >= minReviewers &&
+        (input.independentReviewerCount ?? 1) < 1
+          ? 'This lab needs a reviewer other than you. Choose someone else.'
+          : input.reviewerCount >= minReviewers
+            ? 'Reviewers will be asked as soon as you submit.'
+            : minReviewers === 1
+              ? 'Choose someone to review this notebook.'
+              : `Your workspace asks for at least ${minReviewers} reviewers on every submission.`,
     },
   ]
 

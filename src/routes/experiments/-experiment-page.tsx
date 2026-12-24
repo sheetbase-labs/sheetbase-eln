@@ -1,3 +1,4 @@
+import { useIndependentReviewRequired } from '#/lib/independent-review'
 import { Outlet, getRouteApi } from '@tanstack/react-router'
 import { useInstantRow } from '#/lib/instant'
 import { experimentEntity } from './-experiment-instant'
@@ -93,6 +94,11 @@ export function ExperimentLayout() {
 
   const userId = context.user.id
 
+  const independentReview = useIndependentReviewRequired(
+    e?.workspace_id,
+    e?.project_id,
+  )
+
   const assigned =
     e?.reviewer_user_id === userId ||
     Boolean(
@@ -105,7 +111,10 @@ export function ExperimentLayout() {
     archived: Boolean(e?.archived_at),
     canWrite,
     regulated,
-    isReviewer: assigned && e?.created_by_user_id !== userId,
+    isReviewer:
+      assigned &&
+      (e?.created_by_user_id !== userId ||
+        (independentReview.loaded && !independentReview.required)),
     custom: customFinish(workflow.data),
   })
 

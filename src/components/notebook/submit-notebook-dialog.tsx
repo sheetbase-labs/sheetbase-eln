@@ -1,3 +1,4 @@
+import { useIndependentReviewRequired } from '#/lib/independent-review'
 import {
   absenceKeys,
   absenceOf,
@@ -208,6 +209,7 @@ function useNotebookSubmission({
     reviewerUserId,
   })
 
+  const independentReview = useIndependentReviewRequired(workspaceId, projectId)
   const [dueDate, setDueDate] = useState('')
 
   const [workflowId, setWorkflowId] = useState(
@@ -420,6 +422,9 @@ function useNotebookSubmission({
     lockedAt,
     activeReview,
     reviewerCount: selectedReviewerIds.length,
+    independentReviewerCount: independentReview.required
+      ? selectedReviewerIds.filter((id) => id !== reviewerUserId).length
+      : undefined,
     minReviewers: reviewWorkflow.enabled ? reviewWorkflow.minReviewers : 1,
     digest: verified?.digest.sourceDigest ?? null,
     digestPending: preview.isPending,

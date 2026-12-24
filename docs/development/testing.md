@@ -265,7 +265,7 @@ removes its user, workspace, generated resources and events after the run.
 Use the PostgreSQL 18 roles and environment from the
 [orb setup](orb-setup.md). Install the locked Node dependencies through the
 trusted GitHub Packages npmrc. Keep its credential outside the repository.
-Put PostgREST **14.5**, `uv`, `npm`, and Python 3.10 or newer on `PATH`.
+Put PostgREST **14.18**, `uv`, `npm`, and Python 3.10 or newer on `PATH`.
 Package builds need access to the configured Python package index or its cache.
 
 Run the following tests in **one Vitest invocation**. Separate concurrent DB

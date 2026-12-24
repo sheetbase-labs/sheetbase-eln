@@ -957,7 +957,7 @@ jobs:
           echo 'trusted = true' | sudo tee -a /usr/share/postgresql/18/extension/vector.control
           sudo pg_ctlcluster 18 main start || true
           echo "PGPORT=$(pg_lsclusters --no-header | awk '$1 == 18 { print $3 }')" >> "$GITHUB_ENV"
-          curl -fL https://github.com/PostgREST/postgrest/releases/download/v14.5/postgrest-v14.5-linux-static-x86-64.tar.xz -o /tmp/postgrest.tar.xz
+          curl -fL https://github.com/PostgREST/postgrest/releases/download/v14.18/postgrest-v14.18-linux-static-x86-64.tar.xz -o /tmp/postgrest.tar.xz
           tar -xJf /tmp/postgrest.tar.xz -C /tmp
           sudo install -m 0755 /tmp/postgrest /usr/local/bin/postgrest
       - name: Install, sign in, upgrade

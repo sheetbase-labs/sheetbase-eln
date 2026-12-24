@@ -11,7 +11,7 @@ Three services, all in containers:
 | Service    | What it is                                                                                    |
 | ---------- | --------------------------------------------------------------------------------------------- |
 | PostgreSQL | Version 18. Holds every record, file (by default) and the audit trail.                        |
-| PostgREST  | Version 14.5. Serves the data API; Postgres row-level security decides what each person sees. |
+| PostgREST  | Version 14.18. Serves the data API; Postgres row-level security decides what each person sees. |
 | The app    | Node 26. The web app, file handling and scheduled jobs.                                       |
 
 Only the app is reachable by people. Postgres and PostgREST stay on a private

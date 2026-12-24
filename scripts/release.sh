@@ -45,7 +45,7 @@ command -v git >/dev/null || fail "git is required on the release host"
 # The application and PostgREST images are built and consumed entirely on
 # this host; names are local-only and never leave the engine.
 LOCAL_APP_TAG="sheetbase-local/app:${RELEASE_SHA}"
-LOCAL_POSTGREST_TAG="sheetbase-local/postgrest:v14.5"
+LOCAL_POSTGREST_TAG="sheetbase-local/postgrest:v14.18"
 
 # ---------------------------------------------------------------------------
 # 1. Clean checkout of the exact release commit.
@@ -131,7 +131,7 @@ fi
 
 log "building PostgREST image locally"
 docker build \
-  --build-arg POSTGREST_VERSION=v14.5 \
+  --build-arg POSTGREST_VERSION=v14.18 \
   --tag "$LOCAL_POSTGREST_TAG" \
   docker/postgrest >/dev/null
 

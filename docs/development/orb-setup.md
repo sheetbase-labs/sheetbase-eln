@@ -7,7 +7,7 @@ Amp orb.
 
 - PostgreSQL 18, running as a system service. Docker is not available in
   orbs, so do not use the Compose-based development commands.
-- The PostgREST v14.5 Linux static binary on `PATH`.
+- The PostgREST v14.18 Linux static binary on `PATH`.
 - Node.js (the exact version in `.node-version`) and pnpm 11.
 - `curl`, `tar`, and `cloudflared` for health checks and the public tunnel.
 
@@ -97,12 +97,12 @@ The seed also requires `PGRST_DB_URI` from `.env.local`; for an orb it must use
 
 ## PostgREST
 
-Download and install the v14.5 static x86-64 binary (use the matching static
+Download and install the v14.18 static x86-64 binary (use the matching static
 archive instead on another architecture):
 
 ```sh
 curl -fL -o /tmp/postgrest.tar.xz \
-  https://github.com/PostgREST/postgrest/releases/download/v14.5/postgrest-v14.5-linux-static-x86-64.tar.xz
+  https://github.com/PostgREST/postgrest/releases/download/v14.18/postgrest-v14.18-linux-static-x86-64.tar.xz
 tar -xJf /tmp/postgrest.tar.xz -C /tmp
 sudo install -m 0755 /tmp/postgrest /usr/local/bin/postgrest
 rm -f /tmp/postgrest /tmp/postgrest.tar.xz

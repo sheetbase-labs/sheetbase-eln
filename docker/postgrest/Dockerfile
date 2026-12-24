@@ -4,7 +4,7 @@
 # shell, no package manager, and no curl. This multi-stage Dockerfile extracts
 # the statically-linked postgrest binary from the official image and places it
 # in a debian:bookworm-slim runtime that includes curl for healthchecks.
-ARG POSTGREST_VERSION=v14.5
+ARG POSTGREST_VERSION=v14.18
 
 # Stage 1: extract the postgrest binary from the official shell-less image.
 FROM postgrest/postgrest:${POSTGREST_VERSION} AS source

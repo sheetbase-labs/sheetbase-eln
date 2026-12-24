@@ -49,8 +49,8 @@ services:
     build:
       context: ./docker/postgrest
       args:
-        POSTGREST_VERSION: v14.5
-    image: sheetbase/postgrest:v14.5
+        POSTGREST_VERSION: v14.18
+    image: sheetbase/postgrest:v14.18
     depends_on:
       postgres:
         condition: service_healthy

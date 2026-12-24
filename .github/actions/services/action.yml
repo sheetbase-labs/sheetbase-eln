@@ -65,7 +65,7 @@ runs:
           echo 'trusted = true' | sudo tee -a /usr/share/postgresql/18/extension/vector.control
           sudo systemctl stop postgresql
           echo '/usr/lib/postgresql/18/bin' >> "$GITHUB_PATH"
-          curl -fL https://github.com/PostgREST/postgrest/releases/download/v14.5/postgrest-v14.5-linux-static-x86-64.tar.xz -o /tmp/postgrest.tar.xz
+          curl -fL https://github.com/PostgREST/postgrest/releases/download/v14.18/postgrest-v14.18-linux-static-x86-64.tar.xz -o /tmp/postgrest.tar.xz
           tar -xJf /tmp/postgrest.tar.xz -C /tmp
           sudo install -m 0755 /tmp/postgrest /usr/local/bin/postgrest
         fi
@@ -86,7 +86,7 @@ runs:
     - name: Export the service images
       if: steps.db-image-cache.outputs.cache-hit != 'true'
       shell: bash
-      run: docker save --output ~/sheetbase-images.tar sheetbase-postgres:18 sheetbase/postgrest:v14.5
+      run: docker save --output ~/sheetbase-images.tar sheetbase-postgres:18 sheetbase/postgrest:v14.18
     - name: Save the service images
       if: steps.db-image-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4

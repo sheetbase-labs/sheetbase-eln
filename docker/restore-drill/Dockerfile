@@ -10,7 +10,7 @@
 # Railway root directory is docker/restore-drill (so this folder's railway.json
 # wins over the repository's), hence 00-roles.sh is a copy of
 # docker/db/init/00-roles.sh; scripts/restore-drill-files.test.ts keeps it equal.
-ARG POSTGREST_VERSION=v14.5
+ARG POSTGREST_VERSION=v14.18
 FROM postgrest/postgrest:${POSTGREST_VERSION} AS postgrest
 
 FROM postgres:18-alpine

@@ -1098,6 +1098,14 @@ class AsyncPlugins:
         )
         return result["output"]
 
+    async def trust(self) -> dict[str, Any]:
+        """Who signed the plugins (see ``PluginsResource.trust``)."""
+        return await self._t.get("/api/plugins/trust")
+
+    async def catalogue(self) -> list[dict[str, Any]]:
+        """The plugins the lab can add."""
+        return (await self._t.get("/api/plugins/catalogue"))["plugins"]
+
 
 class AsyncPeople:
     def __init__(self, transport: AsyncHttpTransport) -> None:

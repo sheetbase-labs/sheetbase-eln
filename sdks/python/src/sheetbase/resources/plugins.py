@@ -32,3 +32,12 @@ class PluginsResource:
             f"/api/plugins/{key}/{operation}", json_body={"input": input or {}}
         )
         return result["output"]
+
+    def trust(self) -> dict[str, Any]:
+        """Who signed the plugins: the signers the lab trusts, each installed
+        plugin's signature as it stands now, and the catalogue. Read only."""
+        return self._transport.get("/api/plugins/trust")
+
+    def catalogue(self) -> list[dict[str, Any]]:
+        """The plugins the lab can add, with what each adds, its permissions and its signer."""
+        return self._transport.get("/api/plugins/catalogue")["plugins"]

@@ -36,7 +36,10 @@ export function withItemsSeen(
       const types = { ...page.types }
 
       for (const [type, count] of Object.entries(byType)) {
+        // SAFETY: the types counted above come from workItemType, so they
+        // are keys of the page's type counts.
         const key = type as keyof typeof types
+
         types[key] = Math.max(0, (types[key] ?? 0) - count)
       }
 

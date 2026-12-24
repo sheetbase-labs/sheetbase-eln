@@ -13,6 +13,7 @@ import {
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
+import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
   cancelShipment,
@@ -24,62 +25,112 @@ import {
 } from '#/lib/shipments'
 import type { ShipmentItem, ShipmentRow } from '#/lib/shipments'
 
+import {
+  drawShipmentGuess,
+  putShipmentsBack,
+  shipmentGuess,
+} from './shipment-guess'
+
 import { ShipmentManifest } from './shipment-detail-parts'
 
-const client = notebookDataClient
-
-/** The three things that move a shipment on: send it, receive it, cancel it. */
-export function useShipmentMoves(shipment: ShipmentRow, onDone: () => void) {
+/**
+ * The three things that move a shipment on: send it, receive it, cancel it.
+ * The shipment changes on screen at once. If the server refuses, it goes back,
+ * the reason is shown and `onFailed` lets the dialog open again with what was
+ * typed still in it.
+ */
+export function useShipmentMoves(
+  shipment: ShipmentRow,
+  onDone: () => void,
+  onFailed?: (move: 'send' | 'receive' | 'cancel') => void,
+  client: DataClient = notebookDataClient,
+) {
   const queryClient = useQueryClient()
 
-  const done = () => {
+  const settle = () => {
     void queryClient.invalidateQueries({ queryKey: shipmentKeys.all })
     void queryClient.invalidateQueries({ queryKey: ['work-items'] })
-    toast.success(t('shipments.detail.saved'))
-    onDone()
   }
 
-  const failed = (error: Error) =>
-    toast.error(messageOf(error, t('shipments.detail.couldNotSave')))
+  const move = <Input,>(
+    name: 'send' | 'receive' | 'cancel',
+    guess: (row: ShipmentRow, input: Input) => ShipmentRow,
+    save: (input: Input) => Promise<void>,
+  ) => ({
+    mutationFn: save,
+    onMutate: async (input: Input) => {
+      await queryClient.cancelQueries({ queryKey: shipmentKeys.all })
+      onDone()
+      toast.success(t('shipments.detail.saved'))
 
-  const send = useMutation({
-    mutationFn: () =>
-      markShipmentInTransit(client, {
-        shipmentId: shipment.id,
-        shippedOn: '',
-        carrier: '',
-        trackingReference: '',
-        expectedOn: '',
-      }),
-    onSuccess: done,
-    onError: failed,
+      return {
+        saved: drawShipmentGuess(queryClient, shipment.id, (row) =>
+          guess(row, input),
+        ),
+      }
+    },
+    onSuccess: settle,
+    onError: (
+      error: Error,
+      _input: Input,
+      context: { saved: ReturnType<typeof drawShipmentGuess> } | undefined,
+    ) => {
+      putShipmentsBack(queryClient, context?.saved ?? [])
+      toast.error(messageOf(error, t('shipments.detail.couldNotSave')))
+      onFailed?.(name)
+      settle()
+    },
   })
 
-  const receive = useMutation({
-    mutationFn: (input: {
-      items: readonly ShipmentItem[]
-      arrived: Record<string, boolean>
-      notes: Record<string, string>
-      condition: string
-    }) =>
-      receiveShipment(client, {
-        shipmentId: shipment.id,
-        results: input.items.map((item) => ({
-          item_id: item.id,
-          received: input.arrived[item.id] ?? true,
-          note: (input.notes[item.id] ?? '').trim() || null,
-        })),
-        conditionNote: input.condition,
-      }),
-    onSuccess: done,
-    onError: failed,
-  })
+  const send = useMutation(
+    move(
+      'send',
+      (row: ShipmentRow, _input: void) =>
+        shipmentGuess.send(row, new Date().toISOString().slice(0, 10)),
+      () =>
+        markShipmentInTransit(client, {
+          shipmentId: shipment.id,
+          shippedOn: '',
+          carrier: '',
+          trackingReference: '',
+          expectedOn: '',
+        }),
+    ),
+  )
 
-  const cancel = useMutation({
-    mutationFn: (reason: string) => cancelShipment(client, shipment.id, reason),
-    onSuccess: done,
-    onError: failed,
-  })
+  const receive = useMutation(
+    move(
+      'receive',
+      (
+        row: ShipmentRow,
+        input: {
+          items: readonly ShipmentItem[]
+          arrived: Record<string, boolean>
+          notes: Record<string, string>
+          condition: string
+        },
+      ) =>
+        shipmentGuess.receive(row, input.condition, new Date().toISOString()),
+      (input) =>
+        receiveShipment(client, {
+          shipmentId: shipment.id,
+          results: input.items.map((item) => ({
+            item_id: item.id,
+            received: input.arrived[item.id] ?? true,
+            note: (input.notes[item.id] ?? '').trim() || null,
+          })),
+          conditionNote: input.condition,
+        }),
+    ),
+  )
+
+  const cancel = useMutation(
+    move(
+      'cancel',
+      (row: ShipmentRow, reason: string) => shipmentGuess.cancel(row, reason),
+      (reason: string) => cancelShipment(client, shipment.id, reason),
+    ),
+  )
 
   return { send, receive, cancel }
 }

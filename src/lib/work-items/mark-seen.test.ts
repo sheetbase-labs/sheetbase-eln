@@ -4,9 +4,17 @@ import type { InboxPage, WorkItem } from './data'
 import { withItemsSeen } from './mark-seen'
 import { itemKey } from './predicate'
 
-const item = (id: string, kind: WorkItem['kind']): WorkItem =>
-  // SAFETY: only the fields the inbox keys and groups on matter here.
-  ({ kind, recordId: id, identifier: id, title: id, state: 'open' }) as WorkItem
+const item = (id: string, kind: WorkItem['kind']): WorkItem => ({
+  kind,
+  recordId: id,
+  identifier: id,
+  title: id,
+  state: 'needs_action',
+  projectId: null,
+  reason: '',
+  dueAt: null,
+  createdAt: '2026-12-24T00:00:00Z',
+})
 
 const page = (items: WorkItem[]): InboxPage => ({
   items,

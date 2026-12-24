@@ -1,0 +1,223 @@
+import { z } from 'zod'
+
+import type { DataClient } from '#/lib/data-client'
+import type { JsonObject, JsonValue } from '#/lib/workspace-admin'
+
+import { MOVE_KINDS } from './kinds'
+import type { PlannedItem } from './check'
+
+/** Items sent to the database in one call (its limit is 5,000). */
+export const ADD_ITEMS_CHUNK = 2_000
+
+const kindCountSchema = z.object({
+  total: z.number().catch(0),
+  done: z.number().catch(0),
+  failed: z.number().catch(0),
+  pending: z.number().catch(0),
+  undone: z.number().catch(0),
+  kept: z.number().catch(0),
+})
+
+const failedItemSchema = z.object({
+  kind: z.string(),
+  key: z.string().nullable().catch(null),
+  row: z.number().nullable().catch(null),
+  name: z.string().nullable().catch(null),
+  oldId: z.string().nullable().catch(null),
+  fileId: z.string().nullable().catch(null),
+  error: z.string().nullable().catch(null),
+})
+
+export const MOVE_STATUSES = [
+  'draft',
+  'running',
+  'stopped',
+  'done',
+  'undone',
+] as const
+
+export type MoveStatus = (typeof MOVE_STATUSES)[number]
+
+const rawMoveSchema = z.object({
+  id: z.string(),
+  source: z.string().catch(''),
+  status: z.enum(MOVE_STATUSES).catch('draft'),
+  item_count: z.number().catch(0),
+  done_count: z.number().catch(0),
+  failed_count: z.number().catch(0),
+  undone_count: z.number().catch(0),
+  kept_count: z.number().catch(0),
+  created_by_user_id: z.string().nullable().catch(null),
+  created_at: z.string().nullable().catch(null),
+  started_at: z.string().nullable().catch(null),
+  finished_at: z.string().nullable().catch(null),
+  undone_at: z.string().nullable().catch(null),
+  counts: z.record(z.string(), kindCountSchema).catch({}),
+  failed: z.array(failedItemSchema).catch([]),
+  kept: z
+    .array(
+      z.object({ kind: z.string(), name: z.string().nullable().catch(null) }),
+    )
+    .catch([]),
+})
+
+export interface LabMove {
+  id: string
+  source: string
+  status: MoveStatus
+  createdAt: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  counts: Array<{ kind: string } & z.infer<typeof kindCountSchema>>
+  failed: MoveFailure[]
+  kept: number
+  items: number
+  done: number
+  failedCount: number
+  undone: number
+}
+
+export type MoveFailure = z.infer<typeof failedItemSchema>
+
+export function readLabMove(raw: JsonValue): LabMove {
+  const m = rawMoveSchema.parse(raw)
+
+  return {
+    id: m.id,
+    source: m.source,
+    status: m.status,
+    createdAt: m.created_at,
+    startedAt: m.started_at,
+    finishedAt: m.finished_at ?? m.undone_at,
+    counts: MOVE_KINDS.flatMap((kind) => {
+      const c = m.counts[kind]
+
+      return c ? [{ kind, ...c }] : []
+    }),
+    failed: m.failed,
+    kept: m.kept_count,
+    items: m.item_count,
+    done: m.done_count,
+    failedCount: m.failed_count,
+    undone: m.undone_count,
+  }
+}
+
+/** The items as plain JSON, the way the database takes them. */
+function toJson(items: readonly PlannedItem[]): JsonValue {
+  return z.json().parse(JSON.parse(JSON.stringify(items)))
+}
+
+const addedSchema = z.object({ added: z.number(), total: z.number() })
+
+export const moveQueryKeys = {
+  move: (id: string) => ['lab-move', id] as const,
+  list: ['lab-moves'] as const,
+}
+
+export async function createLabMove(
+  client: DataClient,
+  input: {
+    source: string
+    projectId: string | null
+    storageRoomId: string | null
+  },
+): Promise<string> {
+  const row = await client.rpc<{ id: string }>('create_lab_move', {
+    p_source: input.source,
+    p_project_id: input.projectId,
+    p_storage_room_id: input.storageRoomId,
+  })
+
+  return row.id
+}
+
+/** Send the checked items in order, in calls the database accepts. */
+export async function addLabMoveItems(
+  client: DataClient,
+  moveId: string,
+  items: readonly PlannedItem[],
+  onProgress?: (sent: number) => void,
+): Promise<number> {
+  let total = 0
+
+  for (let at = 0; at < items.length; at += ADD_ITEMS_CHUNK) {
+    const result = addedSchema.parse(
+      await client.rpc('add_lab_move_items', {
+        p_move_id: moveId,
+        p_items: toJson(items.slice(at, at + ADD_ITEMS_CHUNK)),
+      }),
+    )
+
+    total = result.total
+    onProgress?.(Math.min(items.length, at + ADD_ITEMS_CHUNK))
+  }
+
+  return total
+}
+
+/** Old IDs already moved in, as `<kind>:<valueKey>`, for the check. */
+export async function labMoveAlreadyIn(
+  client: DataClient,
+  kinds: readonly string[],
+): Promise<Set<string>> {
+  const raw = await client.rpc<JsonValue>('lab_move_already_in', {
+    p_kinds: [...kinds],
+  })
+
+  return new Set(z.array(z.string()).catch([]).parse(raw))
+}
+
+const act = (name: string) => (client: DataClient, moveId: string) =>
+  client.rpc<JsonObject>(name, { p_move_id: moveId })
+
+export const startLabMove = act('start_lab_move')
+export const stopLabMove = act('stop_lab_move')
+
+/** Starting again resumes a stopped move and retries failed items. */
+export const resumeLabMove = act('start_lab_move')
+
+export const undoLabMove = act('undo_lab_move')
+
+export async function getLabMove(
+  client: DataClient,
+  moveId: string,
+): Promise<LabMove> {
+  return readLabMove(
+    await client.rpc<JsonValue>('get_lab_move', { p_move_id: moveId }),
+  )
+}
+
+/** Moves that are not finished, newest first, for "a move is in progress". */
+export async function openLabMoves(
+  client: DataClient,
+): Promise<Array<{ id: string; source: string; status: MoveStatus }>> {
+  const rows = await client.list<{
+    id: string
+    source: string
+    status: string
+  }>(
+    'lab_moves',
+    '?select=id,source,status&status=in.(running,stopped)&order=created_at.desc&limit=5',
+  )
+
+  return rows.flatMap((r) => {
+    const status = z.enum(MOVE_STATUSES).safeParse(r.status)
+
+    return status.success
+      ? [{ id: r.id, source: r.source, status: status.data }]
+      : []
+  })
+}
+
+export function moveProgress(move: LabMove): { done: number; total: number } {
+  return move.counts.reduce(
+    (sum, c) => ({
+      done: sum.done + c.done + c.failed,
+      total: sum.total + c.total,
+    }),
+    { done: 0, total: 0 },
+  )
+}
+
+export const isMoveBusy = (move: LabMove) => move.status === 'running'

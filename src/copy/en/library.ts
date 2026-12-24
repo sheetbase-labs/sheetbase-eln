@@ -3151,6 +3151,7 @@ export const library = {
       theReleaseQuarantineOrDisposal:
         'The release, quarantine or disposal couldn’t be recorded. Check the required details.',
       youDoNotHaveAccess: 'You don’t have access to that sample.',
+      openToTryAgain: 'Open sample',
       couldNotCompleteTheSample:
         'Couldn’t complete the sample operation. Try again.',
       releaseChecksFailed: 'Release checks failed: {checks}.',

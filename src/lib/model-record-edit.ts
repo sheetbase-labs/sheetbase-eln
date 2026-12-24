@@ -62,13 +62,18 @@ export function describeFieldEditError(cause: unknown): string {
   const parsed = z.object({ code: z.string() }).safeParse(cause)
   const code = parsed.success ? parsed.data.code : ''
 
-  if (code === 'SB001')
-    return 'Someone else changed this record while you were editing. Close this, reopen it and make the change again.'
+  // The data proxy sends some codes as categories (src/lib/errors.ts).
+  if (code === 'SB001' || code === 'stale_version')
+    return 'Someone else changed this record while you were editing. Check their change, then save yours again.'
 
   if (code === 'SB011')
     return 'This record is locked, so its fields cannot be edited. An admin can unlock it.'
 
-  if (code === 'SB004') return 'This record is archived and cannot be edited.'
+  if (code === 'SB004' || code === 'invalid_transition')
+    return 'This record is archived and cannot be edited.'
+
+  if (code === '42501' || code === 'permission_denied')
+    return 'You don’t have access to edit this record.'
 
   return cause instanceof Error ? cause.message : 'Could not save the changes.'
 }

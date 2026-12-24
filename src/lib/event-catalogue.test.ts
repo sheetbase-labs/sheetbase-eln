@@ -25,6 +25,7 @@ import { PROTOCOL_IMPORT_EVENT_FIXTURES } from '../features/protocol-import/even
 import { PROJECT_PLAN_EVENT_FIXTURES } from '../features/project-plans/events.fixture'
 import { RECORD_WORKFLOW_EVENT_FIXTURES } from '../features/record-workflows/events.fixture'
 import { PLUGIN_SETUP_EVENT_FIXTURES } from '../features/plugin-setup/events.fixture'
+import { BACKGROUND_TASK_EVENT_FIXTURES } from '../features/background-tasks/events.fixture'
 import { PLUGIN_TRUST_EVENT_FIXTURES } from '../features/plugin-trust/events.fixture'
 import { SETUP_FILE_EVENT_FIXTURES } from '../features/setup-file/events.fixture'
 import { MOVE_IN_EVENT_FIXTURES } from '../features/move-in/events.fixture'
@@ -1302,6 +1303,7 @@ describe('lab feature events', () => {
     ...MOVE_IN_EVENT_FIXTURES,
     ...PLUGIN_SETUP_EVENT_FIXTURES,
     ...PLUGIN_TRUST_EVENT_FIXTURES,
+    ...BACKGROUND_TASK_EVENT_FIXTURES,
   ])(
     '$name is delivered from $entityType/$operation',
     ({ name, entityType, operation, payload }) => {
@@ -1327,6 +1329,7 @@ describe('lab feature events', () => {
       ...MOVE_IN_EVENT_FIXTURES,
       ...PLUGIN_SETUP_EVENT_FIXTURES,
       ...PLUGIN_TRUST_EVENT_FIXTURES,
+      ...BACKGROUND_TASK_EVENT_FIXTURES,
     ]
       .map((event) => event.name)
       .sort()

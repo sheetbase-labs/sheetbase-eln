@@ -13,6 +13,7 @@ const LOST_AFTER_SECONDS = 30
 
 const openTask = z.object({
   id: z.string(),
+  kind: z.string(),
   workspace_id: z.string(),
   started_by_user_id: z.string(),
 })
@@ -24,7 +25,7 @@ const openTask = z.object({
  */
 export async function dispatchBackgroundTasks(): Promise<number> {
   const { rows } = await getPool(env.DATABASE_URL).query(
-    `SELECT id, workspace_id, started_by_user_id
+    `SELECT id, kind, workspace_id, started_by_user_id
        FROM api.background_tasks
       WHERE state IN ('queued', 'running', 'stopping')
         AND (state = 'queued' OR touched_at < now() - make_interval(secs => $1))
@@ -39,7 +40,7 @@ export async function dispatchBackgroundTasks(): Promise<number> {
     tasks.map((task) =>
       sendJob(
         backgroundTaskJob,
-        { taskId: task.id },
+        { taskId: task.id, kind: task.kind },
         {
           actor: {
             userId: task.started_by_user_id,

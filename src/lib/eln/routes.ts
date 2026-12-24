@@ -29,6 +29,7 @@ import type {
   ElnFile,
   ElnSignature,
 } from './eln-archive'
+import { ELN_EXPORT_MAX_EXPERIMENTS } from './limits'
 import { ElnImportError, parseElnArchive } from './eln-import'
 import type { ImportedBlock } from './eln-import'
 import { storeImportedFile } from './import-files'
@@ -59,7 +60,7 @@ export const realElnRoutesIo: ElnRoutesIo = {
 
 export const ELN_EXPORT_FILE_BYTES = 256 * 1024 * 1024
 
-export const ELN_EXPORT_MAX_EXPERIMENTS = 200
+export { ELN_EXPORT_MAX_EXPERIMENTS }
 
 const DATASET_ROW_CAP = 100_000
 
@@ -523,6 +524,107 @@ export async function handleRecordElnExport(
   }
 }
 
+export interface ProjectArchive {
+  name: string
+  bytes: Uint8Array
+  experimentCount: number
+}
+
+/**
+ * Builds a project's .eln archive as the person behind `context`. With a
+ * `limit` it refuses a project with more experiments than that (the
+ * download route); without one it takes them all (the background export).
+ * `onProgress` hears the count done after each experiment and may stop the
+ * export by returning false.
+ */
+export async function buildProjectArchive(input: {
+  projectId: string
+  context: SessionAuthContext
+  storage: Pick<ObjectStorage, 'getStream'>
+  io: ElnRoutesIo
+  limit?: number
+  token?: () => Promise<string>
+  onProgress?: (done: number, total: number) => Promise<boolean>
+}): Promise<ProjectArchive | 'not_found' | 'too_many' | 'stopped'> {
+  const { projectId, context, storage, io } = input
+
+  const project = (
+    await select<{
+      id: string
+      workspace_id: string
+      key: string
+      title: string
+      status: string
+    }>(
+      'projects',
+      `id=eq.${projectId}&select=id,workspace_id,key,title,status&limit=1`,
+      context.token,
+      io,
+    )
+  ).at(0)
+
+  if (!project) return 'not_found'
+
+  const cap = input.limit === undefined ? '' : `&limit=${input.limit + 1}`
+
+  const records = await select<RecordWire>(
+    'records',
+    `project_id=eq.${projectId}&kind=eq.experiment&archived_at=is.null&order=identifier.asc${cap}&select=${RECORD_SELECT}`,
+    context.token,
+    io,
+  )
+
+  if (input.limit !== undefined && records.length > input.limit)
+    return 'too_many'
+
+  const budget = { remainingFileBytes: ELN_EXPORT_FILE_BYTES }
+  const experiments: ElnExperiment[] = []
+
+  // One experiment at a time keeps memory and the file budget bounded.
+  const collectFrom = async (index: number): Promise<boolean> => {
+    const record = records.at(index)
+
+    if (!record) return true
+
+    const current = input.token
+      ? { ...context, token: await input.token() }
+      : context
+
+    experiments.push(
+      await collectExperiment(record, current, storage, budget, io),
+    )
+
+    if (
+      input.onProgress &&
+      !(await input.onProgress(experiments.length, records.length))
+    )
+      return false
+
+    return collectFrom(index + 1)
+  }
+
+  if (!(await collectFrom(0))) return 'stopped'
+
+  const name = `${project.key} ${project.title}`
+
+  const { bytes } = await buildElnArchive({
+    name,
+    project: {
+      id: project.id,
+      key: project.key,
+      title: project.title,
+      status: project.status,
+    },
+    workspaceId: project.workspace_id,
+    exportedAt: new Date().toISOString(),
+    experiments,
+  })
+
+  await receipts(context, experiments, project.workspace_id, bytes.length, io)
+
+  return { name, bytes, experimentCount: experiments.length }
+}
+
 export async function handleProjectElnExport(
   request: Request,
   projectId: string,
@@ -540,74 +642,26 @@ export async function handleProjectElnExport(
     return requestErrorResponse(404, 'not_found', 'Project not found.')
 
   try {
-    const project = (
-      await select<{
-        id: string
-        workspace_id: string
-        key: string
-        title: string
-        status: string
-      }>(
-        'projects',
-        `id=eq.${projectId}&select=id,workspace_id,key,title,status&limit=1`,
-        context.token,
-        io,
-      )
-    ).at(0)
+    const built = await buildProjectArchive({
+      projectId,
+      context,
+      storage,
+      io,
+      limit: ELN_EXPORT_MAX_EXPERIMENTS,
+    })
 
-    if (!project)
+    if (built === 'not_found')
       return requestErrorResponse(404, 'not_found', 'Project not found.')
 
-    const records = await select<RecordWire>(
-      'records',
-      `project_id=eq.${projectId}&kind=eq.experiment&archived_at=is.null&order=identifier.asc&limit=${ELN_EXPORT_MAX_EXPERIMENTS + 1}&select=${RECORD_SELECT}`,
-      context.token,
-      io,
-    )
-
-    if (records.length > ELN_EXPORT_MAX_EXPERIMENTS) {
+    if (built === 'too_many' || built === 'stopped') {
       return requestErrorResponse(
         413,
         'too_many_experiments',
-        `A project archive holds at most ${ELN_EXPORT_MAX_EXPERIMENTS} experiments; export them individually.`,
+        `A project archive holds at most ${ELN_EXPORT_MAX_EXPERIMENTS} experiments here; a bigger one is exported in the background.`,
       )
     }
 
-    const budget = { remainingFileBytes: ELN_EXPORT_FILE_BYTES }
-    const experiments: ElnExperiment[] = []
-
-    await records.reduce(
-      (previous, record) =>
-        previous.then(async () => {
-          const experiment = await collectExperiment(
-            record,
-            context,
-            storage,
-            budget,
-            io,
-          )
-
-          experiments.push(experiment)
-        }),
-      Promise.resolve(),
-    )
-
-    const { bytes } = await buildElnArchive({
-      name: `${project.key} ${project.title}`,
-      project: {
-        id: project.id,
-        key: project.key,
-        title: project.title,
-        status: project.status,
-      },
-      workspaceId: project.workspace_id,
-      exportedAt: new Date().toISOString(),
-      experiments,
-    })
-
-    await receipts(context, experiments, project.workspace_id, bytes.length, io)
-
-    return archiveResponse(bytes, `${project.key} ${project.title}`)
+    return archiveResponse(built.bytes, built.name)
   } catch (error) {
     if (!(error instanceof UpstreamError)) throw error
 

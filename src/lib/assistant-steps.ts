@@ -237,6 +237,10 @@ const READ_SPECS = {
   'sheetbase.protocols.read': open('protocol', 'protocol'),
   'sheetbase.stock.read': search('stock'),
   'sheetbase.data_check.report': plain('check', 'your setup for good data'),
+  'sheetbase.reviews.moved': plain(
+    'check',
+    'reviewed notebooks for later changes',
+  ),
   'sheetbase.template.list': search('templates'),
   'sheetbase.templates.read': open('template', 'template'),
   'sheetbase.models.read': open('record model', 'model'),

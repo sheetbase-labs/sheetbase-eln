@@ -8,6 +8,7 @@ search:
     - blockers
     - submit-readiness
     - approvals
+    - review-integrity
 ---
 
 # Experiments
@@ -47,3 +48,9 @@ between the work and submission.
 
 - [Data and evidence](../aspects/data-and-evidence.md).
 - [Notebook](notebook.md) for the narrative and blocks.
+
+A notebook waiting for review is held still. Edits are refused until the
+submission is withdrawn or changes are requested, and signing is refused if the
+live notebook no longer matches the submitted version
+(`src/features/review-integrity/`, see the
+[review integrity API](../api/review-integrity-api.md)).

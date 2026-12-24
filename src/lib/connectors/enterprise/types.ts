@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
+import { IMPORT_ROW_LIMIT } from '#/lib/import-parse'
 import type { ConnectorWire } from '../types'
 
 export interface S3ConnectorConfig {
@@ -164,10 +165,10 @@ export interface ImportLimits {
  * so the limit is 3,000. A bigger source is refused with a plain message, never
  * cut short.
  */
-export const MAX_CONNECTOR_IMPORT_ROWS = 3_000
+export const MAX_CONNECTOR_IMPORT_ROWS = IMPORT_ROW_LIMIT
 
 /** What a connector imports when its config sets no `import_rows`. */
-export const DEFAULT_CONNECTOR_IMPORT_ROWS = 3_000
+export const DEFAULT_CONNECTOR_IMPORT_ROWS = IMPORT_ROW_LIMIT
 
 export const DEFAULT_IMPORT_LIMITS: ImportLimits = {
   previewRows: 100,

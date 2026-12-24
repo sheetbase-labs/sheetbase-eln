@@ -97,13 +97,19 @@ describe('first run on the open demo', () => {
 
     let asks = 1
 
+    let sawUnloaded = false
+
     while (!result.ok && result.reason === 'loading') {
-      expect((await sampleDataStatus(DEV_USER.id, db)).loaded).toBe(false)
+      // The load can finish between the answer and this read, so one read
+      // that already says loaded is fine; what must hold is that it said not
+      // loaded while the load was running.
+      if (!(await sampleDataStatus(DEV_USER.id, db)).loaded) sawUnloaded = true
       result = await addSampleData({ userId: DEV_USER.id }, db, 1000)
       asks += 1
     }
 
     expect(asks).toBeGreaterThan(1)
+    expect(sawUnloaded).toBe(true)
 
     expect(result.ok).toBe(true)
 

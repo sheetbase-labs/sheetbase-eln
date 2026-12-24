@@ -125,3 +125,20 @@ def test_plugins_call_posts_the_input_and_returns_the_output():
         {"input": {"live": 92, "dead": 8}},
     )
     assert calls[1][1] == {"input": {}}
+
+
+class TestRecordAddress:
+    RECORD = "0F8FAD5B-D9CB-469F-A165-70867728950E"
+
+    def test_address_is_built_from_the_id_alone(self, mock_transport):
+        client = SheetbaseClient(BASE_URL, CREDENTIAL, SCOPES)
+        assert client.records.address(self.RECORD) == f"{BASE_URL}/records/{self.RECORD.lower()}"
+
+    def test_linked_data_asks_for_json_ld(self, mock_transport):
+        route = mock_transport.get(f"/records/{self.RECORD.lower()}").respond(
+            200, json={"address": "x", "title": "Liver lysate"}
+        )
+        client = SheetbaseClient(BASE_URL, CREDENTIAL, SCOPES)
+        doc = client.records.get_linked_data(self.RECORD)
+        assert doc["title"] == "Liver lysate"
+        assert route.calls.last.request.headers["accept"] == "application/ld+json"

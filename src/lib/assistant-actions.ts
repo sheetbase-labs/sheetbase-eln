@@ -178,12 +178,15 @@ export async function resolveAssistantRuntime(
 
   const actor = { kind: 'user' as const, id: session.userId }
 
+  const { env } = await import('#/env.server')
+
   const toolkit = await createAssistantToolkit({
     client,
     actor,
     workspaceId,
     flags: featureFlags,
     timeZone: usableTimeZone(options.timeZone),
+    publicUrl: env.BETTER_AUTH_URL,
     attachments: options.attachments,
   })
 

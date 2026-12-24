@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { recordAddress } from './record-address'
+
 import { outcomeFromOutput } from './assistant-card-outcomes'
 import { readRecordLinks, readUsedIn } from './assistant-record-links.server'
 import { invalid, likeValue, toolDef } from './assistant-lab-tools.server'
@@ -40,7 +42,7 @@ export function recordReadDefs(): ProviderToolDef[] {
   return [
     toolDef(
       RECORD_READ_TOOL,
-      'Open one experiment, project, template, sample, material or other record and read it in full: what it is linked to and what links to it (linksTo, linkedFrom), where a material is used (usedIn), its notebook text, its parts (milestones) with their days, status and steps, its plate layout and worklists, the samples set aside for it, and its links. Use it whenever the person asks what is in something, "what did you make", "are the milestones filled in", or means the page they have open. Name it by ID or words from its name; to look at several, pass them together in `records` rather than one call each. Never say you cannot see a record before trying this.',
+      'Open one experiment, project, template, sample, material or other record and read it in full: what it is linked to and what links to it (linksTo, linkedFrom), where a material is used (usedIn), its notebook text, its parts (milestones) with their days, status and steps, its plate layout and worklists, the samples set aside for it, and its links. Use it whenever the person asks what is in something, "what did you make", "are the milestones filled in", or means the page they have open. Each record also comes back with its lasting web address (`address`), which never changes when it is renamed or moved; give that when someone wants a link to share. Name it by ID or words from its name; to look at several, pass them together in `records` rather than one call each. Never say you cannot see a record before trying this.',
       recordReadSchema,
     ),
     toolDef(
@@ -464,6 +466,7 @@ async function readOneRecord(
     isError: false,
     text: JSON.stringify({
       id: found.identifier,
+      address: recordAddress(context.publicUrl ?? '', found.id),
       title: found.title,
       kind: found.kind,
       status: found.status,

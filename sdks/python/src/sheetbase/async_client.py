@@ -247,6 +247,15 @@ class AsyncRecords:
             raise NotFoundError("not_found", f"Record {record_id} not found.")
         return Record.from_dict(rows[0])
 
+    def address(self, record_id: str) -> str:
+        """The record's lasting web address (see the sync client)."""
+        return f"{self._t.base_url}/records/{record_id.lower()}"
+
+    async def get_linked_data(self, record_id: str, *, jsonld: bool = True) -> dict[str, Any]:
+        """The record as JSON-LD (or plain JSON) from its address."""
+        accept = "application/ld+json" if jsonld else "application/json"
+        return await self._t.get(f"/records/{record_id.lower()}", headers={"Accept": accept})
+
     async def create(
         self,
         *,

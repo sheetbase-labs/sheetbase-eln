@@ -828,6 +828,21 @@ describe('species, tissue and cell type', () => {
       ).rows[0].category_source,
     ).toMatchObject({ kind: 'embedded' })
     expect(await open('share_choices', cellLine)).toBeDefined()
+
+    // Doing it again after the undo uses the list that is still there.
+    const again = (
+      await owner.query(
+        `select * from api.apply_data_check_fix('share_choices',$1)`,
+        [cellLine],
+      )
+    ).rows[0]
+
+    expect(again.after.share).toMatchObject({
+      mode: 'use_list',
+      list_id: fix.after.share.list_id,
+      list_created: false,
+    })
+    await owner.query(`select api.undo_data_check_fix($1)`, [again.id])
   })
   it('puts the list for a record type the lab made in a draft and leaves the published version alone', async () => {
     const owner = await actor(OWNER)

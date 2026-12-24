@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from 'playwright/test'
+import { z } from 'zod'
 
 import {
   createExperiment,
@@ -273,7 +274,18 @@ test('PLUG-SIGN-01 an administrator adds a plugin from the catalogue after seein
       new URL('../../../scripts/plugin-signing.mjs', import.meta.url),
     )
 
-    execFileSync('node', [tool, 'keygen', path.join(work, 'stranger')])
+    const generated = execFileSync(
+      'node',
+      [tool, 'keygen', path.join(work, 'stranger')],
+      { encoding: 'utf8' },
+    )
+
+    const publicKey = z
+      .object({ publicKey: z.string() })
+      .parse(
+        JSON.parse(generated.slice(0, generated.indexOf('\n}') + 2)),
+      ).publicKey
+
     const out = path.join(work, 'signed.sbplugin')
 
     helper('pack', folder, '-o', out)
@@ -292,6 +304,56 @@ test('PLUG-SIGN-01 an administrator adds a plugin from the catalogue after seein
     await expect(
       page.getByRole('dialog').getByText('What it adds'),
     ).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    // The lab chooses to trust that signer. The same file now installs and
+    // shows who signed it.
+    await page.getByRole('button', { name: 'Signers' }).click()
+
+    const signers = page.getByRole('dialog')
+
+    await signers.getByLabel('Name').fill('Stranger Labs')
+    await signers.getByLabel('Public key').fill(publicKey)
+    await signers.getByRole('button', { name: 'Trust this signer' }).click()
+    await expect(
+      signers.getByRole('listitem').filter({ hasText: 'Stranger Labs' }),
+    ).toBeVisible()
+    await signers.getByRole('button', { name: 'Close' }).click()
+
+    await page.getByRole('button', { name: 'Add a plugin' }).click()
+    await page.getByLabel('Choose a plugin file').setInputFiles(out)
+    await expect(
+      page.getByRole('dialog').getByText('Signed by Stranger Labs').first(),
+    ).toBeVisible()
+    await page.getByRole('dialog').getByRole('checkbox').click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Add plugin' })
+      .click()
+
+    const signed = page.getByRole('row', { name: 'Dilution tools' })
+
+    await expect(signed.getByText('Signed by Stranger Labs')).toBeVisible()
+
+    // Removing the signer doesn't switch the plugin off or take it away: it
+    // is marked.
+    await page.getByRole('button', { name: 'Signers' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('listitem')
+      .filter({ hasText: 'Stranger Labs' })
+      .getByRole('button', { name: 'Remove' })
+      .click()
+    await page.getByRole('button', { name: 'Stop trusting' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Close' })
+      .click()
+
+    await expect(
+      signed.getByText('Signed by a key you no longer trust'),
+    ).toBeVisible()
+    await expect(signed.getByText('Added, not on')).toBeVisible()
   } finally {
     rmSync(work, { recursive: true, force: true })
   }

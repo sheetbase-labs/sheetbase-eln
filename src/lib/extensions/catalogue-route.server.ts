@@ -8,6 +8,7 @@ import {
 import type { SessionAuthDeps } from '../request-auth'
 import { listCatalogue, readCataloguePackage } from './catalogue.server'
 import { defaultDeps, respondToPackage } from './install.server'
+import { signersFor } from './trust.server'
 import type { PluginInstallDeps } from './install.server'
 
 export interface CatalogueRouteDeps {
@@ -36,7 +37,7 @@ export async function handlePluginCatalogue(
 
   const auth = await resolvePersonalAuth(
     request.headers,
-    request.method === 'GET' ? 'admin:read' : 'admin:write',
+    request.method === 'GET' ? 'lab:read' : 'admin:write',
     deps.auth,
   )
 
@@ -44,6 +45,16 @@ export async function handlePluginCatalogue(
     return requestErrorResponse(auth.status, auth.code, auth.message)
   const { context } = auth
   const client = deps.makeClient(context.token)
+
+  if (request.method === 'GET')
+    return Response.json({
+      plugins: await listCatalogue(
+        client,
+        deps.plugins,
+        deps.examples,
+        (await signersFor(client)).signers,
+      ),
+    })
 
   try {
     await client.rpc('require_capability', {
@@ -57,11 +68,6 @@ export async function handlePluginCatalogue(
       'Only an owner or administrator can add plugins.',
     )
   }
-
-  if (request.method === 'GET')
-    return Response.json({
-      plugins: await listCatalogue(client, deps.plugins, deps.examples),
-    })
 
   const url = new URL(request.url)
   const entry = url.searchParams.get('entry') ?? ''

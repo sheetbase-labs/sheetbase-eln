@@ -17,7 +17,7 @@ import type { PluginPackage } from './package'
 import { looksPrivateHost } from './remote-config'
 import { checkPluginSignature } from './signing'
 import type { PluginTrust } from './signing'
-import { trustedSigners } from './trusted-signers.server'
+import { signersFor } from './trust.server'
 import { describeRunnerAdds } from './runner-points'
 import { PLUGIN_SETUP_FILE } from './setup'
 import { SETUP_SECTIONS, previewLabSetup } from '../setup-file'
@@ -261,7 +261,10 @@ export async function respondToPackage(
     context: { workspaceId: string; userId: string }
   },
 ): Promise<Response> {
-  const trust = await checkPluginSignature(pkg.files, trustedSigners())
+  const trust = await checkPluginSignature(
+    pkg.files,
+    (await signersFor(client)).signers,
+  )
 
   if (trust.state === 'refused')
     return Response.json(

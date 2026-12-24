@@ -6,6 +6,7 @@ import {
   setExperimentStatus,
   startExperimentRecord,
 } from '#/lib/experiment-lifecycle'
+import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import type { BlockWire } from '#/lib/notebook-data'
 
@@ -109,11 +110,28 @@ describe('status transitions', () => {
     )
   })
 
-  it('does nothing when the experiment has already been started', async () => {
+  it('treats the server saying it is already started as done', async () => {
     const c = client()
-    c.list.mockResolvedValue([{ metadata_version: 8, status: 'in_progress' }])
-    await startExperimentRecord(c, { recordId: 'r1' })
-    expect(c.rpc).not.toHaveBeenCalled()
+    c.list.mockResolvedValue([{ metadata_version: 8 }])
+    c.rpc.mockRejectedValue(
+      new DataClientError(
+        'SB109',
+        'only a not-started experiment can start',
+        400,
+      ),
+    )
+    await expect(
+      startExperimentRecord(c, { recordId: 'r1' }),
+    ).resolves.toBeUndefined()
+  })
+
+  it('still reports any other refusal', async () => {
+    const c = client()
+    c.list.mockResolvedValue([{ metadata_version: 8 }])
+    c.rpc.mockRejectedValue(new DataClientError('SB001', 'not allowed', 403))
+    await expect(startExperimentRecord(c, { recordId: 'r1' })).rejects.toThrow(
+      'not allowed',
+    )
   })
 
   it('joins a start that is still running instead of asking again', async () => {

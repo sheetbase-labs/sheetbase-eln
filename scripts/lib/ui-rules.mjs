@@ -109,6 +109,11 @@ export const INDEX = [
   ],
   ['A slider for one value', 'Slider', 'src/components/ui/slider.tsx'],
   [
+    'An on/off switch that saves at once (a plugin on or off)',
+    'Switch',
+    'src/components/ui/switch.tsx',
+  ],
+  [
     'A text box (size="sm" only on dense boards, beside sm buttons and selects)',
     'Input',
     'src/components/ui/input.tsx',

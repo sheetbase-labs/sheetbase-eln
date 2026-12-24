@@ -12,6 +12,7 @@ import {
   SCHEMA_READ_TOOL_NAMES,
   SHEET_DEFINITION_RETIRE_TOOL,
   TEMPLATE_ADD_SHEET_COLUMN_TOOL,
+  TEMPLATE_SET_SHEET_COLUMN_LIST_TOOL,
   TEMPLATE_CREATE_TOOL,
   TEMPLATE_UPDATE_TOOL,
   isSchemaAction,
@@ -406,6 +407,192 @@ describe('record type, sheet definition and template assistant tools', () => {
       ok: false,
       message: 'A column with that name is already in the sheet.',
     })
+  })
+
+  it('points a choice column at a shared list, and adds one with a list', async () => {
+    const column = '00000000-0000-4000-8000-0000000000a1'
+    const placement = '00000000-0000-4000-8000-0000000000b1'
+    const pinned = '00000000-0000-4000-8000-0000000000c1'
+    const oldOption = '00000000-0000-4000-8000-0000000000d1'
+    const term = '00000000-0000-4000-8000-0000000000d2'
+
+    const ref = '00000000-0000-4000-8000-0000000000a2'
+
+    const refColumn = {
+      id: ref,
+      field: {
+        key: 'condition',
+        label: 'Condition',
+        fieldId: ref,
+        category: null,
+        nullable: false,
+        quantity: null,
+        lifecycle: 'active',
+        validation: {},
+        cardinality: 'one',
+        computation: { mode: 'stored' },
+        description: null,
+        logicalType: 'reference',
+        defaultValue: null,
+        relationship: {
+          target: { kind: 'model', modelKey: 'material' },
+          cardinality: 'one',
+        },
+      },
+      source: { kind: 'declared' },
+    }
+
+    const sheet = {
+      columns: [
+        refColumn,
+        {
+          id: column,
+          field: {
+            key: 'strain',
+            label: 'Strain',
+            fieldId: column,
+            category: {
+              kind: 'embedded',
+              options: [
+                {
+                  id: oldOption,
+                  key: 'old',
+                  label: 'Old choice',
+                  displayOrder: 1,
+                  lifecycle: 'active',
+                },
+              ],
+            },
+            nullable: true,
+            quantity: null,
+            lifecycle: 'active',
+            validation: {},
+            cardinality: 'one',
+            computation: { mode: 'stored' },
+            description: null,
+            logicalType: 'category',
+            defaultValue: null,
+            relationship: null,
+          },
+          source: { kind: 'declared' },
+        },
+      ],
+      joins: [],
+      actions: [],
+      bindings: [],
+      parameters: [],
+      rowIdentity: { kind: 'local', columnIds: [ref] },
+      calculations: [],
+      presentation: {
+        sorts: [],
+        density: 'standard',
+        filters: [],
+        columnOrder: [ref, column],
+        columnWidths: {},
+        hiddenColumnIds: [],
+        frozenColumnCount: 1,
+      },
+      formatVersion: 1,
+      writeBackRules: [],
+    }
+
+    const ctx = context({
+      notebook_templates: () => [
+        { id: 't1', key: 'run', name: 'Run', lifecycle: 'active', revision: 1 },
+      ],
+      notebook_template_versions: (query: string) =>
+        query.includes('configuration')
+          ? [
+              {
+                id: 'v2',
+                revision: 3,
+                configuration: {
+                  formatVersion: 1,
+                  parameters: [],
+                  placements: [
+                    {
+                      id: placement,
+                      kind: 'sheet',
+                      order: 1,
+                      definitionVersionId: pinned,
+                      parameterMappings: [],
+                    },
+                  ],
+                },
+              },
+            ]
+          : [{ id: 'v2', version: 2, lifecycle: 'draft', revision: 3 }],
+      sheet_definition_versions: () => [
+        { id: pinned, definition_id: 'd1', configuration: sheet },
+      ],
+      sheet_definitions: () => [{ id: 'd1', name: 'Growth', revision: 4 }],
+    })
+
+    ctx.client.rpc = () =>
+      // SAFETY: the test answers with the wire shape the list reader checks.
+      Promise.resolve<unknown>([
+        {
+          id: '00000000-0000-4000-8000-0000000000e1',
+          key: 'strain',
+          label: 'Strain',
+          lifecycle: 'active',
+          terms: [{ id: term, key: 'balb-c', label: 'BALB/c' }],
+        },
+      ]) as never
+
+    const input = {
+      ...base,
+      template: 'Run',
+      section: 'Growth',
+      column: 'Strain',
+      list: 'strain',
+    }
+
+    const built = await buildSchemaProposal(
+      TEMPLATE_SET_SHEET_COLUMN_LIST_TOOL,
+      input,
+      ctx,
+    )
+
+    expect(built.ok).toBe(true)
+
+    const action = built.ok ? built.proposal.action : undefined
+
+    const options =
+      action?.kind === 'schema.template_set_sheet_column_list'
+        ? action.configuration.columns[1].field.category
+        : null
+
+    expect(
+      options?.kind === 'embedded' &&
+        options.options.map((o) => [o.key, o.lifecycle]),
+    ).toEqual([
+      ['balb_c', 'active'],
+      ['old', 'retired'],
+    ])
+
+    const missing = await buildSchemaProposal(
+      TEMPLATE_SET_SHEET_COLUMN_LIST_TOOL,
+      { ...input, list: 'nothing like it' },
+      ctx,
+    )
+
+    expect(!missing.ok && missing.message).toContain('No shared list')
+
+    const added = await buildSchemaProposal(
+      TEMPLATE_ADD_SHEET_COLUMN_TOOL,
+      {
+        ...base,
+        template: 'Run',
+        section: 'Growth',
+        name: 'Species',
+        type: 'category',
+        list: 'strain',
+      },
+      ctx,
+    )
+
+    expect(added.ok).toBe(true)
   })
 
   it('drafts a whole notebook template in one card, and refuses a taken key', async () => {

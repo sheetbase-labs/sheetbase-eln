@@ -315,6 +315,7 @@ const ASSISTANT_PROPOSE_TOOLS_UNDECLARED = [
   'sheetbase.template.upgrade_notebook',
   'sheetbase.sheet.materialize',
   'sheetbase.sheet.adopt_layout_version',
+  'sheetbase.template.set_sheet_column_list',
 ] as const
 
 export const ASSISTANT_PROPOSE_TOOL_NAMES: readonly string[] = [

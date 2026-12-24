@@ -28,6 +28,8 @@ import {
   TEMPLATES_READ_TOOL,
   TEMPLATE_PUBLISH_TOOL,
   TEMPLATE_CREATE_TOOL,
+  TEMPLATE_SET_SHEET_COLUMN_LIST_TOOL,
+  proposeTemplateSheetColumnListSchema,
   TEMPLATE_UPDATE_TOOL,
   proposeTemplateCreateSchema,
   proposeTemplateUpdateSchema,
@@ -59,14 +61,20 @@ import type { LabToolContext } from './assistant-lab-tools.server'
 import type { ProviderToolDef } from './ai-providers/types'
 import type { AssistantProposal, ProposalChange } from './assistant-proposals'
 import type { DataClient } from './data-client'
+import { fetchTermLists, columnCategoryFromList } from './term-lists'
+import type { SharedTermList } from './term-lists'
 import { parseNotebookTemplateConfiguration } from './notebook-template'
+import type { NotebookTemplatePlacement } from './notebook-template'
 import {
   buildTemplateConfiguration,
   describeTemplateDraft,
 } from './assistant-template-draft'
 import { parseSheetDefinitionConfiguration } from './sheet-definition'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
-import { addSheetColumn } from './sheet-definition-add-column'
+import {
+  addSheetColumn,
+  setSheetColumnList,
+} from './sheet-definition-add-column'
 import type {
   ModelRuleCondition,
   ModelRuleEffect,
@@ -217,6 +225,11 @@ export function schemaProposalDefs(): ProviderToolDef[] {
       TEMPLATE_ADD_SHEET_COLUMN_TOOL,
       `Propose adding a column to a sheet section of a notebook template's draft. It makes and publishes a new version of the sheet and points the draft at it; notebooks already made keep their version. ${NOTE}`,
       proposeTemplateSheetColumnSchema,
+    ),
+    toolDef(
+      TEMPLATE_SET_SHEET_COLUMN_LIST_TOOL,
+      `Propose pointing a choice column of a template draft's sheet at a shared term list, or giving it choices of its own. Choices it had that the list lacks stay, marked retired, so nothing recorded changes. It makes and publishes a new version of the sheet and points the draft at it. ${NOTE}`,
+      proposeTemplateSheetColumnListSchema,
     ),
     toolDef(
       SHEET_RENAME_TOOL,
@@ -700,6 +713,133 @@ const EFFECT_WORDS = new Map<string, string>([
   ['block', 'Refuses the save'],
   ['flag_block_submit', 'Can be saved, not submitted'],
 ])
+
+type TemplateSheetSection = {
+  t: DefinitionRow
+  draft: VersionRow
+  revision: number
+  section: {
+    placement: Extract<NotebookTemplatePlacement, { kind: 'sheet' }>
+    version: { id: string; definition_id: string; configuration: unknown }
+    definition: { id: string; name: string; revision: number }
+    name: string
+  }
+}
+
+async function templateSheetSection(
+  client: LabToolContext['client'],
+  input: { template: string; section: string },
+): Promise<Lookup<TemplateSheetSection>> {
+  const t = await findDefinition(client, 'notebook_templates', input.template)
+
+  if (!t.ok) return t
+
+  const draft = draftOf(
+    await versionsOf(
+      client,
+      'notebook_template_versions',
+      'template_id',
+      t.value.id,
+    ),
+  )
+
+  if (!draft)
+    return {
+      ok: false,
+      message: `${t.value.name} has no draft. Start a draft of it in the app first.`,
+    }
+
+  const versionRows = await client.list<{
+    id: string
+    revision: number
+    configuration: unknown
+  }>(
+    'notebook_template_versions',
+    `?id=eq.${draft.id}&select=id,revision,configuration&limit=1`,
+  )
+
+  const placements = parseNotebookTemplateConfiguration(
+    versionRows[0]?.configuration,
+  ).placements.filter((p) => p.kind === 'sheet')
+
+  const pinned = placements.length
+    ? await client.list<{
+        id: string
+        definition_id: string
+        configuration: unknown
+      }>(
+        'sheet_definition_versions',
+        `?id=in.(${placements.map((p) => p.definitionVersionId).join(',')})&select=id,definition_id,configuration`,
+      )
+    : []
+
+  const definitions = pinned.length
+    ? await client.list<{ id: string; name: string; revision: number }>(
+        'sheet_definitions',
+        `?id=in.(${[...new Set(pinned.map((v) => v.definition_id))].join(',')})&select=id,name,revision`,
+      )
+    : []
+
+  const sections = placements.flatMap((placement) => {
+    const version = pinned.find((v) => v.id === placement.definitionVersionId)
+
+    const definition = definitions.find((d) => d.id === version?.definition_id)
+
+    return version && definition
+      ? [
+          {
+            placement,
+            version,
+            definition,
+            name: placement.title || definition.name,
+          },
+        ]
+      : []
+  })
+
+  const section = pick(
+    sections,
+    input.section,
+    'sheet section',
+    (row) => row.name,
+    (row) => same(row.name, input.section),
+  )
+
+  if (!section.ok) return section
+
+  return {
+    ok: true,
+    value: {
+      t: t.value,
+      draft,
+      revision: versionRows[0]?.revision ?? draft.revision,
+      section: section.value,
+    },
+  }
+}
+
+async function termListNamed(
+  client: LabToolContext['client'],
+  workspaceId: string,
+  wanted: string,
+): Promise<Lookup<SharedTermList>> {
+  const lists = (await fetchTermLists(client, workspaceId)).filter(
+    (list) => list.lifecycle === 'active',
+  )
+
+  return pick(
+    lists.filter(
+      (list) =>
+        same(list.label, wanted) ||
+        same(list.key, wanted) ||
+        list.label.toLowerCase().includes(wanted.trim().toLowerCase()),
+    ),
+    wanted,
+    'shared list',
+    (list) => list.label,
+    (list) => same(list.label, wanted) || same(list.key, wanted),
+  )
+}
 
 export async function buildSchemaProposal(
   name: SchemaProposeToolName,
@@ -1411,97 +1551,29 @@ export async function buildSchemaProposal(
       if (!parsed.success) return bad(parsed.error)
       const input = parsed.data
 
-      const t = await findDefinition(
-        client,
-        'notebook_templates',
-        input.template,
-      )
+      const found = await templateSheetSection(client, input)
 
-      if (!t.ok) return fail(t.message)
+      if (!found.ok) return fail(found.message)
 
-      const draft = draftOf(
-        await versionsOf(
+      const { t, draft, revision, section } = found.value
+      let list: SharedTermList | null = null
+
+      if (input.list) {
+        const named = await termListNamed(
           client,
-          'notebook_template_versions',
-          'template_id',
-          t.value.id,
-        ),
-      )
-
-      if (!draft)
-        return fail(
-          `${t.value.name} has no draft. Start a draft of it in the app first.`,
+          context.workspaceId,
+          input.list,
         )
 
-      const versionRows = await client.list<{
-        id: string
-        revision: number
-        configuration: unknown
-      }>(
-        'notebook_template_versions',
-        `?id=eq.${draft.id}&select=id,revision,configuration&limit=1`,
-      )
-
-      const placements = parseNotebookTemplateConfiguration(
-        versionRows[0]?.configuration,
-      ).placements.filter((p) => p.kind === 'sheet')
-
-      const pinned = placements.length
-        ? await client.list<{
-            id: string
-            definition_id: string
-            configuration: unknown
-          }>(
-            'sheet_definition_versions',
-            `?id=in.(${placements.map((p) => p.definitionVersionId).join(',')})&select=id,definition_id,configuration`,
-          )
-        : []
-
-      const definitions = pinned.length
-        ? await client.list<{ id: string; name: string; revision: number }>(
-            'sheet_definitions',
-            `?id=in.(${[...new Set(pinned.map((v) => v.definition_id))].join(',')})&select=id,name,revision`,
-          )
-        : []
-
-      const sections = placements.flatMap((placement) => {
-        const version = pinned.find(
-          (v) => v.id === placement.definitionVersionId,
-        )
-
-        const definition = definitions.find(
-          (d) => d.id === version?.definition_id,
-        )
-
-        return version && definition
-          ? [
-              {
-                placement,
-                version,
-                definition,
-                name: placement.title || definition.name,
-              },
-            ]
-          : []
-      })
-
-      const section = pick(
-        sections,
-        input.section,
-        'sheet section',
-        (row) => row.name,
-        (row) => same(row.name, input.section),
-      )
-
-      if (!section.ok) return fail(section.message)
+        if (!named.ok) return fail(named.message)
+        list = named.value
+      }
 
       let configuration: SheetDefinitionConfiguration
 
       try {
         configuration = addSheetColumn(
-          parseSheetDefinitionConfiguration(
-            section.value.version.configuration,
-          ),
+          parseSheetDefinitionConfiguration(section.version.configuration),
           {
             label: input.name,
             type: input.type,
@@ -1509,6 +1581,7 @@ export async function buildSchemaProposal(
             required: input.required ?? false,
             min: input.min,
             max: input.max,
+            category: list ? columnCategoryFromList(list) : undefined,
           },
         )
       } catch (error) {
@@ -1517,6 +1590,7 @@ export async function buildSchemaProposal(
 
       const detail = [
         input.type,
+        list ? `choices from ${list.label}` : null,
         input.unit ? `in ${input.unit}` : null,
         input.required ? 'required' : null,
       ]
@@ -1526,8 +1600,8 @@ export async function buildSchemaProposal(
       return card(
         name,
         input,
-        `${t.value.name} · ${section.value.name}`,
-        `/templates/${t.value.id}`,
+        `${t.name} · ${section.name}`,
+        `/templates/${t.id}`,
         [
           {
             label: 'New column',
@@ -1537,13 +1611,76 @@ export async function buildSchemaProposal(
         ],
         {
           kind: 'schema.template_add_sheet_column',
-          templateId: t.value.id,
+          templateId: t.id,
           target: {
-            definitionId: section.value.definition.id,
-            definitionRevision: section.value.definition.revision,
+            definitionId: section.definition.id,
+            definitionRevision: section.definition.revision,
             templateVersionId: draft.id,
-            templateRevision: versionRows[0]?.revision ?? draft.revision,
-            placementId: section.value.placement.id,
+            templateRevision: revision,
+            placementId: section.placement.id,
+          },
+          configuration,
+        },
+      )
+    }
+
+    case TEMPLATE_SET_SHEET_COLUMN_LIST_TOOL: {
+      const parsed = proposeTemplateSheetColumnListSchema.safeParse(args)
+
+      if (!parsed.success) return bad(parsed.error)
+      const input = parsed.data
+
+      const found = await templateSheetSection(client, input)
+
+      if (!found.ok) return fail(found.message)
+
+      const { t, draft, revision, section } = found.value
+      let list: SharedTermList | null = null
+
+      if (input.list) {
+        const named = await termListNamed(
+          client,
+          context.workspaceId,
+          input.list,
+        )
+
+        if (!named.ok) return fail(named.message)
+        list = named.value
+      }
+
+      let configuration: SheetDefinitionConfiguration
+
+      try {
+        configuration = setSheetColumnList(
+          parseSheetDefinitionConfiguration(section.version.configuration),
+          input.column,
+          list,
+        )
+      } catch (error) {
+        return fail(error instanceof Error ? error.message : String(error))
+      }
+
+      return card(
+        name,
+        input,
+        `${t.name} · ${section.name}`,
+        `/templates/${t.id}`,
+        [
+          {
+            label: input.column,
+            before: null,
+            after: list ? `Choices from ${list.label}` : 'Choices of its own',
+          },
+        ],
+        {
+          kind: 'schema.template_set_sheet_column_list',
+          templateId: t.id,
+          target: {
+            definitionId: section.definition.id,
+            definitionRevision: section.definition.revision,
+            templateVersionId: draft.id,
+            templateRevision: revision,
+            placementId: section.placement.id,
           },
           configuration,
         },

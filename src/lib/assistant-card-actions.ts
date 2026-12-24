@@ -325,6 +325,8 @@ export const CARD_ACTIONS = {
   'sheetbase.template.create': 'create a template',
   'sheetbase.template.update': 'change a template',
   'sheetbase.template.add_sheet_column': 'add a column to a template sheet',
+  'sheetbase.template.set_sheet_column_list':
+    'change the shared list of a template sheet column',
   'sheetbase.template.publish': 'publish a template',
   'sheetbase.submit_readiness.set': 'set what must be ready before submitting',
   'sheetbase.dataset.archive': 'archive a dataset',

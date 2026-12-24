@@ -62,7 +62,11 @@ test('BG-01 archiving 60 samples runs in the background, shows in the bell, and 
   ).toBeVisible()
 
   await page.getByRole('button', { name: /Notifications/ }).click()
-  const task = page.getByTestId('background-task').first()
+  // Other journeys may have work in the same tray, so pick this one by name.
+  const task = page
+    .getByTestId('background-task')
+    .filter({ hasText: `Archive ${COUNT} samples` })
+    .first()
 
   await expect(task).toContainText(`Archive ${COUNT} samples`)
   await expect(task).toContainText(/Done/, { timeout: 60_000 })
@@ -82,10 +86,12 @@ test('BG-01 archiving 60 samples runs in the background, shows in the bell, and 
 
   // Undo from the tray brings every sample back.
   await task.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByTestId('background-task').first()).toContainText(
-    /Restore|Undo/,
-    { timeout: 60_000 },
-  )
+  await expect(
+    page
+      .getByTestId('background-task')
+      .filter({ hasText: `Put back ${COUNT} samples` })
+      .first(),
+  ).toContainText(/Waiting to start|\d+ of \d+|Done/, { timeout: 60_000 })
   await expect
     .poll(
       async () =>

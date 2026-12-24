@@ -196,6 +196,17 @@ describe('LIVE-002 subscribeToChangeEvents — live delivery', () => {
       },
       migratorUrl(),
     )
+    // Fifty other people watching the same workspace, each read separately.
+    const crowd = await Promise.all(
+      Array.from({ length: 50 }, (_, i) =>
+        subscribeToChangeEvents(
+          WS_B,
+          `sse-crowd-${i}`,
+          () => {},
+          migratorUrl(),
+        ),
+      ),
+    )
     const pool = getPool(migratorUrl())
     let mostWaiting = 0
     const sampler = setInterval(() => {
@@ -221,6 +232,7 @@ describe('LIVE-002 subscribeToChangeEvents — live delivery', () => {
     }
     clearInterval(sampler)
     await unsub()
+    await Promise.all(crowd.map((stop) => stop()))
 
     const burst = received.filter(
       (e) => (e.payload as { burst?: boolean }).burst === true,

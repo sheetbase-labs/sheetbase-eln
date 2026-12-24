@@ -166,6 +166,26 @@ const RECONNECT_DELAY_MS = 2_000
 
 const DELIVERY_ID_CHUNK = 500
 
+// Each person watching reads with their own permissions, so each needs a
+// connection. Keep a burst to a couple at a time so the rest of the app still
+// gets the pool.
+const DELIVERY_CONCURRENCY = 2
+
+async function runLimited(
+  jobs: Array<() => Promise<void>>,
+  limit: number,
+): Promise<Array<PromiseSettledResult<void>>> {
+  const results: Array<PromiseSettledResult<void>> = []
+
+  for (let start = 0; start < jobs.length; start += limit) {
+    const round = jobs.slice(start, start + limit).map((job) => job())
+
+    results.push(...(await Promise.allSettled(round)))
+  }
+
+  return results
+}
+
 /**
  * Hand a burst of change notifications to the people watching, reading the
  * events in as few queries as possible. A bulk write commits thousands of
@@ -185,7 +205,7 @@ async function deliverBatch(
     idsByWorkspace.set(payload.workspace_id, ids)
   }
 
-  const jobs: Array<Promise<void>> = []
+  const jobs: Array<() => Promise<void>> = []
 
   for (const [workspaceId, ids] of idsByWorkspace) {
     const callbacksByUser = new Map<
@@ -214,13 +234,13 @@ async function deliverBatch(
     }
 
     for (const [userId, callbacks] of callbacksByUser) {
-      jobs.push(
+      jobs.push(() =>
         deliverToUser(connectionString, workspaceId, userId, ids, callbacks),
       )
     }
   }
 
-  const results = await Promise.allSettled(jobs)
+  const results = await runLimited(jobs, DELIVERY_CONCURRENCY)
 
   for (const result of results) {
     if (result.status === 'rejected') {

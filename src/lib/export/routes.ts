@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { env } from '../../env.server'
+import { recordAddress } from '../record-address'
 import { parsePluginName } from '../extensions/points'
 import { runExtensionExporter } from '../extensions/data-runtime.server'
 import { exportCellValueSchema } from './delimited'
@@ -1059,6 +1061,7 @@ export async function handleRecordExport(
       notes: [LIVE_STATE_NOTE],
     }),
     record: {
+      address: recordAddress(env.BETTER_AUTH_URL, record.id),
       identifier: record.identifier,
       title: record.title,
       kind: record.kind,
@@ -1078,7 +1081,12 @@ export async function handleRecordExport(
       payloadSchemaVersion: b.payload_schema_version,
       payload: b.payload,
     })),
-    links: Array.isArray(linksRes.body) ? linksRes.body : [],
+    links: (Array.isArray(linksRes.body) ? linksRes.body : []).map((link) => ({
+      ...link,
+      address: link.target_record_id
+        ? recordAddress(env.BETTER_AUTH_URL, link.target_record_id)
+        : null,
+    })),
   }
 
   const body = JSON.stringify(doc, null, 2)

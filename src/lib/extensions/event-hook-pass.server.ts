@@ -93,7 +93,7 @@ export async function runEventHookPass(
                 entityType: event.entityType,
                 entityId: event.entityUuid,
                 name,
-                data: buildEventPayload(event, name),
+                data: buildEventPayload(event, name, env.BETTER_AUTH_URL),
                 clientId: row.client_id,
                 occurredAt: isoTime(event.createdAt),
               })

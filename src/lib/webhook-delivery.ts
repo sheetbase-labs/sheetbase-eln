@@ -678,7 +678,11 @@ export async function processChangeEvent(
 
   if (subscriptions.length === 0) return false
 
-  const eventPayload = buildEventPayload(eventRow, eventType)
+  const eventPayload = buildEventPayload(
+    eventRow,
+    eventType,
+    env.BETTER_AUTH_URL,
+  )
   const webhookBody = JSON.stringify(eventPayload)
 
   for (const sub of subscriptions) {

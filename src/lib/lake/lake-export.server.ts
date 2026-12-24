@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 import { describeFieldMeaning, readFieldMeanings } from '../field-meaning'
 import type { FieldMeaning } from '../field-meaning'
+import { env } from '../../env.server'
+import { recordAddress } from '../record-address'
 import { logger } from '../logger'
 import type { ObjectStorage } from '../file-storage/types'
 import {
@@ -46,7 +48,7 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024
 
 // Bump when what a table holds changes shape (new columns, new comments), so
 // tables written the old way are written again.
-export const LAKE_FORMAT = 2
+export const LAKE_FORMAT = 3
 
 interface LakeLabel {
   key: string
@@ -369,6 +371,7 @@ const BUILT_IN_LABELS = new Map([
   ['created_at', 'Created'],
   ['updated_at', 'Last changed'],
   ['archived_at', 'Archived'],
+  ['address', 'Web address'],
 ])
 
 const BUILT_IN_NOTES = new Map([
@@ -376,6 +379,10 @@ const BUILT_IN_NOTES = new Map([
   ['display_id', 'The number people use for the record, such as SAM-0007.'],
   ['project_key', 'The project the record belongs to.'],
   ['status', 'Where the record is in its workflow.'],
+  [
+    'address',
+    "The record's lasting web address. It never changes when the record is renamed or moved; a tool that asks it for JSON-LD gets the record as data.",
+  ],
   [
     'archived_at',
     'When the record was archived; empty while it is current. Archived records stay in the table so older analyses can still refer to them. Filter archived_at IS NULL for current records only.',
@@ -418,6 +425,14 @@ async function modelViewSources(
   const sources: LakeSource[] = []
   const archived = await archivedStamps(conn, workspaceId)
 
+  const recordBacked = new Set(
+    (
+      await conn.query<{ key: string }>(
+        `SELECT key FROM api.model_kinds WHERE identity_table = 'api.records'`,
+      )
+    ).rows.map((row) => row.key),
+  )
+
   for (const view of views) {
     const columns = view.columns
     const hasArchived = columns.some((c) => c.name === 'archived_at')
@@ -430,6 +445,14 @@ async function modelViewSources(
     if (!hasArchived) {
       lakeColumns.push({ name: 'archived_at', type: 'timestamptz' })
     }
+
+    // Every record-backed table says where its rows live on the web.
+    const hasAddress =
+      recordBacked.has(view.model_key) &&
+      !columns.some((c) => c.name === 'address') &&
+      columns.some((c) => c.name === 'id')
+
+    if (hasAddress) lakeColumns.push({ name: 'address', type: 'varchar' })
 
     const base = view.view_name.endsWith(suffix)
       ? view.view_name.slice(0, -suffix.length)
@@ -459,6 +482,20 @@ async function modelViewSources(
             label: 'Archived',
             unit: null,
             description: BUILT_IN_NOTES.get('archived_at') ?? null,
+          },
+          undefined,
+        ),
+      )
+    }
+
+    if (hasAddress) {
+      labels.push(
+        withMeaning(
+          {
+            key: 'address',
+            label: BUILT_IN_LABELS.get('address') ?? 'address',
+            unit: null,
+            description: BUILT_IN_NOTES.get('address') ?? null,
           },
           undefined,
         ),
@@ -495,7 +532,7 @@ async function modelViewSources(
       message: `Refresh ${view.model_name}`,
       comment: `Current ${view.model_name} records, as the app shows them to the person who switched open tables on. Archived records stay in it; archived_at says which. Rewritten when the records change; it keeps no history.`,
       fingerprint: sha(
-        `${LAKE_FORMAT}|${stamp.n}|${stamp.m}|${columns.map((c) => `${c.name}:${c.type}`).join(',')}|${sha(JSON.stringify(labels))}|${sha(archivedHere.join(','))}`,
+        `${LAKE_FORMAT}|${hasAddress ? env.BETTER_AUTH_URL : ''}|${stamp.n}|${stamp.m}|${columns.map((c) => `${c.name}:${c.type}`).join(',')}|${sha(JSON.stringify(labels))}|${sha(archivedHere.join(','))}`,
       ),
       columns: lakeColumns,
       labels,
@@ -516,6 +553,10 @@ async function modelViewSources(
           if (!hasArchived) {
             const at = archived.when.get(String(row.id))
             cells.push(at ? cell(new Date(at)) : null)
+          }
+
+          if (hasAddress) {
+            cells.push(recordAddress(env.BETTER_AUTH_URL, String(row.id)))
           }
 
           return cells

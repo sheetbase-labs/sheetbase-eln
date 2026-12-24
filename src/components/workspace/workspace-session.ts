@@ -1367,7 +1367,23 @@ export function useWorkspaceSession({
   const navigatePane = useCallback(
     (paneId: string, target: string) => {
       focus(paneId)
-      void handles.current.get(paneId)?.navigate(target)
+
+      const handle = handles.current.get(paneId)
+
+      // A click on a pane's breadcrumb does nothing when the pane's page has
+      // not registered yet. Say so in the console (the browser journeys keep
+      // it in their trace) so a click that seems lost can be told from one
+      // that never arrived.
+      if (!handle) {
+        console.warn('pane navigation dropped: the pane has no page yet', {
+          paneId,
+          target,
+        })
+
+        return
+      }
+
+      void handle.navigate(target)
     },
     [focus],
   )

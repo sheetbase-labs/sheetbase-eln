@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -134,6 +135,15 @@ function ResultsTab() {
     ? (DECISIONS.find((d) => d.value === decision)?.label ?? decision)
     : t('projects.expResults.notRecorded')
 
+  // A signed experiment keeps its conclusion; it changes only by amendment.
+  const changeButton = record.data?.locked_at ? null : (
+    <Button onClick={() => setOpen(true)}>
+      {decision
+        ? t('projects.expResults.change')
+        : t('projects.expResults.record')}
+    </Button>
+  )
+
   const decisionDialog = (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="w-[min(440px,calc(100vw-32px))]">
@@ -169,14 +179,7 @@ function ResultsTab() {
           decision={{
             label: decisionLabel,
             notes: record.data?.decision_notes ?? null,
-            // A signed experiment keeps its conclusion; it changes only by amendment.
-            action: record.data?.locked_at ? null : (
-              <Button onClick={() => setOpen(true)}>
-                {decision
-                  ? t('projects.expResults.change')
-                  : t('projects.expResults.record')}
-              </Button>
-            ),
+            action: changeButton,
           }}
         />
         {decisionDialog}
@@ -195,13 +198,8 @@ function ResultsTab() {
       />
       <DecisionSection
         label={decisionLabel}
-        buttonLabel={
-          decision
-            ? t('projects.expResults.change')
-            : t('projects.expResults.record')
-        }
+        action={changeButton}
         notes={record.data?.decision_notes ?? null}
-        onChange={record.data?.locked_at ? undefined : () => setOpen(true)}
       />
 
       {decisionDialog}
@@ -470,22 +468,15 @@ function DatasetsSection({
 
 function DecisionSection({
   label,
-  buttonLabel,
+  action,
   notes,
-  onChange,
 }: {
   label: string
-  buttonLabel: string
+  action: ReactNode
   notes: string | null
-  onChange: (() => void) | undefined
 }) {
   return (
-    <Section
-      title={t('projects.expResults.decision')}
-      action={
-        onChange ? <Button onClick={onChange}>{buttonLabel}</Button> : null
-      }
-    >
+    <Section title={t('projects.expResults.decision')} action={action}>
       <p className="m-0 text-body">
         <span className="font-medium">{label}</span>
         {notes ? <span className="text-fg-muted"> · {notes}</span> : null}

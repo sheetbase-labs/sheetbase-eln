@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
-import { Link, Outlet, getRouteApi } from '@tanstack/react-router'
+import { Link, Outlet, getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
@@ -167,6 +167,10 @@ function describeInstantSampleError(error: Error): string {
     : describeSampleError(error)
 }
 
+// Typing from refused saves whose sample page was closed before the refusal
+// came back, by sample. The page opens the dialog with it on the next visit.
+const leftBehind = new Map<string, SampleRetry>()
+
 // What was typed into a dialog before the server refused its save, shaped for
 // each dialog's initial values.
 function typedInputs(retry: SampleRetry | null, sample: SampleRecord) {
@@ -208,10 +212,25 @@ function useSamplePage(
   const sample = query.data
   useRecentViewTracking('record', sample?.id, client)
   const labelChoice = useLabelTemplateChoice()
-  const [dialog, setDialog] = useState<SampleDialog>(null)
 
-  // What was typed into a dialog whose save the server refused.
-  const [retry, setRetry] = useState<SampleRetry | null>(null)
+  // What was typed into a dialog whose save the server refused, including a
+  // refusal that came back after the page was closed.
+  const [retry, setRetry] = useState<SampleRetry | null>(
+    () => leftBehind.get(sampleId) ?? null,
+  )
+
+  const [dialog, setDialog] = useState<SampleDialog>(retry?.dialog ?? null)
+  const open = useRef(false)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    open.current = true
+    leftBehind.delete(sampleId)
+
+    return () => {
+      open.current = false
+    }
+  }, [sampleId])
   const [withdrawOpened, setWithdrawOpened] = useState(false)
 
   const { withdraw: openWithdraw } = Route.useSearch()
@@ -449,10 +468,29 @@ function useSamplePage(
     ],
     refetch: () =>
       queryClient.invalidateQueries({ queryKey: sampleQueryKey(sampleId) }),
+    // A page closed before the refusal came back can't reopen its dialog,
+    // so the reason offers to open the sample, where the typing waits.
+    report: (message: string) =>
+      open.current
+        ? toast.error(message)
+        : toast.error(message, {
+            action: {
+              label: t('library.samples.errors.openToTryAgain'),
+              onClick: () =>
+                void navigate({
+                  to: '/samples/$sampleId',
+                  params: { sampleId },
+                }),
+            },
+          }),
     onFailed: (_error: Error, input: SampleDialogInputs[Name]) => {
       // SAFETY: `Name` and `input` come from the same instant() call, so the
       // pair matches one member of SampleRetry.
-      setRetry({ dialog: dialogName, value: input } as SampleRetry)
+      const typed = { dialog: dialogName, value: input } as SampleRetry
+
+      if (!open.current) leftBehind.set(sampleId, typed)
+
+      setRetry(typed)
       setDialog(dialogName)
     },
     ...options,

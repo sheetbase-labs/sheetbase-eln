@@ -110,6 +110,11 @@ export const NOT_EXPOSED = {
   plugin_search_entries:
     'Entries a plugin hook put in its own search index, with their number vectors; read results through search_plugin_index, which applies the same access rules.',
 
+  lab_moves:
+    'A lab move and its counts, for owners and admins only; tokens read it through get_lab_move, which checks the person is an admin.',
+  lab_move_items:
+    'The checked items of a lab move, for owners and admins only; tokens read failed and kept items through get_lab_move, which checks the person is an admin.',
+
   search_embeddings:
     'Derived number vectors kept for ranking; read results through semantic_search and similar_work, which apply the same access rules.',
   set_semantic_search_settings:

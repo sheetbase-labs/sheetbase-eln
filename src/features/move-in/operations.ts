@@ -176,7 +176,15 @@ export const LAB_MOVE_OPERATIONS = defineOperations([
     summary: 'A move with its counts per kind and any failed or kept items',
     description: `Returns the move with \`status\` (\`draft\`, \`running\`, \`stopped\`, \`done\` or \`undone\`), \`counts\` per kind (\`total\`, \`done\`, \`failed\`, \`pending\`, \`undone\`, \`kept\`), up to 500 \`failed\` items with their \`error\`, and up to 500 \`kept\` items. ${WHO} Changes nothing.`,
     kind: 'read',
-    inputs: [MOVE],
+    inputs: [
+      note(
+        'p_move_id',
+        'uuid',
+        'The move, from `create_lab_move`. Leave out for the latest move.',
+        false,
+        true,
+      ),
+    ],
     result: 'json',
     assistant: {
       tool: LAB_MOVE_GET_TOOL,

@@ -59,10 +59,7 @@ ALTER TABLE api.lab_moves ENABLE ROW LEVEL SECURITY;
 CREATE POLICY lab_moves_select ON api.lab_moves FOR SELECT TO authenticated
     USING (workspace_id = api.current_workspace_id() AND api.has_capability(workspace_id, 'workspace.admin'));
 --> statement-breakpoint
-CREATE POLICY lab_moves_select_api_client ON api.lab_moves FOR SELECT TO api_client
-    USING (workspace_id = api.current_workspace_id() AND api.has_capability(workspace_id, 'workspace.admin'));
---> statement-breakpoint
-GRANT SELECT ON TABLE api.lab_moves TO authenticated, api_client;
+GRANT SELECT ON TABLE api.lab_moves TO authenticated;
 --> statement-breakpoint
 
 CREATE TABLE api.lab_move_items (
@@ -103,10 +100,7 @@ ALTER TABLE api.lab_move_items ENABLE ROW LEVEL SECURITY;
 CREATE POLICY lab_move_items_select ON api.lab_move_items FOR SELECT TO authenticated
     USING (workspace_id = api.current_workspace_id() AND api.has_capability(workspace_id, 'workspace.admin'));
 --> statement-breakpoint
-CREATE POLICY lab_move_items_select_api_client ON api.lab_move_items FOR SELECT TO api_client
-    USING (workspace_id = api.current_workspace_id() AND api.has_capability(workspace_id, 'workspace.admin'));
---> statement-breakpoint
-GRANT SELECT ON TABLE api.lab_move_items TO authenticated, api_client;
+GRANT SELECT ON TABLE api.lab_move_items TO authenticated;
 --> statement-breakpoint
 
 CREATE TABLE api.moved_in_origins (
@@ -856,14 +850,18 @@ REVOKE ALL ON FUNCTION api.undo_lab_move(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION api.undo_lab_move(uuid) TO authenticated, api_client;
 --> statement-breakpoint
 
-CREATE FUNCTION api.get_lab_move(p_move_id uuid)
+CREATE FUNCTION api.get_lab_move(p_move_id uuid DEFAULT NULL)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 DECLARE
-  v_move api.lab_moves := internal.lab_move_for_admin(p_move_id);
+  v_move api.lab_moves := internal.lab_move_for_admin(coalesce(p_move_id, (
+    SELECT m.id FROM api.lab_moves m
+     WHERE m.workspace_id = api.current_workspace_id()
+     ORDER BY m.created_at DESC, m.id DESC
+     LIMIT 1)));
 BEGIN
   RETURN to_jsonb(v_move) || jsonb_build_object(
     'counts', internal.lab_move_counts(v_move.id),
@@ -885,3 +883,35 @@ ALTER FUNCTION api.get_lab_move(uuid) OWNER TO migrator;
 REVOKE ALL ON FUNCTION api.get_lab_move(uuid) FROM PUBLIC;
 --> statement-breakpoint
 GRANT EXECUTE ON FUNCTION api.get_lab_move(uuid) TO authenticated, api_client;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('create_lab_move', '{"operation":"create_lab_move","rpc":"create_lab_move","label":"Start moving a lab in","description":"Opens a move in `draft`. Add the checked items with `add_lab_move_items`, then `start_lab_move`. `p_project_id` is the project for items that name none; `p_storage_room_id` is the room new freezers go in. Nothing is saved until the move starts. For owners and admins. A token acts as the person it belongs to.","arguments":[{"name":"p_source","type":"text","required":true,"nullable":false},{"name":"p_project_id","type":"uuid","required":false,"nullable":true},{"name":"p_storage_room_id","type":"uuid","required":false,"nullable":true}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('add_lab_move_items', '{"operation":"add_lab_move_items","rpc":"add_lab_move_items","label":"Add items to a lab move","description":"Adds up to 5,000 items a call and 50,000 a move, while the move is a draft. Items are saved in the order given, so send people, then storage, projects, registry entries, samples and materials, with a parent before the samples made from it. Each item is `{ kind, key, name, oldId?, type?, quantity?, storagePlace?, barcode?, email?, description?, notes?, project?, madeFrom?, firstMadeOn?, firstMadeBy?, recordedApprovals?, recordKind? }`; `kind` is `people`, `storage`, `projects`, `registry` (needs `recordKind`), `samples` or `materials`. A reference to another item of the move is `{ \"kind\": \"moved\", \"key\": \"<its key>\" }`. Returns `{ added, total }`. For owners and admins. A token acts as the person it belongs to.","arguments":[{"name":"p_move_id","type":"uuid","required":true,"nullable":false},{"name":"p_items","type":"jsonb","required":true,"nullable":false}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('start_lab_move', '{"operation":"start_lab_move","rpc":"start_lab_move","label":"Start a lab move","description":"Starts the move. The items are saved in the background in batches of 500, as the person who started it; one item that fails is listed with the reason and the rest carry on. Starting a stopped or finished move again tries its failed items once more. For owners and admins. A token acts as the person it belongs to. Sends `lab_move.started`.","arguments":[{"name":"p_move_id","type":"uuid","required":true,"nullable":false}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('run_lab_move_batch', '{"operation":"run_lab_move_batch","rpc":"run_lab_move_batch","label":"Save the next batch of a lab move","description":"Saves the next items of a running move in one short transaction. The background runner does this by itself; call it to drive a move from a script or pipeline instead. Returns `{ done, failed, remaining, status }`. For owners and admins. A token acts as the person it belongs to. Sends `lab_move.progress` about every 2,000 items and `lab_move.finished` at the end.","arguments":[{"name":"p_move_id","type":"uuid","required":true,"nullable":false},{"name":"p_limit","type":"integer","required":false,"nullable":true}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('stop_lab_move', '{"operation":"stop_lab_move","rpc":"stop_lab_move","label":"Stop a lab move","description":"Stops a running move after its current batch. What was saved stays; `start_lab_move` carries on from there and `undo_lab_move` takes it back. For owners and admins. A token acts as the person it belongs to.","arguments":[{"name":"p_move_id","type":"uuid","required":true,"nullable":false}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('undo_lab_move', '{"operation":"undo_lab_move","rpc":"undo_lab_move","label":"Undo a lab move","description":"Archives every item the move made that nobody has changed or used since, frees its box position and takes its old ID off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed, and a project with kept work in it stays. Returns `{ undone, kept }`. For owners and admins. A token acts as the person it belongs to. Sends `lab_move.undone`.","arguments":[{"name":"p_move_id","type":"uuid","required":true,"nullable":false}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('get_lab_move', '{"operation":"get_lab_move","rpc":"get_lab_move","label":"See how a lab move is going","description":"Returns the move with `status` (`draft`, `running`, `stopped`, `done` or `undone`), `counts` per kind (`total`, `done`, `failed`, `pending`, `undone`, `kept`), up to 500 `failed` items with their `error`, and up to 500 `kept` items. For owners and admins. A token acts as the person it belongs to. Changes nothing.","arguments":[{"name":"p_move_id","type":"uuid","required":false,"nullable":true}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+--> statement-breakpoint
+INSERT INTO internal.pipeline_actions (operation, definition) VALUES
+  ('lab_move_already_in', '{"operation":"lab_move_already_in","rpc":"lab_move_already_in","label":"Old IDs already moved in","description":"Returns the old IDs earlier moves brought in that are still here, as `\"<kind>:<old id in lower case, spaces for dashes and underscores>\"`. A move that is checked against these never makes a second copy. For owners and admins. A token acts as the person it belongs to. Changes nothing.","arguments":[{"name":"p_kinds","type":"text[]","required":false,"nullable":true}]}'::jsonb)
+ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;

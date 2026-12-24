@@ -33,6 +33,9 @@ jobs:
     outputs:
       code: ${{ steps.scope.outputs.code }}
       server: ${{ steps.scope.outputs.server }}
+      db: ${{ steps.scope.outputs.db }}
+      sdk: ${{ steps.scope.outputs.sdk }}
+      sso: ${{ steps.scope.outputs.sso }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,6 +57,25 @@ jobs:
             && ! git diff --name-only "$BASE"...HEAD | grep -Evq '^(src/components/|src/stories/|\.storybook/|tests/browser/|docs/|docs-site/|[^/]+\.md$)'; then
             echo "server=false" >> "$GITHUB_OUTPUT"
           fi
+          # A pull request runs the static checks and unit tests on every push.
+          # The slower server jobs run on it only when the change is in their
+          # own area, and always in the merge queue, on the exact commit that
+          # would land. The final check (scripts/ci-gate.sh) fails a queue run
+          # that skipped one. Anything unsure is "true".
+          db=true
+          sdk=true
+          sso=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ -n "$BASE" ]; then
+            changed="$(git diff --name-only "$BASE"...HEAD)"
+            infra='^(\.github/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)'
+            area() { echo "$changed" | grep -Eq "$infra|$1" && echo true || echo false; }
+            db="$(area '^(drizzle/|src/db/|tests/db/|vitest\.db\.config\.ts$|scripts/rehearsal/|deploy/|docker/|Dockerfile|compose)')"
+            sdk="$(area '^(sdks/|plugins/|tests/api/|tests/python-sandbox/|vitest\.api\.config\.ts$|src/routes/api/)')"
+            sso="$(area '^(tests/sso/|playwright\.sso\.config\.ts$|src/lib/auth)')"
+          fi
+          echo "db=$db" >> "$GITHUB_OUTPUT"
+          echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
+          echo "sso=$sso" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$(scripts/ci-already-tested.sh)" = true ]; then
             echo "Identical to a pull request head that passed in full: skipping."
             echo "code=false" >> "$GITHUB_OUTPUT"
@@ -212,7 +234,7 @@ jobs:
   database:
     name: Database contract tests (${{ matrix.shard }})
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.db == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -258,7 +280,7 @@ jobs:
   database-skipped:
     name: Database contract tests (${{ matrix.shard }})
     needs: [scope]
-    if: needs.scope.result == 'success' && (needs.scope.outputs.code != 'true' || needs.scope.outputs.server != 'true')
+    if: needs.scope.result == 'success' && !(needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.db == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -270,7 +292,7 @@ jobs:
   api:
     name: API acceptance
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.sdk == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -296,7 +318,7 @@ jobs:
   python-sdk:
     name: Python SDK
     needs: [scope]
-    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.sdk == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -331,7 +353,7 @@ jobs:
   typescript-sdk:
     name: TypeScript SDK
     needs: [scope]
-    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.sdk == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -387,7 +409,7 @@ jobs:
   plugin-sdk:
     name: Plugin SDK
     needs: [scope]
-    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.sdk == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -416,7 +438,7 @@ jobs:
   python-sandbox:
     name: Python plugin sandbox
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.sdk == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -835,7 +857,7 @@ jobs:
   sso:
     name: Company sign-in (Keycloak)
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.sso == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -900,7 +922,7 @@ jobs:
   install-upgrade:
     name: Install and upgrade rehearsal
     needs: [scope, static]
-    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true'
+    if: needs.scope.outputs.code == 'true' && needs.scope.outputs.server == 'true' && (github.event_name != 'pull_request' || needs.scope.outputs.db == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

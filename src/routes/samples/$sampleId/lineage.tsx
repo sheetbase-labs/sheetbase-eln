@@ -30,7 +30,7 @@ import type { SampleRecord, SampleVolumeSummary } from '#/lib/samples'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { downloadLineageCsv } from '#/routes/samples/-lineage-csv'
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
-import { useSampleRecord } from '../$sampleId'
+import { useSampleRecord } from '../-sample-record'
 import { t } from '#/copy'
 import { Card } from '#/components/ui/card'
 

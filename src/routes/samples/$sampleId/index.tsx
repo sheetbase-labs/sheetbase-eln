@@ -25,7 +25,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { useUserNames } from '#/lib/user-names'
 
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
-import { useSampleRecord } from '../$sampleId'
+import { useSampleRecord } from '../-sample-record'
 import { t } from '#/copy'
 
 import { ConsumedDetails } from './-sample-consumed-details'

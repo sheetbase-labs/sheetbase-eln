@@ -1,0 +1,160 @@
+import { expect, test } from 'playwright/test'
+import type { Page } from 'playwright/test'
+
+import { open, pickRecord, signIn, uniqueName } from './helpers'
+
+// Saves on the shared instant path (src/lib/instant): the screen changes the
+// moment someone acts, the save runs behind it, and a refusal is taken back
+// with the reason shown and the typing kept. Samples are the pilot area.
+
+test.setTimeout(150_000)
+test.use({ viewport: { width: 1400, height: 900 } })
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
+})
+
+async function newSample(page: Page, name: string): Promise<string> {
+  await open(page, '/samples?new=true')
+  const dialog = page.getByRole('dialog')
+  await pickRecord(
+    page,
+    dialog.getByRole('button', { name: /^Project/ }),
+    'AAV9 process transfer',
+  )
+  await dialog.getByLabel(/^Name/).fill(name)
+  await dialog.getByLabel(/^Quantity/).fill('10')
+  await dialog.getByRole('button', { name: 'Register sample' }).click()
+  await expect(page).toHaveURL(/\/samples\/[0-9a-f-]{36}/)
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+
+  return new URL(page.url()).pathname
+}
+
+// Holds a save on the server for `ms` so the test can look at the screen
+// while it is still saving.
+async function slowSaves(page: Page, ms: number): Promise<void> {
+  await page.route(/\/rpc\/(archive|restore|edit)_sample/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, ms))
+    await route.fulfill({ response: await route.fetch() })
+  })
+}
+
+async function editName(page: Page, name: string, reason: string) {
+  await page.getByRole('button', { name: 'More sample actions' }).click()
+  await page.getByRole('menuitem', { name: /^Edit details/ }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel(/^Name/).fill(name)
+  await dialog.getByLabel(/^Reason for the change/).fill(reason)
+  await dialog.getByRole('button', { name: /^Save/ }).click()
+}
+
+test('INSTANT-J01 archiving a sample shows at once and stays once the server agrees', async ({
+  page,
+}) => {
+  const path = await newSample(page, uniqueName('Instant'))
+  await slowSaves(page, 2500)
+
+  await page.getByRole('button', { name: 'More sample actions' }).click()
+  await page.getByRole('menuitem', { name: /^Archive/ }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('No longer needed')
+
+  const saved = page.waitForResponse(/\/rpc\/archive_sample/)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Confirm' })
+    .click()
+
+  // Shown well before the server answers (it takes 2.5 s here).
+  await expect(
+    page.getByRole('button', { name: 'Restore sample…' }),
+  ).toBeVisible({ timeout: 1000 })
+  expect((await saved).ok()).toBe(true)
+  await expect(
+    page.getByRole('button', { name: 'Restore sample…' }),
+  ).toBeVisible()
+
+  // Archived out of the In stock list at once, and the history has it.
+  await open(page, `${path}/history`)
+  await expect(page.getByText('No longer needed').first()).toBeVisible()
+})
+
+test('INSTANT-J02 a refused save is taken back, says why and keeps the typing', async ({
+  page,
+}) => {
+  const name = uniqueName('Refused')
+  await newSample(page, name)
+  await page.route(/\/rpc\/edit_sample/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: {
+          category: 'permission_denied',
+          message: 'permission denied for function edit_sample',
+        },
+      }),
+    })
+  })
+
+  await editName(page, 'A name I am not allowed to give', 'Typo')
+
+  // The new name shows at once...
+  await expect(
+    page.getByRole('heading', { name: 'A name I am not allowed to give' }),
+  ).toBeVisible({ timeout: 1000 })
+  // ...then the refusal puts the old one back, says why, and reopens the
+  // dialog with what was typed.
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  await expect(
+    page.getByText('You don’t have access to that sample.'),
+  ).toBeVisible()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel(/^Name/)).toHaveValue(
+    'A name I am not allowed to give',
+  )
+  await expect(dialog.getByLabel(/^Reason for the change/)).toHaveValue('Typo')
+})
+
+test('INSTANT-J03 another person’s edit shows live, and a clash keeps their change and my typing', async ({
+  page,
+  browser,
+}) => {
+  const path = await newSample(page, uniqueName('Shared'))
+  const other = await browser.newContext({
+    viewport: { width: 1400, height: 900 },
+  })
+  const them = await other.newPage()
+  await signIn(them)
+  await open(them, path)
+
+  // They rename it; my open page follows without a reload.
+  await editName(them, 'Renamed by them', 'Their change')
+  await expect(
+    page.getByRole('heading', { name: 'Renamed by them' }),
+  ).toBeVisible()
+
+  // Quick repeated edits of mine queue behind each other and both land.
+  await slowSaves(page, 1200)
+  await editName(page, 'Mine one', 'First')
+  await editName(page, 'Mine two', 'Second')
+  await expect(page.getByRole('heading', { name: 'Mine two' })).toBeVisible()
+  await expect(them.getByRole('heading', { name: 'Mine two' })).toBeVisible()
+
+  // I save slowly; they save first. The server refuses mine: theirs shows,
+  // and my typing comes back to try again.
+  await slowSaves(page, 2500)
+  await editName(page, 'My slow change', 'Slow')
+  await editName(them, 'Their quick change', 'Quick')
+  await expect(
+    page.getByText('Someone else changed this sample first.', { exact: false }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Their quick change' }),
+  ).toBeVisible()
+  await expect(page.getByRole('dialog').getByLabel(/^Name/)).toHaveValue(
+    'My slow change',
+  )
+  await other.close()
+})

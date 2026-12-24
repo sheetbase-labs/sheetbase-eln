@@ -170,6 +170,35 @@ export function sampleListFilters(
   return clauses
 }
 
+// The tab rules of sampleListFilters, run on a row in the browser, so a save
+// that moves a sample out of the open tab (archived, disposed, ...) takes it
+// off the list at once instead of after the next fetch.
+export function sampleInTab(
+  tab: SampleTabKey,
+  userId: string | undefined,
+): (row: SampleRecord) => boolean {
+  return (row) => {
+    if ((tab === 'archived') !== (row.archivedAt != null)) return false
+
+    const gone = row.status === 'consumed' || row.status === 'disposed'
+
+    switch (tab) {
+      case 'instock':
+        return !gone
+      case 'quarantine':
+        return row.status === 'quarantined'
+      case 'awaiting':
+        return row.status === 'reserved'
+      case 'consumed':
+        return gone
+      case 'mine':
+        return row.createdByUserId === userId
+      default:
+        return true
+    }
+  }
+}
+
 export const SAMPLE_FILTER_COLUMNS: PostgrestColumns = {
   identifier: 'identifier',
   name: 'title',

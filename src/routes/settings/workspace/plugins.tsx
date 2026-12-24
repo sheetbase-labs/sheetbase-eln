@@ -285,21 +285,6 @@ function PluginsList({
   )
 }
 
-function OnlyAdmins() {
-  return (
-    <>
-      <SettingsHeader title={t('plugins.admin.title')} />
-      <div className="px-4 md:px-6">
-        <EmptyState
-          icon="lock"
-          title={t('plugins.admin.onlyAdmins')}
-          description={t('plugins.admin.onlyAdminsBody')}
-        />
-      </div>
-    </>
-  )
-}
-
 function Plugins() {
   const { context } = Route.useRouteContext()
   const workspaceId = context.workspace?.id ?? ''

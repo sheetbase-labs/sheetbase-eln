@@ -1706,7 +1706,7 @@
               "run": {
                 "type": "string",
                 "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
-                "description": "A Python function in python/, written module:function, such as ops:viability."
+                "description": "A function written module:function, such as ops:viability: a Python function in python/, or, when the plugin has a remote address, the name your address is asked to run."
               }
             }
           }
@@ -1739,7 +1739,7 @@
               "run": {
                 "type": "string",
                 "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
-                "description": "A Python function in python/, written module:function, such as ops:viability."
+                "description": "A function written module:function, such as ops:viability: a Python function in python/, or, when the plugin has a remote address, the name your address is asked to run."
               }
             }
           }
@@ -1772,7 +1772,7 @@
               "run": {
                 "type": "string",
                 "pattern": "^([a-z_][a-z0-9_]*(?:\\.[a-z_][a-z0-9_]*)*):([a-z_][a-z0-9_]*)$",
-                "description": "A Python function in python/, written module:function, such as ops:viability."
+                "description": "A function written module:function, such as ops:viability: a Python function in python/, or, when the plugin has a remote address, the name your address is asked to run."
               }
             }
           }

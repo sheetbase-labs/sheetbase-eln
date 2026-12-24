@@ -5,6 +5,9 @@ import { RecordBodySkeleton } from '#/components/ui/page-skeleton'
 import { NOTEBOOK_STRUCTURE_SCOPE } from '#/lib/notebook-structure-scope'
 import { ObjectLink } from '#/components/ui/object-link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { useInstantSave } from '#/lib/instant'
+import { recordTitleEntity, useShownTitle } from './-record-title'
 import { fetchMyProjectPermissions } from '#/lib/workspace-access'
 import type { QueryClient } from '@tanstack/react-query'
 import {
@@ -1291,46 +1294,55 @@ export function RecordTitleInput({
   recordId,
   title,
   tags,
+  updatedAt,
   className,
 }: {
   recordId: string
   title: string
   tags: string[]
+  updatedAt: string
   className?: string
 }) {
   const queryClient = useQueryClient()
-  const [titleDraft, setTitleDraft] = useState(title)
-  const [draftTitle, setDraftTitle] = useState(title)
+  const shown = useShownTitle({ id: recordId, title, tags, updatedAt })
+  const [titleDraft, setTitleDraft] = useState(shown)
+  const [draftTitle, setDraftTitle] = useState(shown)
 
-  if (draftTitle !== title) {
-    setDraftTitle(title)
-    setTitleDraft(title)
+  if (draftTitle !== shown) {
+    setDraftTitle(shown)
+    setTitleDraft(shown)
   }
 
-  const saveTitle = useMutation({
-    mutationFn: (next: string) =>
+  // The new name shows in the pane title, breadcrumb and heading at once
+  // (useShownTitle); a refusal puts the old one back everywhere.
+  const saveTitle = useInstantSave(recordTitleEntity, {
+    key: () => recordId,
+    apply: (draft, next: string) => {
+      draft.title = next
+    },
+    save: (next, confirmed) =>
       updateExperimentMetadata(notebookDataClient, {
         recordId,
         title: next,
-        tags,
+        tags: confirmed.tags,
       }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
+    row: (patch) => ({
+      id: patch.id,
+      title: patch.title,
+      tags: patch.tags,
+      updatedAt: patch.updatedAt,
+    }),
+    describeError: (error) =>
+      `${t('notebook.notebookPage.couldNotRenameThe')} ${error.message}`,
+    invalidates: () => [
+      notebookQueryKeys.record(recordId),
+      ['ui-port', 'experiment', recordId],
+    ],
+    refetch: () =>
+      queryClient.invalidateQueries({
         queryKey: notebookQueryKeys.record(recordId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: ['ui-port', 'experiment', recordId],
-      })
-    },
-    onError: (error) => {
-      setTitleDraft(title)
-      toast.error(t('notebook.notebookPage.couldNotRenameThe'), {
-        description:
-          error instanceof Error
-            ? error.message
-            : t('notebook.notebookPage.description'),
-      })
-    },
+      }),
+    onFailed: () => setTitleDraft(title),
   })
 
   const field = useRef<HTMLTextAreaElement>(null)
@@ -1368,7 +1380,7 @@ export function RecordTitleInput({
           return
         }
 
-        saveTitle.mutate(next)
+        void saveTitle.run(next)
       }}
     />
   )
@@ -1703,17 +1715,20 @@ function RecordHeaderIdentity({
   canEditTitle: boolean
   lifecycle: string
 }): React.ReactElement {
+  const shownTitle = useShownTitle(record)
+
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
       {embedded ? null : canEditTitle ? (
         <>
           {/* The title is editable, so the document heading is kept for
               assistive tech and the page-level h1 contract. */}
-          <h1 className="sr-only">{record.title}</h1>
+          <h1 className="sr-only">{shownTitle}</h1>
           <RecordTitleInput
             recordId={record.id}
             title={record.title}
             tags={record.tags}
+            updatedAt={record.updatedAt}
             className="h-auto w-auto min-w-0 flex-1 border-transparent bg-transparent px-0 text-title shadow-none"
           />
         </>

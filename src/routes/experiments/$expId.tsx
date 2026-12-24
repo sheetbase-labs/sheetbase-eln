@@ -27,6 +27,7 @@ import { useUserNames } from '#/lib/user-names'
 import { resolveIdentifierParam } from '#/lib/identifier-resolution'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
+import { titleOfRow, useShownTitle } from '../records/$recordId/-record-title'
 import { useReportFrozen } from '#/components/workspace/workspace-navigation'
 import { hasCapability } from '#/lib/capability'
 import { RecordActionsProvider } from '#/components/notebook/record-actions'
@@ -94,6 +95,9 @@ function ExperimentLayout() {
   const queryClient = useQueryClient()
 
   const e = record.data
+
+  // A rename in the title field shows in the pane title at once.
+  const shownTitle = useShownTitle(titleOfRow(e))
 
   const { userLabel } = useUserNames(
     [e?.created_by_user_id, e?.reviewer_user_id].filter((id): id is string =>
@@ -208,7 +212,7 @@ function ExperimentLayout() {
         fill
         trail={experimentTrail(e, project.data?.title, project.isPending)}
         title={<ExperimentTitle experiment={e} />}
-        paneTitle={e.title}
+        paneTitle={shownTitle}
         identifier={e.identifier}
         status={experimentStatusFor(e.status)}
         statusSlot={

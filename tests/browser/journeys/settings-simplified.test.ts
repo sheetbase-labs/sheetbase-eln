@@ -90,8 +90,13 @@ test('sheet layouts are listed in Lab setup and each opens its own page', async 
     page.getByRole('heading', { name: 'Sheet layouts', exact: true }),
   ).toBeVisible()
 
-  // Either the layouts of this lab, or a plain note on how to make one.
+  // Either the layouts of this lab, or a plain note on how to make one. The
+  // list is read after the page opens, so wait for one of the two before
+  // choosing: counting the rows first found none while it was still loading.
   const rows = page.getByRole('row').filter({ hasText: /In use|Retired/ })
+  const none = page.getByText('No sheet layouts yet')
+
+  await expect(rows.first().or(none)).toBeVisible()
 
   if (await rows.count()) {
     await rows.first().click()
@@ -102,6 +107,6 @@ test('sheet layouts are listed in Lab setup and each opens its own page', async 
       }),
     ).toBeVisible()
   } else {
-    await expect(page.getByText('No sheet layouts yet')).toBeVisible()
+    await expect(none).toBeVisible()
   }
 })

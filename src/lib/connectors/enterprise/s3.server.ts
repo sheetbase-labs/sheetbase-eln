@@ -520,7 +520,7 @@ export function parseObjectText(text: string): ParsedInstrumentPayload {
     if (error instanceof Error && /Import exceeds/.test(error.message)) {
       throw new ConnectorExecutionError(
         'row_limit_exceeded',
-        'The source object exceeds the row cap for one import.',
+        'The source object has more rows than one import takes. Filter it to the rows you need first and import that.',
       )
     }
 

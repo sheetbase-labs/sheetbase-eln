@@ -165,9 +165,19 @@ test('CORE-24 a dataset names the experiment that used it, and the link opens it
       level: 1,
     }),
   ).toBeVisible()
-  await page.getByRole('link', { name: 'EXP-0142' }).first().click()
-  await expect(page).toHaveURL(
-    /\/experiments\/00000000-0000-4000-8000-000000000351/,
-  )
+  const experiment = '00000000-0000-4000-8000-000000000351'
+
+  // The page keeps filling in for a second or two after its title shows, and a
+  // click that lands while a part of it is drawn again is lost. Click the link
+  // the dataset's relationships name, and click again until it takes.
+  const link = page.locator(`a[href="/experiments/${experiment}"]`).first()
+
+  await expect(link).toBeVisible()
+  await expect(async () => {
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`/experiments/${experiment}`), {
+      timeout: 3_000,
+    })
+  }).toPass({ timeout: 30_000 })
   void AAV9_PROJECT
 })

@@ -30,6 +30,12 @@ export interface FileDropProps {
 
   readonly accept?: string
 
+  /** Take several files at once; `onFile` runs once for each. */
+  readonly multiple?: boolean
+
+  /** Drop a file from the list once it is taken; failures stay listed. */
+  readonly hideDone?: boolean
+
   readonly validate?: (
     file: File,
   ) => { ok: true } | { ok: false; message: string }
@@ -56,6 +62,8 @@ export function FileDrop({
   inputLabel,
   hint,
   accept,
+  multiple,
+  hideDone,
   validate,
   disabled,
   disabledReason,
@@ -126,7 +134,7 @@ export function FileDrop({
     [hand],
   )
 
-  const [state, actions] = useFileUpload({ onFilesAdded })
+  const [state, actions] = useFileUpload({ onFilesAdded, multiple })
 
   const {
     getInputProps,
@@ -195,97 +203,101 @@ export function FileDrop({
         ) : null}
       </div>
 
-      {entries.length > 0 ? (
+      {entries.some((entry) => !hideDone || entry.status !== 'done') ? (
         <ul className="m-0 grid list-none gap-2 p-0">
-          {entries.map((entry) => {
-            const stateWord =
-              entry.status === 'busy'
-                ? t('settings.uiKit.fileDrop.uploading')
-                : entry.status === 'done'
-                  ? entry.uploaded
-                    ? t('settings.uiKit.fileDrop.uploaded')
-                    : t('settings.uiKit.fileDrop.selected')
-                  : entry.status === 'refused'
-                    ? t('settings.uiKit.fileDrop.notUploaded')
-                    : t('common.states.failed')
+          {entries
+            .filter((entry) => !hideDone || entry.status !== 'done')
+            .map((entry) => {
+              const stateWord =
+                entry.status === 'busy'
+                  ? t('settings.uiKit.fileDrop.uploading')
+                  : entry.status === 'done'
+                    ? entry.uploaded
+                      ? t('settings.uiKit.fileDrop.uploaded')
+                      : t('settings.uiKit.fileDrop.selected')
+                    : entry.status === 'refused'
+                      ? t('settings.uiKit.fileDrop.notUploaded')
+                      : t('common.states.failed')
 
-            const failure =
-              entry.status === 'refused' || entry.status === 'failed'
+              const failure =
+                entry.status === 'refused' || entry.status === 'failed'
 
-            return (
-              <li
-                key={entry.id}
-                data-file-id={entry.id}
-                data-file-status={entry.status}
+              return (
+                <li
+                  key={entry.id}
+                  data-file-id={entry.id}
+                  data-file-status={entry.status}
 
-                className="flex min-w-0 items-start gap-2.5 rounded-md border border-border bg-surface px-3 py-2"
-              >
-                <span className="mt-0.5 shrink-0 text-fg-muted">
-                  <Icon name="protocol" size={14} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p
-                    className="m-0 truncate text-body text-fg"
-                    title={entry.file.name}
-                  >
-                    {entry.file.name}
-                  </p>
-                  <p className="m-0 text-label">
-                    <span className="num text-fg-muted">
-                      {formatFileSize(entry.file.size)}
-                    </span>
-                    {' · '}
-                    <span
-                      role="status"
-                      className={failure ? 'text-danger-text' : 'text-fg-muted'}
+                  className="flex min-w-0 items-start gap-2.5 rounded-md border border-border bg-surface px-3 py-2"
+                >
+                  <span className="mt-0.5 shrink-0 text-fg-muted">
+                    <Icon name="protocol" size={14} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="m-0 truncate text-body text-fg"
+                      title={entry.file.name}
                     >
-                      {entry.message ?? stateWord}
-                    </span>
-                  </p>
-                  {entry.status === 'busy' ? (
-                    <div
-                      role="progressbar"
-                      aria-label={t('settings.uiKit.fileDrop.uploadingAria', {
-                        name: entry.file.name,
-                      })}
-                      className="mt-1.5 h-1 overflow-hidden rounded-full bg-skeleton"
-                    >
-                      <div className="h-full w-1/3 animate-pulse rounded-full bg-fg-muted" />
-                    </div>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  {entry.status === 'failed' ? (
+                      {entry.file.name}
+                    </p>
+                    <p className="m-0 text-label">
+                      <span className="num text-fg-muted">
+                        {formatFileSize(entry.file.size)}
+                      </span>
+                      {' · '}
+                      <span
+                        role="status"
+                        className={
+                          failure ? 'text-danger-text' : 'text-fg-muted'
+                        }
+                      >
+                        {entry.message ?? stateWord}
+                      </span>
+                    </p>
+                    {entry.status === 'busy' ? (
+                      <div
+                        role="progressbar"
+                        aria-label={t('settings.uiKit.fileDrop.uploadingAria', {
+                          name: entry.file.name,
+                        })}
+                        className="mt-1.5 h-1 overflow-hidden rounded-full bg-skeleton"
+                      >
+                        <div className="h-full w-1/3 animate-pulse rounded-full bg-fg-muted" />
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {entry.status === 'failed' ? (
+                      <Button
+                        size="sm"
+                        aria-label={t('settings.uiKit.fileDrop.retryAria', {
+                          name: entry.file.name,
+                        })}
+                        onClick={() => void hand(entry)}
+                      >
+                        {t('common.actions.tryAgain')}
+                      </Button>
+                    ) : null}
                     <Button
                       size="sm"
-                      aria-label={t('settings.uiKit.fileDrop.retryAria', {
+                      variant="quiet"
+                      aria-label={t('settings.uiKit.fileDrop.removeAria', {
                         name: entry.file.name,
                       })}
-                      onClick={() => void hand(entry)}
+                      onClick={() => {
+                        removeFile(entry.id)
+                        setEntries((current) =>
+                          current.filter((item) => item.id !== entry.id),
+                        )
+                        void onFile(null)
+                      }}
                     >
-                      {t('common.actions.tryAgain')}
+                      {t('common.actions.remove')}
                     </Button>
-                  ) : null}
-                  <Button
-                    size="sm"
-                    variant="quiet"
-                    aria-label={t('settings.uiKit.fileDrop.removeAria', {
-                      name: entry.file.name,
-                    })}
-                    onClick={() => {
-                      removeFile(entry.id)
-                      setEntries((current) =>
-                        current.filter((item) => item.id !== entry.id),
-                      )
-                      void onFile(null)
-                    }}
-                  >
-                    {t('common.actions.remove')}
-                  </Button>
-                </div>
-              </li>
-            )
-          })}
+                  </div>
+                </li>
+              )
+            })}
         </ul>
       ) : null}
     </div>

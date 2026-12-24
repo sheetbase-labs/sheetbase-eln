@@ -350,6 +350,20 @@ if (workerMode === 'child') {
   worker = superviseWorker({ env: process.env, log: writeLog, idleGate })
 }
 
+// Small installs: the worker starts when the job queue has work (see
+// src/lib/jobs/background.server.ts) and exits once it has none.
+if (workerMode === 'on-demand') {
+  const onDemand = superviseWorker({
+    env: process.env,
+    log: writeLog,
+    idleGate,
+    onDemand: true,
+  })
+
+  worker = onDemand
+  globalThis.__sheetbaseWakeWorker = () => onDemand.wake()
+}
+
 server.listen(port, host, () => {
   writeLog('info', 'server listening', { host, port })
 })

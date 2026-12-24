@@ -19,7 +19,7 @@ vi.mock('#/env.server', () => ({ env: { DATABASE_URL: appUrl } }))
 
 const { catalogued, defineJob } = await import('#/lib/jobs/define')
 
-const { sendJob, startJobRunner, stopJobRunner, workerStatus } =
+const { queueBacklog, sendJob, startJobRunner, stopJobRunner, workerStatus } =
   await import('#/lib/jobs/queue.server')
 
 let migrator: Client
@@ -57,6 +57,21 @@ const personJob = defineJob({
   },
 })
 
+// Shaped like the lake refresh: one waiting per key (the workspace).
+const perKeyJob = defineJob({
+  name: 'test-per-key',
+  kind: 'system',
+  payload: z.object({}),
+  policy: 'stately',
+  run: async () => {},
+})
+
+const testJobs = [
+  catalogued(systemJob),
+  catalogued(personJob),
+  catalogued(perKeyJob),
+]
+
 beforeAll(async () => {
   ;({ migrator } = await prepareTestDatabase())
   await migrator.query(
@@ -72,7 +87,7 @@ beforeAll(async () => {
   await migrator.query('GRANT USAGE ON SCHEMA public TO authenticated')
   app = new Client({ connectionString: appUrl })
   await app.connect()
-  await startJobRunner([catalogued(systemJob), catalogued(personJob)])
+  await startJobRunner(testJobs)
 })
 
 afterAll(async () => {
@@ -184,12 +199,77 @@ it('keeps a job queued while the worker is stopped and runs it once on restart',
   await new Promise((done) => setTimeout(done, 3_000))
   expect(await runsFor(note)).toHaveLength(0)
 
+  // What starts a worker that only runs when needed: due work, counted only
+  // in the queues this release runs.
+  expect((await queueBacklog([systemJob.name])).due).toBeGreaterThan(0)
+  expect(await queueBacklog(['test-no-such-job'])).toEqual({
+    due: 0,
+    active: 0,
+  })
+
   // The queues exist now, so this start takes the path a restarted worker
   // takes: its settings are updated, not created.
-  await startJobRunner([catalogued(systemJob), catalogued(personJob)])
+  await startJobRunner(testJobs)
   await waitForRuns(note, 1)
   await expect.poll(async () => (await workerStatus()).running).toBe(true)
 
   await new Promise((done) => setTimeout(done, 3_000))
   expect(await runsFor(note)).toHaveLength(1)
+})
+
+it('keeps one job waiting per key for a one-at-a-time queue', async () => {
+  const later = new Date(Date.now() + 60 * 60 * 1000)
+  const first = randomUUID()
+  const second = randomUUID()
+
+  expect(
+    await sendJob(perKeyJob, {}, { singletonKey: first, startAfter: later }),
+  ).not.toBeNull()
+  expect(
+    await sendJob(perKeyJob, {}, { singletonKey: first, startAfter: later }),
+  ).toBeNull()
+  expect(
+    await sendJob(perKeyJob, {}, { singletonKey: second, startAfter: later }),
+  ).not.toBeNull()
+})
+
+it('drops the schedule of a timed job this release no longer has', async () => {
+  const timedJob = defineJob({
+    name: 'test-timed',
+    kind: 'system',
+    payload: z.object({}),
+    schedule: { cron: '0 3 * * *' },
+    run: async () => {},
+  })
+
+  const schedules = async () =>
+    (
+      await migrator.query<{ name: string }>(
+        'SELECT name FROM pgboss.schedule ORDER BY name',
+      )
+    ).rows.map((row) => row.name)
+
+  await stopJobRunner()
+  await startJobRunner([...testJobs, catalogued(timedJob)])
+  expect(await schedules()).toContain('test-timed')
+
+  await stopJobRunner()
+  await startJobRunner(testJobs)
+  expect(await schedules()).not.toContain('test-timed')
+})
+
+it('keeps schedules but runs nothing when told not to run jobs', async () => {
+  const note = randomUUID()
+
+  await stopJobRunner()
+  await startJobRunner(testJobs, { consume: false })
+  await sendJob(systemJob, { note })
+
+  await new Promise((done) => setTimeout(done, 3_000))
+  expect(await runsFor(note)).toHaveLength(0)
+  expect((await workerStatus()).running).toBe(false)
+
+  await stopJobRunner()
+  await startJobRunner(testJobs)
+  await waitForRuns(note, 1)
 })

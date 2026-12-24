@@ -1,12 +1,12 @@
 import type { fork } from 'node:child_process'
 
-export type WorkerMode = 'child' | 'inline' | 'external'
+export type WorkerMode = 'child' | 'inline' | 'external' | 'on-demand'
 
 export function workerModeFromEnv(
   env?: Record<string, string | undefined>,
 ): WorkerMode
 
-export function webRoleForMode(mode: WorkerMode): 'all' | 'web'
+export function webRoleForMode(mode: WorkerMode): 'all' | 'web' | 'sweeps'
 
 export function restartDelayMs(failuresInARow: number): number
 
@@ -23,4 +23,5 @@ export function superviseWorker(options: {
     setInterval: typeof setInterval
     clearInterval: typeof clearInterval
   }
-}): { stop: (timeoutMs?: number) => Promise<void> }
+  onDemand?: boolean
+}): { wake: () => void; stop: (timeoutMs?: number) => Promise<void> }

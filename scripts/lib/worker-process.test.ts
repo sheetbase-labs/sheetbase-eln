@@ -29,7 +29,7 @@ class FakeChild extends EventEmitter {
   }
 }
 
-function fakeSpawn() {
+function fakeSpawn(role = 'worker') {
   const children: FakeChild[] = []
 
   const spawn = vi.fn(
@@ -40,7 +40,7 @@ function fakeSpawn() {
     ) => {
       const child = new FakeChild()
       children.push(child)
-      expect(options.env.SHEETBASE_PROCESS_ROLE).toBe('worker')
+      expect(options.env.SHEETBASE_PROCESS_ROLE).toBe(role)
 
       return child
     },
@@ -58,6 +58,9 @@ describe('worker mode', () => {
     expect(workerModeFromEnv({})).toBe('child')
     expect(workerModeFromEnv({ SHEETBASE_WORKER: 'inline' })).toBe('inline')
     expect(workerModeFromEnv({ SHEETBASE_WORKER: 'external' })).toBe('external')
+    expect(workerModeFromEnv({ SHEETBASE_WORKER: 'on-demand' })).toBe(
+      'on-demand',
+    )
     expect(workerModeFromEnv({ SHEETBASE_WORKER: 'nonsense' })).toBe('child')
   })
 
@@ -65,6 +68,8 @@ describe('worker mode', () => {
     expect(webRoleForMode('inline')).toBe('all')
     expect(webRoleForMode('child')).toBe('web')
     expect(webRoleForMode('external')).toBe('web')
+    // A worker that only runs when needed leaves the light sweeps to the server.
+    expect(webRoleForMode('on-demand')).toBe('sweeps')
   })
 
   it('backs off restarts from a second up to thirty seconds', () => {
@@ -125,6 +130,47 @@ describe('supervising the worker', () => {
       { type: 'idle', idle: true },
       { type: 'idle', idle: false },
     ])
+
+    await supervisor.stop()
+  })
+
+  it('starts a worker only when woken, and leaves it stopped once it runs out of work', async () => {
+    vi.useFakeTimers()
+    const { spawn, children } = fakeSpawn('jobs')
+    const log = vi.fn()
+
+    const supervisor = superviseWorker({
+      env: {},
+      log,
+      // SAFETY: as above.
+      spawn: spawn as never,
+      onDemand: true,
+    })
+
+    expect(children).toHaveLength(0)
+
+    supervisor.wake()
+    supervisor.wake()
+    expect(children).toHaveLength(1)
+
+    // It had no work left and exited cleanly: no restart.
+    children[0]?.emit('exit', 0, null)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(children).toHaveLength(1)
+    expect(log).toHaveBeenCalledWith(
+      'info',
+      'background worker stopped: no work left',
+    )
+
+    supervisor.wake()
+    expect(children).toHaveLength(2)
+
+    // A crash is still restarted, and a wake meanwhile does not start a second.
+    children[1]?.emit('exit', 1, null)
+    supervisor.wake()
+    expect(children).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(children).toHaveLength(3)
 
     await supervisor.stop()
   })

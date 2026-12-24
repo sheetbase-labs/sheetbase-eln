@@ -25,4 +25,19 @@ describe('experiment review line', () => {
     expect(screen.getByText(/^Tom H\. submitted this version/)).toBeTruthy()
     expect(screen.queryByText(/You submitted/)).toBeNull()
   })
+
+  it('still explains the read-only notebook when the only reviewer is the viewer', () => {
+    render(
+      <ExperimentStateLine
+        reviewing={false}
+        inReview
+        ownerName="Tom H."
+        isAuthor
+        submittedAt="2026-11-26T10:02:00Z"
+        waitingNames={[]}
+      />,
+    )
+    expect(screen.getByText('Waiting for review')).toBeTruthy()
+    expect(screen.getByText(/^You submitted this version/)).toBeTruthy()
+  })
 })

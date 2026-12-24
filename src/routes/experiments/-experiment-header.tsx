@@ -117,7 +117,7 @@ export function ExperimentStateLine({
     onAmended: () => void
   } | null
 }) {
-  if (!reviewing && (!inReview || waitingNames.length === 0))
+  if (!reviewing && !inReview)
     return locked ? <RecordLockedLine {...locked} /> : null
 
   const date = submittedAt ? formatDate(submittedAt) : ''
@@ -140,9 +140,11 @@ export function ExperimentStateLine({
       <strong className="font-medium">
         {reviewing
           ? t('projects.experimentPage.reviewBand.title')
-          : t('projects.experimentPage.reviewBand.authorTitle', {
-              reviewers: waitingNames.join(', '),
-            })}
+          : waitingNames.length > 0
+            ? t('projects.experimentPage.reviewBand.authorTitle', {
+                reviewers: waitingNames.join(', '),
+              })
+            : t('projects.experimentPage.reviewBand.waitingTitle')}
       </strong>{' '}
       <span className="text-fg-muted max-md:hidden">
         {reviewing

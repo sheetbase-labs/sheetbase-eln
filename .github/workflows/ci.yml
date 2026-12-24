@@ -190,6 +190,25 @@ jobs:
           path: timings.json
           if-no-files-found: ignore
 
+  # A skipped matrix job reports one check under its raw name
+  # ("Unit and component tests (${{ matrix.shard }})"), never under the shard names the
+  # ruleset requires, so a pull request that skips it could not be queued.
+  # When Scope has decided nothing here needs testing, these report each shard under
+  # its real name and finish at once. They never run when Scope failed, so
+  # the shards stay missing and the gate fails. src/lib/ci-required-checks.test.ts
+  # keeps these names equal to the real jobs and to the ruleset.
+  unit-skipped:
+    name: Unit and component tests (${{ matrix.shard }})
+    needs: [scope]
+    if: needs.scope.result == 'success' && needs.scope.outputs.code != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        shard: ['1/4', '2/4', '3/4', '4/4']
+    steps:
+      - run: echo "Skipped on purpose, because Scope found nothing for this job to test."
+
   database:
     name: Database contract tests (${{ matrix.shard }})
     needs: [scope, static]
@@ -228,6 +247,25 @@ jobs:
       - name: Remove disposable services
         if: always()
         run: docker compose --env-file .env.ci-compose down -v
+
+  # A skipped matrix job reports one check under its raw name
+  # ("Database contract tests (${{ matrix.shard }})"), never under the shard names the
+  # ruleset requires, so a pull request that skips it could not be queued.
+  # When Scope has decided the job is not needed, these report each shard under
+  # its real name and finish at once. They never run when Scope failed, so
+  # the shards stay missing and the gate fails. src/lib/ci-required-checks.test.ts
+  # keeps these names equal to the real jobs and to the ruleset.
+  database-skipped:
+    name: Database contract tests (${{ matrix.shard }})
+    needs: [scope]
+    if: needs.scope.result == 'success' && (needs.scope.outputs.code != 'true' || needs.scope.outputs.server != 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        shard: ['1/4', '2/4', '3/4', '4/4']
+    steps:
+      - run: echo "Skipped on purpose, because Scope found nothing for this job to test."
 
   api:
     name: API acceptance

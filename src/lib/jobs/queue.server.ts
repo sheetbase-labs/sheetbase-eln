@@ -22,6 +22,11 @@ export const WORKER_INSTANCE_NAME = 'sheetbase-worker'
 
 const POLLING_INTERVAL_SECONDS = 2
 
+declare global {
+  // Set by scripts/serve-production.mjs when the worker only starts when needed.
+  var __sheetbaseWakeWorker: (() => void) | undefined
+}
+
 const jsonSchema: z.ZodType<z.core.util.JSONType> = z.json()
 
 const envelopeSchema = z.object({
@@ -122,7 +127,13 @@ export async function sendJob<P>(
     }
   }
 
-  return boss.send(definition.name, envelope, sendOptions)
+  const id = await boss.send(definition.name, envelope, sendOptions)
+
+  // A worker that only runs when needed starts now rather than on its next
+  // look at the queue.
+  if (id) globalThis.__sheetbaseWakeWorker?.()
+
+  return id
 }
 
 export async function cancelJob<P>(
@@ -156,6 +167,35 @@ export async function workerStatus(): Promise<WorkerStatus> {
     running: workers.some((instance) => instance.live),
     lastSeenAt: new Date(latest).toISOString(),
   }
+}
+
+export interface QueueBacklog {
+  /** Waiting jobs whose start time has come. */
+  due: number
+  /** Jobs some worker is running now. */
+  active: number
+}
+
+/**
+ * How much work the named queues hold right now, for starting and stopping a
+ * worker. Only queues this release runs count: a queue left by a job that no
+ * longer exists would otherwise keep a worker awake for nothing.
+ */
+export async function queueBacklog(
+  names: readonly string[],
+): Promise<QueueBacklog> {
+  const { rows } = await getPool(env.DATABASE_URL).query<{
+    due: number
+    active: number
+  }>(
+    `SELECT count(*) FILTER (WHERE state IN ('created', 'retry') AND start_after <= now())::int AS due,
+            count(*) FILTER (WHERE state = 'active')::int AS active
+       FROM ${JOB_QUEUE_SCHEMA}.job
+      WHERE state IN ('created', 'retry', 'active') AND name = ANY($1)`,
+    [names],
+  )
+
+  return rows.at(0) ?? { due: 0, active: 0 }
 }
 
 // Running: only the worker process (or a single-process install) runs jobs.
@@ -252,6 +292,16 @@ export async function runJob(
 let runner: PgBoss | null = null
 let runnerStarting: Promise<void> | null = null
 let runnerDefinitions: readonly CataloguedJob[] = []
+let runnerConsumes = true
+
+export interface JobRunnerOptions {
+  /**
+   * false: keep the queues and schedules (timed jobs are queued when due)
+   * but run nothing here. A web server whose worker only starts when there
+   * is work runs this way.
+   */
+  consume?: boolean
+}
 
 function workerPoolMax(): number {
   const parsed = Number(process.env.JOB_WORKER_POOL_MAX)
@@ -261,14 +311,18 @@ function workerPoolMax(): number {
 
 async function startRunnerWith(
   definitions: readonly CataloguedJob[],
+  consume: boolean,
 ): Promise<void> {
   const boss = new PgBoss({
     ...baseOptions(),
-    max: workerPoolMax(),
-    application_name: 'sheetbase-jobs-worker',
+    max: consume ? workerPoolMax() : 2,
+    application_name: consume
+      ? 'sheetbase-jobs-worker'
+      : 'sheetbase-jobs-schedule',
     supervise: true,
     schedule: true,
-    registerInstance: true,
+    // Diagnostics counts registered instances as running workers.
+    registerInstance: consume,
     instanceName: WORKER_INSTANCE_NAME,
   })
 
@@ -284,7 +338,19 @@ async function startRunnerWith(
   // Each queue is set up on its own: one that can't be set up must not stop
   // the others.
   const results = await Promise.allSettled(
-    definitions.map((definition) => registerJob(boss, definition)),
+    definitions.map((definition) => registerJob(boss, definition, consume)),
+  )
+
+  // A schedule outlives its job: drop those this release no longer has, or
+  // their timed jobs keep being queued with nothing to run them.
+  const names = new Set(definitions.map((definition) => definition.name))
+
+  const stale = (await boss.getSchedules()).filter(
+    (schedule) => !names.has(schedule.name),
+  )
+
+  await Promise.all(
+    stale.map((schedule) => boss.unschedule(schedule.name, schedule.key)),
   )
 
   results.forEach((result, index) => {
@@ -303,6 +369,7 @@ async function startRunnerWith(
 async function registerJob(
   boss: PgBoss,
   definition: CataloguedJob,
+  consume: boolean,
 ): Promise<void> {
   const settings = {
     retryLimit: definition.retryLimit ?? 2,
@@ -329,17 +396,18 @@ async function registerJob(
     await boss.createQueue(definition.name, { ...settings, policy })
   }
 
-  await boss.work(
-    definition.name,
-    {
-      pollingIntervalSeconds: POLLING_INTERVAL_SECONDS,
-      localConcurrency: definition.concurrency ?? 1,
-    },
-    // pg-boss hands over one job at a time (batch size 1) unless asked.
-    async (jobs: Job<object>[]) => {
-      await Promise.all(jobs.map((job) => runJob(definition, job)))
-    },
-  )
+  if (consume)
+    await boss.work(
+      definition.name,
+      {
+        pollingIntervalSeconds: POLLING_INTERVAL_SECONDS,
+        localConcurrency: definition.concurrency ?? 1,
+      },
+      // pg-boss hands over one job at a time (batch size 1) unless asked.
+      async (jobs: Job<object>[]) => {
+        await Promise.all(jobs.map((job) => runJob(definition, job)))
+      },
+    )
 
   if (definition.schedule) {
     // A schedule fires once per slot however many workers run, and a slot
@@ -358,12 +426,14 @@ async function registerJob(
 /** Starts claiming and running jobs in this process. Safe to call twice. */
 export function startJobRunner(
   definitions: readonly CataloguedJob[],
+  options: JobRunnerOptions = {},
 ): Promise<void> {
   runnerDefinitions = definitions
+  runnerConsumes = options.consume ?? true
 
   if (runner) return Promise.resolve()
 
-  runnerStarting ??= startRunnerWith(definitions)
+  runnerStarting ??= startRunnerWith(definitions, runnerConsumes)
     .catch((error) => {
       logger.error('job worker could not start', {
         error: error instanceof Error ? error.message : String(error),
@@ -389,5 +459,5 @@ export async function stopJobRunner(): Promise<void> {
 }
 
 export function resumeJobRunner(): Promise<void> {
-  return startJobRunner(runnerDefinitions)
+  return startJobRunner(runnerDefinitions, { consume: runnerConsumes })
 }

@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { catalogued, defineJob } from './define'
 import type { JobContext } from './define'
-import { backgroundRunsHere, processRole } from './process-role.server'
+import { jobsRunHere, processRole, sweepsRunHere } from './process-role.server'
 
 // SAFETY: the jobs under test never touch their context; they only receive it.
 const context = {} as JobContext
@@ -55,11 +55,22 @@ describe('defining jobs', () => {
 })
 
 describe('process role', () => {
-  it('runs background work everywhere except a web process', () => {
+  it('splits sweeps and jobs by role', () => {
+    const role = (name?: string) => ({ SHEETBASE_PROCESS_ROLE: name })
+
     expect(processRole({})).toBe('all')
-    expect(processRole({ SHEETBASE_PROCESS_ROLE: 'worker' })).toBe('worker')
-    expect(backgroundRunsHere({ SHEETBASE_PROCESS_ROLE: 'web' })).toBe(false)
-    expect(backgroundRunsHere({ SHEETBASE_PROCESS_ROLE: 'worker' })).toBe(true)
-    expect(backgroundRunsHere({})).toBe(true)
+    expect(processRole(role('nonsense'))).toBe('all')
+
+    expect(sweepsRunHere(role('web'))).toBe(false)
+    expect(jobsRunHere(role('web'))).toBe(false)
+
+    expect(sweepsRunHere(role('worker'))).toBe(true)
+    expect(jobsRunHere(role('worker'))).toBe(true)
+
+    // A worker that only runs when needed: the web server keeps the sweeps.
+    expect(sweepsRunHere(role('sweeps'))).toBe(true)
+    expect(jobsRunHere(role('sweeps'))).toBe(false)
+    expect(sweepsRunHere(role('jobs'))).toBe(false)
+    expect(jobsRunHere(role('jobs'))).toBe(true)
   })
 })

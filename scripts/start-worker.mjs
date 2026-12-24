@@ -7,7 +7,11 @@ import { dirname } from 'node:path'
 
 import { gateIntervals } from './lib/idle-gate.mjs'
 
-process.env.SHEETBASE_PROCESS_ROLE = 'worker'
+// `jobs`: started by a server whose worker only runs when needed
+// (SHEETBASE_WORKER=on-demand); it runs queued jobs and exits when done.
+// Otherwise this is the full worker: sweeps, schedulers and the job queue.
+process.env.SHEETBASE_PROCESS_ROLE =
+  process.env.SHEETBASE_PROCESS_ROLE === 'jobs' ? 'jobs' : 'worker'
 
 function writeLog(level, message, fields = {}) {
   const stream =
@@ -78,6 +82,8 @@ async function shutdown(reason) {
     process.exit(0)
   }
 }
+
+globalThis.__sheetbaseWorkerQuiet = () => void shutdown('no work left')
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.once(signal, () => void shutdown(signal))

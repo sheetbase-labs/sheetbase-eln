@@ -288,14 +288,16 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was cl
   try {
     await open(page, '/samples')
     await rowsLoaded(page)
-    // The saved order has arrived once the rows stop moving.
-    await expect
-      .poll(async () => page.getByRole('row').nth(1).innerText(), {
-        intervals: [500],
-      })
-      .toBe(await page.getByRole('row').nth(1).innerText())
+    // Rows that show a sample; the table also holds spacer rows that don't.
+    const samples = page.getByRole('row').filter({ hasText: /SMP-\d+/ })
 
-    const clicked = page.getByRole('row').nth(2)
+    // The saved order has arrived once the rows stop moving.
+    await expect(samples.nth(2)).toBeVisible()
+    await expect
+      .poll(async () => samples.first().innerText(), { intervals: [500] })
+      .toBe(await samples.first().innerText())
+
+    const clicked = samples.nth(1)
     const id = (await clicked.innerText()).match(/SMP-\d+/)?.[0]
 
     expect(id).toBeTruthy()
@@ -308,7 +310,7 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was cl
     // From the keyboard: Shift+Space ticks the focused row, the one shown
     // there and not the one at that place in the read order. Plain Space
     // peeks it instead and ticks nothing.
-    const focused = page.getByRole('row').nth(3)
+    const focused = samples.nth(2)
     const focusedId = (await focused.innerText()).match(/SMP-\d+/)?.[0]
 
     await focused.focus()

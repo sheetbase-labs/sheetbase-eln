@@ -255,4 +255,5 @@ export function moveProgress(move: LabMove): { done: number; total: number } {
   )
 }
 
-export const isMoveBusy = (move: LabMove) => move.status === 'running'
+export const isMoveBusy = (move: LabMove) =>
+  move.status === 'running' || move.status === 'undoing'

@@ -4,6 +4,7 @@ export const moveIn = {
   movingTitle: 'Moving in',
   doneTitle: 'Moved in',
   undoneTitle: 'Move undone',
+  undoingTitle: 'Undoing the move',
   stoppedTitle: 'Move stopped',
   breadcrumb: 'Lab setup',
   onlyAdmins: 'Only owners and admins can move a lab in',

@@ -29,6 +29,24 @@ const REFUSED_WHEN_LOCKED = [
   'submit_record_revision_core067',
   'start_experiment_series',
   'dissolve_experiment_series',
+  // Only a draft experiment can move or start or be deleted; a signed one never is.
+  'move_record_to_project',
+  'start_experiment',
+  'delete_experiment_draft',
+  // Samples: the row is not updatable under row security once locked.
+  'edit_sample',
+  'archive_sample',
+  'dispose_sample',
+  'quarantine_sample',
+  'release_sample',
+  'receive_sample',
+  'restore_sample',
+  // Plate runs and worklists made for a record.
+  'create_plate_run',
+  'link_plate_run',
+  'create_plate_worklist',
+  // The conclusion.
+  'set_experiment_decision',
 ]
 
 /** Allowed on a locked record on purpose: none of them changes what was signed. */
@@ -37,12 +55,11 @@ const ALLOWED_ON_PURPOSE = [
   'create_record_comment',
   'follow_record',
   'unfollow_record',
-]
-
-/** Allowed on a locked record, waiting for a decision on whether they should be. */
-const ALLOWED_AWAITING_DECISION = [
-  'set_experiment_decision',
-  'move_record_to_project',
+  // Holds must reach signed records; that is what they are for.
+  'create_legal_hold',
+  'add_records_to_legal_hold',
+  // Evidence of the path someone took through the app, saved beside the record.
+  'save_trail_evidence',
 ]
 
 /**
@@ -50,32 +67,17 @@ const ALLOWED_AWAITING_DECISION = [
  * moving it to one of the lists above; never add a name here.
  */
 const NOT_YET_TRIED = [
-  'add_records_to_legal_hold',
-  'archive_sample',
-  'create_legal_hold',
-  'create_plate_run',
-  'create_plate_worklist',
   'decide_request',
-  'delete_experiment_draft',
-  'dispose_sample',
-  'edit_sample',
-  'link_plate_run',
   'link_study_deliverable_evidence',
-  'quarantine_sample',
-  'receive_sample',
   'record_code_cell_run',
   'record_sample_label_print',
   'record_stocktake_scan',
-  'release_sample',
   'request_repeat',
   'request_schedule_proposal',
-  'restore_sample',
-  'save_trail_evidence',
   'set_material_safety',
   'set_material_sds',
   'set_registry_sameness_value',
   'share_record_with_client',
-  'start_experiment',
   'transfer_sample',
   'unshare_record_with_client',
   'upgrade_record_model_record',
@@ -107,7 +109,6 @@ describe('functions that write to a record know about the lock', () => {
     const named = [
       ...REFUSED_WHEN_LOCKED,
       ...ALLOWED_ON_PURPOSE,
-      ...ALLOWED_AWAITING_DECISION,
       ...NOT_YET_TRIED,
     ].sort()
 

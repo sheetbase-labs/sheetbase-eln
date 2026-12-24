@@ -20,7 +20,7 @@ import type { ExtensionRuntimeDeps } from './runtime.server'
 //     change made by a service or a pipeline with no person behind it) the
 //     reaction does nothing and says so.
 //   * A change goes through the agent permissions, exactly as a change an
-//     agent asks for does: Auto runs now, Ask waits in the person's Inbox for
+//     agent asks for does: Auto runs now, Ask waits under Agents > Lab actions for
 //     them to approve, Never is refused. A plugin never decides for itself.
 //   * It can use only the actions its manifest asked permission for.
 //   * Every try is keyed by (plugin, event, hook, act), so a retry or a second
@@ -315,7 +315,8 @@ export async function performReactionAct(
       return record(
         {
           status: 'waiting',
-          message: 'Waiting for the person to approve it in their Inbox.',
+          message:
+            'Waiting for the person to approve it under Pipelines > Agents > Lab actions.',
           requestId: outcome.request.id,
         },
         checked.writes,

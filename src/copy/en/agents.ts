@@ -163,6 +163,7 @@ export const agentRequests = {
   tableLabel: 'Actions agents asked for',
   what: 'Action',
   by: 'Asked by',
+  byPlugin: '{plugin} plugin, for {name}',
   when: 'When',
   status: 'Status',
   empty: 'No agent has asked to do anything yet.',

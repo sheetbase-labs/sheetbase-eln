@@ -503,13 +503,13 @@ shapes):
   and `store`. `acts` is a list of up to 10 `{key, action, arguments}`: app
   actions made as the person whose change set it off, through the agent
   permissions exactly as an agent's changes are (Auto runs now, Ask waits in
-  that person's Inbox as an agent action request with the plugin as the asker,
+  that person's list under Pipelines > Agents > Lab actions as an agent action request with the plugin as the asker,
   Never is refused). The plugin needs the scope the action needs, never gets
   more than that person may do, and when no person made the change (a service or
   a pipeline) nothing runs. The request key is plugin, event, hook and act key,
   so a retry or a second pass over the same event finds the first request and
   never makes a second change. A change carries the plugin's client id, which
-  hooks ignore, so a reaction cannot trigger itself; an approval from the Inbox
+  hooks ignore, so a reaction cannot trigger itself; an approval there
   is a new event, and a plugin is held to 100 requested changes an hour for
   each person. Each try is an audit entry `used-app` with the plugin, hook,
   event and act. `store` keeps or removes values in the plugin's own store (see

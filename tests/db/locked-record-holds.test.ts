@@ -145,6 +145,48 @@ describe('a locked experiment keeps its reviewer, aliases and sheets', () => {
     ).toBe('allowed')
   })
 
+  it('refuses a changed decision', async () => {
+    expect(
+      await lockedMessage(
+        `SELECT api.set_experiment_decision($1,'supported','n')`,
+        [LOCKED],
+      ),
+    ).toBe('SB011')
+    expect(
+      await lockedMessage(
+        `SELECT api.set_experiment_decision($1,'supported','n')`,
+        [OPEN],
+      ),
+    ).toBe('allowed')
+  })
+
+  it('refuses moving a signed experiment to another project', async () => {
+    const other = '99000000-0000-4000-8000-0000000000c2'
+
+    await migrator.query(
+      `INSERT INTO api.projects(id,workspace_id,key,title,lead_user_id) VALUES ($1,$2,'LKB','Lock B',$3)`,
+      [other, WS, OWNER],
+    )
+    await grantProjectAccess(migrator, {
+      workspaceId: WS,
+      projectId: other,
+      userId: OWNER,
+      canView: true,
+      canEdit: true,
+      canManage: true,
+    })
+    await migrator.query(
+      `UPDATE api.records SET status = 'approved' WHERE id = $1`,
+      [LOCKED],
+    )
+    expect(
+      await lockedMessage(`SELECT api.move_record_to_project($1,$2,1)`, [
+        LOCKED,
+        other,
+      ]),
+    ).toBe('SB109')
+  })
+
   it('refuses adding or removing an alias', async () => {
     expect(
       await lockedMessage(`SELECT api.add_record_alias($1,'new-name')`, [
@@ -170,6 +212,13 @@ describe('a locked experiment keeps its reviewer, aliases and sheets', () => {
     expect(await lockedMessage(sql, [WS, PROJECT, OPEN, SHEET_STATE])).toBe(
       'allowed',
     )
+  })
+
+  it('refuses a plate run made for it', async () => {
+    const sql = `SELECT api.create_plate_run('p','96_well','[]'::jsonb,'{}'::jsonb,'{}'::jsonb,$1,$2,NULL)`
+
+    expect(await lockedMessage(sql, [PROJECT, LOCKED])).toBe('SB011')
+    expect(await lockedMessage(sql, [PROJECT, OPEN])).toBe('allowed')
   })
 
   it('still lets people comment on it and follow it', async () => {

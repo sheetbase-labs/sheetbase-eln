@@ -80,9 +80,10 @@ function ResultsTab() {
       const rows = await notebookDataClient.list<{
         decision: string | null
         decision_notes: string | null
+        locked_at: string | null
       }>(
         'records',
-        `?id=eq.${encodeURIComponent(expId)}&select=decision,decision_notes`,
+        `?id=eq.${encodeURIComponent(expId)}&select=decision,decision_notes,locked_at`,
       )
 
       return rows.at(0) ?? null
@@ -168,7 +169,8 @@ function ResultsTab() {
           decision={{
             label: decisionLabel,
             notes: record.data?.decision_notes ?? null,
-            action: (
+            // A signed experiment keeps its conclusion; it changes only by amendment.
+            action: record.data?.locked_at ? null : (
               <Button onClick={() => setOpen(true)}>
                 {decision
                   ? t('projects.expResults.change')
@@ -199,7 +201,7 @@ function ResultsTab() {
             : t('projects.expResults.record')
         }
         notes={record.data?.decision_notes ?? null}
-        onChange={() => setOpen(true)}
+        onChange={record.data?.locked_at ? undefined : () => setOpen(true)}
       />
 
       {decisionDialog}
@@ -475,12 +477,14 @@ function DecisionSection({
   label: string
   buttonLabel: string
   notes: string | null
-  onChange: () => void
+  onChange: (() => void) | undefined
 }) {
   return (
     <Section
       title={t('projects.expResults.decision')}
-      action={<Button onClick={onChange}>{buttonLabel}</Button>}
+      action={
+        onChange ? <Button onClick={onChange}>{buttonLabel}</Button> : null
+      }
     >
       <p className="m-0 text-body">
         <span className="font-medium">{label}</span>

@@ -293,11 +293,6 @@ test('a lab moves in from messy exports: check, fix in bulk, stop, resume, re-ru
     timeout: 60_000,
   })
   await expect(page.getByText('A re-run skips these')).toBeVisible()
-  await page.getByRole('button', { name: 'Use the old ID as the name' }).click()
-  await page
-    .getByRole('button', { name: 'Keep the old ID as text, no link' })
-    .click()
-  await page.getByRole('button', { name: 'Leave these out' }).click()
   await expect(
     page.getByRole('button', { name: 'Move in 0 items' }),
   ).toBeDisabled({

@@ -35,7 +35,8 @@ interface MaterialsSearch {
 const fixtures = vi.hoisted(() => {
   const reagents: Reagent[] = []
 
-  return { reagents }
+  // SAFETY: starts empty; a test sets the error the next movement refuses with.
+  return { reagents, movementError: null as Error | null }
 })
 
 let initialSearch: MaterialsSearch = {}
@@ -187,6 +188,9 @@ function fakeClient(): DataClient & { rpcs: RpcCall[] } {
 
     if (name === 'workspace_members_list') return asValue<T>(() => [])
 
+    if (name === 'record_reagent_movement' && fixtures.movementError)
+      throw fixtures.movementError
+
     if (name === 'create_model_record')
       return asValue<T>(() =>
         wire(makeReagent({ id: 'mat-9', identifier: 'MAT-0009' })),
@@ -267,6 +271,7 @@ afterEach(cleanup)
 beforeEach(() => {
   initialSearch = { selected: 'mat-1' }
   fixtures.reagents = [makeReagent()]
+  fixtures.movementError = null
 })
 
 describe('materials inspector', () => {
@@ -394,6 +399,26 @@ describe('receive lot dialog', () => {
         p_operation: 'receive',
         p_quantity_delta: 3,
       }),
+    )
+  })
+})
+
+describe('instant lot movements', () => {
+  it('opens the receive dialog again with what was typed when the server refuses', async () => {
+    const user = userEvent.setup()
+    fixtures.movementError = new Error('cannot receive a quarantined reagent')
+    renderRoute()
+
+    await screen.findAllByText('MAT-0001')
+    await user.click(screen.getByRole('button', { name: 'Receive stock' }))
+    await user.type(screen.getByLabelText(/Quantity/), '3')
+    await user.click(screen.getByRole('button', { name: 'Receive' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Receive lot' })
+
+    expect(within(dialog).getByLabelText(/Quantity/)).toHaveProperty(
+      'value',
+      '3',
     )
   })
 })

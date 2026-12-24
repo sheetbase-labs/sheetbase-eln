@@ -23,7 +23,15 @@ import {
   fetchReagentUsage,
   recordReagentMovement,
   registerReplacementLot,
+  toReagentFromWire,
 } from '#/lib/reagent-data'
+import type { Reagent } from '#/lib/reagent-data'
+import {
+  reagentEntity,
+  reagentGuess,
+} from '#/components/materials/material-instant'
+import { DataClientError } from '#/lib/data-client'
+import { useInstantRows, useInstantSave } from '#/lib/instant'
 import { openOrderFor } from '#/components/materials/reagent-order-model'
 import { useReagentOrders } from '#/components/materials/reagent-orders'
 import { useListView } from '#/lib/list-views'
@@ -108,14 +116,23 @@ export function useMaterialsReads(
 
 export type MaterialsReads = ReturnType<typeof useMaterialsReads>
 
-export function materialRows(
+// The lots as shown now: the fetched ones with any save still in flight
+// drawn over them.
+export function useMaterialRows(
   page: MaterialsReads['page'],
   archivedPage: MaterialsReads['archivedPage'],
 ): MaterialListRow[] {
-  return sortReagentsByExpiry([
-    ...(page.data?.rows ?? []),
-    ...(archivedPage.data?.rows ?? []),
-  ]).map(toMaterialListRow)
+  const fetched = useMemo(
+    () => [...(page.data?.rows ?? []), ...(archivedPage.data?.rows ?? [])],
+    [page.data, archivedPage.data],
+  )
+
+  const shown = useInstantRows(reagentEntity, fetched)
+
+  return useMemo(
+    () => sortReagentsByExpiry(shown ?? []).map(toMaterialListRow),
+    [shown],
+  )
 }
 
 export function useMaterialLotReads(
@@ -146,71 +163,97 @@ export function useMaterialLotReads(
   return { usage, replacementLink, certificate }
 }
 
+export interface MovementInput {
+  id: string
+  quantity?: number
+  reason?: string
+}
+
+const MOVEMENT_FAILED = {
+  quarantine: 'library.materials.page.couldNotQuarantineLot',
+  restore: 'library.materials.page.couldNotRestoreLot',
+  receive: 'library.materials.page.couldNotReceiveLot',
+} as const
+
+function describeMovementError(
+  error: Error,
+  fallback: (typeof MOVEMENT_FAILED)[keyof typeof MOVEMENT_FAILED],
+): string {
+  if (
+    error instanceof DataClientError &&
+    (error.code === 'stale_version' || error.code === 'SB001')
+  )
+    return t('library.materials.page.changedWhileSaving')
+
+  return failureMessage(error, t(fallback))
+}
+
+// A lot movement on the shared save path: the lot changes on screen at once,
+// and a refused one is put back with the reason.
+function useMovement(
+  client: DataClient,
+  operation: keyof typeof MOVEMENT_FAILED,
+  draft: (lot: Reagent, input: MovementInput) => void,
+  onFailed?: (input: MovementInput) => void,
+) {
+  return useInstantSave(reagentEntity, {
+    key: (input: MovementInput) => input.id,
+    apply: draft,
+    save: (input, confirmed) =>
+      recordReagentMovement(client, {
+        recordId: input.id,
+        operation,
+        quantityDelta: input.quantity ?? 0,
+        reason: input.reason?.trim() || undefined,
+        expectedMetadataVersion: confirmed.metadataVersion,
+      }),
+    row: (result) => toReagentFromWire(result.record),
+    describeError: (error) =>
+      describeMovementError(error, MOVEMENT_FAILED[operation]),
+    onFailed: (_error, input) => onFailed?.(input),
+  })
+}
+
 export function useMaterialLotActions({
   sel,
   queryClient,
-  closeQuarantine,
   closeReplacement,
   closeRegister,
-  closeReceive,
+  reopenQuarantine,
+  reopenReceive,
   onRegistered,
   client = notebookDataClient,
 }: {
   sel: MaterialListRow | undefined
   queryClient: QueryClient
 
-  closeQuarantine: () => void
   closeReplacement: () => void
   closeRegister: () => void
-  closeReceive: () => void
+
+  // A refused move opens its dialog again with what was typed.
+  reopenQuarantine: (reason: string) => void
+  reopenReceive: (input: MovementInput) => void
 
   onRegistered: (created: { id: string; identifier: string }) => void
   client?: DataClient
 }) {
-  const quarantine = useMutation({
-    mutationFn: (reason: string) =>
-      recordReagentMovement(client, {
-        recordId: sel!.uuid,
-        operation: 'quarantine',
-        quantityDelta: 0,
-        reason: reason.trim() || undefined,
-        expectedMetadataVersion: sel!.metadataVersion,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: materialListQueryKeys.page,
-      })
-      toast(t('library.materials.page.lotQuarantined'))
-      closeQuarantine()
-    },
-    onError: (error) =>
-      toast(
-        failureMessage(
-          error,
-          t('library.materials.page.couldNotQuarantineLot'),
-        ),
-      ),
-  })
+  const quarantine = useMovement(
+    client,
+    'quarantine',
+    (lot) => reagentGuess.quarantine(lot),
+    (input) => reopenQuarantine(input.reason ?? ''),
+  )
 
-  const restore = useMutation({
-    mutationFn: () =>
-      recordReagentMovement(client, {
-        recordId: sel!.uuid,
-        operation: 'restore',
-        quantityDelta: 0,
-        expectedMetadataVersion: sel!.metadataVersion,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: materialListQueryKeys.page,
-      })
-      toast(t('library.materials.page.lotRestored'))
-    },
-    onError: (error) =>
-      toast(
-        failureMessage(error, t('library.materials.page.couldNotRestoreLot')),
-      ),
-  })
+  const restore = useMovement(client, 'restore', (lot) =>
+    reagentGuess.restore(lot),
+  )
+
+  const receive = useMovement(
+    client,
+    'receive',
+    (lot, input) => reagentGuess.receive(lot, input.quantity ?? 0),
+    (input) => reopenReceive(input),
+  )
 
   const replacement = useMutation({
     mutationFn: (input: ReplacementLotInput) =>
@@ -285,32 +328,6 @@ export function useMaterialLotActions({
       ),
   })
 
-  const receive = useMutation({
-    mutationFn: (input: {
-      lot: MaterialListRow
-      quantity: number
-      reason?: string
-    }) =>
-      recordReagentMovement(client, {
-        recordId: input.lot.uuid,
-        operation: 'receive',
-        quantityDelta: input.quantity,
-        reason: input.reason,
-        expectedMetadataVersion: input.lot.metadataVersion,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: materialListQueryKeys.page,
-      })
-      toast(t('library.materials.page.lotReceived'))
-      closeReceive()
-    },
-    onError: (error) =>
-      toast(
-        failureMessage(error, t('library.materials.page.couldNotReceiveLot')),
-      ),
-  })
-
   return { quarantine, restore, replacement, register, receive }
 }
 
@@ -322,8 +339,12 @@ export function useMaterialsDialogs() {
   const [quarantineOpen, setQuarantineOpen] = useState(false)
   const [quarantineReason, setQuarantineReason] = useState('')
   const [reorderOpen, setReorderOpen] = useState(false)
+  // What was typed into the receive dialog when the server refused it.
+  const [receiveDraft, setReceiveDraft] = useState<MovementInput | null>(null)
 
   return {
+    receiveDraft,
+    setReceiveDraft,
     receiveOpen,
     setReceiveOpen,
     registerOpen,
@@ -359,10 +380,7 @@ export function useMaterialsListModel({
 }) {
   const [selected, setSelected] = useState<string | null>(null)
 
-  const rows = useMemo(
-    () => materialRows(reads.page, reads.archivedPage),
-    [reads.page, reads.archivedPage],
-  )
+  const rows = useMaterialRows(reads.page, reads.archivedPage)
 
   const counts = materialTabCounts({
     rows,

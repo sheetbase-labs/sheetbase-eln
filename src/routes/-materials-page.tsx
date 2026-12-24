@@ -120,15 +120,18 @@ function MaterialsList({
     sel: model.sel,
     client,
     queryClient,
-    closeQuarantine: dialogs.closeQuarantine,
     closeReplacement: () => dialogs.setReplacementOpen(false),
     closeRegister: () => {
       dialogs.setReceiveOpen(false)
       dialogs.setRegisterOpen(false)
     },
-    closeReceive: () => {
-      dialogs.setReceiveOpen(false)
-      dialogs.setRegisterOpen(false)
+    reopenQuarantine: (reason) => {
+      dialogs.setQuarantineReason(reason)
+      dialogs.setQuarantineOpen(true)
+    },
+    reopenReceive: (input) => {
+      dialogs.setReceiveDraft(input)
+      dialogs.setReceiveOpen(true)
     },
     onRegistered: (created) => {
       void navigate({
@@ -203,12 +206,14 @@ function MaterialsList({
           certificate={lotReads.certificate.data}
           replacementLink={lotReads.replacementLink.data}
           usage={lotReads.usage.data ?? []}
-          restoring={actions.restore.isPending}
-          quarantining={actions.quarantine.isPending}
+          restoring={false}
+          quarantining={false}
           onReceive={() => dialogs.setReceiveOpen(true)}
           onRegisterReplacement={() => dialogs.setReplacementOpen(true)}
           onRequestReorder={() => dialogs.setReorderOpen(true)}
-          onRestore={() => actions.restore.mutate()}
+          onRestore={() => {
+            if (model.sel) void actions.restore.run({ id: model.sel.uuid })
+          }}
           onQuarantine={() => dialogs.setQuarantineOpen(true)}
         />
       ) : null}
@@ -220,8 +225,18 @@ function MaterialsList({
         reorderOpen={dialogs.reorderOpen}
         onReorderOpenChange={dialogs.setReorderOpen}
         receiveOpen={dialogs.receiveOpen}
-        receiveBusy={actions.receive.isPending}
-        onReceive={(input) => actions.receive.mutate(input)}
+        receiveBusy={false}
+        receiveDraft={dialogs.receiveDraft}
+        onReceive={(input) => {
+          dialogs.setReceiveOpen(false)
+          dialogs.setRegisterOpen(false)
+          dialogs.setReceiveDraft(null)
+          void actions.receive.run({
+            id: input.lot.uuid,
+            quantity: input.quantity,
+            reason: input.reason,
+          })
+        }}
         solutionOpen={dialogs.solutionOpen}
         onSolutionOpenChange={dialogs.setSolutionOpen}
         registerOpen={dialogs.registerOpen}
@@ -237,8 +252,15 @@ function MaterialsList({
         onQuarantineOpenChange={dialogs.setQuarantineOpen}
         quarantineReason={dialogs.quarantineReason}
         onQuarantineReasonChange={dialogs.setQuarantineReason}
-        quarantineBusy={actions.quarantine.isPending}
-        onQuarantine={() => actions.quarantine.mutate(dialogs.quarantineReason)}
+        quarantineBusy={false}
+        onQuarantine={() => {
+          if (!model.sel) return
+
+          const reason = dialogs.quarantineReason
+
+          dialogs.closeQuarantine()
+          void actions.quarantine.run({ id: model.sel.uuid, reason })
+        }}
       />
     </div>
   )

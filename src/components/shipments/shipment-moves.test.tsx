@@ -66,8 +66,7 @@ function setup() {
 
   const statuses = () => [
     queryClient.getQueryData<ShipmentRow[]>(shipmentKeys.list)?.[0].status,
-    queryClient.getQueryData<ShipmentRow>(shipmentKeys.one('SHP-0007'))
-      ?.status,
+    queryClient.getQueryData<ShipmentRow>(shipmentKeys.one('SHP-0007'))?.status,
   ]
 
   return { result, statuses, onDone, onFailed }

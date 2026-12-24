@@ -1,4 +1,7 @@
-import { useIndependentReviewRequired } from '#/lib/independent-review'
+import {
+  reviewsThisRecord,
+  useIndependentReviewRequired,
+} from '#/lib/independent-review'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { customFinish } from '#/lib/record-workflows'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
@@ -131,10 +134,11 @@ function ExperimentLayout() {
     archived: Boolean(e?.archived_at),
     canWrite,
     regulated,
-    isReviewer:
-      assigned &&
-      (e?.created_by_user_id !== userId ||
-        (independentReview.loaded && !independentReview.required)),
+    isReviewer: reviewsThisRecord({
+      assigned,
+      isAuthor: e?.created_by_user_id === userId,
+      independence: independentReview,
+    }),
     custom: customFinish(workflow.data),
   })
 

@@ -20,6 +20,7 @@ import type { MoveCheck, MoveProblem, ProblemFix } from '#/lib/move-in/check'
 import { updateDraft, withFix } from '#/lib/move-in/draft'
 import type { MoveDraft } from '#/lib/move-in/draft'
 import { formatCount } from '#/lib/move-in/format'
+import { usePhone } from '#/lib/use-phone'
 
 const MAX_ROWS_SHOWN = 20
 
@@ -97,46 +98,73 @@ export function CheckStep({
       {check.problems.length === 0 ? (
         <Notice tone="info">{t('moveIn.check.noProblems')}</Notice>
       ) : (
-        <TableBox>
-          <Table caption={t('moveIn.check.problems')}>
-            <TableHeader>
-              <TableRow>
-                <TableHead align="right">{t('moveIn.check.rows')}</TableHead>
-                <TableHead>{t('moveIn.check.problem')}</TableHead>
-                <TableHead>{t('moveIn.check.file')}</TableHead>
-                <TableHead align="right">{t('moveIn.check.fix')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {check.problems.map((problem) => (
-                <ProblemRow
-                  key={`${problem.fileId}:${problem.code}`}
-                  problem={problem}
-                  file={fileName(problem.fileId)}
-                  draft={draft}
-                />
-              ))}
-            </TableBody>
-          </Table>
-        </TableBox>
+        <ProblemList
+          problems={check.problems}
+          fileName={fileName}
+          draft={draft}
+        />
       )}
     </div>
   )
 }
 
-function ProblemRow({
-  problem,
-  file,
+function ProblemList({
+  problems,
+  fileName,
   draft,
 }: {
-  problem: MoveProblem
-  file: string
+  problems: MoveProblem[]
+  fileName: (fileId: string) => string
   draft: MoveDraft
 }) {
+  const phone = usePhone()
+
+  if (phone) {
+    return (
+      <TableBox>
+        <ul className="flex flex-col divide-y divide-border">
+          {problems.map((problem) => (
+            <ProblemStack
+              key={`${problem.fileId}:${problem.code}`}
+              problem={problem}
+              file={fileName(problem.fileId)}
+              draft={draft}
+            />
+          ))}
+        </ul>
+      </TableBox>
+    )
+  }
+
+  return (
+    <TableBox>
+      <Table caption={t('moveIn.check.problems')}>
+        <TableHeader>
+          <TableRow>
+            <TableHead align="right">{t('moveIn.check.rows')}</TableHead>
+            <TableHead>{t('moveIn.check.problem')}</TableHead>
+            <TableHead>{t('moveIn.check.file')}</TableHead>
+            <TableHead align="right">{t('moveIn.check.fix')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {problems.map((problem) => (
+            <ProblemRow
+              key={`${problem.fileId}:${problem.code}`}
+              problem={problem}
+              file={fileName(problem.fileId)}
+              draft={draft}
+            />
+          ))}
+        </TableBody>
+      </Table>
+    </TableBox>
+  )
+}
+
+function useProblemFixes(problem: MoveProblem, draft: MoveDraft) {
   const [open, setOpen] = useState(false)
   const applied = draft.fixes.get(fixKey(problem.fileId, problem.code))
-  const fixes = PROBLEM_FIXES[problem.code]
-  const count = problem.rows.length || problem.examples.length
 
   const apply = (fix: ProblemFix) =>
     updateDraft((d) => withFix(d, problem.fileId, problem.code, fix))
@@ -150,69 +178,154 @@ function ProblemRow({
       return { ...d, fixes: next }
     })
 
+  return { open, setOpen, applied, apply, clear }
+}
+
+function ProblemName({ problem }: { problem: MoveProblem }) {
+  return (
+    <>
+      {t(`moveIn.check.problemNames.${problem.code}`)}
+      {problem.examples.length > 0 ? (
+        <span className="text-fg-muted"> ({problem.examples.join(', ')})</span>
+      ) : null}
+    </>
+  )
+}
+
+function RowsShown({ problem }: { problem: MoveProblem }) {
+  return (
+    <>
+      {t('moveIn.check.rowNumbers', {
+        rows: problem.rows.slice(0, MAX_ROWS_SHOWN).join(', '),
+      })}
+      {problem.rows.length > MAX_ROWS_SHOWN
+        ? ` ${t('moveIn.check.moreRows', { count: problem.rows.length - MAX_ROWS_SHOWN })}`
+        : ''}
+    </>
+  )
+}
+
+function FixButtons({
+  problem,
+  state,
+  className,
+}: {
+  problem: MoveProblem
+  state: ReturnType<typeof useProblemFixes>
+  className: string
+}) {
+  const { open, setOpen, applied, apply, clear } = state
+
+  return (
+    <span className={className}>
+      {applied ? (
+        <>
+          <span className="text-fg-muted">
+            {t('moveIn.check.fixed', {
+              fix: t(`moveIn.check.fixes.${applied}`),
+            })}
+          </span>
+          <Button size="sm" variant="quiet" onClick={clear}>
+            {t('moveIn.check.undoFix')}
+          </Button>
+        </>
+      ) : (
+        <>
+          {PROBLEM_FIXES[problem.code].map((fix) => (
+            <Button key={fix} size="sm" onClick={() => apply(fix)}>
+              {t(`moveIn.check.fixes.${fix}`)}
+            </Button>
+          ))}
+          {problem.rows.length > 0 ? (
+            <Button
+              size="sm"
+              variant="quiet"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+            >
+              {open ? t('moveIn.check.hideRows') : t('moveIn.check.showRows')}
+            </Button>
+          ) : null}
+        </>
+      )}
+    </span>
+  )
+}
+
+function problemCount(problem: MoveProblem) {
+  return problem.rows.length || problem.examples.length
+}
+
+function ProblemStack({
+  problem,
+  file,
+  draft,
+}: {
+  problem: MoveProblem
+  file: string
+  draft: MoveDraft
+}) {
+  const state = useProblemFixes(problem, draft)
+
+  return (
+    <li className="flex flex-col gap-2 p-3">
+      <p className="text-prose">
+        <ProblemName problem={problem} />
+      </p>
+      <p className="text-caption text-fg-muted">
+        {t('moveIn.check.rowsInFile', {
+          count: formatCount(problemCount(problem)),
+          file,
+        })}
+      </p>
+      <FixButtons
+        problem={problem}
+        state={state}
+        className="flex flex-col items-stretch gap-2"
+      />
+      {state.open ? (
+        <p className="text-caption text-fg-muted">
+          <RowsShown problem={problem} />
+        </p>
+      ) : null}
+    </li>
+  )
+}
+
+function ProblemRow({
+  problem,
+  file,
+  draft,
+}: {
+  problem: MoveProblem
+  file: string
+  draft: MoveDraft
+}) {
+  const state = useProblemFixes(problem, draft)
+
   return (
     <>
       <TableRow>
         <TableCell align="right" className="h-auto py-1.5">
-          {formatCount(count)}
+          {formatCount(problemCount(problem))}
         </TableCell>
         <TableCell className="h-auto whitespace-normal py-1.5">
-          {t(`moveIn.check.problemNames.${problem.code}`)}
-          {problem.examples.length > 0 ? (
-            <span className="text-fg-muted">
-              {' '}
-              ({problem.examples.join(', ')})
-            </span>
-          ) : null}
+          <ProblemName problem={problem} />
         </TableCell>
         <TableCell className="h-auto py-1.5 text-fg-muted">{file}</TableCell>
-        <TableCell align="right" className="h-auto whitespace-normal py-1.5">
-          <span className="inline-flex flex-wrap items-center justify-end gap-2">
-            {applied ? (
-              <>
-                <span className="text-fg-muted">
-                  {t('moveIn.check.fixed', {
-                    fix: t(`moveIn.check.fixes.${applied}`),
-                  })}
-                </span>
-                <Button size="sm" variant="quiet" onClick={clear}>
-                  {t('moveIn.check.undoFix')}
-                </Button>
-              </>
-            ) : (
-              <>
-                {fixes.map((fix) => (
-                  <Button key={fix} size="sm" onClick={() => apply(fix)}>
-                    {t(`moveIn.check.fixes.${fix}`)}
-                  </Button>
-                ))}
-                {problem.rows.length > 0 ? (
-                  <Button
-                    size="sm"
-                    variant="quiet"
-                    aria-expanded={open}
-                    onClick={() => setOpen((v) => !v)}
-                  >
-                    {open
-                      ? t('moveIn.check.hideRows')
-                      : t('moveIn.check.showRows')}
-                  </Button>
-                ) : null}
-              </>
-            )}
-          </span>
+        <TableCell align="right" className="h-auto py-1.5">
+          <FixButtons
+            problem={problem}
+            state={state}
+            className="inline-flex flex-nowrap items-center justify-end gap-2 whitespace-nowrap"
+          />
         </TableCell>
       </TableRow>
-      {open ? (
+      {state.open ? (
         <TableRow>
           <TableCell />
           <TableCell colSpan={3} className="whitespace-normal text-fg-muted">
-            {t('moveIn.check.rowNumbers', {
-              rows: problem.rows.slice(0, MAX_ROWS_SHOWN).join(', '),
-            })}
-            {problem.rows.length > MAX_ROWS_SHOWN
-              ? ` ${t('moveIn.check.moreRows', { count: problem.rows.length - MAX_ROWS_SHOWN })}`
-              : ''}
+            <RowsShown problem={problem} />
           </TableCell>
         </TableRow>
       ) : null}

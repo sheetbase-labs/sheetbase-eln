@@ -2912,7 +2912,7 @@ export const library = {
       isLinkedTo: '{identifier} is linked to {identifier2}.',
       samples: 'Samples',
       scanLabel: 'Scan',
-      registerFromList: 'Paste a list',
+      registerFromList: 'Paste a list or file',
       registerSample: 'Register sample',
       noPermission:
         'Only members who can edit a project can register samples in it.',

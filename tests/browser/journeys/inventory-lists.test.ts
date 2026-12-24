@@ -103,11 +103,14 @@ test('INV-02 Samples: one Import door with two ways in, labels print from the se
   )
 
   await page.getByRole('button', { name: 'Import', exact: true }).click()
-  // A file of samples comes in through the lab move-in page (admins see it
-  // here); a short list is pasted.
-  await page.getByRole('menuitem', { name: 'Paste a list' }).click()
+  // A few samples come from a pasted list or a CSV/TSV file; a whole lab's
+  // exports come in through the move-in page (admins see it here too).
+  await page.getByRole('menuitem', { name: 'Paste a list or file' }).click()
   await expect(page).toHaveURL(/bulk=true/)
   await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(
+    page.getByRole('dialog').getByText('Or choose a CSV or TSV file'),
+  ).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page).not.toHaveURL(/bulk=true/)

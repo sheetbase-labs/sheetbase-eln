@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres'
 import { Client } from 'pg'
 import { expect } from 'vitest'
 
+import { applyJobQueueSchema } from '../../scripts/lib/job-queue-schema.mjs'
 import { applyMigrations } from '../../scripts/lib/migrations.mjs'
 
 import type { SandboxConnection } from '#/lib/pipeline-sandbox.server'
@@ -98,6 +99,7 @@ export async function migrateTestDatabase(): Promise<void> {
   await client.connect()
   try {
     await applyMigrations(client, 'drizzle')
+    await applyJobQueueSchema(client)
   } finally {
     await client.end()
   }
@@ -112,7 +114,10 @@ async function migrationHistoryHash(): Promise<string> {
   const files = (await readdir('drizzle'))
     .filter((name) => name.endsWith('.sql'))
     .sort()
-  const hash = createHash('sha256').update(journal)
+  // The job queue's tables come from the installed pg-boss, like production's
+  // migrate step: a new pg-boss version rebuilds the template.
+  const pgBoss = await readFile('node_modules/pg-boss/package.json', 'utf8')
+  const hash = createHash('sha256').update(journal).update(pgBoss)
   for (const name of files) {
     const info = await stat(`drizzle/${name}`)
     hash.update(`${name}:${info.size}`)
@@ -163,6 +168,7 @@ export async function ensureTestTemplateDatabase(): Promise<void> {
     await db.connect()
     try {
       await applyMigrations(db, 'drizzle')
+      await applyJobQueueSchema(db)
       await db.query(
         `create table if not exists public.test_template_meta(hash text not null)`,
       )

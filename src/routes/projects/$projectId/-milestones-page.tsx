@@ -573,13 +573,13 @@ function useMilestonePlan() {
   // dialogs) reopens them with what was typed.
   const saves = useStudyTaskSaves({
     onFailed: (error, what) => {
-      const stale =
+      const refused =
         error instanceof DataClientError &&
         (error.code === 'SB001' || error.code === 'stale_version')
 
       // The banner says the plan changed and offers a reload, so the dialog
       // stays shut then; any other refusal gives it back with what was typed.
-      if (stale) setStale(t('projects.projectMilestones.stale.message'))
+      if (refused) setStale(t('projects.projectMilestones.stale.message'))
       else if (what === 'moveDue' && lastMove.current) {
         setMoveTyped(lastMove.current)
         setMoveOpen(true)

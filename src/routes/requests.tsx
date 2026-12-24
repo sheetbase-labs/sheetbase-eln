@@ -1,14 +1,14 @@
 import { filterSearch } from '#/lib/list-filter'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  lazyRouteComponent,
+  redirect,
+} from '@tanstack/react-router'
 
-import { RequestsPage } from '#/components/requests/requests-page'
-import { hasCapability } from '#/lib/capability'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
-type RequestTab = 'mine' | 'triage' | 'all'
-
 interface RequestsSearch {
-  tab?: RequestTab
+  tab?: 'mine' | 'triage' | 'all'
 }
 
 export const Route = createFileRoute('/requests')({
@@ -28,21 +28,8 @@ export const Route = createFileRoute('/requests')({
 
     return { context }
   },
-  component: RequestsRoute,
+  component: lazyRouteComponent(
+    () => import('./-requests-route'),
+    'RequestsRoute',
+  ),
 })
-
-function RequestsRoute() {
-  const { context } = Route.useRouteContext()
-  const { tab = 'mine' } = Route.useSearch()
-  const navigate = Route.useNavigate()
-
-  return (
-    <RequestsPage
-      userId={context.user.id}
-      canWrite={hasCapability(context.workspace?.role, 'record.create')}
-      canEditModels={hasCapability(context.workspace?.role, 'schema.edit')}
-      tab={tab}
-      onTabChange={(next) => void navigate({ search: { tab: next } })}
-    />
-  )
-}

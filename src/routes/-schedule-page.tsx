@@ -21,11 +21,13 @@ import { toast } from '#/components/ui/sonner'
 import { BookDialog } from '#/components/schedule/book-dialog'
 import { SubscribeDialog } from '#/components/schedule/subscribe-dialog'
 import { EditBookingDialog } from '#/components/schedule/edit-booking-dialog'
+import type { BookingEditChange } from '#/components/schedule/edit-booking-dialog'
 import {
   useBookingSamples,
   useExperimentSamples,
   useRangeBookings,
   useScheduleInstruments,
+  toScheduleBooking,
 } from '#/components/schedule/schedule-data'
 import type {
   BookableSample,
@@ -35,7 +37,11 @@ import type {
 } from '#/components/schedule/schedule-data'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
 import { homeIsoDay } from '#/lib/home-quiet'
-import { cancelBooking, describeCalendarError } from '#/lib/calendar'
+import {
+  cancelBooking,
+  describeCalendarError,
+  editBooking,
+} from '#/lib/calendar'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
   fetchPartsInRange,
@@ -208,11 +214,15 @@ function useScheduleScreen({
 
   const queryClient = useQueryClient()
   const [openBookingId, setOpenBookingId] = useState<string | null>(null)
-  const [cancelling, setCancelling] = useState(false)
   const [cancelError, setCancelError] = useState<string | null>(null)
   const [cancelledIds, setCancelledIds] = useState<Set<string>>(new Set())
 
   const [edited, setEdited] = useState<Map<string, ScheduleBooking>>(new Map())
+
+  const [editRetry, setEditRetry] = useState<{
+    id: string
+    change: BookingEditChange
+  } | null>(null)
 
   const weekStart = view === 'day' ? anchor : monday(anchor)
   const weekEnd = addDays(weekStart, 7)
@@ -284,27 +294,94 @@ function useScheduleScreen({
     setCancelError(null)
   }
 
+  // Cancelling takes the booking off the calendar at once and saves behind.
+  // If the server refuses, it comes back and the reason is shown.
   const cancelSelected = async () => {
     if (!selectedBooking) return
 
-    setCancelling(true)
+    const { id } = selectedBooking
+    const undone = added.find((b) => b.id === id)
+
     setCancelError(null)
+    setCancelledIds((prev) => new Set(prev).add(id))
+    setAdded((items) => items.filter((b) => b.id !== id))
+    setOpenBookingId(null)
 
-    const outcome = await cancelBookingAndReport(selectedBooking.id)
-
-    setCancelling(false)
+    const outcome = await cancelBookingAndReport(id)
 
     if (outcome.cancelled) {
-      setCancelledIds((prev) => new Set(prev).add(selectedBooking.id))
-      setAdded((items) => items.filter((b) => b.id !== selectedBooking.id))
       void queryClient.invalidateQueries({ queryKey: ['schedule', 'bookings'] })
       toast(t('projects.schedulePage.cancelled'))
-      setOpenBookingId(null)
 
       return
     }
 
+    setCancelledIds((prev) => {
+      const next = new Set(prev)
+      next.delete(id)
+
+      return next
+    })
+
+    if (undone) setAdded((items) => [...items, undone])
+    toast.error(outcome.error)
     setCancelError(outcome.error)
+    setOpenBookingId(id)
+  }
+
+  // An edit shows at once and saves behind. If the server refuses (the
+  // instrument is taken, say), the booking goes back, the reason is shown and
+  // the edit dialog reopens with what was typed.
+  const editSelected = async (change: BookingEditChange) => {
+    if (!selectedBooking) return
+
+    const base = selectedBooking
+    const { id } = base
+
+    setEditRetry(null)
+
+    setEdited((current) =>
+      new Map(current).set(id, {
+        ...base,
+        title: change.title,
+        date: change.date,
+        start: change.start,
+        end: change.end,
+        notes: change.notes,
+      }),
+    )
+
+    setOpenBookingId(null)
+
+    try {
+      const wire = await editBooking(notebookDataClient, {
+        bookingId: id,
+        title: change.title,
+        startsAt: change.startsAt,
+        endsAt: change.endsAt,
+        timezone: base.timezone,
+        notes: change.notes,
+        expectedMetadataVersion: base.metadataVersion,
+        samples: change.samples,
+      })
+
+      setEdited((current) => new Map(current).set(id, toScheduleBooking(wire)))
+      void queryClient.invalidateQueries({ queryKey: ['schedule'] })
+      toast(t('projects.schedulePage.updated'))
+    } catch (cause) {
+      const reason = describeCalendarError(cause)
+
+      setEdited((current) => {
+        const next = new Map(current)
+        next.delete(id)
+
+        return next
+      })
+
+      toast.error(reason)
+      setEditRetry({ id, change })
+      setOpenBookingId(id)
+    }
   }
 
   const instrumentsUsed = new Set(bookings.map((b) => b.resourceId)).size
@@ -349,10 +426,12 @@ function useScheduleScreen({
     selectedBookingSamples,
     selectedExperimentSamples,
     cancelError,
-    cancelling,
     setOpenBookingId,
     setCancelError,
     cancelSelected,
+    editSelected,
+    editRetry,
+    setEditRetry,
     setEdited,
     setAdded,
     toast,
@@ -435,17 +514,14 @@ export function Schedule() {
         bookingSamples={screen.selectedBookingSamples.data ?? []}
         experimentSamples={screen.selectedExperimentSamples.data ?? []}
         cancelError={screen.cancelError}
-        cancelling={screen.cancelling}
         onClose={() => {
           screen.setOpenBookingId(null)
           screen.setCancelError(null)
+          screen.setEditRetry(null)
         }}
         onCancel={() => void screen.cancelSelected()}
-        onSaved={(saved) => {
-          screen.setEdited((current) => new Map(current).set(saved.id, saved))
-          void screen.queryClient.invalidateQueries({ queryKey: ['schedule'] })
-          screen.toast(t('projects.schedulePage.updated'))
-        }}
+        onEdit={(change) => void screen.editSelected(change)}
+        retry={screen.editRetry}
       />
     </div>
   )
@@ -853,22 +929,32 @@ function BookingDetailsDialog({
   bookingSamples,
   experimentSamples,
   cancelError,
-  cancelling,
   onClose,
   onCancel,
-  onSaved,
+  onEdit,
+  retry,
 }: {
   booking: ScheduleBooking | null
   instrument: ScheduleInstrument | undefined
   bookingSamples: BookingSample[]
   experimentSamples: BookableSample[]
   cancelError: string | null
-  cancelling: boolean
   onClose: () => void
   onCancel: () => void
-  onSaved: (saved: ScheduleBooking) => void
+  onEdit: (change: BookingEditChange) => void
+  retry: { id: string; change: BookingEditChange } | null
 }) {
   const [editing, setEditing] = useState(false)
+
+  // A refused edit reopens its dialog with what was typed.
+  const retrying = retry && booking?.id === retry.id ? retry.change : null
+  const [seenRetry, setSeenRetry] = useState<typeof retry>(null)
+
+  if (retry !== seenRetry) {
+    setSeenRetry(retry)
+
+    if (retry) setEditing(true)
+  }
 
   return (
     <>
@@ -904,14 +990,8 @@ function BookingDetailsDialog({
             <Button onClick={() => setEditing(true)}>
               {t('projects.schedulePage.edit')}
             </Button>
-            <Button
-              variant="danger-fill"
-              disabled={cancelling}
-              onClick={onCancel}
-            >
-              {cancelling
-                ? t('projects.schedulePage.cancelling')
-                : t('projects.schedulePage.cancel')}
+            <Button variant="danger-fill" onClick={onCancel}>
+              {t('projects.schedulePage.cancel')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -923,10 +1003,12 @@ function BookingDetailsDialog({
           currentSampleIds={bookingSamples.flatMap((s) =>
             s.sampleRecordId ? [s.sampleRecordId] : [],
           )}
+          typed={retrying}
           onClose={() => setEditing(false)}
-          onSaved={(saved) => {
-            onSaved(saved)
+          onSaved={() => setEditing(false)}
+          onSubmit={(change) => {
             setEditing(false)
+            onEdit(change)
           }}
         />
       ) : null}

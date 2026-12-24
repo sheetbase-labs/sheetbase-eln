@@ -1,3 +1,4 @@
+import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { useCallback, useMemo, useState } from 'react'
 import { ListLoadError } from '#/components/ui/list-load-error'
 import { listFailed } from '#/lib/list-failed'
@@ -367,7 +368,7 @@ function Experiments() {
 
   const hasProjectAccess = useHasProjectAccess()
 
-  const visible = rows
+  const visible = useWithoutHeld(rows, (r) => r.uuid)
 
   const hiddenOld = search.older
     ? 0

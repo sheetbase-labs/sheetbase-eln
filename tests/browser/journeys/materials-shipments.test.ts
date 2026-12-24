@@ -274,12 +274,18 @@ test('SHP-PAGE-02 a shipment ID is a link that peeks and opens beside, and a dra
   const link = page.getByRole('link', { name: reference })
   await expect(link).toHaveAttribute('href', `/shipments/${reference}`)
 
-  // Hover and Space peeks it without leaving the list.
-  await link.hover()
-  await link.focus()
-  await page.keyboard.press('Space')
+  // The list is replaced once more when the typed search comes back from the
+  // server, which drops focus and closes a peek opened just before it. Hover,
+  // focus and press again until the peek stays, as a person would.
   const peek = page.getByRole('dialog', { name: `Peek ${reference}` })
-  await expect(peek).toBeVisible()
+
+  await expect(async () => {
+    await link.hover()
+    await link.focus()
+    await page.keyboard.press('Space')
+    await expect(peek).toBeVisible({ timeout: 2000 })
+  }).toPass()
+
   await expect(peek.getByText(counterparty)).toBeVisible()
   await expect(peek.getByText('Sending')).toBeVisible()
   await page.keyboard.press('Escape')

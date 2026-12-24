@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SettingsBody } from '#/components/settings/settings-page'
+import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
@@ -55,13 +56,33 @@ export function LabWatchersPanel({ workspaceId }: { workspaceId: string }) {
     requestShellRefresh()
   }
 
-  const save = useMutation({
-    mutationFn: (input: {
+  const save = useInstantSetting<
+    LabWatcherRow[],
+    {
       meta: WatcherMeta
       enabled: boolean
       schedule: WatcherSchedule
       param: number | null
-    }) =>
+    }
+  >({
+    queryKey: watcherKeys.watchers,
+    // A lab-wide watcher that exists changes on the click; one that has never
+    // been saved appears when the server returns it.
+    apply: (rows, input) =>
+      rows.map((row) =>
+        row.project_id === null && row.kind === input.meta.kind
+          ? {
+              ...row,
+              enabled: input.enabled,
+              schedule: input.schedule,
+              params:
+                input.meta.param && input.param !== null
+                  ? { [input.meta.param.key]: input.param }
+                  : {},
+            }
+          : row,
+      ),
+    save: (input) =>
       setLabWatcher(client, {
         workspaceId,
         kind: input.meta.kind,
@@ -72,12 +93,12 @@ export function LabWatchersPanel({ workspaceId }: { workspaceId: string }) {
             ? { [input.meta.param.key]: input.param }
             : {},
       }),
-    onSuccess: () => {
+    onSaved: () => {
       refresh()
       toast(t('agents.watchers.saved'))
     },
-    onError: (error) =>
-      toast.error(messageOf(error, t('agents.watchers.couldNotSave'))),
+    describeError: (error) =>
+      messageOf(error, t('agents.watchers.couldNotSave')),
   })
 
   const look = useMutation({
@@ -97,9 +118,8 @@ export function LabWatchersPanel({ workspaceId }: { workspaceId: string }) {
   )
 
   const watcherColumns = watcherColumnsFor({
-    busy: save.isPending,
     looking: look.isPending,
-    onSave: (meta, next) => save.mutate({ meta, ...next }),
+    onSave: (meta, next) => save.run({ meta, ...next }),
     onLook: (id) => look.mutate(id),
   })
 
@@ -163,12 +183,10 @@ function watcherState(line: WatcherLine) {
 }
 
 function watcherColumnsFor({
-  busy,
   looking,
   onSave,
   onLook,
 }: {
-  busy: boolean
   looking: boolean
   onSave: (meta: WatcherMeta, next: WatcherNext) => void
   onLook: (id: string) => void
@@ -186,7 +204,6 @@ function watcherColumnsFor({
           <Checkbox
             aria-label={meta.label}
             checked={enabled}
-            disabled={busy}
             onCheckedChange={(value) =>
               onSave(meta, { enabled: Boolean(value), schedule, param })
             }
@@ -260,7 +277,6 @@ function watcherColumnsFor({
             size="sm"
             aria-label={`${meta.label}: ${t('agents.watchers.schedule')}`}
             value={schedule}
-            disabled={busy}
             onChange={(event) => {
               const selectedSchedule = WATCHER_SCHEDULES.find(
                 (option) => option === event.target.value,

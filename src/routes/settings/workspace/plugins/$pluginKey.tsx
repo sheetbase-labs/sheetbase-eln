@@ -127,8 +127,7 @@ function PluginPage() {
                 name: install.name,
               })}
               checked={install.status === 'enabled'}
-              disabled={admin.toggle.isPending}
-              onCheckedChange={(on) => admin.toggle.mutate({ install, on })}
+              onCheckedChange={(on) => admin.toggle.run({ install, on })}
             />
             <PluginMenu
               name={install.name}

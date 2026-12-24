@@ -63,4 +63,23 @@ test('BG-02 a project over 200 experiments exports in the background and downloa
   const file = await download
 
   expect(file.suggestedFilename()).toMatch(/\.eln$/)
+
+  // The file is kept a week: past that the bell says so and offers a new export.
+  await withAdminDb(async (db) => {
+    await db.query(
+      `UPDATE api.background_tasks SET result_expires_at = now() - interval '1 minute' WHERE kind = 'export_project' AND params->>'project_id' = $1`,
+      [projectId],
+    )
+  })
+  await page.reload()
+  await page.getByRole('button', { name: /Notifications/ }).click()
+
+  const expired = page.getByTestId('background-task').first()
+
+  await expect(expired).toContainText('Expired')
+  await expect(expired.getByRole('button', { name: 'Download' })).toHaveCount(0)
+  await expired.getByRole('button', { name: 'Export again' }).click()
+  await expect(page.getByTestId('background-task').first()).toContainText(
+    /Export \d+ experiments as \.eln/,
+  )
 })

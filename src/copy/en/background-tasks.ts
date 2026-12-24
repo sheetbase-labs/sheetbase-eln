@@ -25,6 +25,8 @@ export const backgroundTasks = {
     stopped: 'Stopped · {done} of {total} done · {when}',
     undone: 'Undone',
     exportReady: 'Ready to download · {when}',
+    exportReadyUntil: 'Ready to download · until {day}',
+    exportExpired: 'Expired · files are kept for 7 days',
     exportFailed: 'Couldn’t export: {error}',
     left: {
       seconds: 'less than a minute left',
@@ -39,6 +41,7 @@ export const backgroundTasks = {
     undo: 'Undo',
     seeFailed: 'See what failed',
     download: 'Download',
+    exportAgain: 'Export again',
   },
   stop: {
     title: 'Stop {title}?',

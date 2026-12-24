@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { catalogued, defineJob } from '#/lib/jobs/define'
 
+import { expiryJobs } from './expiry.server'
+
 const BATCH_SIZE = 25
 
 // Between batches, so a save that waited for one gets the change counter
@@ -74,4 +76,4 @@ export const backgroundTaskJob = defineJob({
   },
 })
 
-export const jobs = [catalogued(backgroundTaskJob)]
+export const jobs = [catalogued(backgroundTaskJob), ...expiryJobs]

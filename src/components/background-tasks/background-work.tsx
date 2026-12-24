@@ -13,6 +13,7 @@ import {
   backgroundTaskKeys,
   isOpen,
   retryBackgroundTask,
+  startBackgroundExport,
   stopBackgroundTask,
   taskLine,
   taskTitle,
@@ -54,6 +55,13 @@ export function BackgroundWork({
     toast.error(message, {
       description: error.message,
     })
+
+  const exportAgain = useMutation({
+    mutationFn: (task: BackgroundTask) =>
+      startBackgroundExport(client, String(task.params.project_id)),
+    onSuccess: refresh,
+    onError: fail(t('backgroundTasks.toast.couldNotStart')),
+  })
 
   const stop = useMutation({
     mutationFn: (task: BackgroundTask) => stopBackgroundTask(client, task.id),
@@ -136,6 +144,7 @@ export function BackgroundWork({
                     }
                     onUndo={() => undo.mutate(task)}
                     onFailed={() => setFailed(task)}
+                    onExportAgain={() => exportAgain.mutate(task)}
                   />
                 }
               />
@@ -248,11 +257,13 @@ function TaskAction({
   onStop,
   onUndo,
   onFailed,
+  onExportAgain,
 }: {
   task: BackgroundTask
   onStop: () => void
   onUndo: () => void
   onFailed: () => void
+  onExportAgain: () => void
 }) {
   if (task.state === 'queued' || task.state === 'running') {
     return (
@@ -263,6 +274,14 @@ function TaskAction({
   }
 
   if (task.kind === 'export_project' && !isOpen(task)) {
+    if (task.result?.expired) {
+      return (
+        <Button variant="quiet" size="sm" onClick={onExportAgain}>
+          {t('backgroundTasks.actions.exportAgain')}
+        </Button>
+      )
+    }
+
     return task.result?.ready ? (
       <Button
         variant="quiet"

@@ -26,6 +26,7 @@ const docs = import.meta.glob<string>(
     '../../../docs/api/plugins-api.md',
     '../../../docs/development/build-a-plugin.md',
     '../../../docs/development/plugins-any-language.md',
+    '../../../docs/development/plugin-dev-loop.md',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -55,7 +56,7 @@ Upload the file under Settings > Workspace > Plugins.
 - \`sheetbase_plugin/plugin.schema.json\`: a JSON Schema for plugin.json. Editors use it for completion and errors.
 - \`plugin-ui/\`: the screen build tool and the TypeScript types for \`sheetbase\`. A screen starter's
   \`ui-src/\` points at it; run \`npm install && npm run build\` there.
-- \`docs/\`: the reference (points, permissions, tools), how plugins work, and a walk-through.
+- \`docs/\`: the reference (points, permissions, tools), how plugins work, a walk-through, and how to try each kind on your machine (\`plugin-dev-loop.md\`: examples, \`test\`, \`try\`, \`preview\`).
 - \`examples/\`: plugins that work, for most kinds. Copy one, or try one: \`./sheetbase-plugin test examples/lab-rules\`.
 `
 

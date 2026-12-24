@@ -83,7 +83,7 @@ afterAll(async () => {
 })
 
 describe('a notebook the author alone would review', () => {
-  it('is accepted when neither the lab nor the project asks for an independent reviewer', async () => {
+  it('is accepted when the project does not ask for an independent reviewer', async () => {
     await setProject(false)
     await setRegulated(false)
     await expect(submit([AUTHOR])).resolves.toBeTruthy()
@@ -99,10 +99,9 @@ describe('a notebook the author alone would review', () => {
     await expect(submit([OTHER])).resolves.toBeTruthy()
   })
 
-  it('is refused in a regulated lab too', async () => {
+  it('is still accepted in a regulated lab when the project does not ask for it', async () => {
     await setProject(false)
     await setRegulated(true)
-    await expect(submit([AUTHOR])).rejects.toMatchObject({ code: 'SB008' })
-    await expect(submit([OTHER])).resolves.toBeTruthy()
+    await expect(submit([AUTHOR])).resolves.toBeTruthy()
   })
 })

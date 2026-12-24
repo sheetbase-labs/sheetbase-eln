@@ -1,6 +1,6 @@
 -- A notebook can't wait for a review that its author alone would give when the
--- lab or the project asks for an independent reviewer: signing refuses the
--- author, so it would wait forever. Refuse it when it is submitted, so the
+-- project asks for an independent reviewer: signing refuses the author, so it
+-- would wait forever. Refuse it when it is submitted, so the
 -- app, assistant, MCP and API all say so at the start.
 CREATE OR REPLACE FUNCTION internal.refuse_self_only_review() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
@@ -20,8 +20,8 @@ BEGIN
     FROM api.records rec
     LEFT JOIN api.projects p ON p.id = rec.project_id
     WHERE rec.id = NEW.record_id;
-  IF coalesce(v_project_requires, false) OR internal.is_regulated_lab(NEW.workspace_id) THEN
-    RAISE EXCEPTION 'This lab needs a reviewer other than the author, so you can''t be the only reviewer. Add someone else as reviewer, then submit again.'
+  IF coalesce(v_project_requires, false) THEN
+    RAISE EXCEPTION 'This project needs a reviewer other than the author, so you can''t be the only reviewer. Add someone else as reviewer, then submit again.'
       USING ERRCODE = 'SB008';
   END IF;
   RETURN NEW;

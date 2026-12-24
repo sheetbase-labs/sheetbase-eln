@@ -4,10 +4,9 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { useRegulatedLab } from '#/lib/regulated-lab'
 
 /**
- * Whether the author may be (one of) the reviewers of their own notebook: not
- * in a regulated lab, and not in a project that asks for an independent
- * reviewer. The database refuses a submission the author alone would review
- * under either rule.
+ * Whether the project asks for an independent reviewer, which the database
+ * enforces at submit, and whether the lab is regulated, where the author may
+ * not sign their own work either.
  */
 export function useIndependentReviewRequired(
   workspaceId: string | undefined,
@@ -30,7 +29,8 @@ export function useIndependentReviewRequired(
   })
 
   return {
-    required: regulated || project.data === true,
+    required: project.data === true,
+    regulated,
     loaded: loaded && (!projectId || project.isSuccess),
   }
 }
@@ -39,13 +39,15 @@ export function useIndependentReviewRequired(
 export function reviewsThisRecord(input: {
   assigned: boolean
   isAuthor: boolean
-  independence: { required: boolean; loaded: boolean }
+  independence: { required: boolean; regulated: boolean; loaded: boolean }
 }) {
   if (!input.assigned) return false
 
   if (!input.isAuthor) return true
 
-  return input.independence.loaded && !input.independence.required
+  const { loaded, required, regulated } = input.independence
+
+  return loaded && !required && !regulated
 }
 
 /** Reviewers chosen other than the author, or undefined when the lab does not ask for independence. */

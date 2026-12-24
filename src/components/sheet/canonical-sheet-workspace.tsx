@@ -710,11 +710,18 @@ function useCanonicalWorkspaceSession({
     gridHandle?.selectCell(rowIndex, columnIndex)
   }
 
+  // Cell saves still waiting their turn. While more are queued, an answer is
+  // not drawn into the sheet: it would show the sheet as it was before the
+  // later edits, and the cell being typed in could land on the wrong row. The
+  // last answer holds every edit, and it is the one drawn.
+  const writesQueued = useRef(0)
+
   const localMutate = useMutation({
     mutationKey: ['sheet-save', instance.id],
     mutationFn: (input: Parameters<typeof mutateSheetLocalState>[0]) =>
       mutateSheetLocalState(input, client),
     onSuccess: (next) => {
+      if (writesQueued.current > 1) return
       queryClient.setQueryData(['sheet-instance', instance.id], next)
     },
   })
@@ -915,7 +922,13 @@ function useCanonicalWorkspaceSession({
       extra?: Parameters<typeof persistLocalCellsNow>[1],
     ): Promise<SheetInstance> => {
       const write = () => persistLocalCellsNow(cells, extra)
-      const run = localWrites.current?.then(write, write) ?? write()
+      writesQueued.current += 1
+
+      const run = (localWrites.current?.then(write, write) ?? write()).finally(
+        () => {
+          writesQueued.current -= 1
+        },
+      )
 
       localWrites.current = run.catch(() => undefined)
 

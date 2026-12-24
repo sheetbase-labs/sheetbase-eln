@@ -102,7 +102,7 @@ test('INSTANT-P01 a milestone date moves at once, and a refused move comes back 
       contentType: 'application/json',
       body: JSON.stringify({
         code: 'SB005',
-        message: 'That date is not allowed.',
+        message: 'bad date',
       }),
     }),
   )
@@ -123,7 +123,7 @@ test('INSTANT-P01 a milestone date moves at once, and a refused move comes back 
     .getByRole('button', { name: 'Move date' })
     .click()
 
-  await expect(page.getByText(/not allowed/i).first()).toBeVisible()
+  await expect(page.getByText(/task input is invalid/i).first()).toBeVisible()
   await expect(
     page
       .getByRole('dialog')
@@ -154,6 +154,8 @@ test('INSTANT-P02 a request decision shows at once, and a refused one comes back
     timeout: 30_000,
   })
 
+  await open(page, '/requests?tab=triage')
+  await waitForHydration(page)
   await page.getByRole('searchbox').fill(title)
   const row = page.getByRole('row', { name: new RegExp(title) })
   await expect(row).toBeVisible({ timeout: 30_000 })
@@ -185,5 +187,9 @@ test('INSTANT-P02 a request decision shows at once, and a refused one comes back
   await row.getByRole('button', { name: /Handle/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Accept' }).click()
   await expect(page.getByRole('dialog')).toBeHidden({ timeout: 1000 })
+  // It leaves the "To handle" tab and reads Accepted under All, still
+  // before the server has answered (2.5 s here).
+  await expect(row).toBeHidden({ timeout: 1000 })
+  await page.getByRole('tab', { name: /^All/ }).click()
   await expect(row.getByText('Accepted')).toBeVisible({ timeout: 1000 })
 })

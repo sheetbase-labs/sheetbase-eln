@@ -531,6 +531,7 @@ jobs:
         tests/browser/workspace/
         tests/browser/assistant-conversations.test.ts
         tests/browser/collab-01-co-editing.test.ts
+        tests/browser/phone/import-map.test.ts
         tests/browser/phone/pages.test.ts
         tests/browser/phone/slash-menu.test.ts
         tests/browser/ai-assistant.test.ts

@@ -10,6 +10,17 @@ import { dynamicEncoding } from './lib/compress-response.mjs'
 import { applyProductionSecurityHeaders } from './lib/security-headers.mjs'
 import { createCollabHost } from './lib/collab-host.mjs'
 import { gateStartedIntervals } from './lib/idle-gate-install.mjs'
+import {
+  superviseWorker,
+  webRoleForMode,
+  workerModeFromEnv,
+} from './lib/worker-process.mjs'
+
+// Background work runs in its own process by default, so a heavy job never
+// takes the database connections or event loop that pages and saves need.
+const workerMode = workerModeFromEnv(process.env)
+
+process.env.SHEETBASE_PROCESS_ROLE = webRoleForMode(workerMode)
 
 const idleGate = gateStartedIntervals(process.env, (idle) => {
   writeLog(
@@ -18,6 +29,10 @@ const idleGate = gateStartedIntervals(process.env, (idle) => {
       ? 'idle: background sweeps paused'
       : 'active: background sweeps resumed',
   )
+
+  for (const listener of globalThis.__sheetbaseIdleListeners ?? []) {
+    listener(idle)
+  }
 })
 
 const { default: application } = await import('../.output/server/index.mjs')
@@ -295,11 +310,13 @@ server.on('upgrade', (request, socket, head) => {
   if (!collab.handleUpgrade(request, socket, head)) socket.destroy()
 })
 
+let worker = null
+
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.once(signal, () => {
     collab.close()
     server.close()
-    process.exit(0)
+    void Promise.resolve(worker?.stop()).finally(() => process.exit(0))
   })
 }
 
@@ -328,6 +345,10 @@ process.on('uncaughtException', (cause) => {
 })
 
 await assertStartupReady()
+
+if (workerMode === 'child') {
+  worker = superviseWorker({ env: process.env, log: writeLog, idleGate })
+}
 
 server.listen(port, host, () => {
   writeLog('info', 'server listening', { host, port })

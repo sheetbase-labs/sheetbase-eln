@@ -113,12 +113,19 @@ test('INV-02 Samples: one Import door with two ways in, labels print from the se
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page).not.toHaveURL(/bulk=true/)
 
+  // Name the row by its id, so a list that re-orders as its saved sort
+  // arrives can't move the click or the check to another row.
+  const id = (await page.getByRole('row').nth(1).innerText()).match(
+    /SMP-\d+/,
+  )?.[0]
+
+  expect(id).toBeTruthy()
   await page
     .getByRole('row')
-    .nth(1)
+    .filter({ hasText: id! })
     .click({ modifiers: ['Control'] })
   await expect(
-    page.getByRole('checkbox', { name: /^Select SMP-/ }).first(),
+    page.getByRole('checkbox', { name: `Select ${id}` }),
   ).toBeChecked()
   await page.getByRole('button', { name: 'Print labels' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()

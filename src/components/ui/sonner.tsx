@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { Toaster as Sonner } from 'sonner'
 
 import { t } from '#/copy'
 import { LONG_WAIT_MS, useRateLimitWaitUntil } from '#/lib/rate-limit-wait'
+import { usePhone } from '#/lib/use-phone'
 import { toast } from './toast'
 
 export { toast } from './toast'
@@ -32,12 +33,46 @@ function BusyNotice() {
   return null
 }
 
+// On a phone a dialog is a sheet along the bottom edge, where its buttons are,
+// so toasts move to the top while one is open instead of covering them.
+const OPEN_SHEET = '[data-slot="dialog-content"][data-open]'
+
+function subscribeToSheets(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-open'],
+  })
+
+  return () => observer.disconnect()
+}
+
+function useSheetOpen(): boolean {
+  const phone = usePhone()
+
+  const open = useSyncExternalStore(
+    subscribeToSheets,
+    () => document.querySelector(OPEN_SHEET) !== null,
+    () => false,
+  )
+
+  return phone && open
+}
+
 export function Toaster() {
+  const sheetOpen = useSheetOpen()
+
   return (
     <>
       <BusyNotice />
       <Sonner
-        position="bottom-center"
+        position={sheetOpen ? 'top-center' : 'bottom-center'}
+        mobileOffset={{
+          top: 'calc(env(safe-area-inset-top) + 12px)',
+          bottom: 16,
+        }}
         duration={6000}
         toastOptions={{
           unstyled: true,

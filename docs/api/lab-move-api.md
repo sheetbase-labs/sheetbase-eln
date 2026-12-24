@@ -70,6 +70,37 @@ The app's checker (`src/lib/move-in`) does this for you.
   with a "Shelf 1". A new box is made big enough for every position the move
   puts in it.
 
+## Notebooks and data files
+
+A move also brings in the lab's notebooks and data files. Each file is one
+item, saved after every other kind, so whatever it links to has already
+moved in. Store the file first, then name it in the item:
+
+```json
+{ "kind": "notebooks", "key": "n:bench-2019", "name": "Bench 2019.eln",
+  "fileRecordId": "<a file stored in the project>", "sha256": "<its checksum>" }
+{ "kind": "datafiles", "key": "d:plate-reads", "name": "Plate reads.csv",
+  "importFileId": "<the id POST /api/import/files returned>", "sha256": "<its checksum>" }
+```
+
+- **Notebooks** (`.eln` archives) go through the same import as a project's
+  "Import from another ELN". Each experiment arrives as a draft in the item's
+  `project` (or the move's project). Its ID in the old system becomes an
+  alias, and its origin says where it came from. Approvals from the old
+  system stay as text in `recordedApprovals`.
+- **Data files** (CSV, TSV or Excel, up to 3,000 rows, as any data import)
+  become a new dataset in the project, with columns read from the file. A
+  cell holding an old system's ID that one moved-in record now answers to is
+  replaced by that record's ID, so the data still points at the same sample.
+  A bigger file fails with the reason; bigger tables stay in the lakehouse.
+
+The background runner brings files in one at a time, as the person who
+started the move. `run_lab_move_batch` saves everything else and reports the
+files still waiting as `files`. A file that fails is listed with the reason
+like any other item. A re-run knows a file an earlier move brought in by its
+name and `sha256`. Undo archives a notebook's experiments and a data file's
+dataset, unless someone changed them since.
+
 ## What a moved-in item says about itself
 
 An item's own created date and creator are the move and the person who ran

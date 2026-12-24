@@ -124,3 +124,9 @@ export const MOVE_ITEM_LIMIT = 50_000
 
 /** Items saved in one short transaction while a move runs. */
 export const MOVE_BATCH_SIZE = 500
+
+/**
+ * Rows a moved-in data file may hold, as any import into a dataset from the
+ * lakehouse or a connector: bigger tables stay in the lakehouse.
+ */
+export const MOVE_DATA_FILE_ROWS = 3_000

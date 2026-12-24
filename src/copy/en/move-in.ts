@@ -114,6 +114,7 @@ export const moveIn = {
     field: 'Field',
     inFiles: 'Values in the files',
     rows: 'Rows',
+    fieldRows: '{field}, {count} rows',
     becomes: 'Becomes',
     targets: {
       type: 'Type',

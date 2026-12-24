@@ -1,4 +1,16 @@
+import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
+import {
+  ConfirmDialog,
+  ConfirmDialogAction,
+  ConfirmDialogCancel,
+  ConfirmDialogContent,
+  ConfirmDialogDescription,
+  ConfirmDialogFooter,
+  ConfirmDialogHeader,
+  ConfirmDialogTitle,
+  ConfirmDialogTrigger,
+} from '#/components/ui/confirm-dialog'
 import { DescriptionList } from '#/components/ui/layout'
 import { Progress } from '#/components/ui/progress'
 import { SectionHeading } from '#/components/ui/section-heading'
@@ -14,10 +26,11 @@ import {
   TableRow,
 } from '#/components/ui/table'
 import { t } from '#/copy'
+import { downloadTextFile } from '#/lib/download'
 import { formatDay } from '#/lib/format-date'
 import type { LabMove } from '#/lib/move-in/client'
 import { formatCount } from '#/lib/move-in/format'
-import { kindName, took } from '#/lib/move-in/report'
+import { kindName, reportText, took } from '#/lib/move-in/report'
 
 export function DoneStats({ move }: { move: LabMove }) {
   return (
@@ -160,5 +173,99 @@ export function ShownOnRecords({ move }: { move: LabMove }) {
         ]}
       />
     </div>
+  )
+}
+
+export function RunActions({
+  move,
+  onStop,
+  onResume,
+  onUndo,
+}: {
+  move: LabMove
+  onStop: () => void
+  onResume: () => void
+  onUndo: () => void
+}) {
+  return (
+    <>
+      {move.status === 'running' ? (
+        <Button onClick={() => onStop()}>{t('moveIn.run.stop')}</Button>
+      ) : null}
+      {move.status === 'stopped' ? (
+        <Button variant="primary" onClick={() => onResume()}>
+          {t('moveIn.run.resume')}
+        </Button>
+      ) : null}
+      {move.status === 'done' ? (
+        <>
+          <Button
+            onClick={() =>
+              downloadTextFile('move-in-report.txt', reportText(move))
+            }
+          >
+            {t('moveIn.done.report')}
+          </Button>
+          <ConfirmDialog>
+            <ConfirmDialogTrigger>
+              <Button>{t('moveIn.done.undo')}</Button>
+            </ConfirmDialogTrigger>
+            <ConfirmDialogContent>
+              <ConfirmDialogHeader>
+                <ConfirmDialogTitle>
+                  {t('moveIn.done.undoTitle')}
+                </ConfirmDialogTitle>
+                <ConfirmDialogDescription>
+                  {t('moveIn.done.undoBody')}
+                </ConfirmDialogDescription>
+              </ConfirmDialogHeader>
+              <ConfirmDialogFooter>
+                <ConfirmDialogCancel>{t('moveIn.back')}</ConfirmDialogCancel>
+                <ConfirmDialogAction
+                  variant="danger-fill"
+                  onClick={() => onUndo()}
+                >
+                  {t('moveIn.done.undoConfirm')}
+                </ConfirmDialogAction>
+              </ConfirmDialogFooter>
+            </ConfirmDialogContent>
+          </ConfirmDialog>
+        </>
+      ) : null}
+    </>
+  )
+}
+
+export function RunNotices({
+  move,
+  unreachable,
+}: {
+  move: LabMove
+  unreachable: boolean
+}) {
+  return (
+    <>
+      {move.status === 'running' ? (
+        <Notice tone="info">{t('moveIn.run.notice')}</Notice>
+      ) : null}
+      {move.status === 'undoing' ? (
+        <Notice tone="info">{t('moveIn.run.undoingNotice')}</Notice>
+      ) : null}
+      {move.status === 'stopped' ? (
+        <Notice tone="warn">{t('moveIn.run.stoppedNotice')}</Notice>
+      ) : null}
+      {unreachable ? (
+        <Notice tone="warn">{t('moveIn.run.unreachable')}</Notice>
+      ) : null}
+
+      {move.status === 'undone' ? (
+        <Notice tone="info">
+          {t('moveIn.done.undoneSummary', {
+            count: formatCount(move.undone),
+            kept: formatCount(move.kept),
+          })}
+        </Notice>
+      ) : null}
+    </>
   )
 }

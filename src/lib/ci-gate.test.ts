@@ -123,10 +123,18 @@ describe('ci gate', () => {
     }
   })
 
-  it.each(['failure', 'cancelled'])('fails when a job ended with %s, on a pull request too', (result) => {
-    const done = run({ event: 'pull_request', code: 'true', server: 'true', results: allWith({ database: result }) })
+  it.each([
+    ['pull_request', 'failure'],
+    ['pull_request', 'cancelled'],
+    ['merge_group', 'failure'],
+    ['merge_group', 'cancelled'],
+    ['push', 'failure'],
+  ])('fails a %s run when a job ended with %s', (event, result) => {
+    for (const job of ALL_JOBS) {
+      const done = run({ event, code: 'true', server: 'true', results: allWith({ [job]: result }) })
 
-    expect(done.ok).toBe(false)
+      expect(done.ok, job).toBe(false)
+    }
   })
 
   it('fails when Scope failed, because every other job is then skipped', () => {

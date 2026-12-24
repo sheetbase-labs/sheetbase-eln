@@ -275,7 +275,13 @@ export interface SheetbaseGridProps {
   cellMark?: (
     rowIndex: number,
     columnId: string,
-  ) => { state: 'saved' | 'saving' | 'failed'; retry?: () => void } | undefined
+  ) =>
+    | {
+        state: 'saved' | 'saving' | 'failed'
+        retry?: () => void
+        reason?: string
+      }
+    | undefined
 
   beforeCellsChange?: (
     changes: SheetbaseGridCellChange[],

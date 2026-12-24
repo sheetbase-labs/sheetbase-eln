@@ -134,10 +134,22 @@ test('Starts and runs saves as you change, edits a daily start in place and list
     .toBe('45 7 * * 1-5')
   await expect((await startRow())?.kind).toBe('cron')
 
+  // The saved starts are read back slowly, and the row is drawn again when
+  // they arrive. A number typed once right after a save must survive that, so
+  // type it, let the read-back land, and only then confirm.
+  const readBack = '**/api/db/pipeline_schedules?**'
+  await page.route(readBack, async (route) => {
+    if (route.request().method() === 'GET') {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+    await route.continue().catch(() => undefined)
+  })
   await page.getByLabel('How often').selectOption('interval')
   await page.getByLabel('Unit').selectOption('hours')
   await page.getByLabel('every', { exact: true }).fill('2')
+  await page.waitForTimeout(2500)
   await page.getByLabel('every', { exact: true }).press('Enter')
+  await page.unroute(readBack)
   await expect
     .poll(async () => (await startRow())?.spec.intervalMinutes)
     .toBe(120)

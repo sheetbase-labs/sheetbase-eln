@@ -7858,6 +7858,14 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'reviewed_records_that_moved',
+    rpc: 'reviewed_records_that_moved',
+    label: 'Find reviewed notebooks that changed after submission',
+    description:
+      'Needs workspace admin. Lists each notebook whose submission is waiting for a decision, or was approved, and whose live content (title and details, blocks, links, sheets, tables, formulas) no longer matches the version that was submitted. Returns `{ count, records }`: each record has `record_id`, `identifier`, `title`, `state` (`submitted` or `approved`), `revision_id` and `differences`, the parts that differ in plain words. A notebook waiting for review is now held still, and signing is refused when the live notebook has moved (error `SB095`), so a record listed here was changed before that rule or by a path it does not cover. Changes nothing: no record, signature or revision is touched.',
+    arguments: [],
+  },
+  {
     operation: 'create_workspace_model',
     rpc: 'create_workspace_model',
     label: 'Add a record type',

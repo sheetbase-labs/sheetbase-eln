@@ -4628,5 +4628,276 @@
     "files": {
       "python/m.py": "def f(x):\n    return {}\n"
     }
+  },
+  {
+    "name": "analysis-kinds: a box needs no x column",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "analysis-kinds": [
+          {
+            "id": "spread",
+            "title": "Spread",
+            "description": "Draws the spread of a column.",
+            "inputs": [
+              {
+                "name": "value",
+                "label": "Value",
+                "type": "number",
+                "required": true
+              },
+              {
+                "name": "dose",
+                "label": "Dose",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "result": {
+              "columns": [
+                {
+                  "name": "value",
+                  "type": "number"
+                },
+                {
+                  "name": "dose",
+                  "type": "number"
+                }
+              ],
+              "chart": {
+                "type": "box",
+                "y": "value"
+              }
+            },
+            "run": "analysis:spread"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/analysis.py": "def spread(data):\n    return data.to_dict('records')\n"
+    }
+  },
+  {
+    "name": "analysis-kinds: a histogram needs no x column",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "analysis-kinds": [
+          {
+            "id": "spread",
+            "title": "Spread",
+            "description": "Draws the spread of a column.",
+            "inputs": [
+              {
+                "name": "value",
+                "label": "Value",
+                "type": "number",
+                "required": true
+              },
+              {
+                "name": "dose",
+                "label": "Dose",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "result": {
+              "columns": [
+                {
+                  "name": "value",
+                  "type": "number"
+                },
+                {
+                  "name": "dose",
+                  "type": "number"
+                }
+              ],
+              "chart": {
+                "type": "histogram",
+                "y": "value"
+              }
+            },
+            "run": "analysis:spread"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/analysis.py": "def spread(data):\n    return data.to_dict('records')\n"
+    }
+  },
+  {
+    "name": "analysis-kinds: a heatmap bins an x and a y column",
+    "valid": true,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "analysis-kinds": [
+          {
+            "id": "spread",
+            "title": "Spread",
+            "description": "Draws the spread of a column.",
+            "inputs": [
+              {
+                "name": "value",
+                "label": "Value",
+                "type": "number",
+                "required": true
+              },
+              {
+                "name": "dose",
+                "label": "Dose",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "result": {
+              "columns": [
+                {
+                  "name": "value",
+                  "type": "number"
+                },
+                {
+                  "name": "dose",
+                  "type": "number"
+                }
+              ],
+              "chart": {
+                "type": "heatmap",
+                "x": "dose",
+                "y": "value"
+              }
+            },
+            "run": "analysis:spread"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/analysis.py": "def spread(data):\n    return data.to_dict('records')\n"
+    }
+  },
+  {
+    "name": "analysis-kinds: a heatmap without an x column",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "analysis-kinds": [
+          {
+            "id": "spread",
+            "title": "Spread",
+            "description": "Draws the spread of a column.",
+            "inputs": [
+              {
+                "name": "value",
+                "label": "Value",
+                "type": "number",
+                "required": true
+              },
+              {
+                "name": "dose",
+                "label": "Dose",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "result": {
+              "columns": [
+                {
+                  "name": "value",
+                  "type": "number"
+                },
+                {
+                  "name": "dose",
+                  "type": "number"
+                }
+              ],
+              "chart": {
+                "type": "heatmap",
+                "y": "value"
+              }
+            },
+            "run": "analysis:spread"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/analysis.py": "def spread(data):\n    return data.to_dict('records')\n"
+    }
+  },
+  {
+    "name": "analysis-kinds: a chart type that does not exist",
+    "valid": false,
+    "manifest": {
+      "id": "acme.demo",
+      "name": "Demo",
+      "version": "1.0.0",
+      "description": "A demo plugin.",
+      "permissions": [],
+      "provides": {
+        "analysis-kinds": [
+          {
+            "id": "spread",
+            "title": "Spread",
+            "description": "Draws the spread of a column.",
+            "inputs": [
+              {
+                "name": "value",
+                "label": "Value",
+                "type": "number",
+                "required": true
+              },
+              {
+                "name": "dose",
+                "label": "Dose",
+                "type": "number",
+                "required": true
+              }
+            ],
+            "result": {
+              "columns": [
+                {
+                  "name": "value",
+                  "type": "number"
+                },
+                {
+                  "name": "dose",
+                  "type": "number"
+                }
+              ],
+              "chart": {
+                "type": "pie",
+                "y": "value"
+              }
+            },
+            "run": "analysis:spread"
+          }
+        ]
+      }
+    },
+    "files": {
+      "python/analysis.py": "def spread(data):\n    return data.to_dict('records')\n"
+    }
   }
 ]

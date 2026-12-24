@@ -317,3 +317,264 @@ GRANT EXECUTE ON FUNCTION internal.apply_trusted_record_formulas(text, uuid, tex
 INSERT INTO internal.pipeline_actions (operation, definition) VALUES
   ('replace_record_model_version_definition', '{"operation":"replace_record_model_version_definition","rpc":"replace_record_model_version_definition","label":"Change a draft version of a record type","description":"Replaces what a draft version holds (its fields, sections and layout) with `p_definition`. A number or text field can be calculated: put `formula` in its `validation`, such as `{ \"formula\": \"=[cells]/[wells]\" }`, reading other fields by key in square brackets; the app works the value out, the field is read-only and a signed record keeps its value. Returns the version.","arguments":[{"name":"p_version_id","type":"uuid","required":true,"nullable":false},{"name":"p_expected_revision","type":"bigint","required":true,"nullable":false},{"name":"p_definition","type":"jsonb","required":true,"nullable":false},{"name":"p_reason","type":"text","required":true,"nullable":false}]}'::jsonb)
 ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
+
+-- A plugin analysis may draw a box, histogram or heatmap; box and histogram need no x column.
+CREATE OR REPLACE FUNCTION internal.validate_extension_runner_points(p_manifest jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_point text;
+  v_list jsonb;
+  v_entry jsonb;
+  v_item jsonb;
+  v_seen text[];
+  v_called text[] := '{}';
+  v_names text[];
+  v_columns text[];
+  v_numeric text[];
+  v_chart jsonb;
+  v_result jsonb;
+  c_host constant text :=
+    '^(?!\d+(\.\d+){3}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$';
+  c_ext constant text := '^\.[a-z0-9]{1,12}$';
+  c_type constant text := '^[a-z][a-z0-9_-]{0,40}$';
+  c_mime constant text :=
+    '^[a-z0-9][a-z0-9!#$&^_.+-]{0,60}/[a-z0-9][a-z0-9!#$&^_.+-]{0,100}$';
+BEGIN
+  IF (p_manifest ? 'description')
+     AND (jsonb_typeof(p_manifest->'description') IS DISTINCT FROM 'string'
+          OR length(btrim(p_manifest->>'description')) NOT BETWEEN 1 AND 600) THEN
+    RAISE EXCEPTION 'invalid extension description' USING ERRCODE = 'SB034';
+  END IF;
+  IF (p_manifest ? 'author')
+     AND (jsonb_typeof(p_manifest->'author') IS DISTINCT FROM 'string'
+          OR length(btrim(p_manifest->>'author')) NOT BETWEEN 1 AND 200) THEN
+    RAISE EXCEPTION 'invalid extension author' USING ERRCODE = 'SB034';
+  END IF;
+  FOREACH v_point IN ARRAY ARRAY[
+    'operations', 'analysis-kinds', 'pipeline-steps', 'calculators', 'checks',
+    'search-providers', 'connectors', 'importers', 'exporters', 'previews',
+    'sameness-keys', 'event-hooks', 'record-hooks', 'instrument-parsers', 'label-formats', 'barcode-formats', 'storage-rules', 'publishers', 'notification-channels'] LOOP
+    IF (p_manifest->'contributions' ? v_point) IS DISTINCT FROM true THEN
+      CONTINUE;
+    END IF;
+    v_list := p_manifest->'contributions'->v_point;
+    IF jsonb_typeof(v_list) <> 'array' OR jsonb_array_length(v_list) > 25 THEN
+      RAISE EXCEPTION 'invalid extension contributions' USING ERRCODE = 'SB034';
+    END IF;
+    v_seen := '{}';
+    FOR v_entry IN SELECT * FROM jsonb_array_elements(v_list) LOOP
+      IF jsonb_typeof(v_entry) <> 'object'
+         OR jsonb_typeof(v_entry->'id') IS DISTINCT FROM 'string'
+         OR (v_entry->>'id') !~ '^[a-z][a-z0-9-]{0,48}$'
+         OR jsonb_typeof(v_entry->'title') IS DISTINCT FROM 'string'
+         OR length(btrim(v_entry->>'title')) NOT BETWEEN 1 AND 120
+         OR ((v_entry ? 'description')
+             AND (jsonb_typeof(v_entry->'description') IS DISTINCT FROM 'string'
+                  OR length(btrim(v_entry->>'description')) NOT BETWEEN 1 AND 600))
+         OR (v_point NOT IN ('analysis-kinds', 'pipeline-steps')
+             AND (v_entry ? 'description') IS DISTINCT FROM true) THEN
+        RAISE EXCEPTION 'invalid extension contributions' USING ERRCODE = 'SB034';
+      END IF;
+      IF (v_entry->>'id') = ANY (v_seen) THEN
+        RAISE EXCEPTION 'duplicate extension contribution id' USING ERRCODE = 'SB034';
+      END IF;
+      v_seen := v_seen || (v_entry->>'id');
+      -- Operations, calculators and pipeline steps share one name.
+      IF v_point IN ('operations', 'calculators', 'pipeline-steps', 'publishers') THEN
+        IF (v_entry->>'id') = ANY (v_called) THEN
+          RAISE EXCEPTION 'duplicate extension contribution id' USING ERRCODE = 'SB034';
+        END IF;
+        v_called := v_called || (v_entry->>'id');
+      END IF;
+      IF NOT internal.extension_runner_ok(v_entry->'runner') THEN
+        RAISE EXCEPTION 'invalid extension runner' USING ERRCODE = 'SB034';
+      END IF;
+
+      IF v_point = 'operations' THEN
+        IF jsonb_typeof(v_entry->'access') IS DISTINCT FROM 'string'
+           OR (v_entry->>'access') NOT IN ('read', 'write')
+           OR NOT internal.extension_fields_ok(v_entry->'inputs')
+           OR NOT internal.extension_fields_ok(v_entry->'outputs') THEN
+          RAISE EXCEPTION 'invalid extension operation' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'analysis-kinds' THEN
+        IF jsonb_typeof(v_entry->'inputs') IS DISTINCT FROM 'array'
+           OR jsonb_array_length(v_entry->'inputs') NOT BETWEEN 1 AND 24
+           OR jsonb_typeof(v_entry->'result') IS DISTINCT FROM 'object'
+           OR jsonb_typeof(v_entry->'result'->'columns') IS DISTINCT FROM 'array'
+           OR jsonb_array_length(v_entry->'result'->'columns') NOT BETWEEN 1 AND 24 THEN
+          RAISE EXCEPTION 'invalid extension analysis kind' USING ERRCODE = 'SB034';
+        END IF;
+        v_names := '{}';
+        FOR v_item IN SELECT * FROM jsonb_array_elements(v_entry->'inputs') LOOP
+          IF jsonb_typeof(v_item) <> 'object'
+             OR jsonb_typeof(v_item->'name') IS DISTINCT FROM 'string'
+             OR (v_item->>'name') !~ '^[a-z][a-z0-9_]{0,47}$'
+             OR (v_item->>'name') = ANY (v_names)
+             OR jsonb_typeof(v_item->'label') IS DISTINCT FROM 'string'
+             OR length(btrim(v_item->>'label')) NOT BETWEEN 1 AND 80
+             OR jsonb_typeof(v_item->'type') IS DISTINCT FROM 'string'
+             OR (v_item->>'type') NOT IN ('number', 'category')
+             OR jsonb_typeof(v_item->'required') IS DISTINCT FROM 'boolean' THEN
+            RAISE EXCEPTION 'invalid extension analysis kind' USING ERRCODE = 'SB034';
+          END IF;
+          v_names := v_names || (v_item->>'name');
+        END LOOP;
+        v_result := v_entry->'result';
+        v_columns := '{}';
+        v_numeric := '{}';
+        FOR v_item IN SELECT * FROM jsonb_array_elements(v_result->'columns') LOOP
+          IF jsonb_typeof(v_item) <> 'object'
+             OR jsonb_typeof(v_item->'name') IS DISTINCT FROM 'string'
+             OR (v_item->>'name') !~ '^[a-z][a-z0-9_]{0,47}$'
+             OR (v_item->>'name') = ANY (v_columns)
+             OR jsonb_typeof(v_item->'type') IS DISTINCT FROM 'string'
+             OR (v_item->>'type') NOT IN ('number', 'text') THEN
+            RAISE EXCEPTION 'invalid extension analysis kind' USING ERRCODE = 'SB034';
+          END IF;
+          v_columns := v_columns || (v_item->>'name');
+          IF (v_item->>'type') = 'number' THEN
+            v_numeric := v_numeric || (v_item->>'name');
+          END IF;
+        END LOOP;
+        IF v_result ? 'chart' THEN
+          v_chart := v_result->'chart';
+          IF jsonb_typeof(v_chart) <> 'object'
+             OR jsonb_typeof(v_chart->'type') IS DISTINCT FROM 'string'
+             OR (v_chart->>'type') NOT IN ('line', 'scatter', 'bar', 'box', 'histogram', 'heatmap')
+             OR ((((v_chart->>'type') NOT IN ('box', 'histogram')) OR (v_chart ? 'x'))
+                 AND (jsonb_typeof(v_chart->'x') IS DISTINCT FROM 'string'
+                      OR NOT ((v_chart->>'x') = ANY (v_columns))))
+             OR jsonb_typeof(v_chart->'y') IS DISTINCT FROM 'string'
+             OR NOT ((v_chart->>'y') = ANY (v_numeric))
+             OR ((v_chart ? 'group')
+                 AND (jsonb_typeof(v_chart->'group') IS DISTINCT FROM 'string'
+                      OR NOT ((v_chart->>'group') = ANY (v_columns)))) THEN
+            RAISE EXCEPTION 'invalid extension analysis kind' USING ERRCODE = 'SB034';
+          END IF;
+        END IF;
+      ELSIF v_point = 'pipeline-steps' THEN
+        IF NOT internal.extension_labelled_ok(v_entry->'tables', 'table', 6, 1)
+           OR NOT internal.extension_fields_ok(v_entry->'parameters')
+           OR jsonb_typeof(v_entry->'result') IS DISTINCT FROM 'object'
+           OR NOT internal.extension_columns_ok(v_entry->'result'->'columns') THEN
+          RAISE EXCEPTION 'invalid extension pipeline step' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'calculators' THEN
+        IF NOT internal.extension_fields_ok(v_entry->'inputs')
+           OR NOT internal.extension_fields_ok(v_entry->'outputs')
+           OR jsonb_array_length(v_entry->'inputs') < 1
+           OR jsonb_array_length(v_entry->'outputs') < 1 THEN
+          RAISE EXCEPTION 'invalid extension calculator' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'checks' THEN
+        IF NOT internal.extension_labelled_ok(v_entry->'inputs', 'check', 24, 1) THEN
+          RAISE EXCEPTION 'invalid extension check' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'search-providers' THEN
+        IF NOT internal.extension_strings_ok(v_entry->'types', c_type) THEN
+          RAISE EXCEPTION 'invalid extension search provider' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'connectors' THEN
+        IF NOT internal.extension_strings_ok(v_entry->'hosts', c_host)
+           OR NOT internal.extension_labelled_ok(v_entry->'settings', 'setting', 8, 0)
+           OR NOT internal.extension_fields_ok(v_entry->'parameters')
+           OR NOT internal.extension_runner_ok(v_entry->'parse') THEN
+          RAISE EXCEPTION 'invalid extension connector' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'publishers' THEN
+        IF NOT internal.extension_strings_ok(v_entry->'hosts', c_host)
+           OR NOT internal.extension_labelled_ok(v_entry->'settings', 'setting', 8, 0)
+           OR NOT internal.extension_fields_ok(v_entry->'parameters')
+           OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_entry->'parameters') p
+                       WHERE (p->>'name') IN ('rows', 'name'))
+           OR NOT internal.extension_runner_ok(v_entry->'parse') THEN
+          RAISE EXCEPTION 'invalid extension publisher' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'notification-channels' THEN
+        IF NOT internal.extension_strings_ok(v_entry->'hosts', c_host)
+           OR NOT internal.extension_labelled_ok(v_entry->'settings', 'setting', 8, 0)
+           OR jsonb_typeof(v_entry->'destination') IS DISTINCT FROM 'object'
+           OR jsonb_typeof(v_entry->'destination'->'label') IS DISTINCT FROM 'string'
+           OR length(btrim(v_entry->'destination'->>'label')) NOT BETWEEN 1 AND 80
+           OR ((v_entry->'destination' ? 'hint')
+               AND (jsonb_typeof(v_entry->'destination'->'hint') IS DISTINCT FROM 'string'
+                    OR length(btrim(v_entry->'destination'->>'hint')) NOT BETWEEN 1 AND 120))
+           OR ((v_entry ? 'parse') AND NOT internal.extension_runner_ok(v_entry->'parse')) THEN
+          RAISE EXCEPTION 'invalid extension notification channel' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'importers' THEN
+        IF NOT internal.extension_strings_ok(v_entry->'extensions', c_ext)
+           OR COALESCE((v_entry->>'encoding') = ANY (ARRAY['text', 'base64']), false) = false THEN
+          RAISE EXCEPTION 'invalid extension importer' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'exporters' THEN
+        IF jsonb_typeof(v_entry->'extension') IS DISTINCT FROM 'string'
+           OR (v_entry->>'extension') !~ c_ext
+           OR jsonb_typeof(v_entry->'mime') IS DISTINCT FROM 'string'
+           OR (v_entry->>'mime') !~ c_mime
+           OR COALESCE((v_entry->>'encoding') = ANY (ARRAY['text', 'base64']), false) = false
+           OR NOT internal.extension_fields_ok(v_entry->'parameters') THEN
+          RAISE EXCEPTION 'invalid extension exporter' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'previews' THEN
+        IF NOT internal.extension_strings_ok(v_entry->'extensions', c_ext)
+           OR COALESCE((v_entry->>'encoding') = ANY (ARRAY['text', 'base64']), false) = false THEN
+          RAISE EXCEPTION 'invalid extension preview' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'sameness-keys' THEN
+        IF NOT internal.extension_fields_ok(v_entry->'fields')
+           OR jsonb_array_length(v_entry->'fields') < 1 THEN
+          RAISE EXCEPTION 'invalid extension same-thing rule' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'event-hooks' THEN
+        IF NOT internal.extension_events_ok(v_entry->'events') THEN
+          RAISE EXCEPTION 'invalid extension event reaction' USING ERRCODE = 'SB034';
+        END IF;
+
+      ELSIF v_point = 'record-hooks' THEN
+        IF NOT internal.extension_unique_strings_ok(v_entry->'when', '^(created|edited|uploaded|status-changed)$')
+           OR jsonb_typeof(v_entry->'timing') IS DISTINCT FROM 'string'
+           OR (v_entry->>'timing') NOT IN ('before', 'after')
+           OR ((v_entry ? 'kinds') AND NOT internal.extension_unique_strings_ok(v_entry->'kinds', c_type))
+           OR ((v_entry ? 'statuses')
+               AND (NOT internal.extension_unique_strings_ok(v_entry->'statuses', '^[a-z][a-z0-9_]{0,40}$')
+                    OR NOT (v_entry->'when') ? 'status-changed'))
+           OR ((v_entry ? 'file')
+               AND (jsonb_typeof(v_entry->'file') IS DISTINCT FROM 'string'
+                    OR (v_entry->>'file') NOT IN ('text', 'base64')
+                    OR NOT (v_entry->'when') ? 'uploaded')) THEN
+          RAISE EXCEPTION 'invalid extension record hook' USING ERRCODE = 'SB034';
+        END IF;
+
+      ELSIF v_point = 'instrument-parsers' THEN
+        IF NOT internal.extension_strings_ok(v_entry->'extensions', c_ext)
+           OR COALESCE((v_entry->>'encoding') = ANY (ARRAY['text', 'base64']), false) = false
+           OR ((v_entry ? 'instrument')
+               AND (jsonb_typeof(v_entry->'instrument') IS DISTINCT FROM 'string'
+                    OR length(btrim(v_entry->>'instrument')) NOT BETWEEN 1 AND 120))
+           OR ((v_entry ? 'contains')
+               AND (NOT internal.extension_unique_strings_ok(v_entry->'contains', '^.{1,80}$')
+                    OR CASE WHEN jsonb_typeof(v_entry->'contains') = 'array'
+                            THEN jsonb_array_length(v_entry->'contains') > 5
+                            ELSE true END)) THEN
+          RAISE EXCEPTION 'invalid extension instrument parser' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'label-formats' THEN
+        IF NOT internal.extension_strings_ok(v_entry->'kinds', c_type) THEN
+          RAISE EXCEPTION 'invalid extension label format' USING ERRCODE = 'SB034';
+        END IF;
+      ELSIF v_point = 'barcode-formats' THEN
+        IF COALESCE((v_entry->>'shape') = ANY (ARRAY['1d', '2d']), false) = false
+           OR ((v_entry ? 'parse') AND NOT internal.extension_runner_ok(v_entry->'parse')) THEN
+          RAISE EXCEPTION 'invalid extension barcode format' USING ERRCODE = 'SB034';
+        END IF;
+      END IF;
+    END LOOP;
+  END LOOP;
+END $function$
+;

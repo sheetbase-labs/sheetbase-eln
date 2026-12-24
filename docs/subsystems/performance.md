@@ -495,6 +495,29 @@ measure before scaling.
 - Connector ingestion hashes the full payload into memory for content SHA —
   documented bounded buffering (bounded by the import caps).
 
+## Bulk commits and the change event log
+
+Every change event takes the workspace's sequence row lock, and the lock is held
+until the transaction ends. A bulk Dataset commit (`commit_dataset_import`,
+`commit_dataset_row_batch_atomic`, `commit_dataset_row_batch`) therefore queues
+its events in a per-transaction temporary table
+(`internal.begin_deferred_change_events`) and writes them together as its last
+step (`internal.end_deferred_change_events`). Nothing about the events changes:
+same rows, payloads and order, sequence numbers handed out under the same lock
+so cursor readers still see commit order, the hash chain computed on insert, all
+inside the same transaction (a failure rolls everything back). Anything still
+queued at commit is written by a deferred trigger, so no event can be lost.
+
+Measured locally (one other write sent every 50 ms while a commit runs, longest
+wait in the table): 1,500 rows 0.5 s, 5,000 rows 3.0 s, 10,000 rows 7.9 s.
+Before the change a 3,000-row commit made another write wait 6.2 s.
+`tests/db/bulk-change-events.test.ts` keeps this as a test (`BULK_EVENT_ROWS`,
+`BULK_EVENT_MAX_WAIT_MS`).
+
+Other writes that emit one event per row through triggers (for example a single
+statement inserting thousands of rows through the API) still hold the lock for
+their whole statement: 2,000 folder inserts in one statement took 3.7 s.
+
 ## Known limits
 
 | Limit                      | Value                                                   | Notes                                                                                                                               |

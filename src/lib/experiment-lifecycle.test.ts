@@ -105,6 +105,20 @@ describe('status transitions', () => {
     )
   })
 
+  it('does nothing when the experiment has already been started', async () => {
+    const c = client()
+    c.list.mockResolvedValue([{ metadata_version: 8, status: 'in_progress' }])
+    await startExperimentRecord(c, { recordId: 'r1' })
+    expect(c.rpc).not.toHaveBeenCalled()
+  })
+
+  it('starts a draft', async () => {
+    const c = client()
+    c.list.mockResolvedValue([{ metadata_version: 8, status: 'draft' }])
+    await startExperimentRecord(c, { recordId: 'r1' })
+    expect(c.rpc).toHaveBeenCalledTimes(1)
+  })
+
   it('puts on hold with the reason it was given', async () => {
     const c = client()
     await setExperimentStatus(c, {

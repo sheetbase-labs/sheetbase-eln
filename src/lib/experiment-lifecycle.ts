@@ -35,12 +35,22 @@ export async function startExperimentRecord(
     reason?: string
   },
 ): Promise<void> {
+  const rows = await client.list<{ metadata_version: number; status?: string }>(
+    'records',
+    `?id=eq.${encodeURIComponent(input.recordId)}&select=metadata_version,status&limit=1`,
+  )
+
+  const current = rows.at(0)
+
+  if (!current) throw new Error('This experiment is not available.')
+
+  // Start, then Submit, on a page that has not caught up yet asks to start an
+  // experiment that is already running. It is started; there is nothing to do.
+  if (current.status !== undefined && current.status !== 'draft') return
+
   await client.rpc('start_experiment', {
     p_record_id: input.recordId,
-    p_expected_metadata_version: await currentMetadataVersion(
-      client,
-      input.recordId,
-    ),
+    p_expected_metadata_version: Number(current.metadata_version),
     p_protocol_version_id: input.protocolVersionId || null,
     p_reason: input.reason?.trim() || 'Started from the experiment page',
   })

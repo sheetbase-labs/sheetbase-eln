@@ -1,3 +1,4 @@
+import { useIndependentReviewRequired } from '#/lib/independent-review'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { customFinish } from '#/lib/record-workflows'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
@@ -113,6 +114,11 @@ function ExperimentLayout() {
 
   const userId = context.user.id
 
+  const independentReview = useIndependentReviewRequired(
+    e?.workspace_id,
+    e?.project_id,
+  )
+
   const assigned =
     e?.reviewer_user_id === userId ||
     Boolean(
@@ -125,7 +131,10 @@ function ExperimentLayout() {
     archived: Boolean(e?.archived_at),
     canWrite,
     regulated,
-    isReviewer: assigned && e?.created_by_user_id !== userId,
+    isReviewer:
+      assigned &&
+      (e?.created_by_user_id !== userId ||
+        (independentReview.loaded && !independentReview.required)),
     custom: customFinish(workflow.data),
   })
 

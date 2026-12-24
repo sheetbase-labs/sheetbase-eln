@@ -14,13 +14,16 @@ import type { RequestDecision, RequestRow } from '#/lib/requests'
 const stageOf = (status: string) =>
   status === 'requested' ? 0 : status === 'accepted' ? 1 : 2
 
+const LISTS = requestKeys.list([])
+
 export const requestEntity = defineInstantEntity<RequestRow>({
   name: 'request',
   getKey: (row) => row.id,
   version: (row) => stageOf(row.status),
   live: {
     entityTypes: ['request'],
-    keys: () => [requestKeys.all],
+    // Only the lists: the forms and who handles them don't change with a request.
+    keys: () => [LISTS],
   },
 })
 
@@ -63,8 +66,8 @@ export function useDecideRequest(handlers: {
     row: (row) => row,
     describeError: (error) =>
       messageOf(error, t('requests.decide.couldNotSave')),
-    invalidates: () => [requestKeys.all, ['work-items']],
-    refetch: () => queryClient.invalidateQueries({ queryKey: requestKeys.all }),
+    invalidates: () => [LISTS, ['work-items']],
+    refetch: () => queryClient.invalidateQueries({ queryKey: LISTS }),
     onSaved: (_row, input) => handlers.onSaved?.(input),
     onFailed: (error, input) => handlers.onFailed?.(error, input),
   })

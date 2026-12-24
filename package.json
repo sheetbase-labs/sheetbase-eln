@@ -40,6 +40,7 @@
     "perf:sheet-notebook": "tsx perf/sheet-notebook.ts",
     "perf:pressure": "tsx perf/pressure.ts",
     "perf:all": "tsx perf/run.ts",
+    "journeys:local": "bash scripts/journeys-local.sh",
     "test:db": "vitest run --config vitest.db.config.ts",
     "test:api": "vitest run --config vitest.api.config.ts",
     "test:browser": "playwright test --project=browser --workers=2",

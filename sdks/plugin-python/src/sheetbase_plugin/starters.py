@@ -505,7 +505,7 @@ def remind(input):
     It can also keep data in the plugin's own store (answer ``store``) and ask
     Sheetbase to make a change as the person who set it off (answer ``acts``).
     A change goes through the workspace's agent permissions: it may run now,
-    wait in that person's Inbox, or be refused. For example:
+    wait for that person's approval, or be refused. For example:
 
         return {"acts": [store.act("log-release", "create_record_link", p_from=..., p_to=...)]}
 

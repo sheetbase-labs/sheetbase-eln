@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
@@ -92,16 +93,9 @@ function RequestsGrid({
       {
         id: 'by',
         header: t('agentRequests.by'),
-        accessorFn: (row) =>
-          row.requested_by_user_id
-            ? nameOf(row.requested_by_user_id)
-            : t('agentRequests.withCredential'),
+        accessorFn: (row) => askedBy(row, nameOf),
         cell: ({ row }) => (
-          <span className="text-fg-muted">
-            {row.original.requested_by_user_id
-              ? nameOf(row.original.requested_by_user_id)
-              : t('agentRequests.withCredential')}
-          </span>
+          <span className="text-fg-muted">{askedBy(row.original, nameOf)}</span>
         ),
       },
       {
@@ -174,6 +168,25 @@ function RequestsGrid({
       selectable={false}
     />
   )
+}
+
+const pluginName = z.string().min(1)
+
+// A plugin's reaction asks as the person whose change set it off; say so, so
+// nobody takes a plugin's request for a colleague's own.
+function askedBy(
+  row: AgentActionRequestRow,
+  nameOf: (userId: string | null) => string,
+): string {
+  const person = row.requested_by_user_id
+    ? nameOf(row.requested_by_user_id)
+    : t('agentRequests.withCredential')
+
+  const plugin = pluginName.safeParse(row.provenance.plugin)
+
+  return plugin.success
+    ? t('agentRequests.byPlugin', { plugin: plugin.data, name: person })
+    : person
 }
 
 export function ActionRequestsBoard({

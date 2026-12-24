@@ -209,7 +209,7 @@ describe('a reaction that acts', () => {
       )
     }
 
-    // A request a person approved from their Inbox is run from there, not here.
+    // A request a person approved under Agents is run from there, not here.
     const approved = setup(['projects:write'], {
       level: 'ask',
       existing: { status: 'approved', level: 'ask' },

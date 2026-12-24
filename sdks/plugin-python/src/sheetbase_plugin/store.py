@@ -66,7 +66,7 @@ def act(key: str, action: str, **arguments: Any) -> dict[str, Any]:
 
     ``key`` names this act so a retry never makes the change twice. The action
     runs as the person whose change set the reaction off, under the workspace's
-    agent permissions: it may run now, wait in that person's Inbox for them to
+    agent permissions: it may run now, wait for that person to
     approve it, or be refused. The plugin needs the permission the action needs.
     """
     return {"key": key, "action": action, "arguments": arguments}

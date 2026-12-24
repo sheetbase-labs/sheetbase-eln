@@ -8,8 +8,8 @@ def on_release(input):
 
     It reads its own store (host_call), then answers with what it wants done:
     `acts` asks Sheetbase to add a planner task as the person who released the
-    sample, under the workspace's agent permissions (it may run now, wait in
-    that person's Inbox, or be refused), and `store` keeps the new count.
+    sample, under the workspace's agent permissions (it may run now, wait for
+    approval, or be refused), and `store` keeps the new count.
     Each act has a key, so a retry never adds the task twice.
     """
     # Keep the ids of the samples released so far, not a bare counter: the same

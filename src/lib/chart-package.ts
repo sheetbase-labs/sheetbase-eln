@@ -363,10 +363,13 @@ function buildHeatmapDataset(materialised: MaterialisedChart): PackageDataset {
     }
   }
 
+  const ordered =
+    rows.length > 0 && heatmap ? [...axisOrder(heatmap), ...rows] : rows
+
   return {
     name: materialised.yLabel,
     source: 'eln-materialised-chart',
-    rows,
+    rows: ordered,
     columns: [
       columnMeta(
         PACKAGE_X_COLUMN,
@@ -385,6 +388,25 @@ function buildHeatmapDataset(materialised: MaterialisedChart): PackageDataset {
       ),
     ],
   }
+}
+
+/**
+ * The package lays a heatmap's axes out in the order the labels first appear in
+ * the rows, so cells alone would order a bin by whichever row came first (a
+ * 1, 8.8, 4.9, 12.7 axis). These rows name every label once, in label order,
+ * and carry no value, so the package counts them as labels and draws no cell.
+ */
+function axisOrder(
+  heatmap: NonNullable<MaterialisedChart['heatmap']>,
+): Record<string, z.core.util.JSONType>[] {
+  const yLabels = heatmap.yLabels ?? ['']
+  const length = Math.max(heatmap.xLabels.length, yLabels.length)
+
+  return Array.from({ length }, (_, index) => ({
+    [PACKAGE_X_COLUMN]:
+      heatmap.xLabels[Math.min(index, heatmap.xLabels.length - 1)] ?? '',
+    [PACKAGE_Y_COLUMN]: yLabels[Math.min(index, yLabels.length - 1)] ?? '',
+  }))
 }
 
 export function toPackageReferenceLines(

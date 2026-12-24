@@ -250,7 +250,15 @@ describe('buildPackageDataset', () => {
     const dataset = buildPackageDataset(makeSpec('heatmap'), chart)
     expect(dataset.columns.map((c) => c.key)).toEqual(['__x', '__y', '__value'])
 
-    expect(dataset.rows).toEqual([{ __x: '20C', __y: '0–36', __value: 2 }])
+    expect(dataset.rows.filter((row) => '__value' in row)).toEqual([
+      { __x: '20C', __y: '0–36', __value: 2 },
+    ])
+
+    // Then every label once, in label order, with no value to draw.
+    expect(dataset.rows.slice(0, 2)).toEqual([
+      { __x: '20C', __y: '0–36' },
+      { __x: '4C', __y: '0–36' },
+    ])
   })
 })
 
@@ -415,6 +423,62 @@ describe('package figure per chart type', () => {
     expect(figure?.heat?.map((c) => c.value)).toEqual([2, 4])
     expect(figure?.scaleLegend?.min).toBe(2)
     expect(figure?.scaleLegend?.max).toBe(4)
+  })
+
+  it('heatmap: numeric bins stay in value order on both axes, with each cell under its own label', () => {
+    // The first cell met is in the last column and the second row, which is the
+    // order that used to decide the axes.
+    const chart: MaterialisedChart = {
+      ...materialised([]),
+      series: [],
+      heatmap: {
+        xLabels: ['1', '4.9', '8.8', '12.7'],
+        yLabels: ['2', '5.38', '8.75'],
+        cells: [
+          { x: 0, y: 2, value: 1, count: 1 },
+          { x: 3, y: 1, value: 3, count: 3 },
+          { x: 2, y: 0, value: 2, count: 2 },
+        ],
+        min: 1,
+        max: 3,
+        aggregate: 'count',
+      },
+    }
+
+    const figure = buildPackageFigure(makeSpec('heatmap'), chart)
+    const xBands = figure?.x.bands ?? []
+    const yBands = figure?.y.bands ?? []
+
+    expect(xBands.map((band) => band.value)).toEqual([
+      '1',
+      '4.9',
+      '8.8',
+      '12.7',
+    ])
+    expect(yBands.map((band) => band.value)).toEqual(['2', '5.38', '8.75'])
+    expect(xBands.map((band) => band.px)).toEqual(
+      xBands.map((band) => band.px).toSorted((a, b) => a - b),
+    )
+    expect(figure?.heat).toHaveLength(3)
+
+    // Each drawn cell sits in the band of its own x and y label.
+    for (const cell of figure?.heat ?? []) {
+      const column = xBands.find((band) => band.value === cell.x)
+      const row = yBands.find((band) => band.value === cell.y)
+
+      expect(column).toBeDefined()
+      expect(row).toBeDefined()
+      expect(cell.rect.x).toBeGreaterThanOrEqual(column?.start ?? Infinity)
+      expect(cell.rect.x + cell.rect.width).toBeLessThanOrEqual(
+        (column?.start ?? 0) + (column?.width ?? 0) + 0.001,
+      )
+    }
+
+    expect(
+      Object.fromEntries(
+        (figure?.heat ?? []).map((cell) => [`${cell.x}|${cell.y}`, cell.value]),
+      ),
+    ).toEqual({ '1|8.75': 1, '12.7|5.38': 3, '8.8|2': 2 })
   })
 
   it('histogram: bins the values with the requested count and a count axis', () => {

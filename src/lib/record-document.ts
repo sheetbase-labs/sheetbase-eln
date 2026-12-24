@@ -177,7 +177,6 @@ export function buildRecordDocument(input: {
       '@vocab': `${publicUrl.replace(/\/+$/, '')}/vocab#`,
       schema: 'https://schema.org/',
       dcterms: 'http://purl.org/dc/terms/',
-      address: '@id',
       identifier: 'schema:identifier',
       title: 'schema:name',
       createdAt: 'dcterms:created',

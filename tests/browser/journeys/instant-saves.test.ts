@@ -1,7 +1,15 @@
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
-import { open, pickRecord, signIn, uniqueName, withAdminDb } from './helpers'
+import {
+  createExperiment,
+  createProject,
+  open,
+  pickRecord,
+  signIn,
+  uniqueName,
+  withAdminDb,
+} from './helpers'
 
 // Saves on the shared instant path (src/lib/instant): the screen changes the
 // moment someone acts, the save runs behind it, and a refusal is taken back
@@ -396,4 +404,65 @@ test('INSTANT-R03 retiring a registry entry shows at once, and Undo brings it ba
   await open(page, `/records/${id}`)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(banner).toBeHidden()
+})
+
+test('INSTANT-R04 renaming an experiment moves the pane title at once, and a refusal puts it back', async ({
+  page,
+}) => {
+  const project = await createProject(page, uniqueName('Rename project'))
+  const before = uniqueName('Rename me')
+  const id = await createExperiment(page, project, before)
+  const after = uniqueName('Renamed')
+
+  const paneTitle = (title: string) =>
+    page.locator(`[data-pane-title="${title}"]`)
+
+  const rename = async (title: string) => {
+    const field = page.getByRole('textbox', { name: 'Notebook title' })
+    await field.fill(title)
+    await field.press('Enter')
+  }
+
+  await open(page, `/experiments/${id}`)
+  await expect(paneTitle(before)).toHaveCount(1)
+
+  // The rename takes 2 s on the server here; the pane title follows at once.
+  let refuse = false
+  await page.route(/\/api\/db\/records\?id=eq\./, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback()
+
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+
+    if (refuse)
+      return route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: { category: 'permission_denied', message: 'denied' },
+        }),
+      })
+
+    return route.fulfill({ response: await route.fetch() })
+  })
+
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PATCH' &&
+      /\/api\/db\/records/.test(response.url()),
+  )
+
+  await rename(after)
+  await expect(paneTitle(after)).toHaveCount(1, { timeout: 1000 })
+  expect((await saved).ok()).toBe(true)
+  await expect(paneTitle(after)).toHaveCount(1)
+
+  // Refused: the new name shows, then the old one comes back with the reason.
+  refuse = true
+  await rename('Not this name')
+  await expect(paneTitle('Not this name')).toHaveCount(1, { timeout: 1000 })
+  await expect(page.getByText('Couldn’t rename the record')).toBeVisible()
+  await expect(paneTitle(after)).toHaveCount(1)
+  await expect(
+    page.getByRole('textbox', { name: 'Notebook title' }),
+  ).toHaveValue(after)
 })

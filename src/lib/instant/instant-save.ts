@@ -62,11 +62,13 @@ export interface InstantSave<TInput> {
 
 // Saves to one row queue behind each other across every hook that saves it.
 // Each entry settles with the row its save left on the server.
-type Queue = Map<string, Promise<object | undefined>>
+export type Queue = Map<string, Promise<object | undefined>>
 
 const queues = new WeakMap<QueryClient, Queue>()
 
-function queueFor(queryClient: QueryClient) {
+// Shared with instant-bulk.ts, so a bulk change waits behind a single save of
+// the same row, and the other way round.
+export function queueFor(queryClient: QueryClient) {
   let found = queues.get(queryClient)
 
   if (!found) {

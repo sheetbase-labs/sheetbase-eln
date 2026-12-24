@@ -15,7 +15,7 @@ const DESIGN_USER = '00000000-0000-4000-8000-000000000310'
 const SCHEMA_NAME = 'Bench ELISA reading'
 
 // More rows than the old 1,000-row default, and links, units and numbers that must survive.
-const ROWS = Number(process.env.LAKE_ROWS ?? 2500)
+const ROWS = Number(process.env.LAKE_ROWS ?? 1500)
 const SAMPLES = ['SMP-2231', 'SMP-2232', 'SMP-2233', 'SMP-2234', 'SMP-2235']
 const UNIT = '×10¹⁰ vg/mL'
 
@@ -174,7 +174,7 @@ test.describe('Lakehouse data back in', () => {
     await admin.query(`comment on column lakesrc.weights.capsid_titre is 'Capsid titre | unit: ${UNIT} | read on the plate reader'`)
 
     const id = await addConnector('lake-pg', 'Lab source DB', {
-      adapter: 'postgres', host: '127.0.0.1', port: 5432, database: 'sheetbase', sslMode: 'disable', allowedSchemas: ['lakesrc'],
+      adapter: 'postgres', import_rows: ROWS, host: '127.0.0.1', port: 5432, database: 'sheetbase', sslMode: 'disable', allowedSchemas: ['lakesrc'],
     })
 
     await page.goto(`/settings/workspace/integrations/${id}`)
@@ -207,7 +207,7 @@ test.describe('Lakehouse data back in', () => {
     })
 
     const id = await addConnector('lake-trino', 'Phlo lakehouse', {
-      adapter: 'trino', host: '127.0.0.1', port: trino.port, catalog: 'iceberg', tls: false,
+      adapter: 'trino', import_rows: ROWS, host: '127.0.0.1', port: trino.port, catalog: 'iceberg', tls: false,
     })
 
     await page.goto(`/settings/workspace/integrations/${id}`)

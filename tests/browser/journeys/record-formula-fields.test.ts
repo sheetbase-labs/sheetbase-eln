@@ -293,3 +293,127 @@ test('FORM-02 a field is made calculated on the Edit fields screen', async ({
     )
     .toBe('=[cells]/[wells]')
 })
+
+test('FORM-02 b keys follow names until published, formulas follow keys, calculated numbers keep decimals', async ({
+  page,
+}) => {
+  const user = await createUser('Formula Hal')
+  const workspaceId = await createWorkspace(user, 'Hal Labs', { setUp: true })
+
+  await asOwner(user.id, workspaceId, (db) =>
+    db.query(`select * from api.create_workspace_model($1,$2,$3,$4,$5)`, [
+      workspaceId,
+      'culture',
+      'Culture',
+      'CU',
+      null,
+    ]),
+  )
+  await withAdminDb(async (db) => {
+    await db.query(
+      `insert into api.record_model_versions(workspace_id, model_id, version, revision, lifecycle, definition, published_at)
+       select m.workspace_id, m.id, 1, 1, 'published', $3::jsonb, now()
+         from api.record_models m where m.workspace_id = $1 and m.key = $2`,
+      [workspaceId, 'culture', JSON.stringify({ fields: [field('wells', 1)] })],
+    )
+    await db.query(
+      `update api.record_models set lifecycle = 'published' where workspace_id = $1 and key = 'culture'`,
+      [workspaceId],
+    )
+  })
+
+  const draftFields = () =>
+    withAdminDb(async (db) => {
+      const { rows } = await db.query(
+        `select definition from api.record_model_versions
+          where lifecycle = 'draft' and workspace_id = $1`,
+        [workspaceId],
+      )
+
+      return (rows[0]?.definition?.fields ?? []) as Array<{
+        field_name: string
+        label: string
+        logical_type: string
+        decimal_places?: number
+        validation: { formula?: string }
+      }>
+    })
+
+  const visible = (locator: ReturnType<typeof page.locator>) =>
+    locator.locator('visible=true').first()
+
+  async function openEditor() {
+    if (!(await visible(page.getByLabel('Type', { exact: true })).isVisible()))
+      await page.getByRole('button', { name: 'Field editor' }).click()
+  }
+
+  await signInAs(page, user)
+  await page.goto('/models/culture/edit')
+  await waitForHydration(page)
+  await page.getByLabel('Reason for draft').fill('Add cell density')
+  await page.getByRole('button', { name: 'Start draft v2' }).click()
+
+  // A new field's key follows its name.
+  await page.getByRole('button', { name: 'Add field' }).click()
+  await openEditor()
+  await visible(page.getByLabel(/^Name/)).fill('Total cells')
+  await visible(page.getByLabel('Type', { exact: true })).selectOption({
+    label: 'Number',
+  })
+  await expect
+    .poll(async () => (await draftFields()).map((f) => f.field_name), {
+      timeout: 30_000,
+    })
+    .toContain('total_cells')
+  await page.keyboard.press('Escape')
+
+  // A calculated number gets decimals instead of rounding to whole numbers.
+  await page.getByRole('button', { name: 'Add field' }).click()
+  await openEditor()
+  await visible(page.getByLabel(/^Name/)).fill('Density')
+  await visible(page.getByLabel('Type', { exact: true })).selectOption({
+    label: 'Number',
+  })
+  await visible(page.getByLabel('Calculated from a formula')).check()
+  await visible(page.getByLabel('Formula', { exact: true })).fill(
+    '=[total_cells]/[wells]',
+  )
+  await expect
+    .poll(
+      async () =>
+        (await draftFields()).find((f) => f.field_name === 'density')
+          ?.decimal_places,
+      { timeout: 30_000 },
+    )
+    .toBe(2)
+  expect(
+    (await draftFields()).find((f) => f.field_name === 'density')?.logical_type,
+  ).toBe('decimal')
+  await page.keyboard.press('Escape')
+
+  // Renaming a field points the formulas that read it at the new key.
+  await page.getByRole('cell', { name: 'Total cells', exact: true }).click()
+  await openEditor()
+  await visible(page.getByLabel(/^Name/)).fill('Cell total')
+  await expect
+    .poll(
+      async () =>
+        (await draftFields()).find((f) => f.field_name === 'density')
+          ?.validation.formula,
+      { timeout: 30_000 },
+    )
+    .toBe('=[cell_total]/[wells]')
+
+  // A published field keeps its key when it is renamed.
+  await page.keyboard.press('Escape')
+  await page.getByRole('cell', { name: 'wells', exact: true }).first().click()
+  await openEditor()
+  await visible(page.getByLabel(/^Name/)).fill('Wells used')
+  await expect
+    .poll(
+      async () =>
+        (await draftFields()).find((f) => f.label === 'Wells used')?.field_name,
+      { timeout: 30_000 },
+    )
+    .toBe('wells')
+})

@@ -21,6 +21,25 @@ import { toScheduleBooking } from './schedule-data'
 import type { BookableSample, ScheduleBooking } from './schedule-data'
 import { ChoiceCheckbox } from '#/components/ui/choice'
 
+/** What the dialog asks for, once it has checked the form. */
+export interface BookingEditChange {
+  title: string
+  date: string
+  start: string
+  end: string
+  startsAt: string
+  endsAt: string
+  notes: string | null
+  samples:
+    | Array<{
+        sampleRecordId: string
+        sampleIdentifier: string
+        sampleTitle: string
+      }>
+    | undefined
+  ticked: string[]
+}
+
 export function EditBookingDialog({
   booking,
   sampleOptions = [],
@@ -28,6 +47,8 @@ export function EditBookingDialog({
   client = notebookDataClient,
   onSaved,
   onClose,
+  onSubmit,
+  typed,
 }: {
   booking: ScheduleBooking
 
@@ -37,15 +58,24 @@ export function EditBookingDialog({
   client?: DataClient
   onSaved: (booking: ScheduleBooking) => void
   onClose: () => void
+
+  /**
+   * When given, the dialog hands the change to the screen instead of saving
+   * it: the screen shows it at once and saves behind.
+   */
+  onSubmit?: (change: BookingEditChange) => void
+
+  /** What was typed when the server refused the change; the dialog reopens with it. */
+  typed?: BookingEditChange | null
 }) {
-  const [title, setTitle] = useState(booking.title)
-  const [date, setDate] = useState(booking.date)
-  const [start, setStart] = useState(booking.start)
-  const [end, setEnd] = useState(booking.end)
-  const [notes, setNotes] = useState(booking.notes ?? '')
+  const [title, setTitle] = useState(typed?.title ?? booking.title)
+  const [date, setDate] = useState(typed?.date ?? booking.date)
+  const [start, setStart] = useState(typed?.start ?? booking.start)
+  const [end, setEnd] = useState(typed?.end ?? booking.end)
+  const [notes, setNotes] = useState(typed?.notes ?? booking.notes ?? '')
 
   const [ticked, setTicked] = useState<ReadonlySet<string>>(
-    () => new Set(currentSampleIds),
+    () => new Set(typed?.ticked ?? currentSampleIds),
   )
 
   const [busy, setBusy] = useState(false)
@@ -73,6 +103,32 @@ export function EditBookingDialog({
       return
     }
 
+    const samples = sampleOptions.length
+      ? sampleOptions
+          .filter((sample) => ticked.has(sample.id))
+          .map((sample) => ({
+            sampleRecordId: sample.id,
+            sampleIdentifier: sample.identifier,
+            sampleTitle: sample.title,
+          }))
+      : undefined
+
+    if (onSubmit) {
+      onSubmit({
+        title: title.trim(),
+        date,
+        start,
+        end,
+        startsAt,
+        endsAt,
+        notes: notes.trim() || null,
+        samples,
+        ticked: [...ticked],
+      })
+
+      return
+    }
+
     setBusy(true)
     setError(null)
 
@@ -86,15 +142,7 @@ export function EditBookingDialog({
         notes: notes.trim() || null,
         expectedMetadataVersion: booking.metadataVersion,
 
-        samples: sampleOptions.length
-          ? sampleOptions
-              .filter((sample) => ticked.has(sample.id))
-              .map((sample) => ({
-                sampleRecordId: sample.id,
-                sampleIdentifier: sample.identifier,
-                sampleTitle: sample.title,
-              }))
-          : undefined,
+        samples,
       })
 
       onSaved(toScheduleBooking(wire))

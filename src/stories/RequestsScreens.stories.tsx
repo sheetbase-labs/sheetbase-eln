@@ -57,7 +57,12 @@ export const Form: Story = {
 
 export const DecideClosed: Story = {
   render: () => (
-    <DecideRequestDialog request={null} askerName="Dana" onClose={() => {}} />
+    <DecideRequestDialog
+      request={null}
+      askerName="Dana"
+      onClose={() => {}}
+      onDecide={() => {}}
+    />
   ),
 }
 

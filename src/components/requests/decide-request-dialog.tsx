@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useRecordModelFields } from '#/components/models/models-data'
 import { Button } from '#/components/ui/button'
@@ -13,16 +12,9 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
-import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
-import { notebookDataClient } from '#/lib/notebook-data'
-import {
-  decideRequest,
-  messageOf,
-  nextDecisions,
-  requestKeys,
-} from '#/lib/requests'
+import { nextDecisions } from '#/lib/requests'
 import type { RequestDecision, RequestRow } from '#/lib/requests'
 
 import { requestDetails } from './requests-shared'
@@ -36,12 +28,22 @@ interface DecideRequestDialogProps {
   request: RequestRow | null
   askerName: string
   onClose: () => void
+  onDecide: (
+    request: RequestRow,
+    decision: RequestDecision,
+    note: string,
+  ) => void
+
+  /** What was typed when the server refused the last decision. */
+  typedNote?: string
 }
 
 function RequestDecision({
   request,
   askerName,
   onClose,
+  onDecide,
+  typedNote = '',
 }: DecideRequestDialogProps) {
   const fields = useRecordModelFields(request?.kind ?? '')
 
@@ -49,29 +51,7 @@ function RequestDecision({
     (fields.data ?? []).map((f) => [f.fieldName, f.label] as const),
   )
 
-  const queryClient = useQueryClient()
-  const [note, setNote] = useState('')
-
-  const decide = useMutation({
-    mutationFn: (decision: RequestDecision) =>
-      decideRequest(notebookDataClient, {
-        recordId: request?.id ?? '',
-        decision,
-        note,
-      }),
-    onSuccess: (_, decision) => {
-      void queryClient.invalidateQueries({ queryKey: requestKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] })
-      toast.success(
-        t('requests.decide.saved', {
-          status: t(`requests.statuses.${decision}`).toLowerCase(),
-        }),
-      )
-      onClose()
-    },
-    onError: (e) =>
-      toast.error(messageOf(e, t('requests.decide.couldNotSave'))),
-  })
+  const [note, setNote] = useState(typedNote)
 
   const details = request ? requestDetails(request, fieldLabels) : []
 
@@ -147,8 +127,7 @@ function RequestDecision({
                 <Button
                   key={decision}
                   variant={decision === 'accepted' ? 'primary' : 'secondary'}
-                  disabled={decide.isPending}
-                  onClick={() => decide.mutate(decision)}
+                  onClick={() => onDecide(request, decision, note)}
                 >
                   {t(`requests.decisions.${decision}`)}
                 </Button>

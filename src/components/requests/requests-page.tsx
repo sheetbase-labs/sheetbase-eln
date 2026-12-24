@@ -4,9 +4,11 @@ import { useRowFilter } from '#/components/inventory/row-filter'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import type { ListArrange } from '#/components/inventory/list-arrange'
 import { ownerColumn } from '#/components/inventory/list-columns'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useInstantRows } from '#/lib/instant'
+import { requestEntity, useDecideRequest } from './request-instant'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -496,6 +498,25 @@ export function RequestsPage({
   const [composing, setComposing] = useState(false)
   const [layout, setLayout] = useListLayout('requests')
   const [deciding, setDeciding] = useState<RequestRow | null>(null)
+  const [typedNote, setTypedNote] = useState('')
+
+  // A decision shows at once and saves behind. If the server refuses, the
+  // request goes back, the reason is shown and the dialog reopens with the
+  // note that was typed.
+  const decide = useDecideRequest({
+    onSaved: (input) =>
+      toast.success(
+        t('requests.decide.saved', {
+          status: t(`requests.statuses.${input.decision}`).toLowerCase(),
+        }),
+      ),
+    onFailed: (_error, input) => {
+      setTypedNote(input.note)
+      setDeciding(failedRows.current.get(input.id) ?? null)
+    },
+  })
+
+  const failedRows = useRef(new Map<string, RequestRow>())
 
   const formsQuery = useRequestForms()
   const forms = useMemo(() => formsQuery.data ?? [], [formsQuery.data])
@@ -526,7 +547,9 @@ export function RequestsPage({
   )
 
   const names = useWorkspaceMemberNames().data
-  const all = useMemo(() => requests.data ?? [], [requests.data])
+  // The requests as shown now, a decision in flight drawn over them.
+  const shown = useInstantRows(requestEntity, requests.data)
+  const all = useMemo(() => shown ?? [], [shown])
 
   const { mine, waiting } = splitRequests(all, userId, handled)
 
@@ -650,6 +673,13 @@ export function RequestsPage({
       />
       <DecideRequestDialog
         request={deciding}
+        typedNote={typedNote}
+        onDecide={(request, decision, note) => {
+          failedRows.current.set(request.id, request)
+          setTypedNote('')
+          setDeciding(null)
+          void decide.run({ id: request.id, decision, note })
+        }}
         askerName={
           deciding ? (names?.get(deciding.created_by_user_id) ?? '') : ''
         }

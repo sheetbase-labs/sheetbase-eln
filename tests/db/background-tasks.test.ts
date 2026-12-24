@@ -465,4 +465,81 @@ describe('background tasks', () => {
         .rows[0].r,
     ).toMatchObject({ state: 'done', result: { ready: false, error: 'Boom' } })
   })
+
+  it('keeps an export file a week, then lists only that file for removal and keeps the task', async () => {
+    const owner = await asUser(OWNER)
+
+    const id = (
+      await owner.query(`SELECT api.start_background_export($1) AS r`, [PROJ])
+    ).rows[0].r.id
+
+    await owner.query(`SELECT api.report_background_export($1, 1)`, [id])
+    await owner.query(
+      `SELECT api.finish_background_export($1, 'exp/key-1', 'P1 Old', 10, NULL)`,
+      [id],
+    )
+
+    const fresh = await owner.query(`SELECT api.get_background_task($1) AS r`, [
+      id,
+    ])
+
+    expect(fresh.rows[0].r.result).toMatchObject({
+      ready: true,
+      expired: false,
+    })
+
+    const stillKept = await migrator.query(
+      `SELECT task_id FROM internal.expired_background_export_files(50) WHERE task_id = $1`,
+      [id],
+    )
+
+    expect(stillKept.rows).toEqual([])
+
+    await migrator.query(
+      `UPDATE api.background_tasks SET result_expires_at = now() - interval '1 minute' WHERE id = $1`,
+      [id],
+    )
+
+    const due = await migrator.query(
+      `SELECT task_id, storage_key FROM internal.expired_background_export_files(50)`,
+    )
+
+    expect(due.rows).toContainEqual({ task_id: id, storage_key: 'exp/key-1' })
+
+    // Past its week the file is refused even before the sweep reaches it.
+    await expect(
+      owner.query(`SELECT api.background_export_file($1)`, [id]),
+    ).rejects.toMatchObject({ code: 'SB036' })
+
+    const wrong = await migrator.query(
+      `SELECT internal.mark_background_export_deleted($1, 'some/other/key') AS ok`,
+      [id],
+    )
+
+    expect(wrong.rows[0].ok).toBe(false)
+
+    const marked = await migrator.query(
+      `SELECT internal.mark_background_export_deleted($1, 'exp/key-1') AS ok`,
+      [id],
+    )
+
+    expect(marked.rows[0].ok).toBe(true)
+
+    const after = await owner.query(`SELECT api.get_background_task($1) AS r`, [
+      id,
+    ])
+
+    expect(after.rows[0].r).toMatchObject({
+      state: 'done',
+      result: { ready: false, expired: true },
+    })
+    expect(
+      (
+        await migrator.query(
+          `SELECT 1 FROM internal.expired_background_export_files(50) WHERE task_id = $1`,
+          [id],
+        )
+      ).rows,
+    ).toEqual([])
+  })
 })

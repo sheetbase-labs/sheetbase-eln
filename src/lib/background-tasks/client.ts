@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { t } from '#/copy'
 import type { DataClient } from '#/lib/data-client'
 import type { JsonValue } from '#/lib/workspace-admin'
-import { formatAgo } from '#/lib/format-date'
+import { formatAgo, formatDay } from '#/lib/format-date'
 import { formatCount } from '#/lib/format-numbers'
 
 export const TASK_KINDS = [
@@ -45,6 +45,8 @@ const taskSchema = z.object({
       name: z.string().nullable(),
       bytes: z.number().nullable(),
       ready: z.boolean(),
+      expired: z.boolean().catch(false),
+      expiresAt: z.string().nullable().catch(null),
       error: z.string().nullable(),
     })
     .nullish(),
@@ -232,9 +234,17 @@ export function taskLine(
   }
 
   if (task.kind === 'export_project') {
-    return task.result?.error
-      ? t('backgroundTasks.status.exportFailed', {
-          error: task.result.error,
+    if (task.result?.error) {
+      return t('backgroundTasks.status.exportFailed', {
+        error: task.result.error,
+      })
+    }
+
+    if (task.result?.expired) return t('backgroundTasks.status.exportExpired')
+
+    return task.result?.expiresAt
+      ? t('backgroundTasks.status.exportReadyUntil', {
+          day: formatDay(task.result.expiresAt),
         })
       : t('backgroundTasks.status.exportReady', { when })
   }

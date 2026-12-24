@@ -32,6 +32,14 @@ it('rejects unrelated identities, title citations and unmatched screen identifie
 
   expect(sessions.rows).toEqual([{ soonest: false }])
 
+  // Every submitted or signed notebook must still read as it was submitted,
+  // or the demo's reviewers cannot approve (SB095) and signed records drift.
+  const moved = await migrator.query<{ record_id: string }>(
+    'select record_id, differences from internal.reviewed_records_that_moved()',
+  )
+
+  expect(moved.rows).toEqual([])
+
   const actor = await asRole('authenticator')
   const previousUrl = process.env.DATABASE_URL
   try {

@@ -293,11 +293,11 @@ test('a lab moves in from messy exports: check, fix in bulk, stop, resume, re-ru
     timeout: 60_000,
   })
   await expect(page.getByText('A re-run skips these')).toBeVisible()
+  // Everything the first move brought in is skipped, so nothing is made twice;
+  // only what was left out comes up again.
   await expect(
-    page.getByRole('button', { name: 'Move in 0 items' }),
-  ).toBeDisabled({
-    timeout: 30_000,
-  })
+    page.locator('dl', { hasText: 'Already in Sheetbase' }),
+  ).toContainText(READY.toLocaleString('en-GB'))
 
   // Undo: items nobody has changed are archived, never deleted.
   await open(page, moveUrl.replace(/^https?:\/\/[^/]+/, ''))

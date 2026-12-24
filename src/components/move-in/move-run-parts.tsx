@@ -155,6 +155,8 @@ export function ShownOnRecords({ move }: { move: LabMove }) {
             t('moveIn.done.showFirst'),
             t('moveIn.done.exampleFirst', { source: move.source }),
           ],
+          [t('moveIn.done.showFrom'), t('moveIn.done.exampleFrom')],
+          [t('moveIn.done.showStored'), t('moveIn.done.exampleStored')],
         ]}
       />
     </div>

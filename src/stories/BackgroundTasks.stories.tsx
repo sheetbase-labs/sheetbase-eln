@@ -108,6 +108,43 @@ export const Finished: Story = {
   },
 }
 
+export const WithMoveIn: Story = {
+  args: {
+    tasks: [task({})],
+    client,
+    startedAt: new Map(),
+    moves: [
+      {
+        id: 'move-1',
+        source: 'Benchling',
+        status: 'running',
+        createdAt: '2026-09-25T08:30:00Z',
+        startedAt: '2026-09-25T08:31:00Z',
+        finishedAt: null,
+        counts: [
+          {
+            kind: 'sample',
+            total: 1200,
+            done: 480,
+            failed: 3,
+            pending: 717,
+            undone: 0,
+            kept: 0,
+          },
+        ],
+        failed: [],
+        kept: 0,
+        items: 1200,
+        done: 480,
+        failedCount: 3,
+        undone: 0,
+        leftOut: 0,
+        alreadyIn: 0,
+      },
+    ],
+  },
+}
+
 export const Empty: Story = {
   args: { tasks: [], client, startedAt: new Map() },
 }

@@ -102,6 +102,14 @@ export const backgroundTasks = {
     record: 'record',
     recordMany: 'records',
   },
+  move: {
+    title: 'Move in from {source}',
+    fallbackSource: 'another system',
+    running: '{done} of {total}',
+    undoing: 'Undoing · {done} of {total}',
+    stopped: 'Stopped · {done} of {total} done',
+    open: 'Open',
+  },
   bell: {
     working: '{count} running in the background',
   },

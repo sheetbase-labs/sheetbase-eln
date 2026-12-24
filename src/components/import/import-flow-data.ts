@@ -15,7 +15,10 @@ export function uploadTargetState({
   datasetId,
   schemaVersionId,
   newName,
+  loading = false,
 }: {
+  /** True while the dataset or structure lists are still loading. */
+  loading?: boolean
   mode: 'append' | 'new' | 'file' | null
   datasetCount: number
   structureCount: number
@@ -26,14 +29,18 @@ export function uploadTargetState({
   const defaultMode =
     datasetCount > 0 ? 'append' : structureCount > 0 ? 'new' : 'file'
 
-  const effectiveMode = mode ?? defaultMode
+  // Until the lists have loaded the default is not known, and showing one that
+  // then flips under the person's hand would send a file to the wrong place.
+  const effectiveMode = mode ?? (loading ? null : defaultMode)
 
   const targetReady =
-    effectiveMode === 'append'
-      ? Boolean(datasetId)
-      : effectiveMode === 'new'
-        ? Boolean(schemaVersionId) && newName.trim().length > 0
-        : true
+    effectiveMode === null
+      ? false
+      : effectiveMode === 'append'
+        ? Boolean(datasetId)
+        : effectiveMode === 'new'
+          ? Boolean(schemaVersionId) && newName.trim().length > 0
+          : true
 
   return { effectiveMode, targetReady }
 }

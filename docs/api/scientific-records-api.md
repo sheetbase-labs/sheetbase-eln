@@ -23,6 +23,18 @@ Identifiers are project-scoped and sequential, assigned by the
 reused. `protocol_template` is the record kind; `protocol` is the link type
 used when referencing one from a notebook.
 
+The number is padded to four digits and grows past them (`SMP-9999`, then
+`SMP-10000`); it is never cut. A record ID is unique within a lab: saving one
+that another record in the lab already has fails with `23505`. Records that
+shared an ID before this rule existed keep it and stay editable.
+
+Text order puts `SMP-10000` between `SMP-1000` and `SMP-1001`. To list records
+by ID number, order on the computed `identifier_sort`:
+
+```
+GET /rest/v1/records?kind=eq.sample&order=identifier_sort.asc
+```
+
 ## Configurable properties
 
 Scientific records carry a flat `properties` JSONB column. The shape is

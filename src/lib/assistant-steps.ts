@@ -299,6 +299,10 @@ const READ_SPECS = {
     verb: 'read',
     noun: `the ${humane(stringArg(args, 'kind') ?? 'record')} workflow`,
   }),
+  'sheetbase.bgtask.get': plain(
+    'read',
+    'a background task and what failed in it',
+  ),
   'sheetbase.setup.export': plain('read', 'the lab setup file'),
   'sheetbase.setup.preview': plain('read', 'what a setup file would change'),
   'sheetbase.labmove.get': plain('read', 'how the lab move is going'),

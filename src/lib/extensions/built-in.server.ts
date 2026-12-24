@@ -9,6 +9,7 @@ import type { ExtensionWire } from './client'
 import { defaultDeps, installPluginPackage } from './install.server'
 import type { PluginInstallDeps } from './install.server'
 import { buildPluginPackage, hashPluginFiles } from './package'
+import { PLUGIN_SETUP_FILE } from './setup'
 import type { PluginPackage } from './package'
 
 export interface BuiltInPlugin {
@@ -26,7 +27,14 @@ export const BUILT_IN_PLUGINS: readonly BuiltInPlugin[] = [
 ]
 
 const PACKAGE_ROOTS = ['python', 'ui'] as const
-const ROOT_FILES = ['plugin.json', 'README.md', 'LICENSE']
+
+const ROOT_FILES = [
+  'plugin.json',
+  'README.md',
+  'LICENSE',
+  'plugin.sig',
+  PLUGIN_SETUP_FILE,
+]
 
 export function pluginsDirectory(): string {
   return resolve(process.env.SHEETBASE_PLUGINS_DIR ?? 'plugins')

@@ -92,7 +92,9 @@ test('PLUG-01 an administrator adds a plugin that brings a screen and one that b
       const row = page.getByRole('row', { name })
 
       await expect(row).toBeVisible()
-      await expect(row.getByText('Added, not on')).toBeVisible()
+      await expect(
+        row.getByText('Added, not on').filter({ visible: true }),
+      ).toBeVisible()
       await row.getByRole('switch').click()
       await expect(row.getByRole('switch')).toBeChecked()
       await expect(row.getByText('Added, not on')).toHaveCount(0)

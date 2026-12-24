@@ -31,6 +31,7 @@ import { Switch } from '#/components/ui/switch'
 import { TableBox } from '#/components/ui/table'
 import { Tooltip } from '#/components/ui/tooltip'
 import { t } from '#/copy'
+import { cn } from '#/lib/utils'
 import type { ExtensionWire } from '#/lib/extensions/client'
 import { pluginAddsSummary } from '#/lib/extensions/plugin-summary'
 import { usePluginAdmin } from '#/lib/extensions/use-plugin-admin'
@@ -225,8 +226,15 @@ function Plugins() {
   )
 }
 
-function PluginNameCell({ install }: { install: ExtensionWire }) {
+function PluginNameCell({
+  install,
+  problem,
+}: {
+  install: ExtensionWire
+  problem: PluginProblem | null
+}) {
   const { author, icon } = install.manifest
+  const off = install.status !== 'enabled'
 
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -246,9 +254,21 @@ function PluginNameCell({ install }: { install: ExtensionWire }) {
             {author ? ` · ${author}` : ''}
           </span>
         </span>
-        <span className="truncate text-caption text-fg-muted">
+        <span
+          className={cn(
+            'truncate text-caption text-fg-muted',
+            (off || problem) && 'max-md:hidden',
+          )}
+        >
           {pluginAddsSummary(install.manifest)}
         </span>
+        {off || problem ? (
+          <span className="md:hidden">
+            <Status tone={problem?.tone ?? 'draft'}>
+              {problem?.label ?? t(`plugins.admin.status.${install.status}`)}
+            </Status>
+          </span>
+        ) : null}
       </span>
     </span>
   )
@@ -313,11 +333,22 @@ function pluginColumns({
       header: t('plugins.admin.columns.plugin'),
       accessorFn: (install) => install.name,
       meta: { grow: true },
-      cell: ({ row }) => <PluginNameCell install={row.original} />,
+      cell: ({ row }) => (
+        <PluginNameCell
+          install={row.original}
+          problem={problemOf(row.original)}
+        />
+      ),
     },
     {
-      id: 'status',
+      // Not `status`, so the list does not pin it: on a phone it hides and
+      // the plugin's own cell says what is wrong instead.
+      id: 'problem',
       header: t('plugins.admin.columns.status'),
+      meta: {
+        headerClassName: 'max-md:hidden',
+        cellClassName: 'max-md:hidden',
+      },
       cell: ({ row }) => (
         <PluginStatusCell
           install={row.original}
@@ -326,7 +357,8 @@ function pluginColumns({
       ),
     },
     {
-      id: 'on',
+      // `actions` keeps the switch pinned at the end on a narrow screen.
+      id: 'actions',
       header: t('plugins.admin.columns.on'),
       enableHiding: false,
       meta: { headerClassName: 'text-right', cellClassName: 'text-right' },

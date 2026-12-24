@@ -38,6 +38,8 @@ export function startExperimentRecord(
     recordId: string
     protocolVersionId?: string | null
     reason?: string
+    // The version the person acted on, when the screen knows it.
+    expectedMetadataVersion?: number
   },
 ): Promise<void> {
   const running = startsInFlight.get(input.recordId)
@@ -59,6 +61,7 @@ async function startDraftExperiment(
     recordId: string
     protocolVersionId?: string | null
     reason?: string
+    expectedMetadataVersion?: number
   },
 ): Promise<void> {
   const rows = await client.list<{ metadata_version: number }>(
@@ -73,7 +76,8 @@ async function startDraftExperiment(
   try {
     await client.rpc('start_experiment', {
       p_record_id: input.recordId,
-      p_expected_metadata_version: Number(current.metadata_version),
+      p_expected_metadata_version:
+        input.expectedMetadataVersion ?? Number(current.metadata_version),
       p_protocol_version_id: input.protocolVersionId || null,
       p_reason: input.reason?.trim() || 'Started from the experiment page',
     })
@@ -94,14 +98,14 @@ export async function setExperimentStatus(
 
     status: string
     reason: string
+    expectedMetadataVersion?: number
   },
 ): Promise<void> {
   await client.rpc('set_experiment_status', {
     p_record_id: input.recordId,
-    p_expected_metadata_version: await currentMetadataVersion(
-      client,
-      input.recordId,
-    ),
+    p_expected_metadata_version:
+      input.expectedMetadataVersion ??
+      (await currentMetadataVersion(client, input.recordId)),
     p_status: input.status,
     p_reason: input.reason.trim(),
   })
@@ -110,20 +114,26 @@ export async function setExperimentStatus(
 export async function archiveExperiment(
   client: DataClient,
   recordId: string,
+  expectedMetadataVersion?: number,
 ): Promise<void> {
   await client.rpc('archive_record', {
     p_record_id: recordId,
-    p_expected_metadata_version: await currentMetadataVersion(client, recordId),
+    p_expected_metadata_version:
+      expectedMetadataVersion ??
+      (await currentMetadataVersion(client, recordId)),
   })
 }
 
 export async function restoreExperiment(
   client: DataClient,
   recordId: string,
+  expectedMetadataVersion?: number,
 ): Promise<void> {
   await client.rpc('restore_record', {
     p_record_id: recordId,
-    p_expected_metadata_version: await currentMetadataVersion(client, recordId),
+    p_expected_metadata_version:
+      expectedMetadataVersion ??
+      (await currentMetadataVersion(client, recordId)),
   })
 }
 
@@ -136,15 +146,18 @@ export async function deleteExperimentDraft(
 
 export async function moveExperimentToProject(
   client: DataClient,
-  input: { recordId: string; projectId: string },
+  input: {
+    recordId: string
+    projectId: string
+    expectedMetadataVersion?: number
+  },
 ): Promise<void> {
   await client.rpc('move_record_to_project', {
     p_record_id: input.recordId,
     p_project_id: input.projectId,
-    p_expected_metadata_version: await currentMetadataVersion(
-      client,
-      input.recordId,
-    ),
+    p_expected_metadata_version:
+      input.expectedMetadataVersion ??
+      (await currentMetadataVersion(client, input.recordId)),
   })
 }
 

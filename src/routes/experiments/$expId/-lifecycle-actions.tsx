@@ -25,7 +25,6 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
-import { undoToast } from '#/lib/undo-toast'
 import { Icon } from '#/components/icons'
 import {
   RecordActionItems,
@@ -53,6 +52,14 @@ import { moveRecordNow } from '#/lib/record-board'
 import { customFinish } from '#/lib/record-workflows'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 import { experimentQueryKeys } from '../$expId'
+import { fetchExperimentRecord } from '../-experiment-data'
+import type { ExperimentRecordRow } from '../-experiment-data'
+import {
+  describeExperimentError,
+  experimentEntity,
+  experimentGuess,
+} from '../-experiment-instant'
+import { useInstantSave } from '#/lib/instant'
 import type { useExperimentRecord } from '../$expId'
 import { SubmitLabel } from '#/components/experiments/submit-label'
 import {
@@ -155,18 +162,29 @@ export function ExperimentLifecycleActions({
     setReason('')
   }
 
-  const { start, hold, run, makeSeries, endSeries, move, archive, remove } =
-    useLifecycleMutations({
-      experiment: e,
-      reason,
-      runTitle,
-      joinOnRun,
-      joinSeries,
-      membership,
-      moveTo,
-      close,
-      finishStatus: custom?.finishStatus ?? null,
-    })
+  const {
+    start,
+    startAndSubmit,
+    hold,
+    run,
+    makeSeries,
+    endSeries,
+    move,
+    archive,
+    remove,
+  } = useLifecycleMutations({
+    experiment: e,
+    reason,
+    runTitle,
+    joinOnRun,
+    joinSeries,
+    membership,
+    moveTo,
+    close,
+    setReason,
+    reopen: setDialog,
+    finishStatus: custom?.finishStatus ?? null,
+  })
 
   const archived = Boolean(e.archived_at)
   const isDraft = statusIsIn('experiment', e.status, 'not_started', ['draft'])
@@ -203,10 +221,10 @@ export function ExperimentLifecycleActions({
         reviewRevisionId={reviewRevisionId}
         submitFromHere={submitFromHere}
         holdPending={hold.isPending}
-        startPending={start.isPending}
+        startPending={start.isPending || startAndSubmit.isPending}
         onStart={() => start.mutate()}
         onStartAndSubmit={() =>
-          start.mutate(undefined, {
+          startAndSubmit.mutate(undefined, {
             onSuccess: () =>
               navigate({
                 to: '/experiments/$expId/notebook',
@@ -291,6 +309,8 @@ function useLifecycleMutations({
   membership,
   moveTo,
   close,
+  setReason,
+  reopen,
   finishStatus,
 }: {
   experiment: ExperimentRow
@@ -301,6 +321,8 @@ function useLifecycleMutations({
   membership: ReturnType<typeof useSeriesMembership>
   moveTo: string
   close: () => void
+  setReason: (reason: string) => void
+  reopen: (dialog: 'hold' | 'move') => void
 
   finishStatus: string | null
 }) {
@@ -320,7 +342,68 @@ function useLifecycleMutations({
     })
   }
 
-  const start = useMutation({
+  // Saves that show at once: the status, the archive and the project change
+  // on screen first and the server confirms behind them. A refusal puts the
+  // old value back and says why.
+  const instant = <Input,>(options: {
+    apply: (draft: ExperimentRecordRow, input: Input) => void
+    save: (input: Input, confirmed: ExperimentRecordRow) => Promise<void>
+    onSaved?: (input: Input) => void
+    // Hand back what was typed so the dialog can reopen with it.
+    onFailed?: (input: Input) => void
+  }) => ({
+    key: () => e.id,
+    describeError: describeExperimentError,
+    apply: options.apply,
+    // The server answers these calls with nothing, so read the row back and
+    // hand it over while the guess still shows: no flicker to the old value.
+    save: async (input: Input, confirmed: ExperimentRecordRow) => {
+      await options.save(input, confirmed)
+
+      const row = await fetchExperimentRecord(e.id)
+
+      if (!row) throw new Error(t('projects.lifecycle.failed'))
+
+      return row
+    },
+    row: (row: ExperimentRecordRow) => row,
+    onSaved: (row: ExperimentRecordRow, input: Input) => {
+      queryClient.setQueryData(experimentQueryKeys.record(e.id), row)
+      options.onSaved?.(input)
+    },
+    onFailed: (_error: Error, input: Input) => options.onFailed?.(input),
+    invalidates: () => [
+      notebookQueryKeys.record(e.id),
+      ['ui-port', 'experiments'],
+    ],
+    // The refusal may mean our copy is out of date: read it again.
+    refetch: () =>
+      queryClient.invalidateQueries({
+        queryKey: experimentQueryKeys.record(e.id),
+      }),
+  })
+
+  const startSave = useInstantSave(
+    experimentEntity,
+    instant<undefined>({
+      apply: experimentGuess.start,
+      save: (_input, confirmed) =>
+        startExperimentRecord(notebookDataClient, {
+          recordId: e.id,
+          expectedMetadataVersion: confirmed.metadata_version,
+        }),
+      onSaved: () => toast(t('projects.lifecycle.started')),
+    }),
+  )
+
+  const start = {
+    isPending: false,
+    mutate: () => void startSave.run(undefined),
+  }
+
+  // Start, then Submit: submitting is a signed record, so this one waits for
+  // the server before the page moves on to the submit dialog.
+  const startAndSubmit = useMutation({
     mutationFn: () =>
       startExperimentRecord(notebookDataClient, { recordId: e.id }),
     onSuccess: async () => {
@@ -330,42 +413,69 @@ function useLifecycleMutations({
     onError: (error) => toast.error(errorText(error)),
   })
 
-  const hold = useMutation({
-    mutationFn: (status: 'on_hold' | 'in_progress' | 'completed') =>
-      status === 'completed' && finishStatus
-        ? moveRecordNow(notebookDataClient, {
-            recordId: e.id,
-            status: finishStatus,
-            reason: reason.trim() || t('projects.lifecycle.finishReason'),
-          })
-        : setExperimentStatus(notebookDataClient, {
-            recordId: e.id,
-            status,
-            reason:
-              reason.trim() ||
-              (status === 'on_hold'
-                ? t('projects.lifecycle.holdReason')
-                : status === 'completed'
-                  ? t('projects.lifecycle.finishReason')
-                  : e.status === 'completed'
-                    ? t('projects.lifecycle.reopenReason')
-                    : t('projects.lifecycle.resumeReason')),
-          }),
-    onSuccess: async (_data, status) => {
-      close()
-      await refresh()
-      toast(
-        status === 'on_hold'
-          ? t('projects.lifecycle.onHold')
+  // The reason is read now: the dialog closes and clears it before the save
+  // runs, so it travels with the input.
+  const holdSave = useInstantSave(
+    experimentEntity,
+    instant<{
+      status: 'on_hold' | 'in_progress' | 'completed'
+      reason: string
+      typed: string
+    }>({
+      apply: (draft, { status }) =>
+        experimentGuess.status(
+          draft,
+          status === 'completed' && finishStatus ? finishStatus : status,
+        ),
+      save: ({ status, reason: typed }, confirmed) =>
+        status === 'completed' && finishStatus
+          ? moveRecordNow(notebookDataClient, {
+              recordId: e.id,
+              status: finishStatus,
+              reason: typed,
+            })
+          : setExperimentStatus(notebookDataClient, {
+              recordId: e.id,
+              expectedMetadataVersion: confirmed.metadata_version,
+              status,
+              reason: typed,
+            }),
+      onFailed: ({ status, typed }) => {
+        if (status !== 'on_hold') return
+
+        setReason(typed)
+        reopen('hold')
+      },
+      onSaved: ({ status }) =>
+        toast(
+          status === 'on_hold'
+            ? t('projects.lifecycle.onHold')
+            : status === 'completed'
+              ? t('projects.lifecycle.finished')
+              : e.status === 'completed'
+                ? t('projects.lifecycle.reopened')
+                : t('projects.lifecycle.resumed'),
+        ),
+    }),
+  )
+
+  const hold = {
+    isPending: false,
+    mutate: (status: 'on_hold' | 'in_progress' | 'completed') => {
+      const typed =
+        reason.trim() ||
+        (status === 'on_hold'
+          ? t('projects.lifecycle.holdReason')
           : status === 'completed'
-            ? t('projects.lifecycle.finished')
+            ? t('projects.lifecycle.finishReason')
             : e.status === 'completed'
-              ? t('projects.lifecycle.reopened')
-              : t('projects.lifecycle.resumed'),
-      )
+              ? t('projects.lifecycle.reopenReason')
+              : t('projects.lifecycle.resumeReason'))
+
+      close()
+      void holdSave.run({ status, reason: typed, typed: reason })
     },
-    onError: (error) => toast.error(errorText(error)),
-  })
+  }
 
   const run = useMutation({
     mutationFn: () =>
@@ -422,33 +532,63 @@ function useLifecycleMutations({
     onError: (error) => toast.error(errorText(error)),
   })
 
-  const move = useMutation({
-    mutationFn: () =>
-      moveExperimentToProject(notebookDataClient, {
-        recordId: e.id,
-        projectId: moveTo,
-      }),
-    onSuccess: async () => {
-      close()
-      await refresh()
-      toast(t('projects.lifecycle.moved'))
-    },
-    onError: (error) => toast.error(errorText(error)),
-  })
+  const moveSave = useInstantSave(
+    experimentEntity,
+    instant<string>({
+      apply: experimentGuess.move,
+      save: (projectId, confirmed) =>
+        moveExperimentToProject(notebookDataClient, {
+          recordId: e.id,
+          projectId,
+          expectedMetadataVersion: confirmed.metadata_version,
+        }),
+      onFailed: () => reopen('move'),
+      onSaved: () => toast(t('projects.lifecycle.moved')),
+    }),
+  )
 
-  const archive = useMutation({
-    mutationFn: () => archiveExperiment(notebookDataClient, e.id),
-    onSuccess: async () => {
+  const move = {
+    isPending: false,
+    mutate: () => {
       close()
-      await refresh()
-      undoToast(
-        t('projects.lifecycle.archived'),
-        () => restoreExperiment(notebookDataClient, e.id),
-        () => void refresh(),
-      )
+      void moveSave.run(moveTo)
     },
-    onError: (error) => toast.error(errorText(error)),
-  })
+  }
+
+  const restoreSave = useInstantSave(
+    experimentEntity,
+    instant<undefined>({
+      apply: experimentGuess.restore,
+      save: (_input, confirmed) =>
+        restoreExperiment(notebookDataClient, e.id, confirmed.metadata_version),
+    }),
+  )
+
+  const archiveSave = useInstantSave(
+    experimentEntity,
+    instant<undefined>({
+      apply: experimentGuess.archive,
+      save: (_input, confirmed) =>
+        archiveExperiment(notebookDataClient, e.id, confirmed.metadata_version),
+      // Undo is a restore through the same path, so it shows at once too and
+      // waits its turn if the archive is still saving.
+      onSaved: () =>
+        toast(t('projects.lifecycle.archived'), {
+          action: {
+            label: t('common.actions.undo'),
+            onClick: () => void restoreSave.run(undefined),
+          },
+        }),
+    }),
+  )
+
+  const archive = {
+    isPending: false,
+    mutate: () => {
+      close()
+      void archiveSave.run(undefined)
+    },
+  }
 
   const remove = useMutation({
     mutationFn: () => deleteExperimentDraft(notebookDataClient, e.id),
@@ -463,7 +603,17 @@ function useLifecycleMutations({
     onError: (error) => toast.error(errorText(error)),
   })
 
-  return { start, hold, run, makeSeries, endSeries, move, archive, remove }
+  return {
+    start,
+    startAndSubmit,
+    hold,
+    run,
+    makeSeries,
+    endSeries,
+    move,
+    archive,
+    remove,
+  }
 }
 
 function LifecycleHeaderButtons({

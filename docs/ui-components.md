@@ -38,6 +38,7 @@ Find the piece here before writing any layout. If it falls short, extend it in i
 | A toggle or removable filter pill                                          | `Chip`             | `src/components/ui/chip.tsx`                 |
 | A button, or an icon-only button                                           | `Button`           | `src/components/ui/button.tsx`               |
 | A link to a record, with peek                                              | `ObjectLink`       | `src/components/ui/object-link.tsx`          |
+| A ring turning around a control while something runs behind it             | `ProgressRing`     | `src/components/ui/progress-ring.tsx`        |
 | A floating box anchored to a control                                       | `Popover`          | `src/components/ui/popover.tsx`              |
 | A menu of actions                                                          | `DropdownMenu`     | `src/components/ui/dropdown-menu.tsx`        |
 | A modal, or a yes/no question                                              | `Dialog`           | `src/components/ui/dialog.tsx`               |

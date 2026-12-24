@@ -478,6 +478,9 @@ export interface LabToolContext {
   timeZone: string
   now?: Date
 
+  /** The lab's web address, for links to records. Paths only when absent. */
+  publicUrl?: string
+
   attachments?: ChatAttachment[]
 }
 

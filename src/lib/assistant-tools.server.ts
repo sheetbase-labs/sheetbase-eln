@@ -374,6 +374,9 @@ export async function createAssistantToolkit(deps: {
   timeZone?: string
   now?: Date
 
+  /** The lab's web address, for links to records. */
+  publicUrl?: string
+
   attachments?: ChatAttachment[]
 }): Promise<AssistantToolkit | null> {
   if (!deps.flags.mcp_read) return null
@@ -471,6 +474,7 @@ export async function createAssistantToolkit(deps: {
     userId: deps.actor.id,
     timeZone,
     now: deps.now,
+    publicUrl: deps.publicUrl,
     attachments: deps.attachments ?? [],
   }
 

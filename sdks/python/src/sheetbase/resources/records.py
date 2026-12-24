@@ -45,6 +45,19 @@ class RecordsResource:
             raise NotFoundError("not_found", f"Record {record_id} not found.")
         return Record.from_dict(rows[0])
 
+    def address(self, record_id: str) -> str:
+        """The record's lasting web address. It never changes when the record
+        is renamed or moved, and is the same address the app, exports, lake
+        tables and webhooks give for it."""
+        return f"{self._transport.base_url}/records/{record_id.lower()}"
+
+    def get_linked_data(self, record_id: str, *, jsonld: bool = True) -> dict[str, Any]:
+        """The record as JSON-LD (or plain JSON) from its address, with its
+        units, terms and links to other records as addresses. Raises
+        NotFoundError when the record is missing or you may not see it."""
+        accept = "application/ld+json" if jsonld else "application/json"
+        return self._transport.get(f"/records/{record_id.lower()}", headers={"Accept": accept})
+
     def create(
         self,
         *,

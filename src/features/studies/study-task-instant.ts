@@ -10,6 +10,7 @@ import {
 import type { StudyTask, StudyTaskStatus, StudyTaskWire } from '#/lib/planner'
 import { defineInstantEntity, useInstantSave } from '#/lib/instant'
 import { t } from '#/copy'
+import { studyKeys } from './study-data'
 import { useQueryClient } from '@tanstack/react-query'
 
 // Milestones (study tasks) on the shared save path: the project's Milestones
@@ -19,6 +20,12 @@ export const studyTaskEntity = defineInstantEntity<StudyTask>({
   name: 'study-task',
   getKey: (row) => row.id,
   version: (row) => row.metadataVersion,
+  // Someone else's change to a milestone: the project's list, a study's tab,
+  // risks and due-date history.
+  live: {
+    entityTypes: ['study_task', 'study_task_due_change'],
+    keys: () => [['ui-port', 'milestones'], studyKeys.all],
+  },
 })
 
 // The row as the server now has it. The write answers with the task alone, so
@@ -65,30 +72,30 @@ export type StudyTaskVisibleChange = StudyTaskChange & {
 
 export type StudyTaskRename = StudyTaskChange & { title: string }
 
+export type StudyTaskSaveKind = 'status' | 'rename' | 'moveDue' | 'visible'
+
 // The instant saves a milestone screen can make. `onFailed` is for a screen
 // that wants to put typing back; the reason is shown either way.
 export function useStudyTaskSaves(handlers?: {
-  onFailed?: (error: Error) => void
-  onSaved?: (
-    what: 'status' | 'rename' | 'moveDue' | 'visible',
-    input: StudyTaskChange,
-  ) => void
+  onFailed?: (error: Error, what: StudyTaskSaveKind) => void
+  onSaved?: (what: StudyTaskSaveKind, input: StudyTaskChange) => void
 }) {
   const queryClient = useQueryClient()
 
-  const shared = <Input extends StudyTaskChange>() => ({
+  const shared = <Input extends StudyTaskChange>(what: StudyTaskSaveKind) => ({
     key: (input: Input) => input.taskId,
     describeError: describeStudyTaskError,
     // Risks, due-date history and the like follow the change; the row doesn't wait.
     invalidates: () => [['ui-port', 'milestones']],
     refetch: () =>
       queryClient.invalidateQueries({ queryKey: ['ui-port', 'milestones'] }),
-    onFailed: (error: Error) => handlers?.onFailed?.(error),
+    onFailed: (error: Error) => handlers?.onFailed?.(error, what),
   })
 
   const setStatus = useInstantSave(studyTaskEntity, {
-    ...shared<StudyTaskStatusChange>(),
-    onSaved: (_row: StudyTask, input: StudyTaskStatusChange) => handlers?.onSaved?.('status', input),
+    ...shared<StudyTaskStatusChange>('status'),
+    onSaved: (_row: StudyTask, input: StudyTaskStatusChange) =>
+      handlers?.onSaved?.('status', input),
     apply: (draft, input: StudyTaskStatusChange) => {
       draft.status = input.status
     },
@@ -105,8 +112,9 @@ export function useStudyTaskSaves(handlers?: {
   })
 
   const rename = useInstantSave(studyTaskEntity, {
-    ...shared<StudyTaskRename>(),
-    onSaved: (_row: StudyTask, input: StudyTaskRename) => handlers?.onSaved?.('rename', input),
+    ...shared<StudyTaskRename>('rename'),
+    onSaved: (_row: StudyTask, input: StudyTaskRename) =>
+      handlers?.onSaved?.('rename', input),
     apply: (draft, input: StudyTaskRename) => {
       draft.title = input.title
     },
@@ -123,8 +131,9 @@ export function useStudyTaskSaves(handlers?: {
   })
 
   const moveDue = useInstantSave(studyTaskEntity, {
-    ...shared<StudyTaskDueChange>(),
-    onSaved: (_row: StudyTask, input: StudyTaskDueChange) => handlers?.onSaved?.('moveDue', input),
+    ...shared<StudyTaskDueChange>('moveDue'),
+    onSaved: (_row: StudyTask, input: StudyTaskDueChange) =>
+      handlers?.onSaved?.('moveDue', input),
     apply: (draft, input: StudyTaskDueChange) => {
       draft.dueAt = input.dueAt
     },
@@ -143,8 +152,9 @@ export function useStudyTaskSaves(handlers?: {
   })
 
   const setVisible = useInstantSave(studyTaskEntity, {
-    ...shared<StudyTaskVisibleChange>(),
-    onSaved: (_row: StudyTask, input: StudyTaskVisibleChange) => handlers?.onSaved?.('visible', input),
+    ...shared<StudyTaskVisibleChange>('visible'),
+    onSaved: (_row: StudyTask, input: StudyTaskVisibleChange) =>
+      handlers?.onSaved?.('visible', input),
     apply: (draft, input: StudyTaskVisibleChange) => {
       draft.clientVisible = input.clientVisible
       draft.sharedSince = input.clientVisible

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { PickerSelect } from '#/components/record-picker/entity-picker'
@@ -20,6 +20,7 @@ import { DateField } from '#/components/ui/date-field'
 import { Muted } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
+import { useStudyTaskSaves } from '#/features/studies/study-task-instant'
 import { formatDate } from '#/lib/format-date'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
@@ -28,7 +29,6 @@ import {
   deleteDependency,
   deleteStudyTask,
   describePlannerError,
-  editStudyTask,
   fetchBookableResources,
   fetchStudyTaskResources,
   isLabStaff,
@@ -59,27 +59,21 @@ export function MilestoneNameField({
     setName(task.title)
   }
 
-  const rename = useMutation({
-    mutationFn: (title: string) =>
-      editStudyTask(notebookDataClient, {
-        taskId: task.id,
-        title,
-        expectedMetadataVersion: task.metadataVersion,
-      }),
-    onSuccess: () => {
+  // The new name shows at once and saves behind. If the server refuses, the
+  // old name comes back, the reason is shown and the typed name stays in the
+  // box so it can be fixed.
+  const saves = useStudyTaskSaves({
+    onFailed: () => setName(typed.current),
+    onSaved: () => {
       onChanged()
       toast(t('projects.projectMilestones.edit.renamed'))
     },
-    onError: (error) => {
-      setName(task.title)
-      failed(t('projects.projectMilestones.edit.renameError'))(error)
-    },
   })
+
+  const typed = useRef(task.title)
 
   const save = () => {
     const next = name.trim()
-
-    if (rename.isPending) return
 
     if (!next || next === task.title) {
       setName(task.title)
@@ -87,7 +81,8 @@ export function MilestoneNameField({
       return
     }
 
-    rename.mutate(next)
+    typed.current = next
+    void saves.rename.run({ taskId: task.id, title: next })
   }
 
   return (
@@ -98,7 +93,7 @@ export function MilestoneNameField({
         })}
         value={name}
         maxLength={200}
-        disabled={denied || rename.isPending}
+        disabled={denied}
         onChange={(e) => setName(e.target.value)}
         onBlur={save}
         onKeyDown={(e) => {

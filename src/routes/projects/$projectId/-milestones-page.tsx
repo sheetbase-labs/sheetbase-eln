@@ -1,7 +1,7 @@
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { recordOption } from '#/components/record-picker/entity-options'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { formatDate } from '#/lib/format-date'
 import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
 import {
@@ -11,6 +11,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { useInstantRows } from '#/lib/instant'
+import {
+  studyTaskEntity,
+  useStudyTaskSaves,
+} from '#/features/studies/study-task-instant'
 import { Button } from '#/components/ui/button'
 import { IconButton } from '#/components/ui/icon-button'
 import { Status } from '#/components/ui/status'
@@ -100,12 +105,10 @@ import {
   fetchStudyTasks,
   fetchStudyWorkstreams,
   linkStudyDeliverableEvidence,
-  moveStudyTaskDue,
   renameStudyDeliverable,
   reorderStudyDeliverables,
   reorderStudyWorkstreams,
   setStudyDeliverableStatus,
-  setStudyTaskClientVisible,
   toStudyTask,
   updateStudyWorkstream,
 } from '#/lib/planner'
@@ -132,6 +135,12 @@ export interface MilestonesSearch {
   state?: 'denied'
 }
 
+interface MoveTyped {
+  dueAt: string
+  reason: string
+  notifyClient: boolean
+}
+
 const atRiskRule = () => t('projects.projectMilestones.atRiskRule')
 
 type PlanTemplateCandidate = PlanSource
@@ -156,6 +165,10 @@ function useMilestonePlan() {
   const [addOpen, setAddOpen] = useState(false)
   const [moveOpen, setMoveOpen] = useState(false)
   const [hideOpen, setHideOpen] = useState(false)
+  const [moveTyped, setMoveTyped] = useState<MoveTyped | null>(null)
+  const [hideTyped, setHideTyped] = useState<string | null>(null)
+  const lastMove = useRef<MoveTyped | null>(null)
+  const lastHide = useRef<string | null>(null)
   const [templateOpen, setTemplateOpen] = useState(false)
   const [phasesOpen, setPhasesOpen] = useState(false)
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
@@ -223,12 +236,15 @@ function useMilestonePlan() {
     project?.clientCode ??
     t('projects.projectMilestones.theClient')
 
+  // The milestones as shown now, a change in flight drawn over them.
+  const shownTasks = useInstantRows(studyTaskEntity, tasks.data)
+
   const milestones = useMemo(
     () =>
-      (tasks.data ?? []).filter(
+      (shownTasks ?? []).filter(
         (item) => item.projectId === projectId && item.taskType === 'milestone',
       ),
-    [tasks.data, projectId],
+    [shownTasks, projectId],
   )
 
   const phases = useMemo(
@@ -298,14 +314,14 @@ function useMilestonePlan() {
     () =>
       planSources({
         templates: savedTemplates.data ?? [],
-        tasks: tasks.data ?? [],
+        tasks: shownTasks ?? [],
         workstreams: workstreams.data ?? [],
         projects: projects.data ?? [],
         projectId,
       }),
     [
       savedTemplates.data,
-      tasks.data,
+      shownTasks,
       workstreams.data,
       projects.data,
       projectId,
@@ -552,69 +568,81 @@ function useMilestonePlan() {
       reportWriteError(error, t('projects.projectMilestones.errors.add')),
   })
 
-  const move = useMutation({
-    mutationFn: (input: {
+  // Date moves, client visibility and "mark done" show at once and save
+  // behind. A refusal puts the old value back, says why, and (for the two
+  // dialogs) reopens them with what was typed.
+  const saves = useStudyTaskSaves({
+    onFailed: (error, what) => {
+      const stale =
+        error instanceof DataClientError &&
+        (error.code === 'SB001' || error.code === 'stale_version')
+
+      // The banner says the plan changed and offers a reload, so the dialog
+      // stays shut then; any other refusal gives it back with what was typed.
+      if (stale) setStale(t('projects.projectMilestones.stale.message'))
+      else if (what === 'moveDue' && lastMove.current) {
+        setMoveTyped(lastMove.current)
+        setMoveOpen(true)
+      } else if (what === 'visible' && lastHide.current !== null) {
+        setHideTyped(lastHide.current)
+        setHideOpen(true)
+      }
+    },
+    onSaved: (what) => {
+      void invalidate()
+
+      if (what === 'moveDue')
+        toast(t('projects.projectMilestones.toasts.dateChanged'))
+      else if (what === 'visible')
+        toast(t('projects.projectMilestones.toasts.visibilityChanged'))
+      else if (what === 'status')
+        toast(t('projects.projectMilestones.toasts.markedDone'))
+    },
+  })
+
+  const move = {
+    isPending: false,
+    mutate: (input: {
       task: StudyTask
       dueAt: string
       reason: string
       notifyClient: boolean
-    }) =>
-      moveStudyTaskDue(notebookDataClient, {
+    }) => {
+      setMoveOpen(false)
+      setMoveTyped(null)
+      lastMove.current = input
+      void saves.moveDue.run({
         taskId: input.task.id,
         dueAt: input.dueAt,
         reason: input.reason,
         notifyClient: input.notifyClient,
-        expectedMetadataVersion: input.task.metadataVersion,
-      }),
-    onSuccess: () => {
-      void invalidate()
-      setMoveOpen(false)
-      toast(t('projects.projectMilestones.toasts.dateChanged'))
+      })
     },
-    onError: (error) => {
-      if (reportWriteError(error, t('projects.projectMilestones.errors.move')))
-        setMoveOpen(false)
-    },
-  })
+  }
 
-  const setVisibility = useMutation({
-    mutationFn: (input: {
+  const setVisibility = {
+    isPending: false,
+    mutate: (input: {
       task: StudyTask
       clientVisible: boolean
       reason: string
-    }) =>
-      setStudyTaskClientVisible(notebookDataClient, {
+    }) => {
+      setHideOpen(false)
+      setHideTyped(null)
+      lastHide.current = input.clientVisible ? null : input.reason
+      void saves.setVisible.run({
         taskId: input.task.id,
         clientVisible: input.clientVisible,
         reason: input.reason,
-        expectedMetadataVersion: input.task.metadataVersion,
-      }),
-    onSuccess: () => {
-      void invalidate()
-      setHideOpen(false)
-      toast(t('projects.projectMilestones.toasts.visibilityChanged'))
+      })
     },
-    onError: (error) =>
-      reportWriteError(
-        error,
-        t('projects.projectMilestones.errors.visibility'),
-      ),
-  })
+  }
 
-  const markDone = useMutation({
-    mutationFn: (task: StudyTask) =>
-      editStudyTask(notebookDataClient, {
-        taskId: task.id,
-        status: 'completed',
-        expectedMetadataVersion: task.metadataVersion,
-      }),
-    onSuccess: () => {
-      void invalidate()
-      toast(t('projects.projectMilestones.toasts.markedDone'))
-    },
-    onError: (error) =>
-      reportWriteError(error, t('projects.projectMilestones.errors.markDone')),
-  })
+  const markDone = {
+    isPending: false,
+    mutate: (task: StudyTask) =>
+      void saves.setStatus.run({ taskId: task.id, status: 'completed' }),
+  }
 
   const addCondition = useMutation({
     mutationFn: (input: { taskId: string; name: string }) =>
@@ -846,6 +874,8 @@ function useMilestonePlan() {
     addOpen,
     setAddOpen,
     moveOpen,
+    moveTyped,
+    hideTyped,
     setMoveOpen,
     hideOpen,
     setHideOpen,
@@ -907,6 +937,8 @@ export function Milestones() {
     openMilestone,
     setAddOpen,
     moveOpen,
+    moveTyped,
+    hideTyped,
     setMoveOpen,
     hideOpen,
     setHideOpen,
@@ -1145,6 +1177,7 @@ export function Milestones() {
           onClose={() => setMoveOpen(false)}
           onSubmit={(input) => move.mutate({ task: selected, ...input })}
           busy={move.isPending}
+          typed={moveTyped}
         />
       ) : null}
       {hideOpen ? (
@@ -1159,6 +1192,7 @@ export function Milestones() {
             })
           }
           busy={setVisibility.isPending}
+          typed={hideTyped}
         />
       ) : null}
     </div>
@@ -2206,13 +2240,15 @@ function HideFromClientDialog({
   onClose,
   onSubmit,
   busy,
+  typed,
 }: {
   clientLabel: string
   onClose: () => void
   onSubmit: (reason: string) => void
   busy: boolean
+  typed?: string | null
 }) {
-  const [reason, setReason] = useState('')
+  const [reason, setReason] = useState(typed ?? '')
   const tooShort = reason.trim().length < 3
 
   return (

@@ -9,13 +9,16 @@ import type { ModelMetadataPatch } from '#/lib/model-fields'
 import type { RecordModelVersionDefinition } from '#/lib/record-model-versions'
 import { RecordModelFieldCategoryEditor } from './record-model-field-category-editor'
 import { RecordModelFieldDefaultsEditor } from './record-model-field-defaults-editor'
+import { RecordModelFieldFormulaEditor } from './record-model-field-formula-editor'
 import { RecordModelFieldQuantityEditor } from './record-model-field-quantity-editor'
+import { recordFormulaOf } from '#/lib/record-formula'
 import { ChoiceCheckbox } from '#/components/ui/choice'
 
 type VersionField = RecordModelVersionDefinition['fields'][number]
 
 export function RecordModelFieldDefinitionEditor({
   field,
+  siblings,
   locked,
   publishedVersion,
   busy,
@@ -25,6 +28,7 @@ export function RecordModelFieldDefinitionEditor({
   onChange,
 }: {
   field: VersionField
+  siblings: readonly VersionField[]
   locked: boolean
   publishedVersion: number | null | undefined
   busy: boolean
@@ -33,8 +37,12 @@ export function RecordModelFieldDefinitionEditor({
   onChoiceInputChange: (input: string) => void
   onChange: (patch: ModelMetadataPatch<VersionField>) => void
 }) {
+  const calculated = recordFormulaOf(field) !== null
+
   const numeric =
     field.logical_type === 'integer' || field.logical_type === 'decimal'
+
+  const plainNumber = numeric && !calculated
 
   return (
     <details className="group min-w-0" open={open}>
@@ -117,7 +125,12 @@ export function RecordModelFieldDefinitionEditor({
             </Select>
           </Field>
         </div>
-        {numeric ? (
+        <RecordModelFieldFormulaEditor
+          field={field}
+          siblings={siblings}
+          onChange={onChange}
+        />
+        {plainNumber ? (
           <UnitFromNameHint
             label={field.label}
             type={field.logical_type}
@@ -130,7 +143,7 @@ export function RecordModelFieldDefinitionEditor({
             }
           />
         ) : null}
-        {numeric ? (
+        {plainNumber ? (
           <RecordModelFieldQuantityEditor field={field} onChange={onChange} />
         ) : null}
         {field.logical_type === 'reference' ? (
@@ -168,11 +181,13 @@ export function RecordModelFieldDefinitionEditor({
             onChange={onChange}
           />
         ) : null}
-        <RecordModelFieldDefaultsEditor
-          field={field}
-          numeric={numeric}
-          onChange={onChange}
-        />
+        {calculated ? null : (
+          <RecordModelFieldDefaultsEditor
+            field={field}
+            numeric={numeric}
+            onChange={onChange}
+          />
+        )}
         <div className="border-t border-border-subtle pt-3">
           <ChoiceCheckbox
             checked={field.lifecycle === 'retired'}

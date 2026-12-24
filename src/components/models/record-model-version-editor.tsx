@@ -109,6 +109,7 @@ export function RecordModelVersionEditor({
           <RecordModelFieldDefinitionEditor
             key={field.id}
             field={field}
+            siblings={definition.fields}
             locked={publishedKeys.has(field.field_name)}
             publishedVersion={publishedVersion}
             busy={busy}

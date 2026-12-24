@@ -90,6 +90,11 @@ export const copy = {
       applying: 'Adding…',
       applied: 'Column added',
     },
+    setSheetColumnList: {
+      apply: 'Change choices',
+      applying: 'Changing…',
+      applied: 'Choices changed',
+    },
     renameSheet: {
       apply: 'Rename sheet',
       applying: 'Renaming…',

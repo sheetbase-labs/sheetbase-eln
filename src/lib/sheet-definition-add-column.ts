@@ -1,7 +1,8 @@
 import { parseSheetDefinitionConfiguration } from './sheet-definition'
 import type { SheetDefinitionConfiguration } from './sheet-definition'
 import type { FieldValidation } from './field-definition'
-import type { ColumnCategory } from './term-lists'
+import { recategorise } from './term-lists'
+import type { ColumnCategory, SharedTermList } from './term-lists'
 
 export const ADDABLE_COLUMN_TYPES = [
   'text',
@@ -128,5 +129,43 @@ export function addSheetColumn(
       ...configuration.presentation,
       columnOrder: [...configuration.presentation.columnOrder, id],
     },
+  })
+}
+
+/**
+ * Point a choice column at another shared list, or back to its own choices.
+ * Choices the column had that the list lacks stay as retired ones.
+ */
+export function setSheetColumnList(
+  configuration: SheetDefinitionConfiguration,
+  column: string,
+  list: SharedTermList | null,
+): SheetDefinitionConfiguration {
+  const wanted = column.trim().toLowerCase()
+
+  const target = configuration.columns.find(
+    (existing) =>
+      existing.id === column ||
+      existing.field.key === wanted ||
+      existing.field.label.trim().toLowerCase() === wanted,
+  )
+
+  if (!target) throw new Error('No column with that name is in the sheet.')
+
+  if (target.field.logicalType !== 'category' || !target.field.category)
+    throw new Error('That column is not a choice column.')
+
+  if (target.field.category.kind !== 'embedded')
+    throw new Error('That column takes its choices another way.')
+
+  const category = recategorise(target.field.category, list)
+
+  return parseSheetDefinitionConfiguration({
+    ...configuration,
+    columns: configuration.columns.map((existing) =>
+      existing.id === target.id
+        ? { ...existing, field: { ...existing.field, category } }
+        : existing,
+    ),
   })
 }

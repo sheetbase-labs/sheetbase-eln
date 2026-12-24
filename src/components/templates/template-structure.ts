@@ -1,6 +1,7 @@
 import type { FieldChange } from '#/components/models/record-model-fields'
 import type { NotebookTemplatePlacement } from '#/lib/notebook-template'
 import type { SheetDefinitionVersion } from '#/lib/sheet-definition-data'
+import type { FieldOption } from '#/lib/field-definition'
 import { z } from 'zod'
 
 import { isRichTextPayload, richTextToPlainText } from '#/lib/blocks'
@@ -24,6 +25,13 @@ export interface SheetColumnRow {
   rule: string | null
 
   formula: string | null
+
+  /** For a choice column: its shared list, if any, and how many choices it offers. */
+  choices: {
+    listId: string | null
+    count: number
+    options: FieldOption[]
+  } | null
 }
 
 type Config = SheetDefinitionVersion['configuration']
@@ -122,6 +130,16 @@ export function sheetColumnRows(config: Config): SheetColumnRow[] {
           ? formula
           : (numericRule(field.validation) ?? field.description),
         formula,
+        choices:
+          field.category?.kind === 'embedded'
+            ? {
+                listId: field.category.vocabularyId ?? null,
+                count: field.category.options.filter(
+                  (option) => option.lifecycle === 'active',
+                ).length,
+                options: field.category.options,
+              }
+            : null,
       }
     })
 }

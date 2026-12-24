@@ -95,3 +95,16 @@ Each option's `id` is the term's id, so a stored value means the same term in
 every version. The options are pinned when the column is set up, so a published
 version keeps the choices it was published with; a draft can refresh them from
 the list. Field meanings report the list and its terms for these columns too.
+
+### Changing a column's list
+
+A column can be pointed at another list, or back to choices of its own, while
+its sheet layout version or dataset schema is a draft. Use the operations that
+already write drafts (`update_sheet_definition_draft`,
+`create_sheet_definition_version`, `retarget_notebook_template_sheet_placement`,
+and the dataset schema draft operations): send the column with the new
+`category`. Keep every option the column had that the list lacks, with
+`lifecycle: "retired"`, so a value stored against it still reads as what it was.
+The assistant's `sheetbase.template.set_sheet_column_list` card does this for a
+template's sheet, and `sheetbase.template.add_sheet_column` takes a `list` for a
+choice column. The Python SDK and MCP expose the same draft operations.

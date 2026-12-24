@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { useMemo } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import type * as React from 'react'
 
 import { Icon } from '#/components/icons'
@@ -13,6 +13,8 @@ import {
 import { LinkedText } from '#/components/ui/linked-text'
 import { TableBox } from '#/components/ui/table'
 import { AddSheetColumnButton } from './add-sheet-column'
+import { ChangeColumnListDialog } from './change-column-list'
+import { Button } from '#/components/ui/button'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { formatDate } from '#/lib/notebook-data'
@@ -360,19 +362,61 @@ function SourceChip({ row }: { row: SheetColumnRowData }) {
 
 type SheetColumnRowData = ReturnType<typeof sheetColumnRows>[number]
 
+type SheetColumnEdit = Omit<
+  React.ComponentProps<typeof ChangeColumnListDialog>,
+  'open' | 'onOpenChange' | 'columnId' | 'columnLabel' | 'listId' | 'options'
+>
+
+/** Asks the table to open the choices dialog for a column. Read by the cell, so the columns stay put. */
+const ChangeChoicesContext = createContext<((id: string) => void) | undefined>(
+  undefined,
+)
+
+const NO_COLUMNS: Set<string> = new Set()
+
+function ChoicesCell({ row }: { row: SheetColumnRowData }) {
+  const change = useContext(ChangeChoicesContext)
+
+  return change && row.choices ? (
+    <Button
+      type="button"
+      variant="quiet"
+      size="sm"
+      onClick={() => change(row.id)}
+    >
+      {t('library.templates.changeColumnList.button')}
+    </Button>
+  ) : null
+}
+
+const choicesColumn: RegistryColumn<SheetColumnRowData> = {
+  id: 'choices',
+  header: t('library.templates.templateSectionsBoard.choices'),
+  accessorFn: (row) => row.choices?.count ?? 0,
+  enableSorting: false,
+  cell: ({ row }) => <ChoicesCell row={row.original} />,
+}
+
 function SheetColumnsTable({
   name,
   rows,
   previousColumnIds,
   versionNumber,
   showVersionBadge,
+  edit,
 }: {
   name: string
   rows: SheetColumnRowData[]
   previousColumnIds: Set<string>
   versionNumber: number
   showVersionBadge: boolean
+  /** Set on a draft template: choice columns get a way to change their list. */
+  edit?: SheetColumnEdit
 }) {
+  const editable = Boolean(edit)
+  const [changing, setChanging] = useState<string | null>(null)
+  const target = rows.find((row) => row.id === changing)
+
   const columns = useMemo<RegistryColumn<SheetColumnRowData>[]>(
     () => [
       {
@@ -436,20 +480,37 @@ function SheetColumnsTable({
             (row.original.rule ?? '—')
           ),
       },
+      ...(editable ? [choicesColumn] : []),
     ],
-    [previousColumnIds, showVersionBadge, versionNumber],
+    [editable, previousColumnIds, showVersionBadge, versionNumber],
   )
 
   return (
-    <TableBox>
-      <RegistryGrid
-        label={`${name} columns`}
-        rows={rows}
-        columns={columns}
-        getRowId={(row) => row.id}
-        selectable={false}
-      />
-    </TableBox>
+    <ChangeChoicesContext value={edit ? setChanging : undefined}>
+      {edit && target?.choices ? (
+        <ChangeColumnListDialog
+          {...edit}
+          key={target.id}
+          open
+          onOpenChange={(next) => {
+            if (!next) setChanging(null)
+          }}
+          columnId={target.id}
+          columnLabel={target.label}
+          listId={target.choices.listId}
+          options={target.choices.options}
+        />
+      ) : null}
+      <TableBox>
+        <RegistryGrid
+          label={`${name} columns`}
+          rows={rows}
+          columns={columns}
+          getRowId={(row) => row.id}
+          selectable={false}
+        />
+      </TableBox>
+    </ChangeChoicesContext>
   )
 }
 
@@ -497,9 +558,20 @@ export function TemplateSheetBlock({
         <SheetColumnsTable
           name={name}
           rows={rows}
-          previousColumnIds={new Set()}
+          previousColumnIds={NO_COLUMNS}
           versionNumber={draftVersion?.version ?? 0}
           showVersionBadge={false}
+          edit={
+            draftVersion && sheet && definition
+              ? {
+                  templateVersion: draftVersion,
+                  placementId: placement.id,
+                  sectionName: name,
+                  sheet,
+                  definition,
+                }
+              : undefined
+          }
         />
       ) : (
         <Muted>{t('library.templates.notebook.sheetLoading')}</Muted>

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseSheetDefinitionConfiguration } from './sheet-definition'
-import { addSheetColumn, columnKeyFor } from './sheet-definition-add-column'
+import {
+  addSheetColumn,
+  columnKeyFor,
+  setSheetColumnList,
+} from './sheet-definition-add-column'
+import { columnCategoryFromList } from './term-lists'
+import type { SharedTermList } from './term-lists'
 
 const ID = '00000000-0000-4000-8000-0000000000a1'
 const OTHER = '00000000-0000-4000-8000-0000000000a2'
@@ -138,6 +144,92 @@ describe('addSheetColumn with a shared list', () => {
         required: false,
       }),
     ).toThrow(/shared list/)
+  })
+})
+
+describe('setSheetColumnList', () => {
+  const term = (id: string, key: string, label: string) => ({
+    id,
+    key,
+    label,
+    description: null,
+    lifecycle: 'active' as const,
+    ontology: null,
+    shortForm: null,
+    iri: null,
+    ontologyLabel: null,
+  })
+
+  const list: SharedTermList = {
+    id: '00000000-0000-4000-8000-0000000000c1',
+    key: 'strain',
+    label: 'Strain',
+    description: null,
+    lifecycle: 'active',
+    terms: [
+      term('00000000-0000-4000-8000-0000000000c2', 'balb-c', 'BALB/c'),
+      term('00000000-0000-4000-8000-0000000000c3', 'c57', 'C57BL/6'),
+    ],
+  }
+
+  const own = addSheetColumn(
+    base(),
+    {
+      label: 'Strain',
+      type: 'category',
+      required: false,
+      category: {
+        kind: 'embedded',
+        options: [
+          {
+            id: '00000000-0000-4000-8000-0000000000d1',
+            key: 'old',
+            label: 'Old choice',
+            displayOrder: 1,
+            lifecycle: 'active',
+          },
+        ],
+      },
+    },
+    () => OTHER,
+  )
+
+  it('turns term keys into valid option keys', () => {
+    expect(columnCategoryFromList(list).options.map((o) => o.key)).toEqual([
+      'balb_c',
+      'c57',
+    ])
+  })
+
+  it('points a column at a list and keeps what it had as retired choices', () => {
+    const next = setSheetColumnList(own, 'strain', list)
+    const category = next.columns[1].field.category
+
+    expect(category?.kind === 'embedded' && category.vocabularyId).toBe(list.id)
+    expect(
+      category?.kind === 'embedded' &&
+        category.options.map((o) => [o.label, o.lifecycle]),
+    ).toEqual([
+      ['BALB/c', 'active'],
+      ['C57BL/6', 'active'],
+      ['Old choice', 'retired'],
+    ])
+  })
+
+  it('takes a column off its list without losing a choice', () => {
+    const linked = setSheetColumnList(own, 'Strain', list)
+    const back = setSheetColumnList(linked, 'strain', null)
+    const category = back.columns[1].field.category
+
+    expect(category?.kind === 'embedded' && category.vocabularyId).toBeFalsy()
+    expect(category?.kind === 'embedded' && category.options).toHaveLength(3)
+  })
+
+  it('refuses a column that is missing or not a choice', () => {
+    expect(() => setSheetColumnList(own, 'nope', list)).toThrow(/No column/)
+    expect(() => setSheetColumnList(own, 'condition', list)).toThrow(
+      /not a choice column/,
+    )
   })
 })
 

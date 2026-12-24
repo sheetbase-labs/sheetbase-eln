@@ -49,6 +49,9 @@ export const SHEET_RENAME_TOOL = 'sheetbase.sheet.rename'
 export const TEMPLATE_ADD_SHEET_COLUMN_TOOL =
   'sheetbase.template.add_sheet_column'
 
+export const TEMPLATE_SET_SHEET_COLUMN_LIST_TOOL =
+  'sheetbase.template.set_sheet_column_list'
+
 export const SCHEMA_PROPOSE_TOOL_NAMES = [
   MODEL_CREATE_TOOL,
   MODEL_ADD_SUBTYPE_TOOL,
@@ -71,6 +74,7 @@ export const SCHEMA_PROPOSE_TOOL_NAMES = [
   TEMPLATE_UPDATE_TOOL,
   SHEET_RENAME_TOOL,
   TEMPLATE_ADD_SHEET_COLUMN_TOOL,
+  TEMPLATE_SET_SHEET_COLUMN_LIST_TOOL,
 ] as const
 
 export type SchemaProposeToolName = (typeof SCHEMA_PROPOSE_TOOL_NAMES)[number]
@@ -324,6 +328,32 @@ export const proposeTemplateSheetColumnSchema = z.strictObject({
   required: z.boolean().optional().describe('Whether every row needs a value.'),
   min: z.number().optional().describe('The lowest value a number may take.'),
   max: z.number().optional().describe('The highest value a number may take.'),
+  list: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      'For a choice column: the shared term list it takes its choices from, by name or key.',
+    ),
+})
+
+export const proposeTemplateSheetColumnListSchema = z.strictObject({
+  title,
+  summary,
+  template: named('The notebook template.'),
+  section: named(
+    'The sheet section of the template draft, by the name it shows.',
+  ),
+  column: named('The choice column, by the name it shows.'),
+  list: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      'The shared term list to take the choices from, by name or key. Leave out to give the column choices of its own.',
+    ),
 })
 
 export type SchemaAction =
@@ -417,6 +447,12 @@ export type SchemaAction =
     }
   | {
       kind: 'schema.template_add_sheet_column'
+      templateId: string
+      target: TemplateSheetColumnTarget
+      configuration: SheetDefinitionConfiguration
+    }
+  | {
+      kind: 'schema.template_set_sheet_column_list'
       templateId: string
       target: TemplateSheetColumnTarget
       configuration: SheetDefinitionConfiguration

@@ -34,6 +34,7 @@ export const assistant = defineAssistant<SchemaAction, SchemaProposeToolName>()(
       'schema.template_create': words('addTemplate'),
       'schema.template_update': words('changeTemplate'),
       'schema.template_add_sheet_column': words('addTemplateSheetColumn'),
+      'schema.template_set_sheet_column_list': words('setSheetColumnList'),
       'schema.sheet_rename': words('renameSheet'),
     },
   },

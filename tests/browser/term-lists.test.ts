@@ -124,7 +124,10 @@ test('one list serves a sheet column and a dataset column, and a lab unit carrie
 }) => {
   test.setTimeout(120_000)
 
-  const code = randomUUID().slice(0, 6).replace(/\d/g, 'x')
+  const code = randomUUID()
+    .replaceAll('-', '')
+    .slice(0, 8)
+    .replaceAll(/\d/g, (digit) => 'ghijklmnop'[Number(digit)])
   const label = `Strain ${code}`
 
   // The list the columns will share, set up as a steward would.
@@ -201,7 +204,7 @@ test('one list serves a sheet column and a dataset column, and a lab unit carrie
             label: string
             category: {
               vocabularyId?: string
-              options: { id: string }[]
+              options: { id: string; label: string; lifecycle: string }[]
             } | null
           }
         }[]
@@ -223,6 +226,48 @@ test('one list serves a sheet column and a dataset column, and a lab unit carrie
   expect((await sheetColumn())?.options.map((o) => o.id)).toEqual(
     await termIds(),
   )
+
+  // 2b. Change the list of that existing column to another one. The choice it
+  // had stays, retired, so nothing recorded against it is lost.
+  const other = (
+    await rows<{ id: string }>(
+      `insert into api.term_lists(workspace_id, key, label)
+       values ($1, $2, $3) returning id`,
+      [WORKSPACE, `line-${code}`, `Line ${code}`],
+    )
+  )[0]
+
+  await rows(
+    `insert into api.term_list_terms(term_list_id, workspace_id, key, label, display_order)
+     values ($1, $2, 'nsg', 'NSG', 1)`,
+    [other.id, WORKSPACE],
+  )
+
+  await page.goto(`/templates/${SHEET_TEMPLATE}`)
+  await waitForHydration(page)
+  await page
+    .getByRole('row', { name: new RegExp(`Strain ${code}`) })
+    .getByRole('button', { name: 'Choices' })
+    .click()
+  await page
+    .getByRole('dialog')
+    .getByRole('combobox', { name: 'Choices come from' })
+    .selectOption(other.id)
+  await page.getByRole('button', { name: 'Save choices' }).click()
+
+  await expect
+    .poll(async () => (await sheetColumn())?.vocabularyId)
+    .toBe(other.id)
+
+  const changed = await sheetColumn()
+
+  expect(
+    changed?.options.map((option) => [option.label, option.lifecycle]),
+  ).toEqual([
+    ['NSG', 'active'],
+    ['C57BL/6', 'retired'],
+    ['BALB/c', 'retired'],
+  ])
 
   // 3. A dataset column on the same list.
   const schema = (

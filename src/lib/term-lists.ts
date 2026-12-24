@@ -263,22 +263,111 @@ type ColumnOption = {
 
 export type ColumnCategory = {
   kind: 'embedded'
-  vocabularyId: string
+  vocabularyId?: string
   options: ColumnOption[]
 }
 
+/** A term's key as a column option key: lower case letters, digits and _. */
+function optionKey(key: string, taken: ReadonlySet<string>): string {
+  const words = key
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 50)
+
+  const base = /^[a-z]/.test(words) ? words : `t_${words}`.replace(/_$/, '')
+  let made = base
+  let count = 2
+
+  while (taken.has(made)) {
+    made = `${base}_${count}`
+    count += 1
+  }
+
+  return made
+}
+
 export function columnCategoryFromList(list: SharedTermList): ColumnCategory {
+  const taken = new Set<string>()
+
   return {
     kind: 'embedded',
     vocabularyId: list.id,
-    options: list.terms.map((term, index) => ({
-      id: term.id,
-      key: term.key,
-      label: term.label,
-      displayOrder: index + 1,
-      lifecycle: term.lifecycle,
-    })),
+    options: list.terms.map((term, index) => {
+      const key = optionKey(term.key, taken)
+
+      taken.add(key)
+
+      return {
+        id: term.id,
+        key,
+        label: term.label,
+        displayOrder: index + 1,
+        lifecycle: term.lifecycle,
+      }
+    }),
   }
+}
+
+/**
+ * The category a column gets when its list changes. Choices the column had that
+ * the new list does not carry stay, retired, so a value stored against one
+ * still reads as what it was and is never dropped or changed.
+ */
+export function recategorise(
+  current: { options: readonly FieldOption[] } | null,
+  list: SharedTermList | null,
+): ColumnCategory {
+  const have = current?.options ?? []
+
+  if (!list)
+    return {
+      kind: 'embedded',
+      options: have.map((option) => ({
+        id: option.id,
+        key: option.key,
+        label: option.label,
+        displayOrder: option.displayOrder,
+        lifecycle: option.lifecycle,
+      })),
+    }
+
+  const next = columnCategoryFromList(list)
+  const ids = new Set(next.options.map((option) => option.id))
+  const keys = new Set(next.options.map((option) => option.key))
+
+  const kept = have
+    .filter((option) => !ids.has(option.id))
+    .map((option, index) => {
+      const key = optionKey(option.key, keys)
+
+      keys.add(key)
+
+      return {
+        id: option.id,
+        key,
+        label: option.label,
+        displayOrder: next.options.length + index + 1,
+        lifecycle: 'retired' as const,
+      }
+    })
+
+  return { ...next, options: [...next.options, ...kept] }
+}
+
+/** How many choices a column keeps that its list does not carry. */
+export function leftBehind(
+  current: { options: readonly Pick<FieldOption, 'id' | 'lifecycle'>[] } | null,
+  list: SharedTermList | null,
+): number {
+  if (!list || !current) return 0
+  const ids = new Set(list.terms.map((term) => term.id))
+
+  return current.options.filter(
+    (option) => !ids.has(option.id) && option.lifecycle === 'active',
+  ).length
 }
 
 /** Whether a column's options are the list's current terms. */

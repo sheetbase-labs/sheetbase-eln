@@ -175,7 +175,8 @@ export async function runSchemaAction(
       return { openHref: `/templates/${action.templateId}` }
     }
 
-    case 'schema.template_add_sheet_column': {
+    case 'schema.template_add_sheet_column':
+    case 'schema.template_set_sheet_column_list': {
       const { addColumnToTemplateSheet } =
         await import('./template-sheet-column')
 

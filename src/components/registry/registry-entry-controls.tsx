@@ -1,17 +1,72 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { RecordStateLine } from '#/components/record-page/record-state-line'
 import { Button } from '#/components/ui/button'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
+import { toast } from '#/components/ui/sonner'
+import { shellRecordEntity } from '#/components/models/record-instant'
 import { t } from '#/copy'
+import { messageOf, registryKeys } from '#/lib/bio-registry'
+import { useInstantSave } from '#/lib/instant'
+import { describeFieldEditError } from '#/lib/model-record-edit'
+import {
+  notebookDataClient,
+  notebookQueryKeys,
+  toRecord,
+} from '#/lib/notebook-data'
+import type { NotebookRecord, RecordWire } from '#/lib/notebook-data'
 
-import { RegistryRetireDialog, useRetireEntry } from './registry-lineage'
+import { RegistryRetireDialog } from './registry-lineage'
 
-interface RegistryEntryRecord {
-  id: string
-  identifier: string
-  archivedAt: string | null
-  metadataVersion: number
+/**
+ * Retire and Restore on the shared save path: the state line and ⋯ menu
+ * change at once, the save runs behind, and a refusal puts them back with
+ * the reason. Retiring offers Undo.
+ */
+function useInstantRetire(record: NotebookRecord) {
+  const queryClient = useQueryClient()
+
+  const save = useInstantSave(shellRecordEntity, {
+    key: () => record.id,
+    apply: (draft, retire: boolean) => {
+      draft.archivedAt = retire ? new Date().toISOString() : null
+    },
+    save: (retire, confirmed) =>
+      notebookDataClient.rpc<RecordWire>(
+        retire ? 'archive_record' : 'restore_record',
+        {
+          p_record_id: confirmed.id,
+          p_expected_metadata_version: confirmed.metadataVersion,
+        },
+      ),
+    row: (row) => toRecord(row),
+    describeError: (error) =>
+      ['SB001', 'stale_version'].includes(
+        'code' in error ? String(error.code) : '',
+      )
+        ? describeFieldEditError(error)
+        : messageOf(error, t('registry.entry.couldNotChange')),
+    // The details, lineage and registry lists follow once it lands.
+    invalidates: () => [registryKeys.all, ['ui-port', 'record-models']],
+    refetch: () =>
+      queryClient.invalidateQueries({
+        queryKey: notebookQueryKeys.record(record.id),
+      }),
+  })
+
+  return {
+    retire: () => {
+      void save.run(true)
+      toast(t('registry.entry.retired'), {
+        action: {
+          label: t('common.actions.undo'),
+          onClick: () => void save.run(false),
+        },
+      })
+    },
+    restore: () => void save.run(false),
+  }
 }
 
 /**
@@ -26,7 +81,7 @@ export function useRegistryEntryControls({
   moreItems,
   otherStateLine,
 }: {
-  record: RegistryEntryRecord
+  record: NotebookRecord
   isRegistry: boolean
   canWrite: boolean
   /** The ⋯ items the page offers anyway; Retire goes in front of them. */
@@ -37,11 +92,7 @@ export function useRegistryEntryControls({
   const [confirming, setConfirming] = useState(false)
   const retired = Boolean(record.archivedAt)
 
-  const restore = useRetireEntry({
-    recordId: record.id,
-    retired: true,
-    metadataVersion: record.metadataVersion,
-  })
+  const change = useInstantRetire(record)
 
   if (!isRegistry)
     return { more: moreItems, stateLine: otherStateLine, dialog: null }
@@ -51,11 +102,7 @@ export function useRegistryEntryControls({
       tone="info"
       action={
         canWrite ? (
-          <Button
-            size="sm"
-            disabled={restore.isPending}
-            onClick={() => restore.mutate()}
-          >
+          <Button size="sm" onClick={change.restore}>
             {t('registry.entry.restore')}
           </Button>
         ) : null
@@ -84,6 +131,10 @@ export function useRegistryEntryControls({
         metadataVersion={record.metadataVersion}
         open={confirming}
         onOpenChange={setConfirming}
+        onConfirm={() => {
+          setConfirming(false)
+          change.retire()
+        }}
       />
     ),
   }

@@ -19,6 +19,8 @@ import {
   useOfferedRecordActions,
 } from '#/components/notebook/record-actions'
 import { useRegistryEntryControls } from '#/components/registry/registry-entry-controls'
+import { shellRecordEntity } from '#/components/models/record-instant'
+import { useInstantRow } from '#/lib/instant'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
 import { StudyPanel } from '#/features/studies/study-panel'
 import { StudyMilestones } from '#/features/studies/study-milestones'
@@ -87,6 +89,9 @@ export function RecordNotebookRoute() {
     queryFn: () => fetchRecord(notebookDataClient, recordId),
   })
 
+  // With any save in flight (Retire, Restore) drawn over it.
+  const shown = useInstantRow(shellRecordEntity, record.data)
+
   const search = useRouterState({ select: (state) => state.location.search })
   const hash = useRouterState({ select: (state) => state.location.hash })
   const isExperiment = record.data?.kind === 'experiment'
@@ -105,7 +110,7 @@ export function RecordNotebookRoute() {
 
   if (record.isPending) return <NotebookSkeleton />
 
-  if (!record.data)
+  if (!shown)
     return (
       <Suspense fallback={<NotebookSkeleton />}>
         <RecordNotebookPage context={context} recordId={recordId} />
@@ -114,7 +119,7 @@ export function RecordNotebookRoute() {
 
   return (
     <RecordActionsProvider submitVariant="secondary">
-      <RecordShell context={context} record={record.data} />
+      <RecordShell context={context} record={shown} />
     </RecordActionsProvider>
   )
 }

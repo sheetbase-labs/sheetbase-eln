@@ -281,17 +281,23 @@ async function startRunnerWith(
   // Set before the queues, so stopJobRunner() can always reach this instance.
   runner = boss
 
-  for (const definition of definitions) {
-    try {
-      await registerJob(boss, definition)
-    } catch (error) {
-      // One job that can't be set up must not stop every other job.
+  // Each queue is set up on its own: one that can't be set up must not stop
+  // the others.
+  const results = await Promise.allSettled(
+    definitions.map((definition) => registerJob(boss, definition)),
+  )
+
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
       logger.error('job could not be set up', {
-        job: definition.name,
-        error: error instanceof Error ? error.message : String(error),
+        job: definitions[index]?.name,
+        error:
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason),
       })
     }
-  }
+  })
 }
 
 async function registerJob(
@@ -329,8 +335,9 @@ async function registerJob(
       pollingIntervalSeconds: POLLING_INTERVAL_SECONDS,
       localConcurrency: definition.concurrency ?? 1,
     },
+    // pg-boss hands over one job at a time (batch size 1) unless asked.
     async (jobs: Job<object>[]) => {
-      for (const job of jobs) await runJob(definition, job)
+      await Promise.all(jobs.map((job) => runJob(definition, job)))
     },
   )
 

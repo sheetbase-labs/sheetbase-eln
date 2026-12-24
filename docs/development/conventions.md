@@ -92,6 +92,24 @@ Both are in the stack deliberately. Choose per surface, not per preference.
   TanStack Table. If you are reaching for the spreadsheet engine to get a nicer
   looking read-only grid, stop and use TanStack Table.
 
+## Saves that show at once
+
+Screens moved onto `src/lib/instant/` show a change the moment someone acts
+and save it behind. It is the only code that imports TanStack DB. TanStack
+Query still fetches; `useInstantRow` and `useInstantRows` copy fetched rows into
+one store per kind of record, and the screen draws from that store.
+
+- Define the kind once with `defineInstantEntity` (key and version field), and
+  each action with `useInstantSave`: the change to show, the server call, how
+  to describe a refusal and what to refetch.
+- A refused save is taken back and the reason shown. Reopen the dialog with
+  what was typed (`onFailed`) so nothing is lost.
+- Send the version the person saw. The path queues saves to the same record
+  and sends later ones with the version the earlier save returned.
+- Signing, approving and sample release still wait for the server.
+- Keep instant code in lazily loaded `-*-page` files and `-*` modules. A route
+  file that imports it puts TanStack DB in every first visit.
+
 ## Formatting and linting
 
 `bun fmt` (Prettier-compatible, reading `prettier.config.js`) owns formatting;

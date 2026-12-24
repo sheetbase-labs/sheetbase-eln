@@ -6,7 +6,7 @@ name. Generated from the event catalogue
 [Event catalogue](event-catalogue.md) explains the envelope, ordering and
 versioning, and what each family means.
 
-422 events, 418 of them deliverable to a webhook.
+426 events, 422 of them deliverable to a webhook.
 
 **Delivered to.** `webhook` events can be subscribed to when you set up a
 webhook (by the name below, or by its wire alias). `stream` events come over
@@ -295,6 +295,15 @@ names are reserved or not surfaced outside the app yet.
 | ----------------- | ---------- | ------ | ------------------------- | --------------- |
 | `intake.failed`   |            | stable | webhook, stream, pipeline | Intake failed   |
 | `intake.resolved` |            | stable | webhook, stream, pipeline | Intake resolved |
+
+## `lab_move.*`
+
+| Event               | Wire alias | Status | Delivered to              | What happened               |
+| ------------------- | ---------- | ------ | ------------------------- | --------------------------- |
+| `lab_move.finished` |            | stable | webhook, stream, pipeline | A lab move finishes         |
+| `lab_move.progress` |            | stable | webhook, stream, pipeline | A lab move saves more items |
+| `lab_move.started`  |            | stable | webhook, stream, pipeline | A lab move starts           |
+| `lab_move.undone`   |            | stable | webhook, stream, pipeline | A lab move is undone        |
 
 ## `lab_setup.*`
 

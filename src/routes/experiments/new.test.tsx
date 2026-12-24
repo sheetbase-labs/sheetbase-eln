@@ -422,7 +422,7 @@ describe('new experiment', () => {
     renderForm()
     expect(
       await screen.findByText(
-        /could not be read, so this experiment/,
+        /couldn’t be read, so this experiment/,
         undefined,
         {
           timeout: 15_000,

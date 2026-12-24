@@ -20,7 +20,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDataClient, dropSharedReads } from '#/lib/data-client'
 import { extensionQueryKeys } from '#/lib/extensions/client'
 import type { ModelFieldDefinition } from '#/lib/model-fields'
+import type { RecordModelRecord } from './models-data'
 import { RecordModelEditDialog } from './record-model-edit-dialog'
+import { Toaster } from '#/components/ui/sonner'
+import { recordEntity } from './record-instant'
 import { RecordModelEdit } from './record-model-edit'
 import type { RecordModelVersion } from '#/lib/record-model-versions'
 
@@ -50,8 +53,25 @@ const note: ModelFieldDefinition = {
   options: [],
 }
 
-function mount(locked = false) {
+const shown: RecordModelRecord = {
+  id: 'rec-1',
+  identifier: 'CB-1',
+  title: 'Bank 1',
+  kind: 'cell_bank',
+  status: 'active',
+  custom_fields: { note: 'old' },
+  properties: null,
+  tags: [],
+  created_at: '2026-11-01T00:00:00Z',
+  updated_at: '2026-11-01T00:00:00Z',
+  archived_at: null,
+  metadata_version: 3,
+  model_version_id: null,
+}
+
+function mount(answer: () => Response) {
   const requests: Request[] = []
+  let release = () => {}
 
   const client = createDataClient(async (input, init) => {
     const request = new Request(
@@ -60,26 +80,14 @@ function mount(locked = false) {
     )
 
     requests.push(request)
-
-    if (request.method === 'GET') {
-      expect(request.url).toContain(
-        '/api/db/records?id=eq.rec-1&select=custom_fields,metadata_version,locked_at',
-      )
-
-      return Response.json([
-        {
-          custom_fields: { note: 'old' },
-          metadata_version: 3,
-          locked_at: locked ? '2026-11-05T10:00:00Z' : null,
-        },
-      ])
-    }
-
     expect(request.url).toBe(
       'http://localhost/api/db/rpc/update_record_custom_fields',
     )
+    await new Promise<void>((resolve) => {
+      release = resolve
+    })
 
-    return Response.json({})
+    return answer()
   })
 
   const queryClient = new QueryClient({
@@ -88,7 +96,11 @@ function mount(locked = false) {
 
   queryClient.setQueryData([...extensionQueryKeys.extensions, 'points'], [])
   queryClient.setQueryData(['plugin-hooks', 'field-types', ''], [])
+  // The record page has drawn the record, so the store holds it.
+  const store = recordEntity.store(queryClient)
+  store.ingest([shown])
   const onOpenChange = vi.fn()
+  const onFailed = vi.fn()
   render(
     <QueryClientProvider client={queryClient}>
       <RecordModelEditDialog
@@ -97,12 +109,27 @@ function mount(locked = false) {
         recordId="rec-1"
         fields={[note]}
         stored={{ note: 'old' }}
+        onFailed={onFailed}
         client={client}
       />
+      <Toaster />
     </QueryClientProvider>,
   )
 
-  return { onOpenChange, requests, queryClient }
+  return {
+    onOpenChange,
+    onFailed,
+    requests,
+    queryClient,
+    store,
+    release: () => release(),
+  }
+}
+
+async function typeNew(user: ReturnType<typeof userEvent.setup>) {
+  await user.clear(screen.getByLabelText('Note'))
+  await user.type(screen.getByLabelText('Note'), 'new')
+  await user.click(screen.getByRole('button', { name: 'Save details' }))
 }
 
 afterEach(() => {
@@ -115,35 +142,63 @@ afterEach(() => {
 })
 
 describe('RecordModelEditDialog', () => {
-  it('keeps Save off until something changes, then sends only the change', async () => {
+  it('shows the change at once, closes, and sends only the change with the version shown', async () => {
     const user = userEvent.setup()
-    const { onOpenChange, requests, queryClient } = mount()
-    const save = screen.getByRole('button', { name: 'Save details' })
-    expect(save).toHaveProperty('disabled', true)
 
-    await user.clear(screen.getByLabelText('Note'))
-    await user.type(screen.getByLabelText('Note'), 'new')
-    await user.click(save)
+    const { onOpenChange, requests, queryClient, store, release } = mount(() =>
+      Response.json({
+        ...shown,
+        custom_fields: { note: 'new' },
+        metadata_version: 4,
+      }),
+    )
 
-    await waitFor(() => expect(requests).toHaveLength(2))
-    expect(await requests[1]?.json()).toEqual({
+    expect(screen.getByRole('button', { name: 'Save details' })).toHaveProperty(
+      'disabled',
+      true,
+    )
+    await typeNew(user)
+
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(store.collection.get('rec-1')?.custom_fields).toEqual({
+      note: 'new',
+    })
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(await requests[0]?.clone().json()).toEqual({
       p_record_id: 'rec-1',
       p_expected_metadata_version: 3,
       p_values: { note: 'new' },
     })
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    release()
+
+    await waitFor(() =>
+      expect(store.confirmed('rec-1')?.metadata_version).toBe(4),
+    )
+    expect(screen.queryByText(/could not|locked/i)).toBeNull()
     queryClient.clear()
   })
 
-  it('says why a locked record cannot be edited', async () => {
+  it('puts the old value back, says why, and hands back the typing when refused', async () => {
     const user = userEvent.setup()
-    const { requests, queryClient } = mount(true)
-    await user.type(screen.getByLabelText('Note'), '!')
-    await user.click(screen.getByRole('button', { name: 'Save details' }))
-    expect(await screen.findByRole('alert')).toBeTruthy()
-    expect(screen.getByText(/record is locked/)).toBeTruthy()
-    expect(requests).toHaveLength(1)
-    expect(requests.every((request) => request.method === 'GET')).toBe(true)
+
+    const { onFailed, queryClient, store, release } = mount(() =>
+      Response.json(
+        { code: 'SB011', message: 'record is locked' },
+        { status: 400 },
+      ),
+    )
+
+    await typeNew(user)
+    expect(store.collection.get('rec-1')?.custom_fields).toEqual({
+      note: 'new',
+    })
+    release()
+
+    await waitFor(() => expect(onFailed).toHaveBeenCalledWith({ note: 'new' }))
+    expect(await screen.findByText(/record is locked/)).toBeTruthy()
+    expect(store.collection.get('rec-1')?.custom_fields).toEqual({
+      note: 'old',
+    })
     queryClient.clear()
   })
 })

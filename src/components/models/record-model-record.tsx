@@ -28,6 +28,8 @@ import {
   useWorkspaceRecordModel,
 } from './models-data'
 import { RecordModelEditDialog } from './record-model-edit-dialog'
+import { recordEntity } from './record-instant'
+import { useInstantRow } from '#/lib/instant'
 import { rich, t } from '#/copy'
 import { hasCapability } from '#/lib/capability'
 import { RegistryLineage } from '#/components/registry/registry-lineage'
@@ -89,6 +91,9 @@ function usePinnedFields(
   return { subtype, fieldsQuery }
 }
 
+// Typing from refused saves, by record, until the dialog is closed.
+const leftBehind = new Map<string, Record<string, string | boolean>>()
+
 function useRecordPage({
   modelKey,
   recordId,
@@ -113,8 +118,13 @@ function useRecordPage({
   const fieldTypeLinks = useFieldPluginTypes(modelKey)
 
   const [editing, setEditing] = useState(false)
+
+  // Typing from a refused save, to open the dialog with again. Kept past the
+  // page closing, so a refusal that lands after the person moved on is still
+  // there when they come back.
+  const [typed, setTyped] = useState(() => leftBehind.get(recordId) ?? null)
   const fields = fieldsQuery.data ?? []
-  const record = recordQuery.data
+  const record = useInstantRow(recordEntity, recordQuery.data)
   const usedBy = usedByQuery.data ?? []
   const timeline = timelineQuery.data ?? []
 
@@ -168,6 +178,8 @@ function useRecordPage({
     pluginPoints,
     editing,
     setEditing,
+    typed,
+    setTyped,
     laterFields,
     resultByField,
     limitsByField,
@@ -204,6 +216,8 @@ function RecordBody({ page }: { page: RecordPage }) {
     laterFields,
     editing,
     setEditing,
+    typed,
+    setTyped,
     fields,
   } = page
 
@@ -238,15 +252,27 @@ function RecordBody({ page }: { page: RecordPage }) {
 
       <RecordDetails page={page} />
 
-      {record && editing ? (
+      {record && (editing || typed) ? (
         <RecordModelEditDialog
           open
-          onOpenChange={setEditing}
+          onOpenChange={(open) => {
+            setEditing(open)
+
+            if (!open) {
+              setTyped(null)
+              leftBehind.delete(record.id)
+            }
+          }}
           recordId={record.id}
           modelKey={modelKey}
           fields={fields.filter((field) => field.lifecycle === 'active')}
           stored={record.custom_fields}
+          typed={typed}
           onSaved={() => void page.formulas.refresh()}
+          onFailed={(values) => {
+            leftBehind.set(record.id, values)
+            setTyped(values)
+          }}
         />
       ) : null}
 
@@ -461,7 +487,7 @@ export function useRecordHeaderFacts(
   recordId: string,
 ): { label: string; value: string }[] {
   const recordQuery = useRecordModelRecord(recordId)
-  const record = recordQuery.data
+  const record = useInstantRow(recordEntity, recordQuery.data)
 
   const { fieldsQuery } = usePinnedFields(modelKey, record?.model_version_id)
 

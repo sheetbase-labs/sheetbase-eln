@@ -17,6 +17,7 @@ import {
   RATE_LIMIT_SCOPE_DB,
   createRateLimiter,
   defaultRateLimitOptions,
+  sessionRateLimitOptions,
 } from './rate-limit'
 import {
   buildUpstreamUrl,
@@ -63,12 +64,28 @@ export interface ProxyDeps {
   retryDelayMs?: number
 
   rateLimiter?: RateLimiter
+
+  sessionRateLimiter?: RateLimiter
 }
 
 const proxyRateLimiter: RateLimiter = createRateLimiter(
   defaultRateLimitOptions({
     SHEETBASE_RATE_LIMIT_MAX: envPositiveInt(
       process.env.SHEETBASE_RATE_LIMIT_MAX,
+    ),
+    SHEETBASE_RATE_LIMIT_WINDOW_SECONDS: envPositiveInt(
+      process.env.SHEETBASE_RATE_LIMIT_WINDOW_SECONDS,
+    ),
+  }),
+)
+
+const proxySessionRateLimiter: RateLimiter = createRateLimiter(
+  sessionRateLimitOptions({
+    SHEETBASE_RATE_LIMIT_MAX: envPositiveInt(
+      process.env.SHEETBASE_RATE_LIMIT_MAX,
+    ),
+    SHEETBASE_RATE_LIMIT_SESSION_MAX: envPositiveInt(
+      process.env.SHEETBASE_RATE_LIMIT_SESSION_MAX,
     ),
     SHEETBASE_RATE_LIMIT_WINDOW_SECONDS: envPositiveInt(
       process.env.SHEETBASE_RATE_LIMIT_WINDOW_SECONDS,
@@ -91,8 +108,12 @@ function enforceProxyRateLimit(
   principal: string,
   requestId: string,
   method: string,
+  kind: 'token' | 'session',
 ): Response | null {
-  const limiter = deps.rateLimiter ?? proxyRateLimiter
+  const limiter =
+    kind === 'token'
+      ? (deps.rateLimiter ?? proxyRateLimiter)
+      : (deps.sessionRateLimiter ?? deps.rateLimiter ?? proxySessionRateLimiter)
 
   try {
     const decision = limiter.hit(rateLimitKey(principal), Date.now())
@@ -287,6 +308,7 @@ export async function handleProxyRequest(
       createHash('sha256').update(bearer).digest('hex').slice(0, 16),
       requestId,
       request.method,
+      'token',
     )
 
     annotateRequest({ auth: 'api_token' })
@@ -362,6 +384,7 @@ export async function handleProxyRequest(
       session.session.id,
       requestId,
       request.method,
+      'session',
     )
 
     if (blocked) {

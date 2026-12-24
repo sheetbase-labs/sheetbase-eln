@@ -112,6 +112,12 @@ export const env = createEnv({
       .min(10)
       .max(100_000)
       .default(600),
+    SHEETBASE_RATE_LIMIT_SESSION_MAX: z.coerce
+      .number()
+      .int()
+      .min(10)
+      .max(1_000_000)
+      .default(3_000),
     SHEETBASE_RATE_LIMIT_WINDOW_SECONDS: z.coerce
       .number()
       .int()

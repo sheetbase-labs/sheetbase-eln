@@ -116,7 +116,10 @@ test('INV-02 Samples: one Import door with two ways in, labels print from the se
   // Name the row by its id, so a list that re-orders (a saved sort arriving,
   // another journey adding a sample) can't move the click or the check to
   // another row.
-  const first = page.getByRole('row').filter({ hasText: /SMP-\d+/ }).first()
+  const first = page
+    .getByRole('row')
+    .filter({ hasText: /SMP-\d+/ })
+    .first()
 
   await expect(first).toBeVisible()
   const id = (await first.innerText()).match(/SMP-\d+/)?.[0]
@@ -279,7 +282,7 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was cl
   await withAdminDb(async (db) => {
     await db.query(
       `insert into api.list_views(user_id, list_key, sorting)
-       values ($1, 'samples', '[{"id":"name","desc":true}]')
+       values ($1, 'samples', '[{"id":"name","desc":false}]')
        on conflict (user_id, list_key) do update set sorting = excluded.sorting`,
       [DESIGN_USER],
     )
@@ -297,10 +300,13 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was cl
       .poll(async () => samples.first().innerText(), { intervals: [500] })
       .toBe(await samples.first().innerText())
 
-    const clicked = samples.nth(1)
-    const id = (await clicked.innerText()).match(/SMP-\d+/)?.[0]
+    const id = (await samples.nth(1).innerText()).match(/SMP-\d+/)?.[0]
 
     expect(id).toBeTruthy()
+    // Found by its ID, not its place: other journeys change samples at the
+    // same time and the list follows their changes live. Their samples sort
+    // after the seeded "A-100 filtrate" ones, so the top rows stay put.
+    const clicked = samples.filter({ hasText: new RegExp(`${id}(?!\\d)`) })
     await clicked.click({ modifiers: ['Control'] })
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
     await expect(
@@ -310,8 +316,11 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was cl
     // From the keyboard: Shift+Space ticks the focused row, the one shown
     // there and not the one at that place in the read order. Plain Space
     // peeks it instead and ticks nothing.
-    const focused = samples.nth(2)
-    const focusedId = (await focused.innerText()).match(/SMP-\d+/)?.[0]
+    const focusedId = (await samples.nth(2).innerText()).match(/SMP-\d+/)?.[0]
+
+    const focused = samples.filter({
+      hasText: new RegExp(`${focusedId}(?!\\d)`),
+    })
 
     await focused.focus()
     await page.keyboard.press('Space')

@@ -275,7 +275,7 @@ export async function fetchExperimentSamples(
       title: string
     }>(
       'records',
-      `?id=in.(${inList})&kind=eq.sample&deleted_at=is.null&select=id,identifier,title&order=identifier.asc`,
+      `?id=in.(${inList})&kind=eq.sample&deleted_at=is.null&select=id,identifier,title&order=identifier_sort.asc`,
     ),
   )
 

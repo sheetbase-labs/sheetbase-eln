@@ -107,14 +107,14 @@ describe('sample sorting key boundaries', () => {
   it('ignores inherited names and retains the next supported column or default', () => {
     for (const id of ['constructor', 'toString', '__proto__']) {
       expect(sampleOrder([{ id, desc: false }])).toBe(
-        'created_at.desc,identifier.desc',
+        'created_at.desc,identifier_sort.desc',
       )
       expect(
         sampleOrder([
           { id, desc: true },
           { id: 'name', desc: false },
         ]),
-      ).toBe('title.asc.nullslast,identifier.asc')
+      ).toBe('title.asc.nullslast,identifier_sort.asc')
     }
   })
 
@@ -131,7 +131,7 @@ describe('sample sorting key boundaries', () => {
     }
 
     expect(sampleOrder([entry])).toBe(
-      'properties->>storageLocation.desc.nullslast,identifier.desc',
+      'properties->>storageLocation.desc.nullslast,identifier_sort.desc',
     )
     expect(reads).toBe(2)
   })
@@ -198,18 +198,18 @@ describe('sampleListFilters', () => {
 
 describe('database ordering and counts', () => {
   it('keeps server sorting and its identifier tie-breaker, skipping local-only columns', () => {
-    expect(sampleOrder(undefined)).toBe('created_at.desc,identifier.desc')
+    expect(sampleOrder(undefined)).toBe('created_at.desc,identifier_sort.desc')
     expect(sampleOrder([{ id: 'quantity', desc: false }])).toBe(
-      'created_at.desc,identifier.desc',
+      'created_at.desc,identifier_sort.desc',
     )
     expect(
       sampleOrder([
         { id: 'quantity', desc: false },
         { id: 'type', desc: true },
       ]),
-    ).toBe('properties->>sampleType.desc.nullslast,identifier.desc')
+    ).toBe('properties->>sampleType.desc.nullslast,identifier_sort.desc')
     expect(sampleOrder([{ id: 'name', desc: false }])).toBe(
-      'title.asc.nullslast,identifier.asc',
+      'title.asc.nullslast,identifier_sort.asc',
     )
   })
 

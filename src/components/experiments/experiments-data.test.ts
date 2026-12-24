@@ -173,7 +173,7 @@ describe('useExperimentRecords', () => {
 
     const query = list.mock.calls[0]?.[1]
     expect(query).toContain('archived_at=not.is.null')
-    expect(query).toContain('order=created_at.desc,identifier.desc')
+    expect(query).toContain('order=created_at.desc,identifier_sort.desc')
   })
 })
 

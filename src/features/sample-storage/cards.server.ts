@@ -148,7 +148,7 @@ async function findRecordOf(
 
   const rows = await client.list<FoundRecord>(
     'records',
-    `?deleted_at=is.null&archived_at=is.null&kind=in.(${kinds.join(',')})&or=(identifier.ilike.${like},title.ilike.${like})&select=id,identifier,title,kind,metadata_version&order=identifier.asc&limit=6`,
+    `?deleted_at=is.null&archived_at=is.null&kind=in.(${kinds.join(',')})&or=(identifier.ilike.${like},title.ilike.${like})&select=id,identifier,title,kind,metadata_version&order=identifier_sort.asc&limit=6`,
   )
 
   const lower = wanted.trim().toLowerCase()

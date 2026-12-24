@@ -568,6 +568,7 @@ jobs:
         tests/browser/journeys/open-tables.test.ts
         tests/browser/journeys/settings-simplified.test.ts
         tests/browser/journeys/setup-file.test.ts
+        tests/browser/journeys/move-in.test.ts
         tests/browser/journeys/plugin-setup.test.ts
         tests/browser/journeys/record-workflows.test.ts
         tests/browser/journeys/requests-board.test.ts

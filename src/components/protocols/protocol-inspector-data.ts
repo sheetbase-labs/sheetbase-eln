@@ -69,7 +69,7 @@ export function useProtocolInspectorData({
     queryFn: () =>
       notebookDataClient.list<UsedByRow>(
         'records',
-        `?protocol_version_id=in.(${versions.map((v) => v.id).join(',')})&select=id,identifier,title,status,protocol_version_id&order=identifier.desc`,
+        `?protocol_version_id=in.(${versions.map((v) => v.id).join(',')})&select=id,identifier,title,status,protocol_version_id&order=identifier_sort.desc`,
       ),
   })
 

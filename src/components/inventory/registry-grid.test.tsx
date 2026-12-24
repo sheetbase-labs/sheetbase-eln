@@ -625,4 +625,99 @@ describe('RegistryGrid cells', () => {
     expect(view.getByText('Alpha').closest('a')).toBe(link)
     expect(document.activeElement).toBe(link)
   })
+
+  it('still shows new data, and a column that is hidden and shown again', async () => {
+    const page = (data: Row[], cells: RegistryColumn<Row>[]) => (
+      <PaneContext.Provider
+        value={{
+          paneId: 'p',
+          readOnly: false,
+          reportNewer: () => {},
+          reportFrozen: () => {},
+          reportSelection: () => {},
+          followedSelection: undefined,
+        }}
+      >
+        <RegistryGrid
+          label="Rows"
+          rows={data}
+          columns={cells}
+          getRowId={(row) => row.id}
+          rowSelection={{}}
+        />
+      </PaneContext.Provider>
+    )
+
+    const name: RegistryColumn<Row> = {
+      id: 'name',
+      header: 'Name',
+      cell: ({ row }) => row.original.name,
+    }
+
+    const id: RegistryColumn<Row> = {
+      id: 'id',
+      header: 'Code',
+      cell: ({ row }) => `code ${row.original.id}`,
+    }
+
+    const view = render(page(rows, [name, id]))
+
+    await view.findByText('code a')
+
+    // A cell shows the new value when its row changes.
+    view.rerender(page([{ id: 'a', name: 'Alpha 2' }, rows[1]], [name, id]))
+    await view.findByText('Alpha 2')
+
+    // Hiding a column removes its cells and the others keep working.
+    view.rerender(page(rows, [name]))
+    await waitFor(() => expect(view.queryByText('code a')).toBeNull())
+    expect(view.getByText('Beta')).toBeTruthy()
+
+    // Showing it again brings the cells back with current values.
+    view.rerender(page(rows, [name, id]))
+    await view.findByText('code b')
+  })
+
+  it('keeps typing in an editable cell when the grid is given new columns', async () => {
+    const field = (suffix: string): RegistryColumn<Row>[] => [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: () => <input aria-label="Edit name" defaultValue="" />,
+      },
+      { id: 'owner', header: 'Owner', cell: () => suffix },
+    ]
+
+    const page = (cells: RegistryColumn<Row>[]) => (
+      <PaneContext.Provider
+        value={{
+          paneId: 'p',
+          readOnly: false,
+          reportNewer: () => {},
+          reportFrozen: () => {},
+          reportSelection: () => {},
+          followedSelection: undefined,
+        }}
+      >
+        <RegistryGrid
+          label="Rows"
+          rows={rows}
+          columns={cells}
+          getRowId={(row) => row.id}
+          rowSelection={{}}
+        />
+      </PaneContext.Provider>
+    )
+
+    const view = render(page(field('')))
+    const [first] = await view.findAllByLabelText('Edit name')
+
+    await userEvent.type(first, 'draft')
+    view.rerender(page(field('Dana')))
+    await waitFor(() => expect(view.getAllByText('Dana')).toHaveLength(2))
+    expect(view.getAllByLabelText('Edit name')[0]).toHaveProperty(
+      'value',
+      'draft',
+    )
+  })
 })

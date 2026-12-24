@@ -96,8 +96,10 @@ export async function listCatalogue(
   examples: string = examplesDirectory(),
   signers: readonly TrustedSigner[] = trustedSigners(),
 ): Promise<CatalogueEntry[]> {
-  const installs = await listExtensions(client)
-  const folders = await folderList(plugins ?? pluginsDirectory(), examples)
+  const [installs, folders] = await Promise.all([
+    listExtensions(client),
+    folderList(plugins ?? pluginsDirectory(), examples),
+  ])
 
   const entries = await Promise.all(
     folders.map(async (item): Promise<CatalogueEntry | null> => {

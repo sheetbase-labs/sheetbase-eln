@@ -51,7 +51,10 @@ test('BG-02 a project over 200 experiments exports in the background and downloa
 
   await page.getByRole('button', { name: /Notifications/ }).click()
 
-  const task = page.getByTestId('background-task').first()
+  const task = page
+    .getByTestId('background-task')
+    .filter({ hasText: `Export ${COUNT} experiments` })
+    .first()
 
   await expect(task).toContainText(`Export ${COUNT} experiments as .eln`)
   await expect(task).toContainText(/Ready to download/, { timeout: 240_000 })
@@ -74,12 +77,18 @@ test('BG-02 a project over 200 experiments exports in the background and downloa
   await page.reload()
   await page.getByRole('button', { name: /Notifications/ }).click()
 
-  const expired = page.getByTestId('background-task').first()
+  const expired = page
+    .getByTestId('background-task')
+    .filter({ hasText: `Export ${COUNT} experiments` })
+    .first()
 
   await expect(expired).toContainText('Expired')
   await expect(expired.getByRole('button', { name: 'Download' })).toHaveCount(0)
   await expired.getByRole('button', { name: 'Export again' }).click()
-  await expect(page.getByTestId('background-task').first()).toContainText(
-    /Export \d+ experiments as \.eln/,
-  )
+  await expect(
+    page
+      .getByTestId('background-task')
+      .filter({ hasText: `Export ${COUNT} experiments` })
+      .first(),
+  ).toContainText(/Waiting to start|\d+ of \d+|Ready/)
 })

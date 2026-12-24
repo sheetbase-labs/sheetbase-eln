@@ -393,3 +393,30 @@ export async function createCertifiedSigner(
 
   return { user, page, close: () => context.close() }
 }
+
+/**
+ * A test that deletes a whole workspace races the app's own background jobs
+ * (the plugin reindex writes to records while the delete takes their locks),
+ * and Postgres ends one of the two with a deadlock. The delete is a whole
+ * transaction, so it is safe to run again once the other has finished.
+ */
+export async function retryOnDeadlock<T>(
+  run: () => Promise<T>,
+  attempts = 5,
+): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await run()
+    } catch (error) {
+      const deadlock =
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === '40P01'
+
+      if (!deadlock || attempt >= attempts) throw error
+
+      await new Promise((resolve) => setTimeout(resolve, 250 * attempt))
+    }
+  }
+}

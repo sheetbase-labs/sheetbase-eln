@@ -5114,7 +5114,7 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     rpc: 'undo_lab_move',
     label: 'Undo a lab move',
     description:
-      'Archives every item the move made that nobody has changed or used since, frees its box position and takes its old ID off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed, and a project with kept work in it stays. Returns `{ undone, kept }`. For owners and admins. A token acts as the person it belongs to. Sends `lab_move.undone`.',
+      'Starts taking the move back: the move becomes `undoing` and the background runner archives its items in short batches, newest first, so others keep working. Each item nobody has changed or used since is archived, its box position freed and its old ID taken off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed with the reason in `get_lab_move`, and a project with kept work in it stays. Returns `{ status, items }`; `get_lab_move` shows `undone` when it has finished. For owners and admins. A token acts as the person it belongs to. Sends `lab_move.undone` when it finishes.',
     arguments: [
       {
         name: 'p_move_id',

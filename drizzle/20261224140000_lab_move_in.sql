@@ -48,7 +48,7 @@ CREATE TABLE api.lab_moves (
     finished_at timestamp with time zone,
     undone_at timestamp with time zone,
     CONSTRAINT chk_lab_moves_source CHECK (length(btrim(source)) BETWEEN 1 AND 80),
-    CONSTRAINT chk_lab_moves_status CHECK (status IN ('draft', 'running', 'stopped', 'done', 'undone')),
+    CONSTRAINT chk_lab_moves_status CHECK (status IN ('draft', 'running', 'stopped', 'done', 'undoing', 'undone')),
     CONSTRAINT chk_lab_moves_items CHECK (item_count BETWEEN 0 AND 50000),
     CONSTRAINT chk_lab_moves_skipped CHECK (left_out_count >= 0 AND already_in_count >= 0)
 );
@@ -801,14 +801,26 @@ DECLARE
   v_failed integer := 0;
   v_remaining integer;
   v_message text;
+  v_deferred boolean;
+  v_started timestamptz := clock_timestamp();
 BEGIN
+  IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 1000 THEN
+    RAISE EXCEPTION 'a batch is 1 to 1000 items' USING ERRCODE = '22023';
+  END IF;
+  IF v_move.status = 'undoing' THEN
+    RETURN internal.lab_move_undo_batch(v_move, p_limit);
+  END IF;
   IF v_move.status <> 'running' THEN
     RETURN jsonb_build_object('done', 0, 'failed', 0, 'status', v_move.status,
       'remaining', (SELECT count(*) FROM api.lab_move_items WHERE move_id = v_move.id AND state = 'pending'));
   END IF;
-  IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 1000 THEN
-    RAISE EXCEPTION 'a batch is 1 to 1000 items' USING ERRCODE = '22023';
-  END IF;
+
+  -- Each item keeps its own audit entry, but the entries are written together
+  -- as the batch's last step. The workspace's event sequence lock is then held
+  -- only for that step, not for the whole batch, so other people's saves don't
+  -- wait for it or deadlock with it. A failed item's queued entries roll back
+  -- with it.
+  v_deferred := internal.begin_deferred_change_events();
 
   FOR v_item IN
     SELECT * FROM api.lab_move_items WHERE move_id = v_move.id AND state = 'pending' ORDER BY seq LIMIT p_limit
@@ -822,6 +834,11 @@ BEGIN
        WHERE id = v_item.id;
       v_failed := v_failed + 1;
     END;
+    -- A new record takes its kind's ID counter row until the batch commits,
+    -- so someone else adding a sample waits for the batch. Stop after about
+    -- half a second however many items that is; the runner goes straight on
+    -- to the next batch.
+    EXIT WHEN clock_timestamp() - v_started > interval '400 milliseconds';
   END LOOP;
 
   SELECT count(*) INTO v_remaining FROM api.lab_move_items WHERE move_id = v_move.id AND state = 'pending';
@@ -838,6 +855,8 @@ BEGIN
     UPDATE api.lab_moves SET last_progress_at_count = done_count + failed_count WHERE id = v_move.id;
     PERFORM internal.lab_move_emit(v_move, 'progress', jsonb_build_object('remaining', v_remaining));
   END IF;
+
+  PERFORM internal.end_deferred_change_events(v_deferred);
 
   RETURN jsonb_build_object('done', v_done, 'failed', v_failed, 'remaining', v_remaining, 'status', v_move.status);
 END $function$;
@@ -876,6 +895,118 @@ GRANT EXECUTE ON FUNCTION api.stop_lab_move(uuid) TO authenticated, api_client;
 -- someone changed since it moved in, or that something outside the move now
 -- links to, is kept and listed. Old IDs come off the archived items so a
 -- later move can bring them in again.
+-- Take back one item a move saved. Returns 'undone', 'kept' (someone changed
+-- or used it since; the reason goes in error) or 'skipped' (people and storage
+-- places stay).
+CREATE FUNCTION internal.lab_move_undo_item(p_move api.lab_moves, p_item api.lab_move_items)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_record api.records;
+BEGIN
+  IF p_item.created_record_id IS NOT NULL THEN
+    SELECT * INTO v_record FROM api.records WHERE id = p_item.created_record_id FOR UPDATE;
+    IF v_record.id IS NULL OR v_record.archived_at IS NOT NULL THEN
+      UPDATE api.lab_move_items SET state = 'undone', updated_at = now() WHERE id = p_item.id;
+      RETURN 'skipped';
+    END IF;
+    IF v_record.metadata_version <> p_item.created_metadata_version
+       OR EXISTS (
+         SELECT 1 FROM api.record_links l
+          WHERE l.target_record_id = v_record.id
+            AND NOT EXISTS (SELECT 1 FROM api.lab_move_items o
+                             WHERE o.move_id = p_move.id AND o.created_record_id = l.source_record_id
+                               AND o.state IN ('done', 'undone')))
+    THEN
+      UPDATE api.lab_move_items SET state = 'kept', updated_at = now(),
+             error = CASE WHEN v_record.metadata_version <> p_item.created_metadata_version
+                          THEN 'changed since it moved in' ELSE 'used by other work' END
+       WHERE id = p_item.id;
+      RETURN 'kept';
+    END IF;
+    -- Free its box position, then archive it.
+    UPDATE api.storage_positions SET occupied_record_id = NULL, status = 'available', updated_at = now()
+     WHERE occupied_record_id = v_record.id;
+    UPDATE api.records SET archived_at = now(), updated_at = now(), updated_by_user_id = api.current_user_id()
+     WHERE id = v_record.id;
+    DELETE FROM api.record_aliases WHERE record_id = v_record.id AND lower(alias) = lower(coalesce(p_item.payload->>'oldId', ''));
+    UPDATE api.lab_move_items SET state = 'undone', updated_at = now() WHERE id = p_item.id;
+    RETURN 'undone';
+  ELSIF p_item.created_project_id IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM api.records r WHERE r.project_id = p_item.created_project_id AND r.archived_at IS NULL) THEN
+      UPDATE api.lab_move_items SET state = 'kept', error = 'has work in it', updated_at = now() WHERE id = p_item.id;
+      RETURN 'kept';
+    END IF;
+    UPDATE api.projects SET archived_at = now(), updated_at = now() WHERE id = p_item.created_project_id;
+    UPDATE api.lab_move_items SET state = 'undone', updated_at = now() WHERE id = p_item.id;
+    RETURN 'undone';
+  END IF;
+  -- People and storage places stay: they are names and empty boxes.
+  UPDATE api.lab_move_items SET state = 'undone', updated_at = now() WHERE id = p_item.id;
+  RETURN 'skipped';
+END $function$;
+--> statement-breakpoint
+ALTER FUNCTION internal.lab_move_undo_item(api.lab_moves, api.lab_move_items) OWNER TO migrator;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION internal.lab_move_undo_item(api.lab_moves, api.lab_move_items) FROM PUBLIC;
+--> statement-breakpoint
+
+-- Undo the next items of an undoing move, newest first, for about half a
+-- second, with their audit entries written together at the end.
+CREATE FUNCTION internal.lab_move_undo_batch(p_move api.lab_moves, p_limit integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_move api.lab_moves := p_move;
+  v_item api.lab_move_items;
+  v_undone integer := 0;
+  v_kept integer := 0;
+  v_result text;
+  v_remaining integer;
+  v_deferred boolean := internal.begin_deferred_change_events();
+  v_started timestamptz := clock_timestamp();
+BEGIN
+  FOR v_item IN
+    SELECT * FROM api.lab_move_items WHERE move_id = v_move.id AND state = 'done' ORDER BY seq DESC LIMIT p_limit
+  LOOP
+    v_result := internal.lab_move_undo_item(v_move, v_item);
+    v_undone := v_undone + (v_result = 'undone')::integer;
+    v_kept := v_kept + (v_result = 'kept')::integer;
+    EXIT WHEN clock_timestamp() - v_started > interval '400 milliseconds';
+  END LOOP;
+
+  SELECT count(*) INTO v_remaining FROM api.lab_move_items WHERE move_id = v_move.id AND state = 'done';
+  UPDATE api.lab_moves
+     SET undone_count = undone_count + v_undone, kept_count = kept_count + v_kept,
+         status = CASE WHEN v_remaining = 0 THEN 'undone' ELSE status END,
+         undone_at = CASE WHEN v_remaining = 0 THEN now() END,
+         updated_at = now()
+   WHERE id = v_move.id RETURNING * INTO v_move;
+
+  IF v_remaining = 0 THEN
+    PERFORM internal.lab_move_emit(v_move, 'undone', jsonb_build_object('kept', v_move.kept_count));
+  END IF;
+
+  PERFORM internal.end_deferred_change_events(v_deferred);
+
+  RETURN jsonb_build_object('done', 0, 'failed', 0, 'undone', v_undone, 'kept', v_kept,
+                            'remaining', v_remaining, 'status', v_move.status);
+END $function$;
+--> statement-breakpoint
+ALTER FUNCTION internal.lab_move_undo_batch(api.lab_moves, integer) OWNER TO migrator;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION internal.lab_move_undo_batch(api.lab_moves, integer) FROM PUBLIC;
+--> statement-breakpoint
+
+-- Start taking a finished or stopped move back. The runner archives its items
+-- in short batches, like saving them, so others keep working; get_lab_move
+-- shows the status as 'undoing' and then 'undone'.
 CREATE FUNCTION api.undo_lab_move(p_move_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -884,68 +1015,13 @@ CREATE FUNCTION api.undo_lab_move(p_move_id uuid)
 AS $function$
 DECLARE
   v_move api.lab_moves := internal.lab_move_for_admin(p_move_id, true);
-  v_item api.lab_move_items;
-  v_record api.records;
-  v_undone integer := 0;
-  v_kept jsonb := '[]'::jsonb;
 BEGIN
   IF v_move.status NOT IN ('done', 'stopped') THEN
     RAISE EXCEPTION 'only a finished or stopped move can be undone' USING ERRCODE = '22023';
   END IF;
-
-  FOR v_item IN
-    SELECT * FROM api.lab_move_items WHERE move_id = v_move.id AND state = 'done' ORDER BY seq DESC
-  LOOP
-    IF v_item.created_record_id IS NOT NULL THEN
-      SELECT * INTO v_record FROM api.records WHERE id = v_item.created_record_id FOR UPDATE;
-      IF v_record.id IS NULL OR v_record.archived_at IS NOT NULL THEN
-        UPDATE api.lab_move_items SET state = 'undone', updated_at = now() WHERE id = v_item.id;
-        CONTINUE;
-      END IF;
-      IF v_record.metadata_version <> v_item.created_metadata_version
-         OR EXISTS (
-           SELECT 1 FROM api.record_links l
-            WHERE l.target_record_id = v_record.id
-              AND NOT EXISTS (SELECT 1 FROM api.lab_move_items o
-                               WHERE o.move_id = v_move.id AND o.created_record_id = l.source_record_id
-                                 AND o.state IN ('done', 'undone')))
-      THEN
-        UPDATE api.lab_move_items SET state = 'kept', updated_at = now() WHERE id = v_item.id;
-        v_kept := v_kept || jsonb_build_object('recordId', v_record.id, 'identifier', v_record.identifier,
-          'title', v_record.title, 'reason', CASE WHEN v_record.metadata_version <> v_item.created_metadata_version
-            THEN 'changed since it moved in' ELSE 'used by other work' END);
-        CONTINUE;
-      END IF;
-      -- Free its box position, then archive it.
-      UPDATE api.storage_positions SET occupied_record_id = NULL, status = 'available', updated_at = now()
-       WHERE occupied_record_id = v_record.id;
-      UPDATE api.records SET archived_at = now(), updated_at = now(), updated_by_user_id = api.current_user_id()
-       WHERE id = v_record.id;
-      DELETE FROM api.record_aliases WHERE record_id = v_record.id AND lower(alias) = lower(coalesce(v_item.payload->>'oldId', ''));
-      UPDATE api.lab_move_items SET state = 'undone', updated_at = now() WHERE id = v_item.id;
-      v_undone := v_undone + 1;
-    ELSIF v_item.created_project_id IS NOT NULL THEN
-      IF EXISTS (SELECT 1 FROM api.records r WHERE r.project_id = v_item.created_project_id AND r.archived_at IS NULL) THEN
-        UPDATE api.lab_move_items SET state = 'kept', updated_at = now() WHERE id = v_item.id;
-        v_kept := v_kept || jsonb_build_object('projectId', v_item.created_project_id, 'title', v_item.payload->>'name',
-          'reason', 'has work in it');
-        CONTINUE;
-      END IF;
-      UPDATE api.projects SET archived_at = now(), updated_at = now() WHERE id = v_item.created_project_id;
-      UPDATE api.lab_move_items SET state = 'undone', updated_at = now() WHERE id = v_item.id;
-      v_undone := v_undone + 1;
-    ELSE
-      -- People and storage places stay: they are names and empty boxes.
-      UPDATE api.lab_move_items SET state = 'undone', updated_at = now() WHERE id = v_item.id;
-    END IF;
-  END LOOP;
-
-  UPDATE api.lab_moves
-     SET status = 'undone', undone_at = now(), undone_count = v_undone, kept_count = jsonb_array_length(v_kept),
-         updated_at = now()
-   WHERE id = v_move.id RETURNING * INTO v_move;
-  PERFORM internal.lab_move_emit(v_move, 'undone', jsonb_build_object('kept', jsonb_array_length(v_kept)));
-  RETURN jsonb_build_object('undone', v_undone, 'kept', v_kept);
+  UPDATE api.lab_moves SET status = 'undoing', updated_at = now() WHERE id = v_move.id RETURNING * INTO v_move;
+  RETURN jsonb_build_object('status', v_move.status,
+    'items', (SELECT count(*) FROM api.lab_move_items WHERE move_id = v_move.id AND state = 'done'));
 END $function$;
 --> statement-breakpoint
 ALTER FUNCTION api.undo_lab_move(uuid) OWNER TO migrator;
@@ -978,7 +1054,8 @@ BEGIN
     ), '[]'::jsonb),
     'kept', coalesce((
       SELECT jsonb_agg(jsonb_build_object('kind', i.kind, 'recordId', i.created_record_id,
-                                          'projectId', i.created_project_id, 'name', i.payload->>'name') ORDER BY i.seq)
+                                          'projectId', i.created_project_id, 'name', i.payload->>'name',
+                                          'reason', i.error) ORDER BY i.seq)
         FROM (SELECT * FROM api.lab_move_items WHERE move_id = v_move.id AND state = 'kept' ORDER BY seq LIMIT 500) i
     ), '[]'::jsonb));
 END $function$;
@@ -1010,7 +1087,7 @@ INSERT INTO internal.pipeline_actions (operation, definition) VALUES
 ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
 --> statement-breakpoint
 INSERT INTO internal.pipeline_actions (operation, definition) VALUES
-  ('undo_lab_move', '{"operation":"undo_lab_move","rpc":"undo_lab_move","label":"Undo a lab move","description":"Archives every item the move made that nobody has changed or used since, frees its box position and takes its old ID off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed, and a project with kept work in it stays. Returns `{ undone, kept }`. For owners and admins. A token acts as the person it belongs to. Sends `lab_move.undone`.","arguments":[{"name":"p_move_id","type":"uuid","required":true,"nullable":false}]}'::jsonb)
+  ('undo_lab_move', '{"operation":"undo_lab_move","rpc":"undo_lab_move","label":"Undo a lab move","description":"Starts taking the move back: the move becomes `undoing` and the background runner archives its items in short batches, newest first, so others keep working. Each item nobody has changed or used since is archived, its box position freed and its old ID taken off, so a later move can bring it in again. Nothing is deleted: each item keeps its audit history. An item someone changed, or that other work links to, is kept and listed with the reason in `get_lab_move`, and a project with kept work in it stays. Returns `{ status, items }`; `get_lab_move` shows `undone` when it has finished. For owners and admins. A token acts as the person it belongs to. Sends `lab_move.undone` when it finishes.","arguments":[{"name":"p_move_id","type":"uuid","required":true,"nullable":false}]}'::jsonb)
 ON CONFLICT (operation) DO UPDATE SET definition = EXCLUDED.definition;
 --> statement-breakpoint
 INSERT INTO internal.pipeline_actions (operation, definition) VALUES

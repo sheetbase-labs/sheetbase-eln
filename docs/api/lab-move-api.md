@@ -107,11 +107,13 @@ One item that fails, such as a box position outside the box, is marked failed
 with the reason and the rest carry on. `get_lab_move` lists the failures;
 `start_lab_move` on a finished or stopped move tries them again.
 
-`undo_lab_move` never deletes. It archives every item the move made that
-nobody has changed or used since, frees its box position and takes its old ID
+`undo_lab_move` never deletes. The move becomes `undoing`, and the background
+runner takes it back in short batches like the ones that saved it, so others
+keep working; `get_lab_move` shows `undone` when it has finished. It archives
+every item the move made that nobody has changed or used since, frees its box position and takes its old ID
 off, so a later move can bring it in again. Each item keeps its audit history:
 it reads "moved in", then "archived". An item someone changed, or that other
-work links to, is kept and listed; a project with kept work in it stays.
+work links to, is kept and listed with the reason; a project with kept work in it stays.
 People and empty freezers and boxes stay.
 
 ## Events

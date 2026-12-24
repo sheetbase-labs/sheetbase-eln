@@ -7,10 +7,7 @@ import type { LabMoveAction } from './cards'
 
 const PAGE = '/settings/lab/move-in'
 
-const undoReply = z.object({
-  undone: z.number(),
-  kept: z.array(z.unknown()),
-})
+const undoReply = z.object({ items: z.number() })
 
 export async function runLabMoveAction(
   client: DataClient,
@@ -40,6 +37,6 @@ export async function runLabMoveAction(
 
   return {
     openHref: PAGE,
-    note: `${reply.undone} item(s) archived${reply.kept.length ? `; ${reply.kept.length} kept because people changed or used them` : ''}.`,
+    note: `Undoing ${reply.items} item(s) in the background. Anything people changed or used since is kept.`,
   }
 }

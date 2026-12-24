@@ -103,10 +103,12 @@ test('an experiment in a lab’s own words starts, lists and finishes by categor
     const title = uniqueName('Sweep run')
     const id = await createExperiment(page, path, title)
 
-    expect(await stored(id)).toEqual({
-      status: 'to_plan',
-      category: 'not_started',
-    })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toEqual({
+        status: 'to_plan',
+        category: 'not_started',
+      })
     const trigger = page.locator('[data-workflow-status-trigger]').first()
 
     await expect(trigger).toContainText('To plan')
@@ -120,7 +122,9 @@ test('an experiment in a lab’s own words starts, lists and finishes by categor
 
     await page.getByRole('button', { name: 'Start experiment' }).click()
     await expect(trigger).toContainText('At the bench', { timeout: 30_000 })
-    expect(await stored(id)).toEqual({ status: 'at_bench', category: 'active' })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toEqual({ status: 'at_bench', category: 'active' })
 
     await open(page, '/experiments?tab=inprogress')
     const row = page.getByRole('row', { name: new RegExp(title) })
@@ -135,7 +139,9 @@ test('an experiment in a lab’s own words starts, lists and finishes by categor
     await expect(
       page.locator('[data-workflow-status-trigger]').first(),
     ).toContainText('Banked', { timeout: 30_000 })
-    expect(await stored(id)).toEqual({ status: 'banked', category: 'done' })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toEqual({ status: 'banked', category: 'done' })
     await expect(
       page.getByRole('button', { name: 'Finish experiment' }),
     ).toHaveCount(0)
@@ -178,7 +184,9 @@ test('a lab that needs review has no way to finish an experiment by hand', async
       page.getByRole('menuitem', { name: /Banked/ }),
     ).toHaveAttribute('aria-disabled', 'true')
     await page.keyboard.press('Escape')
-    expect(await stored(id)).toEqual({ status: 'at_bench', category: 'active' })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toEqual({ status: 'at_bench', category: 'active' })
   } finally {
     await dropWorkflow(ws, 'experiment')
   }
@@ -216,10 +224,12 @@ test('a report reads in the lab’s own words and no built-in buttons', async ({
     await expect(
       page.getByRole('button', { name: /Send for review/ }),
     ).toHaveCount(0)
-    expect(await stored(report.id)).toEqual({
-      status: 'writing',
-      category: 'active',
-    })
+    await expect
+      .poll(() => stored(report.id), { timeout: 15_000 })
+      .toEqual({
+        status: 'writing',
+        category: 'active',
+      })
 
     await open(page, '/reports')
     await expect(page.getByText('Writing up').first()).toBeVisible({
@@ -258,10 +268,12 @@ test('a record finished in the lab’s own words can be shared with a client, on
         [open2],
       )
     })
-    expect(await stored(banked)).toEqual({
-      status: 'banked',
-      category: 'done',
-    })
+    await expect
+      .poll(() => stored(banked), { timeout: 15_000 })
+      .toEqual({
+        status: 'banked',
+        category: 'done',
+      })
 
     await open(page, '/settings/workspace/clients')
     const client = uniqueName('Sweep client org')

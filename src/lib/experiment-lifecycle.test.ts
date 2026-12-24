@@ -125,6 +125,32 @@ describe('status transitions', () => {
     ).resolves.toBeUndefined()
   })
 
+  it('treats a refusal as done when the experiment is no longer a draft', async () => {
+    const c = client()
+    c.list
+      .mockResolvedValueOnce([{ metadata_version: 8 }])
+      .mockResolvedValueOnce([{ status: 'in_progress', metadata_version: 9 }])
+    c.rpc.mockRejectedValue(
+      new DataClientError('validation_error', 'cannot start', 400),
+    )
+    await expect(
+      startExperimentRecord(c, { recordId: 'r1' }),
+    ).resolves.toBeUndefined()
+  })
+
+  it('reports a refusal while the experiment is still a draft', async () => {
+    const c = client()
+    c.list
+      .mockResolvedValueOnce([{ metadata_version: 8 }])
+      .mockResolvedValueOnce([{ status: 'draft', metadata_version: 8 }])
+    c.rpc.mockRejectedValue(
+      new DataClientError('validation_error', 'cannot start', 400),
+    )
+    await expect(startExperimentRecord(c, { recordId: 'r1' })).rejects.toThrow(
+      'cannot start',
+    )
+  })
+
   it('still reports any other refusal', async () => {
     const c = client()
     c.list.mockResolvedValue([{ metadata_version: 8 }])

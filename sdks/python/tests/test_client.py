@@ -143,6 +143,7 @@ class TestRecordAddress:
         assert doc["title"] == "Liver lysate"
         assert route.calls.last.request.headers["accept"] == "application/ld+json"
 
+
 def test_plugins_trust_and_catalogue_read_the_signature_answers():
     from sheetbase.resources.plugins import PluginsResource
 

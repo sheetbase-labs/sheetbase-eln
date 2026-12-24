@@ -10,6 +10,7 @@ import { Section } from '#/components/ui/layout'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
 import { ModelFieldInput } from '#/components/scientific/model-field-input'
+import { isRecordFormulaField } from '#/lib/record-formula'
 import {
   usePluginFieldInputs,
   usePluginFieldPlaceholders,
@@ -168,6 +169,7 @@ function useNewRecord(modelKey: string) {
     () =>
       fields.filter(
         (field) =>
+          !isRecordFormulaField(field) &&
           field.fieldName !== sequenceField &&
           !(
             sequenceField &&

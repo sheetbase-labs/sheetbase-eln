@@ -10,6 +10,7 @@ import {
   useRecordModelProjects,
 } from '#/components/models/models-data'
 import { ModelFieldInput } from '#/components/scientific/model-field-input'
+import { isRecordFormulaField } from '#/lib/record-formula'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -75,7 +76,10 @@ function RequestFormPanel({
   const fieldsQuery = useRecordModelFields(modelKey)
 
   const fields = useMemo(
-    () => (fieldsQuery.data ?? []).filter((f) => f.lifecycle === 'active'),
+    () =>
+      (fieldsQuery.data ?? []).filter(
+        (f) => f.lifecycle === 'active' && !isRecordFormulaField(f),
+      ),
     [fieldsQuery.data],
   )
 

@@ -1526,6 +1526,7 @@ export const library = {
       idOnSave: 'ID <span>{idPreview}</span> on save',
     },
     recordModelRecord: {
+      calculated: 'Calculated',
       recordNotFound: 'Record not found',
       thisRecordIsNotVisible:
         'This record isn’t visible in this workspace, or it has been removed.',
@@ -1619,6 +1620,13 @@ export const library = {
       minimum: 'Minimum',
       maximum: 'Maximum',
       defaultForNewRecords: 'Default for new records',
+      calculatedField: 'Calculated from a formula',
+      calculatedFieldHint:
+        'The app works the value out from the other fields and shows it read-only.',
+      formula: 'Formula',
+      formulaExample: '=[cells]/[wells]',
+      formulaHint:
+        'Start with =. Read other fields by key in square brackets, such as =[cells]/[wells]. The unit follows from the fields it reads.',
       retireFieldKeepItsHistorical: 'Retire field, keep its historical values',
       addField: 'Add field',
       stableKey: 'Stable key',

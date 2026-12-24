@@ -26,6 +26,7 @@ import {
   describeFieldEditError,
   initialModelFieldValues,
 } from '#/lib/model-record-edit'
+import { isRecordFormulaField } from '#/lib/record-formula'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
   modelFieldErrorMessage,
@@ -43,8 +44,9 @@ export function RecordModelEditDialog({
   onOpenChange,
   recordId,
   modelKey,
-  fields,
+  fields: allFields,
   stored,
+  onSaved,
   client = notebookDataClient,
 }: {
   open: boolean
@@ -54,9 +56,17 @@ export function RecordModelEditDialog({
   modelKey?: string
   fields: ModelFieldDefinition[]
   stored: ModelFieldRecordValues['customFields'] | null | undefined
+  onSaved?: () => void
   client?: typeof notebookDataClient
 }) {
   const queryClient = useQueryClient()
+
+  // A calculated field is worked out by the app, so it is not asked for here.
+  const fields = useMemo(
+    () => allFields.filter((field) => !isRecordFormulaField(field)),
+    [allFields],
+  )
+
   const projectId = useRecordProjectId(recordId, fields.some(isFileField))
 
   const initial = useMemo(
@@ -101,6 +111,7 @@ export function RecordModelEditDialog({
       void queryClient.invalidateQueries({
         queryKey: recordModelDetailQueryKeys.timeline(recordId),
       })
+      onSaved?.()
       toast(t('library.models.recordModelEditDialog.detailsSaved'))
       onOpenChange(false)
     },

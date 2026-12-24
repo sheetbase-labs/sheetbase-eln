@@ -18,6 +18,7 @@ import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
 import { undoToast } from '#/lib/undo-toast'
 import { ModelFieldInput } from '#/components/scientific/model-field-input'
+import { isRecordFormulaField } from '#/lib/record-formula'
 import {
   fetchProjectSummaries,
   fetchWorkspaceMemberIdentities,
@@ -548,7 +549,7 @@ function SetFieldDialog({
   })
 
   const choices = (fields.data ?? []).filter(
-    (field) => field.lifecycle === 'active',
+    (field) => field.lifecycle === 'active' && !isRecordFormulaField(field),
   )
 
   const field: ModelFieldDefinition | undefined = choices.find(

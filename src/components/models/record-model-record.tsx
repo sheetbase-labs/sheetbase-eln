@@ -32,6 +32,9 @@ import { rich, t } from '#/copy'
 import { hasCapability } from '#/lib/capability'
 import { RegistryLineage } from '#/components/registry/registry-lineage'
 import { Notice } from '#/components/ui/alert'
+import { isRecordFormulaField } from '#/lib/record-formula'
+import { useRecordFormulas } from './record-formulas'
+import type { RecordFormulaStatus } from './record-formulas'
 import { SectionHeading } from '#/components/ui/section-heading'
 
 function fieldSections(fields: ModelFieldDefinition[]) {
@@ -143,7 +146,14 @@ function useRecordPage({
 
   const canWrite = hasCapability(role, 'record.create')
 
+  const formulas = useRecordFormulas(
+    recordId,
+    fields,
+    Boolean(record?.model_version_id) && !record?.archived_at,
+  )
+
   return {
+    formulas,
     modelKey,
     model,
     recordQuery,
@@ -236,6 +246,7 @@ function RecordBody({ page }: { page: RecordPage }) {
           modelKey={modelKey}
           fields={fields.filter((field) => field.lifecycle === 'active')}
           stored={record.custom_fields}
+          onSaved={() => void page.formulas.refresh()}
         />
       ) : null}
 
@@ -291,7 +302,14 @@ function RecordDetailValues({
   page: RecordPage
   record: NonNullable<RecordPage['record']>
 }) {
-  const { subtype, fields, shownByPanel, resultByField, limitsByField } = page
+  const {
+    subtype,
+    fields,
+    shownByPanel,
+    resultByField,
+    limitsByField,
+    formulas,
+  } = page
 
   const people = usePersonNames(
     fields.some((field) => field.logicalType === 'person'),
@@ -338,9 +356,20 @@ function RecordDetailValues({
             items={group.fields.map<[React.ReactNode, React.ReactNode]>(
               (field) => {
                 const shown = recordFieldText(field, record, people)
+                const calculation = formulas.byField[field.fieldName]
 
                 const result = resultByField.get(field.fieldName)
                 const limits = limitsByField.get(field.fieldName)
+
+                if (isRecordFormulaField(field))
+                  return [
+                    field.label,
+                    <CalculatedValue
+                      key={field.id}
+                      shown={shown}
+                      calculation={calculation}
+                    />,
+                  ]
 
                 return [
                   field.label,
@@ -371,6 +400,30 @@ function RecordDetailValues({
         </div>
       ))}
     </div>
+  )
+}
+
+function CalculatedValue({
+  shown,
+  calculation,
+}: {
+  shown: string
+  calculation: RecordFormulaStatus | undefined
+}) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span>{shown}</span>
+      <span
+        className={
+          calculation?.status === 'error'
+            ? 'text-label text-danger-text'
+            : 'text-label text-fg-muted'
+        }
+      >
+        {calculation?.message ??
+          t('library.models.recordModelRecord.calculated')}
+      </span>
+    </span>
   )
 }
 

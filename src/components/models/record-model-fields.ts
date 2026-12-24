@@ -1,8 +1,26 @@
 import { z } from 'zod'
 
+import type { RecordFormulaField } from '#/lib/record-formula'
 import type { RecordModelVersionDefinition } from '#/lib/record-model-versions'
 
 export type ModelVersionField = RecordModelVersionDefinition['fields'][number]
+
+/** A version's field as a formula sees it. */
+export function recordFormulaFieldOf(
+  field: ModelVersionField,
+): RecordFormulaField {
+  return {
+    id: field.id,
+    name: field.field_name,
+    label: field.label || field.field_name,
+    logicalType: field.logical_type,
+    nullable: field.nullable,
+    quantity: field.quantity ?? null,
+    unit: field.unit ?? null,
+    validation: field.validation,
+    cardinality: field.cardinality,
+  }
+}
 
 export const UNSECTIONED = 'Fields'
 

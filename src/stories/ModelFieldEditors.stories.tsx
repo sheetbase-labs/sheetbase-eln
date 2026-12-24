@@ -57,12 +57,14 @@ function Editor({
   locked = false,
   busy = false,
   open = true,
+  others = [],
 }: {
   initial?: VersionField
   surface?: 'definition' | 'category' | 'defaults' | 'quantity'
   locked?: boolean
   busy?: boolean
   open?: boolean
+  others?: VersionField[]
 }) {
   const [field, setField] = useState(initial)
   const [choiceInput, setChoiceInput] = useState<string>()
@@ -76,6 +78,7 @@ function Editor({
       {surface === 'definition' ? (
         <RecordModelFieldDefinitionEditor
           field={field}
+          siblings={[field, ...others]}
           locked={locked}
           publishedVersion={locked ? 3 : null}
           busy={busy}
@@ -120,6 +123,57 @@ export const NumericDefinition: Story = { render: () => <Editor /> }
 export const PublishedKey: Story = { render: () => <Editor locked /> }
 
 export const Saving: Story = { render: () => <Editor busy /> }
+
+export const CalculatedField: Story = {
+  render: () => (
+    <Editor
+      initial={{
+        ...numericField,
+        id: '00000000-0000-4000-8000-0000000000f5',
+        field_name: 'per_well',
+        label: 'Per well',
+        nullable: true,
+        default_value: null,
+        validation: { formula: '=[cells]/[wells]' },
+        quantity: null,
+      }}
+      others={[
+        {
+          ...numericField,
+          id: '00000000-0000-4000-8000-0000000000f6',
+          field_name: 'cells',
+          label: 'Cells',
+          validation: {},
+          quantity: null,
+        },
+        {
+          ...numericField,
+          id: '00000000-0000-4000-8000-0000000000f7',
+          field_name: 'wells',
+          label: 'Wells',
+          validation: {},
+          quantity: null,
+        },
+      ]}
+    />
+  ),
+}
+
+export const CalculatedFieldWithAMistake: Story = {
+  render: () => (
+    <Editor
+      initial={{
+        ...numericField,
+        field_name: 'per_well',
+        label: 'Per well',
+        nullable: true,
+        default_value: null,
+        validation: { formula: '=[nothing]*2' },
+        quantity: null,
+      }}
+    />
+  ),
+}
 
 export const CollapsedRetired: Story = {
   render: () => (

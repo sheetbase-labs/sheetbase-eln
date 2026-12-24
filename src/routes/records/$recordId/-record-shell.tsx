@@ -21,6 +21,7 @@ import {
 import { useRegistryEntryControls } from '#/components/registry/registry-entry-controls'
 import { shellRecordEntity } from '#/components/models/record-instant'
 import { useInstantRow } from '#/lib/instant'
+import { useShownTitle } from './-record-title'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
 import { StudyPanel } from '#/features/studies/study-panel'
 import { StudyMilestones } from '#/features/studies/study-milestones'
@@ -176,6 +177,7 @@ function RecordShell({
   context: RecordRouteContext
   record: NotebookRecord
 }) {
+  const shownTitle = useShownTitle(record)
   const opening = useOpeningTab(record.kind)
   const [tab, setTab] = useState<RecordShellTab>(opening)
   const model = useWorkspaceRecordModel(record.kind)
@@ -224,7 +226,7 @@ function RecordShell({
           },
           { label: record.identifier, mono: true },
         ]}
-        title={record.title}
+        title={shownTitle}
         identifier={record.identifier}
         status={recordShellStatus(record)}
         statusSlot={

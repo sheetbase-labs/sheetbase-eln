@@ -363,6 +363,18 @@ export const plugins = {
     enabled: '{name} switched on',
     disabled: '{name} switched off',
     couldNotChange: 'That could not be changed.',
+    catalogue: {
+      failed: 'The catalogue couldn’t be read.',
+      adds: 'Adds {count}',
+      noPermissions: 'Asks for no access',
+      permissions: 'Asks for {count} kinds of access',
+      signedBy: 'Signed by {signer}',
+      unsigned: 'Not signed',
+      included: 'Comes with Sheetbase',
+      example: 'Example in the repository',
+      add: 'Review',
+      review: 'Review (installed {version})',
+    },
     install: {
       title: 'Add a plugin',
       intro:
@@ -406,6 +418,13 @@ export const plugins = {
       changesAdded: 'New: {items}',
       changesRemoved: 'Dropped: {items}',
       files: '{count} files, {size}',
+      catalogueTitle: 'Or pick one from the catalogue',
+      signedTitle: 'Signed by {signer}',
+      signedBody:
+        'The files are exactly as {signer} signed them (key {keyId}).',
+      unsignedTitle: 'Not signed',
+      unsignedBody:
+        'Nobody vouches for these files. That is normal for a lab’s own plugin. Check where it came from.',
       trust:
         'I have read what this plugin does, including any packages it installs and hosts it reaches, and I trust where it came from.',
       submit: 'Add plugin',

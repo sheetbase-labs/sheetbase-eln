@@ -106,9 +106,12 @@ test('INSTANT-J02 a refused save is taken back, says why and keeps the typing', 
   ).toBeVisible({ timeout: 1000 })
   // ...then the refusal puts the old one back, says why, and reopens the
   // dialog with what was typed.
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
   await expect(
     page.getByText('You don’t have access to that sample.'),
+  ).toBeVisible()
+  // The reopened dialog hides the page from the accessibility tree.
+  await expect(
+    page.getByRole('heading', { name, level: 1, includeHidden: true }),
   ).toBeVisible()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel(/^Name/)).toHaveValue(
@@ -151,7 +154,10 @@ test('INSTANT-J03 another person’s edit shows live, and a clash keeps their ch
     page.getByText('Someone else changed this sample first.', { exact: false }),
   ).toBeVisible()
   await expect(
-    page.getByRole('heading', { name: 'Their quick change' }),
+    page.getByRole('heading', {
+      name: 'Their quick change',
+      includeHidden: true,
+    }),
   ).toBeVisible()
   await expect(page.getByRole('dialog').getByLabel(/^Name/)).toHaveValue(
     'My slow change',

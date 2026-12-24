@@ -113,8 +113,8 @@ CREATE INDEX idx_records_workspace_identifier_sort ON api.records (workspace_id,
 --> statement-breakpoint
 
 -- Refuse a record ID that another record in the same lab already has. Two
--- saves of the same new ID at once queue on a lock for that ID, so the second
--- sees the first.
+-- saves of the same new ID at once queue on a lock for that ID's bucket, so
+-- the second sees the first.
 CREATE FUNCTION internal.records_identifier_unique()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -129,7 +129,9 @@ BEGIN
      AND NEW.workspace_id IS NOT DISTINCT FROM OLD.workspace_id THEN
     RETURN NEW;
   END IF;
-  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.workspace_id::text || ':' || NEW.identifier, 7337));
+  -- One of 256 locks, not one per ID: a bulk insert of thousands of records
+  -- would otherwise run out of lock slots.
+  PERFORM pg_advisory_xact_lock(7337, hashtext(NEW.workspace_id::text || ':' || NEW.identifier) & 255);
   IF EXISTS (SELECT 1 FROM api.records r
               WHERE r.workspace_id = NEW.workspace_id AND r.identifier = NEW.identifier AND r.id <> NEW.id) THEN
     RAISE EXCEPTION 'record ID % is already used in this lab', NEW.identifier

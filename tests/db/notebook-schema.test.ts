@@ -130,7 +130,7 @@ describe('notebook domain schema', () => {
     ).rejects.toMatchObject({ cause: { code: UNIQUE_VIOLATION } })
   })
 
-  it('allows the same identifier under different projects (project-scoped)', async () => {
+  it('refuses the same identifier in another project of the same lab', async () => {
     const PROJ2 = '00000000-0000-4000-8000-00000000060c'
     await db.insert(schema.projects).values({
       id: PROJ2,
@@ -139,19 +139,16 @@ describe('notebook domain schema', () => {
       title: 'ELN Project 2',
     })
     await createRecord('experiment', 'EXP-2025-0099')
-    await db
-      .insert(schema.records)
-      .values({
+    await expect(
+      db.insert(schema.records).values({
         workspaceId: WS,
         projectId: PROJ2,
         kind: 'experiment',
         identifier: 'EXP-2025-0099',
         title: 'Same id, different project',
         createdByUserId: OWNER,
-      })
-      .returning({ id: schema.records.id })
-
-    expect(true).toBe(true)
+      }),
+    ).rejects.toMatchObject({ cause: { code: '23505' } })
   })
 
   it('rejects blocks with an unknown type', async () => {
@@ -241,7 +238,7 @@ describe('notebook domain schema', () => {
         createdByUserId: OWNER,
       })
       .returning({ type: schema.blocks.type })
-    expect(inserted?.type).toBe('conclusion')
+    expect(inserted.type).toBe('conclusion')
   })
 
   it('rejects duplicate block order within a record', async () => {
@@ -367,7 +364,7 @@ describe('notebook domain schema', () => {
     await expect(
       db.insert(schema.recordLinks).values({
         sourceRecordId: sourceId,
-        targetRecordId: crossTarget!.id,
+        targetRecordId: crossTarget.id,
         targetKind: 'experiment',
         targetIdentifier: 'EXP-2025-0001',
         linkType: 'general',

@@ -235,6 +235,16 @@ export function guessColumns(
 
   const placeAllowed = allowed.includes('storagePlace')
 
+  // A file of projects often names its one column "Project": with no better
+  // guess, the first column that holds text is the name.
+  if (kind !== 'people' && allowed.includes('name') && !used.has('name')) {
+    const first = headers.findIndex(
+      (_, i) => !taken.has(i) && column(i).some((v) => v.trim() !== ''),
+    )
+
+    if (first >= 0) taken.set(first, 'name')
+  }
+
   return headers.map((header, index) => {
     const empty = column(index).every((v) => v.trim() === '')
     let target: MoveTarget = taken.get(index) ?? 'skip'

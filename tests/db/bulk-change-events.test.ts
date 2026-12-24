@@ -234,7 +234,11 @@ describe('bulk Dataset commits and the change event log', () => {
     expect(rowsLeft.rows[0].n).toBe(0)
   })
 
-  it.each(['a small import into another dataset', 'adding a room'])(
+  it.each([
+    'a small import into another dataset',
+    'adding a room',
+    'booking a room',
+  ])(
     'keeps %s from waiting out the whole commit',
     async (kind) => {
       const importer = await actor()
@@ -267,6 +271,18 @@ describe('bulk Dataset commits and the change event log', () => {
           await writer.query(
             `select api.create_calendar_resource($1,$2,$3,'room')`,
             [WS, `Hood ${writes}`, `H${writes}`],
+          )
+        } else if (kind === 'booking a room') {
+          const room = (
+            await writer.query(
+              `select id from api.create_calendar_resource($1,$2,$3,'room')`,
+              [WS, `Booked ${writes}`, `K${writes}`],
+            )
+          ).rows[0]
+
+          await writer.query(
+            `select api.create_booking($1,$2,$3,now() + interval '1 day',now() + interval '1 day 1 hour')`,
+            [WS, room.id, `Booking ${writes}`],
           )
         } else {
           const result = (
@@ -341,4 +357,28 @@ describe('bulk Dataset commits and the change event log', () => {
 
     expect(chain.ok).toBe(true)
   }, 120_000)
+
+  it('still gives bookings made at the same moment different display ids', async () => {
+    const writers = await Promise.all(Array.from({ length: 8 }, () => actor()))
+
+    const room = (
+      await writers[0].query(
+        `select id from api.create_calendar_resource($1,'Shared room','SR1','room')`,
+        [WS],
+      )
+    ).rows[0]
+
+    const ids = await Promise.all(
+      writers.map(async (writer, index) => {
+        const booking = await writer.query(
+          `select display_id from api.create_booking($1,$2,$3,now() + make_interval(days => $4),now() + make_interval(days => $4, hours => 1))`,
+          [WS, room.id, `Same moment ${index}`, 10 + index],
+        )
+
+        return String(booking.rows[0].display_id)
+      }),
+    )
+
+    expect(new Set(ids).size).toBe(ids.length)
+  })
 })

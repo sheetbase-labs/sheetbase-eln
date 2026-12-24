@@ -1,4 +1,7 @@
-import { useIndependentReviewRequired } from '#/lib/independent-review'
+import {
+  reviewsThisRecord,
+  useIndependentReviewRequired,
+} from '#/lib/independent-review'
 import { Outlet, getRouteApi } from '@tanstack/react-router'
 import { useInstantRow } from '#/lib/instant'
 import { experimentEntity } from './-experiment-instant'
@@ -111,10 +114,11 @@ export function ExperimentLayout() {
     archived: Boolean(e?.archived_at),
     canWrite,
     regulated,
-    isReviewer:
-      assigned &&
-      (e?.created_by_user_id !== userId ||
-        (independentReview.loaded && !independentReview.required)),
+    isReviewer: reviewsThisRecord({
+      assigned,
+      isAuthor: e?.created_by_user_id === userId,
+      independence: independentReview,
+    }),
     custom: customFinish(workflow.data),
   })
 

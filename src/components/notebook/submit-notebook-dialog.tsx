@@ -1,4 +1,7 @@
-import { useIndependentReviewRequired } from '#/lib/independent-review'
+import {
+  independentReviewerCount,
+  useIndependentReviewRequired,
+} from '#/lib/independent-review'
 import {
   absenceKeys,
   absenceOf,
@@ -422,9 +425,11 @@ function useNotebookSubmission({
     lockedAt,
     activeReview,
     reviewerCount: selectedReviewerIds.length,
-    independentReviewerCount: independentReview.required
-      ? selectedReviewerIds.filter((id) => id !== reviewerUserId).length
-      : undefined,
+    independentReviewerCount: independentReviewerCount(
+      independentReview.required,
+      selectedReviewerIds,
+      reviewerUserId,
+    ),
     minReviewers: reviewWorkflow.enabled ? reviewWorkflow.minReviewers : 1,
     digest: verified?.digest.sourceDigest ?? null,
     digestPending: preview.isPending,

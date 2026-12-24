@@ -2298,13 +2298,17 @@ function MapTable({
           {t('data.importFlow.aiSuggestionsHint')}
         </p>
       ) : null}
-      <div className="overflow-auto rounded-md border">
+      <TableBox>
         <Table aria-label={t('data.importFlow.ariaColumnMapping')}>
           <TableHeader>
             <TableRow>
               <TableHead>{t('data.importFlow.fileColumn')}</TableHead>
-              <TableHead>{t('data.importFlow.datasetField')}</TableHead>
-              <TableHead>{t('data.importFlow.sourceUnit')}</TableHead>
+              <TableHead className="min-w-[200px]">
+                {t('data.importFlow.datasetField')}
+              </TableHead>
+              <TableHead className="min-w-[160px]">
+                {t('data.importFlow.sourceUnit')}
+              </TableHead>
               <TableHead>{t('data.importFlow.storageUnit')}</TableHead>
               <TableHead>{t('data.importFlow.exampleValues')}</TableHead>
               <TableHead>{t('data.importFlow.status')}</TableHead>
@@ -2324,7 +2328,7 @@ function MapTable({
 
               return (
                 <TableRow key={header}>
-                  <TableCell>{header}</TableCell>
+                  <TableCell className="min-w-[160px]">{header}</TableCell>
                   <TableCell>
                     <Select
                       aria-label={t('data.importFlow.ariaMap', { header })}
@@ -2396,7 +2400,7 @@ function MapTable({
             })}
           </TableBody>
         </Table>
-      </div>
+      </TableBox>
     </div>
   )
 }

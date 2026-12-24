@@ -34,6 +34,7 @@ export const ASSISTANT_COVERED = {
   update_block_payload: 'sheetbase.notebook_block.update',
   update_qc_series: 'sheetbase.qc.update_series',
   upgrade_record_model_record: 'sheetbase.model_version.upgrade_record',
+  start_background_export: 'sheetbase.bgtask.start',
   register_samples: 'sheetbase.sample.log',
   remove_sample_from_position: 'sheetbase.storage.place',
   withdraw_sample: 'sheetbase.sample.withdraw',
@@ -269,6 +270,10 @@ export const ASSISTANT_EXEMPT = {
     'Adds the rows the Move your lab in page checked in the person’s browser, thousands at a time; there is nothing for a person to confirm item by item.',
   run_lab_move_batch:
     'Called by the background runner while a move runs, not by a person; the assistant starts, stops and reads the move with its own tools.',
+  report_background_export:
+    'The background worker calls this while it builds an export; the assistant starts, stops and reads exports with its own cards.',
+  finish_background_export:
+    'The background worker calls this when an export ends; the assistant starts, stops and reads exports with its own cards.',
   run_background_task_batch:
     'The background worker calls this by itself until a task is done; the assistant starts, stops, undoes and reads tasks with its own cards.',
   link_run_record:

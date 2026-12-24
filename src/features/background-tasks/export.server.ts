@@ -43,11 +43,15 @@ export async function runProjectExport(
 
   if (!actor) throw new Error('an export needs a person to act for')
 
-  const call = async (text: string, values: unknown[]): Promise<unknown> =>
+  const call = async <T>(
+    text: string,
+    values: unknown[],
+    schema: z.ZodType<T>,
+  ): Promise<T> =>
     context.asActor(async (client) => {
       const { rows } = await client.query(text, values)
 
-      return (rows[0] as { r: unknown } | undefined)?.r
+      return z.object({ r: schema }).parse(rows[0]).r
     })
 
   const sessionId = `background-export-${taskId}`
@@ -66,17 +70,17 @@ export async function runProjectExport(
     bytes: number | null,
     error: string | null,
   ) =>
-    call('SELECT api.finish_background_export($1, $2, $3, $4, $5) AS r', [
-      taskId,
-      key,
-      name,
-      bytes,
-      error,
-    ])
+    call(
+      'SELECT api.finish_background_export($1, $2, $3, $4, $5) AS r',
+      [taskId, key, name, bytes, error],
+      reportReply,
+    )
 
   try {
-    const { params } = taskParams.parse(
-      await call('SELECT api.get_background_task($1) AS r', [taskId]),
+    const { params } = await call(
+      'SELECT api.get_background_task($1) AS r',
+      [taskId],
+      taskParams,
     )
 
     const built = await buildProjectArchive({
@@ -91,11 +95,10 @@ export async function runProjectExport(
       io: realElnRoutesIo,
       token,
       onProgress: async (done) => {
-        const reply = reportReply.parse(
-          await call('SELECT api.report_background_export($1, $2) AS r', [
-            taskId,
-            done,
-          ]),
+        const reply = await call(
+          'SELECT api.report_background_export($1, $2) AS r',
+          [taskId, done],
+          reportReply,
         )
 
         return reply.state === 'running' && !context.signal.aborted

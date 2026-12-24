@@ -293,10 +293,10 @@ test('a lab that renamed its first status can still start an experiment', async 
       await starting.getByRole('button', { name: /^start/i }).click()
 
     await expect(trigger).toContainText('Doing', { timeout: 15_000 })
-    expect(await stored(id)).toMatchObject({
-      status: 'doing',
-      category: 'active',
-    })
+    // The page shows the new status before the server has stored it.
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toMatchObject({ status: 'doing', category: 'active' })
   } finally {
     await dropKanban(ws)
   }

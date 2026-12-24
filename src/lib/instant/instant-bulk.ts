@@ -86,17 +86,20 @@ export function createInstantBulk<T extends object>(
       })()
 
       // A single save to one of these rows waits for this change.
-      for (const key of keys)
-        queue.set(
-          key,
-          server.then(
-            () => store.confirmed(key) ?? seen.get(key),
-            () => seen.get(key),
-          ),
+      const turns = new Map<string, Promise<object | undefined>>()
+
+      for (const key of keys) {
+        const turn = server.then(
+          () => store.confirmed(key) ?? seen.get(key),
+          () => seen.get(key),
         )
 
+        turns.set(key, turn)
+        queue.set(key, turn)
+      }
+
       const refused: string[] = []
-      let failure: Error | null = null
+      const failures: Error[] = []
 
       await Promise.all(
         keys.map((key) => {
@@ -133,16 +136,17 @@ export function createInstantBulk<T extends object>(
           return done
             .catch((cause: Error | string) => {
               if (!refused.includes(key))
-                failure = cause instanceof Error ? cause : new Error(cause)
+                failures.push(cause instanceof Error ? cause : new Error(cause))
             })
             .finally(() => store.touch(key, false))
         }),
       )
 
-      for (const key of keys)
-        if (queue.get(key) !== undefined) void queue.delete(key)
+      // Leave the queue alone for rows a later save has since queued behind us.
+      for (const [key, turn] of turns)
+        if (queue.get(key) === turn) queue.delete(key)
 
-      if (failure) report(options.describeError(failure))
+      if (failures.length > 0) report(options.describeError(failures[0]))
       else if (refused.length > 0) {
         const server_ = await server
         report(options.describeFailures(server_))

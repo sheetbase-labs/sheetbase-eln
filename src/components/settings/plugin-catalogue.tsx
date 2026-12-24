@@ -64,9 +64,11 @@ export function PluginCatalogueList({
                 <span>
                   {entry.permissions.length === 0
                     ? t('plugins.admin.catalogue.noPermissions')
-                    : t('plugins.admin.catalogue.permissions', {
-                        count: entry.permissions.length,
-                      })}
+                    : entry.permissions.length === 1
+                      ? t('plugins.admin.catalogue.permissionsOne')
+                      : t('plugins.admin.catalogue.permissions', {
+                          count: entry.permissions.length,
+                        })}
                 </span>
                 <Status
                   tone={entry.trust.state === 'verified' ? 'ok' : 'draft'}

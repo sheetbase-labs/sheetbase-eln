@@ -223,6 +223,15 @@ function InstallStepView({
 }) {
   return (
     <>
+      {step.kind === 'problems' ? (
+        <Notice tone="bad" title={t('plugins.admin.install.problems')}>
+          <ul className="list-disc pl-4">
+            {step.problems.slice(0, 6).map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+          </ul>
+        </Notice>
+      ) : null}
       {step.kind === 'choose' || step.kind === 'problems' ? (
         <div className="flex flex-col items-start gap-2">
           <Button type="button" variant="secondary" onClick={() => onChoose()}>
@@ -241,15 +250,6 @@ function InstallStepView({
         <p className="text-body text-fg-muted">
           {t('plugins.admin.install.reading', { file: step.file })}
         </p>
-      ) : null}
-      {step.kind === 'problems' ? (
-        <Notice tone="bad" title={t('plugins.admin.install.problems')}>
-          <ul className="list-disc pl-4">
-            {step.problems.slice(0, 6).map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-        </Notice>
       ) : null}
     </>
   )

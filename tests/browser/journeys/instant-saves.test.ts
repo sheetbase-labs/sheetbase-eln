@@ -356,3 +356,44 @@ test('INSTANT-R02 a refused record edit is taken back, says why and keeps the ty
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByText(value)).toBeHidden()
 })
+
+test('INSTANT-R03 retiring a registry entry shows at once, and Undo brings it back at once', async ({
+  page,
+}) => {
+  const id = await withAdminDb(
+    async (db) =>
+      (
+        await db.query<{ id: string }>(
+          `SELECT id FROM api.records WHERE kind = 'antibody'
+            AND deleted_at IS NULL AND archived_at IS NULL AND locked_at IS NULL
+            ORDER BY identifier DESC LIMIT 1`,
+        )
+      ).rows[0]?.id,
+  )
+
+  expect(id).toBeTruthy()
+  await open(page, `/records/${id}`)
+  await page.route(/\/rpc\/(archive|restore)_record/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    await route.fulfill({ response: await route.fetch() })
+  })
+
+  const banner = page.getByText('This entry is retired.')
+  const retired = page.waitForResponse(/\/rpc\/archive_record/)
+  await page.getByRole('button', { name: 'More record actions' }).click()
+  await page.getByRole('menuitem', { name: 'Retire' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Retire' }).click()
+
+  // Shown well before the server answers (it takes 2 s here).
+  await expect(banner).toBeVisible({ timeout: 1000 })
+  expect((await retired).ok()).toBe(true)
+  await expect(banner).toBeVisible()
+
+  const restored = page.waitForResponse(/\/rpc\/restore_record/)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(banner).toBeHidden({ timeout: 1000 })
+  expect((await restored).ok()).toBe(true)
+  await open(page, `/records/${id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(banner).toBeHidden()
+})

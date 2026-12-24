@@ -1100,7 +1100,12 @@ function assignNames(
 
 export async function refreshWorkspaceLake(
   deps: LakeRefreshDeps,
-  input: { workspaceId: string; exporterUserId: string },
+  input: {
+    workspaceId: string
+    exporterUserId: string
+    // Stops between tables, so a worker that is shutting down lets go soon.
+    signal?: AbortSignal
+  },
 ): Promise<LakeRefreshResult> {
   const { workspaceId, exporterUserId } = input
   const conn = await deps.connect()
@@ -1179,6 +1184,8 @@ export async function refreshWorkspaceLake(
     const names = assignNames(sources, known)
 
     for (const source of sources) {
+      if (input.signal?.aborted) break
+
       const tableName = names.get(source) ?? source.baseName
       let knownRow = bySource.get(`${source.kind}:${source.key}`)
       result.tables++

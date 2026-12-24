@@ -1,12 +1,16 @@
 import { catalogued } from './define'
 import type { CataloguedJob } from './define'
+import { lakeRefreshJob } from '#/lib/lake/lake-scheduler.server'
 import { reagentExpiryJob } from '#/lib/reagent-expiry.server'
 
 /**
  * Every job the worker runs. A feature can also keep its jobs beside it in
  * `src/features/<name>/jobs.server.ts`, exporting `jobs` (each wrapped in `catalogued`).
  */
-const libraryJobs: readonly CataloguedJob[] = [catalogued(reagentExpiryJob)]
+const libraryJobs: readonly CataloguedJob[] = [
+  catalogued(reagentExpiryJob),
+  catalogued(lakeRefreshJob),
+]
 
 const featureModules = import.meta.glob<{
   jobs: readonly CataloguedJob[]

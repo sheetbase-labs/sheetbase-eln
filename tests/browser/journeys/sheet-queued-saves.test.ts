@@ -129,14 +129,31 @@ test('SHT-QUEUE-02 a refused save in the middle of fast typing says why and lose
   })
   await page.locator('.append-row').click()
   await typeDown(page, 12)
-  await expect(page.getByText('Refused on purpose.').first()).toBeVisible()
 
-  // The fifth value (v4) was refused; the rest are kept, in the order typed.
-  const expected = Array.from({ length: 12 }, (_, i) => `v${i}`).filter(
+  // The refused value stays in its cell, marked as not saved with the reason.
+  const refused = page.getByRole('gridcell', { name: /^v4/ })
+
+  await expect(refused).toBeVisible()
+
+  const mark = refused.locator('[data-write-mark="failed"]')
+
+  await expect(mark).toHaveAttribute('title', /Refused on purpose\./)
+
+  // Every other value was kept, in the order typed, and v4 is not stored.
+  const others = Array.from({ length: 12 }, (_, i) => `v${i}`).filter(
     (value) => value !== 'v4',
   )
 
+  await expect.poll(() => storedColumn(id), { timeout: 60_000 }).toEqual(others)
+
+  // Later saves have landed and it is still there.
+  await expect(refused).toBeVisible()
+  await expect(mark).toBeVisible()
+
+  // Trying again saves it and the mark goes.
+  await mark.click()
+  await expect(mark).toHaveCount(0)
   await expect
-    .poll(() => storedColumn(id), { timeout: 60_000 })
-    .toEqual(expected)
+    .poll(async () => (await storedColumn(id)).sort(), { timeout: 60_000 })
+    .toEqual(Array.from({ length: 12 }, (_, i) => `v${i}`).sort())
 })

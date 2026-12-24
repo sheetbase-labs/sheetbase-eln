@@ -13,6 +13,8 @@ export interface TrackedCellWrite {
   at: Date
   state: CellWriteState
   retry: () => void
+  // Why the server refused it, once it has.
+  reason: string | null
 }
 
 interface TrackedCell {
@@ -42,7 +44,11 @@ export function useCellWriteMarks() {
       const owned = () =>
         entries.filter(({ key }) => tokens.current.get(key) === token)
 
-      const place = (state: CellWriteState, retry: () => void) => {
+      const place = (
+        state: CellWriteState,
+        retry: () => void,
+        reason: string | null = null,
+      ) => {
         const mine = owned()
         const at = new Date()
 
@@ -56,6 +62,7 @@ export function useCellWriteMarks() {
               at: current.get(key)?.at ?? at,
               state,
               retry,
+              reason,
             })
 
           return next
@@ -81,9 +88,13 @@ export function useCellWriteMarks() {
 
           return result
         } catch (cause) {
-          place('failed', () => {
-            void attempt().catch(() => {})
-          })
+          place(
+            'failed',
+            () => {
+              void attempt().catch(() => {})
+            },
+            cause instanceof Error ? cause.message : null,
+          )
 
           throw cause
         }

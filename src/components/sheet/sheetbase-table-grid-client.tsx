@@ -130,13 +130,19 @@ function withoutSharedUnit(before: string, after: string): string {
 function WriteMark({
   mark,
 }: {
-  mark: { state: 'saved' | 'saving' | 'failed'; retry?: () => void }
+  mark: {
+    state: 'saved' | 'saving' | 'failed'
+    retry?: () => void
+    reason?: string
+  }
 }) {
   const label = {
     saved: t('notebook.sheetChanges.markSaved'),
     saving: t('notebook.sheetChanges.markSaving'),
     failed: t('notebook.sheetChanges.markFailed'),
   }[mark.state]
+
+  const said = mark.reason ? `${label} ${mark.reason}` : label
 
   if (mark.state === 'failed' && mark.retry) {
     const { retry } = mark
@@ -146,8 +152,8 @@ function WriteMark({
         type="button"
         className="sheet-write-mark"
         data-write-mark="failed"
-        aria-label={label}
-        title={label}
+        aria-label={said}
+        title={said}
         onPointerDown={(event) => event.stopPropagation()}
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => {

@@ -250,6 +250,21 @@ export type SheetCellStateResolver = (cell: {
   columnId: string
 }) => SheetbaseCellState | undefined
 
+// The same list while its items are the same, so a grid fed from it is not
+// handed new rows each time something unrelated changes.
+function useStableList<T>(list: readonly T[], identify: (item: T) => string) {
+  const signature = list.map(identify).join('\u0001')
+  const kept = useRef(list)
+  const last = useRef(signature)
+
+  if (last.current !== signature) {
+    last.current = signature
+    kept.current = list
+  }
+
+  return kept.current
+}
+
 export function CanonicalSheetWorkspace({
   instanceId,
   projectId,
@@ -1633,17 +1648,49 @@ function useCanonicalWorkspaceSession({
 
   const cellDisplays = usePluginGridCellDisplays(columnKeys)
 
-  const sheetRows = useMemo(
-    () =>
-      matrix.rowKeys.map((rowKey, index) => ({
-        id: rowKey,
-        cells: matrix.data[index] ?? [],
-      })),
-    [matrix],
-  )
-
   const writeMarks = useCellWriteMarks()
   const trackWrite = writeMarks.track
+
+  // A cell the server refused keeps what was typed, marked as not saved, until
+  // the person retries or changes it. This is only what the grid draws: the
+  // value is not in the sheet's data, so no calculation, chart or export sees
+  // it. A refused new row is drawn after the saved rows.
+  const failed = useStableList(
+    writeMarks.pending.filter((w) => w.state === 'failed'),
+    (w) => `${w.key}\u0000${w.after}`,
+  )
+
+  const { shownKeys, sheetRows } = useMemo(() => {
+    const keys = [...matrix.rowKeys]
+
+    const rows = matrix.rowKeys.map((_rowKey, index) => [
+      ...(matrix.data[index] ?? []),
+    ])
+
+    for (const write of [...failed].reverse()) {
+      const column = matrix.columns.findIndex((c) => c.id === write.columnId)
+
+      if (column < 0) continue
+
+      let at = keys.indexOf(write.rowKey)
+
+      if (at < 0) {
+        keys.push(write.rowKey)
+        rows.push(matrix.columns.map(() => null))
+        at = keys.length - 1
+      }
+
+      rows[at][column] = write.after
+    }
+
+    return {
+      shownKeys: keys,
+      sheetRows: keys.map((rowKey, index) => ({
+        id: rowKey,
+        cells: rows[index],
+      })),
+    }
+  }, [matrix, failed])
 
   const sheetChanges = useSheetChanges({
     instanceId: instance.id,
@@ -1661,28 +1708,37 @@ function useCanonicalWorkspaceSession({
     if (!showChanges) return undefined
 
     return (rowIndex: number, columnId: string) => {
-      const write = writeFor(matrix.rowKeys[rowIndex], columnId)
+      const write = writeFor(shownKeys[rowIndex], columnId)
 
       if (write)
         return write.before === write.after ? undefined : write.before || '—'
 
       return recordedBefore?.(rowIndex, columnId)
     }
-  }, [showChanges, recordedBefore, writeFor, matrix])
+  }, [showChanges, recordedBefore, writeFor, shownKeys])
 
-  const cellMark = useMemo(() => {
-    if (!showChanges) return undefined
+  const cellMark = useMemo(
+    () => (rowIndex: number, columnId: string) => {
+      const write = writeFor(shownKeys[rowIndex], columnId)
 
-    return (rowIndex: number, columnId: string) => {
-      const write = writeFor(matrix.rowKeys[rowIndex], columnId)
+      // A refused save is always marked; the other marks are for the changes view.
+      if (write?.state === 'failed')
+        return {
+          state: write.state,
+          retry: write.retry,
+          reason: write.reason ?? undefined,
+        }
+
+      if (!showChanges) return undefined
 
       if (write) return { state: write.state, retry: write.retry }
 
       return cellBefore?.(rowIndex, columnId) === undefined
         ? undefined
         : { state: 'saved' as const }
-    }
-  }, [showChanges, cellBefore, writeFor, matrix])
+    },
+    [showChanges, cellBefore, writeFor, shownKeys],
+  )
 
   /**
    * A paste wider than the sheet. On a sheet whose remaining columns are all

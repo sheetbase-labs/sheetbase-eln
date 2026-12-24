@@ -224,3 +224,41 @@ test('INSTANT-EXP04 marking a step done moves on at once, and a refusal puts it 
     })
   }
 })
+
+test('INSTANT-EXP05 Submit straight after Start opens the reviewer dialog, with a slow start', async ({
+  page,
+}) => {
+  await newDraft(page, 'Start then submit slow')
+  await slow(page, /\/rpc\/start_experiment/, 2500)
+  await startNow(page)
+  await expect(
+    page.getByRole('button', { name: 'Start experiment' }),
+  ).toHaveCount(0, { timeout: 1000 })
+
+  await page
+    .getByRole('button', { name: 'Submit for review', exact: true })
+    .first()
+    .click()
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 })
+})
+
+test('INSTANT-EXP06 Submit right after Start still works when the notebook has not caught up', async ({
+  page,
+}) => {
+  await newDraft(page, 'Start then submit stale')
+  let slowReads = false
+  await page.route(/\/records\?/, async (route) => {
+    if (slowReads) await new Promise((resolve) => setTimeout(resolve, 4000))
+    await route.fulfill({ response: await route.fetch() })
+  })
+  const started = page.waitForResponse(/\/rpc\/start_experiment/)
+  await startNow(page)
+  await started
+  slowReads = true
+
+  await page
+    .getByRole('button', { name: 'Submit for review', exact: true })
+    .first()
+    .click()
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 })
+})

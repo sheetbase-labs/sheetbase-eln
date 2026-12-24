@@ -101,10 +101,12 @@ test('a lab’s own workflow moves an experiment through every status, keeping i
     const trigger = page.locator('[data-workflow-status-trigger]').first()
 
     await expect(trigger).toContainText('Backlog')
-    expect(await stored(id)).toMatchObject({
-      status: 'backlog',
-      category: 'not_started',
-    })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toMatchObject({
+        status: 'backlog',
+        category: 'not_started',
+      })
 
     let menu = await openMenu(page)
 
@@ -126,18 +128,22 @@ test('a lab’s own workflow moves an experiment through every status, keeping i
 
     await menu.getByRole('menuitem', { name: /^Doing/ }).click()
     await expect(trigger).toContainText('Doing', { timeout: 15_000 })
-    expect(await stored(id)).toMatchObject({
-      status: 'doing',
-      category: 'active',
-    })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toMatchObject({
+        status: 'doing',
+        category: 'active',
+      })
 
     menu = await openMenu(page)
     await menu.getByRole('menuitem', { name: /^Shipped/ }).click()
     await expect(trigger).toContainText('Shipped', { timeout: 15_000 })
-    expect(await stored(id)).toMatchObject({
-      status: 'shipped',
-      category: 'done',
-    })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toMatchObject({
+        status: 'shipped',
+        category: 'done',
+      })
 
     menu = await openMenu(page)
     await menu.getByRole('menuitem', { name: /^Blocked/ }).click()
@@ -150,10 +156,12 @@ test('a lab’s own workflow moves an experiment through every status, keeping i
     await dialog.getByLabel('Reason').fill('Waiting for the reagent')
     await dialog.getByRole('button', { name: /Move to Blocked/ }).click()
     await expect(trigger).toContainText('Blocked', { timeout: 15_000 })
-    expect(await stored(id)).toMatchObject({
-      status: 'blocked',
-      category: 'active',
-    })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toMatchObject({
+        status: 'blocked',
+        category: 'active',
+      })
 
     const sent = await withAdminDb(async (db) => {
       const { rows } = await db.query<{ payload: Record<string, string> }>(
@@ -233,10 +241,12 @@ test('a regulated lab’s built-in experiment offers only its usual moves, and n
     .getByRole('button', { name: /Move to On hold/ })
     .click()
   await expect(trigger).toContainText('On hold', { timeout: 15_000 })
-  expect(await stored(id)).toMatchObject({
-    status: 'on_hold',
-    category: 'active',
-  })
+  await expect
+    .poll(() => stored(id), { timeout: 15_000 })
+    .toMatchObject({
+      status: 'on_hold',
+      category: 'active',
+    })
 
   menu = await openMenu(page)
 
@@ -251,10 +261,12 @@ test('a regulated lab’s built-in experiment offers only its usual moves, and n
     .getByRole('button', { name: /Move to In progress/ })
     .click()
   await expect(trigger).toContainText('In progress', { timeout: 15_000 })
-  expect(await stored(id)).toMatchObject({
-    status: 'in_progress',
-    category: 'active',
-  })
+  await expect
+    .poll(() => stored(id), { timeout: 15_000 })
+    .toMatchObject({
+      status: 'in_progress',
+      category: 'active',
+    })
 })
 
 test('a lab that renamed its first status can still start an experiment', async ({
@@ -281,10 +293,12 @@ test('a lab that renamed its first status can still start an experiment', async 
     const trigger = page.locator('[data-workflow-status-trigger]').first()
 
     await expect(trigger).toContainText('Queued')
-    expect(await stored(id)).toMatchObject({
-      status: 'queued',
-      category: 'not_started',
-    })
+    await expect
+      .poll(() => stored(id), { timeout: 15_000 })
+      .toMatchObject({
+        status: 'queued',
+        category: 'not_started',
+      })
 
     await page.getByRole('button', { name: 'Start experiment' }).click()
     const starting = page.getByRole('dialog')

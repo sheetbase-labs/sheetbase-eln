@@ -1,4 +1,5 @@
 import { DataClientError } from '#/lib/data-client'
+import { statusIsIn } from '#/lib/workflow-words'
 import type { DataClient } from '#/lib/data-client'
 import { EMPTY_RICH_TEXT_PAYLOAD, PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks'
 import { fetchPartsForRecord } from '#/lib/experiment-parts'
@@ -87,8 +88,34 @@ async function startDraftExperiment(
     // whatever the lab calls its first status; there is nothing left to do.
     if (error instanceof DataClientError && error.code === 'SB109') return
 
+    // The data proxy reports that refusal by category ("validation_error"),
+    // not by its database code, so ask the server where the experiment is
+    // now: if it is no longer a draft, someone (often this page's own
+    // earlier Start) already started it.
+    if (error instanceof DataClientError && (await hasStarted(client, input)))
+      return
+
     throw error
   }
+}
+
+async function hasStarted(
+  client: DataClient,
+  input: { recordId: string },
+): Promise<boolean> {
+  const rows = await client
+    .list<{ status: string }>(
+      'records',
+      `?id=eq.${encodeURIComponent(input.recordId)}&select=status&limit=1`,
+    )
+    .catch(() => [])
+
+  const status = rows.at(0)?.status
+
+  return (
+    status !== undefined &&
+    !statusIsIn('experiment', status, 'not_started', ['draft'])
+  )
 }
 
 export async function setExperimentStatus(

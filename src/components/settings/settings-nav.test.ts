@@ -27,6 +27,7 @@ const LAB = [
   'Data check',
   'Units',
   'Setup file',
+  'Move your lab in',
   'Term lists',
   'Label templates',
   'Sample release',
@@ -96,6 +97,7 @@ describe('SHELL-01.2 settings navigation', () => {
         (l) =>
           l !== 'Record workflows' &&
           l !== 'Setup file' &&
+          l !== 'Move your lab in' &&
           l !== 'Milestone templates' &&
           l !== 'Retention and holds' &&
           l !== 'Scheduled reports' &&

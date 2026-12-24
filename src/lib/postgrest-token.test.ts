@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { jwtVerify } from 'jose'
 
-import { mintPostgrestToken } from './postgrest-token'
+import { ISSUED_AT_SKEW_SECONDS, mintPostgrestToken } from './postgrest-token'
 
 const SECRET = 'test-secret-with-at-least-thirty-two-characters-in-it'
 
@@ -29,6 +29,23 @@ describe('mintPostgrestToken', () => {
     expect(claims.client_id).toBeUndefined()
     expect(claims.iat).toBeTypeOf('number')
     expect(claims.exp).toBeTypeOf('number')
+  })
+
+  it('says it was issued a little before now, and still expires ttl seconds from now', async () => {
+    const before = Math.floor(Date.now() / 1000)
+
+    const claims = await decode(
+      await mintPostgrestToken(SECRET, {
+        userId: 'u',
+        workspaceId: 'w',
+        sessionId: 's',
+        ttlSeconds: 120,
+      }),
+    )
+
+    expect(claims.iat).toBeLessThanOrEqual(before - ISSUED_AT_SKEW_SECONDS + 1)
+    expect(claims.exp).toBeGreaterThanOrEqual(before + 120)
+    expect(claims.exp).toBeLessThanOrEqual(before + 122)
   })
 
   it('includes client_id when provided (LIVE-003)', async () => {

@@ -167,6 +167,35 @@ function describeInstantSampleError(error: Error): string {
     : describeSampleError(error)
 }
 
+// What was typed into a dialog before the server refused its save, shaped for
+// each dialog's initial values.
+function typedInputs(retry: SampleRetry | null, sample: SampleRecord) {
+  const edit =
+    retry?.dialog === 'edit' || retry?.dialog === 'hold'
+      ? retry.value
+      : undefined
+
+  return {
+    move: retry?.dialog === 'move' ? retry.value.choice : undefined,
+    edit: edit && {
+      title: edit.title ?? sample.title,
+      notes: edit.properties?.notes ?? '',
+      tags: edit.tags ?? sample.tags,
+      reason: edit.reason,
+    },
+    hold: edit && {
+      allowedUseExperimentIds: [],
+      ...edit.properties,
+      reason: edit.reason,
+    },
+    reason: (name: SampleRetry['dialog']) => {
+      if (retry?.dialog !== name) return undefined
+
+      return 'reason' in retry.value ? retry.value.reason : retry.value.notes
+    },
+  }
+}
+
 function useSamplePage(
   sampleId: string,
   client: DataClient = notebookDataClient,
@@ -1243,19 +1272,7 @@ function SampleDialogs({
     dispose,
   } = page
 
-  // What was typed into a dialog before the server refused its save.
-  const typedEdit =
-    retry?.dialog === 'edit' || retry?.dialog === 'hold'
-      ? retry.value
-      : undefined
-
-  const typedMove = retry?.dialog === 'move' ? retry.value.choice : undefined
-
-  const typedReason = (name: SampleRetry['dialog']) => {
-    if (retry?.dialog !== name) return undefined
-
-    return 'reason' in retry.value ? retry.value.reason : retry.value.notes
-  }
+  const typed = typedInputs(retry, sample)
 
   const { params, state } = samplePageFlags(page, sample)
 
@@ -1326,7 +1343,7 @@ function SampleDialogs({
         onOpenChange={(open) => setDialog(open ? 'move' : null)}
         sample={sample}
         busy={move.isPending}
-        initial={typedMove}
+        initial={typed.move}
         onSubmit={(choice) => move.mutate({ choice })}
         canManageStorage={canManageStorage}
       />
@@ -1335,16 +1352,7 @@ function SampleDialogs({
       <EditDetailsDialog
         sample={sample}
         busy={edit.isPending}
-        initial={
-          typedEdit
-            ? {
-                title: typedEdit.title ?? sample.title,
-                notes: typedEdit.properties?.notes ?? '',
-                tags: typedEdit.tags ?? sample.tags,
-                reason: typedEdit.reason,
-              }
-            : undefined
-        }
+        initial={typed.edit}
         onClose={() => setDialog(null)}
         onSubmit={(value) =>
           edit.mutate({
@@ -1360,15 +1368,7 @@ function SampleDialogs({
       <EditHoldDialog
         sample={sample}
         busy={hold.isPending}
-        initial={
-          typedEdit
-            ? {
-                allowedUseExperimentIds: [],
-                ...typedEdit.properties,
-                reason: typedEdit.reason,
-              }
-            : undefined
-        }
+        initial={typed.hold}
         onClose={() => setDialog(null)}
         onSubmit={({ reason, ...value }) =>
           hold.mutate({ properties: value, reason })
@@ -1394,7 +1394,7 @@ function SampleDialogs({
         label={t('library.samples.record.reasonOptional')}
         required={false}
         busy={archive.isPending}
-        initial={typedReason('archive')}
+        initial={typed.reason('archive')}
         onSubmit={(value) => archive.mutate({ notes: value || undefined })}
       />
     ),
@@ -1408,7 +1408,7 @@ function SampleDialogs({
         label={t('library.samples.record.reasonOptional')}
         required={false}
         busy={restore.isPending}
-        initial={typedReason('restore')}
+        initial={typed.reason('restore')}
         onSubmit={(value) => restore.mutate({ notes: value || undefined })}
       />
     ),
@@ -1465,7 +1465,7 @@ function SampleDialogs({
         label={t('library.samples.record.reason')}
         required
         busy={quarantine.isPending}
-        initial={typedReason('quarantine')}
+        initial={typed.reason('quarantine')}
         onSubmit={(value) => quarantine.mutate({ reason: value })}
       />
     ),
@@ -1479,7 +1479,7 @@ function SampleDialogs({
         label={t('library.samples.record.disposalReason')}
         required
         busy={dispose.isPending}
-        initial={typedReason('dispose')}
+        initial={typed.reason('dispose')}
         onSubmit={(value) => dispose.mutate({ reason: value })}
       />
     ),

@@ -502,16 +502,6 @@ export const EVENT_NAME_ROWS: ReadonlyArray<
     'An agent’s action is run',
   ],
   [
-    'extension.point.enabled',
-    'extension.point.enabled',
-    'Extension point enabled',
-  ],
-  [
-    'extension.point.disabled',
-    'extension.point.disabled',
-    'Extension point disabled',
-  ],
-  [
     'extension.field_type.applied',
     'extension.field_type.applied',
     'Extension field type applied',

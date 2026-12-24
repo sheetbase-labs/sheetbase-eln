@@ -186,7 +186,6 @@ function setup(
       name: 'Lookup',
       status: 'enabled',
       manifest: structuredClone(pkg.manifest),
-      disabledPoints: [],
     }),
     loadPackage: async () => files,
     loadSettings,
@@ -340,7 +339,6 @@ describe('invokeExtension', () => {
       name: 'Lookup',
       status: 'enabled',
       manifest: structuredClone(plainPkg.manifest),
-      disabledPoints: [],
     })
     await invokeExtension(args, deps)
     expect(loadSettings).not.toHaveBeenCalled()
@@ -384,7 +382,6 @@ describe('invokeExtension', () => {
       name: 'Lookup',
       status: 'enabled',
       manifest: structuredClone(both.manifest),
-      disabledPoints: [],
     })
     await invokeExtension(args, deps)
     await invokeExtension(

@@ -58,8 +58,8 @@ step. An `assistant-knowledge` note has no code. It is quoted to the assistant
 inside a frame that says it is background only and cannot change what the
 assistant may do; a note is up to 4,000 characters and a plugin may bring 12.
 
-Every point has its own switch (`api.set_extension_point_enabled`), and a point
-that is off resolves to nothing.
+A plugin is on or off as a whole: while it is off, nothing it adds shows or runs
+anywhere. There is no switch for a single part.
 
 ## Screens, cells and the sandboxed frame
 
@@ -97,7 +97,7 @@ built-in operations use):
 | MCP           | The same tool in `tools/list` for personal tokens. A `write` goes through `request_agent_action` and the agent action policy (Auto, Ask, Never). |
 | API           | `POST /api/plugins/<key>/<id>` (below).                                                                                                          |
 | Pipelines     | An action `plugin.<key>.<id>` in the pipeline editor and runner, with the declared inputs as arguments. Not in propose mode.                     |
-| Webhooks, SSE | `extension.invoked` for every call, `extension.point.enabled` and `extension.point.disabled` when a part is switched.                            |
+| Webhooks, SSE | `extension.invoked` for every call, `extension.enabled` and `extension.disabled` when the plugin is switched on or off.                          |
 | Python SDK    | `client.plugins.call(key, operation, input)`.                                                                                                    |
 
 `<key>` is the plugin's name in the workspace: the last part of its id
@@ -364,7 +364,7 @@ plugin screen for the sandboxed frame; `point` is one of `blocks`, `panels`,
 `pages`, `settings-pages`, `dashboard-widgets`, `report-sections`,
 `table-cells` (the `render` page) or `field-types` (the `input` page), with `Content-Security-Policy` and `X-Frame-Options`
 locked down; `404` when the plugin, the item or its page is not there or the
-point is off.
+plugin is off.
 
 ### Sending data out
 
@@ -411,7 +411,7 @@ with no extra work, and each call is audited as `extension.invoked`.
 - `GET /api/plugins/connections` and `POST /api/plugins/connections` (owners and
   admins, `extensions.manage`; session only, because the values can be secrets, and
   secrets are never taken over the API). GET answers
-  `{ "connections": [ { extensionId, extensionKey, point (`connectors`, `publishers`, `notification-channels`or`operations`), itemId (`operations` for the one card of a plugin's operations), title, hosts, off, settings: [ { name, label, secret, required, isSet, value } ] } ] }`
+  `{ "connections": [ { extensionId, extensionKey, point (`connectors`, `publishers`, `notification-channels`or`operations`), itemId (`operations` for the one card of a plugin's operations), title, hosts, settings: [ { name, label, secret, required, isSet, value } ] } ] }`
   (`value` is only given for a setting that is not a secret). POST sets or
   clears: `{ "extensionId", "point", "itemId", "values": { "token": "…", "region": null } }`;
   a setting left out is kept. Each change is audited as
@@ -523,19 +523,16 @@ shapes):
 - A gate condition `plugin_flag` (`{ kind, extensionKey, flagKey?, label? }`) is
   met while the plugin has nothing open on the experiment.
 
-RPC: `api.set_extension_point_enabled(workspace, plugin, point, enabled)`
-switches one point on or off (`extensions.manage`).
 `api.set_field_plugin_type(kind, field, plugin, type)` gives a model field a
 plugin's field type, or clears it when the plugin is null (needs permission to
 edit models; listed in the [lab API](./lab-api.md)). `field_plugin_types` is
 readable through the API. A record write that breaks the type's rules (lengths,
 pattern, range) is refused with `SB071` and a message that names the field, on
-every route a record is written, while the plugin is on and its `field-types`
-point is switched on.
+every route a record is written, while the plugin is on.
 
 ## Run logs
 
-Administrators who manage plugins can see how each plugin run went: **Settings › Plugins**, the row's menu, **Logs**. Each run shows when it ran, which function, whether it worked, how long it took, the error and what the plugin printed. The inputs and the answers are never kept, and a value an administrator set for the plugin (a token, an address) is hidden if the plugin prints it.
+Administrators who manage plugins can see how each plugin run went: **Settings › Plugins**, open the plugin, **Activity**. Each run shows when it ran, which function, whether it worked, how long it took, the error and what the plugin printed. The inputs and the answers are never kept, and a value an administrator set for the plugin (a token, an address) is hidden if the plugin prints it.
 
 A plugin keeps its newest 200 runs from the last 14 days; older runs are dropped as new ones arrive.
 
@@ -543,8 +540,8 @@ Read them with a personal token from the lab API (table `extension_run_logs`, se
 
 ## Events
 
-See the [event catalogue](./event-catalogue.md): `extension.point.enabled`,
-`extension.point.disabled`, `extension.field_type.applied`,
+See the [event catalogue](./event-catalogue.md): `extension.enabled`,
+`extension.disabled`, `extension.field_type.applied`,
 `extension.field_type.removed`, `extension.settings.changed` (`setting` is `limits` or
 `packages`) and `extension.invoked` (`ok`, `runner`,
 `durationMs`, never the inputs or answers). Every call is also audited with the

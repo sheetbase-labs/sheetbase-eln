@@ -32,7 +32,6 @@ function setup(settings: Record<string, string> = {}) {
       name: 'Outbound tools',
       status: 'enabled',
       manifest: structuredClone(pkg.manifest),
-      disabledPoints: [],
     }),
     loadPackage: async () => files,
     loadSettings: async () => settings,

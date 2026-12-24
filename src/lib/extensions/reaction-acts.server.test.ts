@@ -106,7 +106,6 @@ function setup(scopes: string[], options: Setup = { level: 'auto' }) {
       key: 'bench',
       status: 'enabled',
       manifest: parseExtensionManifest(manifest(scopes)),
-      disabledPoints: [],
     }),
     client: async () => client,
     now: () => Date.parse('2026-12-23T12:00:00Z'),

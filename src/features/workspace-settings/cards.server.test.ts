@@ -10,7 +10,6 @@ import {
   GROUP_ROLE_ADOPT_TOOL,
   ONTOLOGY_LOOKUP_TOOL,
   OPEN_TABLES_REVOKE_TOOL,
-  PLUGIN_POINT_TOOL,
   SCHEDULER_HOURS_TOOL,
   SETTINGS_ACCESS_TOOL,
   WORKSPACE_AI_TOOL,
@@ -309,27 +308,6 @@ describe('the workspace settings cards', () => {
     ])
     expect(result.proposal.action).toMatchObject({
       params: { p_enabled: true, p_ontologies: ['obi', 'chebi'] },
-    })
-  })
-
-  it('switches one runner point of a plugin', async () => {
-    const result = await buildWorkspaceSettingsProposal(
-      PLUGIN_POINT_TOOL,
-      { ...base, plugin: 'qc-tools', point: 'operations', enabled: false },
-      context({
-        extensions: [
-          { id: 'x1', key: 'qc-tools', name: 'QC tools', disabled_points: [] },
-        ],
-      }),
-    )
-
-    if (!result.ok) throw new Error(result.message)
-    expect(result.proposal.action).toMatchObject({
-      params: {
-        p_extension_id: 'x1',
-        p_point: 'operations',
-        p_enabled: false,
-      },
     })
   })
 })

@@ -109,7 +109,6 @@ export function defaultEventHookDeps(): EventHookDeps {
             name: row.name,
             status: row.status,
             manifest: row.manifest,
-            disabled_points: row.disabledPoints,
           })),
         ).data['event-hooks']
         cache.set(workspaceId, { at: Date.now(), hooks })

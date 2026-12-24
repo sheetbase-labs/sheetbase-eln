@@ -104,7 +104,6 @@ export async function withItem<
     deps,
     caller.workspaceId,
     caller.extensionKey,
-    point,
   )
 
   // SAFETY: `point` is one of the manifest's contribution keys, and every

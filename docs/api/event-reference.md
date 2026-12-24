@@ -6,7 +6,7 @@ name. Generated from the event catalogue
 [Event catalogue](event-catalogue.md) explains the envelope, ordering and
 versioning, and what each family means.
 
-422 events, 418 of them deliverable to a webhook.
+418 events, 414 of them deliverable to a webhook.
 
 **Delivered to.** `webhook` events can be subscribed to when you set up a
 webhook (by the name below, or by its wire alias). `stream` events come over
@@ -199,22 +199,18 @@ names are reserved or not surfaced outside the app yet.
 
 ## `extension.*`
 
-| Event                           | Wire alias | Status | Delivered to              | What happened                             |
-| ------------------------------- | ---------- | ------ | ------------------------- | ----------------------------------------- |
-| `extension.disabled`            |            | stable | webhook, stream, pipeline | A plugin is switched off                  |
-| `extension.enabled`             |            | stable | webhook, stream, pipeline | A plugin is switched on                   |
-| `extension.field_type.applied`  |            | stable | webhook, stream           | Extension field type applied              |
-| `extension.field_type.removed`  |            | stable | webhook, stream           | Extension field type removed              |
-| `extension.installed`           |            | stable | webhook, stream, pipeline | A plugin is installed                     |
-| `extension.invoked`             |            | stable | webhook, stream           | Extension invoked                         |
-| `extension.point.disabled`      |            | stable | webhook, stream           | Extension point disabled                  |
-| `extension.point.enabled`       |            | stable | webhook, stream           | Extension point enabled                   |
-| `extension.removed`             |            | stable | webhook, stream, pipeline | A plugin is removed                       |
-| `extension.settings.changed`    |            | stable | webhook, stream           | Extension settings changed                |
-| `extension.setup.applied`       |            | stable | webhook, stream, pipeline | A plugin’s setup is applied               |
-| `extension.trusted_key.added`   |            | stable | webhook, stream, pipeline | A plugin signing key is trusted           |
-| `extension.trusted_key.removed` |            | stable | webhook, stream, pipeline | A plugin signing key is no longer trusted |
-| `extension.updated`             |            | stable | webhook, stream, pipeline | A plugin is updated                       |
+| Event                          | Wire alias | Status | Delivered to              | What happened                |
+| ------------------------------ | ---------- | ------ | ------------------------- | ---------------------------- |
+| `extension.disabled`           |            | stable | webhook, stream, pipeline | A plugin is switched off     |
+| `extension.enabled`            |            | stable | webhook, stream, pipeline | A plugin is switched on      |
+| `extension.field_type.applied` |            | stable | webhook, stream           | Extension field type applied |
+| `extension.field_type.removed` |            | stable | webhook, stream           | Extension field type removed |
+| `extension.installed`          |            | stable | webhook, stream, pipeline | A plugin is installed        |
+| `extension.invoked`            |            | stable | webhook, stream           | Extension invoked            |
+| `extension.removed`            |            | stable | webhook, stream, pipeline | A plugin is removed          |
+| `extension.settings.changed`   |            | stable | webhook, stream           | Extension settings changed   |
+| `extension.setup.applied`      |            | stable | webhook, stream, pipeline | A plugin’s setup is applied  |
+| `extension.updated`            |            | stable | webhook, stream, pipeline | A plugin is updated          |
 
 ## `file.*`
 

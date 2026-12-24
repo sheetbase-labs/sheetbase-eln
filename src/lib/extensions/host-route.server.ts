@@ -103,14 +103,11 @@ export async function handlePluginHost(
       'That plugin is not installed.',
     )
 
-  if (
-    install.status !== 'enabled' ||
-    install.disabled_points.includes(body.point)
-  )
+  if (install.status !== 'enabled')
     return requestErrorResponse(
       409,
       'not_enabled',
-      'An administrator has switched this part of the plugin off.',
+      'An administrator has switched this plugin off.',
     )
 
   const outcome = await performHostCall(deps, {

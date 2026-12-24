@@ -18,7 +18,6 @@ export interface ConnectionWire {
   itemId: string
   title: string
   hosts: string[]
-  off: boolean
   settings: ConnectionSettingWire[]
 }
 
@@ -77,7 +76,6 @@ const connectionWire = z.object({
   itemId: z.string(),
   title: z.string(),
   hosts: z.array(z.string()),
-  off: z.boolean(),
   settings: z.array(connectionSettingWire),
 })
 

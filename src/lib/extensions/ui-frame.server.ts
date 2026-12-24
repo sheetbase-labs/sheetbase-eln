@@ -34,7 +34,6 @@ export async function handlePluginUiFrame(
       deps.runtime,
       member.workspaceId,
       params.key,
-      point,
     )
 
     const declared = manifest.contributions[point]?.find(

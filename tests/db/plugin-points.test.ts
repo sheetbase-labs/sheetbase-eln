@@ -56,7 +56,7 @@ async function install(client: Client, key: string, manifest: unknown) {
         JSON.stringify(manifest),
       ],
     )
-  ).rows[0] as { id: string; disabled_points: string[] }
+  ).rows[0] as { id: string; status: string }
 }
 
 beforeAll(async () => {
@@ -91,7 +91,7 @@ describe('runner point manifests in SQL', () => {
     expect(validateExtensionManifest(sample())).toEqual([])
     const owner = await actor(OWNER)
     const row = await install(owner, 'cell-count', sample())
-    expect(row.disabled_points).toEqual([])
+    expect(row.status).toBe('installed')
   })
 
   it('rejects the same bad declarations TypeScript rejects', async () => {
@@ -165,36 +165,6 @@ describe('the data and search points in SQL', () => {
     },
   )
 
-  it('lets an administrator switch each inventory point off', async () => {
-    const owner = await actor(OWNER)
-    const row = await install(owner, 'switch-inventory', {
-      ...stored({
-        'storage-rules': [
-          {
-            id: 'cold',
-            title: 'Cold',
-            description: 'Keeps samples cold.',
-            run: 'm:f',
-          },
-        ],
-      }),
-      id: 'acme.switch-inventory',
-      source: 'package:acme.switch-inventory',
-    })
-    for (const point of [
-      'instrument-parsers',
-      'label-formats',
-      'barcode-formats',
-      'storage-rules',
-    ]) {
-      const off = await owner.query(
-        `select * from api.set_extension_point_enabled($1,$2,$3,false)`,
-        [WS, row.id, point],
-      )
-      expect(off.rows[0].disabled_points).toContain(point)
-    }
-  })
-
   it('saves a label template that names a plugin layout and code, and refuses a made-up name', async () => {
     const owner = await actor(OWNER)
     const save = (name: string, barcode: string, layout: string) =>
@@ -225,88 +195,41 @@ describe('the data and search points in SQL', () => {
       code: '23514',
     })
   })
-
-  it('lets an administrator switch a new point off, and refuses a made-up one', async () => {
-    const owner = await actor(OWNER)
-    const row = await install(owner, 'switch-new', {
-      ...stored({
-        calculators: [
-          {
-            id: 'calc',
-            title: 'Calc',
-            description: 'Calculates.',
-            inputs: [{ name: 'a', type: 'number', required: true }],
-            outputs: [{ name: 'b', type: 'number', required: true }],
-            run: 'm:f',
-          },
-        ],
-      }),
-      id: 'acme.switch-new',
-      source: 'package:acme.switch-new',
-    })
-    const off = await owner.query(
-      `select * from api.set_extension_point_enabled($1,$2,'calculators',false)`,
-      [WS, row.id],
-    )
-    expect(off.rows[0].disabled_points).toEqual(['calculators'])
-    await expect(
-      owner.query(
-        `select * from api.set_extension_point_enabled($1,$2,'made-up',false)`,
-        [WS, row.id],
-      ),
-    ).rejects.toMatchObject({ code: '22023' })
-  })
 })
 
-describe('per-point switch', () => {
-  it('lets owners and admins switch a point off and on, and audits it', async () => {
+describe('a plugin is on or off as a whole', () => {
+  it('has no switch for a single part any more', async () => {
     const owner = await actor(OWNER)
-    const ext = await install(owner, 'switchable', sample())
-    const admin = await actor(ADMIN)
-    const off = (
-      await admin.query(
-        `select * from api.set_extension_point_enabled($1,$2,$3,false)`,
-        [WS, ext.id, 'operations'],
-      )
-    ).rows[0]
-    expect(off.disabled_points).toEqual(['operations'])
-    const on = (
-      await owner.query(
-        `select * from api.set_extension_point_enabled($1,$2,$3,true)`,
-        [WS, ext.id, 'operations'],
-      )
-    ).rows[0]
-    expect(on.disabled_points).toEqual([])
-    const events = (
-      await owner.query(
-        `select payload->>'change' as change from api.change_events
-         where entity_type='extension' and entity_uuid=$1 and payload->>'change' like 'point_%' order by sequence`,
-        [ext.id],
-      )
-    ).rows
-    expect(events.map((e: any) => e.change)).toEqual([
-      'point_disabled',
-      'point_enabled',
-    ])
+    const found = await owner.query(
+      `select to_regprocedure('api.set_extension_point_enabled(uuid,uuid,text,boolean)') as fn`,
+    )
+    expect(found.rows[0].fn).toBeNull()
   })
 
-  it('refuses stewards, members and unknown points', async () => {
+  it('clears the note on a plugin the app switched off once someone switches it on', async () => {
     const owner = await actor(OWNER)
-    const ext = await install(owner, 'guarded', sample())
-    for (const who of [STEWARD, MEMBER]) {
-      const c = await actor(who)
-      await expect(
-        c.query(
-          `select * from api.set_extension_point_enabled($1,$2,$3,false)`,
-          [WS, ext.id, 'analysis-kinds'],
-        ),
-      ).rejects.toMatchObject({ code: '42501' })
-    }
+    const ext = await install(owner, 'was-partly-off', sample())
+    await migrator.query(
+      `update api.extensions set status = 'disabled', off_reason = 'parts-were-off' where id = $1`,
+      [ext.id],
+    )
+    const on = (
+      await owner.query(`select * from api.enable_extension($1,$2)`, [
+        WS,
+        ext.id,
+      ])
+    ).rows[0]
+    expect(on).toMatchObject({ status: 'enabled', off_reason: null })
+  })
+
+  it('refuses a made-up reason', async () => {
+    const owner = await actor(OWNER)
+    const ext = await install(owner, 'bad-reason', sample())
     await expect(
-      owner.query(
-        `select * from api.set_extension_point_enabled($1,$2,$3,false)`,
-        [WS, ext.id, 'widgets'],
+      migrator.query(
+        `update api.extensions set off_reason = 'because' where id = $1`,
+        [ext.id],
       ),
-    ).rejects.toMatchObject({ code: '22023' })
+    ).rejects.toMatchObject({ code: '23514' })
   })
 })

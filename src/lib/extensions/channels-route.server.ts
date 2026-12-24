@@ -58,7 +58,6 @@ const installRowSchema = z.object({
   key: z.string(),
   name: z.string(),
   manifest: z.unknown(),
-  disabled_points: z.array(z.string()),
 })
 
 const subscriptionRowSchema = z.object({
@@ -96,7 +95,7 @@ async function listChannels(
   const installs = installRowsSchema.parse(
     (
       await db.execute(
-        sql`SELECT id, key, name, manifest, disabled_points
+        sql`SELECT id, key, name, manifest
               FROM api.extensions
              WHERE workspace_id = ${workspaceId}::uuid AND status = 'enabled'
              ORDER BY name`,
@@ -117,7 +116,6 @@ async function listChannels(
   const offered: ChannelInstall[] = []
 
   for (const install of installs) {
-    if (install.disabled_points.includes('notification-channels')) continue
     let manifest
 
     try {
@@ -262,8 +260,7 @@ export async function handleChannels(
     (entry) => entry.id === body.channelId,
   )
 
-  if (!channel || install.disabledPoints.includes('notification-channels'))
-    return refuse(404, 'That plugin doesn’t offer this channel.')
+  if (!channel) return refuse(404, 'That plugin doesn’t offer this channel.')
 
   if (body.action === 'save') {
     await db.execute(

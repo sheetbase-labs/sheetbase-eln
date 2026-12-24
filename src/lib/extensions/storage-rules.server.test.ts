@@ -33,7 +33,6 @@ const runtime: ExtensionRuntimeDeps = {
     key: 'lab-inventory',
     name: 'Lab inventory',
     status: 'enabled',
-    disabledPoints: [],
     manifest: {
       id: 'acme.lab-inventory',
       name: 'Lab inventory',

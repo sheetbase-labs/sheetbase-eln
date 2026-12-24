@@ -179,7 +179,7 @@ export function failure(cause: unknown): Response {
     const status =
       cause.code === 'not_installed' || cause.code === 'not_declared'
         ? 404
-        : cause.code === 'not_enabled' || cause.code === 'point_off'
+        : cause.code === 'not_enabled'
           ? 409
           : cause.code === 'bad_input'
             ? 400

@@ -515,7 +515,6 @@ describe('running an operation at an address', () => {
         name: 'Counting',
         status: 'enabled',
         manifest: pkg.manifest,
-        disabledPoints: [],
       }),
       loadPackage: async () => pkg.files,
       loadRuntime: async () => ({

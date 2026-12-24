@@ -78,7 +78,6 @@ async function loadRules(workspaceId: string): Promise<StorageRule[]> {
       name: row.name,
       status: row.status,
       manifest: row.manifest,
-      disabled_points: row.disabledPoints,
     })),
   ).data['storage-rules']
 

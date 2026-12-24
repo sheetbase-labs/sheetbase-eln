@@ -81,7 +81,7 @@ function renderRunner(responses: Response[]) {
           name: 'Statistics',
           status: 'enabled',
           manifest,
-          disabled_points: [],
+          off_reason: null,
         },
       ])
     }

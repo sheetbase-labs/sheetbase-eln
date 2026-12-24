@@ -59,13 +59,14 @@ async function pack(
 
 const cellCount = (page: Page) => page.getByRole('row', { name: /Cell count/ })
 
-// The table redraws its rows when a list refreshes, which closes an open menu;
-// open it again until the item can be pressed.
+// The plugin's own page has its settings in the ⋯ menu by the switch.
 async function rowMenuItem(page: Page, name: string) {
-  await expect(async () => {
-    await cellCount(page).getByRole('button', { name: 'Actions' }).click()
-    await page.getByRole('menuitem', { name }).click({ timeout: 3_000 })
-  }).toPass({ timeout: 30_000 })
+  const more = page.getByRole('button', { name: 'More for Cell count' })
+
+  if ((await more.count()) === 0)
+    await page.getByRole('link', { name: 'Cell count', exact: true }).click()
+  await more.click()
+  await page.getByRole('menuitem', { name }).click()
 }
 
 const one = (workspaceId: string, sql: string) =>
@@ -119,7 +120,9 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
 
   await signInAs(page, owner)
   await open(page, '/settings/workspace/plugins')
-  await expect(page.getByRole('heading', { name: 'Plugins', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Plugins', exact: true }),
+  ).toBeVisible()
   await expect(cellCount(page)).toHaveCount(0)
 
   // 1. Choosing the file shows what its setup would do. Nothing is added yet.
@@ -147,13 +150,11 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
 
   // 3. Not now: the plugin row says its setup is waiting.
   await setup.getByRole('button', { name: 'Not now' }).click()
-  await expect(
-    page.getByRole('button', { name: 'Setup to review' }),
-  ).toBeVisible()
+  await expect(cellCount(page).getByText('Setup to review')).toBeVisible()
   expect(await termsOf(workspace)).toEqual([])
 
   // 4. Taking it adds the term list and the record type, and clears the flag.
-  await page.getByRole('button', { name: 'Setup to review' }).click()
+  await cellCount(page).getByRole('button', { name: 'Review' }).click()
   await page
     .getByRole('dialog', { name: /Cell count: setup/ })
     .getByRole('button', { name: 'Add to my lab' })
@@ -168,9 +169,7 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
   ])
   expect(await recordTypes(workspace)).toBe(1)
   await page.getByRole('button', { name: 'Done' }).click()
-  await expect(
-    page.getByRole('button', { name: 'Setup to review' }),
-  ).toHaveCount(0)
+  await expect(page.getByText('Setup to review')).toHaveCount(0)
 
   // 5. The lab edits what the plugin made. An update then shows the setup as
   //    changed and keeps the lab's own edit unless it is told otherwise.
@@ -208,9 +207,7 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
     changed.getByRole('button', { name: 'Add to my lab' }),
   ).toBeDisabled()
   await changed.getByRole('button', { name: 'Not now' }).click()
-  await expect(
-    page.getByRole('button', { name: 'Setup changed' }),
-  ).toBeVisible()
+  await expect(cellCount(page).getByText('Setup changed')).toBeVisible()
   expect(await termsOf(workspace)).toEqual([
     'dmem=Our DMEM',
     'emem=EMEM',
@@ -219,7 +216,7 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
 
   // 6. Choosing "Add what's missing" brings the new term and still keeps the
   //    lab's name for DMEM.
-  await page.getByRole('button', { name: 'Setup changed' }).click()
+  await cellCount(page).getByRole('button', { name: 'Review' }).click()
   const again = page.getByRole('dialog', { name: /Cell count: setup/ })
 
   await again
@@ -236,11 +233,9 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
     'rpmi_1640=RPMI 1640',
   ])
   await page.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByRole('button', { name: 'Setup changed' })).toHaveCount(
-    0,
-  )
+  await expect(page.getByText('Setup changed')).toHaveCount(0)
 
-  // The row menu still opens the same review at any time.
+  // The plugin's menu still opens the same review at any time.
   await rowMenuItem(page, 'Review setup')
   const last = page.getByRole('dialog', { name: /Cell count: setup/ })
 
@@ -260,6 +255,7 @@ test('a plugin brings its own setup: reviewed when added, taken item by item, up
     page.getByText(/stays in your lab with all its data/),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Remove plugin' }).click()
+  await expect(page).toHaveURL(/\/settings\/workspace\/plugins$/)
   await expect(cellCount(page)).toHaveCount(0, { timeout: 30_000 })
 
   expect(await termsOf(workspace)).toHaveLength(4)

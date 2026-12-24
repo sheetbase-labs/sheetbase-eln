@@ -86,11 +86,18 @@ function signedCall(
   }
 }
 
+async function openGreeter(page: Page) {
+  const more = page.getByRole('button', { name: 'More for Greeter' })
+
+  if ((await more.count()) > 0) return
+  await page.getByRole('link', { name: 'Greeter', exact: true }).click()
+  await expect(more).toBeVisible()
+}
+
+// Each plugin's own page has its settings in the ⋯ menu by the switch.
 async function chooseFromMenu(page: Page, item: string) {
-  await page
-    .getByRole('row', { name: /Greeter/ })
-    .getByRole('button', { name: 'Actions' })
-    .click()
+  await openGreeter(page)
+  await page.getByRole('button', { name: 'More for Greeter' }).click()
   await page.getByRole('menuitem', { name: item }).click()
 }
 
@@ -187,8 +194,8 @@ test('PLUG-REMOTE an administrator approves a plugin that runs at an address, an
 
     const row = page.getByRole('row', { name: /Greeter/ })
     await expect(row.getByText('Added, not on')).toBeVisible()
-    await row.getByRole('button', { name: 'Switch on' }).click()
-    await expect(row.getByText('On', { exact: true })).toBeVisible()
+    await row.getByRole('switch').click()
+    await expect(row.getByRole('switch')).toBeChecked()
 
     await start(secret)
 
@@ -278,12 +285,11 @@ test('PLUG-REMOTE an administrator approves a plugin that runs at an address, an
     expect(skipped.body.error).toMatch(/isn.t answering/)
     expect(skipped.seconds).toBeLessThan(2)
 
-    // 8. The logs show how each call went, without what went in.
+    // 8. The plugin's activity shows how each call went, without what went in.
     await open(page, '/settings/workspace/plugins')
-    await chooseFromMenu(page, 'Logs')
-    await expect(
-      page.getByRole('dialog').getByText('ops:greet').first(),
-    ).toBeVisible()
+    await openGreeter(page)
+    await page.getByRole('tab', { name: 'Activity' }).click()
+    await expect(page.getByText('ops:greet').first()).toBeVisible()
   } finally {
     service?.kill()
     rmSync(work, { recursive: true, force: true })

@@ -46,6 +46,17 @@ function pack(into: string): string {
   return out
 }
 
+async function pluginStatus(workspaceId: string): Promise<string | undefined> {
+  const stored = await withAdminDb((db) =>
+    db.query<{ status: string }>(
+      `select status from api.extensions where workspace_id = $1 and key = 'lab-places'`,
+      [workspaceId],
+    ),
+  )
+
+  return stored.rows[0]?.status
+}
+
 test('PLUG-02 a plugin adds a record button, a block action, slash commands and an assistant note', async ({
   page,
 }) => {
@@ -78,20 +89,13 @@ test('PLUG-02 a plugin adds a record button, a block action, slash commands and 
     await dialog.getByRole('checkbox').click()
     await dialog.getByRole('button', { name: 'Add plugin' }).click()
 
-    const row = page.getByRole('row', { name: 'Lab places' })
+    const onOff = page.getByRole('switch', {
+      name: 'Switch Lab places on or off',
+    })
 
-    await row.getByRole('button', { name: 'Switch on' }).click()
-    await expect(row.getByText('On', { exact: true })).toBeVisible()
-
-    const stored = await withAdminDb((db) =>
-      db.query<{ disabled_points: string[]; status: string }>(
-        `select disabled_points, status from api.extensions where workspace_id = $1 and key = 'lab-places'`,
-        [workspaceId],
-      ),
-    )
-
-    expect(stored.rows[0]?.status).toBe('enabled')
-    expect(stored.rows[0]?.disabled_points ?? []).toEqual([])
+    await onOff.click()
+    await expect(onOff).toBeChecked()
+    await expect.poll(() => pluginStatus(workspaceId)).toBe('enabled')
 
     // 2. The record button shows on an experiment and sends that record.
     const projectPath = await createProject(page, uniqueName('Places project'))
@@ -166,14 +170,20 @@ test('PLUG-02 a plugin adds a record button, a block action, slash commands and 
       itemId: 'today',
     })
 
-    // 4. Switching the point off takes every place of that kind away.
-    await withAdminDb((db) =>
-      db.query(
-        `update api.extensions set disabled_points = array['record-actions'] where workspace_id = $1 and key = 'lab-places'`,
-        [workspaceId],
-      ),
-    )
-    await page.reload()
+    // 4. Switching the plugin off on its own page takes every place away.
+    await open(page, '/settings/workspace/plugins/lab-places')
+    await waitForHydration(page)
+    await expect(
+      page.getByRole('heading', { name: 'Record buttons' }),
+    ).toBeVisible()
+    const pageSwitch = page.getByRole('switch', {
+      name: 'Switch Lab places on or off',
+    })
+
+    await pageSwitch.click()
+    await expect(pageSwitch).not.toBeChecked()
+    await expect.poll(() => pluginStatus(workspaceId)).toBe('disabled')
+    await open(page, `/experiments/${experimentId}`)
     await waitForHydration(page)
     await page.getByRole('button', { name: 'More experiment actions' }).click()
     await expect(

@@ -93,14 +93,15 @@ test('PLUG-01 an administrator adds a plugin that brings a screen and one that b
 
       await expect(row).toBeVisible()
       await expect(row.getByText('Added, not on')).toBeVisible()
-      await row.getByRole('button', { name: 'Switch on' }).click()
-      await expect(row.getByText('On', { exact: true })).toBeVisible()
+      await row.getByRole('switch').click()
+      await expect(row.getByRole('switch')).toBeChecked()
+      await expect(row.getByText('Added, not on')).toHaveCount(0)
 
       // It stays on after a reload: the switch was saved, not just shown.
       await page.reload()
       await expect(
-        page.getByRole('row', { name }).getByText('On', { exact: true }),
-      ).toBeVisible()
+        page.getByRole('row', { name }).getByRole('switch'),
+      ).toBeChecked()
     }
   } finally {
     rmSync(work, { recursive: true, force: true })
@@ -140,8 +141,8 @@ test('PLUG-02 a plugin started with init runs its Python in the app and shows th
 
     const row = page.getByRole('row', { name: 'Stock Dilution' })
 
-    await row.getByRole('button', { name: 'Switch on' }).click()
-    await expect(row.getByText('On', { exact: true })).toBeVisible()
+    await row.getByRole('switch').click()
+    await expect(row.getByRole('switch')).toBeChecked()
 
     // The calculator sits in the bench calculator of a notebook.
     const project = await createProject(page, uniqueName('Starter project'))
@@ -205,8 +206,8 @@ test('PLUG-03 a screen started with init calls an app tool and shows what came b
 
     const row = page.getByRole('row', { name: 'Search Page' })
 
-    await row.getByRole('button', { name: 'Switch on' }).click()
-    await expect(row.getByText('On', { exact: true })).toBeVisible()
+    await row.getByRole('switch').click()
+    await expect(row.getByRole('switch')).toBeChecked()
 
     // One experiment the page can find.
     const title = uniqueName('Searchable')

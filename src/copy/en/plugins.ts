@@ -15,8 +15,7 @@ export const plugins = {
     columns: {
       plugin: 'Plugin',
       status: 'Status',
-      adds: 'What it adds',
-      actions: 'Actions',
+      on: 'On',
     },
     status: {
       installed: 'Added, not on',
@@ -114,9 +113,26 @@ export const plugins = {
       'assistant-knowledge':
         'Notes the assistant reads, such as how your lab names things. They are advice only and never give the assistant more it may do.',
     },
-    pointSwitch: 'Switch {point} on or off for {name}',
-    pointSwitchedOn: '{point} switched on',
-    pointSwitchedOff: '{point} switched off',
+    switchLabel: 'Switch {name} on or off',
+    open: 'Open {name}',
+    addsNothing: 'Adds nothing yet',
+    andMore: '{list} and {count} more',
+    runsPython: 'Python',
+    runsRemote: 'Runs at {host}',
+    page: {
+      adds: 'What it adds',
+      activity: 'Activity',
+      more: 'More for {name}',
+      notFound: 'That plugin isn’t installed here.',
+      partsWereOff:
+        'Switched off because some of its parts were off. Plugins are now on or off as a whole: switch it on to use all of it.',
+      off: 'Off. Nothing it adds shows anywhere until it is switched on.',
+    },
+    fix: {
+      setUp: 'Set up',
+      review: 'Review',
+      packages: 'Packages',
+    },
     access: {
       read: 'reads',
       write: 'asks first',

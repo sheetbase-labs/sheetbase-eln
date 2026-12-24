@@ -1,0 +1,142 @@
+import { useCallback } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { toast } from '#/components/ui/sonner'
+import { t } from '#/copy'
+import { createDataClient } from '#/lib/data-client'
+import {
+  disableExtension,
+  enableExtension,
+  extensionQueryKeys,
+  listExtensions,
+  removeExtension,
+} from '#/lib/extensions/client'
+import type { ExtensionWire } from '#/lib/extensions/client'
+import {
+  connectionsQueryKey,
+  listConnections,
+} from '#/lib/extensions/outgoing-client'
+import type { ConnectionWire } from '#/lib/extensions/outgoing-client'
+import {
+  listPluginRuntime,
+  pluginRuntimeQueryKey,
+} from '#/lib/extensions/runtime-client'
+import type { PluginRuntimeInfo } from '#/lib/extensions/runtime-config'
+import { useBuiltInPlugins } from '#/lib/extensions/use-built-in-plugins'
+import { listPluginSetups, pluginSetupQueryKey } from '#/lib/plugin-setup'
+import type { PluginSetupInfo } from '#/lib/plugin-setup'
+
+const client = createDataClient()
+
+/**
+ * Everything the plugins list and a plugin's page read and change: the
+ * installs, their packages, connections and lab setup, and switching one on,
+ * off or removing it.
+ */
+export function usePluginAdmin(workspaceId: string, canManage: boolean) {
+  const queryClient = useQueryClient()
+  const enabled = Boolean(workspaceId) && canManage
+
+  useBuiltInPlugins(workspaceId || null, canManage ? 'admin' : '', {
+    always: true,
+  })
+
+  const installs = useQuery({
+    queryKey: [...extensionQueryKeys.extensions, 'admin', workspaceId],
+    queryFn: () => listExtensions(client),
+    enabled,
+  })
+
+  const runtime = useQuery({
+    queryKey: [...pluginRuntimeQueryKey, workspaceId],
+    queryFn: listPluginRuntime,
+    enabled,
+    refetchInterval: (query) =>
+      query.state.data?.some((info) => info.environment.state === 'building')
+        ? 4000
+        : false,
+  })
+
+  const connections = useQuery({
+    queryKey: [...connectionsQueryKey, workspaceId],
+    queryFn: listConnections,
+    enabled,
+  })
+
+  const setups = useQuery({
+    queryKey: [...pluginSetupQueryKey, workspaceId],
+    queryFn: () => listPluginSetups(client),
+    enabled,
+  })
+
+  const runtimeOf = useCallback(
+    (install: ExtensionWire): PluginRuntimeInfo | undefined =>
+      runtime.data?.find((info) => info.extensionId === install.id),
+    [runtime.data],
+  )
+
+  const connectionsOf = useCallback(
+    (install: ExtensionWire): ConnectionWire[] =>
+      connections.data?.filter((entry) => entry.extensionId === install.id) ??
+      [],
+    [connections.data],
+  )
+
+  const setupOf = useCallback(
+    (install: ExtensionWire): PluginSetupInfo | undefined =>
+      setups.data?.find((setup) => setup.extensionId === install.id),
+    [setups.data],
+  )
+
+  const refresh = useCallback(async (): Promise<void> => {
+    void queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
+    void queryClient.invalidateQueries({ queryKey: pluginSetupQueryKey })
+    await queryClient.invalidateQueries({
+      queryKey: extensionQueryKeys.extensions,
+    })
+  }, [queryClient])
+
+  const toggle = useMutation({
+    mutationFn: (input: { install: ExtensionWire; on: boolean }) =>
+      (input.on ? enableExtension : disableExtension)(client, {
+        workspaceId,
+        extensionId: input.install.id,
+      }),
+    onSuccess: (_row, input) => {
+      toast(
+        t(input.on ? 'plugins.admin.enabled' : 'plugins.admin.disabled', {
+          name: input.install.name,
+        }),
+      )
+      void queryClient.invalidateQueries({
+        queryKey: extensionQueryKeys.extensions,
+      })
+      void queryClient.invalidateQueries({ queryKey: pluginRuntimeQueryKey })
+    },
+    onError: () => toast.error(t('plugins.admin.couldNotChange')),
+  })
+
+  const remove = useMutation({
+    mutationFn: (install: ExtensionWire) =>
+      removeExtension(client, { workspaceId, extensionId: install.id }),
+    onSuccess: (_row, install) => {
+      toast(t('plugins.admin.removed', { name: install.name }))
+      void queryClient.invalidateQueries({
+        queryKey: extensionQueryKeys.extensions,
+      })
+      void queryClient.invalidateQueries({ queryKey: pluginSetupQueryKey })
+    },
+    onError: () => toast.error(t('plugins.admin.couldNotChange')),
+  })
+
+  return {
+    installs,
+    runtimeLoading: runtime.isLoading,
+    runtimeOf,
+    connectionsOf,
+    setupOf,
+    toggle,
+    remove,
+    refresh,
+  }
+}

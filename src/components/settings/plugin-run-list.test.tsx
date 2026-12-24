@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { PluginRunList } from './plugin-logs-dialog'
+import { PluginRunList } from './plugin-run-list'
 
 describe('PluginRunList', () => {
   it('shows how a run ended, its error and what it printed', () => {

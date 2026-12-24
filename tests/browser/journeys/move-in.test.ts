@@ -222,6 +222,16 @@ test('a lab moves in from messy exports: check, fix in bulk, stop, resume, re-ru
   // Leave the page and come back: it still says where the move is.
   await open(page, '/settings/lab/move-in')
   await expect(page.getByText('A move is in progress')).toBeVisible()
+  // The bell lists the stopped move too, with a link back to its page.
+  await page.getByRole('button', { name: /Notifications/ }).click()
+
+  const bellMove = page.getByTestId('background-move')
+
+  await expect(bellMove).toContainText('Stopped')
+  await bellMove.getByRole('button', { name: 'Open' }).click()
+  await expect(page).toHaveURL(moveUrl)
+
+  await open(page, '/settings/lab/move-in')
   await page.getByRole('button', { name: 'See where it is' }).click()
   await expect(page).toHaveURL(moveUrl)
   await expect(

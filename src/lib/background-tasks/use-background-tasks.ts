@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
 import type { DataClient } from '#/lib/data-client'
+import { getLabMove, isMoveBusy, openLabMoves } from '#/lib/move-in/client'
 
 import {
   backgroundTaskKeys,
@@ -80,5 +81,22 @@ export function useBackgroundTasks(client: DataClient) {
     }
   }, [tasks, queryClient])
 
-  return { query, tasks: tasks ?? [], startedAt: startedAt.current }
+  const moves = useQuery({
+    queryKey: ['lab-moves', 'tray'],
+    queryFn: async () =>
+      Promise.all(
+        (await openLabMoves(client)).map((open) => getLabMove(client, open.id)),
+      ),
+    refetchInterval: (state) =>
+      (state.state.data ?? []).some(isMoveBusy) ? BUSY_POLL_MS : QUIET_POLL_MS,
+    staleTime: 1_000,
+    retry: false,
+  })
+
+  return {
+    query,
+    tasks: tasks ?? [],
+    moves: moves.data ?? [],
+    startedAt: startedAt.current,
+  }
 }

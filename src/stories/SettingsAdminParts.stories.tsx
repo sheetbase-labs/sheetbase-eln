@@ -174,6 +174,7 @@ export const PluginInstallBringsSetup: Story = {
         size: 3000,
         sha256: 'x',
         python: { requirements: [], network: [] },
+        remote: null,
         existing: { key: 'cell-count', version: '1.0.0', status: 'enabled' },
         changes: { added: [], removed: [] },
         examples: 0,

@@ -109,6 +109,14 @@ one store per kind of record, and the screen draws from that store.
 - Signing, approving and sample release still wait for the server.
 - Keep instant code in lazily loaded `-*-page` files and `-*` modules. A route
   file that imports it puts TanStack DB in every first visit.
+- Give the entity `live` keys: the queries to refetch when someone else
+  changes its rows. They register in `src/lib/live-keys.ts`, so the live
+  events coordinator needs no edit per screen.
+- Records share one store, `recordEntity` in
+  `src/components/models/record-instant.ts` (the `RecordModelRecord` rows that
+  record pages and record-model lists fetch), with `recordGuess` for each
+  change and `recordWriteSchema` / `recordFromWrite` for the row a record
+  write returns. Use it rather than a second record store.
 
 ## Formatting and linting
 

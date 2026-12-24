@@ -120,15 +120,16 @@ export async function installedPluginTrust(
     import('drizzle-orm'),
   ])
 
-  const installs = await listExtensions(client)
-
-  const stored = await db
-    .select({
-      extensionId: extensionPackages.extensionId,
-      files: extensionPackages.files,
-    })
-    .from(extensionPackages)
-    .where(eq(extensionPackages.workspaceId, workspaceId))
+  const [installs, stored] = await Promise.all([
+    listExtensions(client),
+    db
+      .select({
+        extensionId: extensionPackages.extensionId,
+        files: extensionPackages.files,
+      })
+      .from(extensionPackages)
+      .where(eq(extensionPackages.workspaceId, workspaceId)),
+  ])
 
   const filesOf = new Map(
     stored.map((row) => [

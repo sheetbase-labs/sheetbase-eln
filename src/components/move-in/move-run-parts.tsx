@@ -28,7 +28,8 @@ import {
 import { t } from '#/copy'
 import { downloadTextFile } from '#/lib/download'
 import { formatDay } from '#/lib/format-date'
-import type { LabMove } from '#/lib/move-in/client'
+import { ObjectLink } from '#/components/ui/object-link'
+import type { LabMove, MovedExample } from '#/lib/move-in/client'
 import { formatCount } from '#/lib/move-in/format'
 import { kindName, reportText, took } from '#/lib/move-in/report'
 
@@ -58,12 +59,14 @@ export function DoneStats({ move }: { move: LabMove }) {
         value={took(move) ?? '—'}
         size="title"
       />
-      <Stat
-        label={t('moveIn.done.undoPossible')}
-        value={t('moveIn.done.untilEdited')}
-        detail={t('moveIn.done.undoDetail')}
-        size="title"
-      />
+      {move.status === 'done' ? (
+        <Stat
+          label={t('moveIn.done.undoPossible')}
+          value={t('moveIn.done.untilEdited')}
+          detail={t('moveIn.done.undoDetail')}
+          size="title"
+        />
+      ) : null}
     </StatList>
   )
 }
@@ -152,26 +155,56 @@ export function FailureTable({
   )
 }
 
-export function ShownOnRecords({ move }: { move: LabMove }) {
+/** One item the move really brought in, as its record shows it. */
+export function ShownOnRecords({
+  move,
+  example,
+}: {
+  move: LabMove
+  example: MovedExample | null | undefined
+}) {
+  if (!example) return null
+
+  const firstMade = [
+    example.firstMadeOn ? formatDay(example.firstMadeOn) : null,
+    example.firstMadeBy
+      ? t('moveIn.done.firstMadeBy', { name: example.firstMadeBy })
+      : null,
+  ].flatMap((part) => (part ? [part] : []))
+
+  const items: Array<[string, React.ReactNode]> = [
+    [
+      t('moveIn.done.showId'),
+      <>
+        <ObjectLink
+          kind={example.recordKind}
+          id={example.recordId}
+          identifier={example.identifier}
+        />
+        {example.oldId
+          ? ` · ${t('moveIn.done.oldId', { id: example.oldId })}`
+          : ''}
+      </>,
+    ],
+    [
+      t('moveIn.done.showCreated'),
+      `${move.createdAt ? formatDay(move.createdAt) : ''}, ${t('moveIn.done.exampleCreated', { source: move.source })}`,
+    ],
+  ]
+
+  if (firstMade.length > 0)
+    items.push([
+      t('moveIn.done.showFirst'),
+      t('moveIn.done.firstMade', {
+        details: firstMade.join(' '),
+        source: move.source,
+      }),
+    ])
+
   return (
     <div className="flex flex-col gap-3">
       <SectionHeading>{t('moveIn.done.showTitle')}</SectionHeading>
-      <DescriptionList
-        labelWidth={140}
-        items={[
-          [t('moveIn.done.showId'), t('moveIn.done.exampleId')],
-          [
-            t('moveIn.done.showCreated'),
-            `${move.createdAt ? formatDay(move.createdAt) : ''}, ${t('moveIn.done.exampleCreated', { source: move.source })}`,
-          ],
-          [
-            t('moveIn.done.showFirst'),
-            t('moveIn.done.exampleFirst', { source: move.source }),
-          ],
-          [t('moveIn.done.showFrom'), t('moveIn.done.exampleFrom')],
-          [t('moveIn.done.showStored'), t('moveIn.done.exampleStored')],
-        ]}
-      />
+      <DescriptionList labelWidth={140} items={items} />
     </div>
   )
 }

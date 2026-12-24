@@ -287,6 +287,11 @@ test('a lab moves in from messy exports: check, fix in bulk, stop, resume, re-ru
     ),
   ).toBe(1)
 
+  // The done page shows one item the move really brought in, linked.
+  await open(page, moveUrl.replace(/^https?:\/\/[^/]+/, ''))
+  await expect(page.getByText('How a moved-in item shows')).toBeVisible()
+  await expect(page.getByText(/\(as recorded in LabGuru\)/)).toBeVisible()
+
   // Run again with the same files: everything is already in.
   await checkAll(page, paths, 'Move-in room')
   await expect(
@@ -317,6 +322,7 @@ test('a lab moves in from messy exports: check, fix in bulk, stop, resume, re-ru
   await expect(page.getByRole('heading', { name: 'Move undone' })).toBeVisible({
     timeout: 120_000,
   })
+  await expect(page.getByText('Undo possible')).toHaveCount(0)
 
   await expect(async () => {
     expect((await moveCounts(workspace)).status).toBe('undone')

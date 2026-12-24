@@ -131,6 +131,7 @@ export interface MoveFileItem {
 export const moveQueryKeys = {
   move: (id: string) => ['lab-move', id] as const,
   list: ['lab-moves'] as const,
+  example: (id: string) => ['lab-move', id, 'example'] as const,
 }
 
 export async function createLabMove(
@@ -254,6 +255,51 @@ export async function openLabMoves(
       ? [{ id: r.id, source: r.source, status: status.data }]
       : []
   })
+}
+
+/** One item a move brought in, as it shows on its record. */
+export interface MovedExample {
+  recordId: string
+  recordKind: string
+  identifier: string
+  oldId: string | null
+  firstMadeOn: string | null
+  firstMadeBy: string | null
+}
+
+const exampleRow = z.object({
+  old_id: z.string().nullable().catch(null),
+  first_made_on: z.string().nullable().catch(null),
+  first_made_by_name: z.string().nullable().catch(null),
+  record: z.object({
+    id: z.string(),
+    kind: z.string(),
+    identifier: z.string(),
+  }),
+})
+
+/** The first item the move brought in, so the done page can show a real one. */
+export async function movedExample(
+  client: DataClient,
+  moveId: string,
+): Promise<MovedExample | null> {
+  const rows = await client.list<unknown>(
+    'moved_in_origins',
+    `?select=old_id,first_made_on,first_made_by_name,record:records(id,kind,identifier)&move_id=eq.${moveId}&record_id=not.is.null&order=created_at.asc&limit=1`,
+  )
+
+  const row = exampleRow.safeParse(rows.at(0))
+
+  if (!row.success) return null
+
+  return {
+    recordId: row.data.record.id,
+    recordKind: row.data.record.kind,
+    identifier: row.data.record.identifier,
+    oldId: row.data.old_id,
+    firstMadeOn: row.data.first_made_on,
+    firstMadeBy: row.data.first_made_by_name,
+  }
 }
 
 export function moveProgress(move: LabMove): { done: number; total: number } {

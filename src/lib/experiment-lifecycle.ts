@@ -1,3 +1,4 @@
+import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import { EMPTY_RICH_TEXT_PAYLOAD, PAYLOAD_SCHEMA_VERSION } from '#/lib/blocks'
 import { fetchPartsForRecord } from '#/lib/experiment-parts'
@@ -60,25 +61,30 @@ async function startDraftExperiment(
     reason?: string
   },
 ): Promise<void> {
-  const rows = await client.list<{ metadata_version: number; status?: string }>(
+  const rows = await client.list<{ metadata_version: number }>(
     'records',
-    `?id=eq.${encodeURIComponent(input.recordId)}&select=metadata_version,status&limit=1`,
+    `?id=eq.${encodeURIComponent(input.recordId)}&select=metadata_version&limit=1`,
   )
 
   const current = rows.at(0)
 
   if (!current) throw new Error('This experiment is not available.')
 
-  // Start, then Submit, on a page that has not caught up yet asks to start an
-  // experiment that is already running. It is started; there is nothing to do.
-  if (current.status !== undefined && current.status !== 'draft') return
+  try {
+    await client.rpc('start_experiment', {
+      p_record_id: input.recordId,
+      p_expected_metadata_version: Number(current.metadata_version),
+      p_protocol_version_id: input.protocolVersionId || null,
+      p_reason: input.reason?.trim() || 'Started from the experiment page',
+    })
+  } catch (error) {
+    // Start, then Submit, on a page that has not caught up yet asks to start
+    // an experiment that is already running. The server says so (SB109) for
+    // whatever the lab calls its first status; there is nothing left to do.
+    if (error instanceof DataClientError && error.code === 'SB109') return
 
-  await client.rpc('start_experiment', {
-    p_record_id: input.recordId,
-    p_expected_metadata_version: Number(current.metadata_version),
-    p_protocol_version_id: input.protocolVersionId || null,
-    p_reason: input.reason?.trim() || 'Started from the experiment page',
-  })
+    throw error
+  }
 }
 
 export async function setExperimentStatus(

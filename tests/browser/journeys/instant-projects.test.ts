@@ -130,6 +130,7 @@ test('INSTANT-P01 a milestone date moves at once, and a refused move comes back 
       .getByPlaceholder('e.g. Material release slipped a week'),
   ).toHaveValue('Second attempt')
   expect((await dueOf(title)).due).toBe('2026-10-20')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('INSTANT-P02 a request decision shows at once, and a refused one comes back with the note', async ({
@@ -192,4 +193,8 @@ test('INSTANT-P02 a request decision shows at once, and a refused one comes back
   await expect(row).toBeHidden({ timeout: 1000 })
   await page.getByRole('tab', { name: /^All/ }).click()
   await expect(row.getByText('Accepted')).toBeVisible({ timeout: 1000 })
+
+  // Let the held save finish so no route outlives the test.
+  await page.waitForResponse(/\/rpc\/decide_request/)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })

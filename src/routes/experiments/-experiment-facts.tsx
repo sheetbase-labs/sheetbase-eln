@@ -137,10 +137,28 @@ export function experimentTabs({
   }
 }
 
+// While the experiment is loading there are no links: the loaded trail starts
+// with the project, so a link drawn here would be replaced under the pointer.
+export function experimentUnavailableTrail(loading: boolean): Crumb[] {
+  return loading
+    ? []
+    : [
+        {
+          label: t('projects.experimentPage.experiments'),
+          link: { to: '/experiments' },
+        },
+      ]
+}
+
+// Shown whole or not at all: drawn first with a stand-in project name, the
+// trail moves its links when the name arrives.
 export function experimentTrail(
   experiment: ExperimentRecordRow,
   projectTitle: string | undefined,
+  projectPending = false,
 ): Crumb[] {
+  if (experiment.project_id && projectPending) return []
+
   const projectCrumbs: Crumb[] = experiment.project_id
     ? [
         {

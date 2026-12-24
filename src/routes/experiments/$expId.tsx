@@ -49,6 +49,7 @@ import {
   experimentFacts,
   experimentTabs,
   experimentTrail,
+  experimentUnavailableTrail,
 } from './-experiment-facts'
 
 export const Route = createFileRoute('/experiments/$expId')({
@@ -155,18 +156,7 @@ function ExperimentLayout() {
     return (
       <div className="flex min-w-0 flex-1 flex-col">
         <PageHeader
-          // No links while it loads: the loaded trail starts with the
-          // project, so a link drawn here is replaced under the pointer.
-          trail={
-            record.isLoading
-              ? []
-              : [
-                  {
-                    label: t('projects.experimentPage.experiments'),
-                    link: { to: '/experiments' },
-                  },
-                ]
-          }
+          trail={experimentUnavailableTrail(record.isLoading)}
           title={
             record.isLoading ? (
               <TitleSkeleton label={t('projects.experimentPage.loading')} />
@@ -216,13 +206,7 @@ function ExperimentLayout() {
         recordId={e.id}
         compact
         fill
-        // Shown whole or not at all: drawn first with a stand-in project
-        // name, the trail moves its links when the name arrives.
-        trail={
-          e.project_id && project.isPending
-            ? []
-            : experimentTrail(e, project.data?.title)
-        }
+        trail={experimentTrail(e, project.data?.title, project.isPending)}
         title={<ExperimentTitle experiment={e} />}
         paneTitle={e.title}
         identifier={e.identifier}

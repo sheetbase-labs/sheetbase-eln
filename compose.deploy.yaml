@@ -62,9 +62,10 @@ services:
     depends_on:
       postgrest:
         condition: service_healthy
-    environment:
+    environment: &app-environment
       NODE_ENV: production
       SHEETBASE_ENV: ${SHEETBASE_ENV:?Set staging or production}
+      SHEETBASE_WORKER: ${SHEETBASE_WORKER:-child}
       SHEETBASE_SECRET_SOURCE: ${SHEETBASE_SECRET_SOURCE:-vps-local}
       SHEETBASE_ARTIFACT_DIGEST: ${SHEETBASE_ARTIFACT_DIGEST:?Set the application sha256 digest}
       DATABASE_URL: ${DATABASE_URL:?Inject from the environment secret manager}
@@ -152,6 +153,22 @@ services:
       timeout: 5s
       retries: 12
       start_period: 10s
+    restart: unless-stopped
+
+  # Optional: background work in its own container, with its own CPU and
+  # memory. Off by default (the app runs the worker as a second process).
+  # Start it with `--profile worker` and set SHEETBASE_WORKER=external on the
+  # app. It takes the app's settings. See docs/operations/background-worker.md.
+  worker:
+    image: ${SHEETBASE_APP_IMAGE:?Set an immutable application image reference with @sha256 digest}
+    profiles: [worker]
+    depends_on:
+      postgrest:
+        condition: service_healthy
+    environment: *app-environment
+    command: ['node', 'scripts/start-worker.mjs']
+    volumes:
+      - object-storage:/app/.storage/objects
     restart: unless-stopped
 
   migrate:

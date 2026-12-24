@@ -15,6 +15,8 @@ PostgreSQL database.
   and upgrade CI runs on every pull request, and how to run it yourself.
 - [Configuration reference](operations/configuration.md): every setting and its
   default.
+- [Background worker](operations/background-worker.md): where scheduled jobs
+  and the job queue run, and how to check they are running.
 - [Authentication](operations/authentication.md): GitHub, company single
   sign-on and emailed links.
 - [Editing Office files in the browser](operations/office-editor.md)

@@ -365,12 +365,18 @@ export function ReplacementForm({
 export function ReceiveForm({
   busy,
   onSubmit,
+  initial,
 }: {
   busy: boolean
   onSubmit: (input: { quantity: number; reason?: string }) => void
+  // What was typed before a refused save, to try again.
+  initial?: { quantity?: number; reason?: string }
 }): React.ReactElement {
-  const [quantity, setQuantity] = useState('')
-  const [reason, setReason] = useState('')
+  const [quantity, setQuantity] = useState(
+    initial?.quantity ? String(initial.quantity) : '',
+  )
+
+  const [reason, setReason] = useState(initial?.reason ?? '')
   const [quantityError, setQuantityError] = useState<string | null>(null)
 
   return (
@@ -472,6 +478,7 @@ function ReceiveLotDialog({
   open,
   onOpenChange,
   initialLot,
+  draft,
   lots,
   busy,
   onReceive,
@@ -479,6 +486,7 @@ function ReceiveLotDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   initialLot: string
+  draft: { quantity?: number; reason?: string } | undefined
   lots: MaterialListRow[]
   busy: boolean
   onReceive: (input: {
@@ -493,6 +501,7 @@ function ReceiveLotDialog({
         <ReceiveLotContent
           key={`${open}-${initialLot}`}
           initialLot={initialLot}
+          draft={draft}
           lots={lots}
           busy={busy}
           onReceive={onReceive}
@@ -504,11 +513,13 @@ function ReceiveLotDialog({
 
 function ReceiveLotContent({
   initialLot,
+  draft,
   lots,
   busy,
   onReceive,
 }: {
   initialLot: string
+  draft: { quantity?: number; reason?: string } | undefined
   lots: MaterialListRow[]
   busy: boolean
   onReceive: (input: {
@@ -549,6 +560,7 @@ function ReceiveLotContent({
           {lot ? (
             <ReceiveForm
               busy={busy}
+              initial={draft}
               onSubmit={(input) => onReceive({ lot, ...input })}
             />
           ) : null}
@@ -581,6 +593,7 @@ export function MaterialsDialogs({
   onReorderOpenChange,
   receiveOpen,
   receiveBusy,
+  receiveDraft,
   onReceive,
   solutionOpen,
   onSolutionOpenChange,
@@ -610,6 +623,7 @@ export function MaterialsDialogs({
   receiveOpen: boolean
   onReceiveOpenChange: (open: boolean) => void
   receiveBusy: boolean
+  receiveDraft: { id: string; quantity?: number; reason?: string } | null
   onReceive: (input: {
     lot: MaterialListRow
     quantity: number
@@ -667,7 +681,8 @@ export function MaterialsDialogs({
       <ReceiveLotDialog
         open={receiveOpen}
         onOpenChange={onReceiveOpenChange}
-        initialLot={sel?.uuid ?? ''}
+        initialLot={receiveDraft?.id ?? sel?.uuid ?? ''}
+        draft={receiveDraft ?? undefined}
         lots={lots}
         busy={receiveBusy}
         onReceive={onReceive}

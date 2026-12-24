@@ -642,6 +642,8 @@ export const library = {
       expiringSoon: 'Expiring soon',
       lotQuarantined: 'Lot quarantined',
       couldNotQuarantineLot: 'Couldn’t quarantine lot',
+      changedWhileSaving:
+        'Someone else changed this lot first. Their change is showing, and what you typed is kept to try again.',
       lotRestored: 'Lot restored',
       couldNotRestoreLot: 'Couldn’t restore lot',
       replacementLotRegistered: 'Replacement lot registered',

@@ -899,4 +899,58 @@ describe('species, tissue and cell type', () => {
       ).rows[0].definition.fields,
     ).toHaveLength(1)
   })
+  it('undoes a shared list set on a choice field of a record type the lab made, from its draft', async () => {
+    const owner = await actor(OWNER)
+    const id = '15000000-0000-4000-8000-0000000000a2'
+
+    const model = (
+      await migrator.query(
+        `insert into api.record_models(workspace_id,key,name,identifier_prefix,lifecycle,created_by_user_id)
+         values ($1,'panel2','Panel two','PN2','published',$2) returning id`,
+        [WS, OWNER],
+      )
+    ).rows[0].id as string
+
+    const field = {
+      id,
+      field_name: 'cell_type_pick',
+      label: 'Cell type',
+      logical_type: 'category',
+      nullable: true,
+      display_order: 1,
+      lifecycle: 'active',
+      validation: {},
+      cardinality: 'one',
+      description: 'The kind of cell.',
+      options: [],
+    }
+
+    await migrator.query(
+      `insert into api.record_model_versions(workspace_id,model_id,version,revision,lifecycle,definition,reason,published_at,created_by_user_id)
+       values ($1,$2,1,1,'published',$3,'First version',now(),$4)`,
+      [WS, model, JSON.stringify({ fields: [field] }), OWNER],
+    )
+    await migrator.query(
+      `insert into api.record_field_definitions(id,workspace_id,kind,field_name,label,description,display_order,logical_type,lifecycle,created_by_user_id)
+       values ($1,$2,'panel2','cell_type_pick','Cell type','The kind of cell.',1,'category','active',$3)`,
+      [id, WS, OWNER],
+    )
+    const fix = (
+      await owner.query(
+        `select * from api.apply_data_check_fix('share_choices',$1)`,
+        [id],
+      )
+    ).rows[0]
+
+    expect(fix.model_version).toBe(2)
+    await owner.query(`select api.undo_data_check_fix($1)`, [fix.id])
+    const draft = (
+      await migrator.query(
+        `select definition from api.record_model_versions where model_id=$1 and version=2`,
+        [model],
+      )
+    ).rows[0].definition
+
+    expect(draft.fields[0].category_source).toMatchObject({ kind: 'embedded' })
+  })
 })

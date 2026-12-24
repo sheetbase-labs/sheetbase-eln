@@ -753,8 +753,12 @@ jobs:
       - env:
           EVENT: ${{ github.event_name }}
           CODE: ${{ needs.scope.outputs.code }}
+          SCOPE: ${{ needs.scope.result }}
           RESULT: ${{ needs.acceptance.result }}
         run: |
+          # Every other job is skipped when Scope fails, which GitHub counts as
+          # a pass; this check must not.
+          test "$SCOPE" = success
           if [ "$EVENT" = pull_request ]; then
             test "$RESULT" = skipped || test "$RESULT" = success
           elif [ "$CODE" = true ]; then

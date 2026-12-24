@@ -335,7 +335,7 @@ export async function loadDataset(
   return { ok: true, dataset, fields }
 }
 
-async function loadStoredFile(
+export async function loadStoredFile(
   token: string,
   fileId: string,
 ): Promise<ImportFileWire | null> {
@@ -1358,7 +1358,6 @@ export async function handleImportCommit(
 
   if (!auth.ok)
     return requestErrorResponse(auth.status, auth.code, auth.message)
-  const { context } = auth
 
   let body: z.infer<typeof commitBodySchema>
 
@@ -1372,6 +1371,24 @@ export async function handleImportCommit(
     )
   }
 
+  return await commitFileImport(auth.context, body, deps, storage)
+}
+
+export type ImportCommitBody = z.infer<typeof commitBodySchema>
+
+/**
+ * Commit a stored import file into a dataset as `context`'s person: the same
+ * path the Import screen takes, for callers that have already checked who is
+ * asking (the lab move runner). `rewriteCell` changes each cell before it is
+ * read, such as an old system's ID into the record ID it became.
+ */
+export async function commitFileImport(
+  context: SessionAuthContext,
+  body: ImportCommitBody,
+  deps: Pick<ImportHandlerDeps, 'recordParserFailure'> = {},
+  storage: ObjectStorage = getObjectStorage(),
+  rewriteCell?: (value: string) => string,
+): Promise<Response> {
   if (
     !body.fileId ||
     !body.datasetId ||
@@ -1398,6 +1415,16 @@ export async function handleImportCommit(
   })
 
   if ('error' in prepared) return prepared.error
+
+  if (rewriteCell)
+    prepared.sheet = {
+      ...prepared.sheet,
+      rows: prepared.sheet.rows.map((row) =>
+        Object.fromEntries(
+          Object.entries(row).map(([key, value]) => [key, rewriteCell(value)]),
+        ),
+      ),
+    }
 
   const parser = selectedReader?.definition ?? parserByKey(body.parserKey)
 

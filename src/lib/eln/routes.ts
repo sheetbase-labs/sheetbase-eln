@@ -30,7 +30,7 @@ import type {
   ElnSignature,
 } from './eln-archive'
 import { ElnImportError, parseElnArchive } from './eln-import'
-import type { ImportedBlock } from './eln-import'
+import type { ElnImportPlan, ImportedBlock } from './eln-import'
 import { storeImportedFile } from './import-files'
 import type { StoredImportFile } from './import-files'
 
@@ -628,7 +628,7 @@ const createRecordReplySchema = z.object({
     .optional(),
 })
 
-async function storedArchive(
+export async function storedArchive(
   fileRecordId: string,
   token: string,
   storage: Pick<ObjectStorage, 'getStream'>,
@@ -767,12 +767,79 @@ export async function handleElnImport(
     return requestErrorResponse(502, 'upstream_error', 'Export is unavailable.')
   }
 
-  const created: Array<{
-    id: string
-    identifier: string
-    title: string
-    files: number
-  }> = []
+  const outcome = await importElnPlan(
+    plan,
+    projectId,
+    context,
+    request,
+    io,
+    storage,
+  )
+
+  if (!outcome.ok)
+    return Response.json(
+      {
+        error: { code: 'import_failed', message: outcome.message },
+        created: outcome.created.map(publicCreated),
+        warnings: outcome.warnings,
+      },
+      { status: outcome.status },
+    )
+
+  return Response.json(
+    {
+      importId: outcome.importId,
+      created: outcome.created.map(publicCreated),
+      warnings: outcome.warnings,
+    },
+    { status: 201 },
+  )
+}
+
+const publicCreated = (c: ElnImportCreated) => ({
+  id: c.id,
+  identifier: c.identifier,
+  title: c.title,
+  files: c.files,
+})
+
+export interface ElnImportCreated {
+  id: string
+  identifier: string
+  title: string
+  files: number
+  /** The experiment's ID in the system it came from, when the archive gave one. */
+  sourceIdentifier: string | null
+}
+
+export type ElnImportOutcome =
+  | {
+      ok: true
+      importId: string | undefined
+      created: ElnImportCreated[]
+      warnings: string[]
+    }
+  | {
+      ok: false
+      status: number
+      message: string
+      created: ElnImportCreated[]
+      warnings: string[]
+    }
+
+/**
+ * Bring an archive's experiments into a project as drafts, as `context`'s
+ * person: the import route and the lab move runner both go through here.
+ */
+export async function importElnPlan(
+  plan: ElnImportPlan,
+  projectId: string,
+  context: SessionAuthContext,
+  request: Request,
+  io: ElnRoutesIo = realElnRoutesIo,
+  storage: ObjectStorage = getObjectStorage(),
+): Promise<ElnImportOutcome> {
+  const created: ElnImportCreated[] = []
 
   const warnings = [...plan.warnings]
 
@@ -852,17 +919,13 @@ export async function handleElnImport(
     const record = createdRecord.success ? createdRecord.data.record : undefined
 
     if (result.status >= 400 || !record) {
-      return Response.json(
-        {
-          error: {
-            code: 'import_failed',
-            message: `Could not create "${exp.title}". ${created.length} experiment(s) were created before the failure.`,
-          },
-          created,
-          warnings,
-        },
-        { status: result.status >= 500 ? 502 : 422 },
-      )
+      return {
+        ok: false,
+        status: result.status >= 500 ? 502 : 422,
+        message: `Could not create "${exp.title}". ${created.length} experiment(s) were created before the failure.`,
+        created,
+        warnings,
+      }
     }
 
     created.push({
@@ -870,6 +933,7 @@ export async function handleElnImport(
       identifier: record.identifier,
       title: record.title,
       files: stored.size,
+      sourceIdentifier: exp.sourceIdentifier,
     })
   }
 
@@ -887,5 +951,5 @@ export async function handleElnImport(
   const importId = z.object({ importId: z.string() }).safeParse(reported.body)
     .data?.importId
 
-  return Response.json({ importId, created, warnings }, { status: 201 })
+  return { ok: true, importId, created, warnings }
 }

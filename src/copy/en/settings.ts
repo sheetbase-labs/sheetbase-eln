@@ -394,6 +394,12 @@ export const settings = {
     respondsMs: 'Responds in {latencyMs} ms',
     buildReportSchema: 'This build doesn’t report a schema version',
     releaseSchema: 'Matches this release',
+    backgroundWorker: 'Background worker',
+    workerOwnProcess: 'Runs imports and scheduled jobs in its own process',
+    workerInServer: 'Runs imports and scheduled jobs inside the web server',
+    workerElsewhere: 'Runs imports and scheduled jobs as a separate service',
+    workerNotInstalled:
+      'The job queue isn’t installed. Run the database upgrade.',
   },
   home: {
     general: 'General',

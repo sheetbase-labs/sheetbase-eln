@@ -11,6 +11,29 @@ import { checkExtensionCompat } from '#/lib/extensions/compat'
 import { t } from '#/copy'
 import type { GoLiveStatus } from '#/lib/go-live.server'
 
+function workerMode(): DiagnosticsResult['worker']['mode'] {
+  const raw = process.env.SHEETBASE_WORKER
+
+  if (raw === 'external') return 'external'
+
+  return raw === 'inline' || process.env.SHEETBASE_PROCESS_ROLE !== 'web'
+    ? 'inline'
+    : 'child'
+}
+
+async function readWorkerStatus(): Promise<DiagnosticsResult['worker']> {
+  const mode = workerMode()
+
+  try {
+    const { workerStatus } = await import('#/lib/jobs/queue.server')
+    const status = await withTimeout(workerStatus())
+
+    return { ...status, mode, unavailable: false }
+  } catch {
+    return { running: false, lastSeenAt: null, mode, unavailable: true }
+  }
+}
+
 function schedulerEnabled(): boolean {
   return process.env.SHEETBASE_SCHEDULER_ENABLED !== 'false'
 }
@@ -37,6 +60,15 @@ export interface DiagnosticsResult {
     status: 'compatible' | 'incompatible' | 'not_checked'
     expected: string
     applied: string | null
+  }
+  worker: {
+    /** Whether the job queue worker has sent a heartbeat recently. */
+    running: boolean
+    lastSeenAt: string | null
+    /** Where it runs: its own process (child), in the server (inline) or elsewhere. */
+    mode: 'child' | 'inline' | 'external'
+    /** The queue's tables could not be read (not installed, or no access). */
+    unavailable: boolean
   }
   scheduler: {
     enabled: boolean
@@ -716,6 +748,7 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
           : 'ready'
 
     const schedEnabled = schedulerEnabled()
+    const worker = await readWorkerStatus()
     const schedLastSweep = str(schedRow?.last_sweep ?? null)
     const enabledScheduleCount = num(schedRow?.enabled_count ?? 0)
 
@@ -737,6 +770,7 @@ export const fetchDiagnosticsFn = createServerFn({ method: 'POST' })
         expected: deployment.expectedMigration,
         applied,
       },
+      worker,
       scheduler: {
         enabled: schedEnabled,
         lastSweepAt: schedLastSweep,

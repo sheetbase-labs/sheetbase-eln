@@ -9,7 +9,9 @@ import {
   USERS_CSV,
   samplesCsv,
 } from '../../fixtures/move-in/messy-lab'
+import { ZipWriter } from '../../../src/lib/export/zip'
 import {
+  createProject,
   createUser,
   createWorkspace,
   open,
@@ -403,4 +405,110 @@ test('a downloaded template goes straight back in with nothing to fix', async ({
       failed: 0,
     })
   }).toPass({ timeout: 60_000 })
+})
+
+async function notebook() {
+  const writer = new ZipWriter()
+
+  writer.add(
+    'crate/ro-crate-metadata.json',
+    JSON.stringify({
+      '@context': 'https://w3id.org/ro/crate/1.1/context',
+      '@graph': [
+        { '@id': 'ro-crate-metadata.json', '@type': 'CreativeWork' },
+        { '@id': './', '@type': 'Dataset', hasPart: [{ '@id': './one/' }] },
+        {
+          '@id': './one/',
+          '@type': 'Dataset',
+          name: 'Moved-in gel run',
+          text: 'Ran the gel at 100 V.',
+        },
+      ],
+    }),
+  )
+
+  return Buffer.from(await writer.stream())
+}
+
+test('a notebook and a data file move in with the lab; a data file over the limit is left out', async ({
+  page,
+}) => {
+  const owner = await createUser(uniqueName('Files owner'))
+
+  const workspace = await createWorkspace(owner, uniqueName('Files lab'), {
+    setUp: true,
+  })
+
+  await signInAs(page, owner)
+  await createProject(page, uniqueName('Files project'))
+
+  const dir = join(tmpdir(), `move-in-files-${Date.now()}`)
+
+  await mkdir(dir, { recursive: true })
+
+  const eln = join(dir, 'bench.eln')
+  const results = join(dir, 'results.csv')
+  const big = join(dir, 'big.csv')
+
+  await writeFile(eln, await notebook())
+  await writeFile(results, 'Sample,Reading\nA,1\nB,2\nC,3\n')
+  await writeFile(
+    big,
+    [
+      'Sample,Reading',
+      ...Array.from({ length: 3_001 }, (_, i) => `S${i},${i}`),
+    ].join('\n'),
+  )
+
+  await open(page, '/settings/lab/move-in')
+  await waitForHydration(page)
+  await page.getByLabel('Where from').fill('LabGuru')
+
+  await expect(async () => {
+    await page.locator('input[type=file]').setInputFiles([eln, results, big])
+    await expect(
+      page.getByRole('cell', { name: 'bench.eln', exact: true }),
+    ).toBeVisible({ timeout: 4_000 })
+  }).toPass({ timeout: 60_000 })
+
+  // The tables are kept whole, as data files.
+  for (const name of ['results.csv', 'big.csv']) {
+    await page
+      .getByLabel(`What ${name} holds`)
+      .selectOption({ label: 'Data file' })
+    await expect(page.getByLabel(`What ${name} holds`)).toHaveValue('datafiles')
+  }
+
+  await page
+    .getByLabel('Project for samples without one')
+    .selectOption({ index: 1 })
+  await page.getByRole('button', { name: 'Match columns' }).click()
+  await page.getByRole('button', { name: 'Match values' }).click()
+  await page.getByRole('button', { name: 'Check everything' }).click()
+
+  // The big file can't come in; it is flagged before anything is saved.
+  await expect(
+    page.getByText('The data file has too many rows to move in'),
+  ).toBeVisible({ timeout: 60_000 })
+  await expect(
+    page.getByRole('button', { name: 'Move in 2 items' }),
+  ).toBeDisabled()
+  await page.getByRole('button', { name: 'Leave these out' }).click()
+  await page.getByRole('button', { name: 'Move in 2 items' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Moved in' })).toBeVisible({
+    timeout: 180_000,
+  })
+
+  expect(await moveCounts(workspace)).toMatchObject({
+    status: 'done',
+    items: 2,
+    done: 2,
+    failed: 0,
+  })
+
+  // Brought in as drafts and a dataset, each with its own progress line.
+  await expect(page.getByTestId('move-progress')).toContainText('Notebooks')
+  await expect(page.getByTestId('move-progress')).toContainText('Data files')
+  await expect(page.getByText('Left out by you')).toBeVisible()
 })

@@ -2649,7 +2649,7 @@ export const projects = {
   lifecycle: {
     failed: 'That didn’t work',
     changedElsewhere:
-      'Someone else changed this experiment first, so your change was not saved. It now shows their version.',
+      'Someone else changed this experiment first, so your change wasn’t saved. It now shows their version.',
     runTitle: '{title} (run 2)',
     started: 'Experiment started',
     holdReason: 'Put on hold',

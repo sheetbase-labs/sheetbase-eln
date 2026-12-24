@@ -35,19 +35,21 @@ export async function dispatchBackgroundTasks(): Promise<number> {
 
   const tasks = z.array(openTask).parse(rows)
 
-  for (const task of tasks) {
-    await sendJob(
-      backgroundTaskJob,
-      { taskId: task.id },
-      {
-        actor: {
-          userId: task.started_by_user_id,
-          workspaceId: task.workspace_id,
+  await Promise.all(
+    tasks.map((task) =>
+      sendJob(
+        backgroundTaskJob,
+        { taskId: task.id },
+        {
+          actor: {
+            userId: task.started_by_user_id,
+            workspaceId: task.workspace_id,
+          },
+          singletonKey: task.id,
         },
-        singletonKey: task.id,
-      },
-    )
-  }
+      ),
+    ),
+  )
 
   return tasks.length
 }

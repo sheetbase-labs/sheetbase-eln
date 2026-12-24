@@ -50,6 +50,10 @@ import {
   createOfflineEditStore,
 } from '#/lib/offline/store'
 import { clearOfflinePages } from '#/lib/offline/service-worker'
+import { BackgroundWork } from '#/components/background-tasks/background-work'
+import { ProgressRing } from '#/components/ui/progress-ring'
+import { isOpen as isTaskOpen } from '#/lib/background-tasks/client'
+import { useBackgroundTasks } from '#/lib/background-tasks/use-background-tasks'
 import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import {
@@ -773,6 +777,7 @@ function TopBar({
       <NewMenu open={createOpen} onOpenChange={onCreateOpenChange} />
       <ContextHelp />
       <Notifications
+        client={client}
         items={data.notifications}
         unreadIds={unreadIds}
         onMarkRead={onMarkNotificationsRead}
@@ -1175,10 +1180,12 @@ function notificationLink(target: NotificationTarget) {
 }
 
 function Notifications({
+  client,
   items,
   unreadIds,
   onMarkRead,
 }: {
+  client: DataClient
   items: Notification[]
   unreadIds: ReadonlySet<string>
   onMarkRead: (ids: string[]) => Promise<void>
@@ -1187,6 +1194,8 @@ function Notifications({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const unread = unreadIds.size
+  const work = useBackgroundTasks(client)
+  const running = work.tasks.filter(isTaskOpen).length
 
   async function markRead(ids: string[]): Promise<boolean> {
     setError(null)
@@ -1224,14 +1233,18 @@ function Notifications({
             variant="quiet"
             size="icon"
             aria-label={
-              unread
+              (unread
                 ? t('settings.shell.appShell.notificationsUnread', { unread })
-                : t('settings.shell.appShell.notificationsLabel')
+                : t('settings.shell.appShell.notificationsLabel')) +
+              (running
+                ? `, ${t('backgroundTasks.bell.working', { count: running })}`
+                : '')
             }
             className="relative"
           />
         }
       >
+        {running ? <ProgressRing /> : null}
         <Icon name="bell" size={14} />
         {unread ? (
           <span
@@ -1240,7 +1253,14 @@ function Notifications({
           />
         ) : null}
       </PopoverTrigger>
-      <PopoverContent className="w-[380px]">
+      <PopoverContent className="max-h-[min(85vh,720px)] w-[380px] max-w-[calc(100vw-16px)] overflow-y-auto">
+        <div className="border-b border-border">
+          <BackgroundWork
+            tasks={work.tasks}
+            client={client}
+            startedAt={work.startedAt}
+          />
+        </div>
         <div className="flex items-center border-b border-border px-3 py-2.5">
           <PopoverTitle className="flex-1 text-heading">
             {t('settings.shell.appShell.notifications')}

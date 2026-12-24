@@ -83,7 +83,11 @@ describe('blocksForNewRun', () => {
 describe('status transitions', () => {
   function client() {
     const fake = {
-      list: vi.fn(async () => [{ metadata_version: 7 }]),
+      list: vi.fn(
+        async (): Promise<{ metadata_version: number; status?: string }[]> => [
+          { metadata_version: 7 },
+        ],
+      ),
       rpc: vi.fn(async () => undefined),
     }
 

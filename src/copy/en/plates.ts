@@ -136,7 +136,6 @@ export const plates = {
       plateResults: 'Plate and results',
       hits: 'Samples',
       curves: 'Potency',
-      qc: 'Quality',
     },
   },
   qc: {
@@ -150,6 +149,7 @@ export const plates = {
     positive: 'Positive control',
     negative: 'Negative control',
     blank: 'Blank',
+    blankLine: 'Blank {mean} ± {sd}, {count} wells',
     wells: 'Wells',
     mean: 'Mean',
     sd: 'SD',

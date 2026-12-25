@@ -179,6 +179,47 @@ const standardColumns: RegistryColumn<StandardPoint>[] = [
   },
 ]
 
+/** The fitted curve with the samples read off it, beside the plate. */
+export function StandardCurvePanel({ result }: { result: QuantifyResult }) {
+  const { curve } = result
+
+  if (!curve) return null
+
+  return (
+    <figure className="m-0 flex min-w-0 flex-col gap-2">
+      <figcaption className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1 text-label">
+        <span className="text-fg-muted">
+          {t('features.plateRuns.quantify.curveTitle', {
+            model: t(`plates.settings.curveModels.${curve.model}`),
+          })}
+          {' · R² '}
+          {fmt(curve.r2, 3)}
+        </span>
+        <CurveKey />
+      </figcaption>
+      <StandardCurvePlot result={result} />
+    </figure>
+  )
+}
+
+function CurveKey() {
+  return (
+    <span className="flex items-center gap-3 text-fg-muted">
+      <span className="flex items-center gap-1.5">
+        <span className="size-2 rounded-full bg-primary" aria-hidden />
+        {t('features.plateRuns.quantify.standards')}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span
+          className="size-2 rounded-full border border-primary"
+          aria-hidden
+        />
+        {t('features.plateRuns.quantify.tabs.results')}
+      </span>
+    </span>
+  )
+}
+
 export function StandardCurveTab({ result }: { result: QuantifyResult }) {
   const curve = result.curve
 

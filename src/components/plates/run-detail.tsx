@@ -1,4 +1,3 @@
-import { Stat, StatList } from '#/components/ui/stat-list'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -50,35 +49,28 @@ import { DoseResponsePlot } from './dose-response-plot'
 import {
   PublishMeasurementsButton,
   QuantifyResultsTab,
+  StandardCurvePanel,
   StandardCurveTab,
 } from './quantify-tabs'
+import { PlateQualityLine, QcCard } from './plate-quality'
 import { useRememberFromRun } from './run-remember-setup'
 import { RunExperimentLink } from './run-experiment-link'
 import { fmt, mapModel, qcTone, qualityLabel } from './plates-shared'
 import type { MapModel, MapView } from './plates-shared'
 import { WorklistBuilderDialog } from './worklist-dialogs'
-import {
-  Table,
-  TableBody,
-  TableBox,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '#/components/ui/table'
 import { RecordPage } from '#/components/record-page/record-page'
+import type { RecordPageProps } from '#/components/record-page/record-page'
 import {
   RecordProperties,
   RecordSide,
 } from '#/components/record-page/record-side-panel'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
-import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const client = notebookDataClient
 
-type DetailTab = 'plate' | 'hits' | 'curves' | 'qc' | 'results' | 'standards'
+type DetailTab = 'plate' | 'curves' | 'standards'
 
 function optionOf<Option extends string>(
   options: readonly Option[],
@@ -89,14 +81,7 @@ function optionOf<Option extends string>(
 
 const MAP_VIEWS: readonly MapView[] = ['normalised', 'raw', 'hits', 'roles']
 
-const DETAIL_TABS: readonly DetailTab[] = [
-  'plate',
-  'hits',
-  'curves',
-  'qc',
-  'results',
-  'standards',
-]
+const DETAIL_TABS: readonly DetailTab[] = ['plate', 'curves', 'standards']
 
 const EFFECT_DIRECTIONS = ['inhibition', 'activation'] as const
 
@@ -119,7 +104,11 @@ function RunActions({
     <>
       <Button onClick={onSettings}>{t('plates.run.settings')}</Button>
       <Button onClick={onWorklist}>{t('plates.run.worklist')}</Button>
-      <Button variant="primary" disabled={analysing} onClick={onAnalyse}>
+      <Button
+        variant={analysed ? 'secondary' : 'primary'}
+        disabled={analysing}
+        onClick={onAnalyse}
+      >
         {analysed ? t('plates.run.reanalyse') : t('plates.run.analyse')}
       </Button>
     </>
@@ -202,6 +191,14 @@ function RunNotFound({ onBack }: { onBack: () => void }) {
   )
 }
 
+// Before a plate is read its layout is all there is to see; before it is
+// analysed, the raw readings.
+function defaultMapView(run: PlateRunRow | null): MapView {
+  if (run?.results) return run.results.quantify ? 'raw' : 'normalised'
+
+  return run && Object.keys(run.readout).length > 0 ? 'raw' : 'roles'
+}
+
 function deriveRunView(
   analysis: PlateAnalysis | null,
   pick: { onlyHits: boolean; selectedCurve: string | null; tab: DetailTab },
@@ -219,56 +216,21 @@ function deriveRunView(
   const curve: SampleCurve | undefined =
     curves.find((c) => c.key === pick.selectedCurve) ?? curves.at(0)
 
-  // The plate map and the results share the first tab; standard curve,
-  // curves and quality follow once the plate has been analysed.
-  const own: DetailTab[] = analysis?.quantify
-    ? ['standards', 'qc']
-    : ['curves', 'qc']
+  // The plate, its quality and its results share the first tab. An assay read
+  // off standards has a standard curve beside it, any other has dose curves.
+  const own: DetailTab = analysis?.quantify ? 'standards' : 'curves'
 
-  const shown: DetailTab =
-    analysis && own.includes(pick.tab) ? pick.tab : 'plate'
+  const shown: DetailTab = analysis && pick.tab === own ? own : 'plate'
 
   return { samples, sampleColumns, curves, curve, shown }
 }
 
-export function RunDetail({
-  runId,
-  canWrite,
-  onBack,
-}: {
-  runId: string
-  canWrite: boolean
-  onBack: () => void
-}) {
+function useRunMutations(
+  runId: string,
+  data: PlateRunRow | null,
+  onArchived: () => void,
+) {
   const queryClient = useQueryClient()
-
-  const run = useQuery({
-    queryKey: plateRunKeys.one(runId),
-    queryFn: () => fetchPlateRun(client, runId),
-    staleTime: 5_000,
-  })
-
-  const [pickedView, setView] = useState<MapView | null>(null)
-  const [tab, setTab] = useState<DetailTab>('plate')
-  const [settings, setSettings] = useState(false)
-  const [worklist, setWorklist] = useState(false)
-  const [archiving, setArchiving] = useState(false)
-  const [selectedCurve, setSelectedCurve] = useState<string | null>(null)
-  const [onlyHits, setOnlyHits] = useState(false)
-
-  const data = run.data ?? null
-  const analysis = data?.results ?? null
-
-  const view: MapView =
-    pickedView ?? (analysis?.quantify ? 'raw' : 'normalised')
-
-  const map = useMemo(
-    () =>
-      data
-        ? mapModel(data.format, data.wells, data.readout, analysis, view)
-        : null,
-    [data, analysis, view],
-  )
 
   const analyse = useMutation({
     mutationFn: async () => {
@@ -296,10 +258,81 @@ export function RunDetail({
             reference: plateRunReference(data.number),
           }),
         )
-      onBack()
+      onArchived()
     },
     onError: (e) => toast.error(messageOf(e, '')),
   })
+
+  return { analyse, archive }
+}
+
+function runTabs(
+  analysis: PlateAnalysis | null,
+  shown: DetailTab,
+  onTab: (tab: DetailTab) => void,
+): RecordPageProps['tabs'] {
+  if (!analysis) return undefined
+
+  return {
+    mode: 'state',
+    label: t('plates.title'),
+    value: shown,
+    onValueChange: (value) => {
+      const next = optionOf(DETAIL_TABS, value)
+
+      if (next) onTab(next)
+    },
+    items: runTabItems(analysis, analysis.curves.length),
+  }
+}
+
+function CurveTab(props: React.ComponentProps<typeof CurvesTab>) {
+  const { quantify } = props.analysis
+
+  return quantify ? (
+    <StandardCurveTab result={quantify} />
+  ) : (
+    <CurvesTab {...props} />
+  )
+}
+
+export function RunDetail({
+  runId,
+  canWrite,
+  onBack,
+}: {
+  runId: string
+  canWrite: boolean
+  onBack: () => void
+}) {
+  const run = useQuery({
+    queryKey: plateRunKeys.one(runId),
+    queryFn: () => fetchPlateRun(client, runId),
+    staleTime: 5_000,
+  })
+
+  const [pickedView, setView] = useState<MapView | null>(null)
+  const [tab, setTab] = useState<DetailTab>('plate')
+  const [settings, setSettings] = useState(false)
+  const [worklist, setWorklist] = useState(false)
+  const [archiving, setArchiving] = useState(false)
+  const [selectedCurve, setSelectedCurve] = useState<string | null>(null)
+  const [onlyHits, setOnlyHits] = useState(false)
+
+  const data = run.data ?? null
+  const analysis = data?.results ?? null
+
+  const view: MapView = pickedView ?? defaultMapView(data)
+
+  const map = useMemo(
+    () =>
+      data
+        ? mapModel(data.format, data.wells, data.readout, analysis, view)
+        : null,
+    [data, analysis, view],
+  )
+
+  const { analyse, archive } = useRunMutations(runId, data, onBack)
 
   const curveColumns = useMemo(
     () => curveColumnsFor(data?.config.effectDirection),
@@ -352,25 +385,7 @@ export function RunDetail({
           </DropdownMenuItem>
         ) : null
       }
-      tabs={{
-        mode: 'state',
-        label: t('plates.title'),
-        value: shown,
-        onValueChange: (value) => {
-          const next = optionOf(DETAIL_TABS, value)
-
-          if (next) setTab(next)
-        },
-        items: [
-          {
-            key: 'plate',
-            label: analysis
-              ? t('plates.run.tabs.plateResults')
-              : t('plates.run.tabs.plate'),
-          },
-          ...(analysis ? runTabItems(analysis, curves.length) : []),
-        ],
-      }}
+      tabs={runTabs(analysis, shown, setTab)}
       sideLabel={t('plates.run.details')}
       side={<RunSide run={data} canWrite={canWrite} />}
       overlays={
@@ -390,24 +405,15 @@ export function RunDetail({
       flush
     >
       {analysis && shown !== 'plate' ? (
-        <RunTabs
-          run={data}
+        <CurveTab
           analysis={analysis}
-          tab={shown}
           curves={curves}
           curve={curve}
-          curveColumns={curveColumns}
+          columns={curveColumns}
           onSelectCurve={setSelectedCurve}
         />
       ) : (
-        <>
-          <PlatePanel
-            run={data}
-            map={map}
-            analysed={analysed}
-            view={view}
-            onChangeView={setView}
-          />
+        <PlatePanel run={data} map={map} view={view} onChangeView={setView}>
           {analysis ? (
             <RunResults
               run={data}
@@ -420,7 +426,7 @@ export function RunDetail({
               onPickHits={() => setWorklist(true)}
             />
           ) : null}
-        </>
+        </PlatePanel>
       )}
     </RecordPage>
   )
@@ -575,22 +581,28 @@ function emptySampleColumn(id: string, samples: SampleGroupResult[]): boolean {
   }
 }
 
+/**
+ * The plate with what it says about itself beside it and its results under
+ * both. On a narrow pane the results come straight after the plate.
+ */
 function PlatePanel({
   run,
   map,
-  analysed,
   view,
   onChangeView,
+  children,
 }: {
   run: PlateRunRow
   map: MapModel
-  analysed: boolean
   view: MapView
   onChangeView: (view: MapView) => void
+  children?: React.ReactNode
 }) {
+  const analysis = run.results
+
   return (
-    <div className="grid min-w-0 gap-6 px-6 py-4 max-md:px-4 xl:grid-cols-[minmax(0,1fr)_minmax(440px,1fr)]">
-      <div className="flex min-w-0 flex-col gap-2">
+    <div className="grid min-w-0 xl:grid-cols-[minmax(0,1fr)_minmax(440px,1fr)]">
+      <div className="flex min-w-0 flex-col gap-2 px-6 py-4 max-md:px-4">
         <div className="flex items-center gap-2">
           <span className="text-label text-fg-muted">
             {t('plates.run.viewLabel')}
@@ -606,7 +618,7 @@ function PlatePanel({
             }}
           >
             {MAP_VIEWS.flatMap((option) =>
-              run.results?.quantify &&
+              analysis?.quantify &&
               (option === 'hits' || option === 'normalised')
                 ? []
                 : [
@@ -617,11 +629,11 @@ function PlatePanel({
             )}
           </Select>
         </div>
-        {!analysed && view !== 'raw' && view !== 'roles' ? (
-          <p className="text-label text-fg-muted">
+        {analysis ? null : (
+          <p className="m-0 text-label text-fg-muted">
             {t('plates.run.notAnalysed')}
           </p>
-        ) : null}
+        )}
         <div className="overflow-x-auto pb-1">
           <PlateMap
             wells={map.wells}
@@ -636,39 +648,33 @@ function PlatePanel({
           />
         </div>
       </div>
-
-      <div className="flex min-w-0 flex-col gap-3">
-        {analysed ? (
-          <QcCard run={run} />
-        ) : (
-          <p className="text-label text-fg-muted">
-            {t('plates.run.notAnalysed')}
-          </p>
-        )}
-      </div>
+      {analysis ? (
+        <div className="min-w-0 px-6 py-4 max-xl:order-last max-md:px-4 xl:pl-0">
+          {analysis.quantify ? (
+            <StandardCurvePanel result={analysis.quantify} />
+          ) : (
+            <QcCard run={run} />
+          )}
+        </div>
+      ) : null}
+      {children}
     </div>
   )
 }
 
 function runTabItems(analysis: PlateAnalysis, curveCount: number) {
-  const quantify = analysis.quantify ?? null
-
-  if (quantify)
-    return [
-      {
-        key: 'standards',
-        label: t('features.plateRuns.quantify.tabs.standards'),
-      },
-      { key: 'qc', label: t('plates.run.tabs.qc') },
-    ]
-
   return [
-    {
-      key: 'curves',
-      label: t('plates.run.tabs.curves'),
-      count: curveCount,
-    },
-    { key: 'qc', label: t('plates.run.tabs.qc') },
+    { key: 'plate', label: t('plates.run.tabs.plateResults') },
+    analysis.quantify
+      ? {
+          key: 'standards',
+          label: t('features.plateRuns.quantify.tabs.standards'),
+        }
+      : {
+          key: 'curves',
+          label: t('plates.run.tabs.curves'),
+          count: curveCount,
+        },
   ]
 }
 
@@ -704,12 +710,17 @@ function RunResults({
   const quantify = analysis.quantify ?? null
 
   return (
-    <div className="flex min-w-0 flex-col border-t border-border">
+    <div className="flex min-w-0 flex-col border-t border-border xl:col-span-2">
       {quantify ? (
-        <QuantifyResultsTab
-          result={quantify}
-          action={publishAction(run.id, quantify, canWrite)}
-        />
+        <>
+          <div className="border-b border-border px-6 py-2 max-md:px-4">
+            <PlateQualityLine analysis={analysis} />
+          </div>
+          <QuantifyResultsTab
+            result={quantify}
+            action={publishAction(run.id, quantify, canWrite)}
+          />
+        </>
       ) : (
         <HitsTab
           analysis={analysis}
@@ -720,46 +731,6 @@ function RunResults({
           canWrite={canWrite}
           onPickHits={onPickHits}
         />
-      )}
-    </div>
-  )
-}
-
-function RunTabs({
-  run,
-  analysis,
-  tab,
-  curves,
-  curve,
-  curveColumns,
-  onSelectCurve,
-}: {
-  run: PlateRunRow
-  analysis: PlateAnalysis
-  tab: DetailTab
-  curves: SampleCurve[]
-  curve: SampleCurve | undefined
-  curveColumns: RegistryColumn<SampleCurve>[]
-  onSelectCurve: (key: string) => void
-}) {
-  const quantify = analysis.quantify ?? null
-
-  return (
-    <div className="flex min-w-0 flex-col">
-      {quantify && tab === 'standards' ? (
-        <StandardCurveTab result={quantify} />
-      ) : tab === 'curves' ? (
-        <CurvesTab
-          analysis={analysis}
-          curves={curves}
-          curve={curve}
-          columns={curveColumns}
-          onSelectCurve={onSelectCurve}
-        />
-      ) : (
-        <div className="px-6 py-3 max-md:px-4">
-          <QcCard run={run} />
-        </div>
       )}
     </div>
   )
@@ -904,150 +875,6 @@ function ArchiveDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function QcFigures({
-  results: a,
-}: {
-  results: NonNullable<PlateRunRow['results']>
-}) {
-  const qc = a.qc
-  const curve = a.quantify?.curve ?? null
-
-  return a.quantify ? (
-    <StatList className="gap-y-2">
-      <Stat
-        size="section"
-        label={t('features.plateRuns.quantify.r2')}
-        value={fmt(curve?.r2 ?? null, 3) || '—'}
-      />
-      <Stat
-        size="section"
-        label={t('features.plateRuns.quantify.standards')}
-        value={String(curve?.points.length ?? 0) || '—'}
-      />
-    </StatList>
-  ) : (
-    <StatList className="gap-y-2">
-      <Stat
-        size="section"
-        label={
-          <span title={t('plates.qc.zPrimeHint')}>{t('plates.qc.zPrime')}</span>
-        }
-        value={fmt(qc.zPrime, 3) || '—'}
-      />
-      <Stat
-        size="section"
-        label={t('plates.qc.ssmd')}
-        value={fmt(qc.ssmd === null ? null : Math.abs(qc.ssmd), 3) || '—'}
-      />
-      <Stat
-        size="section"
-        label={t('plates.qc.signalToBackground')}
-        value={fmt(qc.signalToBackground, 3) || '—'}
-      />
-      <Stat
-        size="section"
-        label={t('plates.qc.signalToNoise')}
-        value={fmt(qc.signalToNoise, 3) || '—'}
-      />
-    </StatList>
-  )
-}
-
-function QcCard({ run }: { run: PlateRunRow }) {
-  const a = run.results
-
-  if (!a) return null
-  const qc = a.qc
-
-  const rows: Array<[string, typeof qc.positive]> = a.quantify
-    ? [[t('plates.qc.blank'), qc.blank]]
-    : [
-        [t('plates.qc.positive'), qc.positive],
-        [t('plates.qc.negative'), qc.negative],
-        [t('plates.qc.blank'), qc.blank],
-      ]
-
-  return (
-    <Card
-      tone="plain"
-      padding="lg"
-      className="flex flex-col gap-3 border-border-subtle"
-    >
-      <SectionHeading
-        level="group"
-        action={
-          <Status tone={qcTone(qc.status)}>
-            {t(`plates.qc.status.${qc.status}`)}
-          </Status>
-        }
-      >
-        {t('plates.qc.title')}
-      </SectionHeading>
-      <QcFigures results={a} />
-      <TableBox>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead />
-              <TableHead align="right">{t('plates.qc.wells')}</TableHead>
-              <TableHead align="right">{t('plates.qc.mean')}</TableHead>
-              <TableHead align="right">{t('plates.qc.sd')}</TableHead>
-              <TableHead align="right">{t('plates.qc.cv')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(([name, s]) => (
-              <TableRow key={name}>
-                <TableCell>{name}</TableCell>
-                <TableCell align="right" className="num">
-                  {s.n}
-                </TableCell>
-                <TableCell align="right" className="num">
-                  {fmt(s.mean)}
-                </TableCell>
-                <TableCell align="right" className="num">
-                  {fmt(s.sd)}
-                </TableCell>
-                <TableCell align="right" className="num">
-                  {s.cv !== null ? `${fmt(s.cv, 2)}%` : ''}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableBox>
-      {qc.checks.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-label">
-          {qc.checks.map((c) => (
-            <li key={c.id} className="flex items-center gap-2">
-              <Status tone={qcTone(c.status)}>
-                {t(`plates.qc.status.${c.status}`)}
-              </Status>
-              <span className="text-fg-muted">
-                {t(`plates.qc.checks.${c.id}`, { limit: fmt(c.limit) })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-label text-fg-muted">{t('plates.qc.noControls')}</p>
-      )}
-      <div className="flex flex-col gap-0.5 text-label">
-        <span className="font-medium">{t('plates.qc.edgeTitle')}</span>
-        <span className="text-fg-muted">
-          {a.edge.differencePct === null
-            ? t('plates.qc.edgeUnknown')
-            : a.edge.flagged
-              ? t('plates.qc.edgeFlagged', {
-                  pct: fmt(Math.abs(a.edge.differencePct), 2),
-                })
-              : t('plates.qc.edgeNone')}
-        </span>
-      </div>
-    </Card>
   )
 }
 

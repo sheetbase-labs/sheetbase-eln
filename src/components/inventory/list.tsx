@@ -317,6 +317,101 @@ function toolbarLead(
   )
 }
 
+/**
+ * On a wide screen the toolbar shares the header's row with the tabs, so the
+ * first record starts one row higher on every list. Without a header row to
+ * join (no tabs, no actions) it keeps its own row.
+ */
+function useToolbarSlot() {
+  const phone = usePhone()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    setSlot(
+      phone
+        ? null
+        : (anchor?.parentElement?.querySelector<HTMLElement>(
+            '[data-list-header] [data-list-toolbar-slot]',
+          ) ?? null),
+    )
+  }, [anchor, phone])
+
+  return { setAnchor, slot }
+}
+
+function ToolbarSearch({
+  slot,
+  label,
+  placeholder,
+  query,
+  onChange,
+}: {
+  slot: boolean
+  label: string
+  placeholder: string
+  query: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <form
+      role="search"
+      className={cn(
+        'relative min-w-0 flex-1 max-md:min-w-[10rem]',
+        slot
+          ? 'md:w-[200px] md:min-w-[8rem] md:flex-[0_1_auto]'
+          : 'md:w-[280px] md:flex-none',
+      )}
+      onSubmit={(e) => e.preventDefault()}
+    >
+      <label>
+        <span className="sr-only">{label}</span>
+        <Icon
+          name="search"
+          size={14}
+          className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-md:top-[11px]"
+        />
+        <Input
+          type="search"
+          placeholder={placeholder}
+          value={query}
+          className="h-7 pl-7 max-md:h-9 max-md:text-body"
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+    </form>
+  )
+}
+
+function ToolbarTail({
+  views,
+  filter,
+  popover,
+  right,
+}: {
+  views?: ViewOptions
+  filter?: ListFilter
+  popover: ReturnType<typeof useFilterPopover>
+  right?: React.ReactNode
+}) {
+  const fields = views?.fields
+  const onToggle = views?.onToggleField
+
+  return (
+    <>
+      {fields?.length && onToggle ? (
+        <FieldsButton
+          fields={fields}
+          hidden={views.hiddenFields}
+          onToggle={onToggle}
+        />
+      ) : null}
+      {filter ? <ListFilterButton filter={filter} popover={popover} /> : null}
+      {right}
+    </>
+  )
+}
+
 export function ListToolbar<T extends RowData>({
   q,
   onSearch,
@@ -359,65 +454,28 @@ export function ListToolbar<T extends RowData>({
     onSearch,
   )
 
-  const phone = usePhone()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-
-  // On a wide screen the toolbar shares the header's row with the tabs, so
-  // the first record starts one row higher on every list. Without a header
-  // row to join (no tabs, no actions) it keeps its own row.
-  useLayoutEffect(() => {
-    setSlot(
-      phone
-        ? null
-        : (anchor?.parentElement?.querySelector<HTMLElement>(
-            '[data-list-header] [data-list-toolbar-slot]',
-          ) ?? null),
-    )
-  }, [anchor, phone])
+  const { setAnchor, slot } = useToolbarSlot()
 
   const controls = (
     <>
-      <form
-        role="search"
-        className={cn(
-          'relative min-w-0 flex-1 max-md:min-w-[10rem]',
-          slot
-            ? 'md:w-[200px] md:min-w-[8rem] md:flex-[0_1_auto]'
-            : 'md:w-[280px] md:flex-none',
-        )}
-        onSubmit={(e) => e.preventDefault()}
-      >
-        <label>
-          <span className="sr-only">{label}</span>
-          <Icon
-            name="search"
-            size={14}
-            className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-md:top-[11px]"
-          />
-          <Input
-            type="search"
-            placeholder={placeholder}
-            value={query}
-            className="h-7 pl-7 max-md:h-9 max-md:text-body"
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
-      </form>
+      <ToolbarSearch
+        slot={Boolean(slot)}
+        label={label}
+        placeholder={placeholder}
+        query={query}
+        onChange={search}
+      />
       {/* Every list reads the same way: search first, in line with the first
           column, then the view controls beside Filter. */}
       {slot ? null : <ToolbarSpacer />}
       {lead ? <PhoneToolbarRow>{lead}</PhoneToolbarRow> : null}
       {lead && trailing ? <ToolbarDivider /> : null}
-      {fields?.length && onToggleField ? (
-        <FieldsButton
-          fields={fields}
-          hidden={views.hiddenFields}
-          onToggle={onToggleField}
-        />
-      ) : null}
-      {filter ? <ListFilterButton filter={filter} popover={popover} /> : null}
-      {right}
+      <ToolbarTail
+        views={views}
+        filter={filter}
+        popover={popover}
+        right={right}
+      />
     </>
   )
 

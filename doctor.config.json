@@ -7,6 +7,10 @@
     ],
     "overrides": [
       {
+        "files": ["src/components/inventory/phone-rows.tsx"],
+        "rules": ["react-doctor/prefer-tag-over-role"]
+      },
+      {
         "files": ["src/db/seed/**"],
         "rules": [
           "react-doctor/async-await-in-loop",

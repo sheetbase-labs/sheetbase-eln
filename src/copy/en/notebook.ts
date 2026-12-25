@@ -2011,6 +2011,7 @@ export const notebook = {
     activity: 'Activity',
     allHistory: 'All history',
     noActivity: 'No activity yet',
+    activityTimes: '{count} times',
     today: 'Today',
     yesterday: 'Yesterday',
     history: 'History',

@@ -91,3 +91,38 @@ export function recentActivityGroups(
 
   return { groups: groupActivityByDay(entries, limit), total: mapped.length }
 }
+
+export interface ActivityRun {
+  key: string
+
+  /** Newest first, as in the day it came from. Always at least one. */
+  entries: ActivityEntry[]
+}
+
+/**
+ * Consecutive entries that say the same thing by the same person fold into
+ * one run, so "Updated project" three times in a row reads as one line. Every
+ * entry stays in `entries`, so the run can open to the full trail.
+ */
+export function mergeActivityRuns(
+  items: readonly ActivityEntry[],
+): ActivityRun[] {
+  const runs: ActivityRun[] = []
+
+  for (const entry of items) {
+    const last = runs.at(-1)
+    const head = last?.entries[0]
+
+    if (
+      last &&
+      head &&
+      head.title === entry.title &&
+      head.target === entry.target &&
+      head.actor === entry.actor
+    )
+      last.entries.push(entry)
+    else runs.push({ key: entry.id, entries: [entry] })
+  }
+
+  return runs
+}

@@ -11,7 +11,12 @@ import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { InspectorSection } from '#/components/ui/layout'
 import type { RelatedWorkKind } from '#/lib/related-work'
-import type { ActivityDay } from '#/lib/record-activity'
+import { mergeActivityRuns } from '#/lib/record-activity'
+import type {
+  ActivityDay,
+  ActivityEntry,
+  ActivityRun,
+} from '#/lib/record-activity'
 import { t } from '#/copy'
 
 import { useRecordActivity } from './use-record-activity'
@@ -121,6 +126,64 @@ export function RecordLinks({
   )
 }
 
+function activityLine(entry: ActivityEntry, count = 1): string {
+  const what = entry.target ? `${entry.title} · ${entry.target}` : entry.title
+  const times =
+    count > 1 ? ` ${t('notebook.recordPage.activityTimes', { count })}` : ''
+
+  return [`${what}${times}`, entry.actor].filter(Boolean).join(' · ')
+}
+
+function ActivityEntryLine({
+  entry,
+  count = 1,
+}: {
+  entry: ActivityEntry
+  count?: number
+}) {
+  return (
+    <span
+      className="flex min-w-0 items-baseline gap-2 text-label leading-5"
+      title={`${activityLine(entry, count)} · ${entry.when}`}
+    >
+      <span className="min-w-0 flex-1 truncate text-fg">
+        {activityLine(entry, count)}
+      </span>
+      <span className="shrink-0 text-fg-muted">{entry.when}</span>
+    </span>
+  )
+}
+
+function ActivityRunRow({ run }: { run: ActivityRun }) {
+  const [first] = run.entries
+
+  if (!first) return null
+
+  if (run.entries.length === 1)
+    return (
+      <li data-record-activity-entry>
+        <ActivityEntryLine entry={first} />
+      </li>
+    )
+
+  return (
+    <li data-record-activity-entry data-record-activity-run>
+      <details className="group">
+        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <ActivityEntryLine entry={first} count={run.entries.length} />
+        </summary>
+        <ul className="mt-1 flex flex-col gap-1 border-l border-border pl-2">
+          {run.entries.map((entry) => (
+            <li key={entry.id} data-record-activity-entry-part>
+              <ActivityEntryLine entry={entry} />
+            </li>
+          ))}
+        </ul>
+      </details>
+    </li>
+  )
+}
+
 export function ActivityList({
   groups,
   loading,
@@ -151,17 +214,9 @@ export function ActivityList({
           >
             {group.label}
           </SectionHeading>
-          <ul className="flex flex-col gap-1.5">
-            {group.items.map((entry) => (
-              <li key={entry.id} className="text-label leading-5 text-fg">
-                {entry.title}
-                {entry.target ? (
-                  <span className="text-fg-muted"> · {entry.target}</span>
-                ) : null}
-                <span className="block text-fg-muted">
-                  {entry.actor ? `${entry.actor} · ${entry.when}` : entry.when}
-                </span>
-              </li>
+          <ul className="flex flex-col gap-1">
+            {mergeActivityRuns(group.items).map((run) => (
+              <ActivityRunRow key={run.key} run={run} />
             ))}
           </ul>
         </section>

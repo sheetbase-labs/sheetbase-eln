@@ -104,14 +104,7 @@ function resultColumns(
   ]
 }
 
-export function QuantifyResultsTab({
-  result,
-  action,
-}: {
-  result: QuantifyResult
-
-  action?: React.ReactNode
-}) {
+export function QuantifyResultsTab({ result }: { result: QuantifyResult }) {
   const unlinked = result.samples.some((s) => s.sampleId === null)
   const partly = result.samples.some((s) => s.partlyOutOfRange)
 
@@ -126,7 +119,6 @@ export function QuantifyResultsTab({
               })
             : null}
         </span>
-        {action}
       </div>
       {result.failure ? (
         <div className="px-6 max-md:px-4">
@@ -279,7 +271,6 @@ export function PublishMeasurementsButton({ runId }: { runId: string }) {
 
   return (
     <Button
-      size="sm"
       variant="primary"
       disabled={publish.isPending}
       title={t('features.plateRuns.quantify.publishHint')}

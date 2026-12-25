@@ -721,6 +721,7 @@ export const library = {
       catalogueNo: 'Catalogue no.',
       lotNumber: 'Lot number',
       expiry: 'Expiry',
+      expires: 'Expires',
       quantity: 'Quantity',
       unit: 'Unit',
       storageLocation: 'Storage location',
@@ -3965,7 +3966,7 @@ export const library = {
     },
     filterLabel: 'Count status',
     columns: {
-      count: 'Count',
+      count: 'ID',
       place: 'Place',
       status: 'Status',
       started: 'Started',

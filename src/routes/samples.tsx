@@ -1170,6 +1170,7 @@ function RegisterSampleDialog({
     (!Number.isFinite(Number(quantity)) || Number(quantity) < 0)
       ? t('library.samples.list.enterAnAmountOfZero')
       : undefined
+
   const [place, setPlace] = useState<PlaceChoice | null>(null)
 
   const fillFields = [

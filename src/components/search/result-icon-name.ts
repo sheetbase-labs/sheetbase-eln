@@ -26,7 +26,7 @@ const BY_TYPE = new Map<string, IconName>([
 
 const BY_KIND = new Map<string, IconName>([
   ['experiment', 'flask'],
-  ['sample', 'tube'],
+  ['sample', 'beaker'],
   ['material', 'box'],
   ['protocol_template', 'protocol'],
   ['report', 'report'],

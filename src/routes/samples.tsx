@@ -397,7 +397,7 @@ function SamplesEmpty({
     <div role="status" className="flex justify-center px-6">
       <EmptyState
         className="items-center py-14 text-center"
-        icon={query ? 'search' : 'tube'}
+        icon={query ? 'search' : 'beaker'}
         title={emptyTitle({
           query,
           searchQuery,

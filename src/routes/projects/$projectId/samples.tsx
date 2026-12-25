@@ -158,7 +158,7 @@ function ProjectSamplesTab() {
         link: { to: '/samples/$sampleId', params: { sampleId: s.key } },
       }))}
       empty={{
-        icon: 'tube',
+        icon: 'beaker',
         title: t('projects.projectSamples.empty.title'),
         body: t('projects.projectSamples.empty.body'),
       }}

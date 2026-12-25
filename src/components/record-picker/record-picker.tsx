@@ -22,7 +22,7 @@ import { pickerKinds, searchPickerRecords } from './record-picker-data'
 import type { PickerItem, PickerKind, PickerResult } from './record-picker-data'
 
 const kindIcon: Record<PickerKind, IconName> = {
-  Sample: 'tube',
+  Sample: 'beaker',
   Material: 'box',
   Dataset: 'database',
   Experiment: 'flask',

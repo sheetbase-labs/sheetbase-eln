@@ -11,6 +11,7 @@ import {
 } from '#/lib/pane-tree'
 import type { LayoutPreset, PaneTree } from '#/lib/pane-tree'
 import type { IconName } from '#/components/icons'
+import { recordNav } from '#/components/shell/nav'
 
 export function workspaceHref(value: string, origin: string): string | null {
   try {
@@ -138,7 +139,7 @@ const KINDS: { match: RegExp; kind: PaneKind }[] = [
     kind: {
       key: 'sample',
       label: t('projects.paneKinds.sample'),
-      icon: 'tube',
+      icon: 'beaker',
       record: true,
     },
   },
@@ -264,7 +265,7 @@ const KINDS: { match: RegExp; kind: PaneKind }[] = [
     kind: {
       key: 'samples',
       label: t('projects.paneKinds.samples'),
-      icon: 'tube',
+      icon: 'beaker',
       record: false,
     },
   },
@@ -476,6 +477,33 @@ const KINDS: { match: RegExp; kind: PaneKind }[] = [
     },
   },
   {
+    match: /^\/studies/,
+    kind: {
+      key: 'studies',
+      label: t('projects.paneKinds.studies'),
+      icon: 'book',
+      record: false,
+    },
+  },
+  {
+    match: /^\/reports/,
+    kind: {
+      key: 'reports',
+      label: t('projects.paneKinds.reports'),
+      icon: 'report',
+      record: false,
+    },
+  },
+  {
+    match: /^\/incidents/,
+    kind: {
+      key: 'incidents',
+      label: t('projects.paneKinds.incidents'),
+      icon: 'warn',
+      record: false,
+    },
+  },
+  {
     match: /^\/$/,
     kind: {
       key: 'home',
@@ -493,10 +521,39 @@ const GENERIC_KIND: PaneKind = {
   record: false,
 }
 
+// Pane kinds whose key is not the sidebar entry's key.
+const NAV_KEY: Record<string, string> = {
+  analyses: 'analysis',
+  analysis: 'analysis',
+  experiment: 'experiments',
+  dataset: 'datasets',
+  sample: 'samples',
+  material: 'materials',
+  protocol: 'protocols',
+  template: 'templates',
+  project: 'projects',
+  instrument: 'instruments',
+  pipeline: 'pipelines',
+  shipment: 'shipments',
+  model: 'models',
+}
+
+const NAV_ICON = new Map<string, IconName>(
+  recordNav.map((item) => [item.key, item.icon]),
+)
+
+/** The pane bar draws the icon of the sidebar entry for the same area. */
+function withNavIcon(kind: PaneKind): PaneKind {
+  const icon = NAV_ICON.get(NAV_KEY[kind.key] ?? kind.key)
+
+  return icon && icon !== kind.icon ? { ...kind, icon } : kind
+}
+
 export function paneKind(href: string): PaneKind {
   const path = href.split(/[?#]/)[0] ?? ''
+  const found = KINDS.find((entry) => entry.match.test(path))?.kind
 
-  return KINDS.find((entry) => entry.match.test(path))?.kind ?? GENERIC_KIND
+  return found ? withNavIcon(found) : GENERIC_KIND
 }
 
 export type FrozenState = boolean | 'review' | 'approved'

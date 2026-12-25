@@ -46,7 +46,7 @@ import { Notice } from '#/components/ui/alert'
 const MAX_PER_GROUP = 3
 
 const GROUP_ICONS: Record<SearchResultGroup, IconName> = {
-  Samples: 'tube',
+  Samples: 'beaker',
   'Sheet and dataset rows': 'table',
   'Notebook text and comments': 'comment',
   Records: 'box',

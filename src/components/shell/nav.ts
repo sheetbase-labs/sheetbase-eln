@@ -63,7 +63,7 @@ export const navGroups: NavGroup[] = [
       {
         key: 'studies',
         label: 'Studies',
-        icon: 'flask',
+        icon: 'book',
         link: { to: '/studies' },
       },
       {
@@ -87,7 +87,7 @@ export const navGroups: NavGroup[] = [
       {
         key: 'samples',
         label: 'Samples',
-        icon: 'tube',
+        icon: 'beaker',
         link: { to: '/samples' },
       },
       {
@@ -121,7 +121,7 @@ export const navGroups: NavGroup[] = [
       {
         key: 'plates',
         label: 'Plates',
-        icon: 'flask',
+        icon: 'layoutGrid',
         link: { to: '/plates' },
       },
 

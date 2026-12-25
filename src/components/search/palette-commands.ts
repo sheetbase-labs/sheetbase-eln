@@ -70,7 +70,7 @@ export function newCommands(pathname: string | undefined): PaletteCommand[] {
       id: 'new-sample',
       group: 'New',
       label: t('projects.paletteCommands.newSample'),
-      icon: 'tube',
+      icon: 'beaker',
       to: '/samples',
       search: { new: true },
     },

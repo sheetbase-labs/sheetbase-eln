@@ -12,6 +12,7 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Field } from '#/components/ui/input'
+import { InspectorSection } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
@@ -86,72 +87,71 @@ export function RunExperimentLink({
   })
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle px-6 py-2 text-label max-md:px-4">
-      <span className="text-fg-muted">
-        {t('features.plateRuns.link.label')}
-      </span>
-      {run.record_id ? (
-        <span className="flex min-w-0 items-center gap-2">
-          <ObjectLink
-            kind="experiment"
-            id={run.record_id}
-            identifier={experiment.data?.identifier}
-          />
-          <span className="truncate">{experiment.data?.title}</span>
-        </span>
-      ) : (
-        <span className="text-fg-muted">
-          {t('features.plateRuns.link.none')}
-        </span>
-      )}
-      {canWrite ? (
-        <>
-          <Button size="sm" variant="quiet" onClick={() => setChoosing(true)}>
-            {run.record_id
-              ? t('features.plateRuns.link.change')
-              : t('features.plateRuns.link.link')}
-          </Button>
-          {run.record_id ? (
-            <Button
-              size="sm"
-              variant="quiet"
-              disabled={unlink.isPending}
-              onClick={() => unlink.mutate()}
-            >
-              {t('features.plateRuns.link.unlink')}
-            </Button>
-          ) : null}
-        </>
-      ) : null}
-      {choosing ? (
-        <Dialog open={choosing} onOpenChange={setChoosing}>
-          <DialogContent className="w-[min(520px,calc(100vw-32px))]">
-            <DialogHeader
-              title={t('features.plateRuns.link.title', { reference })}
+    <InspectorSection title={t('features.plateRuns.link.label')}>
+      <div className="flex flex-wrap items-center gap-2 text-label">
+        {run.record_id ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <ObjectLink
+              kind="experiment"
+              id={run.record_id}
+              identifier={experiment.data?.identifier}
             />
-            <DialogBody>
-              <Field
-                label={t('features.plateRuns.link.label')}
-                hint={t('features.plateRuns.link.hint')}
-              >
-                <ExperimentPicker value={picked} onChange={setPicked} />
-              </Field>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="quiet" />}>
-                {t('common.actions.cancel')}
-              </DialogClose>
+            <span className="truncate">{experiment.data?.title}</span>
+          </span>
+        ) : (
+          <span className="text-fg-muted">
+            {t('features.plateRuns.link.none')}
+          </span>
+        )}
+        {canWrite ? (
+          <>
+            <Button size="sm" variant="quiet" onClick={() => setChoosing(true)}>
+              {run.record_id
+                ? t('features.plateRuns.link.change')
+                : t('features.plateRuns.link.link')}
+            </Button>
+            {run.record_id ? (
               <Button
-                variant="primary"
-                disabled={!picked || link.isPending}
-                onClick={() => link.mutate(picked)}
+                size="sm"
+                variant="quiet"
+                disabled={unlink.isPending}
+                onClick={() => unlink.mutate()}
               >
-                {t('features.plateRuns.link.save')}
+                {t('features.plateRuns.link.unlink')}
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : null}
-    </div>
+            ) : null}
+          </>
+        ) : null}
+        {choosing ? (
+          <Dialog open={choosing} onOpenChange={setChoosing}>
+            <DialogContent className="w-[min(520px,calc(100vw-32px))]">
+              <DialogHeader
+                title={t('features.plateRuns.link.title', { reference })}
+              />
+              <DialogBody>
+                <Field
+                  label={t('features.plateRuns.link.label')}
+                  hint={t('features.plateRuns.link.hint')}
+                >
+                  <ExperimentPicker value={picked} onChange={setPicked} />
+                </Field>
+              </DialogBody>
+              <DialogFooter>
+                <DialogClose render={<Button variant="quiet" />}>
+                  {t('common.actions.cancel')}
+                </DialogClose>
+                <Button
+                  variant="primary"
+                  disabled={!picked || link.isPending}
+                  onClick={() => link.mutate(picked)}
+                >
+                  {t('features.plateRuns.link.save')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        ) : null}
+      </div>
+    </InspectorSection>
   )
 }

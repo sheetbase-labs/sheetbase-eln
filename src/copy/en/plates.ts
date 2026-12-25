@@ -122,6 +122,9 @@ export const plates = {
       roles: 'Layout',
     },
     viewLabel: 'Colour the plate by',
+    details: 'Run details',
+    createdLabel: 'Created',
+    analysedLabel: 'Analysed',
     legendLow: 'Low',
     legendHigh: 'High',
     hit: 'Hit',
@@ -129,6 +132,7 @@ export const plates = {
     edge: 'Edge well',
     wellTitle: '{well}: {value}',
     tabs: {
+      plate: 'Plate',
       hits: 'Samples',
       curves: 'Potency',
       qc: 'Quality',

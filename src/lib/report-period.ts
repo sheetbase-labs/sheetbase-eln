@@ -143,6 +143,38 @@ export function resolvePeriod(
   }
 }
 
+/** The whole month that holds an instant, as local days. */
+export function monthDays(instant: Date, timeZone: string) {
+  const { year, month } = localDay(instant, timeZone)
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const prefix = `${year}-${String(month).padStart(2, '0')}`
+
+  return { from: `${prefix}-01`, to: `${prefix}-${last}` }
+}
+
+export interface PeriodStart {
+  period: ReportPeriod
+  from?: string
+  to?: string
+}
+
+/** Where a usage report opens: the latest month with something in it. */
+export function latestMonthWithUse(
+  latest: Date | null,
+  now: Date,
+  timeZone: string,
+): PeriodStart {
+  if (!latest) return { period: 'last_month' }
+
+  if (latest >= resolvePeriod('this_month', now, timeZone).from)
+    return { period: 'this_month' }
+
+  if (latest >= resolvePeriod('last_month', now, timeZone).from)
+    return { period: 'last_month' }
+
+  return { period: 'custom', ...monthDays(latest, timeZone) }
+}
+
 export function dayStart(value: string, timeZone: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
 

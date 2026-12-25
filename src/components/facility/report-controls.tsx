@@ -9,7 +9,7 @@ import { t } from '#/copy'
 import { now as appNow } from '#/lib/clock'
 import { useDisplayTimeZone } from '#/lib/display-time-zone'
 import { dayEnd, dayStart, isoDay, resolvePeriod } from '#/lib/report-period'
-import type { DateRange, ReportPeriod } from '#/lib/report-period'
+import type { DateRange, PeriodStart, ReportPeriod } from '#/lib/report-period'
 import { Field } from '#/components/ui/input'
 
 const UI_PERIODS = [
@@ -37,23 +37,32 @@ export interface ReportRangeState {
   invalid: boolean
 }
 
-export function useReportRange(
-  initial: ReportPeriod = 'last_month',
-): ReportRangeState {
+/**
+ * The period a report covers. It follows `start` until the person picks one of
+ * their own; `null` means where to open is still being read.
+ */
+export function useReportRange(start: PeriodStart | null): ReportRangeState {
   const zone = useDisplayTimeZone()
-  const [period, setPeriod] = useState<ReportPeriod>(initial)
-  const [from, setFrom] = useState(() => isoDay(appNow(), zone))
-  const [to, setTo] = useState(() => isoDay(appNow(), zone))
+  const [today] = useState(() => isoDay(appNow(), zone))
+  const [chosenPeriod, setPeriod] = useState<ReportPeriod | null>(null)
+  const [chosenFrom, setFrom] = useState<string | null>(null)
+  const [chosenTo, setTo] = useState<string | null>(null)
+  const waiting = start === null && chosenPeriod === null
+  const period = chosenPeriod ?? start?.period ?? 'last_month'
+  const from = chosenFrom ?? start?.from ?? today
+  const to = chosenTo ?? start?.to ?? today
 
   const range = useMemo<DateRange | null>(() => {
+    if (waiting) return null
+
     if (period !== 'custom') return resolvePeriod(period, appNow(), zone)
-    const start = dayStart(from, zone)
+    const first = dayStart(from, zone)
     const end = dayEnd(to, zone)
 
-    if (!start || !end || end <= start) return null
+    if (!first || !end || end <= first) return null
 
-    return { from: start, to: end }
-  }, [period, from, to, zone])
+    return { from: first, to: end }
+  }, [waiting, period, from, to, zone])
 
   return {
     period,
@@ -64,7 +73,7 @@ export function useReportRange(
     setTo,
     range,
     zone,
-    invalid: range === null,
+    invalid: !waiting && range === null,
   }
 }
 

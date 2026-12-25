@@ -7,6 +7,8 @@ export const usageKeys = {
   all: ['facility-usage'] as const,
   lines: (workspaceId: string, from: string, to: string) =>
     ['facility-usage', 'lines', workspaceId, from, to] as const,
+  latest: (workspaceId: string) =>
+    ['facility-usage', 'latest', workspaceId] as const,
   rates: ['facility-usage', 'rates'] as const,
 }
 
@@ -72,6 +74,22 @@ export async function fetchUsageLines(
   })
 
   return rows.map(toUsageLine)
+}
+
+/** When the most recent booking that has begun started. */
+export async function fetchLatestUse(
+  client: DataClient,
+  workspaceId: string,
+  now: Date,
+): Promise<Date | null> {
+  const rows = await client.list<{ starts_at: string }>(
+    'calendar_bookings',
+    `?workspace_id=eq.${encodeURIComponent(workspaceId)}&status=neq.cancelled&starts_at=lte.${encodeURIComponent(now.toISOString())}&select=starts_at&order=starts_at.desc&limit=1`,
+  )
+
+  const latest = rows.at(0)
+
+  return latest ? new Date(latest.starts_at) : null
 }
 
 export function lineCharge(line: UsageLine): number | null {

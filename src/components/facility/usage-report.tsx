@@ -28,11 +28,14 @@ import { Progress } from '#/components/ui/progress'
 import { toast } from '#/components/ui/sonner'
 import { Tabs } from '#/components/ui/tabs'
 import { t } from '#/copy'
+import { now as appNow } from '#/lib/clock'
+import { useDisplayTimeZone } from '#/lib/display-time-zone'
 import { downloadTextFile } from '#/lib/download'
 import { formatDate } from '#/lib/format-date'
 import {
   bookingsCsv,
   fetchInstrumentRates,
+  fetchLatestUse,
   fetchUsageLines,
   groupUsage,
   rechargeCsv,
@@ -52,6 +55,7 @@ import {
   formatMoney,
   formatShare,
   formatTotals,
+  latestMonthWithUse,
 } from '#/lib/report-period'
 import type { MoneyTotals } from '#/lib/report-period'
 
@@ -521,7 +525,25 @@ export function InstrumentUsagePanel() {
   const { auth } = useRouteContext({ from: '__root__' })
   const workspaceId = auth?.workspace?.id ?? ''
   const canEmail = canScheduleKind(auth?.workspace?.role, 'instrument_usage')
-  const state = useReportRange('last_month')
+
+  const latest = useQuery({
+    queryKey: usageKeys.latest(workspaceId),
+    queryFn: () => fetchLatestUse(client, workspaceId, appNow()),
+    enabled: workspaceId !== '',
+    staleTime: 60_000,
+  })
+
+  const zone = useDisplayTimeZone()
+
+  const start = useMemo(
+    () =>
+      latest.isPending
+        ? null
+        : latestMonthWithUse(latest.data ?? null, appNow(), zone),
+    [latest.isPending, latest.data, zone],
+  )
+
+  const state = useReportRange(start)
   const [view, setView] = useState<View>('instrument')
   const [openHours, setOpenHours] = useState('10')
   const [emailing, setEmailing] = useState(false)

@@ -541,11 +541,11 @@ function ReceiveLotContent({
         <div className="flex flex-col gap-4">
           <Field label={t('library.materials.page.whichMaterial')}>
             <SearchableSelect
-              noun="material"
+              noun="lot"
               value={choice}
               onValueChange={setChoice}
+              placeholder={t('library.materials.page.choose')}
             >
-              <option value="">{t('library.materials.page.choose')}</option>
               {lots.map((row) => (
                 <option key={row.uuid} value={row.uuid}>
                   {t('library.materials.page.lotChoice', {

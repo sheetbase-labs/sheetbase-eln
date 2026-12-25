@@ -50,7 +50,7 @@ function ProjectSettings() {
 
   if (!project) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-6">
         <p className="text-body text-fg-muted">
           {query.isLoading
             ? t('projects.projectSettings.loading')
@@ -219,7 +219,7 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
 
   if (!canManage) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-6">
         <Notice
           icon="lock"
           title={t('projects.projectSettings.readOnly.title')}
@@ -234,7 +234,7 @@ function ProjectSettingsForm({ project }: { project: ProjectSummary }) {
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-6">
         <Section title={t('projects.projectSettings.details')}>
           <fieldset
             disabled={!!project.archivedAt}

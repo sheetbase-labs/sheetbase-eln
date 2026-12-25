@@ -192,7 +192,7 @@ function ProjectOverview() {
   if (loaded && milestones.length === 0 && experiments.length === 0) {
     return (
       <>
-        <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-6">
           <ProjectDescription project={project} canEdit={canManage} />
           <EmptyState
             className="py-2"
@@ -229,7 +229,7 @@ function ProjectOverview() {
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-6">
         <ProjectDescription project={project} canEdit={canManage} />
         <OverviewMilestones milestones={milestones} />
 

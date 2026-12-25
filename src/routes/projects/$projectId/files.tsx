@@ -80,7 +80,7 @@ function ProjectFilesPage() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="px-4 pt-3 md:px-8">
+      <div className="px-4 pt-3 md:px-6">
         <Tabs
           mode="url"
           variant="segment"
@@ -227,7 +227,7 @@ function ProjectFilesTab() {
 
   if (query.isError) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-6">
         <ProjectListFailure
           error={query.error}
           onRetry={() => void query.refetch()}

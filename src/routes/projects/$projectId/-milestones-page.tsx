@@ -955,7 +955,6 @@ export function Milestones() {
     risks,
     project,
     clientLabel,
-    milestones,
     phases,
     planMilestones,
     planDependencies,

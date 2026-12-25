@@ -23,7 +23,7 @@ export const plates = {
       'Analyse plates that carry a dilution series for the same samples, then pick them here to see one potency for each sample.',
     worklists: 'No worklists yet',
     worklistsBody:
-      'Open a plate run and choose Worklist to make a transfer file for a liquid handler.',
+      'Open a plate run and choose Make a worklist from its menu for a liquid handler’s transfer file.',
   },
   formats: {
     '6_well': '6-well',
@@ -100,8 +100,8 @@ export const plates = {
     reanalyse: 'Re-analyse',
     analysed: 'Analysis saved.',
     couldNotAnalyse: 'The plate couldn’t be analysed.',
-    settings: 'Settings',
-    worklist: 'Worklist',
+    settings: 'Analysis settings…',
+    worklist: 'Make a worklist…',
     archive: 'Archive',
     archived: '{reference} archived.',
     archiveTitle: 'Archive {reference}',

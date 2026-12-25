@@ -87,31 +87,36 @@ const EFFECT_DIRECTIONS = ['inhibition', 'activation'] as const
 
 const CURVE_MODELS = ['4pl', '5pl'] as const
 
+/** Whether an analysed plate read anything off its curve to give the samples. */
+function isPublishable(run: PlateRunRow): boolean {
+  return Boolean(
+    run.results?.quantify?.samples.some((sample) => sample.result !== null),
+  )
+}
+
+/**
+ * The one next step: analyse the plate, then give what it read to the samples.
+ * The rest is in the menu.
+ */
 function RunActions({
-  analysed,
+  run,
   analysing,
-  onSettings,
-  onWorklist,
   onAnalyse,
 }: {
-  analysed: boolean
+  run: PlateRunRow
   analysing: boolean
-  onSettings: () => void
-  onWorklist: () => void
   onAnalyse: () => void
 }) {
+  if (isPublishable(run)) return <PublishMeasurementsButton runId={run.id} />
+
   return (
-    <>
-      <Button onClick={onSettings}>{t('plates.run.settings')}</Button>
-      <Button onClick={onWorklist}>{t('plates.run.worklist')}</Button>
-      <Button
-        variant={analysed ? 'secondary' : 'primary'}
-        disabled={analysing}
-        onClick={onAnalyse}
-      >
-        {analysed ? t('plates.run.reanalyse') : t('plates.run.analyse')}
-      </Button>
-    </>
+    <Button
+      variant={run.results ? 'secondary' : 'primary'}
+      disabled={analysing}
+      onClick={onAnalyse}
+    >
+      {run.results ? t('plates.run.reanalyse') : t('plates.run.analyse')}
+    </Button>
   )
 }
 
@@ -351,7 +356,6 @@ export function RunDetail({
   )
 
   const reference = plateRunReference(data.number)
-  const analysed = Boolean(analysis)
 
   return (
     <RecordPage
@@ -371,19 +375,33 @@ export function RunDetail({
       actions={
         canWrite ? (
           <RunActions
-            analysed={analysed}
+            run={data}
             analysing={analyse.isPending}
-            onSettings={() => setSettings(true)}
-            onWorklist={() => setWorklist(true)}
             onAnalyse={() => analyse.mutate()}
           />
         ) : null
       }
       more={
         canWrite ? (
-          <DropdownMenuItem icon="archive" onClick={() => setArchiving(true)}>
-            {t('plates.run.archive')}
-          </DropdownMenuItem>
+          <>
+            {isPublishable(data) ? (
+              <DropdownMenuItem
+                disabled={analyse.isPending}
+                onClick={() => analyse.mutate()}
+              >
+                {t('plates.run.reanalyse')}
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem onClick={() => setSettings(true)}>
+              {t('plates.run.settings')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setWorklist(true)}>
+              {t('plates.run.worklist')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setArchiving(true)}>
+              {t('plates.run.archive')}
+            </DropdownMenuItem>
+          </>
         ) : null
       }
       tabs={runTabs(analysis, shown, setTab)}
@@ -417,7 +435,6 @@ export function RunDetail({
         <PlatePanel run={data} map={map} view={view} onChangeView={setView}>
           {analysis ? (
             <RunResults
-              run={data}
               analysis={analysis}
               samples={samples}
               sampleColumns={sampleColumns}
@@ -679,18 +696,7 @@ function runTabItems(analysis: PlateAnalysis, curveCount: number) {
   ]
 }
 
-function publishAction(
-  runId: string,
-  quantify: NonNullable<PlateAnalysis['quantify']>,
-  canWrite: boolean,
-) {
-  return canWrite && quantify.samples.some((s) => s.result !== null) ? (
-    <PublishMeasurementsButton runId={runId} />
-  ) : undefined
-}
-
 function RunResults({
-  run,
   analysis,
   samples,
   sampleColumns,
@@ -699,7 +705,6 @@ function RunResults({
   canWrite,
   onPickHits,
 }: {
-  run: PlateRunRow
   analysis: PlateAnalysis
   samples: SampleGroupResult[]
   sampleColumns: RegistryColumn<SampleGroupResult>[]
@@ -717,10 +722,7 @@ function RunResults({
           <div className="border-b border-border px-6 py-2 max-md:px-4">
             <PlateQualityLine analysis={analysis} />
           </div>
-          <QuantifyResultsTab
-            result={quantify}
-            action={publishAction(run.id, quantify, canWrite)}
-          />
+          <QuantifyResultsTab result={quantify} />
         </>
       ) : (
         <HitsTab

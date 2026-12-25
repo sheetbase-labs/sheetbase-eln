@@ -20,6 +20,8 @@ import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 
 import { Select } from '#/components/ui/select'
+import { Icon } from '#/components/icons'
+import { cn } from '#/lib/utils'
 import { Button } from '#/components/ui/button'
 import { ChoiceCheckbox } from '#/components/ui/choice'
 import { Person } from '#/components/ui/person'
@@ -977,7 +979,7 @@ export function SubmitNotebookDialog(
           </fieldset>
 
           <Field
-            label={t('notebook.submitNotebookDialog.dueDateOptionalLabel')}
+            label={t('notebook.submitNotebookDialog.dueDateLabel')}
             hint={t('notebook.submitNotebookDialog.hint')}
           >
             <DateField
@@ -1089,6 +1091,7 @@ function SubmissionSubmitButton({
   return (
     <Button
       type="button"
+      variant="primary"
       disabled={
         submit.isPending ||
         preview.isPending ||
@@ -1194,6 +1197,14 @@ function SubmissionAuthorSignature({
   )
 }
 
+const READINESS_ICON = {
+  pass: { name: 'check', tone: 'text-success-text' },
+  fail: { name: 'x', tone: 'text-danger-text' },
+  warn: { name: 'warn', tone: 'text-warning-text' },
+  pending: { name: 'clock', tone: 'text-fg-muted' },
+  manual: { name: 'clock', tone: 'text-fg-muted' },
+} as const
+
 function SubmissionReadiness({
   checks,
   sheetInstanceIds,
@@ -1213,26 +1224,14 @@ function SubmissionReadiness({
       <ul className="space-y-1.5" data-testid="submission-readiness">
         {checks.map((check) => (
           <li key={check.id} className="flex items-start gap-2 text-caption">
-            <span
-              aria-hidden="true"
-              className={
-                check.state === 'pass'
-                  ? 'mt-0.5 font-medium text-success-text'
-                  : check.state === 'fail'
-                    ? 'mt-0.5 font-medium text-danger-text'
-                    : check.state === 'warn'
-                      ? 'mt-0.5 font-medium text-warning-text'
-                      : 'mt-0.5 font-medium text-fg-muted'
-              }
-            >
-              {check.state === 'pass'
-                ? '✓'
-                : check.state === 'fail'
-                  ? '✕'
-                  : check.state === 'warn'
-                    ? '!'
-                    : '…'}
-            </span>
+            <Icon
+              name={READINESS_ICON[check.state].name}
+              size={14}
+              className={cn(
+                'mt-0.5 shrink-0',
+                READINESS_ICON[check.state].tone,
+              )}
+            />
             <span>
               <span
                 className={

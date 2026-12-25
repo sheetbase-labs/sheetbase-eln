@@ -255,7 +255,7 @@ function BlockGrip({
   return (
     <div
       data-print-hide
-      className="absolute -left-6 top-2 flex w-5 items-center justify-center max-md:left-auto max-md:right-1 max-md:top-1.5"
+      className="absolute -left-6 top-2 flex w-5 items-center justify-center max-md:left-auto max-md:right-1 max-md:top-1.5 max-md:opacity-0 max-md:group-focus-within:opacity-100 max-md:group-hover:opacity-100"
     >
       {grip}
     </div>

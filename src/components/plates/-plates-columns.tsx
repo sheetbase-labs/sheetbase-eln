@@ -62,7 +62,7 @@ export function usePlateRunColumns(
         size: 110,
         accessorFn: (r) => plateRunReference(r.number),
         cell: ({ row }) => (
-          <span className="mono text-fg-muted">
+          <span className="mono">
             {plateRunReference(row.original.number)}
           </span>
         ),
@@ -161,7 +161,7 @@ export function usePlateWorklistColumns(): RegistryColumn<PlateWorklistRow>[] {
         size: 110,
         accessorFn: (w) => worklistReference(w.number),
         cell: ({ row }) => (
-          <span className="mono text-fg-muted">
+          <span className="mono">
             {worklistReference(row.original.number)}
           </span>
         ),

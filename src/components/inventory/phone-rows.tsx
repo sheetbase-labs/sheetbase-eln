@@ -52,9 +52,7 @@ function cellOf<T extends RowData>(
 ): ReactNode {
   const cell = cells.find((c) => c.column.id === id)
 
-  return cell
-    ? flexRender(cell.column.columnDef.cell, cell.getContext())
-    : null
+  return cell ? flexRender(cell.column.columnDef.cell, cell.getContext()) : null
 }
 
 /**
@@ -146,7 +144,10 @@ export function PhoneRows<T extends RowData>({
                   </span>
                 ) : null}
                 {slots.facts.map((fact) => (
-                  <span key={fact} className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    key={fact}
+                    className="flex min-w-0 items-center gap-1.5"
+                  >
                     <span aria-hidden>·</span>
                     <span className="min-w-0 truncate">
                       {cellOf(cells, fact)}

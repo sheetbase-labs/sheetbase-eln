@@ -64,7 +64,7 @@ export const quality = {
     reportChooseLabel: 'Log',
     searchPlaceholder: 'Search by number, title or details…',
     columns: {
-      number: 'Number',
+      number: 'ID',
       title: 'Title',
       kind: 'Log',
       details: 'Details',
@@ -126,7 +126,7 @@ export const quality = {
       title: 'Due for archiving',
       tableLabel: 'Records due for archiving',
       empty: 'Nothing is due.',
-      number: 'Number',
+      number: 'ID',
       name: 'Name',
       kind: 'Model',
       lastChanged: 'Last changed',

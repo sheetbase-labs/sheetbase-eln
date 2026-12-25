@@ -165,7 +165,8 @@ function isBlank<T extends RowData>(
     'accessorFn' in column
       ? column.accessorFn(row, 0)
       : Object.entries(row).find(
-          ([name]) => name === String('accessorKey' in column && column.accessorKey),
+          ([name]) =>
+            name === String('accessorKey' in column && column.accessorKey),
         )?.[1]
 
   return value === undefined || value === null || value === ''
@@ -211,5 +212,51 @@ export function uniformColumnIds<T extends RowData>(
     const first = read(data[0])
 
     return data.every((row) => read(row) === first) ? [column.id] : []
+  })
+}
+
+/** Average width of one character in the list's text, in pixels. */
+const CHAR_PX = 7.2
+
+/** Cell padding plus room for an icon or avatar beside the text. */
+const CELL_PAD_PX = 44
+
+const MAX_FIT_PX = 360
+
+const SAMPLE_ROWS = 200
+
+/**
+ * Widens columns that would cut their own text while another column has
+ * room to spare. A column keeps the width its list gave it unless the
+ * longest value in view needs more; the grow column takes what is left.
+ * Never narrows, so a list that sized a column on purpose keeps it.
+ */
+export function sizedFromContent<T extends RowData>(
+  columns: readonly RegistryColumn<T>[],
+  rows: readonly RegistryRow<T>[],
+): RegistryColumn<T>[] {
+  const data = rows
+    .filter((row): row is T => !isBand(row))
+    .slice(0, SAMPLE_ROWS)
+
+  return columns.map((column) => {
+    const hasValue = 'accessorFn' in column || 'accessorKey' in column
+
+    if (!hasValue || column.meta?.grow || !column.size) return column
+
+    const longest = data.reduce((most, row) => {
+      const text =
+        'accessorFn' in column ? column.accessorFn(row, 0) : undefined
+      const scalar = cellScalar.safeParse(text)
+
+      return scalar.success ? Math.max(most, String(scalar.data).length) : most
+    }, 0)
+
+    const need = Math.min(
+      MAX_FIT_PX,
+      Math.ceil(longest * CHAR_PX + CELL_PAD_PX),
+    )
+
+    return need > column.size ? { ...column, size: need } : column
   })
 }

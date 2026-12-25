@@ -375,7 +375,7 @@ function registryColumns(
       enableHiding: false,
       size: 110,
       cell: ({ row }) => (
-        <span className="mono text-fg-muted">{row.original.identifier}</span>
+        <span className="mono">{row.original.identifier}</span>
       ),
     },
     {

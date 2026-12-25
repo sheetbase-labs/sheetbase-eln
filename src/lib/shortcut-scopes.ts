@@ -228,23 +228,39 @@ export interface ListShortcutHandlers {
   filter?: () => void
 }
 
+/**
+ * Moving through a list takes the keyboard back from a button or tab it was
+ * left on, so Enter then opens the row that is picked, not that button.
+ */
+function backToTheList(move: () => void): void {
+  const focused = document.activeElement
+
+  if (
+    focused instanceof HTMLElement &&
+    focused.matches('button, summary, a[href], [role="button"], [role="tab"]')
+  )
+    focused.blur()
+
+  move()
+}
+
 export function listShortcuts(
   handlers: ListShortcutHandlers,
 ): ShortcutDefinition[] {
+  const { moveUp, moveDown, next, previous } = handlers
+
   return attachHandlers({
     'list-move':
-      handlers.moveUp && handlers.moveDown
+      moveUp && moveDown
         ? (event) =>
-            event.key.toLowerCase() === 'arrowup'
-              ? handlers.moveUp?.()
-              : handlers.moveDown?.()
+            backToTheList(
+              event.key.toLowerCase() === 'arrowup' ? moveUp : moveDown,
+            )
         : undefined,
     'list-next-previous':
-      handlers.next && handlers.previous
+      next && previous
         ? (event) =>
-            event.key.toLowerCase() === 'j'
-              ? handlers.next?.()
-              : handlers.previous?.()
+            backToTheList(event.key.toLowerCase() === 'j' ? next : previous)
         : undefined,
     'list-open': handlers.open,
     'list-add-to-selection': handlers.addToSelection,

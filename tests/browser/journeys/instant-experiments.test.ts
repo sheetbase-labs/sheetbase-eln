@@ -172,6 +172,7 @@ test('INSTANT-EXP04 marking a step done moves on at once, and a refusal puts it 
 
     return found.rows[0]?.id ?? ''
   })
+
   await open(page, `/experiments/${id}/notebook`)
   const card = page.getByTestId('current-step-card')
   await expect(card).toBeVisible()
@@ -268,4 +269,24 @@ test('INSTANT-EXP06 Submit right after Start still works when the notebook has n
     .first()
     .click()
   await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 })
+})
+
+test('INSTANT-EXP07 archiving a started experiment takes Submit away at once', async ({
+  page,
+}) => {
+  await newDraft(page, 'Instant archive started')
+  await startNow(page)
+  const submit = page.getByRole('button', { name: 'Submit for review' })
+  await expect(submit.first()).toBeVisible()
+  await slow(page, /\/rpc\/archive_record/, 2500)
+
+  await page.getByRole('button', { name: 'More experiment actions' }).click()
+  await page.getByRole('menuitem', { name: 'Archive' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Archive' })
+    .click()
+
+  // The notebook under the header follows the guess, not only the header.
+  await expect(submit).toHaveCount(0, { timeout: 1000 })
 })

@@ -50,6 +50,18 @@ export function phoneSlots(
   return { id, name, status, facts }
 }
 
+/** The facts this row has a value for, so a gap leaves no stray dot. */
+function rowFacts<T extends RowData>(
+  row: Row<DataGridFeatures, T>,
+  facts: readonly string[],
+): string[] {
+  return facts.filter((id) => {
+    const value = row.getValue(id)
+
+    return value !== undefined && value !== null && value !== ''
+  })
+}
+
 function cellOf<T extends RowData>(
   row: Row<DataGridFeatures, T>,
   id: string | undefined,
@@ -144,19 +156,19 @@ export function PhoneRows<T extends RowData>({
                 {slots.id ? (
                   <span className="mono shrink-0">{cellOf(row, slots.id)}</span>
                 ) : null}
-                {slots.facts.map((fact, index) => (
+                {rowFacts(row, slots.facts).map((fact, index, shown) => (
                   <span
                     key={fact}
                     // The ID and the first fact (the type) stay whole; the
                     // last fact gives way.
                     className={cn(
                       'flex items-center gap-1.5',
-                      index > 0 && index === slots.facts.length - 1
+                      index > 0 && index === shown.length - 1
                         ? 'min-w-0'
                         : 'shrink-0',
                     )}
                   >
-                    <span aria-hidden>·</span>
+                    {slots.id || index > 0 ? <span aria-hidden>·</span> : null}
                     <span className="min-w-0 truncate">
                       {cellOf(row, fact)}
                     </span>

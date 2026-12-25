@@ -41,7 +41,7 @@ function Signatures() {
     (revisions.data?.length ?? 0) > 0
 
   return (
-    <div className="min-w-0 flex-1 px-4 md:px-8">
+    <div className="min-w-0 flex-1 px-4 md:px-6">
       {awaitingSignature ? (
         <div className="flex flex-wrap items-center justify-between gap-3 py-4">
           <Muted>{t('projects.experimentSignatures.awaiting')}</Muted>

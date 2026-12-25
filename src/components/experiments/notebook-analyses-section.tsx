@@ -110,7 +110,7 @@ export function NotebookAnalysesStrip({
   if (remaining.length === 0) return null
 
   return (
-    <div className="max-h-[55%] shrink-0 overflow-auto px-4 pt-[22px] md:px-8">
+    <div className="max-h-[55%] shrink-0 overflow-auto px-4 pt-[22px] md:px-6">
       <NotebookAnalysesSection expId={expId} alreadyShown={alreadyShown} />
     </div>
   )

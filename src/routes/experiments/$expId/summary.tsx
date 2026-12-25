@@ -270,7 +270,7 @@ function Overview() {
 
   if (!record) {
     return (
-      <div className="px-4 py-5 md:px-8">
+      <div className="px-4 py-5 md:px-6">
         <p className="m-0 text-label text-fg-muted">
           {blocks.isLoading ? 'Loading experiment…' : 'Experiment not found.'}
         </p>

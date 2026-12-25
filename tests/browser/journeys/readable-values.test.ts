@@ -232,4 +232,8 @@ test('an experiment in review says who sent it in, on its page and its Review ta
     'Priya S.',
   )
   await expect(page.getByText('Unknown user')).toHaveCount(0)
+
+  // The banner asks for a decision, so the buttons are here too.
+  for (const name of ['Request changes', 'Approve'])
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
 })

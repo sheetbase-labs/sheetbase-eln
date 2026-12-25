@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { t } from '#/copy'
-import { Status } from '#/components/ui/status'
 import { Button } from '#/components/ui/button'
 import { Banner, Notice } from '#/components/ui/alert'
 import {
@@ -19,11 +18,15 @@ import {
 } from '#/components/ui/confirm-dialog'
 import {
   DescriptionList,
-  Inspector,
   InspectorSection,
   Muted,
   PageHeader,
 } from '#/components/ui/layout'
+import { RecordPage } from '#/components/record-page/record-page'
+import {
+  RecordProperties,
+  RecordSide,
+} from '#/components/record-page/record-side-panel'
 import { toast } from '#/components/ui/sonner'
 import { NotFoundNotice } from '#/components/ui/not-found-notice'
 import { ProjectListFailure } from '#/components/projects/project-list'
@@ -239,7 +242,7 @@ type LoadedRunRecord = RunRecord & { r: PipelineRunWire }
 
 function RunPage() {
   const record = useRunRecord()
-  const { r, run, pipelineId, launcher } = record
+  const { r, run, pipelineId } = record
 
   if (!r) {
     return (
@@ -292,14 +295,7 @@ function RunPage() {
 
   const loaded = { ...record, r }
 
-  return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <RunHeader record={loaded} />
-      <RunBanners record={loaded} />
-      <RunBody record={loaded} />
-      {launcher.dialog}
-    </div>
-  )
+  return <RunRecordPage record={loaded} />
 }
 
 function waitingJob(record: LoadedRunRecord) {
@@ -308,9 +304,8 @@ function waitingJob(record: LoadedRunRecord) {
   return record.prompt ? undefined : (openRemoteJob(jobs) ?? jobs.at(-1))
 }
 
-function RunHeader({ record }: { record: LoadedRunRecord }) {
+function RunRecordPage({ record }: { record: LoadedRunRecord }) {
   const { r, definition, pipelineId, version, numbers } = record
-
   const waitsOnJob = Boolean(waitingJob(record))
 
   const status =
@@ -325,7 +320,8 @@ function RunHeader({ record }: { record: LoadedRunRecord }) {
   const runLabel = number ? `#${number}` : r.id.slice(0, 8)
 
   return (
-    <PageHeader
+    <RecordPage
+      recordId={null}
       trail={[
         {
           label: t('data.pipelineRun.pipelines'),
@@ -352,32 +348,40 @@ function RunHeader({ record }: { record: LoadedRunRecord }) {
         runLabel,
         value: definition.data?.name ?? 'Pipeline',
       })}
-      meta={
-        <>
-          <span className="text-fg">
-            <Status tone={status.tone}>{status.label}</Status>
-          </span>
-          <span>
-            {t('data.pipelineRun.started')}{' '}
-            {triggerLabel(r.trigger_kind).toLowerCase()}
-          </span>
-          <span>
-            {t('data.pipelineRun.started2', {
-              value: formatNotebookDateTime(r.started_at, { zone: true }),
-            })}
-          </span>
-          <span>
-            {t('data.pipelineRun.took')} {runDuration(r)}
-          </span>
-          {version ? (
-            <span>
-              {t('data.pipelineRun.version')} {version.version}
-            </span>
-          ) : null}
-        </>
-      }
+      identifier={runLabel}
+      status={status}
+      facts={[
+        {
+          label: t('data.pipelineRun.started'),
+          value: triggerLabel(r.trigger_kind).toLowerCase(),
+        },
+        {
+          label: '',
+          value: t('data.pipelineRun.started2', {
+            value: formatNotebookDateTime(r.started_at, { zone: true }),
+          }),
+        },
+        { label: t('data.pipelineRun.took'), value: runDuration(r) },
+      ]}
       actions={<RunActions record={record} />}
-    />
+      tabs={{
+        mode: 'state',
+        label: t('data.pipelineRun.ariaRunDetails'),
+        value: 'run',
+        onValueChange: () => undefined,
+        items: [{ key: 'run', label: t('data.pipelineRun.runTab') }],
+      }}
+      sideLabel={t('data.pipelineRun.ariaRunDetails')}
+      side={<RunSide record={record} version={version?.version ?? null} />}
+      overlays={record.launcher.dialog}
+      flush
+      fill
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <RunBanners record={record} />
+        <RunBody record={record} />
+      </div>
+    </RecordPage>
   )
 }
 
@@ -656,8 +660,6 @@ function RunBody({ record }: { record: LoadedRunRecord }) {
           <RunLog logs={logs.data ?? []} />
         </section>
       </div>
-
-      <RunInspector record={record} />
     </div>
   )
 }
@@ -745,107 +747,122 @@ function RunFailure({
   )
 }
 
-function RunInspector({ record }: { record: LoadedRunRecord }) {
+function RunSide({
+  record,
+  version,
+}: {
+  record: LoadedRunRecord
+  version: number | null
+}) {
   const { r, prompt, nameOf, runInputs, outputs } = record
 
   return (
-    <Inspector aria-label={t('data.pipelineRun.ariaRunDetails')}>
-      {prompt ? (
-        <InspectorSection title={t('data.pipelineRun.asked')}>
-          {prompt.asked_user_ids.length ? (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
-              {prompt.asked_user_ids.map((id) => (
-                <li key={id}>{nameOf(id)}</li>
-              ))}
-            </ul>
-          ) : (
-            <Muted>{t('data.pipelineRun.oneNamed')}</Muted>
-          )}
-          <Muted className="mt-1.5">
-            {prompt.answered_at
-              ? t('data.pipelineRun.answered', {
-                  value: formatNotebookDateTime(prompt.answered_at, {
-                    zone: true,
-                  }),
-                })
-              : prompt.expires_at
-                ? t('data.pipelineRun.expires', {
-                    value: formatNotebookDateTime(prompt.expires_at, {
-                      zone: true,
-                    }),
-                  })
-                : t('data.pipelineRun.expirySet')}
-          </Muted>
-        </InspectorSection>
-      ) : null}
-      <InspectorSection title={t('data.pipelineRun.inputsUsed')}>
-        {Object.keys(r.input_versions).length ? (
-          <DescriptionList
-            labelWidth={90}
-            items={Object.entries(r.input_versions).map(([k, v]) => {
-              const info = runInputs.data?.[v]
-
-              return [
-                k,
-                info ? (
-                  <Link
-                    key={k}
-                    to="/datasets/$datasetId/snapshots"
-                    params={{ datasetId: info.datasetId }}
-                    className="underline"
-                  >
-                    {info.datasetName} · {info.versionLabel}
-                  </Link>
-                ) : (
-                  v.slice(0, 8)
-                ),
-              ]
-            })}
-          />
-        ) : (
-          <Muted>{t('data.pipelineRun.inputsPinned')}</Muted>
-        )}
-      </InspectorSection>
-      <InspectorSection title={t('data.pipelineRun.kept')}>
-        {(outputs.data ?? []).length ? (
-          <Muted>
-            {t('data.pipelineRun.datasetsSaved', {
-              count: (outputs.data ?? []).length,
-            })}
-          </Muted>
-        ) : (
-          <Muted>{t('data.pipelineRun.nothing')}</Muted>
-        )}
-      </InspectorSection>
-      <InspectorSection title={t('data.pipelineRun.parameters')}>
-        {Object.keys(r.parameters).length ? (
-          <DescriptionList
-            labelWidth={90}
-            items={Object.entries(r.parameters).map(([k, v]) => [
-              k,
-              parameterLabel(v),
-            ])}
-          />
-        ) : (
-          <Muted>{t('data.pipelineRun.noParameters')}</Muted>
-        )}
-      </InspectorSection>
-      <InspectorSection title={t('data.pipelineRun.traceability')}>
-        <DescriptionList
-          labelWidth={100}
+    <RecordSide
+      properties={
+        <RecordProperties
           items={[
-            [t('data.pipelineRun.attempt'), String(r.attempt)],
-            [
-              t('data.pipelineRun.inputDigest'),
-              r.input_digest?.slice(0, 12) ?? '—',
-            ],
-            [
-              t('data.pipelineRun.retryOf'),
-              r.retry_of_run_id ? r.retry_of_run_id.slice(0, 8) : '—',
-            ],
+            {
+              label: t('data.pipelineRun.version'),
+              value: version === null ? null : String(version),
+            },
+            { label: t('data.pipelineRun.attempt'), value: String(r.attempt) },
+            {
+              label: t('data.pipelineRun.inputDigest'),
+              value: r.input_digest?.slice(0, 12) ?? null,
+              mono: true,
+            },
+            {
+              label: t('data.pipelineRun.retryOf'),
+              value: r.retry_of_run_id ? r.retry_of_run_id.slice(0, 8) : null,
+              mono: true,
+            },
           ]}
         />
-      </InspectorSection>
-    </Inspector>
+      }
+      extra={
+        <>
+          {prompt ? (
+            <InspectorSection title={t('data.pipelineRun.asked')}>
+              {prompt.asked_user_ids.length ? (
+                <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
+                  {prompt.asked_user_ids.map((id) => (
+                    <li key={id}>{nameOf(id)}</li>
+                  ))}
+                </ul>
+              ) : (
+                <Muted>{t('data.pipelineRun.oneNamed')}</Muted>
+              )}
+              <Muted className="mt-1.5">
+                {prompt.answered_at
+                  ? t('data.pipelineRun.answered', {
+                      value: formatNotebookDateTime(prompt.answered_at, {
+                        zone: true,
+                      }),
+                    })
+                  : prompt.expires_at
+                    ? t('data.pipelineRun.expires', {
+                        value: formatNotebookDateTime(prompt.expires_at, {
+                          zone: true,
+                        }),
+                      })
+                    : t('data.pipelineRun.expirySet')}
+              </Muted>
+            </InspectorSection>
+          ) : null}
+          <InspectorSection title={t('data.pipelineRun.inputsUsed')}>
+            {Object.keys(r.input_versions).length ? (
+              <DescriptionList
+                labelWidth={90}
+                items={Object.entries(r.input_versions).map(([k, v]) => {
+                  const info = runInputs.data?.[v]
+
+                  return [
+                    k,
+                    info ? (
+                      <Link
+                        key={k}
+                        to="/datasets/$datasetId/snapshots"
+                        params={{ datasetId: info.datasetId }}
+                        className="underline"
+                      >
+                        {info.datasetName} · {info.versionLabel}
+                      </Link>
+                    ) : (
+                      v.slice(0, 8)
+                    ),
+                  ]
+                })}
+              />
+            ) : (
+              <Muted>{t('data.pipelineRun.inputsPinned')}</Muted>
+            )}
+          </InspectorSection>
+          <InspectorSection title={t('data.pipelineRun.kept')}>
+            {(outputs.data ?? []).length ? (
+              <Muted>
+                {t('data.pipelineRun.datasetsSaved', {
+                  count: (outputs.data ?? []).length,
+                })}
+              </Muted>
+            ) : (
+              <Muted>{t('data.pipelineRun.nothing')}</Muted>
+            )}
+          </InspectorSection>
+          <InspectorSection title={t('data.pipelineRun.parameters')}>
+            {Object.keys(r.parameters).length ? (
+              <DescriptionList
+                labelWidth={90}
+                items={Object.entries(r.parameters).map(([k, v]) => [
+                  k,
+                  parameterLabel(v),
+                ])}
+              />
+            ) : (
+              <Muted>{t('data.pipelineRun.noParameters')}</Muted>
+            )}
+          </InspectorSection>
+        </>
+      }
+    />
   )
 }
